@@ -105,6 +105,7 @@ object P {
     val folderPreview = pref("folder_preview", "GRID")
     val folderIconShape = pref("folder_icon_shape", "CIRCLE")
     val folderIconColor = pref("folder_icon_color", 0xCCFFFFFF.toInt())
+    val folderIconOutline = pref("folder_icon_outline", false)
     val folderCell = Cell("folder", true, 0xFF202124.toInt(), false)
     val folderCols = pref("folder_cols", 4)
     val folderRows = pref("folder_rows", 3)

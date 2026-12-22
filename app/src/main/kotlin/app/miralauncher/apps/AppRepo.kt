@@ -64,6 +64,10 @@ class AppRepo(private val app: App) {
         // The activity may have been renamed since a backup was made; one launcher activity is unambiguous.
         ?: all.filter { it.component.packageName == t.component.packageName && it.profile == t.profile }.singleOrNull()
 
+    /** Whether a profile is a work profile, as opposed to a second copy of an app or a private space. Only Android 15 can tell. */
+    fun isWork(profile: Long): Boolean = profile > 0 && (android.os.Build.VERSION.SDK_INT < 35 ||
+        launcherApps.getLauncherUserInfo(user(profile))?.userType.let { it == null || it == UserManager.USER_TYPE_PROFILE_MANAGED })
+
     fun visible() = all.filter { it.key !in app.store.hidden }
     fun frequent(n: Int) = visible().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.count }.take(n)
     fun recent(n: Int) = visible().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.last }.take(n)

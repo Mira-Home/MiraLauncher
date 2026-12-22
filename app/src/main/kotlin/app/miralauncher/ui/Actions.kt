@@ -100,7 +100,7 @@ class Actions(private val l: LauncherActivity) {
             Action.TOGGLE_STATUS_BAR -> { prefs[P.hideStatusBar] = !prefs[P.hideStatusBar]; l.applyBars() }
             Action.TOGGLE_NIGHT_MODE -> { prefs[P.nightMode] = if (l.look.night) "OFF" else "ALWAYS"; l.rebuild() }
             Action.TOGGLE_LOCK -> { prefs[P.desktopLock] = !prefs[P.desktopLock]; toast(if (prefs[P.desktopLock]) l.str(R.string.desktop_locked) else l.str(R.string.desktop_unlocked)) }
-            Action.WIDGETS -> l.widgets.pick()
+            Action.WIDGETS -> l.openWidgets()
             Action.WALLPAPER -> guard { l.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), l.str(R.string.menu_wallpaper))) }
             Action.SETTINGS -> l.startActivity(Intent(l, SettingsActivity::class.java))
             Action.RESTART -> l.recreate()

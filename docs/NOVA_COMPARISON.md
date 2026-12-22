@@ -57,7 +57,8 @@ and tapping its options. Only what Nova shows on screen was recorded. Options ma
 | Shadow on or off; same icon size as the home screen | New |
 | Icon layouts: grid, radial, stack, fan, line | Yes |
 | Background shape and colour | Yes |
-| Outline, clip to background, match the window's colour | No |
+| Outline | New |
+| Clip to background, match the window's colour | No |
 
 ## Search
 

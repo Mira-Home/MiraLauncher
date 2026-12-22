@@ -24,7 +24,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int)
-class FolderLook(val preview: String, val shape: String, val color: Int)
+class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false)
 
 /** Draws an app, shortcut or folder: icon, label and badge. */
 @SuppressLint("ViewConstructor")
@@ -106,7 +106,14 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         val s = b.width()
         if (look.shape != "NONE") {
             paint.color = look.color
-            c.drawPath(IconShapes.path(look.shape, s).apply { offset(b.left, b.top) }, paint)
+            // The same small margin that app icons have, so that folders are no larger than apps.
+            val m = s / 24
+            val path = IconShapes.path(look.shape, s - 2 * m).apply { offset(b.left + m, b.top + m) }
+            c.drawPath(path, paint)
+            if (look.outline) {
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1).toFloat(); paint.color = 0x80FFFFFF.toInt()
+                c.drawPath(path, paint); paint.style = Paint.Style.FILL
+            }
             paint.color = Color.BLACK
         }
         fun put(i: Int, cx: Float, cy: Float, size: Float) {
@@ -118,7 +125,11 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
             "GRID_9" -> for (i in 0 until 9) put(i, .27f + .23f * (i % 3), .27f + .23f * (i / 3), .2f)
             "RADIAL_5", "RADIAL_9" -> {
                 val n = minOf(icons.size, if (look.preview == "RADIAL_5") 5 else 9)
-                for (i in 0 until n) { val a = -PI / 2 + i * 2 * PI / n; put(i, .5f + .29f * cos(a).toFloat(), .5f + .29f * sin(a).toFloat(), if (n > 5) .19f else .26f) }
+                // From seven on, the last one goes in the middle, which leaves room for larger icons.
+                val ring = if (n > 6) n - 1 else n
+                val far = if (n > 6) .33f else .29f; val size = if (n > 6) .25f else .28f
+                for (i in 0 until ring) { val a = -PI / 2 + i * 2 * PI / ring; put(i, .5f + far * cos(a).toFloat(), .5f + far * sin(a).toFloat(), size) }
+                if (n > ring) put(ring, .5f, .5f, size)
             }
             "LINE" -> for (i in 0 until 3) put(i, .24f + .26f * i, .5f, .23f)
             "STACK" -> for (i in minOf(icons.size, 3) - 1 downTo 0) put(i, .5f, .6f - .1f * i, .62f - .1f * i)

@@ -47,7 +47,7 @@ class Icons(private val app: App) {
     fun forgetAll() = cache.clear()
 
     fun of(e: AppEntry): Bitmap = cache.getOrPut(e.key) {
-        val custom = app.store.overrides[e.key]?.icon?.let(::decode)
+        val custom = app.store.overrides[e.key]?.icon?.let(::stored)
         val base = custom ?: render(e)
         // Work-profile marking is the system's job, so it looks the same as everywhere else on the device.
         if (e.profile <= 0) base else draw { c ->
@@ -64,7 +64,7 @@ class Icons(private val app: App) {
     }
 
     fun of(item: Item): Bitmap {
-        if (item.customIcon) item.icon?.let(::decode)?.let { return it }
+        if (item.customIcon) item.icon?.let(::stored)?.let { return it }
         val t = item.target
         if (t is Launchable.App) {
             app.apps.find(t)?.let { return of(it) }
@@ -88,6 +88,17 @@ class Icons(private val app: App) {
     }
 
     fun of(d: Drawable?): Bitmap = shape(d ?: app.packageManager.defaultActivityIcon)
+
+    /** A stored icon, made to match the others. One that fills its whole square is cut to the icon shape. */
+    private fun stored(b: ByteArray): Bitmap? = cache["stored#${b.contentHashCode()}"] ?: decode(b)?.let { raw ->
+        val d = android.graphics.drawable.BitmapDrawable(app.resources, raw)
+        val e = 1 + minOf(raw.width, raw.height) / 100
+        val full = listOf(e to e, raw.width - 1 - e to e, e to raw.height - 1 - e, raw.width - 1 - e to raw.height - 1 - e)
+            .all { (x, y) -> x in 0 until raw.width && y in 0 until raw.height && Color.alpha(raw.getPixel(x, y)) > 250 }
+        if (full) { val inset = size / 24; val inner = size - 2 * inset
+            clip(IconShapes.path(app.prefs[P.iconShape], inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }) { c -> d.fit(c, inner / size.toFloat()) }
+        } else draw { c -> d.fit(c, normalize(d)) }
+    }?.also { cache["stored#${b.contentHashCode()}"] = it }
 
     private fun decode(b: ByteArray): Bitmap? = BitmapFactory.decodeByteArray(b, 0, b.size)
 

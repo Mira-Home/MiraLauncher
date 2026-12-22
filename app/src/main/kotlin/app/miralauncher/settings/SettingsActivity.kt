@@ -227,7 +227,7 @@ class Page : PreferenceFragmentCompat() {
     private fun folders() {
         section(str(R.string.icon)) {
             choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing)))
-            choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + names(SHAPES)); color(P.folderIconColor, str(R.string.background_color))
+            choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + names(SHAPES)); color(P.folderIconColor, str(R.string.background_color)); switch(P.folderIconOutline, str(R.string.outline))
         }
         section(str(R.string.window)) {
             choice(P.folderStyle, str(R.string.style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))); color(P.folderBackground, str(R.string.background)); slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp")
@@ -301,7 +301,11 @@ class Page : PreferenceFragmentCompat() {
         link(str(R.string.import_launcher), str(R.string.import_launcher_about)) { startActivity(Intent(requireContext(), ImportActivity::class.java).putExtra(ImportActivity.EXTRA_LAUNCHERS, true)) }
         if (ImportActivity.canUndo(requireContext())) link(str(R.string.undo_import), str(R.string.undo_import_about)) { startActivity(Intent(requireContext(), ImportActivity::class.java).putExtra(ImportActivity.EXTRA_UNDO, true)) }
         val left = p[P.unmapped]
-        if (left.isNotEmpty()) link(str(R.string.not_carried), count(R.plurals.n_from_last_import, left.lines().size)) { AlertDialog.Builder(requireContext()).setTitle(str(R.string.not_carried_title)).setMessage(left).setPositiveButton(android.R.string.ok, null).show() }
+        if (left.isNotEmpty()) link(str(R.string.not_carried), count(R.plurals.n_from_last_import, left.lines().size)) { AlertDialog.Builder(requireContext()).setTitle(str(R.string.not_carried_title)).setMessage(left)
+            .setNeutralButton(str(R.string.copy_text)) { _, _ ->
+                requireContext().getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.not_carried), left))
+                if (android.os.Build.VERSION.SDK_INT < 33) toast(str(R.string.copied)) // newer versions say so themselves
+            }.setPositiveButton(android.R.string.ok, null).show() }
         link(str(R.string.reset_settings), str(R.string.reset_settings_about)) {
             AlertDialog.Builder(requireContext()).setMessage(str(R.string.reset_question))
                 .setPositiveButton(str(R.string.reset)) { _, _ -> val keep = p.snapshot().filterKeys { it in Store.LAYOUT_KEYS }; p.putAll(keep + (P.onboarded.key to true), clearFirst = true); toast(str(R.string.settings_reset)) }

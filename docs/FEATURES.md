@@ -13,6 +13,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Page before the first (feed) | Tested with a stand-in app; Google Discover itself: not tested |
 | Page previews and page editing | Previews tested; reorder, add, delete: Built |
 | Widgets: connect, resize | Tested; overlap: Built |
+| Widget list by app, with previews | Tested; live previews (Android 12+): Built |
 | Icons move aside while dragging, on pages and in folders | Tested |
 | Widgets that other apps ask to pin | Tested |
 | Search bar on the home screen | Tested; dock placement: Built |

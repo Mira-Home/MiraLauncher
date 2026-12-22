@@ -116,11 +116,10 @@
     <string name="tap_to_connect">%1$s\nTap to connect</string>
     <!-- %1$s is the name of an app. \n starts a new line -->
     <string name="widget_missing">%1$s\nWidget not installed</string>
-    <string name="add_widget">Add widget</string>
-    <!-- Widget name, then its size: columns × rows -->
-    <string name="widget_size">%1$s  %2$d × %3$d</string>
-    <!-- App name: widget name (columns × rows) -->
-    <string name="widget_row">%1$s: %2$s  (%3$d × %4$d)</string>
+    <!-- Shown above the list of widgets -->
+    <string name="widgets_about">Tap an app to see its widgets. Tap a widget to add it, or hold and drag it into place.</string>
+    <!-- Size of a widget: columns × rows -->
+    <string name="widget_cells">%1$d × %2$d</string>
     <string name="added_new_page">Added on a new page</string>
 
     <!-- Pinning -->
@@ -370,6 +369,8 @@
     <string name="close_after_open">Close after opening an app</string>
     <string name="icon">Icon</string>
     <string name="preview">Preview</string>
+    <!-- A thin line around the background of folder icons -->
+    <string name="outline">Outline</string>
     <string name="preview_grid">Grid</string>
     <string name="preview_small_grid">Small grid</string>
     <string name="preview_stack">Stack</string>
@@ -502,6 +503,9 @@
     <string name="undo_import">Undo last import</string>
     <string name="undo_import_about">Bring back the setup you had before it</string>
     <string name="not_carried">Nova settings not carried over</string>
+    <!-- Button. Puts the list on the clipboard -->
+    <string name="copy_text">Copy text</string>
+    <string name="copied">Copied</string>
     <string name="not_carried_title">Not carried over</string>
     <string name="reset_settings">Reset settings</string>
     <string name="reset_settings_about">Keeps your home screen and drawer groups</string>
@@ -556,6 +560,10 @@
     <plurals name="n_apps">
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
+    </plurals>
+    <plurals name="n_widgets">
+        <item quantity="one">%1$d widget</item>
+        <item quantity="other">%1$d widgets</item>
     </plurals>
     <plurals name="n_folders">
         <item quantity="one">%1$d folder</item>

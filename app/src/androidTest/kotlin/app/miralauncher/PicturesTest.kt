@@ -47,6 +47,9 @@ class PicturesTest {
             device.findObject(By.desc("Folder"))?.click(); take("$n-2-folder"); device.pressBack()
             val w = device.displayWidth; val h = device.displayHeight
             device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15); take("$n-3-drawer"); device.pressHome()
+            device.waitForIdle(); device.swipe(w / 2, h * 6 / 10, w / 2, h * 6 / 10, 200)
+            device.wait(Until.findObject(By.text(ctx.getString(R.string.menu_widgets))), 5_000)?.click(); take("$n-4-widgets")
+            device.findObjects(By.textContains("widget")).drop(2).firstOrNull()?.click(); take("$n-5-widget-previews"); device.pressHome()
         }
         device.setOrientationLeft(); take("landscape-home"); device.setOrientationNatural()
         ctx.startActivity(Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); take("settings"); device.pressHome()

@@ -48,11 +48,16 @@ object NovaMapper {
     fun map(c: Context, raw: NovaRaw): ImportResult {
         val notes = ArrayList<String>()
         val prefs = HashMap<String, Any>()
-        val unmapped = PrefMapper(raw.prefs, prefs).run()
+        val unmapped = LinkedHashMap(PrefMapper(raw.prefs, prefs).run())
 
-        val customIcons = raw.rows("customIcons").mapNotNull { r -> (r.long("_id") ?: return@mapNotNull null) to (r.blob("icon") ?: return@mapNotNull null) }.toMap()
+        val customIcons = raw.rows("customIcons").mapNotNull { r -> (r.long("_id") ?: return@mapNotNull null) to (layered(r.blob("icon"), r.blob("adaptivefg")) ?: return@mapNotNull null) }.toMap()
         fun iconOf(r: Row): ByteArray? =
             r.str("customIconSource")?.let { Regex("/customIcons/(\\d+)$").find(it) }?.let { customIcons[it.groupValues[1].toLong()] } ?: r.blob("icon")
+
+        // Names are compared with what the apps call themselves, unless Nova stored them in another language.
+        val installed = (c.applicationContext as? app.miralauncher.App)?.apps
+        val sameLanguage = raw.prefs["allapps_locale"]?.toString()?.let { java.util.Locale.forLanguageTag(it.replace('_', '-')).language }.let { it.isNullOrEmpty() || it == java.util.Locale.getDefault().language }
+        fun renamed(t: Launchable.App, title: String?) = sameLanguage && !title.isNullOrBlank() && installed?.find(t)?.let { it.info.label.toString().trim() != title.trim() } == true
 
         val items = ArrayList<Item>()
         val groupItems = HashMap<Long, ArrayList<Item>>()
@@ -62,12 +67,16 @@ object NovaMapper {
             val type = r.int("itemType") ?: continue
             if (type == -1) continue // placeholder row
             val item = toItem(r, type, container, iconOf(r))
-            if (item == null) { unsupported++; continue }
+            if (item == null) {
+                unsupported++
+                if (Box.groupId(container) != null) unmapped["drawer folder ${Box.groupId(container)}, entry ${r.long("_id")}"] = "type $type ${r.str("intent").orEmpty()}"
+                continue
+            }
             Box.groupId(container)?.let { groupItems.getOrPut(it) { ArrayList() } += item } ?: run { items += item }
         }
         if (unsupported > 0) notes += c.count(R.plurals.note_unsupported, unsupported)
 
-        val groups = mapGroups(c, raw, groupItems, items)
+        val groups = mapGroups(c, raw, groupItems, items, unmapped)
         val lost = GroupTree.repair(groups)
         if (lost > 0) notes += c.count(R.plurals.note_lost_links, lost)
 
@@ -88,9 +97,12 @@ object NovaMapper {
         val overrides = raw.rows("allapps").mapNotNull { r ->
             val key = appKey(r.str("componentName"), r.long("profileId")) ?: return@mapNotNull null
             val icon = if (r.str("customIconSource") != null) iconOf(r) else null
-            val title = r.str("title").takeIf { (r.int("flags") ?: 0) and FLAG_CUSTOM_TITLE != 0 }
+            val title = r.str("title").takeIf { (r.int("flags") ?: 0) and FLAG_CUSTOM_TITLE != 0 || renamed(Launchable.App(ComponentName.unflattenFromString(key.substringBefore('#'))!!, key.substringAfter('#').toLong()), it) }
             if (icon == null && title == null) null else AppOverride(key, title, icon)
         }.distinctBy { it.key }
+        // Nova does not mark every renamed icon as such. One that shares its name with the drawer follows that instead.
+        val names = overrides.associate { it.key to it.title }
+        for (i in items) (i.target as? Launchable.App)?.let { t -> if (!i.customTitle && renamed(t, i.title) && names[appKey(t)] != i.title) i.customTitle = true }
 
         val widgets = items.count { it.type == ItemType.WIDGET }
         if (widgets > 0) notes += c.count(R.plurals.note_widgets, widgets)
@@ -170,7 +182,7 @@ object NovaMapper {
      * Drawer tabs and folders. A folder row inside a group becomes a folder of its own, at any depth. Its contents
      * are stored like those of a home folder, so they are taken out of [items] here.
      */
-    private fun mapGroups(c: Context, raw: NovaRaw, groupItems: Map<Long, List<Item>>, items: MutableList<Item>): List<Group> {
+    private fun mapGroups(c: Context, raw: NovaRaw, groupItems: Map<Long, List<Item>>, items: MutableList<Item>, unread: MutableMap<String, String>): List<Group> {
         val members = raw.rows("appgroups").groupBy({ it.long("groupId") ?: -1 }, { it.str("component") })
         val nested = ArrayList<Group>()
         var nextId = (raw.rows("drawer_groups").mapNotNull { it.long("_id") }.maxOrNull() ?: 0) + 1
@@ -186,21 +198,48 @@ object NovaMapper {
             g.apps = inside.mapNotNull(::entry).distinct()
             return g.ref
         }
-        /** A member that is a plain number names another group. */
-        fun member(s: String?): String? = s?.toLongOrNull()?.takeIf { it in known }?.let(Group::ref) ?: appKey(s)
+        val folderIds = raw.rows("drawer_groups").filter { "FOLDER" in it.str("groupType").orEmpty().uppercase() }.mapNotNull { it.long("_id") }.toSet()
+        /**
+         * A folder in a folder is anything that is not an app and names another folder's number, whether as it is or as
+         * the container that folder's contents are kept in. What makes no sense is reported.
+         */
+        fun member(s: String?, group: String): String? {
+            s ?: return null
+            s.toLongOrNull()?.takeIf { it in known }?.let { return Group.ref(it) }
+            val app = ComponentName.unflattenFromString(s.substringBefore('#'))
+            val ours = app == null || app.packageName.startsWith(NOVA) && (s.substringBefore('#').any(Char::isDigit) || "older" in s)
+            if (!ours) return appKey(s)
+            Regex("-?\\d+").findAll(s).mapNotNull { it.value.toLongOrNull() }.map { Box.groupId(it) ?: it }.firstOrNull { it in folderIds }?.let { return Group.ref(it) }
+            unread["in drawer folder “$group”"] = listOfNotNull(unread["in drawer folder “$group”"], s).joinToString(", ")
+            return null
+        }
 
         return raw.rows("drawer_groups").mapNotNull { r ->
             val id = r.long("_id") ?: return@mapNotNull null
             val kind = r.str("groupType").orEmpty().uppercase()
             val type = when {
                 kind == "TAB_APPS" -> GroupType.ALL_APPS
-                "WIDGET" in kind -> return@mapNotNull null
+                // Mira makes this tab itself, and only when there are work apps.
+                "WIDGET" in kind || "WORK" in kind -> return@mapNotNull null
                 "FOLDER" in kind -> GroupType.FOLDER
                 else -> GroupType.TAB
             }
             val placed = groupItems[id].orEmpty().sortedBy { it.rank }.mapNotNull(::entry)
-            Group(id, r.str("title") ?: c.str(R.string.apps), type, r.int("tabOrder") ?: 0, r.bool("hideApps"), (placed + members[id].orEmpty().mapNotNull(::member)).distinct())
+            Group(id, r.str("title") ?: c.str(R.string.apps), type, r.int("tabOrder") ?: 0, r.bool("hideApps"), (placed + members[id].orEmpty().mapNotNull { member(it, r.str("title").orEmpty()) }).distinct())
         } + nested
+    }
+
+    /** Nova keeps some icons as a background and a foreground, like Android's own: 108 units wide, of which the middle 72 are seen. */
+    private fun layered(back: ByteArray?, front: ByteArray?): ByteArray? {
+        if (back == null || front == null) return back ?: front
+        val b = android.graphics.BitmapFactory.decodeByteArray(back, 0, back.size) ?: return front
+        val f = android.graphics.BitmapFactory.decodeByteArray(front, 0, front.size) ?: return back
+        val n = 192
+        val out = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(out); val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        val all = android.graphics.Rect(-n / 4, -n / 4, n + n / 4, n + n / 4)
+        canvas.drawBitmap(b, null, all, paint); canvas.drawBitmap(f, null, all, paint)
+        return java.io.ByteArrayOutputStream().also { out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }
 
     fun appKey(t: Launchable.App) = "${t.component.flattenToString()}#${t.profile}"
@@ -408,7 +447,12 @@ object NovaMapper {
                     else -> null
                 }?.let { set(P.folderPreview, it) }
             }
-            set(P.folderIconColor, color(f.getOrNull(3)))
+            val alpha = f.getOrNull(4)?.toIntOrNull()?.takeIf { it in 0..255 }
+            val solid = f.getOrNull(3)?.let { s -> color(s) ?: s.toIntOrNull() }
+            // A colour with its own transparency keeps it.
+            if (solid != null) set(P.folderIconColor, if (alpha != null && solid ushr 24 == 255) solid and 0xFFFFFF or (alpha shl 24) else solid)
+            else if (f.size > 3) used -= "folder_icon_config" // so that it is reported
+            set(P.folderIconOutline, f.getOrNull(5)?.toBooleanStrictOrNull())
         }
 
         /** Accepts #RRGGBB and #AARRGGBB. Shorter values are theme references, which cannot be resolved here. */

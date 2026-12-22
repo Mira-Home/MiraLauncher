@@ -25,7 +25,7 @@ class BackupTest {
     private fun app(c: String, extra: String = "") =
         "#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;${extra}component=$c;end"
 
-    private fun db(): ByteArray {
+    private fun db(more: (SQLiteDatabase) -> Unit = {}): ByteArray {
         val f = File.createTempFile("nova", ".db", ctx.cacheDir)
         SQLiteDatabase.openOrCreateDatabase(f, null).use { d ->
             d.execSQL("CREATE TABLE favorites (_id INTEGER PRIMARY KEY,title TEXT,intent TEXT,container INTEGER,screen INTEGER,cellX REAL,cellY REAL,spanX REAL,spanY REAL,itemType INTEGER,appWidgetProvider TEXT,icon BLOB,flingUpIntent TEXT,flingAsTap BOOLEAN DEFAULT false,profileId LONG DEFAULT -1,rank INTEGER,customIconSource TEXT,novaFlags INTEGER DEFAULT 0)")
@@ -58,6 +58,7 @@ class BackupTest {
             d.execSQL("INSERT INTO appgroups VALUES (1,-1,'h.h/.Hidden#-1'),(2,4,'a.a/.A#-1')")
             d.execSQL("INSERT INTO allapps VALUES (1,'a.a/.A',-1,'Renamed',NULL,2,NULL)")
             d.execSQL("INSERT INTO customIcons VALUES (9, X'0102')")
+            more(d)
         }
         return f.readBytes()
     }
@@ -117,6 +118,61 @@ class BackupTest {
         assertEquals("only the outer folder is at the top level", listOf(games), GroupTree(s.groups).top())
         assertTrue("nothing is reported lost", s.items.none { it.id in 12L..15L } && s.items.any { it.id == 17L && it.container == 16L })
         assertEquals("Renamed", s.overrides.single().title)
+    }
+
+    @Test fun drawerFoldersInsideFoldersInEveryLikelyForm() {
+        val r = import(zip("nova.db" to db { d ->
+            d.execSQL("INSERT INTO drawer_groups VALUES (20,'Money','FOLDER_APP_GROUP',-1,1),(21,'Banks','FOLDER_APP_GROUP',-1,1),(22,'Coins','FOLDER_APP_GROUP',-1,1),(23,'Loans','FOLDER_APP_GROUP',-1,1),(24,'Tax','FOLDER_APP_GROUP',-1,1),(25,'Office','TAB_WORK',9,0)")
+            d.execSQL("INSERT INTO appgroups VALUES (30,20,'a.a/.A#-1'),(31,20,'21'),(32,20,'folder:22#-1'),(33,20,'com.teslacoilsw.launcher/.Folder23#-1'),(34,20,'-224'),(35,20,'odd thing'),(36,20,'com.teslacoilsw.launcher/.NovaLauncher#-1')")
+        }))
+        val g = r.snapshot.groups
+        val money = g.first { it.title == "Money" }
+        assertEquals(listOf("a.a/a.a.A#-1") + listOf(21L, 22L, 23L, 24L).map(Group::ref) + "com.teslacoilsw.launcher/com.teslacoilsw.launcher.NovaLauncher#-1", money.apps)
+        assertEquals("only the outer folders are at the top level", setOf("Games", "Money"), GroupTree(g).top().map { it.title }.toSet())
+        assertEquals("what makes no sense is reported", "odd thing", r.unmapped["in drawer folder “Money”"])
+        assertTrue("reported where the user can copy it", "odd thing" in (r[P.unmapped] ?: "").toString())
+        assertTrue("Mira makes the work tab itself", g.none { it.title == "Office" })
+    }
+
+    @Test fun iconsInTwoLayersAreJoined() {
+        fun png(f: (Int, Int) -> Int) = ByteArrayOutputStream().also { o ->
+            android.graphics.Bitmap.createBitmap(108, 108, android.graphics.Bitmap.Config.ARGB_8888).apply { for (x in 0 until 108) for (y in 0 until 108) setPixel(x, y, f(x, y)) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o)
+        }.toByteArray()
+        val blue = 0xFF0000FF.toInt(); val white = 0xFFFFFFFF.toInt()
+        val r = import(zip("nova.db" to db { d ->
+            d.execSQL("ALTER TABLE customIcons ADD COLUMN adaptivefg BLOB")
+            d.execSQL("INSERT INTO customIcons VALUES (50, ?, ?)", arrayOf(png { _, _ -> blue }, png { x, y -> if (x in 40..68 && y in 40..68) white else 0 }))
+            d.execSQL("INSERT INTO allapps VALUES (50,'c.c/.Calendar',-1,'Calendar',NULL,0,'x://settings/customIcons/50')")
+        }))
+        val icon = r.snapshot.overrides.first { it.key == "c.c/c.c.Calendar#-1" }.icon!!
+        val b = android.graphics.BitmapFactory.decodeByteArray(icon, 0, icon.size)
+        assertEquals("foreground", white, b.getPixel(b.width / 2, b.height / 2)); assertEquals("background", blue, b.getPixel(4, 4))
+        // 40 of 108 lies 22 into the 72 that are seen: the edge of the foreground tells whether the rest was cut off.
+        assertEquals(blue, b.getPixel(b.width * 19 / 72, b.height / 2)); assertEquals(white, b.getPixel(b.width * 25 / 72, b.height / 2))
+    }
+
+    @Test fun renamedAppsKeepTheirNamesEvenIfNovaDidNotMarkThem() {
+        val app = App.of(ctx).apps.all.firstOrNull() ?: return // the simulated phone has no apps; real ones do
+        val c = app.component.flattenToString(); val real = app.info.label.toString()
+        fun names(home: String, drawer: String): Pair<Boolean, String?> {
+            val r = import(zip("nova.db" to db { d ->
+                d.execSQL("INSERT INTO allapps VALUES (60,?,-1,?,NULL,0,NULL)", arrayOf(c, drawer))
+                d.execSQL("INSERT INTO favorites (_id,title,intent,container,screen,cellX,cellY,spanX,spanY,itemType,profileId) VALUES (60,?,?,-100,7,3,0,1,1,0,-1)", arrayOf(home, app(c)))
+            }))
+            return r.item(60).customTitle to r.snapshot.overrides.firstOrNull { it.key == app.key }?.title
+        }
+        assertEquals("not renamed", false to null, names(real, real))
+        assertEquals("renamed in the drawer, which home follows", false to "Mine", names("Mine", "Mine"))
+        assertEquals("renamed on the home screen alone", true to null, names("Mine", real))
+    }
+
+    @Test fun folderIconColours() {
+        fun colour(v: String) = import("<?xml version='1.0'?><map><string name=\"folder_icon_config\">$v</string></map>".toByteArray())
+        assertEquals(0xB4101010.toInt(), colour("CIRCLE:RADIAL_9:true:#101010:180:true:false")[P.folderIconColor])
+        assertEquals(true, colour("CIRCLE:RADIAL_9:true:#101010:180:true:false")[P.folderIconOutline])
+        assertEquals(0x80101010.toInt(), colour("CIRCLE:RADIAL_9:true:#80101010:255:false:false")[P.folderIconColor])
+        assertEquals(0xFF000000.toInt(), colour("CIRCLE:GRID:true:-16777216:255:false:false")[P.folderIconColor])
+        assertEquals("a colour that cannot be read is reported", setOf("folder_icon_config"), colour("CIRCLE:GRID:true:#40302:255:false:false").unmapped.keys)
     }
 
     @Test fun folderLoopsAreRefusedAndRepaired() {

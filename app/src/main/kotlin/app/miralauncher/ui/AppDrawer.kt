@@ -94,7 +94,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             "INSTALL" -> main = main.sortedByDescending { it.installed }
         }
         // Work apps get a tab of their own, unless there are no tabs to put them in.
-        val work = if (prefs[P.drawerWorkTab] && prefs[P.drawerTabs]) main.filter { it.profile > 0 } else emptyList()
+        val work = if (prefs[P.drawerWorkTab] && prefs[P.drawerTabs]) main.map { it.profile }.distinct().filter(l.app.apps::isWork).let { w -> main.filter { it.profile in w } } else emptyList()
         main = main - work.toSet()
         val folders: List<Entry> = tree.top().filter { f -> tree.appsIn(f.id).any(::shown) }.map { Entry.F(it) }
         val apps: List<Entry> = main.map { Entry.A(it) }

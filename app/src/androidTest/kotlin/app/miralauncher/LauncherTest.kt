@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 import app.miralauncher.model.*
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.ui.Widgets
 
 /** Drives the real app on a device or emulator. This replaces the app's layout and settings, so do not run it on your own phone. */
 @RunWith(AndroidJUnit4::class)
@@ -91,7 +92,40 @@ class LauncherTest {
         onMain { app.prefs[P.drawerWidgets] = true; app.changed() }
         device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15)
         tap(By.text(text(R.string.menu_widgets)))
-        see(By.textContains("${app.prefs[P.desktopCols]} × 1")) // the search bar, as wide as the grid
+        tap(By.descStartsWith("Mira Launcher, "))
+        see(By.text("${app.prefs[P.desktopCols]} × 1")) // the search bar, as wide as the grid
+    }
+
+    @Test fun widgetsAreListedByApp() {
+        device.swipe(w / 2, h / 2, w / 2, h / 2, 200) // hold
+        tap(By.text(text(R.string.menu_widgets)))
+        see(By.text(text(R.string.widgets_about)))
+        assertFalse("widgets show before their app is opened", device.hasObject(By.text(text(R.string.search_bar))))
+        tap(By.descStartsWith("Mira Launcher, ")); tap(By.descStartsWith(text(R.string.search_bar) + ", "))
+        assertTrue("the panel stayed open", device.wait(Until.gone(By.text(text(R.string.widgets_about))), LONG))
+        assertEquals(ItemType.SEARCH_BAR, onMain { app.store.items.single().type })
+        device.swipe(w / 2, h / 2, w / 2, h / 2, 200); tap(By.text(text(R.string.menu_widgets))); see(By.text(text(R.string.widgets_about)))
+        device.pressBack(); see(By.text(text(R.string.search)))
+    }
+
+    /** Android shows an error in place of a widget that the home screen cannot draw. */
+    @Test fun realWidgetsCanBeDrawn() {
+        val ctx = ins.targetContext; val pkg = ctx.packageName
+        device.executeShellCommand("appwidget grantbind --package $pkg --user 0")
+        try {
+            val manager = android.appwidget.AppWidgetManager.getInstance(ctx); val host = android.appwidget.AppWidgetHost(ctx, Widgets.HOST_ID)
+            val error = android.content.res.Resources.getSystem().run { getString(getIdentifier("gadget_host_error_inflating", "string", "android")) }
+            val all = manager.installedProviders.filter { it.configure == null }.distinctBy { it.provider.packageName }.take(6)
+            assertTrue("this device has no widgets to try", all.isNotEmpty())
+            for (p in all) {
+                val id = host.allocateAppWidgetId()
+                assertTrue(manager.bindAppWidgetIdIfAllowed(id, p.profile, p.provider, null))
+                layout(Item(type = ItemType.WIDGET, w = 4f, h = 3f, widgetId = id, provider = p.provider), icon("Below", 0, 4))
+                see("Below"); Thread.sleep(1500)
+                assertFalse("${p.provider} cannot be drawn", device.hasObject(By.text(error)))
+                layout(); host.deleteAppWidgetId(id)
+            }
+        } finally { device.executeShellCommand("appwidget revokebind --package $pkg --user 0") }
     }
 
     @Test fun foldersOpenInsideFolders() {

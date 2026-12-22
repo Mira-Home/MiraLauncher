@@ -2,7 +2,6 @@ package app.miralauncher.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.AlertDialog
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
@@ -40,11 +39,15 @@ import app.miralauncher.model.Prefs
 /** A widget that can be added. Without [info] it is Mira's search bar. */
 class WidgetChoice(val info: AppWidgetProviderInfo?, val app: String, val label: String, val cols: Int, val rows: Int)
 
-/** Hosts app widgets, and walks new or imported ones through Android's permission and setup screens. */
+/**
+ * Hosts app widgets, and walks new or imported ones through Android's permission and setup screens.
+ * Widgets are built with the application's context: an AppCompat activity swaps in its own image and text views, which
+ * Android does not let widgets control, and then all there is to see is "Couldn't add widget".
+ */
 class Widgets(private val l: LauncherActivity) {
     private val manager: AppWidgetManager = AppWidgetManager.getInstance(l)
     private val host = object : AppWidgetHost(l.applicationContext, HOST_ID) {
-        override fun onCreateView(c: Context, id: Int, info: AppWidgetProviderInfo?): AppWidgetHostView = HostView(l)
+        override fun onCreateView(c: Context, id: Int, info: AppWidgetProviderInfo?): AppWidgetHostView = HostView(l.applicationContext)
     }
     private val views = HashMap<Int, HostView>()
     private var fresh: Item? = null
@@ -107,11 +110,15 @@ class Widgets(private val l: LauncherActivity) {
 
     fun delete(item: Item) { if (item.widgetId >= 0) { host.deleteAppWidgetId(item.widgetId); views.remove(item.widgetId) } }
 
+    /** Some widgets are meant to be added only from within their app, and say so. */
+    private fun offered(i: AppWidgetProviderInfo) = i.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 &&
+        (android.os.Build.VERSION.SDK_INT < 28 || i.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0)
+
     /** Every widget on offer, by app, starting with Mira's own search bar. */
     fun available(): List<WidgetChoice> {
         val pm = l.packageManager
         val apps = HashMap<String, String>()
-        return listOf(WidgetChoice(null, l.str(R.string.app_name), l.str(R.string.search_bar), l.app.prefs[P.desktopCols], 1)) + manager.installedProviders.map { i ->
+        return listOf(WidgetChoice(null, l.str(R.string.app_name), l.str(R.string.search_bar), l.app.prefs[P.desktopCols], 1)) + manager.installedProviders.filter(::offered).map { i ->
             val pkg = i.provider.packageName
             val app = apps.getOrPut(pkg) { try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg } }
             val (w, h) = span(i)
@@ -119,11 +126,11 @@ class Widgets(private val l: LauncherActivity) {
         }.sortedWith(compareBy({ it.app.lowercase() }, { it.label.lowercase() }))
     }
 
-    fun pick() {
-        val all = available()
-        AlertDialog.Builder(l).setTitle(l.str(R.string.add_widget))
-            .setItems(all.map { l.str(R.string.widget_row, it.app, it.label, it.cols, it.rows) }.toTypedArray()) { _, i -> add(all[i]) }.show()
-    }
+    /** A preview the app has drawn for this very phone, if any. */
+    @androidx.annotation.RequiresApi(35)
+    fun madePreview(i: AppWidgetProviderInfo): android.widget.RemoteViews? =
+        if (i.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN == 0) null
+        else manager.getWidgetPreview(i.provider, i.profile, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
 
     fun add(w: WidgetChoice) {
         if (w.info == null) { l.app.store.save(place(Item(type = ItemType.SEARCH_BAR), w.cols, w.rows)); l.rebuild() }
