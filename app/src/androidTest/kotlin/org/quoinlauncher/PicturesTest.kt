@@ -20,11 +20,11 @@ class PicturesTest {
     private val device = UiDevice.getInstance(ins)
     private val ctx = ins.targetContext
     private val app = App.of(ctx)
-    private val dir = File(ctx.getExternalFilesDir(null), "pictures").apply { mkdirs() }
+    private val dir = File(ctx.filesDir, "pictures").apply { mkdirs() }
 
     private fun take(name: String) { device.waitForIdle(); Thread.sleep(800); device.takeScreenshot(File(dir, "$name.png")) }
     private fun setUp(night: String) = ins.runOnMainSync {
-        val s = app.store; val p = app.prefs
+        val s = app.store; val p = app.prefs; p.sp.edit().clear().commit() // other tests import settings
         p[P.onboarded] = true; p[P.nightMode] = night; p[P.orientation] = "SENSOR"
         s.items.toList().forEach(s::delete)
         val apps = app.apps.all.take(8)

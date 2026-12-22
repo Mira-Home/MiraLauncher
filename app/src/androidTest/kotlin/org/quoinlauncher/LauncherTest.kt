@@ -34,6 +34,7 @@ class LauncherTest {
     @Before fun start() {
         device.wakeUp(); device.executeShellCommand("wm dismiss-keyguard")
         device.executeShellCommand("cmd package set-home-activity ${ins.targetContext.packageName}/.ui.LauncherActivity")
+        onMain { app.prefs.sp.edit().clear().commit() } // other tests import settings
         layout()
         device.pressHome()
         assertTrue("home screen did not appear", device.wait(Until.hasObject(By.pkg("org.quoinlauncher").depth(0)), LONG))
