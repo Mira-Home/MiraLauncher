@@ -1,0 +1,47 @@
+package app.miralauncher.ui
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.drawable.InsetDrawable
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.CheckedTextView
+import android.widget.ListView
+import app.miralauncher.R
+import app.miralauncher.model.Group
+import app.miralauncher.model.GroupType
+import java.text.Collator
+
+/** A checklist of drawer tabs and folders. Tabs come first, then folders by name; an icon tells them apart. */
+object GroupPicker {
+    fun sorted(groups: List<Group>): List<Group> {
+        val names = Collator.getInstance()
+        val (folders, tabs) = groups.partition { it.type == GroupType.FOLDER }
+        return tabs.sortedBy { it.order } + folders.sortedWith { a, b -> names.compare(a.title, b.title) }
+    }
+
+    fun icon(g: Group) = if (g.type == GroupType.FOLDER) R.drawable.ic_folder else R.drawable.ic_tab
+
+    /** The list for a dialog, and what tells which groups are ticked in it. */
+    fun list(c: Context, groups: List<Group>, ticked: (Group) -> Boolean): Pair<ListView, () -> List<Pair<Group, Boolean>>> {
+        val all = sorted(groups)
+        val on = BooleanArray(all.size) { ticked(all[it]) }
+        val list = ListView(c).apply {
+            id = R.id.group_list; divider = null; choiceMode = ListView.CHOICE_MODE_MULTIPLE
+            adapter = object : ArrayAdapter<Group>(c, android.R.layout.simple_list_item_multiple_choice, all) {
+                override fun getView(i: Int, old: View?, parent: ViewGroup): View = (super.getView(i, old, parent) as CheckedTextView).apply {
+                    val g = all[i]
+                    text = g.title; textSize = 17f; compoundDrawablePadding = c.dp(18); setPaddingRelative(c.dp(24), 0, c.dp(20), 0)
+                    val pic = c.getDrawable(icon(g))!!.mutate().apply { setTintList(ColorStateList.valueOf(currentTextColor and 0xB3FFFFFF.toInt())) }
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(InsetDrawable(pic, 0), null, null, null)
+                    // The icon is not read out, so say what a tab is.
+                    contentDescription = if (g.type == GroupType.FOLDER) g.title else c.getString(R.string.tab_suffix, g.title)
+                }
+            }
+            all.indices.forEach { setItemChecked(it, on[it]) }
+            setOnItemClickListener { _, _, i, _ -> on[i] = isItemChecked(i) }
+        }
+        return list to { all.mapIndexed { i, g -> g to on[i] } }
+    }
+}

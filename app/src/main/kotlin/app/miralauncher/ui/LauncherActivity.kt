@@ -558,12 +558,18 @@ class LauncherActivity : AppCompatActivity() {
     private fun nestGroup(g: Group) {
         val s = app.store
         val able = s.groups.filter { it.type != GroupType.ALL_APPS && !GroupTree(s.groups).wouldLoop(it.id, g.id) }
-        val on = BooleanArray(able.size) { g.ref in able[it].apps }
-        choose(str(R.string.show_folder_in, g.title), able.map { if (it.type == GroupType.TAB) str(R.string.tab_suffix, it.title) else it.title }, on, str(R.string.no_folders_drawer)) {
-            able.forEachIndexed { i, p ->
-                if (on[i] && g.ref !in p.apps && !GroupTree(s.groups).wouldLoop(p.id, g.id)) { p.apps += g.ref; s.save(p) }
-                else if (!on[i] && g.ref in p.apps) { p.apps -= g.ref; s.save(p) }
-            }
+        val b = AlertDialog.Builder(this).setTitle(str(R.string.show_folder_in, g.title))
+        if (able.isEmpty()) b.setMessage(str(R.string.no_folders_drawer)).setPositiveButton(android.R.string.ok, null).show()
+        else {
+            val (list, result) = GroupPicker.list(this, able) { g.ref in it.apps }
+            b.setView(list).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.done)) { _, _ ->
+                for ((p, on) in result()) {
+                    // Two choices made together can form a loop that neither would alone, so check again.
+                    if (on && g.ref !in p.apps && !GroupTree(s.groups).wouldLoop(p.id, g.id)) { p.apps += g.ref; s.save(p) }
+                    else if (!on && g.ref in p.apps) { p.apps -= g.ref; s.save(p) }
+                }
+                rebuild()
+            }.show()
         }
     }
 
@@ -696,12 +702,11 @@ class LauncherActivity : AppCompatActivity() {
         val b = AlertDialog.Builder(this).setTitle(str(R.string.menu_folders_and_tabs)).setNeutralButton(str(R.string.manage)) { _, _ -> startActivity(Intent(this, GroupsActivity::class.java)) }
         if (groups.isEmpty()) b.setMessage(str(R.string.no_groups)).show()
         else {
-            val on = BooleanArray(groups.size) { key in groups[it].apps }
-            b.setMultiChoiceItems(groups.map { if (it.type == GroupType.TAB) str(R.string.tab_suffix, it.title) else it.title }.toTypedArray(), on) { _, i, v -> on[i] = v }
-                .setPositiveButton(str(R.string.done)) { _, _ ->
-                    groups.forEachIndexed { i, g -> if (on[i] != key in g.apps) { g.apps = if (on[i]) g.apps + key else g.apps - key; app.store.save(g) } }
-                    rebuild()
-                }.show()
+            val (list, result) = GroupPicker.list(this, groups) { key in it.apps }
+            b.setView(list).setPositiveButton(str(R.string.done)) { _, _ ->
+                for ((g, on) in result()) if (on != key in g.apps) { g.apps = if (on) g.apps + key else g.apps - key; app.store.save(g) }
+                rebuild()
+            }.show()
         }
     }
 

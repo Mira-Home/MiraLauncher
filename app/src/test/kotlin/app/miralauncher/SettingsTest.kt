@@ -173,4 +173,29 @@ class SettingsTest {
             }
         }
     }
+
+    @Test fun tabsComeFirstAndEveryRowHasItsIcon() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            s.onActivity { a ->
+                val groups = listOf(Group(1, "Social", GroupType.FOLDER, 1), Group(2, "Finances", GroupType.FOLDER, 2), Group(3, "Tools", GroupType.TAB, 9), Group(4, "Games", GroupType.TAB, 3, apps = listOf("x")))
+                val (list, result) = app.miralauncher.ui.GroupPicker.list(a, groups) { "x" in it.apps }
+                val d = android.app.AlertDialog.Builder(a).setTitle("Folders and tabs").setView(list).setPositiveButton("Done", null).show()
+                settle()
+                val rows = list.all().filterIsInstance<android.widget.CheckedTextView>()
+                assertEquals(listOf("Games", "Tools", "Finances", "Social"), rows.map { it.text.toString() })
+                assertTrue(rows.all { it.compoundDrawablesRelative[0] != null }); assertEquals(listOf(true, false, false, false), rows.map { it.isChecked })
+                list.performItemClick(rows[2], 2, 0); settle()
+                System.getenv("PICTURES")?.let { dir -> val v = d.window!!.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); File(dir, "group-list.png").outputStream().use { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o) } }
+                assertEquals(setOf("Games", "Finances"), result().filter { it.second }.map { it.first.title }.toSet())
+            }
+        }
+    }
+
+    @Test fun groupsPageHasIcons() {
+        val store = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()).store
+        store.save(Group(0, "Games", GroupType.TAB, 1)); store.save(Group(0, "Social", GroupType.FOLDER, 2))
+        ActivityScenario.launch(app.miralauncher.settings.GroupsActivity::class.java).use { s -> s.onActivity { a -> settle(); a.picture("groups")
+            assertTrue("Games" in a.texts() && "Social" in a.texts()); assertTrue(a.window.decorView.all().filterIsInstance<android.widget.ImageView>().count { it.isShown && it.drawable != null } >= 4) } }
+    }
 }

@@ -16,6 +16,7 @@ import app.miralauncher.model.Group
 import app.miralauncher.model.GroupTree
 import app.miralauncher.model.GroupType
 import app.miralauncher.str
+import app.miralauncher.ui.GroupPicker
 import app.miralauncher.ui.dp
 
 /** Editor for drawer tabs and drawer folders. */
@@ -43,15 +44,15 @@ class GroupList : PreferenceFragmentCompat() {
     private fun reload() {
         val c = requireContext()
         val s = preferenceManager.createPreferenceScreen(c); preferenceScreen = s
-        fun row(to: androidx.preference.PreferenceGroup, name: String, about: String?, f: () -> Unit) = to.addPreference(Preference(c).apply { title = name; summary = about; isIconSpaceReserved = false; setOnPreferenceClickListener { f(); true } })
+        fun row(to: androidx.preference.PreferenceGroup, name: String, about: String?, picture: Int, f: () -> Unit) = to.addPreference(Preference(c).apply { title = name; summary = about; setIcon(picture); isIconSpaceReserved = true; setOnPreferenceClickListener { f(); true } })
         for ((type, name) in listOf(GroupType.TAB to str(R.string.tabs), GroupType.FOLDER to str(R.string.folders))) {
             val cat = PreferenceCategory(c).apply { title = name; isIconSpaceReserved = false }; s.addPreference(cat)
             store.groups.filter { it.type == type || type == GroupType.TAB && it.type == GroupType.ALL_APPS }.forEach { g ->
                 val inside = store.groups.filter { it.type == GroupType.FOLDER && g.ref in it.apps }.joinToString { it.title }
                 val n = g.subfolders.size
-                row(cat, g.title, if (g.type == GroupType.ALL_APPS) str(R.string.all_apps) else listOfNotNull(count(R.plurals.n_apps, g.apps.size - n), if (n > 0) count(R.plurals.n_folders, n) else null, if (inside.isEmpty()) null else str(R.string.inside_folders, inside)).joinToString(" · ")) { edit(g) }
+                row(cat, g.title, if (g.type == GroupType.ALL_APPS) str(R.string.all_apps) else listOfNotNull(count(R.plurals.n_apps, g.apps.size - n), if (n > 0) count(R.plurals.n_folders, n) else null, if (inside.isEmpty()) null else str(R.string.inside_folders, inside)).joinToString(" · "), GroupPicker.icon(g)) { edit(g) }
             }
-            row(cat, if (type == GroupType.TAB) str(R.string.add_tab) else str(R.string.add_folder), null) {
+            row(cat, if (type == GroupType.TAB) str(R.string.add_tab) else str(R.string.add_folder), null, R.drawable.ic_plus) {
                 edit(Group(0, "", type, (store.groups.maxOfOrNull { it.order } ?: 0) + 1, hideFromAll = type == GroupType.FOLDER))
             }
         }
@@ -75,12 +76,11 @@ class GroupList : PreferenceFragmentCompat() {
             val able = store.groups.filter { it.type == GroupType.FOLDER && it !== g && (g.id == 0L || !tree.wouldLoop(g.id, it.id)) }
             box.addView(android.widget.Button(c).apply { text = c.str(R.string.choose_folders_n, chosen(true)); isAllCaps = false; isEnabled = able.isNotEmpty()
                 setOnClickListener {
-                    val on = BooleanArray(able.size) { able[it].ref in apps }
-                    AlertDialog.Builder(c).setTitle(str(R.string.folders_inside)).setMultiChoiceItems(able.map { it.title }.toTypedArray(), on) { _, i, v -> on[i] = v }
-                        .setPositiveButton(android.R.string.ok) { _, _ ->
-                            able.forEachIndexed { i, f -> apps = if (!on[i]) apps - f.ref else if (f.ref in apps) apps else apps + f.ref }
-                            text = c.str(R.string.choose_folders_n, chosen(true))
-                        }.setNegativeButton(android.R.string.cancel, null).show()
+                    val (list, result) = GroupPicker.list(c, able) { it.ref in apps }
+                    AlertDialog.Builder(c).setTitle(str(R.string.folders_inside)).setView(list).setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok) { _, _ ->
+                        for ((f, on) in result()) apps = if (!on) apps - f.ref else if (f.ref in apps) apps else apps + f.ref
+                        text = c.str(R.string.choose_folders_n, chosen(true))
+                    }.show()
                 } })
             box.addView(hide)
         }
