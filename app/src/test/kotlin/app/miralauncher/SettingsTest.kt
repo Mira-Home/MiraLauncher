@@ -12,6 +12,7 @@ import androidx.appcompat.widget.SearchView
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.model.*
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.ui.GestureLayer
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import org.junit.Assert.*
@@ -71,6 +72,27 @@ class SettingsTest {
                 a.window.decorView.all().filterIsInstance<IconView>().first { it.label == "Mail" }.performLongClick(); settle()
                 a.picture("menu")
                 for (t in listOf(R.string.edit, R.string.remove, R.string.menu_info, R.string.menu_uninstall)) assertTrue(a.getString(t), a.getString(t) in a.texts())
+            }
+        }
+    }
+
+    @Test fun holdingTheHomeScreenOpensItsEditor() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            s.onActivity { a ->
+                val app = App.of(a)
+                app.prefs[P.onboarded] = true; app.prefs[P.pageCount] = 2; app.store.items.toList().forEach(app.store::delete)
+                for (i in 0..3) app.store.save(Item(title = "App $i", customTitle = true, target = Launchable.App(ComponentName("a.b", "a.b.C$i"), -1), x = i.toFloat(), y = 1f + i % 2))
+                app.changed(); settle()
+                val home = a.window.decorView.all().filterIsInstance<GestureLayer>().first()
+                fun hold() { home.onLongPress!!(); settle() }
+                hold(); a.picture("editor")
+                for (t in listOf(R.string.menu_widgets, R.string.menu_edit_pages, R.string.menu_wallpaper, R.string.menu_lock, R.string.settings, R.string.is_default_page)) assertTrue(a.getString(t), a.getString(t) in a.texts())
+                assertTrue(home.scaleX < 1f)
+                a.onBackPressedDispatcher.onBackPressed(); settle()
+                assertEquals(1f, home.scaleX); assertFalse(a.getString(R.string.menu_widgets) in a.texts())
+                app.prefs[P.desktopLock] = true; hold()
+                assertTrue(a.getString(R.string.menu_unlock) in a.texts()); assertFalse("nothing to edit while locked", a.getString(R.string.menu_widgets) in a.texts())
             }
         }
     }

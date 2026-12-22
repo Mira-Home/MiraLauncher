@@ -62,6 +62,7 @@ class LauncherActivity : AppCompatActivity() {
     private var popup: PopupMenu? = null
     private var search: SearchOverlay? = null
     private var previews: Previews? = null
+    private var editor: HomeEditor? = null
     private var widgetPanel: WidgetPanel? = null
     private var resize: ResizeFrame? = null
     private var feed: Feed? = null
@@ -103,7 +104,7 @@ class LauncherActivity : AppCompatActivity() {
             insets = Rect(b.left, b.top, b.right, b.bottom)
             home.setPadding(b.left, b.top, b.right, b.bottom)
             shade()
-            (listOfNotNull(drawer, search, previews, widgetPanel) + folders).forEach { inset(it, ime.bottom) }
+            (listOfNotNull(drawer, search, previews, widgetPanel, editor) + folders).forEach { inset(it, ime.bottom) }
             i
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { closeTop() } })
@@ -178,6 +179,7 @@ class LauncherActivity : AppCompatActivity() {
             folder != null -> closeFolder()
             search != null -> closeSearch()
             previews != null -> closePreviews()
+            editor != null -> closeEditor()
             widgetPanel != null -> closeWidgets()
             drawer.isOpen -> closeDrawer()
             else -> return feed?.close() == true
@@ -439,13 +441,14 @@ class LauncherActivity : AppCompatActivity() {
         popup = PopupMenu(this, rows, x, top, bottom).also { it.show(root, insets.top, insets.bottom) }
     }
 
+    /** Holding an empty spot: the page steps back, with everything for the home screen as a whole around it. */
     private fun homeMenu() {
-        val rows = mutableListOf(MenuRow(str(R.string.menu_settings)) { startActivity(Intent(this, SettingsActivity::class.java)) })
-        if (!app.prefs[P.desktopLock]) rows += listOf(MenuRow(str(R.string.menu_widgets)) { openWidgets() }, MenuRow(str(R.string.menu_edit_pages)) { openPreviews() })
-        rows += MenuRow(str(R.string.menu_wallpaper)) { actions.run(Launchable.Do(Action.WALLPAPER)) }
-        rows += MenuRow(if (app.prefs[P.desktopLock]) str(R.string.menu_unlock) else str(R.string.menu_lock)) { actions.run(Launchable.Do(Action.TOGGLE_LOCK)) }
-        menu(rows, root.lastX.toInt(), root.lastY.toInt(), root.lastY.toInt())
+        if (editor != null || drawer.isOpen || search != null || previews != null || widgetPanel != null) return
+        closePopup(); closeResize()
+        editor = HomeEditor(this, home).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
     }
+
+    fun closeEditor() { editor?.let { editor = null; it.leave(); root.removeView(it) } }
 
     fun editGroup(g: Group) = startActivity(Intent(this, GroupsActivity::class.java).putExtra(GroupsActivity.EXTRA_GROUP, g.id))
 
