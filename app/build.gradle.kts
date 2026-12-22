@@ -4,10 +4,10 @@ plugins {
 }
 
 android {
-    namespace = "org.miralauncher"
+    namespace = "app.miralauncher"
     compileSdk = 35
     defaultConfig {
-        applicationId = "org.miralauncher"
+        applicationId = "app.miralauncher"
         minSdk = 26
         targetSdk = 35
         // GitHub gives every build a higher number, so that each one installs over the last.

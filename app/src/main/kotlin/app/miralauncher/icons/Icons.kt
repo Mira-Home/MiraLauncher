@@ -1,0 +1,175 @@
+package app.miralauncher.icons
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
+import android.os.Build
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.createBitmap
+import app.miralauncher.App
+import app.miralauncher.R
+import app.miralauncher.apps.AppEntry
+import app.miralauncher.model.Action
+import app.miralauncher.model.Item
+import app.miralauncher.model.Launchable
+import app.miralauncher.model.P
+import app.miralauncher.ui.Look
+
+/** Produces the final square bitmap for anything with an icon, and caches it. Main thread only. */
+class Icons(private val app: App) {
+    val size = (app.resources.displayMetrics.density * 72).toInt()
+    private val cache = HashMap<String, Bitmap>()
+    private var pack: IconPack? = null
+    private var stamp: List<Any> = emptyList()
+
+    /** Drops everything if a setting that affects icons has changed, or the calendar day has. */
+    fun refresh() {
+        val p = app.prefs
+        val now = listOf<Any>(p[P.iconPack], p[P.iconShape], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome],
+            night(), java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR))
+        if (now == stamp) return
+        if (stamp.firstOrNull() != now[0]) pack = p[P.iconPack].takeIf { it.isNotEmpty() }?.let { IconPack.load(app, it) }
+        stamp = now
+        cache.clear()
+    }
+
+    private fun night() = "DRAWER_ICON" in app.prefs[P.nightTargets] && Look(app, app.prefs).night
+
+    fun forget(pkg: String?) { if (pkg == null) cache.clear() else cache.keys.removeAll { it.startsWith("$pkg/") } }
+    fun forgetAll() = cache.clear()
+
+    fun of(e: AppEntry): Bitmap = cache.getOrPut(e.key) {
+        val custom = app.store.overrides[e.key]?.icon?.let(::decode)
+        val base = custom ?: render(e)
+        // Work-profile marking is the system's job, so it looks the same as everywhere else on the device.
+        if (e.profile <= 0) base else draw { c ->
+            app.packageManager.getUserBadgedIcon(android.graphics.drawable.BitmapDrawable(app.resources, base), e.info.user).run { setBounds(0, 0, size, size); draw(c) }
+        }
+    }
+
+    private fun render(e: AppEntry): Bitmap {
+        val pack = pack
+        pack?.icon(e.component)?.let { return draw { c -> it.fit(c) } }
+        val raw = e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
+        if (pack != null && pack.hasMask && app.prefs[P.maskUnthemed]) return themed(pack, raw, e.key.hashCode())
+        return shape(raw)
+    }
+
+    fun of(item: Item): Bitmap {
+        if (item.customIcon) item.icon?.let(::decode)?.let { return it }
+        val t = item.target
+        if (t is Launchable.App) {
+            app.apps.find(t)?.let { return of(it) }
+            // Not installed: show the icon remembered in the backup, so the slot stays recognisable.
+            item.icon?.let(::decode)?.let { return it }
+            app.store.overrides["${t.component.flattenToString()}#${t.profile}"]?.icon?.let(::decode)?.let { return it }
+        }
+        return of(t) ?: item.icon?.let(::decode) ?: shape(app.packageManager.defaultActivityIcon)
+    }
+
+    fun of(t: Launchable?): Bitmap? = when (t) {
+        is Launchable.App -> app.apps.find(t)?.let(::of)
+        is Launchable.Shortcut -> cache.getOrPut("${t.pkg}/${t.id}#s${t.profile}") {
+            val s = app.apps.shortcuts(t.pkg, t.profile, listOf(t.id)).firstOrNull()
+            val d = s?.let { app.apps.launcherApps.getShortcutIconDrawable(it, 0) }
+            if (d != null) shape(d) else return app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.let(::of)
+        }
+        is Launchable.Do -> shape(ContextCompat.getDrawable(app, if (t.action == Action.APP_DRAWER) (if (night()) R.drawable.ic_drawer_night else R.drawable.ic_drawer) else R.mipmap.ic_launcher)!!)
+        is Launchable.Launch -> t.intent.resolveActivityInfo(app.packageManager, 0)?.loadIcon(app.packageManager)?.let(::shape)
+        null -> null
+    }
+
+    fun of(d: Drawable?): Bitmap = shape(d ?: app.packageManager.defaultActivityIcon)
+
+    private fun decode(b: ByteArray): Bitmap? = BitmapFactory.decodeByteArray(b, 0, b.size)
+
+    private inline fun draw(f: (Canvas) -> Unit): Bitmap = createBitmap(size, size).also { f(Canvas(it)) }
+
+    private fun Drawable.fit(c: Canvas, scale: Float = 1f) {
+        val iw = intrinsicWidth.coerceAtLeast(1); val ih = intrinsicHeight.coerceAtLeast(1)
+        val s = size * scale / maxOf(iw, ih)
+        val w = (iw * s).toInt(); val h = (ih * s).toInt()
+        val x = (size - w) / 2; val y = (size - h) / 2
+        setBounds(x, y, x + w, y + h); draw(c)
+    }
+
+    private fun shape(d: Drawable): Bitmap {
+        val p = app.prefs
+        val inset = size / 24
+        val inner = size - 2 * inset
+        val path = IconShapes.path(p[P.iconShape], inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
+        if (d is AdaptiveIconDrawable) {
+            val mono = if (p[P.monochrome] && Build.VERSION.SDK_INT >= 33) d.monochrome else null
+            return clip(path) { c ->
+                // Layers are 108 units wide of which the middle 72 are visible.
+                val bleed = inner / 4
+                val b = intArrayOf(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed)
+                if (mono != null) {
+                    val dark = (app.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+                    c.drawColor(if (dark) 0xFF2A3354.toInt() else 0xFFDDE3F7.toInt())
+                    mono.mutate().run { setTint(if (dark) 0xFFDDE3F7.toInt() else 0xFF2A3354.toInt()); setBounds(b[0], b[1], b[2], b[3]); draw(c) }
+                } else for (l in listOfNotNull(d.background, d.foreground)) { l.setBounds(b[0], b[1], b[2], b[3]); l.draw(c) }
+            }
+        }
+        if (!p[P.reshapeLegacy] || d is LayerDrawable && p[P.iconShape] == "DEFAULT") return draw { c -> d.fit(c, normalize(d)) }
+        val flat = draw { c -> d.fit(c) }
+        return clip(path) { c ->
+            c.drawColor(backgroundFor(flat))
+            d.fit(c, .68f * normalize(d))
+        }
+    }
+
+    /** Anti-aliased clip: draw the content, then keep only what is under the shape. */
+    private fun clip(path: android.graphics.Path, content: (Canvas) -> Unit): Bitmap = draw { c ->
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val layer = createBitmap(size, size).also { content(Canvas(it)) }
+        c.drawPath(path, paint)
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        c.drawBitmap(layer, 0f, 0f, paint)
+    }
+
+    /** Pale tint of the icon's average colour, so a reshaped legacy icon still reads clearly. */
+    private fun backgroundFor(b: Bitmap): Int {
+        var r = 0L; var g = 0L; var bl = 0L; var n = 0
+        for (y in 0 until size step 6) for (x in 0 until size step 6) {
+            val px = b.getPixel(x, y)
+            if (Color.alpha(px) > 128) { r += Color.red(px); g += Color.green(px); bl += Color.blue(px); n++ }
+        }
+        if (n == 0) return Color.WHITE
+        return ColorUtils.blendARGB(Color.rgb((r / n).toInt(), (g / n).toInt(), (bl / n).toInt()), Color.WHITE, .82f)
+    }
+
+    /** Icons with a wide transparent border are enlarged so all icons look about the same size. */
+    private fun normalize(d: Drawable): Float {
+        if (!app.prefs[P.normalizeIcons]) return 1f
+        val b = draw { c -> d.fit(c) }
+        var min = size; var max = 0
+        for (y in 0 until size step 3) for (x in 0 until size step 3) if (Color.alpha(b.getPixel(x, y)) > 40) {
+            min = minOf(min, x, y); max = maxOf(max, x, y)
+        }
+        val used = (max - min).toFloat() / size
+        return if (used <= .1f) 1f else (.94f / used).coerceIn(1f, 1.3f)
+    }
+
+    private fun themed(pack: IconPack, raw: Drawable, seed: Int): Bitmap = draw { c ->
+        pack.back(seed)?.fit(c)
+        val layer = createBitmap(size, size)
+        Canvas(layer).let { l ->
+            raw.fit(l, pack.scale)
+            pack.mask()?.let { m -> // opaque mask pixels cut the icon away
+                val mb = draw { x -> m.fit(x) }
+                l.drawBitmap(mb, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+            }
+        }
+        c.drawBitmap(layer, 0f, 0f, null)
+        pack.upon()?.fit(c)
+    }
+}

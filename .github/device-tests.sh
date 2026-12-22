@@ -3,7 +3,7 @@
 # Usage: device-tests.sh, with the app in apk/ and the tests in apk-tests/. Results go to results/.
 set -u
 mkdir -p results
-PKG=org.miralauncher
+PKG=app.miralauncher
 adb wait-for-device
 adb shell getprop ro.build.version.release
 adb shell settings put global hide_error_dialogs 1

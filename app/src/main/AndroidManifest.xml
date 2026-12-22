@@ -101,7 +101,7 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Mira.Dialog">
             <intent-filter>
-                <action android:name="org.miralauncher.ACTION" />
+                <action android:name="app.miralauncher.ACTION" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
