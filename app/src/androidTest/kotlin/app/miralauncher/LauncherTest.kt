@@ -76,7 +76,16 @@ class LauncherTest {
     private fun text(id: Int) = ins.targetContext.getString(id)
 
     private fun drag(from: Point, to: Point) {
-        device.drag(from.x, from.y, to.x, to.y, 60)
+        val began = android.os.SystemClock.uptimeMillis()
+        fun touch(action: Int, x: Float, y: Float) = android.view.MotionEvent.obtain(began, android.os.SystemClock.uptimeMillis(), action, x, y, 0).let { e ->
+            e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+            assertTrue("touch not accepted", ins.uiAutomation.injectInputEvent(e, true)); e.recycle()
+        }
+        touch(android.view.MotionEvent.ACTION_DOWN, from.x.toFloat(), from.y.toFloat())
+        // Moving before the app has noticed the long press is a swipe, not a drag, and right after starting the app can be late.
+        Thread.sleep(android.view.ViewConfiguration.getLongPressTimeout() + 300L); ins.waitForIdleSync()
+        for (i in 1..60) { touch(android.view.MotionEvent.ACTION_MOVE, from.x + (to.x - from.x) * i / 60f, from.y + (to.y - from.y) * i / 60f); Thread.sleep(5) }
+        touch(android.view.MotionEvent.ACTION_UP, to.x.toFloat(), to.y.toFloat())
         device.waitForIdle(); Thread.sleep(700)
     }
 
@@ -155,7 +164,7 @@ class LauncherTest {
     @Test fun droppingOnAnIconMakesAFolder() {
         val a = icon("Aa", 0, 1); val b = icon("Bb", 2, 1); layout(a, b)
         drag(centre("Aa"), centre("Bb"))
-        assertTrue("in a folder", a.container > 0); assertEquals(a.container, b.container)
+        assertTrue("in a folder, but at ${a.container} ${a.x},${a.y}, and the other at ${b.container} ${b.x},${b.y}\n${screen()}", a.container > 0); assertEquals(a.container, b.container)
     }
 
     @Test fun pagesTurn() {
