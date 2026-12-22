@@ -113,16 +113,17 @@ class PagedView(context: Context) : ViewGroup(context) {
         place()
     }
 
+    /** Uses screen positions: while the feed slides in, this view slides away under the finger. */
     private fun track(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 velocity?.recycle(); velocity = VelocityTracker.obtain().also { it.clear() }
-                downX = e.x; downY = e.y; dragging = false; refused = locked || childCount < 2 && edge?.ready != true
+                downX = e.rawX; downY = e.rawY; dragging = false; refused = locked || childCount < 2 && edge?.ready != true
                 if (anim?.isRunning == true && !refused) { anim?.cancel(); dragging = true }
                 startPos = position
             }
             MotionEvent.ACTION_MOVE -> {
-                val dx = e.x - downX; val dy = e.y - downY
+                val dx = e.rawX - downX; val dy = e.rawY - downY
                 if (!dragging && !refused) {
                     if (abs(dy) > slop && abs(dy) > abs(dx)) refused = true
                     else if (abs(dx) > slop) {
@@ -131,10 +132,10 @@ class PagedView(context: Context) : ViewGroup(context) {
                         parent?.requestDisallowInterceptTouchEvent(true)
                     }
                 }
-                if (dragging) follow(e.x)
+                if (dragging) follow(e.rawX)
             }
         }
-        velocity?.addMovement(e)
+        MotionEvent.obtain(e).let { m -> m.setLocation(e.rawX, e.rawY); velocity?.addMovement(m); m.recycle() }
         return dragging
     }
 
@@ -159,12 +160,12 @@ class PagedView(context: Context) : ViewGroup(context) {
         track(e)
         if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
             if (dragging) {
-                if (e.actionMasked == MotionEvent.ACTION_UP) follow(e.x)
+                if (e.actionMasked == MotionEvent.ACTION_UP) follow(e.rawX)
                 if (onEdge) { onEdge = false; edge?.end() }
                 var v = velocity?.run { computeCurrentVelocity(1000); xVelocity } ?: 0f
                 // Too few samples to measure a very quick flick: use its average speed.
                 val ms = e.eventTime - e.downTime
-                if (v == 0f && ms in 1..300) v = (e.x - downX) * 1000 / ms
+                if (v == 0f && ms in 1..300) v = (e.rawX - downX) * 1000 / ms
                 v *= dir
                 val base = startPos.roundToInt()
                 var t = when {

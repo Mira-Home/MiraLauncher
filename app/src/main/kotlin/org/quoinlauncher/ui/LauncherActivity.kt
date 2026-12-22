@@ -338,7 +338,7 @@ class LauncherActivity : AppCompatActivity() {
                 if (inFront) it.onResume()
             }
             if (feed == null) home.translationX = 0f
-        }
+        } else feed?.retry()
         workspace.edge = feed
     }
     fun openFeed() { feed?.takeIf { it.ready }?.open() ?: toast(str(R.string.no_feed)) }

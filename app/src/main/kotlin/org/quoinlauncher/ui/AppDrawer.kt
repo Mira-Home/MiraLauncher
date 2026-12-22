@@ -372,7 +372,10 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             } else if (taken && follows && !closing) reveal(1 - dy / travel)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (taken && follows && !closing) {
                 track(e)
-                settle(speed?.run { computeCurrentVelocity(1000); -yVelocity } ?: 0f)
+                if (e.actionMasked == MotionEvent.ACTION_UP) reveal(1 - dy / travel)
+                val v = speed?.run { computeCurrentVelocity(1000); -yVelocity } ?: 0f
+                val ms = e.eventTime - e.downTime
+                settle(if (v == 0f && ms in 1..300) -dy * 1000 / ms else v)
             }
         }
         track(e)

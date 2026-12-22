@@ -76,6 +76,9 @@ class Feed(private val l: LauncherActivity, private val pkg: String, private val
         if (attached) call { if (version >= 4) setActivityState(state) else if (state and RESUMED != 0) onResume() else onPause() }
     }
 
+    /** Tries again after an update of the feed app: while it is being replaced, Android says it does not exist. */
+    fun retry() { if (state and STARTED != 0) connect() }
+
     fun onStart() { state = state or STARTED; connect(); tellState() }
     fun onResume() { state = state or RESUMED; tellState() }
     fun onPause() { state = state and RESUMED.inv(); tellState() }

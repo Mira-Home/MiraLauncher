@@ -141,6 +141,15 @@ class GestureTest {
         assertEquals("sideways still turns the page", 1, pager.page); assertEquals(emptyList<String>(), f.seen)
     }
 
+    @Test fun aFlickReportedAsOnlyItsEndsStillOpensTheDrawer() {
+        val f = Record(); layer.follower = f
+        send(MotionEvent.ACTION_DOWN, 500f to 1500f); pause(120); send(MotionEvent.ACTION_UP, 500f to 900f)
+        assertEquals(listOf("begin", "move", "end"), f.seen); assertTrue("${f.last}", f.last > 500); assertTrue("${f.speed}", f.speed > 1000)
+        f.allow = false
+        pause(gap); send(MotionEvent.ACTION_DOWN, 500f to 1500f); pause(120); send(MotionEvent.ACTION_UP, 500f to 900f)
+        assertEquals("and works as a plain gesture", listOf(Gesture.SWIPE_UP), got)
+    }
+
     @Test fun aSecondFingerTurnsAFollowIntoATwoFingerSwipe() {
         val f = Record(); layer.follower = f
         send(MotionEvent.ACTION_DOWN, 300f to 1500f); pause(15)
@@ -173,6 +182,18 @@ class GestureTest {
         swipe(200f, 900f, 900f, 900f); assertEquals(listOf("start", "end"), seen); assertEquals(0, pager.page); assertTrue("$most", most in .6f..1f)
         swipe(900f, 900f, 200f, 900f); assertEquals("only at the first page", 1, pager.page); assertEquals(2, seen.size)
         swipe(200f, 900f, 900f, 900f); assertEquals(0, pager.page); assertEquals(2, seen.size)
+    }
+
+    @Test fun theFeedFollowsSteadilyWhileTheHomeScreenSlidesAway() {
+        val seen = mutableListOf<Float>()
+        pager.edge = object : PagedView.Edge {
+            override val ready = true
+            override fun start() {}
+            override fun scroll(progress: Float) { seen += progress; pager.translationX = progress * pager.width }
+            override fun end() {}
+        }
+        swipe(200f, 900f, 900f, 900f)
+        assertTrue("$seen", seen.size > 3); assertEquals("never jumps back", seen.sorted(), seen)
     }
 
     @Test fun pagesStopAtTheEndsUnlessInfinite() {

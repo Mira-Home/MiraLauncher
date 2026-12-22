@@ -63,16 +63,11 @@ class GestureLayer(context: Context) : FrameLayout(context) {
                 multi = true; stopTimer(); cancelChildren(e)
                 span0 = span(e); angle0 = angle(e); for (i in 0..1) { x2[i] = e.getX(i); y2[i] = e.getY(i) }
             }
-            MotionEvent.ACTION_MOVE -> if (!taken) {
-                if (multi) { if (e.pointerCount >= 2) twoFingers(e) } else {
-                    val dx = e.x - x0; val dy = e.y - y0
-                    if (!moved && hypot(dx, dy) > slop) { moved = true; stopTimer() }
-                    if (moved && dy < -slop && -dy > 1.6f * abs(dx) && !claimUp && !(second && isAssigned(Gesture.DOUBLE_TAP_SWIPE_UP)) && follower?.begin() == true) {
-                        take(); following = true; follower?.move(-dy - slop)
-                    } else if (abs(dy) > dp(40) && abs(dy) > 1.6f * abs(dx)) vertical(dy)
-                }
-            }
+            MotionEvent.ACTION_MOVE -> moving(e)
             MotionEvent.ACTION_UP -> {
+                // A quick flick on a busy device may lift off far from the last position reported.
+                if (e.pointerCount == 1 && !multi) moving(e)
+                if (following) { track(e); return true }
                 stopTimer()
                 if (!moved && !taken && !multi && !onItem) {
                     if (second) { lastTap = 0; fire(Gesture.DOUBLE_TAP) } else { lastTap = e.eventTime; lastX = e.x; lastY = e.y }
@@ -84,6 +79,17 @@ class GestureLayer(context: Context) : FrameLayout(context) {
         return true
     }
 
+    private fun moving(e: MotionEvent) {
+        if (taken) return
+        if (multi) { if (e.pointerCount >= 2) twoFingers(e) } else {
+            val dx = e.x - x0; val dy = e.y - y0
+            if (!moved && hypot(dx, dy) > slop) { moved = true; stopTimer() }
+            if (moved && dy < -slop && -dy > 1.6f * abs(dx) && !claimUp && !(second && isAssigned(Gesture.DOUBLE_TAP_SWIPE_UP)) && follower?.begin() == true) {
+                take(); following = true; follower?.move(-dy - slop)
+            } else if (abs(dy) > dp(40) && abs(dy) > 1.6f * abs(dx)) vertical(dy)
+        }
+    }
+
     /** Returns false when a second finger lands early on, and the swipe turns out to be a two-finger gesture. */
     private fun track(e: MotionEvent): Boolean {
         when (e.actionMasked) {
@@ -91,8 +97,13 @@ class GestureLayer(context: Context) : FrameLayout(context) {
             MotionEvent.ACTION_MOVE -> follower?.move(y0 - e.y - slop)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 following = false; lastTap = 0
-                val v = speed?.run { computeCurrentVelocity(1000); -yVelocity } ?: 0f
-                follower?.end(v, e.actionMasked == MotionEvent.ACTION_CANCEL)
+                val cancelled = e.actionMasked == MotionEvent.ACTION_CANCEL
+                if (!cancelled) follower?.move(y0 - e.y - slop)
+                var v = speed?.run { computeCurrentVelocity(1000); -yVelocity } ?: 0f
+                // Too few samples to measure a very quick flick: use its average speed.
+                val ms = e.eventTime - e.downTime
+                if (v == 0f && ms in 1..300) v = (y0 - e.y) * 1000 / ms
+                follower?.end(v, cancelled)
             }
         }
         return true

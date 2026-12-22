@@ -20,6 +20,7 @@ object LauncherSource {
     class Launcher(val pkg: String, val label: String)
 
     fun installed(c: Context): List<Launcher> = c.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_ALL)
+        .filter { it.priority >= 0 } // Android's own stand-in for the first moments after a restart is below that
         .map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }.filter { it.packageName != c.packageName }
         .map { Launcher(it.packageName, it.loadLabel(c.packageManager).toString()) }.sortedBy { it.label.lowercase() }
 
