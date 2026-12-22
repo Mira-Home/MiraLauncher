@@ -42,13 +42,14 @@ enum class Action(@StringRes val label: Int, private val minSdk: Int = 0) {
 sealed class Launchable {
     data class Do(val action: Action, val arg: Int = 0) : Launchable()
     data class App(val component: ComponentName, val profile: Long = -1) : Launchable()
-    data class Shortcut(val pkg: String, val id: String, val profile: Long, val label: String) : Launchable()
+    /** [activity] is the screen of the app the shortcut belongs to, if known. */
+    data class Shortcut(val pkg: String, val id: String, val profile: Long, val label: String, val activity: String? = null) : Launchable()
     data class Launch(val intent: Intent, val label: String) : Launchable()
 
     fun serialize(): String = when (this) {
         is Do -> if (arg == 0) "action:${action.name}" else "action:${action.name}:$arg"
         is App -> "app:${component.flattenToString()}#$profile"
-        is Shortcut -> "shortcut:" + listOf(pkg, id, profile.toString(), label).joinToString("|") { Uri.encode(it) }
+        is Shortcut -> "shortcut:" + listOfNotNull(pkg, id, profile.toString(), label, activity).joinToString("|") { Uri.encode(it) }
         is Launch -> "intent:${Uri.encode(label)}|${intent.toUri(Intent.URI_INTENT_SCHEME)}"
     }
 
@@ -65,7 +66,7 @@ sealed class Launchable {
                     "app" -> ComponentName.unflattenFromString(body.substringBeforeLast('#'))
                         ?.let { App(it, body.substringAfterLast('#').toLongOrNull() ?: -1) }
                     "shortcut" -> body.split('|').map(Uri::decode)
-                        .let { if (it.size == 4) Shortcut(it[0], it[1], it[2].toLongOrNull() ?: -1, it[3]) else null }
+                        .let { if (it.size in 4..5) Shortcut(it[0], it[1], it[2].toLongOrNull() ?: -1, it[3], it.getOrNull(4)) else null }
                     "intent" -> Launch(
                         Intent.parseUri(body.substringAfter('|'), Intent.URI_INTENT_SCHEME),
                         Uri.decode(body.substringBefore('|')),

@@ -133,6 +133,7 @@
     <!-- Opening things -->
 
     <string name="shortcuts_need_default">Set Mira as your default home app to use shortcuts.</string>
+    <string name="shortcut_elsewhere">Android only opens this shortcut for the launcher it was added to. Add it to the home screen again from the app it belongs to, then choose it here again.</string>
     <string name="no_app_opens">No app can open this.</string>
     <string name="not_allowed">Android did not allow this to be opened.</string>
     <!-- A profile is Android's separate space, such as a work profile -->

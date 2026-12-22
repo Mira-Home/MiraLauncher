@@ -198,4 +198,27 @@ class SettingsTest {
         ActivityScenario.launch(app.miralauncher.settings.GroupsActivity::class.java).use { s -> s.onActivity { a -> settle(); a.picture("groups")
             assertTrue("Games" in a.texts() && "Social" in a.texts()); assertTrue(a.window.decorView.all().filterIsInstance<android.widget.ImageView>().count { it.isShown && it.drawable != null } >= 4) } }
     }
+
+    @Test fun aShortcutPinnedToTheOldLauncherOpensItsApp() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        val t = app.miralauncher.backup.NovaMapper.gesture("Twin Space$#Intent;action=android.intent.action.MAIN;category=com.android.launcher3.DEEP_SHORTCUT;launchFlags=0x10200000;extendedLaunchFlags=0x4;package=t.space;component=t.space/.launcher.Init;S.shortcut_id=Twin;end")
+        assertEquals(Launchable.Shortcut("t.space", "Twin", -1, "Twin Space", "t.space.launcher.Init"), t); assertEquals(t, Launchable.parse(t!!.serialize()))
+        assertEquals("as saved by earlier versions", Launchable.Shortcut("a", "b", -1, "c"), Launchable.parse("shortcut:a|b|-1|c"))
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            s.onActivity { a ->
+                settle()
+                while (shadowOf(a).nextStartedActivity != null) Unit
+                a.actions.insteadOf(t as Launchable.Shortcut, null); settle()
+                assertEquals(ComponentName("t.space", "t.space.launcher.Init"), shadowOf(a).nextStartedActivity?.component)
+            }
+        }
+    }
+
+    @Test fun searchFollowsDarkMode() {
+        val mira = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+        fun light() = androidx.core.graphics.ColorUtils.calculateLuminance(app.miralauncher.ui.Look(mira, mira.prefs).search)
+        assertTrue(light() > .8); mira.prefs[P.nightMode] = "ALWAYS"; assertTrue(light() < .1)
+        val r = app.miralauncher.backup.MiraBackup.readAny(mira, """<?xml version='1.0'?><map><string name="night_mode">ALWAYS</string><boolean name="night_mode_auto_search_window" value="false" /><boolean name="night_mode_auto_drawer" value="false" /></map>""".byteInputStream())
+        assertEquals(setOf("SEARCH", "POPUP"), r.snapshot.prefs[P.nightTargets.key])
+    }
 }

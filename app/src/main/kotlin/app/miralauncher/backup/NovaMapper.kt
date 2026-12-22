@@ -316,7 +316,7 @@ object NovaMapper {
         if (c?.packageName == NOVA) return if ("Settings" in c.className) Launchable.Do(Action.SETTINGS) else null
         val user = (intent.extras?.let { @Suppress("DEPRECATION") it.get("profile") } as? Long)?.takeIf { it > 0 } ?: profile
         intent.getStringExtra("shortcut_id")?.let { id ->
-            return Launchable.Shortcut(intent.`package` ?: c?.packageName ?: return null, id, user, label)
+            return Launchable.Shortcut(intent.`package` ?: c?.packageName ?: return null, id, user, label, c?.className)
         }
         if (c != null && intent.action == Intent.ACTION_MAIN && intent.data == null) return Launchable.App(c, user)
         return Launchable.Launch(intent, label)
@@ -411,7 +411,7 @@ object NovaMapper {
             val targets = mapOf("night_mode_auto_searchbar" to "SEARCH_BAR", "night_mode_auto_drawer" to "DRAWER", "night_mode_auto_folder" to "FOLDER", "night_mode_auto_search_window" to "SEARCH", "night_mode_auto_drawer_icon" to "DRAWER_ICON")
             if (targets.keys.any { it in src }) {
                 used += targets.keys
-                set(P.nightTargets, targets.filterKeys { src[it] == true }.values.toSet() + "POPUP")
+                set(P.nightTargets, targets.filterKeys { src[it] == true }.values.toSet() + "POPUP" + "SEARCH") // A bright search page in dark mode helps nobody.
             }
             set(P.searchColor, int("appsearch_background")); searchProviders(); bool("branch_search_contacts", P.searchContacts)
             choice("appsearch_default_tab", P.searchTab, mapOf("FREQUENT" to "FREQUENT", "RECENT" to "RECENT", "NEW_UPDATED" to "NEW", "NONE" to "NONE"))

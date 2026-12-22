@@ -17,6 +17,7 @@ import android.view.View
 import android.widget.Toast
 import app.miralauncher.R
 import app.miralauncher.model.Action
+import app.miralauncher.apps.AppRepo
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.service.ActionService
@@ -40,7 +41,8 @@ class Actions(private val l: LauncherActivity) {
             }
             is Launchable.Shortcut -> guard {
                 if (!l.app.apps.launcherApps.hasShortcutHostPermission()) return toast(l.str(R.string.shortcuts_need_default))
-                l.app.apps.launcherApps.startShortcut(t.pkg, t.id, null, options(from), l.app.apps.user(t.profile))
+                try { l.app.apps.launcherApps.startShortcut(t.pkg, t.id, null, options(from), l.app.apps.user(t.profile)) }
+                catch (_: ActivityNotFoundException) { insteadOf(t, from) }
             }
             is Launchable.Launch -> guard {
                 val i = Intent(t.intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -49,6 +51,20 @@ class Actions(private val l: LauncherActivity) {
                 l.startActivity(i, options(from))
             }
         }
+    }
+
+    /**
+     * Android opens a shortcut only for the launcher it was pinned to, unless the app offers it to all of them. One that came
+     * from a backup may belong to the old launcher, so open the app behind it, or say how to get it back.
+     */
+    internal fun insteadOf(t: Launchable.Shortcut, from: View?) {
+        val app = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg && it.profile == t.profile }
+        fun opens(f: () -> Unit) = try { f(); true } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
+        val done = t.activity != null && t.profile <= 0 && opens { l.startActivity(Intent(Intent.ACTION_MAIN).setClassName(t.pkg, t.activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options(from)) } ||
+            app != null && opens { l.app.apps.launcherApps.startMainActivity(app.component, l.app.apps.user(app.profile), null, options(from)) }
+        if (done) return
+        if (l.app.apps.whyMissing(t.pkg) == AppRepo.Missing.NOT_INSTALLED) return missing(t.pkg)
+        AlertDialog.Builder(l).setTitle(t.label).setMessage(l.str(R.string.shortcut_elsewhere)).setPositiveButton(android.R.string.ok, null).show()
     }
 
     private inline fun guard(f: () -> Unit) {
