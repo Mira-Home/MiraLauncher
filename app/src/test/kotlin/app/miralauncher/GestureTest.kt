@@ -69,6 +69,13 @@ class GestureTest {
         send(MotionEvent.ACTION_UP, a2)
     }
 
+    @Test fun sidewaysOnlyWhereThereIsNoPage() {
+        layer.atEdge = { forward -> forward && pager.page == 2 }
+        swipe(800f, 900f, 200f, 900f); assertEquals(emptyList<Gesture>(), got); assertEquals(1, pager.page)
+        pager.jumpTo(2); swipe(800f, 900f, 200f, 900f); assertEquals(listOf(Gesture.SWIPE_LEFT), got)
+        got.clear(); swipe(200f, 900f, 800f, 900f); assertEquals(emptyList<Gesture>(), got); assertEquals(1, pager.page)
+    }
+
     @Test fun swipesUpAndDown() {
         swipe(500f, 1500f, 500f, 700f); swipe(500f, 500f, 500f, 1400f)
         assertEquals(listOf(Gesture.SWIPE_UP, Gesture.SWIPE_DOWN), got)

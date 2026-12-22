@@ -150,6 +150,7 @@ class Page : PreferenceFragmentCompat() {
     private fun go(id: String) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id) } }).addToBackStack(id).commit()
 
     private fun cell(title: String, c: P.Cell) = section(title) {
+        if (c !== P.desktopCell) switch(c.matchDesktop, str(R.string.match_home_size))
         slider(c.iconScale, str(R.string.icon_size), 40, 220, str(R.string.percent), 5)
         switch(c.label, str(R.string.show_labels)); slider(c.labelSize, str(R.string.label_size), 8, 24, "sp"); color(c.labelColor, str(R.string.label_color))
         switch(c.labelShadow, str(R.string.label_shadow)); switch(c.singleLine, str(R.string.label_one_line))
@@ -172,8 +173,9 @@ class Page : PreferenceFragmentCompat() {
             slider(P.desktopRows, str(R.string.rows), 2, 16); slider(P.desktopCols, str(R.string.columns), 2, 12)
             switch(P.subgrid, str(R.string.half_cell), str(R.string.half_cell_about))
             slider(P.desktopPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.desktopPadH, str(R.string.vertical_padding_home), 0, 48, "dp")
-            switch(P.overlapWidgets, str(R.string.widget_overlap)); switch(P.desktopLock, str(R.string.menu_lock), str(R.string.lock_about))
-            switch(P.autoAddApps, str(R.string.auto_add))
+            switch(P.overlapWidgets, str(R.string.widget_overlap)); slider(P.widgetRadius, str(R.string.widget_radius), 0, 32, "dp"); switch(P.desktopLock, str(R.string.menu_lock), str(R.string.lock_about))
+            switch(P.autoAddApps, str(R.string.auto_add)); switch(P.undoBar, str(R.string.undo_bar), str(R.string.undo_bar_about))
+            switch(P.edgeShadow, str(R.string.edge_shadow), str(R.string.edge_shadow_about))
         }
         cell(str(R.string.icons_and_labels), P.desktopCell)
         section(str(R.string.feed)) { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none)) + Feed.providers(requireContext())); note(str(R.string.feed_about)) }
@@ -184,7 +186,7 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.scrolling)) {
             choice(P.scrollEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.infiniteScroll, str(R.string.infinite_scroll))
             choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse)))
-            choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "LINE" to str(R.string.line), "NONE" to str(R.string.none))); color(P.indicatorColor, str(R.string.indicator_color))
+            choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none))); color(P.indicatorColor, str(R.string.indicator_color))
         }
     }
 
@@ -201,7 +203,7 @@ class Page : PreferenceFragmentCompat() {
             link(str(R.string.hidden_apps), count(R.plurals.n_hidden, app.store.hidden.size)) {
                 Pickers.apps(requireContext(), str(R.string.hide_apps), app.store.hidden) { chosen -> app.apps.all.forEach { app.store.setHidden(it.key, it.key in chosen) }; reload() }
             }
-            switch(P.drawerTabs, str(R.string.show_tabs)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about)); choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
+            switch(P.drawerTabs, str(R.string.show_tabs)); switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about)); choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
             switch(P.drawerFrequent, str(R.string.frequent_row)); switch(P.drawerFoldersFirst, str(R.string.folders_first))
             choice(P.drawerSort, str(R.string.order), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest)))
         }
@@ -229,7 +231,7 @@ class Page : PreferenceFragmentCompat() {
         }
         section(str(R.string.window)) {
             choice(P.folderStyle, str(R.string.style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))); color(P.folderBackground, str(R.string.background)); slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp")
-            switch(P.folderTitle, str(R.string.show_name)); slider(P.folderCols, str(R.string.columns), 2, 9); slider(P.folderRows, str(R.string.rows), 1, 9)
+            switch(P.folderShadow, str(R.string.shadow)); switch(P.folderTitle, str(R.string.show_name)); slider(P.folderCols, str(R.string.columns), 2, 9); slider(P.folderRows, str(R.string.rows), 1, 9)
             choice(P.folderScroll, str(R.string.scrolling), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal)))
             choice(P.folderAnimation, str(R.string.opening_animation), mapOf("ZOOM" to str(R.string.anim_zoom), "CIRCLE" to str(R.string.anim_circle), "FADE" to str(R.string.anim_fade), "NONE" to str(R.string.none)))
         }
@@ -243,12 +245,13 @@ class Page : PreferenceFragmentCompat() {
             if (Support.themedIcons) switch(P.monochrome, str(R.string.themed_icons), str(R.string.themed_icons_about))
         }
         section(str(R.string.screen)) {
+            switch(P.statusBarClear, str(R.string.clear_status_bar), str(R.string.clear_bar_about)); switch(P.navBarClear, str(R.string.clear_nav_bar), str(R.string.clear_bar_about))
             switch(P.hideStatusBar, str(R.string.hide_status_bar)); choice(P.statusDarkIcons, str(R.string.dark_status_icons), (if (Support.wallpaperContrast) mapOf("AUTO" to str(R.string.automatic)) else emptyMap()) + mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off))); switch(P.hideNavBar, str(R.string.hide_nav_bar))
             choice(P.orientation, str(R.string.orientation), mapOf("NOSENSOR" to str(R.string.device_default), "SENSOR" to str(R.string.auto_rotate), "PORTRAIT" to str(R.string.portrait), "LANDSCAPE" to str(R.string.landscape)))
         }
         section(str(R.string.animation)) {
             slider(P.scrollSpeed, str(R.string.scroll_speed), 0, 300, str(R.string.percent_instant), 10); slider(P.animSpeed, str(R.string.animation_speed), 0, 300, str(R.string.percent_instant), 10)
-            choice(P.appAnimation, str(R.string.app_animation), mapOf("SYSTEM" to str(R.string.anim_system), "REVEAL" to str(R.string.anim_reveal), "SCALE" to str(R.string.anim_scale), "SLIDE_UP" to str(R.string.anim_slide_up), "FADE" to str(R.string.anim_fade), "NONE" to str(R.string.none)))
+            choice(P.appAnimation, str(R.string.app_animation), mapOf("SYSTEM" to str(R.string.anim_system), "REVEAL" to str(R.string.anim_reveal), "SCALE" to str(R.string.anim_scale), "SLIDE_UP" to str(R.string.anim_slide_up), "SLIDE_LEFT" to str(R.string.anim_slide_left), "FADE" to str(R.string.anim_fade), "NONE" to str(R.string.none)))
         }
         section(str(R.string.long_press_menu)) {
             many(P.popupItems, str(R.string.entries), mapOf("SHORTCUTS" to str(R.string.app_shortcuts), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall)))
@@ -271,7 +274,7 @@ class Page : PreferenceFragmentCompat() {
             pendingGesture = g; pick.launch(Intent(requireContext(), PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET))
         }
         section(str(R.string.buttons)) { row(Gesture.HOME); switch(P.homeOnlyOnDefault, str(R.string.home_only_default)); row(Gesture.LONG_MENU) }
-        section(str(R.string.gestures)) { Gesture.entries.filter { it != Gesture.HOME && it != Gesture.LONG_MENU }.forEach(::row) }
+        section(str(R.string.gestures)) { note(str(R.string.sideways_about)); Gesture.entries.filter { it != Gesture.HOME && it != Gesture.LONG_MENU }.forEach(::row) }
     }
 
     private fun search() {
@@ -279,7 +282,9 @@ class Page : PreferenceFragmentCompat() {
         EditTextPreference(requireContext()).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
             setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } }
         switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
-        switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchCalculator, str(R.string.work_out_sums))
+        switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
+        many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.MORE.mapValues { it.value.first })
+        switch(P.searchOneRow, str(R.string.one_row)); switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about))
         choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing)))
     }
 

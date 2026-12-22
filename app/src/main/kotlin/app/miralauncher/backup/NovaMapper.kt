@@ -287,7 +287,7 @@ object NovaMapper {
             bool("desktop_infinite_scroll", P.infiniteScroll); bool("drawer_swipe_from_dock", P.dockSwipeDrawer)
             bool("drawer_infinite_scroll", P.drawerInfinite)
             choice("wallpaper_scrolling", P.wallpaperScroll, "ON", "OFF", "REVERSE")
-            choice("desktop_scroll_indicator", P.indicator, mapOf("LINE" to "LINE", "DOTS" to "DOTS", "DOT" to "DOTS", "NONE" to "NONE", "OFF" to "NONE"))
+            choice("desktop_scroll_indicator", P.indicator, mapOf("LINE" to "LINE", "DOTS" to "DOTS", "DOT" to "DOTS", "CIRCLE" to "CIRCLE", "NONE" to "NONE", "OFF" to "NONE"))
             val effects = Effects.names.associateWith { it } + mapOf("CARDSTACK" to "CARD_STACK", "REVOLVINGDOOR" to "REVOLVING_DOOR", "NONE" to "SIMPLE")
             choice("scroll_effect", P.scrollEffect, effects); choice("drawer_scroll_effect", P.drawerEffect, effects)
             choice("searchbar_placement", P.searchBar, mapOf("WIDGET" to "WIDGET", "DOCK" to "DOCK_ABOVE", "ABOVE_DOCK" to "DOCK_ABOVE", "BELOW_DOCK" to "DOCK_BELOW", "NONE" to "NONE"))

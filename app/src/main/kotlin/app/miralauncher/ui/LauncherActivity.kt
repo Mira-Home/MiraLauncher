@@ -85,6 +85,7 @@ class LauncherActivity : AppCompatActivity() {
 
         home.isAssigned = { app.prefs[P.gestures.getValue(it)].isNotEmpty() }
         home.onGesture = ::gesture
+        home.atEdge = { forward -> !workspace.infinite && if (forward) workspace.page == workspace.childCount - 1 else workspace.page == 0 && feed == null }
         home.onLongPress = ::homeMenu
         home.follower = object : GestureLayer.Follower {
             override fun begin(): Boolean {
@@ -100,6 +101,7 @@ class LauncherActivity : AppCompatActivity() {
             val ime = i.getInsets(WindowInsetsCompat.Type.ime())
             insets = Rect(b.left, b.top, b.right, b.bottom)
             home.setPadding(b.left, b.top, b.right, b.bottom)
+            shade()
             (listOfNotNull(drawer, search, previews) + folders).forEach { inset(it, ime.bottom) }
             i
         }
@@ -112,10 +114,16 @@ class LauncherActivity : AppCompatActivity() {
         if (!app.prefs[P.onboarded]) firstRun()
     }
 
+    private fun shade() {
+        val p = app.prefs
+        home.background = if (p[P.statusBarClear] && p[P.navBarClear] && !p[P.edgeShadow]) null
+            else HomeShade(insets, !p[P.statusBarClear], !p[P.navBarClear], if (p[P.edgeShadow]) dp(120) else 0)
+    }
+
     private fun inset(v: View, ime: Int = 0) = v.setPadding(insets.left, insets.top, insets.right, maxOf(insets.bottom, ime))
 
     override fun onStart() { super.onStart(); widgets.start(); feed?.onStart() }
-    override fun onStop() { widgets.stop(); feed?.onStop(); super.onStop() }
+    override fun onStop() { endUndo(); widgets.stop(); feed?.onStop(); super.onStop() }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); feed?.attach() }
     override fun onResume() {
         super.onResume()
@@ -224,7 +232,7 @@ class LauncherActivity : AppCompatActivity() {
         bindBadges()
         drawer.invalidateContent()
         folders.forEach(root::removeView); folders.clear()
-        applyBars()
+        applyBars(); shade()
         android.os.Looper.myQueue().addIdleHandler { if (!isDestroyed) drawer.prepare(); false }
     }
 
@@ -466,10 +474,42 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     fun removeItem(item: Item) {
-        if (item.type == ItemType.WIDGET) widgets.delete(item)
+        endUndo()
+        val before = app.store.items.map { it.copy() }
         val parent = app.store.parent(item)
         app.store.delete(item)
         parent?.let(app.store::tidyFolder)
+        // Android forgets a widget's setup once its ID is given back, so that waits until undoing is no longer possible.
+        val forget = { if (item.type == ItemType.WIDGET && app.store.items.none { it.widgetId == item.widgetId }) widgets.delete(item) }
+        if (app.prefs[P.undoBar]) offerUndo(before, forget) else forget()
+    }
+
+    private var undoBar: View? = null
+    private var afterUndo: (() -> Unit)? = null
+    private val undoTimeout = Runnable { endUndo() }
+
+    private fun offerUndo(before: List<Item>, done: () -> Unit) {
+        afterUndo = done
+        undoBar = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), 0, dp(8), 0); elevation = dp(6).toFloat(); isClickable = true
+            background = Look.rounded(0xFF323232.toInt(), dp(12).toFloat())
+            addView(TextView(context).apply { text = str(R.string.removed); setTextColor(Color.WHITE); textSize = 15f }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(TextView(context).apply {
+                text = str(R.string.undo); setTextColor(0xFFFFCC80.toInt()); textSize = 15f; paint.isFakeBoldText = true; gravity = Gravity.CENTER
+                setPadding(dp(16), 0, dp(16), 0); background = Look.pressable(0xFF323232.toInt(), dp(8).toFloat())
+                setOnClickListener {
+                    app.store.apply(Snapshot(before, emptyList(), emptySet(), emptyList(), emptyMap()), app.prefs, layout = true, drawer = false, settings = false)
+                    endUndo(); rebuild()
+                }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)))
+        }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, dp(52), Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), insets.bottom + dp(16)) }) }
+        root.postDelayed(undoTimeout, 6000)
+    }
+
+    private fun endUndo() {
+        root.removeCallbacks(undoTimeout)
+        undoBar?.let(root::removeView); undoBar = null
+        afterUndo?.let { afterUndo = null; it() }
     }
 
     private fun editItem(shown: Item) = app.store.owner(shown).let { item -> editor(item.title.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item, app.icons.of(item).takeIf { item.type != ItemType.FOLDER },
@@ -886,6 +926,12 @@ class PageIndicator(private val l: LauncherActivity, private val style: String, 
             paint.alpha = 220; c.drawRect(pos * w, cy - t / 2, (pos + 1) * w, cy + t / 2, paint)
         } else for (i in 0 until n) {
             val near = maxOf(0f, 1 - abs(i - pos))
+            if (style == "CIRCLE") {
+                val x = width / 2f + (i - (n - 1) / 2f) * dp(16); val r = dp(3.5f).toFloat()
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1.2f).toFloat(); paint.alpha = 220; c.drawCircle(x, cy, r, paint)
+                paint.style = Paint.Style.FILL; paint.alpha = (220 * near).toInt(); c.drawCircle(x, cy, r, paint)
+                continue
+            }
             paint.alpha = (110 + 145 * near).toInt()
             c.drawCircle(width / 2f + (i - (n - 1) / 2f) * dp(14), cy, dp(2.5f + 1.2f * near).toFloat(), paint)
         }

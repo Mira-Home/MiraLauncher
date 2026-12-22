@@ -6,6 +6,7 @@ import app.miralauncher.model.Grid
 import app.miralauncher.model.Item
 import app.miralauncher.ui.Calculator
 import app.miralauncher.ui.Match
+import app.miralauncher.ui.Units
 
 class SearchTest {
     @Test fun sums() {
@@ -13,6 +14,13 @@ class SearchTest {
         assertEquals("14", v("2+3*4")); assertEquals("20", v("(2+3)*4")); assertEquals("-4", v("-2^2")); assertEquals("0.3", v("0.1+0.2"))
         assertEquals("5", v("50*10%")); assertEquals("512", v("2^3^2")); assertEquals("2", v("4÷2="))
         for (s in listOf("7", "2+", "1/0", "maps", "(1+2", "555-", "")) assertNull(s, v(s))
+    }
+
+    @Test fun units() {
+        assertEquals("21.1111 °C", Units.convert("70F")); assertEquals("226.796 g", Units.convert("1/2 pounds in grams")); assertEquals("12.7 cm", Units.convert("5 in"))
+        assertEquals("152.4 cm", Units.convert("5 ft to cm")); assertEquals("5 in", Units.convert("12.7 cm in in")); assertEquals("-40 °F", Units.convert("-40 c")); assertEquals("0 °C", Units.convert("32 °F"))
+        assertEquals("1.5 km", Units.convert("1500 metres to km")); assertEquals("62.1371 mph", Units.convert("100 km/h"))
+        for (s in listOf("5", "5 apps", "5 kg in cm", "2048", "cm", "-500 c", "1/0 kg", "")) assertNull(s, Units.convert(s))
     }
 
     @Test fun matching() {

@@ -620,4 +620,32 @@
         <item quantity="one">%1$d Nova setting has no equivalent yet.</item>
         <item quantity="other">%1$d Nova settings have no equivalent yet.</item>
     </plurals>
+    <string name="work">Work</string>
+    <string name="edit_tab">Edit this tab</string>
+    <string name="removed">Removed</string>
+    <string name="undo">Undo</string>
+    <string name="open_address">Open %1$s</string>
+    <string name="gesture_swipe_left">Swipe left on the last page</string>
+    <string name="gesture_swipe_right">Swipe right on the first page</string>
+    <string name="sideways_about">Swiping left or right needs infinite scroll to be off. The feed, if there is one, takes the place of swiping right.</string>
+    <string name="match_home_size">Same icon size as the home screen</string>
+    <string name="widget_radius">Widget corner radius</string>
+    <string name="undo_bar">Offer to undo</string>
+    <string name="undo_bar_about">For a few seconds after something is removed from the home screen</string>
+    <string name="edge_shadow">Shadow at the top and bottom</string>
+    <string name="edge_shadow_about">Makes status bar icons and the dock easier to see on a bright wallpaper</string>
+    <string name="indicator_circles">Circles</string>
+    <string name="work_tab">Work apps in their own tab</string>
+    <string name="work_tab_about">Only shown if the device has a work profile</string>
+    <string name="shadow">Shadow</string>
+    <string name="clear_status_bar">Transparent status bar</string>
+    <string name="clear_nav_bar">Transparent navigation bar</string>
+    <string name="clear_bar_about">Black on the home screen when off</string>
+    <string name="anim_slide_left">Slide left</string>
+    <string name="convert_units">Convert units</string>
+    <string name="convert_units_about">For example “70F” or “1/2 pounds in grams”</string>
+    <string name="more_providers">Also offer to search</string>
+    <string name="one_row">Only one row of apps</string>
+    <string name="private_keyboard">Private keyboard</string>
+    <string name="private_keyboard_about">Asks the keyboard not to learn from what you type in search. Not every keyboard listens.</string>
 </resources>

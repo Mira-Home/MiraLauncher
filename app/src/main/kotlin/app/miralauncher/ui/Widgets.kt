@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Bundle
@@ -20,6 +21,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.TextView
 import android.widget.Toast
 import kotlin.math.ceil
@@ -56,6 +58,11 @@ class Widgets(private val l: LauncherActivity) {
         if (info == null) return placeholder(item)
         val v = views.getOrPut(item.widgetId) { host.createView(l.applicationContext, item.widgetId, info) as HostView }
         (v.parent as? ViewGroup)?.removeView(v)
+        val r = l.dp(l.app.prefs[P.widgetRadius]).toFloat()
+        v.clipToOutline = r > 0
+        v.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, o: Outline) = o.setRoundRect(v.paddingLeft, v.paddingTop, v.width - v.paddingRight, v.height - v.paddingBottom, r)
+        }
         v.onLong = { l.beginPress(item, v, false) }
         return v
     }

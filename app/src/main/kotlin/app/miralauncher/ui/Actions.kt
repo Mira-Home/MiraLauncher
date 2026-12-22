@@ -67,6 +67,7 @@ class Actions(private val l: LauncherActivity) {
 
     private fun options(v: View?): Bundle? = when (prefs[P.appAnimation]) {
         "NONE" -> ActivityOptions.makeCustomAnimation(l, 0, 0)
+        "SLIDE_LEFT" -> ActivityOptions.makeCustomAnimation(l, R.anim.slide_left, R.anim.stay)
         "SLIDE_UP" -> ActivityOptions.makeCustomAnimation(l, R.anim.slide_up, R.anim.stay)
         "FADE" -> ActivityOptions.makeCustomAnimation(l, android.R.anim.fade_in, android.R.anim.fade_out)
         "REVEAL" -> v?.let { ActivityOptions.makeClipRevealAnimation(it, 0, 0, it.width, it.height) }
@@ -135,6 +136,11 @@ class Actions(private val l: LauncherActivity) {
 
     fun storeSearch(q: String) = guard { l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(q))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
+    fun searchMore(where: String, q: String) = guard {
+        val url = MORE[where]?.second ?: return
+        l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.replace("%s", Uri.encode(q)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     fun openStore() = guard { l.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MARKET).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     fun appInfo(t: Launchable.App) = guard { l.app.apps.launcherApps.startAppDetailsActivity(t.component, l.app.apps.user(t.profile), null, null) }
@@ -143,6 +149,15 @@ class Actions(private val l: LauncherActivity) {
     }
 
     companion object {
+        /** Further places to search. Each opens the matching app if there is one, else the browser. */
+        val MORE = linkedMapOf(
+            "GOOGLE" to ("Google" to "https://www.google.com/search?q=%s"),
+            "WIKIPEDIA" to ("Wikipedia" to "https://www.wikipedia.org/w/index.php?search=%s"),
+            "MAPS" to ("Maps" to "geo:0,0?q=%s"),
+            "YOUTUBE" to ("YouTube" to "https://www.youtube.com/results?search_query=%s"),
+            "SPOTIFY" to ("Spotify" to "https://open.spotify.com/search/%s"),
+        )
+
         val PROVIDERS = linkedMapOf(
             "SYSTEM" to ("" to ""),
             "DUCKDUCKGO" to ("DuckDuckGo" to "https://duckduckgo.com/?q=%s"),

@@ -41,7 +41,7 @@ import app.miralauncher.str
 @SuppressLint("ViewConstructor")
 class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     private sealed class Entry { class A(val app: AppEntry) : Entry(); class F(val group: Group) : Entry() }
-    private class Tab(val title: String, val entries: List<Entry>, val widgets: Boolean = false)
+    private class Tab(val title: String, val entries: List<Entry>, val group: Group? = null, val widgets: Boolean = false)
 
     private val prefs = l.app.prefs
     private var pager = PagedView(l)
@@ -93,16 +93,20 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             "USAGE" -> main = main.sortedByDescending { store.usage[it.key]?.count ?: 0 }
             "INSTALL" -> main = main.sortedByDescending { it.installed }
         }
+        // Work apps get a tab of their own, unless there are no tabs to put them in.
+        val work = if (prefs[P.drawerWorkTab] && prefs[P.drawerTabs]) main.filter { it.profile > 0 } else emptyList()
+        main = main - work.toSet()
         val folders: List<Entry> = tree.top().filter { f -> tree.appsIn(f.id).any(::shown) }.map { Entry.F(it) }
         val apps: List<Entry> = main.map { Entry.A(it) }
         val all = if (prefs[P.drawerFoldersFirst]) folders + apps
             else (folders + apps).sortedWith { a, b -> String.CASE_INSENSITIVE_ORDER.compare(name(a), name(b)) }
         val tabs = store.groups.filter { it.type != GroupType.FOLDER }.map { g ->
-            if (g.type == GroupType.ALL_APPS) Tab(g.title, all) else Tab(g.title, contents(g, tree).sortedWith(compareBy({ it is Entry.A && prefs[P.drawerFoldersFirst] }, { name(it).lowercase() })))
+            if (g.type == GroupType.ALL_APPS) Tab(g.title, all, g) else Tab(g.title, contents(g, tree).sortedWith(compareBy({ it is Entry.A && prefs[P.drawerFoldersFirst] }, { name(it).lowercase() })), g)
         }
         val main0 = if (store.groups.any { it.type == GroupType.ALL_APPS }) emptyList() else listOf(Tab(str(R.string.apps), all))
         val widgets = if (prefs[P.drawerWidgets]) listOf(Tab(str(R.string.menu_widgets), emptyList(), widgets = true)) else emptyList()
-        return (main0 + tabs + widgets).let { if (prefs[P.drawerTabs]) it else listOf(Tab(str(R.string.apps), all)) }
+        val workTab = if (work.isNotEmpty()) listOf(Tab(str(R.string.work), work.map { Entry.A(it) })) else emptyList()
+        return (main0 + tabs + workTab + widgets).let { if (prefs[P.drawerTabs]) it else listOf(Tab(str(R.string.apps), all)) }
     }
 
     private fun name(e: Entry) = when (e) { is Entry.A -> e.app.label; is Entry.F -> e.group.title }
@@ -162,6 +166,15 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             addView(TextView(l).apply {
                 text = t.title; textSize = 14f; gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0)
                 setTextColor(Look.textOn(bg)); background = Look.pressable(Color.TRANSPARENT, 0f); setOnClickListener { pager.goTo(firstPageOfTab[i]) }
+                setOnLongClickListener { v ->
+                    val b = l.boundsInRoot(v)
+                    l.menu(listOfNotNull(
+                        t.group?.let { g -> MenuRow(str(R.string.edit_tab)) { l.editGroup(g) } },
+                        MenuRow(str(R.string.tabs_and_folders)) { l.startActivity(Intent(l, GroupsActivity::class.java)) },
+                        MenuRow(str(R.string.drawer_settings)) { l.openSettings("drawer") },
+                    ), b.centerX(), b.top, b.bottom)
+                    true
+                }
             }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(44)))
         }
     }
@@ -198,13 +211,16 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         for (i in 0 until strip.childCount) (strip.getChildAt(i) as TextView).run {
             alpha = if (i == now) 1f else .55f; paint.isFakeBoldText = i == now; isSelected = i == now; invalidate()
         }
+        // With more tabs than fit, keep the current one in sight.
+        val at = strip.getChildAt(now) ?: return
+        (strip.parent as? HorizontalScrollView)?.let { it.smoothScrollTo((at.left + at.right - it.width) / 2, 0) }
     }
 
     private fun searchField(bg: Int) = EditText(l).apply {
         hint = str(R.string.search_apps); setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
         val fg = Look.textOn(bg); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt())
         background = Look.rounded(fg and 0x14FFFFFF, dp(23).toFloat())
-        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
+        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO or privateKeyboard(prefs)
         setOnEditorActionListener { _, _, _ -> matches(text.toString()).firstOrNull()?.let { l.actions.open(it.target) } ?: l.actions.webSearch(text.toString()); true }
         addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit

@@ -61,7 +61,7 @@ class FolderWindow(
         panel.gravity = Gravity.CENTER_HORIZONTAL
         panel.isClickable = true
         panel.setPadding(dp(12), dp(12), dp(12), dp(12))
-        if (immersive) setBackgroundColor(look.folder) else { panel.background = Look.rounded(look.folder, dp(prefs[P.folderRadius]).toFloat()); panel.elevation = dp(8).toFloat() }
+        if (immersive) setBackgroundColor(look.folder) else { panel.background = Look.rounded(look.folder, dp(prefs[P.folderRadius]).toFloat()); if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
         if (prefs[P.folderTitle]) panel.addView(EditText(l).apply {
             setText(title); hint = str(R.string.unnamed_folder); setSingleLine(); gravity = Gravity.CENTER; background = null; textSize = 17f
             setTextColor(Look.textOn(look.folder)); setHintTextColor(Look.textOn(look.folder) and 0x80FFFFFF.toInt())

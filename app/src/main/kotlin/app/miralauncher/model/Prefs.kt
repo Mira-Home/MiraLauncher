@@ -28,6 +28,8 @@ object P {
         val labelShadow = pref("${prefix}_label_shadow", shadow)
         val labelFont = pref("${prefix}_label_font", "sans-serif-condensed")
         val singleLine = pref("${prefix}_label_single_line", true)
+        /** Icons as large as on the home screen, whatever [iconScale] says. */
+        val matchDesktop = pref("${prefix}_icon_match_desktop", false)
     }
 
     // Home screen
@@ -47,6 +49,9 @@ object P {
     val desktopLock = pref("desktop_lock", false)
     val overlapWidgets = pref("widget_overlap", false)
     val autoAddApps = pref("auto_add_apps", false)
+    val widgetRadius = pref("widget_corner_radius", 16)
+    val edgeShadow = pref("desktop_edge_shadow", false)
+    val undoBar = pref("desktop_undo_bar", true)
     val searchBar = pref("search_bar_placement", "WIDGET")
     val searchBarColor = pref("search_bar_color", 0xF2FFFFFF.toInt())
     val searchBarRadius = pref("search_bar_radius", 28)
@@ -86,6 +91,7 @@ object P {
     val drawerWidgets = pref("drawer_widgets_tab", false)
     val drawerMenu = pref("drawer_menu_buttons", setOf("MENU"))
     val drawerFollow = pref("drawer_follow_finger", true)
+    val drawerWorkTab = pref("drawer_work_tab", true)
     val drawerFoldersFirst = pref("drawer_folders_first", true)
     val drawerSort = pref("drawer_sort", "NAME")
     val drawerAnimation = pref("drawer_animation", "SLIDE")
@@ -104,6 +110,7 @@ object P {
     val folderRows = pref("folder_rows", 3)
     val folderBackground = pref("folder_background", 0xF5FFFFFF.toInt())
     val folderRadius = pref("folder_corner_radius", 24)
+    val folderShadow = pref("folder_shadow", true)
     val folderTitle = pref("folder_show_title", true)
     val folderScroll = pref("folder_scroll", "VERTICAL")
     val folderAnimation = pref("folder_animation", "ZOOM")
@@ -116,6 +123,8 @@ object P {
     val normalizeIcons = pref("icon_normalize", true)
     val monochrome = pref("icon_monochrome", false)
     val hideStatusBar = pref("status_bar_hide", false)
+    val statusBarClear = pref("status_bar_transparent", true)
+    val navBarClear = pref("nav_bar_transparent", true)
     val statusDarkIcons = pref("status_bar_dark_icons", if (Support.wallpaperContrast) "AUTO" else "OFF")
     val hideNavBar = pref("nav_bar_hide", false)
     val scrollSpeed = pref("speed_scroll", 100)
@@ -139,6 +148,10 @@ object P {
     val searchContacts = pref("search_contacts", false)
     val searchShortcuts = pref("search_shortcuts", true)
     val searchCalculator = pref("search_calculator", true)
+    val searchUnits = pref("search_units", true)
+    val searchOneRow = pref("search_one_row", false)
+    val searchPrivate = pref("search_private_keyboard", false)
+    val searchMore = pref("search_more_providers", setOf("STORE"))
     val searchTab = pref("search_default_tab", "FREQUENT")
 
     // Badges
@@ -169,6 +182,8 @@ enum class Gesture(@StringRes val label: Int, val default: String) {
     SWIPE_DOWN(R.string.gesture_swipe_down, "action:EXPAND_NOTIFICATIONS"),
     DOUBLE_TAP_SWIPE_UP(R.string.gesture_double_tap_swipe_up, ""),
     DOUBLE_TAP_SWIPE_DOWN(R.string.gesture_double_tap_swipe_down, ""),
+    SWIPE_LEFT(R.string.gesture_swipe_left, ""),
+    SWIPE_RIGHT(R.string.gesture_swipe_right, ""),
     TWO_FINGER_UP(R.string.gesture_two_finger_up, "action:SETTINGS"),
     TWO_FINGER_DOWN(R.string.gesture_two_finger_down, "action:APP_SEARCH"),
     PINCH_IN(R.string.gesture_pinch_in, "action:SHOW_PREVIEWS"),

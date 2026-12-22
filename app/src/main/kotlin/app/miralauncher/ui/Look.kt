@@ -23,7 +23,7 @@ val View.rtl: Boolean get() = resources.configuration.layoutDirection == View.LA
 
 /** Resolved label and icon settings for one surface. */
 class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null) {
-    val iconSize = context.dp(48 * p[c.iconScale] / 100f)
+    val iconSize = context.dp(48 * p[if (p[c.matchDesktop]) P.desktopCell.iconScale else c.iconScale] / 100f)
     val label = p[c.label]
     val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, p[c.labelSize].toFloat(), context.resources.displayMetrics)
     val shadow = p[c.labelShadow]

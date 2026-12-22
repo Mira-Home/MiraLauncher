@@ -23,7 +23,11 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.model.Prefs
 import app.miralauncher.str
+
+/** Asks the keyboard not to learn from what is typed. Not every keyboard listens. */
+fun privateKeyboard(p: Prefs) = if (p[P.searchPrivate]) EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING else 0
 
 /** Full-screen search over apps, app shortcuts, contacts, sums and the web. Nothing typed is sent anywhere until a web result is tapped. */
 @SuppressLint("ViewConstructor")
@@ -39,7 +43,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     val field = EditText(l).apply {
         hint = str(R.string.search); setSingleLine(); textSize = 18f; setTextColor(fg); setHintTextColor(fg and 0x80FFFFFF.toInt())
         background = Look.rounded(fg and 0x14FFFFFF, dp(26).toFloat()); setPadding(dp(22), 0, dp(22), 0)
-        imeOptions = EditorInfo.IME_ACTION_SEARCH
+        imeOptions = EditorInfo.IME_ACTION_SEARCH or privateKeyboard(prefs)
     }
 
     init {
@@ -62,11 +66,12 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private fun show(q: String) {
         results.removeAllViews()
         if (q.isEmpty()) return idle()
-        if (prefs[P.searchCalculator]) Calculator.eval(q)?.let { v ->
-            val s = Calculator.format(v)
-            row("= $s", str(R.string.tap_to_copy), null) { l.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.copied_label), s)) }
+        if (prefs[P.searchCalculator]) Calculator.eval(q)?.let { v -> answer("= ", Calculator.format(v)) }
+        if (prefs[P.searchUnits]) Units.convert(q)?.let { answer("$q = ", it) }
+        grid(Match.apps(l.app.apps.visible(), q).take(prefs[P.drawerCols] * if (prefs[P.searchOneRow]) 1 else 2))
+        if (android.util.Patterns.WEB_URL.matcher(q).matches()) row(str(R.string.open_address, q), "", null) {
+            l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(if (q.startsWith("http://", true) || q.startsWith("https://", true)) q else "https://$q")), ""))
         }
-        grid(Match.apps(l.app.apps.visible(), q).take(prefs[P.drawerCols] * 2))
         val home = l.app.store.items.filter { it.type == ItemType.FOLDER && it.link == 0L }
             .map { it to Match.score(it.title, q) }.filter { it.second >= 60 }.sortedByDescending { it.second }
             // A link, so that dragging it out of the results shows the same folder in one more place.
@@ -80,7 +85,13 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         contacts(q)
         val web = Actions.PROVIDERS[prefs[P.searchProvider]]?.first.orEmpty()
         row(if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_for, web, q), "", null) { l.actions.webSearch(q) }
-        row(str(R.string.search_store_for, q), "", null) { l.actions.storeSearch(q) }
+        val more = prefs[P.searchMore]
+        if ("STORE" in more) row(str(R.string.search_store_for, q), "", null) { l.actions.storeSearch(q) }
+        for ((k, m) in Actions.MORE) if (k in more) row(str(R.string.search_for, m.first, q), "", null) { l.actions.searchMore(k, q) }
+    }
+
+    private fun answer(before: String, s: String) = row(before + s, str(R.string.tap_to_copy), null) {
+        l.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.copied_label), s))
     }
 
     /** With nothing typed: apps you are likely to want. */

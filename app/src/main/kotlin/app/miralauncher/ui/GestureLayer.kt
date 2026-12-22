@@ -20,6 +20,9 @@ class GestureLayer(context: Context) : FrameLayout(context) {
     /** Only gestures with something assigned take the touch away from the views below. */
     var isAssigned: (Gesture) -> Boolean = { true }
 
+    /** Whether a sideways swipe has no page to turn to, so that it can be a gesture. */
+    var atEdge: (forward: Boolean) -> Boolean = { false }
+
     /** Something that moves with the finger from the start of an upward swipe, in place of [Gesture.SWIPE_UP]. */
     var follower: Follower? = null
     interface Follower { fun begin(): Boolean; fun move(up: Float); fun end(upSpeed: Float, cancelled: Boolean) }
@@ -87,6 +90,7 @@ class GestureLayer(context: Context) : FrameLayout(context) {
             if (moved && dy < -slop && -dy > 1.6f * abs(dx) && !claimUp && !(second && isAssigned(Gesture.DOUBLE_TAP_SWIPE_UP)) && follower?.begin() == true) {
                 take(); following = true; follower?.move(-dy - slop)
             } else if (abs(dy) > dp(40) && abs(dy) > 1.6f * abs(dx)) vertical(dy)
+            else if (abs(dx) > dp(40) && abs(dx) > 1.6f * abs(dy) && atEdge((dx < 0) != rtl)) fire(if (dx < 0) Gesture.SWIPE_LEFT else Gesture.SWIPE_RIGHT)
         }
     }
 
