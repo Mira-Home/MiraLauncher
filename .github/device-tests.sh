@@ -23,7 +23,7 @@ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.H
 # No random keys: phones lack most of them, and the screenshot key crashes apps inside Android's own long-screenshot code
 # (ScrollCaptureConnection, seen on Android 13 and 15) if the screen changes meanwhile.
 adb shell monkey -p $PKG -s 42 --throttle 40 --pct-syskeys 0 --pct-anyevent 0 --pct-appswitch 5 --ignore-security-exceptions --ignore-timeouts 4000 > results/monkey.txt 2>&1 || true
-if grep -E '^// CRASH' results/monkey.txt | grep $PKG; then echo "::error::Random input crashed the app"; failed=1; fi
+if grep -E '^// CRASH' results/monkey.txt | grep "$PKG "; then echo "::error::Random input crashed the app"; failed=1; fi
 if grep -E '^// NOT RESPONDING' results/monkey.txt | grep $PKG; then
   adb root > /dev/null; sleep 3; adb wait-for-device; adb pull /data/anr results/ > /dev/null || true
   bash "$(dirname "$0")/frozen.sh" $PKG results/anr || failed=1
@@ -31,7 +31,8 @@ fi
 tail -3 results/monkey.txt
 
 adb logcat -d > results/log.txt || true
-if grep -A30 'FATAL EXCEPTION' results/log.txt | grep -q "Process: $PKG"; then
+# The comma matters: the test helper is a program of its own, $PKG.test, and Android 13 can crash it by itself.
+if grep -A30 'FATAL EXCEPTION' results/log.txt | grep -q "Process: $PKG,"; then
   echo "::error::Mira crashed"; grep -A30 'FATAL EXCEPTION' results/log.txt | head -60; failed=1
 fi
 exit $failed
