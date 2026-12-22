@@ -224,7 +224,7 @@ class BackupTest {
             return r.item(60).customTitle to r.snapshot.overrides.firstOrNull { it.key == app.key }?.title
         }
         assertEquals("not renamed", false to null, names(real, real))
-        assertEquals("renamed in the drawer, which home follows", false to "Mine", names("Mine", "Mine"))
+        assertEquals("${app.key} renamed in the drawer, which home follows; listed now: ${App.of(ctx).apps.all.map { it.key }}", false to "Mine", names("Mine", "Mine"))
         assertEquals("renamed on the home screen alone", true to null, names("Mine", real))
     }
 

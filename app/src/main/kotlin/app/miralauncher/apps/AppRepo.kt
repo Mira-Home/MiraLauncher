@@ -22,15 +22,20 @@ class AppEntry(val info: LauncherActivityInfo, val profile: Long, val label: Str
     val installed: Long get() = info.firstInstallTime
 }
 
-/** Installed launchable apps across all profiles. Main thread only. */
+/** Installed launchable apps across all profiles. Changed on the main thread only; an import looks things up from another one. */
 class AppRepo(private val app: App) {
     val launcherApps: LauncherApps = app.getSystemService(LauncherApps::class.java)
     private val users: UserManager = app.getSystemService(UserManager::class.java)
     private val collator = Collator.getInstance()
 
-    var all: List<AppEntry> = emptyList(); private set
-    private var byKey: Map<String, AppEntry> = emptyMap()
-    private var byPackage: Map<String, List<AppEntry>> = emptyMap()
+    /** The list and its indexes, always replaced together, so that no thread sees half of an update. */
+    private class Listing(val all: List<AppEntry>) {
+        val byKey = all.associateBy { it.key }
+        val byPackage = all.groupBy { "${it.component.packageName}#${it.profile}" }
+        fun find(key: String) = byKey[key] ?: byPackage["${key.substringBefore('/')}#${key.substringAfter('#', "-1")}"]?.singleOrNull()
+    }
+    @Volatile private var now = Listing(emptyList())
+    val all get() = now.all
 
     init {
         reload()
@@ -52,23 +57,20 @@ class AppRepo(private val app: App) {
     fun user(profile: Long): UserHandle = if (profile <= 0) Process.myUserHandle() else users.getUserForSerialNumber(profile) ?: Process.myUserHandle()
 
     fun reload() {
-        all = launcherApps.profiles.flatMap { u ->
+        now = Listing(launcherApps.profiles.flatMap { u ->
             val p = profileOf(u)
             launcherApps.getActivityList(null, u).map { i ->
                 val key = "${i.componentName.flattenToString()}#$p"
                 AppEntry(i, p, app.store.overrides[key]?.title ?: i.label.toString())
             }
-        }.sortedWith { a, b -> collator.compare(a.label, b.label) }
-        byKey = all.associateBy { it.key }
-        byPackage = all.groupBy { "${it.component.packageName}#${it.profile}" }
+        }.sortedWith { a, b -> collator.compare(a.label, b.label) })
     }
 
-    operator fun get(key: String) = byKey[key]
-    fun find(t: Launchable.App): AppEntry? = byKey["${t.component.flattenToString()}#${t.profile}"]
-        // The activity may have been renamed since a backup was made; one launcher activity is unambiguous.
-        ?: byPackage["${t.component.packageName}#${t.profile}"]?.singleOrNull()
+    operator fun get(key: String) = now.byKey[key]
+    /** The activity may have been renamed since a backup was made; one launcher activity is unambiguous. */
+    fun find(t: Launchable.App): AppEntry? = now.find("${t.component.flattenToString()}#${t.profile}")
     /** The same for a key as groups store them. */
-    fun find(key: String): AppEntry? = byKey[key] ?: byPackage["${key.substringBefore('/')}#${key.substringAfter('#', "-1")}"]?.singleOrNull()
+    fun find(key: String): AppEntry? = now.find(key)
 
     enum class Missing { NOT_INSTALLED, ARCHIVED, DISABLED, NO_ICON }
 
