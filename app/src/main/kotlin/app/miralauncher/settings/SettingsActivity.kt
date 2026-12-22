@@ -203,7 +203,7 @@ class Page : PreferenceFragmentCompat() {
             link(str(R.string.hidden_apps), count(R.plurals.n_hidden, app.store.hidden.size)) {
                 Pickers.apps(requireContext(), str(R.string.hide_apps), app.store.hidden) { chosen -> app.apps.all.forEach { app.store.setHidden(it.key, it.key in chosen) }; reload() }
             }
-            switch(P.drawerTabs, str(R.string.show_tabs)); switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about)); choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
+            switch(P.drawerTabs, str(R.string.show_tabs)); switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about)); choice(P.drawerTabStyle, str(R.string.tab_style), mapOf("PLAIN" to str(R.string.tab_plain), "CLASSIC" to str(R.string.tab_classic))); choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
             switch(P.drawerFrequent, str(R.string.frequent_row)); switch(P.drawerFoldersFirst, str(R.string.folders_first))
             choice(P.drawerSort, str(R.string.order), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest)))
         }
@@ -282,7 +282,7 @@ class Page : PreferenceFragmentCompat() {
         EditTextPreference(requireContext()).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
             setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } }
         switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
-        switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
+        switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
         many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.MORE.mapValues { it.value.first })
         switch(P.searchOneRow, str(R.string.one_row)); switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about))
         choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing)))

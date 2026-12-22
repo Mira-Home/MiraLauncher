@@ -70,11 +70,12 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     /** Contents of a tab or folder in order, with folders at any depth. Folders with nothing to show are left out. */
     private fun contents(g: Group, tree: GroupTree): List<Entry> = g.apps.mapNotNull { k ->
         val id = Group.refId(k)
-        if (id != null) tree[id]?.takeIf { f -> tree.appsIn(f.id).any(::shown) }?.let { Entry.F(it) }
-        else if (shown(k)) Entry.A(l.app.apps[k]!!) else null
+        if (id != null) tree[id]?.takeIf { f -> tree.appsIn(f.id).any(::here) }?.let { Entry.F(it) }
+        else l.app.apps[k]?.let(Entry::A)
     }
 
-    private fun shown(key: String) = key !in l.app.store.hidden && l.app.apps[key] != null
+    /** Hiding an app takes it out of the main list. In folders and tabs it was put on purpose, so there it stays. */
+    private fun here(key: String) = l.app.apps[key] != null
 
     /** The same contents as items, for a folder window. */
     fun itemsIn(g: Group): List<Item> = contents(g, GroupTree(l.app.store.groups)).map { e ->
@@ -96,7 +97,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         // Work apps get a tab of their own, unless there are no tabs to put them in.
         val work = if (prefs[P.drawerWorkTab] && prefs[P.drawerTabs]) main.map { it.profile }.distinct().filter(l.app.apps::isWork).let { w -> main.filter { it.profile in w } } else emptyList()
         main = main - work.toSet()
-        val folders: List<Entry> = tree.top().filter { f -> tree.appsIn(f.id).any(::shown) }.map { Entry.F(it) }
+        val folders: List<Entry> = tree.top().filter { f -> tree.appsIn(f.id).any(::here) }.map { Entry.F(it) }
         val apps: List<Entry> = main.map { Entry.A(it) }
         val all = if (prefs[P.drawerFoldersFirst]) folders + apps
             else (folders + apps).sortedWith { a, b -> String.CASE_INSENSITIVE_ORDER.compare(name(a), name(b)) }
@@ -160,11 +161,14 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         pager.jumpTo(0)
     }
 
+    /** Nova's older look: capitals, with a line under the current tab. */
+    private val classic get() = prefs[P.drawerTabStyle] == "CLASSIC"
+
     private fun strip(tabs: List<Tab>, bg: Int) = LinearLayout(l).apply {
         gravity = Gravity.CENTER_HORIZONTAL
         tabs.forEachIndexed { i, t ->
             addView(TextView(l).apply {
-                text = t.title; textSize = 14f; gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0)
+                text = t.title; textSize = 14f; isAllCaps = classic; gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0)
                 setTextColor(Look.textOn(bg)); background = Look.pressable(Color.TRANSPARENT, 0f); setOnClickListener { pager.goTo(firstPageOfTab[i]) }
                 setOnLongClickListener { v ->
                     val b = l.boundsInRoot(v)
@@ -209,7 +213,9 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val strip = tabStrip ?: return
         val now = firstPageOfTab.indexOfLast { it <= pager.page }
         for (i in 0 until strip.childCount) (strip.getChildAt(i) as TextView).run {
-            alpha = if (i == now) 1f else .55f; paint.isFakeBoldText = i == now; isSelected = i == now; invalidate()
+            alpha = if (i == now) 1f else .55f; paint.isFakeBoldText = i == now; isSelected = i == now
+            foreground = if (classic && i == now) android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(0xFFE08A3C.toInt()))).apply { setLayerGravity(0, Gravity.BOTTOM); setLayerHeight(0, dp(3)) } else null
+            invalidate()
         }
         // With more tabs than fit, keep the current one in sight.
         val at = strip.getChildAt(now) ?: return
@@ -229,12 +235,12 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         })
     }
 
-    private fun matches(q: String) = Match.apps(l.app.apps.visible(), q)
+    private fun matches(q: String) = Match.apps(l.app.apps.searchable(), q)
     private var results: RecyclerView? = null
 
     /** Drawer folders whose name matches. Folders with nothing to show are left out, as in the drawer itself. */
     fun folders(q: String): List<Group> = GroupTree(l.app.store.groups).let { tree ->
-        l.app.store.groups.filter { g -> g.type == GroupType.FOLDER && tree.appsIn(g.id).any(::shown) }
+        l.app.store.groups.filter { g -> g.type == GroupType.FOLDER && tree.appsIn(g.id).any(::here) }
     }.map { it to Match.score(it.title, q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.map { it.first }
 
     private fun filter(q: String) {

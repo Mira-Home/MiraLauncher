@@ -57,7 +57,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         })
         field.setOnEditorActionListener { _, _, _ ->
             val q = field.text.toString().trim()
-            if (q.isNotEmpty()) (Match.apps(l.app.apps.visible(), q).firstOrNull()?.let { l.actions.open(it.target) } ?: l.actions.webSearch(q))
+            if (q.isNotEmpty()) (Match.apps(l.app.apps.searchable(), q).firstOrNull()?.let { l.actions.open(it.target) } ?: l.actions.webSearch(q))
             true
         }
         show("")
@@ -68,7 +68,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (q.isEmpty()) return idle()
         if (prefs[P.searchCalculator]) Calculator.eval(q)?.let { v -> answer("= ", Calculator.format(v)) }
         if (prefs[P.searchUnits]) Units.convert(q)?.let { answer("$q = ", it) }
-        grid(Match.apps(l.app.apps.visible(), q).take(prefs[P.drawerCols] * if (prefs[P.searchOneRow]) 1 else 2))
+        grid(Match.apps(l.app.apps.searchable(), q).take(prefs[P.drawerCols] * if (prefs[P.searchOneRow]) 1 else 2))
         if (android.util.Patterns.WEB_URL.matcher(q).matches()) row(str(R.string.open_address, q), "", null) {
             l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(if (q.startsWith("http://", true) || q.startsWith("https://", true)) q else "https://$q")), ""))
         }

@@ -11,6 +11,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import app.miralauncher.App
 import app.miralauncher.model.Launchable
+import app.miralauncher.model.P
 import java.text.Collator
 
 class AppEntry(val info: LauncherActivityInfo, val profile: Long, val label: String) {
@@ -69,6 +70,8 @@ class AppRepo(private val app: App) {
         launcherApps.getLauncherUserInfo(user(profile))?.userType.let { it == null || it == UserManager.USER_TYPE_PROFILE_MANAGED })
 
     fun visible() = all.filter { it.key !in app.store.hidden }
+    /** What typing in a search box looks through. Hiding an app tidies the drawer; it should still be possible to find it. */
+    fun searchable() = if (app.prefs[P.searchHidden]) all else visible()
     fun frequent(n: Int) = visible().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.count }.take(n)
     fun recent(n: Int) = visible().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.last }.take(n)
     fun newest(n: Int) = visible().sortedByDescending { it.installed }.take(n)

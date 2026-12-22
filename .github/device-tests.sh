@@ -22,10 +22,7 @@ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.H
 # The same seed every time, so that a failure can be repeated. A slow emulator's own programs may stall: carry on. System keys are left out: they lead out of the app.
 # No random keys: phones lack most of them, and the screenshot key crashes apps inside Android's own long-screenshot code
 # (ScrollCaptureConnection, seen on Android 13 and 15) if the screen changes meanwhile.
-# Android 11 falls behind at the usual pace: its events pile up until Android calls whatever is open, its own notification
-# panel included, unresponsive. It gets as many events, further apart.
-pace=40; [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 30 ] && pace=120
-adb shell monkey -p $PKG -s 42 --throttle $pace --pct-syskeys 0 --pct-anyevent 0 --pct-appswitch 5 --ignore-security-exceptions --ignore-timeouts 4000 > results/monkey.txt 2>&1 || true
+adb shell monkey -p $PKG -s 42 --throttle 40 --pct-syskeys 0 --pct-anyevent 0 --pct-appswitch 5 --ignore-security-exceptions --ignore-timeouts 4000 > results/monkey.txt 2>&1 || true
 if grep -E '^// CRASH' results/monkey.txt | grep "$PKG "; then echo "::error::Random input crashed the app"; failed=1; fi
 if grep -E '^// NOT RESPONDING' results/monkey.txt | grep $PKG; then
   adb root > /dev/null; sleep 3; adb wait-for-device; adb pull /data/anr results/ > /dev/null || true

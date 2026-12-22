@@ -25,6 +25,11 @@ import app.miralauncher.ui.Look
 
 /** Produces the final square bitmap for anything with an icon, and caches it. Main thread only. */
 class Icons(private val app: App) {
+    companion object {
+        /** The margin left on each side of an icon, as a part of its size. It is what other launchers leave, so an icon scale means the same here. */
+        const val MARGIN = 1 / 15f
+    }
+
     val size = (app.resources.displayMetrics.density * 72).toInt()
     private val cache = HashMap<String, Bitmap>()
     private var pack: IconPack? = null
@@ -57,7 +62,7 @@ class Icons(private val app: App) {
 
     private fun render(e: AppEntry): Bitmap {
         val pack = pack
-        pack?.icon(e.component)?.let { return draw { c -> it.fit(c) } }
+        pack?.icon(e.component)?.let { return draw { c -> it.fit(c, normalize(it)) } }
         val raw = e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
         if (pack != null && pack.hasMask && app.prefs[P.maskUnthemed]) return themed(pack, raw, e.key.hashCode())
         return shape(raw)
@@ -95,7 +100,7 @@ class Icons(private val app: App) {
         val e = 1 + minOf(raw.width, raw.height) / 100
         val full = listOf(e to e, raw.width - 1 - e to e, e to raw.height - 1 - e, raw.width - 1 - e to raw.height - 1 - e)
             .all { (x, y) -> x in 0 until raw.width && y in 0 until raw.height && Color.alpha(raw.getPixel(x, y)) > 250 }
-        if (full) { val inset = size / 24; val inner = size - 2 * inset
+        if (full) { val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset
             clip(IconShapes.path(app.prefs[P.iconShape], inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }) { c -> d.fit(c, inner / size.toFloat()) }
         } else draw { c -> d.fit(c, normalize(d)) }
     }?.also { cache["stored#${b.contentHashCode()}"] = it }
@@ -114,7 +119,7 @@ class Icons(private val app: App) {
 
     private fun shape(d: Drawable): Bitmap {
         val p = app.prefs
-        val inset = size / 24
+        val inset = (size * MARGIN).toInt()
         val inner = size - 2 * inset
         val path = IconShapes.path(p[P.iconShape], inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
         if (d is AdaptiveIconDrawable) {
@@ -158,7 +163,7 @@ class Icons(private val app: App) {
         return ColorUtils.blendARGB(Color.rgb((r / n).toInt(), (g / n).toInt(), (bl / n).toInt()), Color.WHITE, .82f)
     }
 
-    /** Icons with a wide transparent border are enlarged so all icons look about the same size. */
+    /** Icons with a wide transparent border are enlarged, and those with none reduced, so all icons look about the same size. */
     private fun normalize(d: Drawable): Float {
         if (!app.prefs[P.normalizeIcons]) return 1f
         val b = draw { c -> d.fit(c) }
@@ -167,7 +172,7 @@ class Icons(private val app: App) {
             min = minOf(min, x, y); max = maxOf(max, x, y)
         }
         val used = (max - min).toFloat() / size
-        return if (used <= .1f) 1f else (.94f / used).coerceIn(1f, 1.3f)
+        return if (used <= .1f) 1f else ((1 - 2 * MARGIN) / used).coerceIn(.8f, 1.3f)
     }
 
     private fun themed(pack: IconPack, raw: Drawable, seed: Int): Bitmap = draw { c ->

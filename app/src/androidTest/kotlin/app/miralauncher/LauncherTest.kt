@@ -186,6 +186,17 @@ class LauncherTest {
         see(By.text(text(R.string.drawer_settings)))
     }
 
+    @Test fun hiddenAppsCanBeSearchedFor() {
+        val settings = onMain { app.apps.all.first { it.label == "Settings" } }
+        try {
+            onMain { app.store.setHidden(settings.key, true) }
+            layout(Item(type = ItemType.SEARCH_BAR, w = 4f))
+            tap(By.text(text(R.string.search))); on(By.clazz("android.widget.EditText")) { it.text = "sett" }; see("Settings")
+            onMain { app.prefs[P.searchHidden] = false }
+            on(By.clazz("android.widget.EditText")) { it.text = "settin" }; gone("Settings")
+        } finally { onMain { app.store.setHidden(settings.key, false) } }
+    }
+
     @Test fun searchConvertsUnits() {
         layout(Item(type = ItemType.SEARCH_BAR, w = 4f))
         tap(By.text(text(R.string.search)))

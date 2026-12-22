@@ -91,7 +91,8 @@ class ImportActivity : AppCompatActivity() {
             try { undo.outputStream().use { MiraBackup.write(app.store.snapshot(app.prefs), it) } } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
             val keep = if (icons.isChecked) s.overrides else s.overrides.filter { it.title != null }.map { AppOverride(it.key, it.title, null) }
             try {
-                app.store.apply(Snapshot(s.items, s.groups, s.hidden, keep, s.prefs), app.prefs, layout.isChecked, drawer.isChecked, settings.isChecked)
+                val prefs = if (r.partial && settings.isChecked) app.prefs.snapshot() + s.prefs else s.prefs
+                app.store.apply(Snapshot(s.items, s.groups, s.hidden, keep, prefs), app.prefs, layout.isChecked, drawer.isChecked, settings.isChecked)
             } catch (e: android.database.SQLException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
             done(str(R.string.import_done))
         }

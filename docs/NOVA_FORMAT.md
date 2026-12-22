@@ -30,6 +30,32 @@ A `.novabackup` file is a zip holding `nova.db` (SQLite) and `nova.xml` (Android
 - `folder_window_config` is `style:alpha:color:radius:cards:title:rows:cols:scroll`.
 - `folder_icon_config` is `shape:preview:clip:color:alpha:outline:first`.
 
+## Nova 9
+
+Seen in a backup from 9.0.8:
+
+- A drawer folder inside another is a member called `com.teslacoilsw.launcher/FOLDER:-200-N` written as one number, so
+  `FOLDER:-213` is group 13. In `favorites` the colon is `%3A`. The same name in group -1 is a folder hidden from the main list.
+- `appgroups` lists the members, `favorites` the same ones in order. Group -100 is not understood and ignored.
+- `drawer_groups.flags & 128`: a folder Nova filled by app category, shown only when `drawer_smart_folders` is on.
+- `allapps.title` is only filled in for renamed apps, whatever the flags say.
+- Colours that follow the theme are small numbers, such as `#40302` or `262914`. What they stand for is not in the file.
+- `adaptive_icon_shape` is `{SHAPE:{4:SQUIRCLE}:…}`, once per corner. `theme_icon_pack` is `name:GO:package:…`.
+- `drawer_background_color` holds its own transparency; `drawer_transparency` is left over from before.
+- `unread_count_badge_style` is `border:colour:text colour:size:text size`.
+- Cell spec field 8: same icon size as the home screen.
+
+## JSON exports
+
+Nova 9 also writes two JSON files. Mira accepts both.
+
+- "Export settings": `{"kind": "preferences", "version": 1, "values": {"drawer.grid.portrait.rows": 9, …}}`. Gestures, the icon
+  pack and hidden apps are not in it, so Mira leaves those as they are. Colours come as a day set and a night set.
+- "Export home layout": `{"kind": "home", "columns": 5, "rows": 5, "subgrid": true, "items": […]}`. With `subgrid`, positions
+  count half cells. Only personal apps have been seen as items; folders, widgets and shortcuts are reported, not guessed at.
+
+A `.novabackup` holds everything in both, and the drawer as well.
+
 ## Guesses
 
 Corrections from anyone with a real backup are welcome.
@@ -41,9 +67,8 @@ Corrections from anyone with a real backup are welcome.
 - Action names other than `APP_DRAWER`, `APP_SEARCH`, `TEXT_SEARCH`, `EXPAND_STATUS_BAR`, `SHOW_RECENT_APPS` and
   `SHOW_PREVIEWS`, which are the only ones seen in samples.
 - `PAGE_NUMBER`: whether it counts from 0 or 1.
-- How nested *drawer* folders are stored. Likely forms are handled; anything else is listed under "Nova settings
-  not carried over", with the folder it was in.
-- Notification badge keys are unknown, so they are not imported.
+- How versions before 9 store nested *drawer* folders. Likely forms are handled; anything else is listed under "Nova
+  settings not carried over", with the folder it was in.
 - `drawer_menu_action_set`: a set of `MARKET`, `SEARCH` and `MENU`, shown as buttons beside the drawer's search bar.
 - `folder_icon_config`: field 5 as an alpha from 0 to 255 and field 6 as whether there is an outline.
 - `search_window_style` and `desktop_indicator_drawerdock_swipe`: meaning unknown, so they are reported and not imported.

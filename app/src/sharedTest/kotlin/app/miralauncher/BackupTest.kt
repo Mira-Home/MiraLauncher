@@ -134,6 +134,68 @@ class BackupTest {
         assertTrue("Mira makes the work tab itself", g.none { it.title == "Office" })
     }
 
+    /** Modelled on a backup made by Nova 9.0.8. */
+    @Test fun novaNine() {
+        val settings = """<?xml version='1.0'?><map><string name="theme_icon_pack">My Pack:GO:com.example.pack:false</string>
+            <string name="adaptive_icon_shape">{SHAPE:{4:SQUIRCLE}:{4:SQUIRCLE}:{4:SQUIRCLE}:{4:SQUIRCLE}:true:{0.0:0.0:0.0:0.0:0.0:0.0:0.0:0.0}}</string>
+            <string name="adaptive_icon_reshape">AUTO</string><string name="folder_icon_config">CIRCLE:RADIAL_9:true:#40302:255:true:false</string>
+            <string name="night_mode">ALWAYS</string><int name="night_mode_bg_color" value="-15592942" />
+            <int name="drawer_background_color" value="-1710091758" /><int name="drawer_transparency" value="128" /><string name="drawer_grid_land">4x9</string>
+            <string name="drawer_cellspecs">1.2774454:true:13.0:-1:true::true:false</string><string name="dock_cellspecs">1.1:false:13.0:#40302:true:sans-serif-condensed:true:true</string>
+            <boolean name="unread_count" value="true" /><string name="unread_count_provider">NUMERIC</string><string name="unread_count_badge_style">#ffffffff:#f0f44235:#40302:12:8</string>
+            <boolean name="drawer_work_tab" value="false" /><string name="drawer_tab_style">CLASSIC</string><string name="user_tier_status_last_tier">x</string></map>""".toByteArray()
+        val r = import(zip("nova.xml" to settings, "nova.db" to db { d ->
+            d.execSQL("ALTER TABLE drawer_groups ADD COLUMN flags INTEGER")
+            d.execSQL("INSERT INTO drawer_groups VALUES (20,'Money','FOLDER_APP_GROUP',3,1,0),(21,'Banks','FOLDER_APP_GROUP',3,0,0),(22,'Tabbed','FOLDER_APP_GROUP',3,0,0),(23,'Play','TAB_APP_GROUP',2,1,0),(24,'Shopping','FOLDER_APP_GROUP',3,1,128),(25,'Office','TAB_WORK_APPS',3,0,0)")
+            fun fav(id: Int, component: String, rank: Int) = d.execSQL("INSERT INTO favorites (_id,title,intent,container,screen,spanX,spanY,itemType,profileId,rank) VALUES (?,'x',?,-220,0,1,1,0,-1,?)", arrayOf<Any>(id, app(component), rank))
+            fav(70, "z.z/.Z", 2); fav(71, "com.teslacoilsw.launcher/FOLDER%3A-221", 1); fav(72, "a.a/.A", 0)
+            d.execSQL("INSERT INTO appgroups VALUES (30,20,'z.z/.Z#-1'),(31,20,'com.teslacoilsw.launcher/FOLDER:-221#-1'),(32,20,'a.a/.A#-1'),(33,-1,'com.teslacoilsw.launcher/FOLDER:-221#-1'),(34,23,'com.teslacoilsw.launcher/FOLDER:-222#-1')")
+            d.execSQL("INSERT INTO allapps VALUES (61,'n.n/.N',-1,'Chosen',NULL,0,NULL),(62,'m.m/.M',-1,NULL,NULL,32,NULL)")
+        }))
+        val g = r.snapshot.groups
+        assertEquals("order, with the folder in its place", listOf("a.a/a.a.A#-1", Group.ref(21), "z.z/z.z.Z#-1"), g.first { it.title == "Money" }.apps)
+        assertEquals("folders in a tab of their own are not in the main list", setOf("Games", "Money"), GroupTree(g).top().map { it.title }.toSet())
+        assertTrue("folders Nova filled by itself, and its work tab, are switched off", g.none { it.title == "Shopping" || it.title == "Office" })
+        assertEquals("a hidden folder is not a hidden app", setOf("h.h/h.h.Hidden#-1"), r.snapshot.hidden)
+        assertEquals("names are only stored when chosen", "Chosen", r.snapshot.overrides.first { it.key == "n.n/n.n.N#-1" }.title)
+        assertTrue("nothing is reported as unsupported", r.notes.size <= 3)
+        assertEquals("com.example.pack", r[P.iconPack]); assertEquals("SQUIRCLE", r[P.iconShape]); assertEquals(true, r[P.reshapeLegacy])
+        assertEquals("theme colour at night", 0xFF121212.toInt(), r[P.folderIconColor]); assertEquals(0x9A121212.toInt(), r[P.drawerColor])
+        assertEquals(-1, r[P.drawerCell.labelColor]); assertEquals(true, r[P.dockCell.matchDesktop]); assertEquals(false, r[P.drawerCell.matchDesktop])
+        assertEquals("DOT", r[P.badgeStyle]); assertEquals(0xF0F44235.toInt(), r[P.badgeColor]); assertEquals(false, r[P.drawerWorkTab]); assertEquals("CLASSIC", r[P.drawerTabStyle])
+        assertEquals(4, r[P.drawerRowsLand]); assertEquals(9, r[P.drawerColsLand])
+        assertTrue(r.unmapped.toString(), r.unmapped.isEmpty())
+    }
+
+    @Test fun exportedHomeLayout() {
+        val r = import("""{"kind":"home","version":1,"columns":5,"rows":6,"subgrid":true,"pageCount":2,"defaultPage":1,"dockEnabled":true,"dockColumns":5,"dockPages":1,"items":[
+            {"placement":{"kind":"desktop","page":1,"x":3,"y":8},"content":{"kind":"app","app":{"component":"a.a/.A","profile":"personal"}}},
+            {"placement":{"kind":"dock","page":0,"column":4},"content":{"kind":"app","app":{"component":"b.b/b.b.B","profile":"personal"}}},
+            {"placement":{"kind":"desktop","page":0,"x":0,"y":0},"content":{"kind":"something new"}}]}""".toByteArray())
+        assertTrue(r.hasLayout); assertTrue("the drawer and settings are not in this file", !r.hasDrawer && !r.hasSettings)
+        val (a, b) = r.snapshot.items
+        assertEquals(Launchable.App(android.content.ComponentName("a.a", "a.a.A"), -1), a.target); assertEquals(1, a.screen); assertEquals(1.5f, a.x); assertEquals(4f, a.y)
+        assertEquals(Box.DOCK, b.container); assertEquals(4f, b.x)
+        assertEquals(6, r[P.desktopRows]); assertEquals(true, r[P.subgrid]); assertEquals(1, r[P.defaultPage])
+        assertEquals("what is not understood is reported", setOf("home item 3"), r.unmapped.keys)
+    }
+
+    @Test fun exportedSettings() {
+        val r = import("""{"kind":"preferences","version":1,"values":{"drawer.grid.portrait.rows":9,"drawer.tabs.style":"classic","drawer.tabs.button.search":true,"drawer.tabs.button.menu":false,
+            "icons.drawer.size":128,"icons.drawer.label.size":13.0,"icons.drawer.label.font":"condensed","folder.icon.preview":"radial_9","folder.icon.match_window_color":true,
+            "dock.background.enabled":false,"lookfeel.colors.day.dock.background":"#3F51B5","lookfeel.colors.night.dock.background":"#3F51B5","lookfeel.colors.day.drawer.opacity":200,"lookfeel.colors.day.drawer.background":"#FFFFFF",
+            "lookfeel.colors.night.drawer.opacity":154,"lookfeel.colors.night.drawer.background":"#121212","lookfeel.colors.night.folder.background":"#121212","lookfeel.colors.night.nova_now.background":"palette:22",
+            "nightmode.mode":"always","badges.enabled":true,"badges.type":"numeric","novanow.enabled":false,"brand.new":"x"}}""".toByteArray())
+        assertTrue(r.hasSettings && r.partial); assertTrue(!r.hasLayout && !r.hasDrawer)
+        assertEquals(9, r[P.drawerRows]); assertEquals("CLASSIC", r[P.drawerTabStyle]); assertEquals(setOf("SEARCH"), r[P.drawerMenu])
+        assertEquals(128, r[P.drawerCell.iconScale]); assertEquals(13, r[P.drawerCell.labelSize]); assertEquals("sans-serif-condensed", r[P.drawerCell.labelFont])
+        assertEquals("at night, the night's colours", 0x9A121212.toInt(), r[P.drawerColor]); assertEquals(0, r[P.dockColor]); assertEquals(0xFF121212.toInt(), r[P.folderIconColor])
+        assertEquals("RADIAL_9", r[P.folderPreview]); assertEquals("ALWAYS", r[P.nightMode]); assertEquals("DOT", r[P.badgeStyle])
+        assertEquals("Nova's own services are left out quietly, the rest is reported", setOf("brand.new"), r.unmapped.keys)
+    }
+
+    @Test(expected = BackupException::class) fun otherJson() { import("""{"kind":"playlist"}""".toByteArray()) }
+
     @Test fun iconsInTwoLayersAreJoined() {
         fun png(f: (Int, Int) -> Int) = ByteArrayOutputStream().also { o ->
             android.graphics.Bitmap.createBitmap(108, 108, android.graphics.Bitmap.Config.ARGB_8888).apply { for (x in 0 until 108) for (y in 0 until 108) setPixel(x, y, f(x, y)) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o)

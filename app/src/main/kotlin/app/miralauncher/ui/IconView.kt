@@ -107,7 +107,7 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         if (look.shape != "NONE") {
             paint.color = look.color
             // The same small margin that app icons have, so that folders are no larger than apps.
-            val m = s / 24
+            val m = s * app.miralauncher.icons.Icons.MARGIN
             val path = IconShapes.path(look.shape, s - 2 * m).apply { offset(b.left + m, b.top + m) }
             c.drawPath(path, paint)
             if (look.outline) {

@@ -464,6 +464,12 @@
     <string name="custom_address_error">Use an https:// address containing %1$s</string>
     <string name="include_contacts">Include contacts</string>
     <string name="include_contacts_about">Looked up on this device only</string>
+    <string name="search_hidden">Find hidden apps</string>
+    <string name="search_hidden_about">Apps hidden from the drawer still turn up when you search for them</string>
+    <string name="tab_style">Tab style</string>
+    <string name="tab_plain">Plain</string>
+    <!-- Drawer tabs in capitals, with a line under the current one -->
+    <string name="tab_classic">Classic, underlined</string>
     <string name="include_shortcuts">Include app shortcuts</string>
     <!-- A sum is a calculation such as 2+3 -->
     <string name="work_out_sums">Work out sums</string>

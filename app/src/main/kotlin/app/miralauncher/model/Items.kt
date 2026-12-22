@@ -92,9 +92,9 @@ class GroupTree(groups: Collection<Group>) {
     /** True if putting [child] inside [parent] would make a folder contain itself. */
     fun wouldLoop(parent: Long, child: Long) = parent in below(child)
 
-    /** Folders that sit in no other folder, and so belong at the top level of the drawer. */
+    /** Folders that sit in no other folder, nor in a tab that hides its contents from the rest, and so belong at the top level of the drawer. */
     fun top(): List<Group> {
-        val inside = byId.values.filter { it.type == GroupType.FOLDER }.flatMap { it.subfolders }.toSet()
+        val inside = byId.values.filter { it.type == GroupType.FOLDER || it.hideFromAll }.flatMap { it.subfolders }.toSet()
         return byId.values.filter { it.type == GroupType.FOLDER && it.id !in inside }.sortedBy { it.order }
     }
 
@@ -125,7 +125,9 @@ class Snapshot(
     val hidden: Set<String>,
     val overrides: List<AppOverride>,
     val prefs: Map<String, Any>,
-)
+) {
+    fun with(prefs: Map<String, Any>) = Snapshot(items, groups, hidden, overrides, prefs)
+}
 
 /** Free-cell search shared by drag and drop, the widget picker and the importer. */
 object Grid {

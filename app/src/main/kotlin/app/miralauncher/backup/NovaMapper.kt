@@ -11,7 +11,8 @@ import app.miralauncher.count
 import app.miralauncher.model.*
 import app.miralauncher.str
 
-class ImportResult(val snapshot: Snapshot, val hasLayout: Boolean, val hasSettings: Boolean, val notes: List<String>, val unmapped: Map<String, String>, val hasDrawer: Boolean = hasLayout)
+/** [partial]: the file does not claim to hold every setting, so the others stay as they are. */
+class ImportResult(val snapshot: Snapshot, val hasLayout: Boolean, val hasSettings: Boolean, val notes: List<String>, val unmapped: Map<String, String>, val hasDrawer: Boolean = hasLayout, val partial: Boolean = false)
 
 /** Translates Nova's schema and settings into Mira's. See docs/NOVA_FORMAT.md for the format. */
 object NovaMapper {
@@ -19,6 +20,22 @@ object NovaMapper {
     private const val FLAG_CUSTOM_ICON = 1
     private const val FLAG_CUSTOM_TITLE = 2
     private const val FLAG_SWIPE_TO_OPEN = 4
+    private const val FLAG_AUTOMATIC = 128
+
+    internal val MARGINS = mapOf("NONE" to 0, "SMALL" to 8, "MEDIUM" to 16, "LARGE" to 24, "XLARGE" to 32)
+    internal val INDICATORS = mapOf("LINE" to "LINE", "DOTS" to "DOTS", "DOT" to "DOTS", "CIRCLE" to "CIRCLE", "NONE" to "NONE", "OFF" to "NONE")
+    internal val EFFECTS = Effects.names.associateWith { it } + mapOf("CARDSTACK" to "CARD_STACK", "REVOLVINGDOOR" to "REVOLVING_DOOR", "NONE" to "SIMPLE")
+    internal val PLACEMENTS = mapOf("WIDGET" to "WIDGET", "DOCK" to "DOCK_ABOVE", "ABOVE_DOCK" to "DOCK_ABOVE", "BELOW_DOCK" to "DOCK_BELOW", "NONE" to "NONE")
+    internal val SHAPES = Shapes.names.associateWith { it } + mapOf("ROUNDED_SQUARE" to "ROUNDED")
+    internal val PREVIEWS = mapOf("GRID" to "GRID", "GRID_PLATFORM" to "GRID", "GRID_9" to "GRID_9", "RADIAL_5" to "RADIAL_5", "RADIAL_9" to "RADIAL_9", "LINE" to "LINE",
+        "STACK" to "STACK", "FAN" to "FAN", "FAN_PLATFORM" to "FAN", "FIRST_ITEM_ICON" to "FIRST", "DISABLED" to "NONE")
+    internal val ORIENTATIONS = mapOf("NOSENSOR" to "NOSENSOR", "SENSOR" to "SENSOR", "PORTRAIT" to "PORTRAIT", "LANDSCAPE" to "LANDSCAPE", "AUTO" to "SENSOR", "UNSPECIFIED" to "NOSENSOR")
+    internal val ANIMATIONS = mapOf("DEFAULT" to "SYSTEM", "SYSTEM" to "SYSTEM", "NONE" to "NONE", "PSEUDO_PIE" to "SLIDE_UP", "CIRCLE" to "REVEAL", "REVEAL" to "REVEAL")
+    internal val BADGES = mapOf("NUMERIC" to "DOT", "DOTS" to "DOT", "DOT" to "DOT", "DYNAMIC" to "DYNAMIC")
+    internal fun nights() = (if (Support.systemNight) "SYSTEM" else "TIME").let { mapOf("AUTO" to "TIME", "CUSTOM" to "TIME", "SCHEDULE" to "TIME", "DEFAULT" to it, "SYSTEM" to it, "ALWAYS" to "ALWAYS", "ON" to "ALWAYS", "NEVER" to "OFF", "OFF" to "OFF") }
+
+    /** Things Mira always does. Having had one switched off in Nova is worth a mention; for anything else unknown, "off" is what Mira does too. */
+    internal val ALWAYS = setOf("show_drop_targets", "lookfeel.drop_targets", "folder.window.card_background", "lookfeel.popup.card_background", "misc.search.save_history", "badges.outline", "search.desktop_bar.shadow")
 
     private val ACTIONS = mapOf(
         "APP_DRAWER" to Action.APP_DRAWER,
@@ -93,11 +110,13 @@ object NovaMapper {
 
         if (raw.rows("drawer_groups").any { "WIDGET" in it.str("groupType").orEmpty().uppercase() }) prefs[P.drawerWidgets.key] = true
 
-        val hidden = raw.rows("appgroups").filter { it.long("groupId") == -1L }.mapNotNull { appKey(it.str("component")) }.toSet()
+        val hidden = raw.rows("appgroups").filter { it.long("groupId") == -1L && folderRef(it.str("component")) == null }.mapNotNull { appKey(it.str("component")) }.toSet()
+        // Newer versions store a name only if the user chose it, so there some rows have none.
+        val onlyChosen = raw.rows("allapps").any { it.str("title") == null }
         val overrides = raw.rows("allapps").mapNotNull { r ->
             val key = appKey(r.str("componentName"), r.long("profileId")) ?: return@mapNotNull null
             val icon = if (r.str("customIconSource") != null) iconOf(r) else null
-            val title = r.str("title").takeIf { (r.int("flags") ?: 0) and FLAG_CUSTOM_TITLE != 0 || renamed(Launchable.App(ComponentName.unflattenFromString(key.substringBefore('#'))!!, key.substringAfter('#').toLong()), it) }
+            val title = r.str("title").takeIf { (r.int("flags") ?: 0) and FLAG_CUSTOM_TITLE != 0 || onlyChosen || renamed(Launchable.App(ComponentName.unflattenFromString(key.substringBefore('#'))!!, key.substringAfter('#').toLong()), it) }
             if (icon == null && title == null) null else AppOverride(key, title, icon)
         }.distinctBy { it.key }
         // Nova does not mark every renamed icon as such. One that shares its name with the drawer follows that instead.
@@ -135,6 +154,9 @@ object NovaMapper {
             swipeToOpen = flags and FLAG_SWIPE_TO_OPEN != 0 || r.bool("flingAsTap"),
             profile = profile,
         )
+        // Among the contents of a drawer folder, another drawer folder is an "app" of Nova's own.
+        val sub = if (container <= -200) folderRef(r.str("intent")) else null
+        if (sub != null) { item.type = ItemType.FOLDER; item.link = -sub; return item }
         when (type) {
             0, 1, 6 -> {
                 item.target = target(r.str("intent"), item.title, profile) ?: return null
@@ -191,6 +213,7 @@ object NovaMapper {
         fun entry(i: Item): String? {
             (i.target as? Launchable.App)?.let { return appKey(it) }
             if (i.type != ItemType.FOLDER) return null
+            if (i.link < 0) return Group.ref(-i.link).takeIf { -i.link in known }
             val g = Group(nextId++, i.title.ifEmpty { c.str(R.string.unnamed_folder) }, GroupType.FOLDER, nested.size, hideFromAll = false)
             nested += g
             val inside = items.filter { it.container == i.id }.sortedBy { it.rank }
@@ -205,6 +228,7 @@ object NovaMapper {
          */
         fun member(s: String?, group: String): String? {
             s ?: return null
+            folderRef(s)?.takeIf { it in known }?.let { return Group.ref(it) }
             s.toLongOrNull()?.takeIf { it in known }?.let { return Group.ref(it) }
             val app = ComponentName.unflattenFromString(s.substringBefore('#'))
             val ours = app == null || app.packageName.startsWith(NOVA) && (s.substringBefore('#').any(Char::isDigit) || "older" in s)
@@ -214,7 +238,9 @@ object NovaMapper {
             return null
         }
 
-        return raw.rows("drawer_groups").mapNotNull { r ->
+        // Nova also keeps folders it filled by itself, one per app category. They are only shown if that option is on.
+        val automatic = raw.prefs["drawer_smart_folders"] == true
+        return raw.rows("drawer_groups").filter { automatic || (it.int("flags") ?: 0) and FLAG_AUTOMATIC == 0 }.mapNotNull { r ->
             val id = r.long("_id") ?: return@mapNotNull null
             val kind = r.str("groupType").orEmpty().uppercase()
             val type = when {
@@ -241,6 +267,9 @@ object NovaMapper {
         canvas.drawBitmap(b, null, all, paint); canvas.drawBitmap(f, null, all, paint)
         return java.io.ByteArrayOutputStream().also { out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }
+
+    /** `com.teslacoilsw.launcher/FOLDER:-213` is drawer folder 13: folders are named by the container their contents are in. */
+    private fun folderRef(s: String?): Long? = s?.let { Regex("$NOVA/FOLDER(?::|%3A)(-\\d+)").find(it) }?.let { Box.groupId(it.groupValues[1].toLong()) }
 
     fun appKey(t: Launchable.App) = "${t.component.flattenToString()}#${t.profile}"
 
@@ -308,7 +337,7 @@ object NovaMapper {
             grid("desktop_grid", P.desktopRows, P.desktopCols, "desktop_grid_rows", "desktop_grid_cols", P.subgrid)
             bool("desktop_grid_subgrid", P.subgrid)
             grid("drawer_grid", P.drawerRows, P.drawerCols, "drawer_app_grid_rows", "drawer_app_grid_cols", null)
-            grid("", P.drawerRowsLand, P.drawerColsLand, "drawer_app_grid_land_rows", "drawer_app_grid_land_cols", null)
+            grid("drawer_grid_land", P.drawerRowsLand, P.drawerColsLand, "drawer_app_grid_land_rows", "drawer_app_grid_land_cols", null)
             num("dock_grid_cols", P.dockCols, 1..12)
             num("dock_pages_count", P.dockPages, 1..5)
             num("workspace_screen_count", P.pageCount, 1..30)
@@ -316,20 +345,18 @@ object NovaMapper {
             cell("desktop_cellspecs", P.desktopCell); cell("drawer_cellspecs", P.drawerCell)
             cell("folder_cellspecs", P.folderCell); cell("dock_cellspecs", P.dockCell)
 
-            val margins = mapOf("NONE" to 0, "SMALL" to 8, "MEDIUM" to 16, "LARGE" to 24, "XLARGE" to 32)
             for ((k, p) in listOf("desktop_width_margin" to P.desktopPadW, "desktop_height_margin" to P.desktopPadH, "dock_width_margin" to P.dockPadW,
                 "dock_height_margin" to P.dockPadH, "drawer_width_margin" to P.drawerPadW)) src[k]?.toString()?.let { v ->
-                margins[v.uppercase().replace("_", "")]?.let { used += k; set(p, it) }
+                MARGINS[v.uppercase().replace("_", "")]?.let { used += k; set(p, it) }
             }
 
             bool("dock_enable", P.dockEnabled); bool("dock_infinite_scroll", P.dockInfinite)
             bool("desktop_infinite_scroll", P.infiniteScroll); bool("drawer_swipe_from_dock", P.dockSwipeDrawer)
             bool("drawer_infinite_scroll", P.drawerInfinite)
             choice("wallpaper_scrolling", P.wallpaperScroll, "ON", "OFF", "REVERSE")
-            choice("desktop_scroll_indicator", P.indicator, mapOf("LINE" to "LINE", "DOTS" to "DOTS", "DOT" to "DOTS", "CIRCLE" to "CIRCLE", "NONE" to "NONE", "OFF" to "NONE"))
-            val effects = Effects.names.associateWith { it } + mapOf("CARDSTACK" to "CARD_STACK", "REVOLVINGDOOR" to "REVOLVING_DOOR", "NONE" to "SIMPLE")
-            choice("scroll_effect", P.scrollEffect, effects); choice("drawer_scroll_effect", P.drawerEffect, effects)
-            choice("searchbar_placement", P.searchBar, mapOf("WIDGET" to "WIDGET", "DOCK" to "DOCK_ABOVE", "ABOVE_DOCK" to "DOCK_ABOVE", "BELOW_DOCK" to "DOCK_BELOW", "NONE" to "NONE"))
+            choice("desktop_scroll_indicator", P.indicator, INDICATORS)
+            choice("scroll_effect", P.scrollEffect, EFFECTS); choice("drawer_scroll_effect", P.drawerEffect, EFFECTS)
+            choice("searchbar_placement", P.searchBar, PLACEMENTS)
             for (k in listOf("qsb_style", "desktop_searchbar_style")) {
                 val v = src[k]?.toString() ?: continue
                 Regex("#[0-9a-fA-F]{8}").find(v)?.let { used += k; set(P.searchBarColor, color(it.value)) }
@@ -346,25 +373,35 @@ object NovaMapper {
             choice("drawer_tabbar_position", P.drawerTabPosition, "TOP", "BOTTOM")
             bool("drawer_enable_tabs", P.drawerTabs); bool("drawer_fastscroll", P.drawerFastScroll)
             bool("drawer_persistent_search", P.drawerPersistentSearch)
+            if (src["drawer_tab_style"] == "CLASSIC") { used += "drawer_tab_style"; set(P.drawerTabStyle, "CLASSIC") }
+            bool("icon_normalization_shadows", P.normalizeIcons)
+            bool("drawer_work_tab", P.drawerWorkTab); bool("drawer_autoclose", P.drawerCloseOnLaunch)
             bool("drawer_folders_before_apps", P.drawerFoldersFirst); bool("drawer_cards", P.drawerCards)
             set(P.drawerCardColor, int("drawer_card_color"))
             choice("drawer_animation", P.drawerAnimation, mapOf("SLIDE" to "SLIDE", "FADE" to "FADE", "CIRCLE" to "CIRCLE", "ZOOM" to "ZOOM", "NONE" to "NONE"))
             val bg = int("drawer_background_color")
             val transparency = int("drawer_transparency")
-            if (bg != null) set(P.drawerColor, bg and 0xFFFFFF or ((255 - (transparency ?: 0).coerceIn(0, 255)) shl 24))
+            // Newer versions keep the transparency in the colour, and leave the old setting behind.
+            if (bg != null) set(P.drawerColor, if (bg ushr 24 in 1..254) bg else bg and 0xFFFFFF or ((255 - (transparency ?: 0).coerceIn(0, 255)) shl 24))
 
             folderWindow(); folderIcon()
             choice("folder_animation", P.folderAnimation, "CIRCLE", "ZOOM", "FADE", "NONE")
 
-            str("theme_icon_pack")?.substringBefore(':')?.takeIf { '.' in it }?.let { set(P.iconPack, it) }
+            str("theme_icon_pack")?.split(':')?.firstOrNull { Regex("[a-zA-Z]\\w*(\\.\\w+)+").matches(it) }?.let { set(P.iconPack, it) }
             bool("icon_theme_masking", P.maskUnthemed)
-            choice("adaptive_icon_shape", P.iconShape, Shapes.names.associateWith { it } + mapOf("ROUNDED_SQUARE" to "ROUNDED"))
-            str("adaptive_icon_reshape")?.let { set(P.reshapeLegacy, it == "ON") }
-            choice("screen_orientation", P.orientation, mapOf("NOSENSOR" to "NOSENSOR", "SENSOR" to "SENSOR", "PORTRAIT" to "PORTRAIT", "LANDSCAPE" to "LANDSCAPE", "AUTO" to "SENSOR"))
+            choice("adaptive_icon_shape", P.iconShape, SHAPES)
+            // Newer versions: {SHAPE:{4:SQUIRCLE}:{4:SQUIRCLE}:…}, one for each corner.
+            src["adaptive_icon_shape"]?.toString()?.let { v ->
+                val corners = Regex("\\{\\d+:([A-Z_]+)\\}").findAll(v).map { it.groupValues[1].let { s -> if (s == "ROUNDED_SQUARE") "ROUNDED" else s } }.toSet()
+                corners.singleOrNull()?.takeIf { it in Shapes.names }?.let { used += "adaptive_icon_shape"; set(P.iconShape, it) }
+            }
+            str("adaptive_icon_reshape")?.let { set(P.reshapeLegacy, it != "OFF") }
+            badges()
+            choice("screen_orientation", P.orientation, ORIENTATIONS)
             choice("notification_bar_dark_icons", P.statusDarkIcons, mapOf("AUTO" to if (Support.wallpaperContrast) "AUTO" else "OFF", "ON" to "ON", "OFF" to "OFF"))
-            choice("activity_animation", P.appAnimation, mapOf("DEFAULT" to "SYSTEM", "SYSTEM" to "SYSTEM", "NONE" to "NONE", "PSEUDO_PIE" to "SLIDE_UP", "CIRCLE" to "REVEAL", "REVEAL" to "REVEAL"))
+            choice("activity_animation", P.appAnimation, ANIMATIONS)
 
-            choice("night_mode", P.nightMode, mapOf("AUTO" to "TIME", "CUSTOM" to "TIME", "DEFAULT" to if (Support.systemNight) "SYSTEM" else "TIME", "SYSTEM" to if (Support.systemNight) "SYSTEM" else "TIME", "ALWAYS" to "ALWAYS", "ON" to "ALWAYS", "NEVER" to "OFF", "OFF" to "OFF"))
+            choice("night_mode", P.nightMode, nights())
             set(P.nightColor, int("night_mode_bg_color"))
             val targets = mapOf("night_mode_auto_searchbar" to "SEARCH_BAR", "night_mode_auto_drawer" to "DRAWER", "night_mode_auto_folder" to "FOLDER", "night_mode_auto_search_window" to "SEARCH", "night_mode_auto_drawer_icon" to "DRAWER_ICON")
             if (targets.keys.any { it in src }) {
@@ -388,12 +425,14 @@ object NovaMapper {
             }
             bool("home_button_action_default_page_only", P.homeOnlyOnDefault)
 
-            return src.filterKeys { it !in used && !isInternal(it) }.mapValues { it.value.toString() }
+            return src.filter { (k, v) -> k !in used && !isInternal(k) && !(v == false && k !in ALWAYS) }.mapValues { it.value.toString() }
         }
 
         /** Bookkeeping that is not a user preference. */
         private fun isInternal(k: String) = k.all(Char::isDigit) || k.startsWith("google_now_") || k.endsWith("_version") || k.endsWith("_update_time") ||
-            k in setOf("system_build_prop_md5", "system_dpi", "did_quickstart", "nova_prime", "allapps_locale", "backup_location", "preset_dock_add_allapps")
+            k in setOf("system_build_prop_md5", "system_dpi", "did_quickstart", "nova_prime", "allapps_locale", "backup_location", "preset_dock_add_allapps",
+                "analytics_enabled", "first_install_version", "launcher_default_state", "launcher_default_retry_count", "smart_folder_submission_setting", "weather_fixed_location", "color_scheme_day", "color_scheme_night") ||
+            Regex("^(last|win_back|user_tier_status|themes_home_icon|nova_agents|agent_os|nova_now|integrations|launcher_last|default_launcher)_.*|.*(_did_initial_load|_eligibility_checked|_icon_added)$").matches(k)
 
         /** The combined string is `ROWSxCOLS[ subgrid]`. It wins, because the separate ints can be stale. */
         private fun grid(k: String, rows: Pref<Int>, cols: Pref<Int>, rowsKey: String, colsKey: String, sub: Pref<Boolean>?) {
@@ -404,16 +443,33 @@ object NovaMapper {
             if (sub != null) set(sub, "subgrid" in v)
         }
 
-        /** `iconScale:label:labelSize:labelColor:shadow:font:singleLine:...` */
+        /** `iconScale:label:labelSize:labelColor:shadow:font:singleLine:sameIconSizeAsDesktop` */
         private fun cell(k: String, c: P.Cell) {
             val f = str(k)?.split(':') ?: return
             f.getOrNull(0)?.toFloatOrNull()?.let { set(c.iconScale, (it * 100).roundToInt().coerceIn(30, 250)) }
             f.getOrNull(1)?.toBooleanStrictOrNull()?.let { set(c.label, it) }
             f.getOrNull(2)?.toFloatOrNull()?.let { set(c.labelSize, it.roundToInt().coerceIn(6, 30)) }
-            set(c.labelColor, color(f.getOrNull(3)))
+            set(c.labelColor, f.getOrNull(3)?.let { s -> color(s) ?: s.toIntOrNull()?.takeIf { it ushr 24 != 0 } })
             f.getOrNull(4)?.toBooleanStrictOrNull()?.let { set(c.labelShadow, it) }
             f.getOrNull(5)?.takeIf { it.startsWith("sans") }?.let { set(c.labelFont, it) }
             f.getOrNull(6)?.toBooleanStrictOrNull()?.let { set(c.singleLine, it) }
+            if (k != "desktop_cellspecs") f.getOrNull(7)?.toBooleanStrictOrNull()?.let { set(c.matchDesktop, it) }
+        }
+
+        /** `border:colour:text colour:size:text size` */
+        private fun badges() {
+            val on = src["unread_count"] as? Boolean ?: return
+            used += "unread_count"
+            if (!on) return set(P.badgeStyle, "OFF")
+            choice("unread_count_provider", P.badgeStyle, BADGES)
+            choice("unread_count_position", P.badgePosition, "TOP_RIGHT", "TOP_LEFT", "BOTTOM_RIGHT", "BOTTOM_LEFT")
+            str("unread_count_badge_style")?.split(':')?.getOrNull(1)?.let { color(it) }?.let { set(P.badgeColor, it); set(P.badgeAutoColor, false) }
+        }
+
+        /** Newer versions write colours that follow the theme as small numbers. In night mode those are Nova's dark grey. */
+        private fun theme(s: String): Int? {
+            val n = s.toIntOrNull() ?: s.removePrefix("#").toIntOrNull(16) ?: return null
+            return if (n in 1..0xFFFFFF && s.length < 7 && src["night_mode"].toString() in setOf("ALWAYS", "ON")) src["night_mode_bg_color"] as? Int ?: 0xFF121212.toInt() else null
         }
 
         /** `style:alpha:color:radius:cards:title:rows:cols:scroll[:...]` */
@@ -436,19 +492,9 @@ object NovaMapper {
             f.getOrNull(0)?.trim('{', '}')?.let { s ->
                 when (s) { "NONE" -> "NONE"; "ROUNDED_SQUARE" -> "ROUNDED"; in Shapes.names -> s; else -> null }?.let { set(P.folderIconShape, it) }
             }
-            f.getOrNull(1)?.let { s ->
-                when (s) {
-                    "GRID", "GRID_PLATFORM" -> "GRID"
-                    "GRID_9" -> "GRID_9"
-                    "RADIAL_5", "RADIAL_9", "LINE", "STACK" -> s
-                    "FAN", "FAN_PLATFORM" -> "FAN"
-                    "FIRST_ITEM_ICON" -> "FIRST"
-                    "DISABLED" -> "NONE"
-                    else -> null
-                }?.let { set(P.folderPreview, it) }
-            }
+            f.getOrNull(1)?.let { set(P.folderPreview, PREVIEWS[it]) }
             val alpha = f.getOrNull(4)?.toIntOrNull()?.takeIf { it in 0..255 }
-            val solid = f.getOrNull(3)?.let { s -> color(s) ?: s.toIntOrNull() }
+            val solid = f.getOrNull(3)?.let { s -> color(s) ?: theme(s) ?: s.toIntOrNull()?.takeIf { it ushr 24 != 0 } }
             // A colour with its own transparency keeps it.
             if (solid != null) set(P.folderIconColor, if (alpha != null && solid ushr 24 == 255) solid and 0xFFFFFF or (alpha shl 24) else solid)
             else if (f.size > 3) used -= "folder_icon_config" // so that it is reported
