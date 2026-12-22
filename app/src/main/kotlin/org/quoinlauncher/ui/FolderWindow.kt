@@ -1,0 +1,125 @@
+package org.quoinlauncher.ui
+
+import android.annotation.SuppressLint
+import android.graphics.Color
+import android.graphics.Rect
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import org.quoinlauncher.model.Item
+import org.quoinlauncher.model.P
+
+/** An open folder, from the home screen or the drawer. */
+@SuppressLint("ViewConstructor")
+class FolderWindow(
+    private val l: LauncherActivity, title: String, items: List<Item>, val folder: Item?, anchor: View?, private val onRename: ((String) -> Unit)?,
+) : FrameLayout(l) {
+    private val prefs = l.app.prefs
+    private val look = l.look
+    private val immersive = prefs[P.folderStyle] == "IMMERSIVE"
+    val panel = LinearLayout(l)
+    private val views = ArrayList<Pair<Item, View>>()
+    private var closing = false
+
+    init {
+        isClickable = true
+        setOnClickListener { l.closeFolder() }
+        val cols = prefs[P.folderCols]; val rows = prefs[P.folderRows]
+        val w = resources.displayMetrics.widthPixels; val h = resources.displayMetrics.heightPixels
+        val cell = look.folderCell(l)
+        val cellW = minOf((w - dp(56)) / cols, maxOf(dp(84), cell.iconSize + dp(12)))
+        val probe = IconView(l, cell).apply { label = "x"; measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED) }
+        val cellH = minOf(probe.measuredHeight, (h * 2 / 3) / rows)
+        val shownCols = if (immersive) cols else minOf(cols, maxOf(items.size, 2))
+        val pages = maxOf(1, (items.size + cols * rows - 1) / (cols * rows))
+        val horizontal = prefs[P.folderScroll] == "HORIZONTAL" && pages > 1
+
+        fun grid(list: List<Item>, r: Int) = CellLayout(l, shownCols, r).apply {
+            list.forEachIndexed { i, item -> val v = l.iconFor(item, cell); views += item to v; put(v, (i % shownCols).toFloat(), (i / shownCols).toFloat(), 1f, 1f) }
+        }
+        val gridW = cellW * shownCols
+        val body: View
+        if (horizontal) {
+            body = PagedView(l).apply { durationMs = look.ms(300, prefs[P.scrollSpeed]); items.chunked(shownCols * rows).forEach { addView(grid(it, rows)) } }
+            body.layoutParams = LinearLayout.LayoutParams(gridW, cellH * rows)
+        } else {
+            val r = maxOf(1, (items.size + shownCols - 1) / shownCols)
+            body = ScrollView(l).apply { isVerticalScrollBarEnabled = r > rows; addView(grid(items, r), ViewGroup.LayoutParams(gridW, cellH * r)) }
+            body.layoutParams = LinearLayout.LayoutParams(gridW, cellH * minOf(r, rows))
+        }
+
+        panel.orientation = LinearLayout.VERTICAL
+        panel.gravity = Gravity.CENTER_HORIZONTAL
+        panel.isClickable = true
+        panel.setPadding(dp(12), dp(12), dp(12), dp(12))
+        if (immersive) setBackgroundColor(look.folder) else { panel.background = Look.rounded(look.folder, dp(prefs[P.folderRadius]).toFloat()); panel.elevation = dp(8).toFloat() }
+        if (prefs[P.folderTitle]) panel.addView(EditText(l).apply {
+            setText(title); hint = "Unnamed folder"; setSingleLine(); gravity = Gravity.CENTER; background = null; textSize = 17f
+            setTextColor(Look.textOn(look.folder)); setHintTextColor(Look.textOn(look.folder) and 0x80FFFFFF.toInt())
+            isEnabled = onRename != null; imeOptions = EditorInfo.IME_ACTION_DONE
+            setOnFocusChangeListener { _, f -> if (!f && text.toString() != title) onRename?.invoke(text.toString()) }
+            setOnEditorActionListener { v, _, _ -> v.clearFocus(); l.hideKeyboard(); true }
+        }, LinearLayout.LayoutParams(gridW, ViewGroup.LayoutParams.WRAP_CONTENT))
+        panel.addView(body)
+        panel.isFocusableInTouchMode = true
+
+        addView(panel, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        if (!immersive) post { place(anchor) }
+        animateIn(anchor)
+    }
+
+    /** Centre over the folder icon, but keep the whole panel on screen. */
+    private fun place(anchor: View?) {
+        if (anchor == null || !anchor.isAttachedToWindow) return
+        val a = l.boundsInRoot(anchor)
+        val area = Rect(paddingLeft + dp(8), paddingTop + dp(8), width - paddingRight - dp(8), height - paddingBottom - dp(8))
+        val x = (a.centerX() - panel.width / 2).coerceIn(area.left, maxOf(area.left, area.right - panel.width))
+        val y = (a.centerY() - panel.height / 2).coerceIn(area.top, maxOf(area.top, area.bottom - panel.height))
+        panel.x = x.toFloat(); panel.y = y.toFloat()
+    }
+
+    private fun animateIn(anchor: View?) {
+        val ms = look.ms(220)
+        val style = prefs[P.folderAnimation]
+        if (ms == 0L || style == "NONE") return
+        alpha = 0f
+        post {
+            if (style == "CIRCLE" && isAttachedToWindow) {
+                alpha = 1f
+                val a = anchor?.takeIf { it.isAttachedToWindow }?.let(l::boundsInRoot)
+                val target = if (immersive) this else panel
+                val cx = (a?.centerX() ?: (width / 2)) - if (immersive) 0 else panel.x.toInt()
+                val cy = (a?.centerY() ?: (height / 2)) - if (immersive) 0 else panel.y.toInt()
+                android.view.ViewAnimationUtils.createCircularReveal(target, cx, cy, 0f, Math.hypot(width.toDouble(), height.toDouble()).toFloat()).setDuration(ms * 3 / 2).start()
+            } else {
+                animate().alpha(1f).setDuration(ms).start()
+                if (style == "ZOOM") { panel.scaleX = .7f; panel.scaleY = .7f; panel.animate().scaleX(1f).scaleY(1f).setDuration(ms).start() }
+            }
+        }
+    }
+
+    fun dismiss(done: () -> Unit) {
+        if (closing) return
+        closing = true
+        panel.requestFocus() // commits a pending rename
+        val ms = if (prefs[P.folderAnimation] == "NONE") 0 else look.ms(140)
+        if (ms == 0L) done() else animate().alpha(0f).setDuration(ms).withEndAction(done).start()
+    }
+
+    /** What is under the middle of an icon at root coordinates, if anything. */
+    fun itemAt(x: Float, y: Float): Item? = views.firstOrNull { (_, v) -> v.isShown && l.boundsInRoot(v).apply { inset(width() / 5, height() / 5) }.contains(x.toInt(), y.toInt()) }?.first
+
+    /** Index at which something dropped at root coordinates should be inserted, or null if outside the panel. */
+    fun indexAt(x: Float, y: Float, moving: Item): Int? {
+        if (!l.boundsInRoot(panel).contains(x.toInt(), y.toInt())) return null
+        val others = views.filter { it.first !== moving && it.second.isShown }
+        val near = others.minByOrNull { (_, v) -> l.boundsInRoot(v).let { b -> Math.hypot((b.centerX() - x).toDouble(), (b.centerY() - y).toDouble()) } } ?: return 0
+        val i = others.indexOf(near)
+        return if (x > l.boundsInRoot(near.second).centerX()) i + 1 else i
+    }
+}

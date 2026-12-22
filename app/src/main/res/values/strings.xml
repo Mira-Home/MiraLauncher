@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quoin Launcher</string>
+    <string name="settings_name">Quoin Settings</string>
+    <string name="import_name">Import backup</string>
+    <string name="groups_name">Drawer groups</string>
+    <string name="badge_service">Quoin notification badges</string>
+    <string name="action_service">Quoin gesture actions</string>
+    <string name="action_service_description">Lets gestures lock the screen, open recent apps, quick settings and the power menu. It does not read screen content.</string>
+</resources>

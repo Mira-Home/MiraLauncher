@@ -1,0 +1,242 @@
+package org.quoinlauncher.model
+
+import android.content.ComponentName
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+/** In-memory launcher state, written through to SQLite. Main thread only. */
+class Store(context: Context, name: String? = "quoin.db") {
+    private val helper = object : SQLiteOpenHelper(context, name, null, 1) {
+        override fun onCreate(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE items (id INTEGER PRIMARY KEY, type TEXT NOT NULL, container INTEGER NOT NULL, screen INTEGER NOT NULL, " +
+                    "x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL, rank INTEGER NOT NULL, title TEXT NOT NULL, " +
+                    "customTitle INTEGER NOT NULL, target TEXT, icon BLOB, customIcon INTEGER NOT NULL, swipeUp TEXT, swipeDown TEXT, " +
+                    "swipeToOpen INTEGER NOT NULL, widgetId INTEGER NOT NULL, provider TEXT, profile INTEGER NOT NULL, link INTEGER NOT NULL)"
+            )
+            db.execSQL("CREATE TABLE groups (id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, ord INTEGER NOT NULL, hideFromAll INTEGER NOT NULL, apps TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE hidden (app TEXT PRIMARY KEY)")
+            db.execSQL("CREATE TABLE overrides (app TEXT PRIMARY KEY, title TEXT, icon BLOB)")
+            db.execSQL("CREATE TABLE usage (app TEXT PRIMARY KEY, count INTEGER NOT NULL, last INTEGER NOT NULL)")
+        }
+
+        override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = Unit
+    }
+    private val db get() = helper.writableDatabase
+
+    class Usage(var count: Int, var last: Long)
+
+    val items = ArrayList<Item>()
+    val groups = ArrayList<Group>()
+    val hidden = HashSet<String>()
+    val overrides = HashMap<String, AppOverride>()
+    val usage = HashMap<String, Usage>()
+
+    init { load() }
+
+    private fun load() {
+        items.clear(); groups.clear(); hidden.clear(); overrides.clear(); usage.clear()
+        db.query("items", null, null, null, null, null, null).use { c ->
+            while (c.moveToNext()) items += Item(
+                id = c.long("id"), type = ItemType.valueOf(c.str("type")!!), container = c.long("container"),
+                screen = c.int("screen"), x = c.float("x"), y = c.float("y"), w = c.float("w"), h = c.float("h"),
+                rank = c.int("rank"), title = c.str("title")!!, customTitle = c.int("customTitle") != 0,
+                target = Launchable.parse(c.str("target")), icon = c.getBlob(c.getColumnIndexOrThrow("icon")),
+                customIcon = c.int("customIcon") != 0, swipeUp = Launchable.parse(c.str("swipeUp")),
+                swipeDown = Launchable.parse(c.str("swipeDown")), swipeToOpen = c.int("swipeToOpen") != 0,
+                widgetId = c.int("widgetId"), provider = c.str("provider")?.let(ComponentName::unflattenFromString),
+                profile = c.long("profile"), link = c.long("link"),
+            )
+        }
+        db.query("groups", null, null, null, null, null, "ord").use { c ->
+            while (c.moveToNext()) groups += Group(
+                c.long("id"), c.str("title")!!, GroupType.valueOf(c.str("type")!!), c.int("ord"), c.int("hideFromAll") != 0,
+                c.str("apps")!!.split('\n').filter(String::isNotEmpty),
+            )
+        }
+        db.query("hidden", null, null, null, null, null, null).use { c -> while (c.moveToNext()) hidden += c.getString(0) }
+        db.query("overrides", null, null, null, null, null, null).use { c ->
+            while (c.moveToNext()) c.getString(0).let { overrides[it] = AppOverride(it, c.getString(1), c.getBlob(2)) }
+        }
+        db.query("usage", null, null, null, null, null, null).use { c ->
+            while (c.moveToNext()) usage[c.getString(0)] = Usage(c.getInt(1), c.getLong(2))
+        }
+        // Restoring only part of a backup can leave links to folders that no longer exist.
+        val home = items.filter { it.type == ItemType.FOLDER && it.link == 0L }.map { it.id }.toSet(); val drawer = groups.map { -it.id }.toSet()
+        items.filter { it.link > 0 && it.link !in home || it.link < 0 && it.link !in drawer }.forEach(::delete)
+    }
+
+    fun inBox(container: Long, screen: Int? = null) =
+        items.filter { it.container == container && (screen == null || it.screen == screen) }
+
+    /** The folder that owns the contents shown by [folder]. A link to a drawer folder is its own owner. */
+    fun owner(folder: Item): Item = if (folder.link > 0) items.firstOrNull { it.id == folder.link } ?: folder else folder
+
+    fun folderItems(folder: Item) = if (folder.link < 0) emptyList() else inBox(owner(folder).id).sortedBy { it.rank }
+
+    private fun links(folder: Item) = items.filter { it.link == folder.id }
+
+    fun save(item: Item) {
+        if (item.id == 0L) item.id = (items.maxOfOrNull { it.id } ?: 0) + 1
+        if (items.none { it === item }) items += item
+        db.insertWithOnConflict("items", null, values(item), SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun delete(item: Item) {
+        if (item.type == ItemType.FOLDER && item.link == 0L) {
+            // Still shown elsewhere: another place takes over the contents. Otherwise they go too.
+            // A link inside the folder itself disappears with it, so it cannot take over.
+            val heir = links(item).firstOrNull { l -> !isInside(l, item) }
+            if (heir != null) {
+                heir.link = 0; heir.title = item.title; heir.customTitle = item.customTitle; heir.icon = item.icon; heir.customIcon = item.customIcon
+                heir.swipeUp = item.swipeUp; heir.swipeDown = item.swipeDown; heir.swipeToOpen = item.swipeToOpen
+                inBox(item.id).forEach { it.container = heir.id; save(it) }
+                links(item).forEach { it.link = heir.id; save(it) }
+                save(heir)
+            } else {
+                inBox(item.id).forEach(::delete)
+                links(item).forEach(::delete)
+            }
+        }
+        items.removeAll { it === item }
+        db.delete("items", "id=?", arrayOf(item.id.toString()))
+    }
+
+    /** The folder [item] sits in, or null when it is directly on the desktop or dock. */
+    fun parent(item: Item): Item? = items.firstOrNull { it.type == ItemType.FOLDER && it.id == item.container }
+
+    private fun isInside(x: Item, folder: Item): Boolean = generateSequence(parent(x), ::parent).take(items.size + 1).any { it === folder }
+
+    /** True if putting [item] in [into] would make a folder contain itself, directly or through a link. */
+    fun wouldLoop(item: Item, into: Item): Boolean {
+        if (item.type != ItemType.FOLDER) return false
+        val goal = owner(into).id
+        val seen = HashSet<Long>()
+        fun reaches(f: Item): Boolean = owner(f).let { o -> o.id == goal || seen.add(o.id) && folderItems(o).any { it.type == ItemType.FOLDER && reaches(it) } }
+        return reaches(item)
+    }
+
+    /** The home folders that show [folder], whether as the original or a link. */
+    fun placesOf(folder: Item): List<Item> = owner(folder).let { o -> items.filter { it === o || it.link == o.id } }
+
+    /** Renumbers folder contents, and dissolves a home folder left with fewer than two items. */
+    fun tidyFolder(folder: Item) {
+        if (folder.link != 0L || links(folder).isNotEmpty()) return
+        val inside = folderItems(folder)
+        if (inside.size > 1) {
+            inside.forEachIndexed { i, it -> if (it.rank != i) { it.rank = i; save(it) } }
+            return
+        }
+        inside.firstOrNull()?.let {
+            it.container = folder.container; it.screen = folder.screen; it.x = folder.x; it.y = folder.y; it.rank = folder.rank
+            save(it)
+        }
+        delete(folder)
+    }
+
+    fun save(group: Group) {
+        if (group.id == 0L) group.id = (groups.maxOfOrNull { it.id } ?: 0) + 1
+        if (groups.none { it === group }) groups += group
+        groups.sortBy { it.order }
+        db.insertWithOnConflict("groups", null, values(group), SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun delete(group: Group) {
+        groups.removeAll { it === group }
+        items.filter { it.link == -group.id }.forEach(::delete)
+        groups.filter { group.ref in it.apps }.forEach { it.apps = it.apps - group.ref; save(it) }
+        db.delete("groups", "id=?", arrayOf(group.id.toString()))
+    }
+
+    fun setHidden(app: String, hide: Boolean) {
+        if (hide) {
+            hidden += app
+            db.insertWithOnConflict("hidden", null, ContentValues().apply { put("app", app) }, SQLiteDatabase.CONFLICT_REPLACE)
+        } else {
+            hidden -= app
+            db.delete("hidden", "app=?", arrayOf(app))
+        }
+    }
+
+    fun setOverride(o: AppOverride) {
+        if (o.title == null && o.icon == null) {
+            overrides -= o.key
+            db.delete("overrides", "app=?", arrayOf(o.key))
+        } else {
+            overrides[o.key] = o
+            db.insertWithOnConflict("overrides", null, values(o), SQLiteDatabase.CONFLICT_REPLACE)
+        }
+    }
+
+    fun recordLaunch(app: String) {
+        val u = usage.getOrPut(app) { Usage(0, 0) }
+        u.count++; u.last = System.currentTimeMillis()
+        db.insertWithOnConflict("usage", null, ContentValues().apply {
+            put("app", app); put("count", u.count); put("last", u.last)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun snapshot(prefs: Prefs) =
+        Snapshot(items.map { it.copy() }, groups.map { it.copy() }, hidden.toSet(), overrides.values.toList(), prefs.snapshot())
+
+    /** Replaces the chosen parts atomically: a failure leaves the previous layout intact. */
+    fun apply(s: Snapshot, prefs: Prefs, layout: Boolean, drawer: Boolean, settings: Boolean) {
+        val d = db
+        try {
+            d.beginTransaction()
+            try {
+                if (layout) {
+                    d.delete("items", null, null)
+                    s.items.forEach { d.insertOrThrow("items", null, values(it)) }
+                }
+                if (drawer) {
+                    listOf("groups", "hidden", "overrides").forEach { d.delete(it, null, null) }
+                    s.groups.forEach { d.insertOrThrow("groups", null, values(it)) }
+                    s.hidden.forEach { d.insertOrThrow("hidden", null, ContentValues().apply { put("app", it) }) }
+                    s.overrides.forEach { d.insertOrThrow("overrides", null, values(it)) }
+                }
+                d.setTransactionSuccessful()
+            } finally {
+                d.endTransaction()
+            }
+        } finally {
+            load()
+        }
+        // The grid belongs to the layout: without it, imported items could sit outside the page.
+        val chosen = if (settings) s.prefs else if (layout) s.prefs.filterKeys { it in LAYOUT_KEYS } else emptyMap()
+        prefs.putAll(chosen, clearFirst = settings)
+        prefs[P.onboarded] = true
+    }
+
+    fun close() = helper.close()
+
+    private fun values(i: Item) = ContentValues().apply {
+        put("id", i.id); put("type", i.type.name); put("container", i.container); put("screen", i.screen)
+        put("x", i.x); put("y", i.y); put("w", i.w); put("h", i.h); put("rank", i.rank); put("title", i.title)
+        put("customTitle", i.customTitle); put("target", i.target?.serialize()); put("icon", i.icon); put("customIcon", i.customIcon)
+        put("swipeUp", i.swipeUp?.serialize()); put("swipeDown", i.swipeDown?.serialize()); put("swipeToOpen", i.swipeToOpen)
+        put("widgetId", i.widgetId); put("provider", i.provider?.flattenToString()); put("profile", i.profile); put("link", i.link)
+    }
+
+    private fun values(g: Group) = ContentValues().apply {
+        put("id", g.id); put("title", g.title); put("type", g.type.name); put("ord", g.order)
+        put("hideFromAll", g.hideFromAll); put("apps", g.apps.joinToString("\n"))
+    }
+
+    private fun values(o: AppOverride) = ContentValues().apply { put("app", o.key); put("title", o.title); put("icon", o.icon) }
+
+    companion object {
+        val LAYOUT_KEYS = setOf(
+            P.desktopRows, P.desktopCols, P.subgrid, P.pageCount, P.defaultPage, P.dockCols, P.dockPages, P.dockEnabled,
+        ).map { it.key }.toSet()
+
+        private fun Cursor.idx(n: String) = getColumnIndexOrThrow(n)
+        private fun Cursor.str(n: String): String? = getString(idx(n))
+        private fun Cursor.int(n: String) = getInt(idx(n))
+        private fun Cursor.long(n: String) = getLong(idx(n))
+        private fun Cursor.float(n: String) = getFloat(idx(n))
+    }
+}

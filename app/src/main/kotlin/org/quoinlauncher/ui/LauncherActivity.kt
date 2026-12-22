@@ -1,0 +1,791 @@
+package org.quoinlauncher.ui
+
+import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.app.WallpaperManager
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.os.Bundle
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.createBitmap
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import org.quoinlauncher.App
+import org.quoinlauncher.apps.AppEntry
+import org.quoinlauncher.model.*
+import org.quoinlauncher.service.BadgeService
+import org.quoinlauncher.settings.GroupsActivity
+import org.quoinlauncher.settings.PickerActivity
+import org.quoinlauncher.settings.SettingsActivity
+import kotlin.math.abs
+import kotlin.math.hypot
+
+class LauncherActivity : AppCompatActivity() {
+    val app by lazy { App.of(this) }
+    val actions by lazy { Actions(this) }
+    val widgets by lazy { Widgets(this) }
+    lateinit var look: Look; private set
+    lateinit var root: DragRoot; private set
+    lateinit var workspace: PagedView; private set
+    private lateinit var home: GestureLayer
+    private lateinit var column: LinearLayout
+    private lateinit var dock: PagedView
+    private lateinit var indicator: PageIndicator
+    private lateinit var drawer: AppDrawer
+    /** Open folders, innermost last. */
+    private val folders = ArrayList<FolderWindow>()
+    private val folder get() = folders.lastOrNull()
+    private var popup: PopupMenu? = null
+    private var search: SearchOverlay? = null
+    private var previews: Previews? = null
+    private var resize: ResizeFrame? = null
+    private var insets = Rect()
+    private var dirty = false
+    private var inFront = false
+    private val iconViews = ArrayList<Pair<Item, IconView>>()
+    private val onAppChanged: () -> Unit = { if (inFront) rebuild() else dirty = true }
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        look = Look(this, app.prefs)
+        root = DragRoot()
+        home = GestureLayer(this)
+        column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        home.addView(column)
+        root.addView(home)
+        drawer = AppDrawer(this)
+        root.addView(drawer)
+        setContentView(root)
+
+        home.isAssigned = { app.prefs[P.gestures.getValue(it)].isNotEmpty() }
+        home.onGesture = ::gesture
+        home.onLongPress = ::homeMenu
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, i ->
+            val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = i.getInsets(WindowInsetsCompat.Type.ime())
+            insets = Rect(b.left, b.top, b.right, b.bottom)
+            home.setPadding(b.left, b.top, b.right, b.bottom)
+            (listOfNotNull(drawer, search, previews) + folders).forEach { inset(it, ime.bottom) }
+            i
+        }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { closeTop() } })
+        app.listeners += onAppChanged
+        app.apps.onInstalled = ::newApp
+        BadgeService.onChange = { runOnUiThread { bindBadges() } }
+        rebuild()
+        workspace.jumpTo(app.prefs[P.defaultPage])
+        if (!app.prefs[P.onboarded]) firstRun()
+    }
+
+    private fun inset(v: View, ime: Int = 0) = v.setPadding(insets.left, insets.top, insets.right, maxOf(insets.bottom, ime))
+
+    override fun onStart() { super.onStart(); widgets.start() }
+    override fun onStop() { widgets.stop(); super.onStop() }
+    override fun onResume() {
+        super.onResume()
+        inFront = true
+        val night = look.night
+        if (dirty || Look(this, app.prefs).night != night) rebuild()
+        applyBars()
+    }
+
+    override fun onPause() {
+        inFront = false
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        app.listeners -= onAppChanged
+        app.apps.onInstalled = null
+        BadgeService.onChange = null
+        super.onDestroy()
+    }
+
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        i.getStringExtra(EXTRA_TARGET)?.let { actions.open(Launchable.parse(it)); return }
+        if (i.action != Intent.ACTION_MAIN) return
+        val wasFront = inFront || hasWindowFocus()
+        var closed = false
+        while (closeTop()) closed = true // Home leaves nested folders in one press; Back steps out one at a time.
+        if (closed) return
+        val atDefault = workspace.page == app.prefs[P.defaultPage]
+        if (!atDefault) goHomePage()
+        // Pressing Home while already home is its own gesture.
+        if (wasFront && (atDefault || !app.prefs[P.homeOnlyOnDefault])) gesture(Gesture.HOME)
+    }
+
+    override fun onKeyUp(code: Int, e: KeyEvent): Boolean {
+        if (code == KeyEvent.KEYCODE_MENU) { if (e.eventTime - e.downTime > 400) gesture(Gesture.LONG_MENU) else homeMenu(); return true }
+        return super.onKeyUp(code, e)
+    }
+
+    private fun gesture(g: Gesture) = actions.open(Launchable.parse(app.prefs[P.gestures.getValue(g)]))
+
+    /** Closes whatever is topmost. Returns false when only the home screen is showing. */
+    private fun closeTop(): Boolean {
+        when {
+            popup != null -> closePopup()
+            resize != null -> closeResize()
+            folder != null -> closeFolder()
+            search != null -> closeSearch()
+            previews != null -> closePreviews()
+            drawer.isOpen -> { drawer.close(); fadeHome(true) }
+            else -> return false
+        }
+        return true
+    }
+
+    // ---- Building -------------------------------------------------------------------------------------------------
+
+    fun rebuild() {
+        dirty = false
+        val p = app.prefs
+        app.icons.refresh()
+        look = Look(this, p)
+        requestedOrientation = when (p[P.orientation]) {
+            "SENSOR" -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            "PORTRAIT" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "LANDSCAPE" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else -> ActivityInfo.SCREEN_ORIENTATION_NOSENSOR
+        }
+        val page = if (::workspace.isInitialized) workspace.page else p[P.defaultPage]
+        if (::workspace.isInitialized) for (i in 0 until workspace.childCount) (workspace.getChildAt(i) as ViewGroup).removeAllViews()
+        iconViews.clear()
+        column.removeAllViews()
+
+        val scroll = look.ms(320, p[P.scrollSpeed])
+        workspace = PagedView(this).apply { effect = p[P.scrollEffect]; infinite = p[P.infiniteScroll]; durationMs = scroll }
+        for (s in 0 until p[P.pageCount].coerceAtLeast(1)) workspace.addView(CellLayout(this, p[P.desktopCols], p[P.desktopRows]).apply {
+            setPadding(dp(p[P.desktopPadW]), dp(p[P.desktopPadH]), dp(p[P.desktopPadW]), dp(p[P.desktopPadH]))
+            app.store.inBox(Box.DESKTOP, s).forEach { put(viewFor(it), it.x, it.y, it.w, it.h) }
+        })
+        indicator = PageIndicator(this, p[P.indicator], p[P.indicatorColor], workspace)
+        workspace.onScroll = { indicator.invalidate(); scrollWallpaper(it) }
+
+        dock = PagedView(this).apply { infinite = p[P.dockInfinite]; durationMs = scroll }
+        val dockStyle = look.dock(this)
+        for (s in 0 until p[P.dockPages]) dock.addView(CellLayout(this, p[P.dockCols], 1).apply {
+            app.store.inBox(Box.DOCK, s).filter { it.x < p[P.dockCols] }.forEach { put(iconFor(it, dockStyle), it.x, 0f, 1f, 1f) }
+        })
+        dock.background = Look.rounded(p[P.dockColor], dp(p[P.dockRadius]).toFloat())
+        dock.setPadding(0, 0, 0, 0)
+
+        column.addView(workspace, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        column.addView(indicator, LinearLayout.LayoutParams(MATCH, dp(if (p[P.indicator] == "NONE") 0 else 16)))
+        val bar = LinearLayout.LayoutParams(MATCH, dp(48)).apply { setMargins(dp(16), dp(4), dp(16), dp(4)) }
+        if (p[P.searchBar] == "DOCK_ABOVE") column.addView(searchBar(), bar)
+        if (p[P.dockEnabled]) {
+            val probe = IconView(this, dockStyle).apply { label = "x"; measure(0, 0) }
+            column.addView(dock, LinearLayout.LayoutParams(MATCH, probe.measuredHeight + 2 * dp(p[P.dockPadH])).apply { setMargins(dp(p[P.dockPadW]), 0, dp(p[P.dockPadW]), 0) })
+        }
+        if (p[P.searchBar] == "DOCK_BELOW") column.addView(searchBar(), bar)
+        workspace.jumpTo(page)
+        bindBadges()
+        drawer.invalidateContent()
+        folders.forEach(root::removeView); folders.clear()
+        applyBars()
+    }
+
+    private fun viewFor(item: Item): View = when (item.type) {
+        ItemType.WIDGET -> widgets.viewFor(item)
+        ItemType.SEARCH_BAR -> FrameLayout(this).apply {
+            val bar = searchBar()
+            bar.setOnLongClickListener { beginPress(item, this, false); true }
+            addView(bar, FrameLayout.LayoutParams(MATCH, dp(50), Gravity.CENTER).apply { setMargins(dp(8), 0, dp(8), 0) })
+        }
+        else -> iconFor(item, look.desktop(this))
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun searchBar(): View = TextView(this).apply {
+        val c = look.searchBar
+        text = "Search"; textSize = 16f; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), 0, dp(20), 0)
+        setTextColor(Look.textOn(c)); alpha = .95f; background = Look.pressable(c, dp(app.prefs[P.searchBarRadius]).toFloat())
+        setOnClickListener { openSearch() }
+        setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) home.onItem = true; false }
+    }
+
+    /** Builds the view for an app, shortcut or folder, with its click, swipe and long-press behaviour. */
+    fun iconFor(item: Item, style: CellStyle, horizontal: Boolean = false): IconView {
+        val p = app.prefs
+        val v = IconView(this, style, horizontal)
+        val t = item.target
+        val entry = (t as? Launchable.App)?.let(app.apps::find)
+        val group = groupOf(item); val owner = app.store.owner(item)
+        v.label = group?.title ?: if (owner !== item) owner.title else if (item.customTitle) item.title else entry?.label ?: item.title
+        if (item.type == ItemType.FOLDER) {
+            v.folder = contentsOf(item).take(9).map(::miniature)
+            v.folderLook = FolderLook(p[P.folderPreview], p[P.folderIconShape], style.folderColor(p[P.folderIconColor]))
+            if (owner.customIcon) v.icon = app.icons.of(owner)
+            v.setOnClickListener {
+                val first = contentsOf(item).firstOrNull { it.type == ItemType.ITEM }
+                if (owner.swipeToOpen && first != null) actions.open(first.target, v) else openFolder(item, v)
+            }
+            if (owner.swipeToOpen) v.onSwipeUp = { openFolder(item, v) }
+        } else {
+            v.icon = app.icons.of(item)
+            v.faded = t is Launchable.App && entry == null
+            v.setOnClickListener {
+                actions.open(t, v)
+                if (item.container == 0L && p[P.drawerCloseOnLaunch] && t !is Launchable.Do) root.postDelayed({ closeFolders(); drawer.close(false); closeSearch(); fadeHome(false) }, 400)
+            }
+        }
+        owner.swipeUp?.let { s -> v.onSwipeUp = { actions.open(s, v) } }
+        owner.swipeDown?.let { s -> v.onSwipeDown = { actions.open(s, v) } }
+        if (item.container == Box.DOCK && v.onSwipeUp == null && !p[P.dockSwipeDrawer]) v.onSwipeUp = {}
+        v.setOnLongClickListener { beginPress(item, v, item.container == 0L); true }
+        if (p[P.badgeStyle] != "OFF") { badge(item, v); iconViews += item to v }
+        return v
+    }
+
+    private fun bindBadges() { iconViews.retainAll { it.second.isAttachedToWindow || !inFront }; iconViews.forEach { (i, v) -> badge(i, v); v.invalidate() } }
+
+    private fun badge(item: Item, v: IconView) {
+        val p = app.prefs
+        fun of(t: Launchable?) = (t as? Launchable.App)?.let { BadgeService.badges["${it.component.packageName}#${it.profile}"] }
+        fun inside(i: Item): List<Launchable> = if (i.type == ItemType.FOLDER) contentsOf(i).flatMap(::inside) else listOfNotNull(i.target)
+        val b = inside(item).distinct().mapNotNull(::of)
+        v.badge = b.sumOf { it.count }
+        v.badgeIcon = if (p[P.badgeStyle] == "DYNAMIC") b.firstOrNull()?.icon?.loadDrawable(this) else null
+        val color = if (p[P.badgeAutoColor] && v.badge > 0) v.icon?.let(::dominant) ?: p[P.badgeColor] else p[P.badgeColor]
+        v.badgeLook = BadgeLook(p[P.badgeStyle], p[P.badgePosition], p[P.badgeSize] / 100f, color)
+    }
+
+    /** The most saturated colour of the icon, for a badge that matches it. */
+    private fun dominant(b: Bitmap): Int? {
+        val hsv = FloatArray(3); var best: Int? = null; var score = .35f
+        for (y in b.height / 8 until b.height step b.height / 8) for (x in b.width / 8 until b.width step b.width / 8) {
+            val c = b.getPixel(x, y)
+            if (Color.alpha(c) < 200) continue
+            Color.colorToHSV(c, hsv)
+            if (hsv[1] * hsv[2] > score) { score = hsv[1] * hsv[2]; best = c }
+        }
+        return best
+    }
+
+    // ---- Overlays -------------------------------------------------------------------------------------------------
+
+    fun openDrawer(anchor: View? = null) {
+        if (drawer.isOpen) return
+        closeFolders(); closePopup()
+        inset(drawer); drawer.open(anchor); fadeHome(false)
+    }
+
+    /** The home screen is hidden behind an open drawer or search, so a translucent background shows only the wallpaper. */
+    private fun fadeHome(show: Boolean) {
+        home.animate().alpha(if (show || !drawer.isOpen && search == null && previews == null) 1f else 0f).setDuration(look.ms(180)).start()
+        applyBars()
+    }
+
+    fun openFolder(item: Item, anchor: View?) {
+        if (item.link < 0) { groupOf(item)?.let { openGroup(it, anchor) }; return }
+        val o = app.store.owner(item)
+        val f = FolderWindow(this, o.title, app.store.folderItems(o), o, anchor) { name -> o.title = name; o.customTitle = true; app.store.save(o); dirty = true }
+        showFolder(f)
+    }
+
+    fun openGroup(g: Group, anchor: View?) =
+        showFolder(FolderWindow(this, g.title, drawer.itemsIn(g), null, anchor, null))
+
+    /** Icon of a drawer folder, at any depth. */
+    fun groupIcon(g: Group, style: CellStyle, horizontal: Boolean = false): IconView =
+        iconFor(drawer.groupItem(g), style, horizontal)
+
+    private fun groupOf(item: Item): Group? = if (item.link < 0) app.store.groups.firstOrNull { it.id == -item.link } else null
+
+    /** What a folder shows, wherever its contents are kept. */
+    private fun contentsOf(folder: Item): List<Item> = groupOf(folder)?.let(drawer::itemsIn) ?: app.store.folderItems(folder)
+
+    /** Small picture of anything in a folder. A folder in a folder shows its own contents, down to [depth] levels. */
+    private fun miniature(item: Item): Bitmap = miniature(item, 2)
+    private fun miniature(item: Item, depth: Int): Bitmap {
+        val o = app.store.owner(item)
+        if (item.type != ItemType.FOLDER || o.customIcon) return app.icons.of(o)
+        val inside = contentsOf(item)
+        val s = app.icons.size
+        return createBitmap(s, s).also { b ->
+            val c = Canvas(b); val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            paint.color = 0x59707890
+            c.drawRoundRect(0f, 0f, s.toFloat(), s.toFloat(), s * .26f, s * .26f, paint)
+            paint.color = Color.BLACK
+            if (depth > 0) inside.take(4).forEachIndexed { i, x ->
+                val l = s * (if (i % 2 == 0) .13f else .53f); val t = s * (if (i < 2) .13f else .53f)
+                c.drawBitmap(miniature(x, depth - 1), null, android.graphics.RectF(l, t, l + s * .34f, t + s * .34f), paint)
+            }
+        }
+    }
+
+    private fun showFolder(f: FolderWindow) { folders += f; inset(f); root.addView(f, FrameLayout.LayoutParams(MATCH, MATCH)) }
+
+    /** Closes the innermost open folder. */
+    fun closeFolder() {
+        val f = folder ?: return
+        folders -= f; hideKeyboard()
+        f.dismiss { root.removeView(f); if (dirty && folders.isEmpty()) rebuild() }
+    }
+
+    private fun closeFolders() { while (folders.isNotEmpty()) closeFolder() }
+
+    fun openSearch() {
+        if (search != null) return
+        search = SearchOverlay(this).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)); it.field.requestFocus(); showKeyboard(it.field) }
+        fadeHome(false)
+    }
+
+    private fun closeSearch() { search?.let { search = null; hideKeyboard(); root.removeView(it); fadeHome(!drawer.isOpen) } }
+
+    fun openPreviews() {
+        if (previews != null) return
+        previews = Previews(this).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)); it.fill() }
+        fadeHome(false)
+    }
+
+    fun closePreviews() { previews?.let { previews = null; root.removeView(it); fadeHome(true) } }
+    fun closePopup() { popup?.let(root::removeView); popup = null }
+    fun closeResize() { resize?.let(root::removeView); resize = null }
+    fun goHomePage() = workspace.goTo(app.prefs[P.defaultPage])
+
+    private fun menu(rows: List<MenuRow>, x: Int, top: Int, bottom: Int) {
+        closePopup()
+        popup = PopupMenu(this, rows, x, top, bottom).also { it.show(root, insets.top, insets.bottom) }
+    }
+
+    private fun homeMenu() {
+        val rows = mutableListOf(MenuRow("Launcher settings") { startActivity(Intent(this, SettingsActivity::class.java)) })
+        if (!app.prefs[P.desktopLock]) rows += listOf(MenuRow("Widgets") { widgets.pick() }, MenuRow("Edit pages") { openPreviews() })
+        rows += MenuRow("Wallpaper") { actions.run(Launchable.Do(Action.WALLPAPER)) }
+        rows += MenuRow(if (app.prefs[P.desktopLock]) "Unlock desktop" else "Lock desktop") { actions.run(Launchable.Do(Action.TOGGLE_LOCK)) }
+        menu(rows, root.lastX.toInt(), root.lastY.toInt(), root.lastY.toInt())
+    }
+
+    fun editGroup(g: Group) = startActivity(Intent(this, GroupsActivity::class.java).putExtra(GroupsActivity.EXTRA_GROUP, g.id))
+
+    // ---- Long press, editing, drag and drop -----------------------------------------------------------------------
+
+    val isDragging get() = root.dragging
+
+    /** Long press: shows the menu, and arms a drag that starts if the finger then moves. */
+    fun beginPress(item: Item, v: View, fromDrawer: Boolean) {
+        val locked = app.prefs[P.desktopLock]
+        val b = boundsInRoot(v).let { r -> if (v is IconView) v.iconBounds().let { Rect(r.left + it.left.toInt(), r.top + it.top.toInt(), r.left + it.right.toInt(), r.top + it.bottom.toInt()) } else r }
+        val show = app.prefs[P.popupItems]
+        val t = item.target
+        val rows = ArrayList<MenuRow>()
+        if ("SHORTCUTS" in show && t is Launchable.App) app.apps.shortcuts(t.component.packageName, t.profile).take(5).forEach { s ->
+            val target = Launchable.Shortcut(s.`package`, s.id, t.profile, (s.shortLabel ?: s.id).toString())
+            rows += MenuRow(target.label, app.icons.of(target)) { actions.open(target) }
+        }
+        val group = groupOf(item)
+        if (group != null) {
+            if (!locked) rows += MenuRow("Edit drawer folder") { editGroup(group) }
+            if (!locked && fromDrawer) rows += MenuRow("Show inside folders") { nestGroup(group) }
+        } else if (item.type == ItemType.FOLDER && !locked) rows += MenuRow("Show in other folders") { linkFolder(item) }
+        if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) rows += MenuRow("Edit") { if (fromDrawer) editApp(item) else editItem(item) }
+        if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow("Resize") {
+            closeResize()
+            (v.parent as? CellLayout)?.let { c -> resize = ResizeFrame(this, item, c, v).also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) } }
+        }
+        if (!locked && fromDrawer && t is Launchable.App) rows += MenuRow("Folders and tabs") { chooseGroups(t) }
+        if (!locked && !fromDrawer && "REMOVE" in show) rows += MenuRow("Remove") { removeItem(item); rebuild() }
+        if (fromDrawer && t is Launchable.App) rows += MenuRow("Hide") { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast("Hidden. Undo in Settings, App drawer.") } }
+        if (t is Launchable.App && "INFO" in show) rows += MenuRow("App info") { actions.appInfo(t) }
+        if (t is Launchable.App && "UNINSTALL" in show) rows += MenuRow("Uninstall") { actions.uninstall(t) }
+        if (rows.isNotEmpty()) menu(rows, b.centerX(), b.top, b.bottom)
+        if (!locked) root.arm(item, v, fromDrawer)
+    }
+
+    fun removeItem(item: Item) {
+        if (item.type == ItemType.WIDGET) widgets.delete(item)
+        val parent = app.store.parent(item)
+        app.store.delete(item)
+        parent?.let(app.store::tidyFolder)
+    }
+
+    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> editor(item.title.ifEmpty { "Edit" }, item.type == ItemType.FOLDER, item, app.icons.of(item).takeIf { item.type != ItemType.FOLDER },
+        name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != item.title) { item.title = n; item.customTitle = true } }, icon = { b -> item.icon = b; item.customIcon = b != null }) {
+        app.store.save(item); rebuild()
+    } }
+
+    private fun choose(title: String, names: List<String>, on: BooleanArray, empty: String, done: () -> Unit) {
+        val b = AlertDialog.Builder(this).setTitle(title)
+        if (names.isEmpty()) b.setMessage(empty).setPositiveButton(android.R.string.ok, null).show()
+        else b.setMultiChoiceItems(names.toTypedArray(), on) { _, i, v -> on[i] = v }.setPositiveButton("Done") { _, _ -> done(); rebuild() }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    /** Puts one home folder inside any number of others. Its contents stay shared between all of them. */
+    private fun linkFolder(item: Item) {
+        val s = app.store; val o = s.owner(item)
+        fun into(f: Item) = s.placesOf(o).filter { it.container == f.id }
+        val able = s.items.filter { it.type == ItemType.FOLDER && it.link == 0L && it !== o && !s.wouldLoop(o, it) }
+        val on = BooleanArray(able.size) { into(able[it]).isNotEmpty() }
+        choose("Show “${o.title.ifEmpty { "folder" }}” in", able.map { it.title.ifEmpty { "Unnamed folder" } }, on, "There are no other folders it can go in yet.") {
+            able.forEachIndexed { i, f ->
+                val there = into(f)
+                // Two choices made together can form a loop that neither would alone, so check again.
+                if (on[i] && there.isEmpty() && !s.wouldLoop(o, f)) file(Item(type = ItemType.FOLDER, title = o.title, link = o.id), f)
+                else if (!on[i]) there.forEach { x -> if (s.placesOf(x).size > 1) s.delete(x) else toast("That is its only place, so it was kept.") }
+            }
+        }
+    }
+
+    /** The same for a drawer folder, which may also be shown in tabs. */
+    private fun nestGroup(g: Group) {
+        val s = app.store
+        val able = s.groups.filter { it.type != GroupType.ALL_APPS && !GroupTree(s.groups).wouldLoop(it.id, g.id) }
+        val on = BooleanArray(able.size) { g.ref in able[it].apps }
+        choose("Show “${g.title}” in", able.map { it.title + if (it.type == GroupType.TAB) " (tab)" else "" }, on, "There are no other drawer folders or tabs yet.") {
+            able.forEachIndexed { i, p ->
+                if (on[i] && g.ref !in p.apps && !GroupTree(s.groups).wouldLoop(p.id, g.id)) { p.apps += g.ref; s.save(p) }
+                else if (!on[i] && g.ref in p.apps) { p.apps -= g.ref; s.save(p) }
+            }
+        }
+    }
+
+    /** Changes made in the drawer apply to the app everywhere. */
+    private fun editApp(item: Item) {
+        val e = (item.target as? Launchable.App)?.let(app.apps::find) ?: return
+        var title = app.store.overrides[e.key]?.title; var icon = app.store.overrides[e.key]?.icon
+        editor(e.label, false, null, app.icons.of(e), name = { n -> title = n.takeIf { it.isNotEmpty() && it != e.info.label.toString() } }, icon = { icon = it }) {
+            app.store.setOverride(AppOverride(e.key, title, icon)); app.icons.forget(e.component.packageName); app.apps.reload(); rebuild()
+        }
+    }
+
+    private fun editor(title: String, isFolder: Boolean, item: Item?, bmp: Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, save: () -> Unit) {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(12), dp(22), 0) }
+        val preview = ImageView(this).apply { setImageBitmap(bmp) }
+        if (bmp != null) box.addView(preview, LinearLayout.LayoutParams(dp(64), dp(64)))
+        val field = android.widget.EditText(this).apply { setText(title.takeIf { item == null || item.title.isNotEmpty() }); hint = "Label"; setSingleLine() }
+        box.addView(field)
+        fun button(text: () -> String, act: (android.widget.Button) -> Unit) = box.addView(android.widget.Button(this).apply { this.text = text(); isAllCaps = false; setOnClickListener { act(this) } })
+        button({ "Change icon" }) {
+            startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) { c, d ->
+                if (c == RESULT_OK) { val b = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(b); preview.setImageBitmap(b?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } ?: bmp) }
+            }
+        }
+        var up = item?.swipeUp; var down = item?.swipeDown; var toOpen = item?.swipeToOpen ?: false
+        if (item != null) {
+            fun pick(set: (Launchable?) -> Unit, b: android.widget.Button, prefix: String) =
+                startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) { c, d ->
+                    if (c == RESULT_OK) Launchable.parse(d?.getStringExtra(PickerActivity.RESULT_TARGET)).let { set(it); b.text = prefix + PickerActivity.describe(this, it) }
+                }
+            button({ "Swipe up: " + PickerActivity.describe(this, up) }) { b -> pick({ up = it }, b, "Swipe up: ") }
+            button({ "Swipe down: " + PickerActivity.describe(this, down) }) { b -> pick({ down = it }, b, "Swipe down: ") }
+            if (isFolder) box.addView(android.widget.CheckBox(this).apply { text = "Tap opens the first app, swipe up opens the folder"; isChecked = toOpen; setOnCheckedChangeListener { _, v -> toOpen = v } })
+        }
+        AlertDialog.Builder(this).setTitle("Edit").setView(android.widget.ScrollView(this).apply { addView(box) }).setPositiveButton("Done") { _, _ ->
+            name(field.text.toString().trim())
+            item?.let { it.swipeUp = up; it.swipeDown = down; it.swipeToOpen = toOpen }
+            save()
+        }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private class Spot(val layout: CellLayout, val container: Long, val screen: Int)
+
+    private fun spotAt(x: Float, y: Float): Spot? {
+        fun hit(v: View) = v.isAttachedToWindow && boundsInRoot(v).contains(x.toInt(), y.toInt())
+        return when {
+            hit(dock) -> (dock.getChildAt(dock.page) as? CellLayout)?.let { Spot(it, Box.DOCK, dock.page) }
+            hit(workspace) -> (workspace.getChildAt(workspace.page) as? CellLayout)?.let { Spot(it, Box.DESKTOP, workspace.page) }
+            else -> null
+        }
+    }
+
+    /** Places [item] at a drop point. Returns false if there is no room. */
+    private fun drop(item: Item, x: Float, y: Float, isNew: Boolean): Boolean {
+        val s = app.store; val p = app.prefs
+        folder?.let { f ->
+            val into = f.folder ?: return@let
+            val i = f.indexAt(x, y, item) ?: return@let
+            if (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR || s.wouldLoop(item, into)) return false
+            val old = s.parent(item)
+            val sub = f.itemAt(x, y)
+            if (sub != null && sub.type == ItemType.FOLDER && sub.link >= 0 && sub !== item && !s.wouldLoop(item, sub)) file(item, sub)
+            else {
+                item.container = into.id; item.screen = 0
+                val order = s.folderItems(into).filter { it !== item }.toMutableList().apply { add(i.coerceAtMost(size), item) }
+                order.forEachIndexed { n, it -> it.rank = n; s.save(it) }
+            }
+            if (old != null && old !== s.parent(item)) s.tidyFolder(old)
+            return true
+        }
+        val spot = spotAt(x, y) ?: return false
+        val c = spot.layout; val o = boundsInRoot(c)
+        val px = (x - o.left - c.paddingLeft) / c.cellW; val py = (y - o.top - c.paddingTop) / c.cellH
+        val dockDrop = spot.container == Box.DOCK
+        if (dockDrop && (item.w > 1 || item.h > 1 || item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) return false
+        val old = s.parent(item)
+        val here = s.inBox(spot.container, spot.screen).filter { it !== item }
+
+        // Dropped on the middle of another icon: file it into a folder.
+        val hit = here.firstOrNull { it.type != ItemType.WIDGET && it.type != ItemType.SEARCH_BAR && abs(px - it.x - it.w / 2) < .3f && abs(py - it.y - it.h / 2) < .3f }
+        // A folder dropped on another folder goes inside it.
+        if (hit != null && (item.type == ItemType.ITEM || item.type == ItemType.FOLDER && hit.type == ItemType.FOLDER) && hit.link >= 0 && !s.wouldLoop(item, hit)) {
+            val f = if (hit.type == ItemType.FOLDER) hit else Item(type = ItemType.FOLDER, container = hit.container, screen = hit.screen, x = hit.x, y = hit.y).also { n ->
+                s.save(n); hit.container = n.id; hit.rank = 0; s.save(hit)
+            }
+            file(item, f)
+            if (old != null && old !== f) s.tidyFolder(old)
+            return true
+        }
+
+        val step = if (p[P.subgrid] && !dockDrop) .5f else 1f
+        val tx = px - item.w / 2; val ty = if (dockDrop) 0f else py - item.h / 2
+        val blockers = if (p[P.overlapWidgets] && !dockDrop) emptyList() else here
+        val at = Grid.nearest(blockers, item.w, item.h, c.cols, c.rows, tx, ty, step) ?: return false
+        item.container = spot.container; item.screen = spot.screen; item.x = at.first; item.y = at.second
+        s.save(item)
+        old?.let(s::tidyFolder)
+        return true
+    }
+
+    /** Adds [item] at the end of folder [into]. */
+    private fun file(item: Item, into: Item) {
+        item.rank = app.store.folderItems(into).filter { it !== item }.size; item.container = app.store.owner(into).id; item.screen = 0
+        app.store.save(item)
+    }
+
+    /** An app can be in any number of drawer folders and tabs at once. */
+    private fun chooseGroups(t: Launchable.App) {
+        val key = app.apps.find(t)?.key ?: return
+        val groups = app.store.groups.filter { it.type != GroupType.ALL_APPS }
+        val b = AlertDialog.Builder(this).setTitle("Folders and tabs").setNeutralButton("Manage") { _, _ -> startActivity(Intent(this, GroupsActivity::class.java)) }
+        if (groups.isEmpty()) b.setMessage("You have no drawer folders or tabs yet. Tap Manage to create one.").show()
+        else {
+            val on = BooleanArray(groups.size) { key in groups[it].apps }
+            b.setMultiChoiceItems(groups.map { it.title + if (it.type == GroupType.TAB) " (tab)" else "" }.toTypedArray(), on) { _, i, v -> on[i] = v }
+                .setPositiveButton("Done") { _, _ ->
+                    groups.forEachIndexed { i, g -> if (on[i] != key in g.apps) { g.apps = if (on[i]) g.apps + key else g.apps - key; app.store.save(g) } }
+                    rebuild()
+                }.show()
+        }
+    }
+
+    private fun newApp(e: AppEntry) {
+        val p = app.prefs; val s = app.store
+        if (!p[P.autoAddApps] || s.items.any { (it.target as? Launchable.App)?.component == e.component }) return
+        addToHome(Item(target = e.target, title = e.label, profile = e.profile))
+    }
+
+    /** First free cell from the default page onwards, adding a page if everything is full. */
+    fun addToHome(item: Item) {
+        val p = app.prefs
+        for (page in p[P.defaultPage]..p[P.pageCount]) {
+            val at = Grid.nearest(app.store.inBox(Box.DESKTOP, page), item.w, item.h, p[P.desktopCols], p[P.desktopRows]) ?: continue
+            if (page >= p[P.pageCount]) p[P.pageCount] = page + 1
+            item.container = Box.DESKTOP; item.screen = page; item.x = at.first; item.y = at.second
+            app.store.save(item); app.changed(); return
+        }
+    }
+
+    /** Topmost view. Once a drag is armed it takes over the touch from the views below. */
+    @SuppressLint("ViewConstructor")
+    inner class DragRoot : FrameLayout(this@LauncherActivity) {
+        var lastX = 0f; private set
+        var lastY = 0f; private set
+        var dragging = false; private set
+        private var item: Item? = null
+        private var source: View? = null
+        private var isNew = false
+        private var armedX = 0f
+        private var armedY = 0f
+        private var shadow: ImageView? = null
+        private var bar: LinearLayout? = null
+        private var swallow = false
+        private val slop = ViewConfiguration.get(context).scaledTouchSlop
+        private val edge = Runnable { edgeFlip() }
+        private var edgeSide = 0
+
+        fun arm(i: Item, v: View, fromDrawer: Boolean) { item = i; source = v; isNew = fromDrawer; armedX = lastX; armedY = lastY }
+
+        override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+            lastX = e.x; lastY = e.y
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                swallow = false
+                popup?.let { if (!boundsInRoot(it).contains(e.x.toInt(), e.y.toInt())) { closePopup(); swallow = true } }
+            }
+            if (swallow) return true
+            if (item == null) return super.dispatchTouchEvent(e)
+            when (e.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    if (!dragging && hypot(e.x - armedX, e.y - armedY) > slop * 1.5f) start(e)
+                    if (dragging) moved(e.x, e.y)
+                }
+                MotionEvent.ACTION_UP -> if (dragging) finish(e.x, e.y) else { cancelBelow(e); reset() }
+                MotionEvent.ACTION_CANCEL -> { cancelBelow(e); reset(); rebuild() }
+            }
+            return true
+        }
+
+        private fun cancelBelow(e: MotionEvent) { val c = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }; super.dispatchTouchEvent(c); c.recycle() }
+
+        private fun start(e: MotionEvent) {
+            val i = item ?: return; val v = source ?: return
+            cancelBelow(e); closePopup(); dragging = true
+            if (isNew) { item = i.copy(id = 0); closeSearch(); drawer.close(); fadeHome(true); if (folder?.folder == null) closeFolders() }
+            val b = createBitmap(maxOf(1, v.width), maxOf(1, v.height)).also { v.draw(Canvas(it)) }
+            shadow = ImageView(context).apply { setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat() }.also { addView(it, LayoutParams(b.width, b.height)) }
+            v.alpha = .25f
+            val rows = ArrayList<Pair<String, (Item) -> Unit>>()
+            rows += (if (isNew) "Cancel" else "Remove") to { x -> if (!isNew) removeItem(x) }
+            (i.target as? Launchable.App)?.let { t -> rows += "Info" to { actions.appInfo(t) }; rows += "Uninstall" to { actions.uninstall(t) } }
+            bar = LinearLayout(context).apply {
+                setPadding(0, insets.top, 0, 0); setBackgroundColor(0x99000000.toInt()); elevation = dp(12).toFloat()
+                rows.forEach { (s, act) -> addView(TextView(context).apply { text = s; tag = act; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 15f }, LinearLayout.LayoutParams(0, dp(56), 1f)) }
+            }.also { addView(it, LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT)) }
+        }
+
+        private fun moved(x: Float, y: Float) {
+            shadow?.let { it.x = x - it.width / 2f; it.y = y - it.height / 2f }
+            bar?.let { b -> for (i in 0 until b.childCount) b.getChildAt(i).run { setBackgroundColor(if (boundsInRoot(this).contains(x.toInt(), y.toInt())) 0xCCB3261E.toInt() else 0) } }
+            // Leaving an open folder closes it, so the item can go anywhere on the home screen.
+            folder?.let { if (it.folder != null && it.indexAt(x, y, item!!) == null) closeFolder() }
+            val side = if (folder != null) 0 else if (x < dp(22)) -1 else if (x > width - dp(22)) 1 else 0
+            if (side != edgeSide) { edgeSide = side; removeCallbacks(edge); if (side != 0) postDelayed(edge, 550) }
+        }
+
+        private fun edgeFlip() {
+            if (!dragging || edgeSide == 0) return
+            if (edgeSide > 0 && workspace.page == workspace.childCount - 1 && !workspace.infinite) {
+                // Past the last page: offer an empty one, unless the last page is already empty.
+                if (app.store.inBox(Box.DESKTOP, workspace.page).any { it !== item }) {
+                    app.prefs[P.pageCount] = workspace.childCount + 1
+                    workspace.addView(CellLayout(context, app.prefs[P.desktopCols], app.prefs[P.desktopRows]).apply { (workspace.getChildAt(0)).let { setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom) } })
+                    post { workspace.next() }
+                }
+            } else if (edgeSide > 0) workspace.next() else workspace.previous()
+            postDelayed(edge, 900)
+        }
+
+        private fun finish(x: Float, y: Float) {
+            val i = item!!
+            val zone = bar?.let { b -> (0 until b.childCount).map(b::getChildAt).firstOrNull { boundsInRoot(it).contains(x.toInt(), y.toInt()) } }
+            @Suppress("UNCHECKED_CAST")
+            if (zone != null) (zone.tag as (Item) -> Unit)(i)
+            else if (!drop(i, x, y, isNew)) toast("No room here")
+            reset(); rebuild()
+        }
+
+        private fun reset() {
+            removeCallbacks(edge); edgeSide = 0
+            shadow?.let(::removeView); shadow = null; bar?.let(::removeView); bar = null
+            source?.alpha = 1f; source = null; item = null; dragging = false
+        }
+    }
+
+    // ---- System bars, wallpaper and helpers -----------------------------------------------------------------------
+
+    fun applyBars() {
+        val p = app.prefs
+        val c = WindowInsetsControllerCompat(window, root)
+        c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        fun bar(hide: Boolean, type: Int) = if (hide) c.hide(type) else c.show(type)
+        bar(p[P.hideStatusBar], WindowInsetsCompat.Type.statusBars()); bar(p[P.hideNavBar], WindowInsetsCompat.Type.navigationBars())
+        val covering = if (search != null) look.search else if (drawer.isOpen) look.drawer else null
+        val dark = when {
+            covering != null && Color.alpha(covering) > 127 -> Look.textOn(covering) != Color.WHITE
+            p[P.statusDarkIcons] == "ON" -> true
+            p[P.statusDarkIcons] == "OFF" || android.os.Build.VERSION.SDK_INT < 31 -> false
+            else -> (WallpaperManager.getInstance(this).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.colorHints ?: 0) and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
+        }
+        c.isAppearanceLightStatusBars = dark; c.isAppearanceLightNavigationBars = dark
+    }
+
+    private fun scrollWallpaper(pos: Float) {
+        val token = root.windowToken ?: return
+        val n = workspace.childCount
+        val f = when { n < 2 -> .5f; app.prefs[P.wallpaperScroll] == "OFF" -> .5f; else -> (pos / (n - 1)).coerceIn(0f, 1f) }
+        val m = WallpaperManager.getInstance(this)
+        m.setWallpaperOffsetSteps(if (n > 1) 1f / (n - 1) else 1f, 0f)
+        m.setWallpaperOffsets(token, if (app.prefs[P.wallpaperScroll] == "REVERSE") 1 - f else f, .5f)
+    }
+
+    fun boundsInRoot(v: View): Rect {
+        val a = IntArray(2); val r = IntArray(2)
+        v.getLocationInWindow(a); root.getLocationInWindow(r)
+        return Rect(a[0] - r[0], a[1] - r[1], a[0] - r[0] + v.width, a[1] - r[1] + v.height)
+    }
+
+    fun showKeyboard(v: View) { v.post { getSystemService(InputMethodManager::class.java).showSoftInput(v, 0) } }
+    fun hideKeyboard() { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(root.windowToken, 0) }
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    private val results = HashMap<Int, (Int, Intent?) -> Unit>()
+    private var nextCode = 100
+    fun resultFor(code: Int, f: (Int, Intent?) -> Unit) { results[code] = f }
+    @Suppress("DEPRECATION")
+    fun startForResult(i: Intent, f: (Int, Intent?) -> Unit) { val c = nextCode++; results[c] = f; startActivityForResult(i, c) }
+    @Deprecated("Deprecated in Java") @Suppress("DEPRECATION")
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) { super.onActivityResult(code, result, data); results.remove(code)?.invoke(result, data) }
+
+    private fun firstRun() {
+        app.prefs[P.onboarded] = true
+        val dockApps = listOf(Intent(Intent.ACTION_DIAL), Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")), null,
+            Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://example.com")), Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE))
+        dockApps.forEachIndexed { i, intent ->
+            val t: Launchable = if (intent == null) Launchable.Do(Action.APP_DRAWER) else {
+                val pkg = intent.resolveActivity(packageManager)?.packageName ?: return@forEachIndexed
+                app.apps.all.firstOrNull { it.component.packageName == pkg }?.target ?: return@forEachIndexed
+            }
+            app.store.save(Item(container = Box.DOCK, x = i.toFloat(), target = t, title = if (intent == null) "Apps" else ""))
+        }
+        app.store.save(Item(type = ItemType.SEARCH_BAR, w = app.prefs[P.desktopCols].toFloat()))
+        rebuild()
+        AlertDialog.Builder(this).setTitle("Welcome to Quoin")
+            .setMessage("Coming from Nova Launcher? Import a backup to bring over your home screen, drawer and settings. You can also do this later in Settings, Backup and import.")
+            .setPositiveButton("Import backup") { _, _ -> startActivity(Intent(this, org.quoinlauncher.settings.ImportActivity::class.java)) }
+            .setNegativeButton("Start fresh", null).show()
+    }
+
+    companion object {
+        private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+        const val EXTRA_TARGET = "org.quoinlauncher.TARGET"
+    }
+}
+
+@SuppressLint("ViewConstructor")
+class PageIndicator(private val l: LauncherActivity, private val style: String, color: Int, private val pager: PagedView) : View(l) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+
+    override fun onDraw(c: Canvas) {
+        val n = pager.childCount
+        if (n < 2 || style == "NONE") return
+        val pos = if (pager.infinite) Math.floorMod((pager.position * 1000).toInt(), n * 1000) / 1000f else pager.position.coerceIn(0f, n - 1f)
+        val cy = height / 2f
+        if (style == "LINE") {
+            val w = width / n.toFloat(); val t = dp(2).toFloat()
+            paint.alpha = 220; c.drawRect(pos * w, cy - t / 2, (pos + 1) * w, cy + t / 2, paint)
+        } else for (i in 0 until n) {
+            val near = maxOf(0f, 1 - abs(i - pos))
+            paint.alpha = (110 + 145 * near).toInt()
+            c.drawCircle(width / 2f + (i - (n - 1) / 2f) * dp(14), cy, dp(2.5f + 1.2f * near).toFloat(), paint)
+        }
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (pager.childCount < 2) return false
+        if (e.actionMasked == MotionEvent.ACTION_UP) pager.goTo((e.x / width * pager.childCount).toInt().coerceIn(0, pager.childCount - 1))
+        return true
+    }
+}

@@ -1,0 +1,129 @@
+package org.quoinlauncher
+
+import android.app.Application
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.MotionEvent.PointerCoords
+import android.view.MotionEvent.PointerProperties
+import android.view.View
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.quoinlauncher.model.Gesture
+import org.quoinlauncher.ui.GestureLayer
+import org.quoinlauncher.ui.PagedView
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+/** Feeds exact touch sequences to the home screen's gesture and paging views. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class GestureTest {
+    private val got = mutableListOf<Gesture>()
+    private var longPresses = 0
+    private lateinit var layer: GestureLayer
+    private lateinit var pager: PagedView
+    private var down = 0L
+    private var gap = 500L
+
+    @Before fun setUp() {
+        val c = RuntimeEnvironment.getApplication()
+        pager = PagedView(c).apply { durationMs = 0; repeat(3) { addView(View(c)) } }
+        layer = GestureLayer(c).apply { onGesture = { got += it }; onLongPress = { longPresses++ }; addView(pager) }
+        val exact = { n: Int -> View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY) }
+        layer.measure(exact(1000), exact(2000)); layer.layout(0, 0, 1000, 2000)
+    }
+
+    private fun pause(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
+    private fun send(action: Int, vararg at: Pair<Float, Float>) {
+        if (action == MotionEvent.ACTION_DOWN) down = SystemClock.uptimeMillis()
+        val ids = Array(at.size) { i -> PointerProperties().apply { id = i; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+        val xy = Array(at.size) { i -> PointerCoords().apply { x = at[i].first; y = at[i].second; pressure = 1f; size = 1f } }
+        val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.size, ids, xy, 0, 0, 1f, 1f, 0, 0, 0, 0)
+        layer.dispatchTouchEvent(e); e.recycle()
+    }
+
+    private fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, steps: Int = 8, stepMs: Long = 15) {
+        pause(gap) // fingers never land at the exact moment the last one lifted
+        send(MotionEvent.ACTION_DOWN, x1 to y1)
+        for (i in 1..steps) { pause(stepMs); send(MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * i / steps to y1 + (y2 - y1) * i / steps) }
+        send(MotionEvent.ACTION_UP, x2 to y2)
+    }
+
+    private fun tap() { send(MotionEvent.ACTION_DOWN, 500f to 900f); pause(30); send(MotionEvent.ACTION_UP, 500f to 900f) }
+
+    private fun two(a1: Pair<Float, Float>, b1: Pair<Float, Float>, a2: Pair<Float, Float>, b2: Pair<Float, Float>) {
+        send(MotionEvent.ACTION_DOWN, a1)
+        send(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), a1, b1)
+        for (i in 1..10) {
+            pause(15); val t = i / 10f
+            fun mix(p: Pair<Float, Float>, q: Pair<Float, Float>) = p.first + (q.first - p.first) * t to p.second + (q.second - p.second) * t
+            send(MotionEvent.ACTION_MOVE, mix(a1, a2), mix(b1, b2))
+        }
+        send(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), a2, b2)
+        send(MotionEvent.ACTION_UP, a2)
+    }
+
+    @Test fun swipesUpAndDown() {
+        swipe(500f, 1500f, 500f, 700f); swipe(500f, 500f, 500f, 1400f)
+        assertEquals(listOf(Gesture.SWIPE_UP, Gesture.SWIPE_DOWN), got)
+    }
+
+    @Test fun doubleTapNeedsTwoQuickTaps() {
+        tap(); pause(1000); tap(); pause(1000)
+        assertEquals(emptyList<Gesture>(), got)
+        tap(); pause(80); tap()
+        assertEquals(listOf(Gesture.DOUBLE_TAP), got)
+    }
+
+    @Test fun doubleTapThenSwipe() {
+        gap = 80
+        tap(); swipe(500f, 900f, 500f, 300f)
+        pause(500); tap(); swipe(500f, 900f, 500f, 1500f)
+        assertEquals(listOf(Gesture.DOUBLE_TAP_SWIPE_UP, Gesture.DOUBLE_TAP_SWIPE_DOWN), got)
+    }
+
+    @Test fun unassignedDoubleTapSwipeActsAsASwipe() {
+        layer.isAssigned = { it == Gesture.SWIPE_UP }
+        gap = 80
+        tap(); swipe(500f, 900f, 500f, 300f)
+        assertEquals(listOf(Gesture.SWIPE_UP), got)
+    }
+
+    @Test fun twoFingerGestures() {
+        two(300f to 1500f, 700f to 1500f, 300f to 800f, 700f to 800f)
+        two(300f to 500f, 700f to 500f, 300f to 1200f, 700f to 1200f)
+        two(200f to 1000f, 800f to 1000f, 450f to 1000f, 550f to 1000f)
+        two(450f to 1000f, 550f to 1000f, 200f to 1000f, 800f to 1000f)
+        // Screen y grows downwards, so the right finger moving down turns clockwise.
+        two(500f to 1000f, 800f to 1000f, 500f to 1000f, 700f to 1220f)
+        two(500f to 1000f, 800f to 1000f, 500f to 1000f, 700f to 780f)
+        assertEquals(listOf(Gesture.TWO_FINGER_UP, Gesture.TWO_FINGER_DOWN, Gesture.PINCH_IN, Gesture.PINCH_OUT, Gesture.ROTATE_CW, Gesture.ROTATE_CCW), got)
+    }
+
+    @Test fun longPressOnEmptySpace() {
+        send(MotionEvent.ACTION_DOWN, 500f to 900f); pause(1500); send(MotionEvent.ACTION_UP, 500f to 900f)
+        assertEquals(1, longPresses); assertEquals(emptyList<Gesture>(), got)
+    }
+
+    @Test fun pagesFollowSlowAndQuickSwipes() {
+        swipe(900f, 900f, 200f, 900f, steps = 20, stepMs = 30); assertEquals(1, pager.page)
+        swipe(900f, 900f, 200f, 900f, steps = 1, stepMs = 60); assertEquals("one-event flick", 2, pager.page)
+        swipe(200f, 900f, 900f, 900f, steps = 2, stepMs = 40); assertEquals(1, pager.page)
+        swipe(500f, 900f, 400f, 900f, steps = 20, stepMs = 60); assertEquals("a slow nudge springs back", 1, pager.page)
+        assertEquals(emptyList<Gesture>(), got)
+    }
+
+    @Test fun pagesStopAtTheEndsUnlessInfinite() {
+        swipe(200f, 900f, 900f, 900f); assertEquals(0, pager.page)
+        pager.infinite = true
+        swipe(200f, 900f, 900f, 900f); assertEquals(2, pager.page)
+        swipe(900f, 900f, 200f, 900f); assertEquals(0, pager.page)
+    }
+}

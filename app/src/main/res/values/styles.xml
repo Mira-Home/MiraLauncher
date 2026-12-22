@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Quoin" parent="Theme.AppCompat.DayNight.DarkActionBar">
+        <item name="colorPrimary">#33406B</item>
+        <item name="colorPrimaryDark">#232D4D</item>
+        <item name="colorAccent">#E08A3C</item>
+    </style>
+    <style name="Theme.Quoin.Home" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorAccent">#E08A3C</item>
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+    <style name="Theme.Quoin.Dialog" parent="Theme.AppCompat.DayNight.Dialog">
+        <item name="colorAccent">#E08A3C</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+</resources>
