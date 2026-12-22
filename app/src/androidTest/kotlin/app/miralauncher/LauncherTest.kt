@@ -137,6 +137,33 @@ class LauncherTest {
         tap("Zebra"); see("Two")
     }
 
+    @Test fun removedIconsCanComeBack() {
+        layout(icon("Aa", 1, 2))
+        on(By.desc("Aa")) { it.longClick() }
+        tap(By.text(text(R.string.remove))); gone("Aa")
+        tap(By.text(text(R.string.undo))); see("Aa")
+        assertEquals(1f to 2f, app.store.items.single().let { it.x to it.y })
+    }
+
+    @Test fun drawerTabsHaveAMenu() {
+        onMain { app.prefs[P.drawerWidgets] = true; app.changed() }
+        device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15)
+        on(By.text(text(R.string.menu_widgets))) { it.longClick() }
+        see(By.text(text(R.string.drawer_settings)))
+    }
+
+    @Test fun searchConvertsUnits() {
+        layout(Item(type = ItemType.SEARCH_BAR, w = 4f))
+        tap(By.text(text(R.string.search)))
+        on(By.clazz("android.widget.EditText")) { it.text = "5 ft to cm" }
+        see(By.textContains("152.4 cm"))
+    }
+
+    @Test fun homeScreenDrawsWithItsNewOptions() {
+        onMain { app.prefs[P.statusBarClear] = false; app.prefs[P.navBarClear] = false; app.prefs[P.edgeShadow] = true; app.prefs[P.indicator] = "CIRCLE" }
+        layout(icon("Aa", 1, 2)); see("Aa"); screen()
+    }
+
     @Test fun everySettingsPageOpens() {
         for (page in Page.TITLES.keys) {
             val i = Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)

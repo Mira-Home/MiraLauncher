@@ -65,7 +65,7 @@ The file is named `mira-launcher-<version>-<processor>.apk`. `universal` runs on
 
 **Updates with Obtainium.** On your phone, open this link:
 
-**[Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522app.miralauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FHaulien%252Fquoinlauncher%2522%252C%2522author%2522%253A%2522Haulien%2522%252C%2522name%2522%253A%2522Mira%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D)**
+**[Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522app.miralauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FMira-Home%252FMiraLauncher%2522%252C%2522author%2522%253A%2522Mira-Home%2522%252C%2522name%2522%253A%2522Mira%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D)**
 
 It turns on pre-releases and only takes files that end in `-universal.apk` (filter: `-universal\.apk$`). While the
 repository is private, first create a fine-grained GitHub token for this repository only, with **Contents: Read-only**,
