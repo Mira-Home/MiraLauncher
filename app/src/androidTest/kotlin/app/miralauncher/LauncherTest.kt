@@ -223,10 +223,10 @@ class LauncherTest {
     @Test fun everySettingsPageOpens() {
         for (page in Page.TITLES.keys) {
             val i = Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)
-            ActivityScenario.launch<SettingsActivity>(i).use { s ->
-                repeat(3) { device.swipe(w / 2, h * 8 / 10, w / 2, h * 2 / 10, 8) }
-                assertEquals(page, Lifecycle.State.RESUMED, s.state)
-            }
+            val s = ActivityScenario.launch<SettingsActivity>(i) // not closed with close(), see SupportTest.look()
+            repeat(3) { device.swipe(w / 2, h * 8 / 10, w / 2, h * 2 / 10, 8) }
+            assertEquals(page, Lifecycle.State.RESUMED, s.state)
+            s.onActivity { it.finish() }
         }
     }
 

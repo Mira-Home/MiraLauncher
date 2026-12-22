@@ -25,14 +25,19 @@ class SupportTest {
 
     private fun offered(what: String, since: Int, shown: Boolean) = assertEquals("$what on API $sdk (needs $since)", sdk >= since, shown)
 
+    /**
+     * Opens a screen, looks at it and closes it. ActivityScenario.close() is avoided: it first opens an empty screen in the test library's
+     * own process, where Android 10 gets stuck now and then, and which Android 12 can crash.
+     */
+    private fun <A : android.app.Activity> look(i: Intent, read: (A) -> Unit) {
+        ActivityScenario.launch<A>(i).onActivity { a -> try { read(a) } finally { a.finish() } }
+    }
+
     private fun <T> page(id: String, read: PreferenceFragmentCompat.() -> T): T {
         var r: T? = null
-        ActivityScenario.launch<SettingsActivity>(Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, id)).use { s ->
-            s.onActivity { a -> a.supportFragmentManager.executePendingTransactions(); r = (a.supportFragmentManager.findFragmentById(android.R.id.content) as PreferenceFragmentCompat).read() }
+        look<SettingsActivity>(Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, id)) { a ->
+            a.supportFragmentManager.executePendingTransactions(); r = (a.supportFragmentManager.findFragmentById(android.R.id.content) as PreferenceFragmentCompat).read()
         }
-        // Closing a screen starts an empty one in the test library's own process. Android 12 can crash that process, and leave the next
-        // screen half closed, if the next one is opened while the empty one is still starting.
-        android.os.SystemClock.sleep(500)
         return r!!
     }
     private fun choices(id: String, p: Pref<String>) = page(id) { findPreference<ListPreference>(p.key)!!.entryValues.map { it.toString() } }
@@ -45,9 +50,7 @@ class SupportTest {
 
     @Test fun actionsInThePicker() {
         var names = emptyList<String>()
-        ActivityScenario.launch<PickerActivity>(Intent(ctx, PickerActivity::class.java)).use { s ->
-            s.onActivity { a -> val l = a.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as ListView; names = (0 until l.adapter.count).map { l.adapter.getItem(it).toString() } }
-        }
+        look<PickerActivity>(Intent(ctx, PickerActivity::class.java)) { a -> val l = a.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as ListView; names = (0 until l.adapter.count).map { l.adapter.getItem(it).toString() } }
         for (a in Action.entries) offered(a.name, if (a == Action.LOCK_SCREEN || a == Action.SCREENSHOT) 28 else 0, ctx.getString(a.label) in names)
     }
 
