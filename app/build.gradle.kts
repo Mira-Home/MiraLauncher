@@ -13,6 +13,15 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+    // A key of your own, given through the environment, lets each build install over the last one.
+    val keystore = System.getenv("QUOIN_KEYSTORE")
+    if (keystore != null) signingConfigs.getByName("debug") {
+        storeFile = file(keystore)
+        storePassword = System.getenv("QUOIN_KEYSTORE_PASSWORD")
+        keyPassword = System.getenv("QUOIN_KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("QUOIN_KEY_ALIAS")
+    }
+    buildFeatures { aidl = true }
     buildTypes {
         release { isMinifyEnabled = false }
     }
