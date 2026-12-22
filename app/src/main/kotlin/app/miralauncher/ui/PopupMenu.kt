@@ -41,7 +41,8 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
     private var below = false
     private var beakX = 0f
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val card = ScrollView(l).apply { background = Look.rounded(bg, dp(l.app.prefs[P.popupRadius]).toFloat()); elevation = dp(10).toFloat(); clipToOutline = true; isVerticalScrollBarEnabled = false }
+    private val card = ScrollView(l).apply { foreground = Look.rounded(0, dp(l.app.prefs[P.popupRadius]).toFloat()).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 38)) } // a shadow alone does not show on a dark background
+        background = Look.rounded(bg, dp(l.app.prefs[P.popupRadius]).toFloat()); elevation = dp(10).toFloat(); clipToOutline = true; isVerticalScrollBarEnabled = false }
 
     init {
         setWillNotDraw(false); clipChildren = false; clipToPadding = false
