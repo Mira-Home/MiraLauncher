@@ -69,7 +69,7 @@ class LauncherActivity : AppCompatActivity() {
     private var dirty = false
     private var inFront = false
     private val iconViews = ArrayList<Pair<Item, IconView>>()
-    private val onAppChanged: () -> Unit = { if (inFront) rebuild() else dirty = true }
+    private val onAppChanged: () -> Unit = { if (inFront && !root.touched) rebuild() else dirty = true }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -768,10 +768,20 @@ class LauncherActivity : AppCompatActivity() {
             show(emptyMap()); planOn = null
         }
 
+        /** A finger is down. Redrawing now would take away the icon it holds, so that waits until it lifts. */
+        var touched = false
+            private set
+
         fun arm(i: Item, v: View, fromDrawer: Boolean) { item = i; source = v; isNew = fromDrawer; armedX = lastX; armedY = lastY }
 
         override fun dispatchTouchEvent(e: MotionEvent): Boolean {
             lastX = e.x; lastY = e.y
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) touched = true
+            else if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
+                touched = false
+                // After what the finger did has been dealt with.
+                if (dirty) post { if (dirty && inFront && !touched && folders.isEmpty() && !drawer.isOpen) rebuild() }
+            }
             if (e.actionMasked == MotionEvent.ACTION_DOWN) {
                 swallow = false
                 popup?.let { if (!boundsInRoot(it).contains(e.x.toInt(), e.y.toInt())) { closePopup(); swallow = true } }
