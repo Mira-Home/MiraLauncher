@@ -4,26 +4,27 @@ permissions: { contents: read }
 concurrency: { group: walk, cancel-in-progress: true }
 jobs:
   walk:
+    strategy: { fail-fast: false, matrix: { part: [touch, settings] } }
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - run: |
-          curl -fsSL -o nova.apk 'https://teslacoilapps.com/tesladirect/download.pl?packageName=com.teslacoilsw.launcher'
-          ls -l nova.apk
-          $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs nova.apk | grep 'CN=Kevin Barry, O=TeslaCoil Software'
+          curl -fsSL -o nova.apk https://nova-archive.teslacoilapps.com/beta/apk/NovaLauncher_8.1.1.apk
+          $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs nova.apk | grep 47f8423082f390616c1809262aa6df3a11449a7bd05800cedc3da6774bd4ee9b
+          pip install -q uiautomator2 pillow
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 36
           target: google_apis
           arch: x86_64
-          profile: pixel_4
+          profile: pixel_6
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 walk.py
+          script: python3 walk.py ${{ matrix.part }}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: walk, path: out/, retention-days: 7 }
+        with: { name: "walk-${{ matrix.part }}", path: out/, retention-days: 7 }
