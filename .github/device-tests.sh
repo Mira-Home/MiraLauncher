@@ -8,6 +8,12 @@ adb wait-for-device
 adb shell getprop ro.build.version.release
 adb shell settings put global hide_error_dialogs 1
 adb install -r -g apk/*.apk && adb install -r -g apk-tests/*.apk || exit 1
+# "Started" is only half the truth: Android goes on setting itself up for a while, and presses of the home button get lost meanwhile.
+for i in $(seq 20); do
+  adb shell cmd package set-home-activity $PKG/.ui.LauncherActivity > /dev/null; adb shell input keyevent HOME; sleep 3
+  adb shell dumpsys window | grep mCurrentFocus | grep -q "$PKG/" && break
+  echo "The home screen is not there yet ($i)"
+done
 adb logcat -c || true
 failed=0
 

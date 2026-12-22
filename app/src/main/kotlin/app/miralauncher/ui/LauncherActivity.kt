@@ -859,7 +859,7 @@ class LauncherActivity : AppCompatActivity() {
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         fun bar(hide: Boolean, type: Int) = if (hide) c.hide(type) else c.show(type)
         bar(p[P.hideStatusBar], WindowInsetsCompat.Type.statusBars()); bar(p[P.hideNavBar], WindowInsetsCompat.Type.navigationBars())
-        val covering = if (search != null) look.search else if (drawer.isOpen) look.drawer else null
+        val covering = if (search != null) look.search else if (drawer.isOpen || widgetPanel != null) look.drawer else null
         val dark = when {
             covering != null && Color.alpha(covering) > 127 -> Look.textOn(covering) != Color.WHITE
             p[P.statusDarkIcons] == "ON" -> true
