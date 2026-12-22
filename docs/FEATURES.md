@@ -8,12 +8,17 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Home grid size, half-cell positioning, padding | Tested |
 | Dock | Tested; several dock pages and dock background: Built |
 | Page scrolling | Tested (Simple effect); the other 10 effects, infinite scroll: Built |
+| Page before the first (feed) | Tested with a stand-in app; Google Discover itself: not tested |
 | Page previews and page editing | Previews tested; reorder, add, delete: Built |
 | Widgets: connect, resize | Tested; overlap: Built |
+| Icons move aside while dragging, on pages and in folders | Tested |
+| Widgets that other apps ask to pin | Tested |
 | Search bar on the home screen | Tested; dock placement: Built |
 | Desktop lock, add new apps automatically | Built |
 | App drawer: vertical, cards, tabs, landscape grid | Tested |
 | App drawer: horizontal pages, list, fast scrollbar, frequent row, sort orders | Built |
+| Drawer follows the finger, both ways | Tested (Slide); Fade, Zoom: Built |
+| Widgets tab, buttons beside the drawer's search bar | Tested |
 | Hidden apps | Import tested by unit test; hiding in settings: Built |
 | Folders on the home screen and in the drawer | Tested |
 | Folders inside folders | Tested |
@@ -27,25 +32,23 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Per-icon swipe actions | Built |
 | Actions needing accessibility (lock, recents, screenshot, power) | Built |
 | Notification badges: number, dot, notification icon | Number tested; dot, notification icon: Built |
-| Search: apps, web, app store | Tested; contacts, app shortcuts: Built; sums: unit tests |
+| Search: apps, folders, web, app store | Tested; contacts, app shortcuts: Built; sums: unit tests |
 | Long-press menu with app shortcuts | Tested |
 | Landscape | Tested |
+| Right-to-left layout | Tested with the test language Arabic (XB) |
 | Automation (Tasker and similar) | Built |
 | Nova import: layout, dock, folders, drawer, icons, settings | Tested with one real backup and one made by hand |
+| Import straight from another launcher | Tested with a stand-in launcher, and with one that refuses |
 | Own backup, restore, undo last import | Tested |
 
-## Missing
+## Not possible, or not there
 
-- Google Discover page. Google only allows it for system apps or through a separate companion app.
-- Sesame shortcuts, which depended on a separate app and service.
-- Importing straight from another installed launcher (without a backup file).
-- Icons moving aside while you drag. A dropped item takes the nearest free space instead.
-- A drawer that follows your finger as you swipe; it opens once the swipe is recognised.
-- A widgets tab in the drawer, and the drawer's configurable menu actions.
-- Finding folders by name in search.
-- In landscape, the home search bar slightly overlaps the row below it.
-- Accepting a widget another app asks to pin (app shortcuts can be pinned).
-- Translations and right-to-left page order. All text is English.
+- **Google Discover** in a release build. Google's app refuses launchers that are neither part of the system nor debug
+  builds. Quoin speaks the same protocol, and any other app that offers such a page works too.
+- **Sesame shortcuts** came from a separate app and service, not from Nova. Quoin's search finds the shortcuts that apps
+  offer themselves (contacts, chats, playlists), which covers part of it.
+- **Importing from a launcher that keeps its layout private.** Android gives no way around that; use its backup file.
+- Translations. The app is ready for them (`TRANSLATING.md`), but only English is written.
 
 ## Import: what is uncertain
 

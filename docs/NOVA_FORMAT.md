@@ -41,3 +41,5 @@ Corrections from anyone with a real backup are welcome.
 - `PAGE_NUMBER`: whether it counts from 0 or 1.
 - How nested *drawer* folders are stored. Likely forms are handled and unresolved links are reported.
 - Notification badge keys are unknown, so they are not imported.
+- `drawer_menu_action_set`: a set of `MARKET`, `SEARCH` and `MENU`, shown as buttons beside the drawer's search bar.
+- `search_window_style` and `desktop_indicator_drawerdock_swipe`: meaning unknown, so they are reported and not imported.

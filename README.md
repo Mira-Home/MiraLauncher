@@ -9,7 +9,7 @@ including the paid Prime ones, and it reads Nova's backup files.
 - "Quoin" is a working name. The project is not affiliated with Nova Launcher, and none of its code, icons or
   artwork come from Nova. The backup format was worked out from backup files and public notes.
 
-**Status: 0.1.0, an early version.** See `docs/FEATURES.md` for what works, what was tested and what is missing.
+**Status: 0.2.0, an early version.** See `docs/FEATURES.md` for what works, what was tested and what is missing.
 
 ## Moving from Nova
 
@@ -17,6 +17,9 @@ including the paid Prime ones, and it reads Nova's backup files.
 2. In Quoin: Settings → Backup and import → Restore or import, and pick the file.
 3. Check the summary, untick anything you do not want, and tap Import.
 4. Tap each widget once to reconnect it. Android does not let one launcher hand its widgets to another.
+
+No backup file? Settings → Backup and import → **Import from another launcher** asks a launcher on the same device
+for its layout. Many refuse, so a backup is the surer way.
 
 Your previous Quoin setup is saved before every import; **Undo last import** brings it back.
 Nova settings with no equivalent are listed rather than silently dropped.
@@ -31,7 +34,46 @@ everywhere. A folder can never end up inside itself.
 - App drawer: long-press → **Show inside folders**, or Settings → App drawer → Tabs and folders.
 - Drag a drawer folder to the home screen to show it there too.
 
-## Building
+## Page before the first (Google Discover)
+
+Settings → Home screen → **Show page from** lists installed apps that can fill the page left of the first one. Google's
+app only works with launchers that are part of the system or are debug builds. The APKs built here are debug builds; a
+release build would need a free feed app instead. The chosen app draws the page and uses its own internet access.
+
+## Translations
+
+The app is ready for Weblate: see `docs/TRANSLATING.md`. Only English exists so far.
+
+## Building on GitHub
+
+Every push and pull request is tested and built by `.github/workflows/build.yml`. To get the app, open the run on the
+**Actions** tab and download `quoin-launcher-apk` at the bottom of the page.
+
+Pushing a tag that starts with `v` also makes a release with the APK attached:
+
+```bash
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+**Signing.** Android installs an update only if it is signed with the same key as the installed app. Without a key of your
+own, GitHub signs each build with a new one, and you must uninstall the old version first, which deletes its settings
+(make a Quoin backup before that). To avoid it, create a key once and keep a copy somewhere safe:
+
+```bash
+keytool -genkeypair -keystore quoin.jks -alias quoin -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then add these under the repository's Settings → Secrets and variables → Actions:
+
+| Secret | Value |
+|---|---|
+| `SIGNING_KEYSTORE_BASE64` | the output of `base64 -w0 quoin.jks` (on a Mac: `base64 -i quoin.jks`) |
+| `SIGNING_PASSWORD` | the password you chose |
+| `SIGNING_KEY_ALIAS` | `quoin` |
+
+Do not commit the key file.
+
+## Building on your computer
 
 You need JDK 17 or newer and the Android SDK (platform 35).
 
@@ -50,11 +92,12 @@ NOVA_BACKUP=/path/to/file.novabackup ./gradlew testDebugUnitTest
 | Folder in `app/src/main/kotlin/org/quoinlauncher` | What it does |
 |---|---|
 | `model/` | Settings, home items, drawer groups, storage |
-| `backup/` | Reads Nova backups (`docs/NOVA_FORMAT.md`), reads and writes Quoin backups |
+| `backup/` | Reads Nova backups (`docs/NOVA_FORMAT.md`) and other launchers, reads and writes Quoin backups |
 | `apps/`, `icons/` | Installed apps, icon packs, shapes |
 | `ui/` | Home screen, drawer, folders, search, widgets, gestures |
 | `settings/` | Settings screens, import screen, pickers |
 | `service/` | Optional accessibility actions and notification badges |
+| `Strings.kt` | Shortcuts for reading translated text |
 
 ## Optional permissions
 
