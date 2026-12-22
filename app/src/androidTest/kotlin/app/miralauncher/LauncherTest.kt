@@ -127,6 +127,8 @@ class LauncherTest {
             val all = manager.installedProviders.filter { it.configure == null }.distinctBy { it.provider.packageName }.take(6)
             assertTrue("this device has no widgets to try", all.isNotEmpty())
             for (p in all) {
+                // Android 8 fails any look at the screen, such as UiAutomator's, between the next two calls: let it finish looking first.
+                device.waitForIdle()
                 val id = host.allocateAppWidgetId()
                 assertTrue(manager.bindAppWidgetIdIfAllowed(id, p.profile, p.provider, null))
                 layout(Item(type = ItemType.WIDGET, w = 4f, h = 3f, widgetId = id, provider = p.provider), icon("Below", 0, 4))
