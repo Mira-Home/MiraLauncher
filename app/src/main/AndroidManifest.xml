@@ -25,7 +25,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Quoin">
+        android:theme="@style/Theme.Mira">
 
         <activity
             android:name=".ui.LauncherActivity"
@@ -36,7 +36,7 @@
             android:launchMode="singleTask"
             android:stateNotNeeded="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.Quoin.Home"
+            android:theme="@style/Theme.Mira.Home"
             android:windowSoftInputMode="adjustPan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -84,7 +84,7 @@
             android:name=".ui.PinActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:theme="@style/Theme.Quoin.Dialog">
+            android:theme="@style/Theme.Mira.Dialog">
             <intent-filter>
                 <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
                 <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
@@ -99,9 +99,9 @@
             android:exported="true"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.Quoin.Dialog">
+            android:theme="@style/Theme.Mira.Dialog">
             <intent-filter>
-                <action android:name="org.quoinlauncher.ACTION" />
+                <action android:name="org.miralauncher.ACTION" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

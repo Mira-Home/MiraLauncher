@@ -1,0 +1,83 @@
+package org.miralauncher.ui
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.content.res.ColorStateList
+import android.util.TypedValue
+import android.view.View
+import androidx.core.graphics.ColorUtils
+import org.miralauncher.model.P
+import org.miralauncher.model.Prefs
+import java.util.Calendar
+import kotlin.math.roundToInt
+
+fun Context.dp(v: Number): Int = (v.toFloat() * resources.displayMetrics.density).roundToInt()
+fun View.dp(v: Number): Int = context.dp(v)
+
+/** Languages such as Arabic and Hebrew run from right to left, and so do pages and grids. */
+val View.rtl: Boolean get() = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+
+/** Resolved label and icon settings for one surface. */
+class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null) {
+    val iconSize = context.dp(48 * p[c.iconScale] / 100f)
+    val label = p[c.label]
+    val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, p[c.labelSize].toFloat(), context.resources.displayMetrics)
+    val shadow = p[c.labelShadow]
+    val singleLine = p[c.singleLine]
+    val font: Typeface = Typeface.create(p[c.labelFont], Typeface.NORMAL)
+    /** On a night-mode surface the chosen colour may be unreadable; then black or white is used instead. */
+    val color = p[c.labelColor].let { chosen ->
+        if (onBackground == null) chosen
+        else ColorUtils.setAlphaComponent(onBackground, 255).let { bg -> if (ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(chosen, 255), bg) < 3) Look.textOn(bg) else chosen }
+    }
+
+    /** A folder icon's background, nudged if it would otherwise vanish into the surface behind it. */
+    fun folderColor(chosen: Int): Int {
+        val bg = ColorUtils.setAlphaComponent(onBackground ?: return chosen, 255)
+        val seen = ColorUtils.compositeColors(chosen, bg)
+        return if (ColorUtils.calculateContrast(seen, bg) >= 1.15) chosen else ColorUtils.blendARGB(seen, Look.textOn(bg), .1f)
+    }
+}
+
+/** Colours after night mode has been applied. */
+class Look(private val c: Context, private val p: Prefs) {
+    val night: Boolean = when (p[P.nightMode]) {
+        "ALWAYS" -> true
+        "SYSTEM" -> c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        "TIME" -> Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }.let { now ->
+            val s = p[P.nightStart]; val e = p[P.nightEnd]
+            if (s <= e) now in s until e else now >= s || now < e
+        }
+        else -> false
+    }
+
+    private fun surface(color: Int, target: String) =
+        if (night && target in p[P.nightTargets]) ColorUtils.setAlphaComponent(p[P.nightColor], Color.alpha(color)) else color
+
+    val drawer = surface(p[P.drawerColor], "DRAWER")
+    val drawerCard = surface(p[P.drawerCardColor], "DRAWER").let { if (night && "DRAWER" in p[P.nightTargets]) ColorUtils.blendARGB(it, Color.WHITE, .08f) else it }
+    val folder = surface(p[P.folderBackground], "FOLDER")
+    val popup = surface(p[P.popupColor], "POPUP")
+    val searchBar = surface(p[P.searchBarColor], "SEARCH_BAR")
+    val search = surface(0xFFF6F6F8.toInt(), "SEARCH")
+
+    fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
+    fun dock(c: Context) = CellStyle(c, p, P.dockCell)
+    fun drawerCell(c: Context) = CellStyle(c, p, P.drawerCell, if (p[P.drawerCards]) drawerCard else drawer)
+    fun folderCell(c: Context) = CellStyle(c, p, P.folderCell, folder)
+
+    /** Animation length scaled by the user's speed setting. 0 % means no animation. */
+    fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)
+
+    companion object {
+        fun textOn(bg: Int): Int = if (ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(bg, 255)) > .35) 0xFF202124.toInt() else Color.WHITE
+
+        fun rounded(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = radius }
+        fun pressable(color: Int, radius: Float) =
+            RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(textOn(color), 40)), rounded(color, radius), rounded(Color.WHITE, radius))
+    }
+}

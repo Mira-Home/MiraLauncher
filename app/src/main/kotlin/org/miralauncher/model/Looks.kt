@@ -1,0 +1,11 @@
+package org.miralauncher.model
+
+/** Names of page transition effects; drawn by ui.PageEffects. */
+object Effects {
+    val names = listOf("SIMPLE", "CUBE", "CARD_STACK", "TABLET", "ACCORDION", "FLIP", "WIPE", "THROW", "ZOOM", "REVOLVING_DOOR", "FADE")
+}
+
+/** Names of icon shapes; drawn by icons.IconShapes. */
+object Shapes {
+    val names = listOf("DEFAULT", "CIRCLE", "SQUIRCLE", "ROUNDED", "SQUARE", "TEARDROP", "CYLINDER", "HEXAGON", "OCTAGON", "PENTAGON")
+}

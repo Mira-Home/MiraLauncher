@@ -1,4 +1,4 @@
-# Translating Quoin
+# Translating Mira
 
 All text is in `app/src/main/res/values/strings.xml`, in English. Each translation is a file of the same name in
 `app/src/main/res/values-<language>/`. Anything not translated yet appears in English, so a partial translation is

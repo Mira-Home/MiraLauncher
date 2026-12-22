@@ -1,0 +1,240 @@
+package org.miralauncher.ui
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.os.Bundle
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.widget.TextView
+import android.widget.Toast
+import kotlin.math.ceil
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import org.miralauncher.R
+import org.miralauncher.model.Box
+import org.miralauncher.model.Grid
+import org.miralauncher.model.Item
+import org.miralauncher.model.ItemType
+import org.miralauncher.model.P
+import org.miralauncher.str
+
+/** A widget that can be added. Without [info] it is Mira's search bar. */
+class WidgetChoice(val info: AppWidgetProviderInfo?, val app: String, val label: String, val cols: Int, val rows: Int)
+
+/** Hosts app widgets, and walks new or imported ones through Android's permission and setup screens. */
+class Widgets(private val l: LauncherActivity) {
+    private val manager: AppWidgetManager = AppWidgetManager.getInstance(l)
+    private val host = object : AppWidgetHost(l.applicationContext, HOST_ID) {
+        override fun onCreateView(c: Context, id: Int, info: AppWidgetProviderInfo?): AppWidgetHostView = HostView(l)
+    }
+    private val views = HashMap<Int, HostView>()
+    private var fresh: Item? = null
+
+    fun start() { try { host.startListening() } catch (_: RuntimeException) { /* too many widgets to deliver at once; updates resume next time */ } }
+    fun stop() = host.stopListening()
+
+    /** A live widget, or a placeholder to tap when an imported one still needs connecting. */
+    fun viewFor(item: Item): View {
+        val info = if (item.widgetId >= 0) manager.getAppWidgetInfo(item.widgetId) else null
+        if (info == null) return placeholder(item)
+        val v = views.getOrPut(item.widgetId) { host.createView(l.applicationContext, item.widgetId, info) as HostView }
+        (v.parent as? ViewGroup)?.removeView(v)
+        v.onLong = { l.beginPress(item, v, false) }
+        return v
+    }
+
+    private fun placeholder(item: Item): View {
+        val info = manager.installedProviders.firstOrNull { it.provider == item.provider }
+        return TextView(l).apply {
+            text = info?.loadLabel(l.packageManager)?.let { l.str(R.string.tap_to_connect, it) } ?: l.str(R.string.widget_missing, item.provider?.packageName.orEmpty())
+            gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 13f; background = Look.pressable(0x66000000, dp(14).toFloat())
+            setOnClickListener { if (info != null) bind(item, info) else l.actions.open(org.miralauncher.model.Launchable.App(item.provider!!, item.profile)) }
+            setOnLongClickListener { l.beginPress(item, this, false); true }
+            setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) GestureLayer.of(this)?.onItem = true; false }
+        }
+    }
+
+    private fun bind(item: Item, info: AppWidgetProviderInfo) {
+        val id = host.allocateAppWidgetId()
+        item.widgetId = id
+        if (manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)) configure(item, info)
+        else l.startForResult(Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)) { code, _ ->
+            if (code == Activity.RESULT_OK) configure(item, info) else cancel(item)
+        }
+    }
+
+    private fun configure(item: Item, info: AppWidgetProviderInfo) {
+        if (info.configure == null) return finish(item)
+        try {
+            l.resultFor(CONFIGURE) { code, _ -> if (code == Activity.RESULT_OK) finish(item) else cancel(item) }
+            host.startAppWidgetConfigureActivityForResult(l, item.widgetId, 0, CONFIGURE, null)
+        } catch (_: ActivityNotFoundException) { finish(item) } catch (_: SecurityException) { finish(item) }
+    }
+
+    private fun finish(item: Item) { fresh = null; l.app.store.save(item); l.rebuild() }
+
+    /** The user backed out: a new widget disappears, an imported one goes back to being a placeholder. */
+    private fun cancel(item: Item) {
+        host.deleteAppWidgetId(item.widgetId); item.widgetId = -1
+        if (item === fresh) { fresh = null; l.app.store.delete(item) }
+        l.rebuild()
+    }
+
+    fun delete(item: Item) { if (item.widgetId >= 0) { host.deleteAppWidgetId(item.widgetId); views.remove(item.widgetId) } }
+
+    /** Every widget on offer, by app, starting with Mira's own search bar. */
+    fun available(): List<WidgetChoice> {
+        val pm = l.packageManager
+        val apps = HashMap<String, String>()
+        return listOf(WidgetChoice(null, l.str(R.string.app_name), l.str(R.string.search_bar), l.app.prefs[P.desktopCols], 1)) + manager.installedProviders.map { i ->
+            val pkg = i.provider.packageName
+            val app = apps.getOrPut(pkg) { try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg } }
+            val (w, h) = span(i)
+            WidgetChoice(i, app, i.loadLabel(pm), w, h)
+        }.sortedWith(compareBy({ it.app.lowercase() }, { it.label.lowercase() }))
+    }
+
+    fun pick() {
+        val all = available()
+        AlertDialog.Builder(l).setTitle(l.str(R.string.add_widget))
+            .setItems(all.map { l.str(R.string.widget_row, it.app, it.label, it.cols, it.rows) }.toTypedArray()) { _, i -> add(all[i]) }.show()
+    }
+
+    fun add(w: WidgetChoice) {
+        if (w.info == null) { l.app.store.save(place(Item(type = ItemType.SEARCH_BAR), w.cols, w.rows)); l.rebuild() }
+        else bind(place(Item(type = ItemType.WIDGET, provider = w.info.provider), w.cols, w.rows), w.info)
+    }
+
+    /** Connects a widget that was just dropped on a page. It is taken away again if the user backs out. */
+    fun connect(item: Item) { manager.installedProviders.firstOrNull { it.provider == item.provider }?.let { fresh = item; bind(item, it) } }
+
+    /** First free space on the current page, else on a new page. */
+    private fun place(item: Item, w: Int, h: Int): Item {
+        val p = l.app.prefs
+        item.w = minOf(w, p[P.desktopCols]).toFloat(); item.h = minOf(h, p[P.desktopRows]).toFloat()
+        var page = l.workspace.page
+        var at = Grid.nearest(l.app.store.inBox(Box.DESKTOP, page), item.w, item.h, p[P.desktopCols], p[P.desktopRows])
+        if (at == null) { page = p[P.pageCount]; p[P.pageCount] = page + 1; at = 0f to 0f; Toast.makeText(l, l.str(R.string.added_new_page), Toast.LENGTH_SHORT).show() }
+        item.screen = page; item.x = at.first; item.y = at.second
+        return item
+    }
+
+    private fun span(i: AppWidgetProviderInfo): Pair<Int, Int> {
+        val c = l.workspace.getChildAt(0) as? CellLayout ?: return 2 to 2
+        if (c.width == 0) return 2 to 2
+        return ceil(i.minWidth / c.cellW).toInt().coerceIn(1, c.cols) to ceil(i.minHeight / c.cellH).toInt().coerceIn(1, c.rows)
+    }
+
+    /** Tells the widget how large it is, so that it can choose a suitable layout. */
+    private inner class HostView(c: Context) : AppWidgetHostView(c) {
+        var onLong: (() -> Unit)? = null
+        private val slop = ViewConfiguration.get(c).scaledTouchSlop
+        private var x0 = 0f
+        private var y0 = 0f
+        private val timer = Runnable { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onLong?.invoke() }
+
+        override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    x0 = e.x; y0 = e.y
+                    GestureLayer.of(this)?.let { it.onItem = true; if (scrolls(this)) { it.claimUp = true; it.claimDown = true } }
+                    postDelayed(timer, ViewConfiguration.getLongPressTimeout().toLong())
+                }
+                MotionEvent.ACTION_MOVE -> if (hypot(e.x - x0, e.y - y0) > slop) removeCallbacks(timer)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> removeCallbacks(timer)
+            }
+            super.dispatchTouchEvent(e)
+            return true
+        }
+
+        private fun scrolls(v: View): Boolean = v.canScrollVertically(1) || v.canScrollVertically(-1) || v is ViewGroup && (0 until v.childCount).any { scrolls(v.getChildAt(it)) }
+
+        @Suppress("DEPRECATION")
+        override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+            super.onSizeChanged(w, h, ow, oh)
+            val d = resources.displayMetrics.density
+            if (w > 0 && h > 0) post { updateAppWidgetSize(Bundle(), (w / d).toInt(), (h / d).toInt(), (w / d).toInt(), (h / d).toInt()) }
+        }
+    }
+
+    companion object {
+        const val HOST_ID = 0x0B7A
+        /** Rough size in cells, for when no home page is on screen to measure. */
+        fun span(c: Context, i: AppWidgetProviderInfo, p: org.miralauncher.model.Prefs): Pair<Int, Int> {
+            val m = c.resources.displayMetrics
+            return ceil(i.minWidth * p[P.desktopCols] / m.widthPixels.toFloat()).toInt().coerceIn(1, p[P.desktopCols]) to
+                ceil(i.minHeight * p[P.desktopRows] / (m.heightPixels * .75f)).toInt().coerceIn(1, p[P.desktopRows])
+        }
+        const val CONFIGURE = 41
+    }
+}
+
+/** Frame with four handles around a widget. */
+@SuppressLint("ViewConstructor", "ClickableViewAccessibility")
+class ResizeFrame(private val l: LauncherActivity, private val item: Item, private val cell: CellLayout, private val view: View) : View(l) {
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE08A3C.toInt(); style = Paint.Style.STROKE; strokeWidth = dp(2).toFloat() }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE08A3C.toInt() }
+    private val r = RectF(l.boundsInRoot(view))
+    private var edge = -1
+
+    override fun onDraw(c: Canvas) {
+        c.drawRoundRect(r, dp(8).toFloat(), dp(8).toFloat(), line)
+        for ((x, y) in handles()) c.drawCircle(x, y, dp(7).toFloat(), dot)
+    }
+
+    private fun handles() = listOf(r.left to r.centerY(), r.centerX() to r.top, r.right to r.centerY(), r.centerX() to r.bottom)
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                edge = handles().indexOfFirst { (x, y) -> hypot(e.x - x, e.y - y) < dp(32) }
+                if (edge < 0) { l.closeResize(); return true }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val min = dp(24)
+                when (edge) {
+                    0 -> r.left = minOf(e.x, r.right - min); 1 -> r.top = minOf(e.y, r.bottom - min)
+                    2 -> r.right = maxOf(e.x, r.left + min); 3 -> r.bottom = maxOf(e.y, r.top + min)
+                }
+                invalidate()
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> snap()
+        }
+        return true
+    }
+
+    private fun snap() {
+        val p = l.app.prefs
+        val step = if (p[P.subgrid]) .5f else 1f
+        val o = l.boundsInRoot(cell)
+        fun g(v: Float) = (v / step).roundToInt() * step
+        val a = g(cell.columnAt(r.left - o.left)); val b = g(cell.columnAt(r.right - o.left))
+        val x = minOf(a, b).coerceAtLeast(0f); val y = g(cell.rowAt(r.top - o.top)).coerceAtLeast(0f)
+        val w = (maxOf(a, b).coerceAtMost(cell.cols.toFloat()) - x).coerceAtLeast(step)
+        val h = (g(cell.rowAt(r.bottom - o.top)).coerceAtMost(cell.rows.toFloat()) - y).coerceAtLeast(step)
+        val others = if (p[P.overlapWidgets]) emptyList() else l.app.store.inBox(item.container, item.screen)
+        if (Grid.isFree(others, x, y, w, h, cell.cols, cell.rows, item)) {
+            item.x = x; item.y = y; item.w = w; item.h = h; l.app.store.save(item)
+            (view.layoutParams as CellLayout.Params).let { it.x = x; it.y = y; it.w = w; it.h = h }
+            cell.requestLayout()
+        }
+        post { r.set(l.boundsInRoot(view)); invalidate() }
+        edge = -1
+    }
+}

@@ -1,9 +1,9 @@
-# Nova backup format, as understood by Quoin
+# Nova backup format, as understood by Mira
 
 Nova publishes no specification. This comes from public notes and from looking at backup files.
 
 A `.novabackup` file is a zip holding `nova.db` (SQLite) and `nova.xml` (Android SharedPreferences), sometimes with
-`supportDetails.txt`. Quoin also accepts either file alone and decides by content, not by name.
+`supportDetails.txt`. Mira also accepts either file alone and decides by content, not by name.
 
 ## nova.db
 

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English source text. Translations live in values-<language>/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
-    <string name="app_name" translatable="false">Quoin Launcher</string>
-    <string name="settings_name">Quoin Settings</string>
+    <string name="app_name" translatable="false">Mira Launcher</string>
+    <string name="settings_name">Mira Settings</string>
     <string name="groups_name">Drawer groups</string>
-    <string name="badge_service">Quoin notification badges</string>
-    <string name="action_service">Quoin gesture actions</string>
+    <string name="badge_service">Mira notification badges</string>
+    <string name="action_service">Mira gesture actions</string>
     <string name="action_service_description">Lets gestures lock the screen, open recent apps, quick settings and the power menu. It does not read screen content.</string>
 
     <!-- General -->
@@ -75,7 +75,7 @@
     <string name="swipe_down_value">Swipe down: %1$s</string>
     <string name="folder_tap_first">Tap opens the first app, swipe up opens the folder</string>
     <string name="no_room">No room here</string>
-    <string name="welcome_title">Welcome to Quoin</string>
+    <string name="welcome_title">Welcome to Mira</string>
     <string name="welcome_text">Coming from Nova Launcher? Import a backup to bring over your home screen, drawer and settings. You can also do this later in Settings, Backup and import.</string>
     <string name="import_backup">Import backup</string>
     <string name="start_fresh">Start fresh</string>
@@ -129,7 +129,7 @@
 
     <!-- Opening things -->
 
-    <string name="shortcuts_need_default">Set Quoin as your default home app to use shortcuts.</string>
+    <string name="shortcuts_need_default">Set Mira as your default home app to use shortcuts.</string>
     <string name="no_app_opens">No app can open this.</string>
     <string name="not_allowed">Android did not allow this to be opened.</string>
     <!-- A profile is Android's separate space, such as a work profile -->
@@ -141,7 +141,7 @@
     <string name="desktop_locked">Desktop locked</string>
     <string name="desktop_unlocked">Desktop unlocked</string>
     <string name="permission_title">Permission needed</string>
-    <string name="permission_text">Android only lets an accessibility service do this. Quoin\'s service performs these actions and nothing else: it cannot read your screen.</string>
+    <string name="permission_text">Android only lets an accessibility service do this. Mira\'s service performs these actions and nothing else: it cannot read your screen.</string>
     <string name="open_settings">Open settings</string>
     <string name="provider_system">System default</string>
 
@@ -262,7 +262,7 @@
     <string name="page_backup_about">Save, restore, import from Nova</string>
     <string name="page_about_about">Licence and automation</string>
     <string name="set_default">Set as default home app</string>
-    <string name="set_default_about">Quoin is not your home app yet</string>
+    <string name="set_default_about">Mira is not your home app yet</string>
 
     <!-- Settings: icons and labels -->
 
@@ -321,7 +321,7 @@
     <string name="feed">Page before the first</string>
     <!-- A choice between installed apps that can fill this page -->
     <string name="feed_from">Show page from</string>
-    <string name="feed_about">Swipe past the first page to open it. Google Discover and free feed apps can fill it. The chosen app draws the page and has its own internet access; Quoin has none.</string>
+    <string name="feed_about">Swipe past the first page to open it. Google Discover and free feed apps can fill it. The chosen app draws the page and has its own internet access; Mira has none.</string>
     <string name="no_feed">No page is set up, or its app is not responding. See Settings, Home screen.</string>
     <string name="background">Background</string>
     <string name="vertical_padding">Vertical padding</string>
@@ -491,10 +491,10 @@
     <!-- %1$s is a technical reason -->
     <string name="backup_failed">Could not save: %1$s</string>
     <string name="restore">Restore or import</string>
-    <string name="restore_about">Quoin backups, Nova .novabackup files, or Nova\'s settings and layout files</string>
+    <string name="restore_about">Mira backups, Nova .novabackup files, or Nova\'s settings and layout files</string>
     <string name="import_launcher">Import from another launcher</string>
     <string name="import_launcher_about">Copy the layout of a launcher on this device, without a backup file</string>
-    <string name="import_launcher_text">Many launchers keep their layout private, and then only a backup file will do. Quoin can ask, and never changes the other launcher.</string>
+    <string name="import_launcher_text">Many launchers keep their layout private, and then only a backup file will do. Mira can ask, and never changes the other launcher.</string>
     <string name="no_launchers">There are no other launchers on this device.</string>
     <string name="use_backup_instead">Use a backup file instead</string>
     <!-- %1$s is the name of a launcher -->
@@ -508,7 +508,7 @@
     <string name="reset_question">Reset every setting to its default? Back up first if you may want them again.</string>
     <string name="settings_reset">Settings reset</string>
     <!-- %1$s is a version number -->
-    <string name="version">Quoin Launcher %1$s</string>
+    <string name="version">Mira Launcher %1$s</string>
     <string name="about_text">Free software under the GNU GPL v3. No ads, no tracking, no internet permission. Not affiliated with Nova Launcher.</string>
     <string name="allow_automation">Allow automation apps</string>
     <!-- %1$s is a technical name -->
@@ -548,8 +548,8 @@
     <string name="error_db_damaged">The layout database in this backup is damaged.</string>
     <string name="error_settings_damaged">The settings file in this backup is damaged.</string>
     <string name="error_too_large">The backup is too large.</string>
-    <string name="error_quoin_damaged">This Quoin backup is damaged.</string>
-    <string name="error_newer">This backup was made by a newer version of Quoin.</string>
+    <string name="error_mira_damaged">This Mira backup is damaged.</string>
+    <string name="error_newer">This backup was made by a newer version of Mira.</string>
 
     <!-- Counts -->
 
@@ -601,8 +601,8 @@
         <item quantity="other">Remove this page and the %1$d items on it?</item>
     </plurals>
     <plurals name="note_unsupported">
-        <item quantity="one">%1$d item of a type Quoin does not recognise was skipped.</item>
-        <item quantity="other">%1$d items of a type Quoin does not recognise were skipped.</item>
+        <item quantity="one">%1$d item of a type Mira does not recognise was skipped.</item>
+        <item quantity="other">%1$d items of a type Mira does not recognise were skipped.</item>
     </plurals>
     <plurals name="note_lost_links">
         <item quantity="one">%1$d link between drawer folders could not be followed.</item>

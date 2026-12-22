@@ -1,4 +1,6 @@
-# Quoin Launcher
+# Mira Launcher
+
+*A star that fades and comes back.*
 
 A free, open-source Android home screen for people leaving Nova Launcher. It aims to match Nova's features,
 including the paid Prime ones, and it reads Nova's backup files.
@@ -6,22 +8,23 @@ including the paid Prime ones, and it reads Nova's backup files.
 - Licence: GPL-3.0-or-later (see `LICENSE`)
 - Android 8.0 (API 26) or newer
 - No internet permission, ads, accounts or tracking
-- "Quoin" is a working name. The project is not affiliated with Nova Launcher, and none of its code, icons or
-  artwork come from Nova. The backup format was worked out from backup files and public notes.
+- Mira is a star that dims until the eye cannot see it, then returns, about every eleven months.
+- Not affiliated with Nova Launcher. None of its code, icons or artwork come from Nova. The backup format was worked out
+  from backup files and public notes.
 
-**Status: 0.2.0, an early version.** See `docs/FEATURES.md` for what works, what was tested and what is missing.
+**Status: 0.3.0, an early version.** See `docs/FEATURES.md` for what works, what was tested and what is missing.
 
 ## Moving from Nova
 
 1. In Nova: Settings → Backup & import → Back up. Save the `.novabackup` file.
-2. In Quoin: Settings → Backup and import → Restore or import, and pick the file.
+2. In Mira: Settings → Backup and import → Restore or import, and pick the file.
 3. Check the summary, untick anything you do not want, and tap Import.
 4. Tap each widget once to reconnect it. Android does not let one launcher hand its widgets to another.
 
 No backup file? Settings → Backup and import → **Import from another launcher** asks a launcher on the same device
 for its layout. Many refuse, so a backup is the surer way.
 
-Your previous Quoin setup is saved before every import; **Undo last import** brings it back.
+Your previous Mira setup is saved before every import; **Undo last import** brings it back.
 Nova settings with no equivalent are listed rather than silently dropped.
 
 ## Folders
@@ -47,7 +50,7 @@ The app is ready for Weblate: see `docs/TRANSLATING.md`. Only English exists so 
 ## Building on GitHub
 
 Every push and pull request is tested and built by `.github/workflows/build.yml`. To get the app, open the run on the
-**Actions** tab and download `quoin-launcher-apk` at the bottom of the page.
+**Actions** tab and download `mira-launcher-apk` at the bottom of the page.
 
 When every test passes, the APK is also published on the **Releases** page:
 
@@ -58,11 +61,11 @@ When every test passes, the APK is also published on the **Releases** page:
 git tag v0.3.0-beta.1 && git push origin v0.3.0-beta.1
 ```
 
-The file is named `quoin-launcher-<version>-<processor>.apk`. `universal` runs on every phone.
+The file is named `mira-launcher-<version>-<processor>.apk`. `universal` runs on every phone.
 
 **Updates with Obtainium.** On your phone, open this link:
 
-**[Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522org.quoinlauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FHaulien%252Fquoinlauncher%2522%252C%2522author%2522%253A%2522Haulien%2522%252C%2522name%2522%253A%2522Quoin%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D)**
+**[Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522org.miralauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FHaulien%252Fquoinlauncher%2522%252C%2522author%2522%253A%2522Haulien%2522%252C%2522name%2522%253A%2522Mira%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D)**
 
 It turns on pre-releases and only takes files that end in `-universal.apk` (filter: `-universal\.apk$`). While the
 repository is private, first create a fine-grained GitHub token for this repository only, with **Contents: Read-only**,
@@ -70,19 +73,19 @@ and enter it in Obtainium's settings under GitHub.
 
 **Signing.** Android installs an update only if it is signed with the same key as the installed app. Without a key of your
 own, GitHub signs each build with a new one, and you must uninstall the old version first, which deletes its settings
-(make a Quoin backup before that). To avoid it, create a key once and keep a copy somewhere safe:
+(make a Mira backup before that). To avoid it, create a key once and keep a copy somewhere safe:
 
 ```bash
-keytool -genkeypair -keystore quoin.jks -alias quoin -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -keystore mira.jks -alias mira -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 Then add these under the repository's Settings → Secrets and variables → Actions:
 
 | Secret | Value |
 |---|---|
-| `SIGNING_KEYSTORE_BASE64` | the output of `base64 -w0 quoin.jks` (on a Mac: `base64 -i quoin.jks`) |
+| `SIGNING_KEYSTORE_BASE64` | the output of `base64 -w0 mira.jks` (on a Mac: `base64 -i mira.jks`) |
 | `SIGNING_PASSWORD` | the password you chose |
-| `SIGNING_KEY_ALIAS` | `quoin` |
+| `SIGNING_KEY_ALIAS` | `mira` |
 
 Do not commit the key file.
 
@@ -103,7 +106,7 @@ The emulators run every version from Android 8 to 17 for `main`, pull requests a
 and 17, because a private repository has a monthly limit on minutes. **Run workflow** on the Actions tab runs them all.
 
 To run the emulator tests yourself, put the two APKs in `apk/` and `apk-tests/` and run `.github/device-tests.sh`. It
-replaces Quoin's layout on that device.
+replaces Mira's layout on that device.
 
 ## Building on your computer
 
@@ -121,10 +124,10 @@ NOVA_BACKUP=/path/to/file.novabackup ./gradlew testDebugUnitTest
 
 ## Code map
 
-| Folder in `app/src/main/kotlin/org/quoinlauncher` | What it does |
+| Folder in `app/src/main/kotlin/org/miralauncher` | What it does |
 |---|---|
 | `model/` | Settings, home items, drawer groups, storage |
-| `backup/` | Reads Nova backups (`docs/NOVA_FORMAT.md`) and other launchers, reads and writes Quoin backups |
+| `backup/` | Reads Nova backups (`docs/NOVA_FORMAT.md`) and other launchers, reads and writes Mira backups |
 | `apps/`, `icons/` | Installed apps, icon packs, shapes |
 | `ui/` | Home screen, drawer, folders, search, widgets, gestures |
 | `settings/` | Settings screens, import screen, pickers |

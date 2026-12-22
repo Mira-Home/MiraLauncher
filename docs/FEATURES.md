@@ -44,8 +44,8 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 ## Not possible, or not there
 
 - **Google Discover** in a release build. Google's app refuses launchers that are neither part of the system nor debug
-  builds. Quoin speaks the same protocol, and any other app that offers such a page works too.
-- **Sesame shortcuts** came from a separate app and service, not from Nova. Quoin's search finds the shortcuts that apps
+  builds. Mira speaks the same protocol, and any other app that offers such a page works too.
+- **Sesame shortcuts** came from a separate app and service, not from Nova. Mira's search finds the shortcuts that apps
   offer themselves (contacts, chats, playlists), which covers part of it.
 - **Importing from a launcher that keeps its layout private.** Android gives no way around that; use its backup file.
 - Translations. The app is ready for them (`TRANSLATING.md`), but only English is written.

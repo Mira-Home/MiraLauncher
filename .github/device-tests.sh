@@ -1,9 +1,9 @@
 #!/bin/bash
-# Runs the device tests on the emulator or phone that adb sees. It replaces Quoin's layout there: do not use your own phone.
+# Runs the device tests on the emulator or phone that adb sees. It replaces Mira's layout there: do not use your own phone.
 # Usage: device-tests.sh, with the app in apk/ and the tests in apk-tests/. Results go to results/.
 set -u
 mkdir -p results
-PKG=org.quoinlauncher
+PKG=org.miralauncher
 adb wait-for-device
 adb shell getprop ro.build.version.release
 adb shell settings put global hide_error_dialogs 1
@@ -26,6 +26,6 @@ tail -3 results/monkey.txt
 
 adb logcat -d > results/log.txt || true
 if grep -A30 'FATAL EXCEPTION' results/log.txt | grep -q "Process: $PKG"; then
-  echo "::error::Quoin crashed"; grep -A30 'FATAL EXCEPTION' results/log.txt | head -60; failed=1
+  echo "::error::Mira crashed"; grep -A30 'FATAL EXCEPTION' results/log.txt | head -60; failed=1
 fi
 exit $failed

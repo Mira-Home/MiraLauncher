@@ -1,0 +1,225 @@
+package org.miralauncher
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.miralauncher.backup.*
+import org.miralauncher.model.*
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+@RunWith(AndroidJUnit4::class)
+class BackupTest {
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+
+    private fun action(name: String, extra: String = "") =
+        "#Intent;action=com.teslacoilsw.launcher.ACTION;launchFlags=0x10000000;component=com.teslacoilsw.launcher/.NovaShortcutHandler;S.LAUNCHER_ACTION=$name;${extra}end"
+
+    private fun app(c: String, extra: String = "") =
+        "#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;${extra}component=$c;end"
+
+    private fun db(): ByteArray {
+        val f = File.createTempFile("nova", ".db", ctx.cacheDir)
+        SQLiteDatabase.openOrCreateDatabase(f, null).use { d ->
+            d.execSQL("CREATE TABLE favorites (_id INTEGER PRIMARY KEY,title TEXT,intent TEXT,container INTEGER,screen INTEGER,cellX REAL,cellY REAL,spanX REAL,spanY REAL,itemType INTEGER,appWidgetProvider TEXT,icon BLOB,flingUpIntent TEXT,flingAsTap BOOLEAN DEFAULT false,profileId LONG DEFAULT -1,rank INTEGER,customIconSource TEXT,novaFlags INTEGER DEFAULT 0)")
+            d.execSQL("CREATE TABLE workspaceScreens (_id INTEGER,screenRank INTEGER)")
+            d.execSQL("CREATE TABLE drawer_groups (_id INTEGER PRIMARY KEY,title TEXT,groupType TEXT,tabOrder INTEGER,hideApps BOOLEAN)")
+            d.execSQL("CREATE TABLE appgroups (_id INTEGER PRIMARY KEY,groupId INTEGER,component TEXT)")
+            d.execSQL("CREATE TABLE allapps (_id INTEGER PRIMARY KEY,componentName TEXT,profileId LONG,title TEXT,icon BLOB,flags INTEGER,customIconSource TEXT)")
+            d.execSQL("CREATE TABLE customIcons (_id INTEGER PRIMARY KEY,icon BLOB)")
+            d.execSQL("INSERT INTO workspaceScreens VALUES (7,0),(3,1)")
+            fun fav(vararg v: Any?) = d.execSQL("INSERT INTO favorites (_id,title,intent,container,screen,cellX,cellY,spanX,spanY,itemType,appWidgetProvider,flingUpIntent,rank,novaFlags,profileId,customIconSource) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", v)
+            fav(1, "Mail", app("a.mail/.Main", "extendedLaunchFlags=0x2;"), -100, 3, 5.5, 6.0, 1.0, 1.0, 0, null, "Drawer$" + action("APP_DRAWER"), 0, 2, -1, "x://settings/customIcons/9")
+            fav(2, "Tools", null, -100, 7, 0.0, 0.0, 1.0, 1.0, 2, null, null, 0, 4, -1, null)
+            fav(3, "B", app("b.b/.B"), 2, 0, 0.0, 0.0, 1.0, 1.0, 0, null, null, 1, 0, 10, null)
+            fav(4, "A", app("a.a/.A"), 2, 0, 0.0, 0.0, 1.0, 1.0, 0, null, null, 0, 0, -1, null)
+            fav(5, null, null, -100, 7, 0.0, 1.0, 4.0, 2.0, 4, "w.w/.Clock", null, 0, 0, -1, null)
+            fav(6, null, null, -100, 7, 0.0, 3.0, 4.0, 1.0, 1001, null, null, 0, 0, -1, null)
+            fav(7, "Apps", action("APP_DRAWER"), -101, 0, 2.0, 0.0, 1.0, 1.0, 1, null, null, 0, 0, -1, null)
+            fav(8, "Chat", "#Intent;action=android.intent.action.MAIN;category=com.android.launcher3.DEEP_SHORTCUT;package=c.chat;S.shortcut_id=bob;end", -101, 0, 3.0, 0.0, 1.0, 1.0, 6, null, null, 0, 0, -1, null)
+            fav(9, "Lost", app("l.l/.L"), 999, 0, 0.0, 0.0, 1.0, 1.0, 0, null, null, 0, 0, -1, null)
+            fav(10, null, null, null, 0, 0.0, 0.0, 1.0, 1.0, -1, null, null, 0, 0, -1, null)
+            fav(11, "Z", app("z.z/.Z"), -205, 0, 0.0, 0.0, 1.0, 1.0, 0, null, null, 0, 0, -1, null)
+            // A drawer folder in a drawer folder, two deep, and a home folder in a home folder.
+            fav(12, "Puzzles", null, -205, 0, 0.0, 0.0, 1.0, 1.0, 2, null, null, 1, 0, -1, null)
+            fav(13, "P", app("p.p/.P"), 12, 0, 0.0, 0.0, 1.0, 1.0, 0, null, null, 0, 0, -1, null)
+            fav(14, "Hard", null, 12, 0, 0.0, 0.0, 1.0, 1.0, 2, null, null, 1, 0, -1, null)
+            fav(15, "Z", app("z.z/.Z"), 14, 0, 0.0, 0.0, 1.0, 1.0, 0, null, null, 0, 0, -1, null)
+            fav(16, "Inner", null, 2, 0, 0.0, 0.0, 1.0, 1.0, 2, null, null, 2, 0, -1, null)
+            fav(17, "A", app("a.a/.A"), 16, 0, 0.0, 0.0, 1.0, 1.0, 0, null, null, 0, 0, -1, null)
+            d.execSQL("INSERT INTO drawer_groups VALUES (1,'Apps','TAB_APPS',0,0),(4,'Work','TAB_APP_GROUP',1,1),(5,'Games','FOLDER_APP_GROUP',-1,1)")
+            d.execSQL("INSERT INTO appgroups VALUES (1,-1,'h.h/.Hidden#-1'),(2,4,'a.a/.A#-1')")
+            d.execSQL("INSERT INTO allapps VALUES (1,'a.a/.A',-1,'Renamed',NULL,2,NULL)")
+            d.execSQL("INSERT INTO customIcons VALUES (9, X'0102')")
+        }
+        return f.readBytes()
+    }
+
+    private val xml = """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>
+        <string name="desktop_grid">6x5 subgrid</string><int name="desktop_grid_rows" value="4" /><int name="desktop_grid_cols" value="5" />
+        <int name="dock_grid_cols" value="5" /><string name="desktop_cellspecs">1.3:true:12.0:#80112233:false:sans-serif:true:false</string>
+        <string name="scroll_effect">CUBE</string><string name="gesture_pinch">Prev${'$'}${action("SHOW_PREVIEWS")}</string>
+        <string name="gesture_swipe_up">Page${'$'}${action("GOTO_PAGE", "i.PAGE_NUMBER=2;")}</string>
+        <string name="gesture_pinch_out">Odd${'$'}${action("SOMETHING_NEW")}</string>
+        <string name="folder_window_config">IMMERSIVE:172:-1:24:true:false:3:4:VERTICAL</string>
+        <int name="drawer_background_color" value="-16777216" /><int name="drawer_transparency" value="55" />
+        <set name="drawer_menu_action_set"><string>MARKET</string><string>MENU</string></set>
+        <string name="after_set">kept</string><int name="preference_version" value="70057" /></map>""".toByteArray()
+
+    private fun zip(vararg e: Pair<String, ByteArray>) = ByteArrayOutputStream().also { o ->
+        ZipOutputStream(o).use { z -> e.forEach { (n, b) -> z.putNextEntry(ZipEntry(n)); z.write(b); z.closeEntry() } }
+    }.toByteArray()
+
+    // For DamagedBackupTest.
+    internal fun sampleZip() = zip("nova.db" to db(), "nova.xml" to xml)
+    internal fun sampleDatabase() = db()
+    internal fun sampleSettings() = xml
+
+    private fun import(b: ByteArray) = MiraBackup.readAny(ctx, ByteArrayInputStream(b))
+    private fun ImportResult.item(id: Long) = snapshot.items.first { it.id == id }
+    private operator fun <T : Any> ImportResult.get(p: Pref<T>) = snapshot.prefs[p.key]
+
+    @Test fun layout() {
+        val r = import(zip("nova.db" to db(), "nova.xml" to xml, "supportDetails.txt" to "x".toByteArray()))
+        assertEquals("page order comes from screenRank", 0, r.item(2).screen)
+        val mail = r.item(1)
+        assertEquals(1, mail.screen); assertEquals(5.5f, mail.x)
+        assertEquals("a.mail.Main", (mail.target as Launchable.App).component.className)
+        assertEquals(Launchable.Do(Action.APP_DRAWER), mail.swipeUp)
+        assertTrue(mail.customTitle && mail.customIcon); assertArrayEquals(byteArrayOf(1, 2), mail.icon)
+        assertTrue(r.item(2).swipeToOpen)
+        assertEquals(listOf(4L, 3L, 16L), r.snapshot.items.filter { it.container == 2L }.sortedBy { it.rank }.map { it.id })
+        assertEquals("work profile kept", 10L, (r.item(3).target as Launchable.App).profile)
+        assertEquals("w.w.Clock", r.item(5).provider!!.className)
+        assertEquals(ItemType.SEARCH_BAR, r.item(6).type)
+        assertEquals(Launchable.Do(Action.APP_DRAWER), r.item(7).target)
+        assertEquals("bob", (r.item(8).target as Launchable.Shortcut).id)
+        assertTrue(r.snapshot.items.none { it.id in listOf(9L, 10L, 11L) })
+        // The 6-row grid holds everything vertically only after growing to 7; columns grow for x = 5.5.
+        assertEquals(7, r[P.desktopRows]); assertEquals(7, r[P.desktopCols])
+    }
+
+    @Test fun drawer() {
+        val s = import(zip("nova.db" to db())).snapshot
+        assertEquals(setOf("h.h/h.h.Hidden#-1"), s.hidden)
+        assertEquals(listOf("a.a/a.a.A#-1"), s.groups.first { it.type == GroupType.TAB }.apps)
+        val games = s.groups.first { it.title == "Games" }; val puzzles = s.groups.first { it.title == "Puzzles" }; val hard = s.groups.first { it.title == "Hard" }
+        assertEquals(listOf("z.z/z.z.Z#-1", puzzles.ref), games.apps)
+        assertEquals(listOf("p.p/p.p.P#-1", hard.ref), puzzles.apps)
+        assertEquals("one app in two folders", listOf("z.z/z.z.Z#-1"), hard.apps)
+        assertEquals("only the outer folder is at the top level", listOf(games), GroupTree(s.groups).top())
+        assertTrue("nothing is reported lost", s.items.none { it.id in 12L..15L } && s.items.any { it.id == 17L && it.container == 16L })
+        assertEquals("Renamed", s.overrides.single().title)
+    }
+
+    @Test fun folderLoopsAreRefusedAndRepaired() {
+        val a = Group(1, "A", GroupType.FOLDER, apps = listOf("x#-1", Group.ref(2))); val b = Group(2, "B", GroupType.FOLDER, apps = listOf("x#-1", "y#-1"))
+        val t = GroupTree(listOf(a, b))
+        assertTrue(t.wouldLoop(2, 1)); assertTrue(t.wouldLoop(1, 1)); assertFalse(t.wouldLoop(1, 2))
+        assertEquals(listOf("x#-1", "y#-1"), t.appsIn(1))
+        b.apps += Group.ref(1)
+        assertEquals("a loop must not hang", setOf(1L, 2L), GroupTree(listOf(a, b)).below(1))
+        assertEquals(1, GroupTree.repair(listOf(a, b)))
+        assertEquals("something stays reachable", 1, GroupTree(listOf(a, b)).top().size)
+    }
+
+    @Test fun homeFoldersNest() {
+        val s = Store(ctx, null)
+        val outer = Item(type = ItemType.FOLDER, title = "outer").also(s::save); val inner = Item(type = ItemType.FOLDER, container = outer.id, rank = 1).also(s::save)
+        val app = Item(container = outer.id).also(s::save); val kids = List(2) { Item(container = inner.id, rank = it).also(s::save) }
+        assertTrue(s.wouldLoop(outer, inner)); assertTrue(s.wouldLoop(outer, outer)); assertFalse(s.wouldLoop(inner, outer)); assertFalse(s.wouldLoop(app, inner))
+        s.delete(kids[0]); s.tidyFolder(inner)
+        assertEquals("the last child moves up one level, not to the desktop", outer.id, kids[1].container)
+        s.delete(outer); assertTrue("deleting a folder deletes everything in it", s.items.isEmpty() && app.id != 0L)
+    }
+
+    @Test fun oneHomeFolderInManyFolders() {
+        val s = Store(ctx, null)
+        fun folder(t: String, box: Long = Box.DESKTOP, link: Long = 0) = Item(type = ItemType.FOLDER, title = t, container = box, link = link).also(s::save)
+        val a = folder("a"); val b = folder("b"); val shared = folder("shared", a.id); val link = folder("", b.id, shared.id)
+        val app = Item(container = shared.id).also(s::save)
+        assertEquals("both places show the same contents", listOf(app), s.folderItems(link))
+        assertTrue("loops through a link are refused", s.wouldLoop(b, shared)); assertTrue(s.wouldLoop(a, link))
+        s.tidyFolder(shared); assertTrue("a shared folder is not dissolved", s.items.any { it === shared })
+        val saved = s.snapshot(Prefs(ctx)); val out = ByteArrayOutputStream(); MiraBackup.write(saved, out)
+        assertEquals(shared.id, import(out.toByteArray()).item(link.id).link)
+        s.delete(a)
+        assertEquals("deleting one place keeps the folder in the other", listOf(app), s.folderItems(link))
+        assertEquals("shared", link.title); assertEquals(0L, link.link)
+        s.delete(b); assertTrue(s.items.isEmpty())
+    }
+
+    @Test fun oneDrawerFolderInManyFolders() {
+        val x = Group(3, "X", GroupType.FOLDER, apps = listOf("x#-1")); val a = Group(1, "A", GroupType.FOLDER, apps = listOf(x.ref)); val b = Group(2, "B", GroupType.FOLDER, apps = listOf(x.ref))
+        assertEquals(0, GroupTree.repair(listOf(a, b, x)))
+        assertEquals(listOf(a, b), GroupTree(listOf(a, b, x)).top()); assertEquals(listOf("x#-1"), GroupTree(listOf(a, b, x)).appsIn(2))
+        val s = Store(ctx, null); listOf(a, b, x).forEach(s::save)
+        Item(type = ItemType.FOLDER, link = -3).also(s::save); s.delete(x)
+        assertTrue("home links go with the drawer folder", s.items.isEmpty())
+    }
+
+    @Test fun deletingADrawerFolderUnlinksIt() {
+        val s = Store(ctx, null)
+        val b = Group(0, "B", GroupType.FOLDER).also(s::save); val a = Group(0, "A", GroupType.FOLDER, apps = listOf("x#-1", b.ref)).also(s::save)
+        s.delete(b); assertEquals(listOf("x#-1"), a.apps)
+    }
+
+    @Test fun settingsAlone() {
+        val r = import(xml)
+        assertFalse(r.hasLayout)
+        assertEquals(6, r[P.desktopRows]); assertEquals(5, r[P.desktopCols]); assertEquals(true, r[P.subgrid])
+        assertEquals(130, r[P.desktopCell.iconScale]); assertEquals(0x80112233.toInt(), r[P.desktopCell.labelColor])
+        assertEquals(false, r[P.desktopCell.labelShadow]); assertEquals("CUBE", r[P.scrollEffect])
+        assertEquals("action:SHOW_PREVIEWS", r[P.gestures.getValue(Gesture.PINCH_IN)])
+        assertEquals("action:GO_TO_PAGE:2", r[P.gestures.getValue(Gesture.SWIPE_UP)])
+        assertEquals("IMMERSIVE", r[P.folderStyle]); assertEquals(false, r[P.folderTitle])
+        assertEquals(0xC8000000.toInt(), r[P.drawerColor])
+        assertEquals("unknown things are reported, not dropped", setOf("gesture_pinch_out", "after_set"), r.unmapped.keys)
+        assertEquals(setOf("STORE", "MENU"), r[P.drawerMenu])
+    }
+
+    @Test fun layoutDatabaseAlone() = assertTrue(import(db()).run { hasLayout && !hasSettings })
+
+    @Test fun oldEntryNames() =
+        assertEquals("CUBE", import(zip("databases/launcher.db" to db(), "shared_prefs/com.teslacoilsw.launcher_preferences.xml" to xml))[P.scrollEffect])
+
+    @Test fun badFilesAreRefusedClearly() {
+        for (b in listOf("hello".toByteArray(), zip("a.txt" to byteArrayOf(1)), "SQLite format 3\u0000garbage garbage".toByteArray(), byteArrayOf()))
+            assertThrows(BackupException::class.java) { import(b) }
+    }
+
+    @Test fun ownBackupRoundTripsThroughTheStore() {
+        val prefs = Prefs(ctx); val store = Store(ctx, null)
+        store.apply(import(zip("nova.db" to db(), "nova.xml" to xml)).snapshot, prefs, layout = true, drawer = true, settings = true)
+        val before = store.snapshot(prefs)
+        val out = ByteArrayOutputStream(); MiraBackup.write(before, out)
+        val after = import(out.toByteArray()).snapshot
+        assertEquals(before.prefs, after.prefs); assertEquals(before.hidden, after.hidden); assertEquals(before.groups, after.groups)
+        assertEquals(before.items.map { it.toString().replace(Regex("icon=\\[B@\\w+"), "") }, after.items.map { it.toString().replace(Regex("icon=\\[B@\\w+"), "") })
+        assertArrayEquals(before.items.first { it.id == 1L }.icon, after.items.first { it.id == 1L }.icon)
+    }
+
+    @Test fun layoutOnlyImportKeepsOtherSettings() {
+        val prefs = Prefs(ctx); val store = Store(ctx, null)
+        prefs[P.scrollEffect] = "FLIP"
+        store.apply(import(zip("nova.db" to db(), "nova.xml" to xml)).snapshot, prefs, layout = true, drawer = false, settings = false)
+        assertEquals("FLIP", prefs[P.scrollEffect]); assertEquals(7, prefs[P.desktopRows]); assertTrue(store.groups.isEmpty())
+    }
+
+    /** Set NOVA_BACKUP to check a real file: NOVA_BACKUP=/path/x.novabackup ./gradlew test */
+    @Test fun realBackup() {
+        val path = System.getenv("NOVA_BACKUP") ?: return
+        val r = import(File(path).readBytes())
+        Store(ctx, null).apply(r.snapshot, Prefs(ctx), layout = true, drawer = true, settings = true)
+        r.snapshot.items.forEach { println("${it.id} ${it.type} box=${it.container} s=${it.screen} ${it.x},${it.y} ${it.w}x${it.h} '${it.title}' ${it.target?.serialize()} up=${it.swipeUp?.serialize()}") }
+        println(r.snapshot.groups); println(r.snapshot.hidden); println("overrides ${r.snapshot.overrides.size}")
+        println(r.snapshot.prefs); println(r.notes); println(r.unmapped)
+    }
+}

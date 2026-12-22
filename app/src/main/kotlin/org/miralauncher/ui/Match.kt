@@ -1,0 +1,64 @@
+package org.miralauncher.ui
+
+import org.miralauncher.apps.AppEntry
+import java.text.Normalizer
+
+/** Search matching: names, initials, and letters in order. Best match first. */
+object Match {
+    private val MARKS = Regex("\\p{Mn}+")
+    private val SPLIT = Regex("[^\\p{L}\\p{N}]+")
+    private fun fold(s: String) = MARKS.replace(Normalizer.normalize(s, Normalizer.Form.NFD), "").lowercase()
+
+    /** Higher is better; 0 is no match. */
+    fun score(name: String, query: String): Int {
+        val q = fold(query).trim(); val n = fold(name)
+        if (q.isEmpty()) return 0
+        val words = SPLIT.split(n).filter { it.isNotEmpty() }
+        return when {
+            n == q -> 100
+            n.startsWith(q) -> 90
+            words.any { it.startsWith(q) } -> 80
+            words.size > 1 && words.joinToString("") { it.take(1) }.startsWith(q) -> 70
+            q in n -> 60
+            q.length > 2 && inOrder(n, q) -> 20
+            else -> 0
+        }
+    }
+
+    private fun inOrder(n: String, q: String): Boolean {
+        var i = 0
+        for (c in n) if (i < q.length && c == q[i]) i++
+        return i == q.length
+    }
+
+    fun apps(all: List<AppEntry>, q: String) = all.map { it to score(it.label, q) }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
+}
+
+/** Arithmetic for the search box: + - * / ^ % and brackets. Returns null unless [s] is a complete sum. */
+object Calculator {
+    fun eval(s: String): Double? {
+        val t = s.replace(" ", "").replace('×', '*').replace('÷', '/').replace(',', '.').removeSuffix("=")
+        if (t.length > 100 || t.none(Char::isDigit) || t.drop(1).none { it in "+-*/^%" }) return null
+        return try { Parser(t).run { expr().takeIf { i == t.length && it.isFinite() } } } catch (_: NumberFormatException) { null }
+    }
+
+    fun format(d: Double): String = java.math.BigDecimal(d).round(java.math.MathContext(12)).stripTrailingZeros().toPlainString()
+
+    private class Parser(val t: String) {
+        var i = 0
+        private fun eat(c: Char) = (i < t.length && t[i] == c).also { if (it) i++ }
+
+        fun expr(): Double { var v = term(); while (true) v = if (eat('+')) v + term() else if (eat('-')) v - term() else return v }
+        private fun term(): Double { var v = unary(); while (true) v = if (eat('*')) v * unary() else if (eat('/')) v / unary() else return v }
+        private fun unary(): Double = if (eat('-')) -unary() else if (eat('+')) unary() else power()
+        private fun power(): Double { val b = atom(); return if (eat('^')) Math.pow(b, unary()) else b }
+        private fun atom(): Double {
+            val v = if (eat('(')) expr().also { if (!eat(')')) throw NumberFormatException() } else {
+                val s = i
+                while (i < t.length && (t[i].isDigit() || t[i] == '.')) i++
+                t.substring(s, i).toDouble()
+            }
+            return if (eat('%')) v / 100 else v
+        }
+    }
+}

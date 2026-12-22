@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cornerstones: long and short blocks alternating up a corner. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F4E3CF" android:pathData="M33,33h42v12h-42z" />
-    <path android:fillColor="#E08A3C" android:pathData="M33,48h26v12h-26z" />
-    <path android:fillColor="#F4E3CF" android:pathData="M33,63h42v12h-42z" />
+<!-- Mira, a red giant that sheds a tail like a comet's as it crosses the sky. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#59FFB27A" android:pathData="M54.1,33.1 L29,79 L74.9,53.9 A14.7,14.7 0 0,0 54.1,33.1z" />
+    <path android:fillColor="#B3FFB27A" android:pathData="M56.2,35.2 L40,68 L72.8,51.8 A11.8,11.8 0 0,0 56.2,35.2z" />
+    <path android:fillColor="#FFE3C7" android:pathData="M64.5,43.5m-11.5,0a11.5,11.5 0 1,0 23,0a11.5,11.5 0 1,0 -23,0" />
 </vector>

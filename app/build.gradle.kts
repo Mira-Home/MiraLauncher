@@ -4,27 +4,27 @@ plugins {
 }
 
 android {
-    namespace = "org.quoinlauncher"
+    namespace = "org.miralauncher"
     compileSdk = 35
     defaultConfig {
-        applicationId = "org.quoinlauncher"
+        applicationId = "org.miralauncher"
         minSdk = 26
         targetSdk = 35
         // GitHub gives every build a higher number, so that each one installs over the last.
-        val build = System.getenv("QUOIN_BUILD")?.toInt()
-        versionCode = if (build != null) 1000 + build else 2
-        versionName = System.getenv("QUOIN_VERSION") ?: "0.2.0"
+        val build = System.getenv("MIRA_BUILD")?.toInt()
+        versionCode = if (build != null) 1000 + build else 3
+        versionName = System.getenv("MIRA_VERSION") ?: "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Tests that run both on the computer and on a device.
     for (set in listOf("test", "androidTest")) sourceSets.getByName(set).java.srcDir("src/sharedTest/kotlin")
     // A key of your own, given through the environment, lets each build install over the last one.
-    val keystore = System.getenv("QUOIN_KEYSTORE")
+    val keystore = System.getenv("MIRA_KEYSTORE")
     if (keystore != null) signingConfigs.getByName("debug") {
         storeFile = file(keystore)
-        storePassword = System.getenv("QUOIN_KEYSTORE_PASSWORD")
-        keyPassword = System.getenv("QUOIN_KEYSTORE_PASSWORD")
-        keyAlias = System.getenv("QUOIN_KEY_ALIAS")
+        storePassword = System.getenv("MIRA_KEYSTORE_PASSWORD")
+        keyPassword = System.getenv("MIRA_KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("MIRA_KEY_ALIAS")
     }
     buildFeatures { aidl = true }
     // Lists the translated languages for Android's own per-app language setting.

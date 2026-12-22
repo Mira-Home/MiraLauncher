@@ -1,0 +1,386 @@
+package org.miralauncher.ui
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.graphics.Color
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.View
+import android.view.ViewAnimationUtils
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import kotlin.math.abs
+import kotlin.math.hypot
+import org.miralauncher.R
+import org.miralauncher.apps.AppEntry
+import org.miralauncher.model.Group
+import org.miralauncher.model.GroupTree
+import org.miralauncher.model.GroupType
+import org.miralauncher.model.Item
+import org.miralauncher.model.ItemType
+import org.miralauncher.model.P
+import org.miralauncher.settings.GroupsActivity
+import org.miralauncher.str
+
+/** All apps, in tabs. Each tab is a vertical grid, a list, or a set of horizontal pages. */
+@SuppressLint("ViewConstructor")
+class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
+    private sealed class Entry { class A(val app: AppEntry) : Entry(); class F(val group: Group) : Entry() }
+    private class Tab(val title: String, val entries: List<Entry>, val widgets: Boolean = false)
+
+    private val prefs = l.app.prefs
+    private var pager = PagedView(l)
+    private var tabStrip: LinearLayout? = null
+    private var firstPageOfTab = listOf<Int>()
+    private var search: EditText? = null
+    private val column = LinearLayout(l).apply { orientation = LinearLayout.VERTICAL }
+    private var built = false
+    private var y0 = 0f
+    private var x0 = 0f
+    private var taken = false
+    private var speed: VelocityTracker? = null
+    private var shown = 1f
+    private var opening = false
+    private var settling: ValueAnimator? = null
+    private val slop = ViewConfiguration.get(l).scaledTouchSlop
+    private var atTop = false
+
+    init { visibility = GONE; isClickable = true; addView(column) }
+
+    val isOpen get() = visibility == VISIBLE && !closing
+    private var closing = false
+
+    fun invalidateContent() { built = false; if (isOpen) build() }
+
+    /** Contents of a tab or folder in order, with folders at any depth. Folders with nothing to show are left out. */
+    private fun contents(g: Group, tree: GroupTree): List<Entry> = g.apps.mapNotNull { k ->
+        val id = Group.refId(k)
+        if (id != null) tree[id]?.takeIf { f -> tree.appsIn(f.id).any(::shown) }?.let { Entry.F(it) }
+        else if (shown(k)) Entry.A(l.app.apps[k]!!) else null
+    }
+
+    private fun shown(key: String) = key !in l.app.store.hidden && l.app.apps[key] != null
+
+    /** The same contents as items, for a folder window. */
+    fun itemsIn(g: Group): List<Item> = contents(g, GroupTree(l.app.store.groups)).map { e ->
+        when (e) { is Entry.A -> appItem(e.app); is Entry.F -> groupItem(e.group) }
+    }
+
+    fun groupItem(g: Group) = Item(type = ItemType.FOLDER, title = g.title, container = 0, link = -g.id)
+    private fun appItem(a: AppEntry) = Item(target = a.target, title = a.label, container = 0, profile = a.profile)
+
+    private fun tabs(): List<Tab> {
+        val store = l.app.store
+        val tree = GroupTree(store.groups)
+        val hiddenFromAll = store.groups.filter { it.hideFromAll }.flatMap { tree.appsIn(it.id) }.toSet()
+        var main = l.app.apps.visible().filter { it.key !in hiddenFromAll }
+        when (prefs[P.drawerSort]) {
+            "USAGE" -> main = main.sortedByDescending { store.usage[it.key]?.count ?: 0 }
+            "INSTALL" -> main = main.sortedByDescending { it.installed }
+        }
+        val folders: List<Entry> = tree.top().filter { f -> tree.appsIn(f.id).any(::shown) }.map { Entry.F(it) }
+        val apps: List<Entry> = main.map { Entry.A(it) }
+        val all = if (prefs[P.drawerFoldersFirst]) folders + apps
+            else (folders + apps).sortedWith { a, b -> String.CASE_INSENSITIVE_ORDER.compare(name(a), name(b)) }
+        val tabs = store.groups.filter { it.type != GroupType.FOLDER }.map { g ->
+            if (g.type == GroupType.ALL_APPS) Tab(g.title, all) else Tab(g.title, contents(g, tree).sortedWith(compareBy({ it is Entry.A && prefs[P.drawerFoldersFirst] }, { name(it).lowercase() })))
+        }
+        val main0 = if (store.groups.any { it.type == GroupType.ALL_APPS }) emptyList() else listOf(Tab(str(R.string.apps), all))
+        val widgets = if (prefs[P.drawerWidgets]) listOf(Tab(str(R.string.menu_widgets), emptyList(), widgets = true)) else emptyList()
+        return (main0 + tabs + widgets).let { if (prefs[P.drawerTabs]) it else listOf(Tab(str(R.string.apps), all)) }
+    }
+
+    private fun name(e: Entry) = when (e) { is Entry.A -> e.app.label; is Entry.F -> e.group.title }
+
+    private fun build() {
+        built = true
+        column.removeAllViews()
+        val bg = l.look.drawer
+        setBackgroundColor(bg)
+        val tabs = tabs()
+        val land = resources.displayMetrics.run { widthPixels > heightPixels }
+        val cols = prefs[if (land) P.drawerColsLand else P.drawerCols]; val rows = prefs[if (land) P.drawerRowsLand else P.drawerRows]
+        val style = l.look.drawerCell(l)
+        val pad = dp(prefs[P.drawerPadW])
+
+        pager = PagedView(l).apply {
+            effect = prefs[P.drawerEffect]; infinite = prefs[P.drawerInfinite]; durationMs = l.look.ms(300, prefs[P.scrollSpeed])
+            onPage = { highlight() }
+        }
+        val firsts = ArrayList<Int>()
+        for (t in tabs) {
+            firsts += pager.childCount
+            if (t.widgets) pager.addView(WidgetList(l, bg)) else if (prefs[P.drawerStyle] == "HORIZONTAL") {
+                for (chunk in t.entries.chunked(cols * rows).ifEmpty { listOf(emptyList()) }) pager.addView(CellLayout(l, cols, rows).apply {
+                    setPadding(pad, 0, pad, 0)
+                    chunk.forEachIndexed { i, e -> put(view(e, style, false), (i % cols).toFloat(), (i / cols).toFloat(), 1f, 1f) }
+                })
+            } else pager.addView(scroller(t.entries, cols, style, pad, bg, t === tabs.first()))
+        }
+        firstPageOfTab = firsts
+
+        val holder = FrameLayout(l).apply {
+            if (prefs[P.drawerCards]) { background = Look.rounded(l.look.drawerCard, dp(12).toFloat()); clipToOutline = true }
+            addView(pager)
+        }
+        val gap = if (prefs[P.drawerCards]) dp(8) else 0
+        column.addView(holder, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { setMargins(gap, gap, gap, gap) })
+        val strip = if (tabs.size > 1) strip(tabs, bg) else null
+        tabStrip = strip
+        val searching = prefs[P.drawerSearch] != "NONE"
+        val top = if (searching) prefs[P.drawerSearch] == "TOP" else prefs[P.drawerTabPosition] == "TOP"
+        if (strip != null) {
+            val scroll = HorizontalScrollView(l).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; addView(strip) }
+            column.addView(if (searching) scroll else withButtons(scroll, bg), if (prefs[P.drawerTabPosition] == "TOP") 0 else -1)
+        } else if (!searching && prefs[P.drawerMenu].isNotEmpty()) column.addView(withButtons(View(l), bg), if (top) 0 else -1)
+        search = null
+        if (searching) {
+            val s = searchField(bg); search = s
+            column.addView(withButtons(s, bg), if (top) 0 else -1, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(dp(12), dp(8), dp(12), dp(4)) })
+        }
+        pager.jumpTo(0)
+    }
+
+    private fun strip(tabs: List<Tab>, bg: Int) = LinearLayout(l).apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        tabs.forEachIndexed { i, t ->
+            addView(TextView(l).apply {
+                text = t.title; textSize = 14f; gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0)
+                setTextColor(Look.textOn(bg)); background = Look.pressable(Color.TRANSPARENT, 0f); setOnClickListener { pager.goTo(firstPageOfTab[i]) }
+            }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(44)))
+        }
+    }
+
+    /** [main] with the buttons chosen in settings after it. */
+    private fun withButtons(main: View, bg: Int): View {
+        val on = prefs[P.drawerMenu]
+        if (on.isEmpty()) return main
+        return LinearLayout(l).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(main, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+            fun button(key: String, icon: Int, name: Int, act: (View) -> Unit) {
+                if (key in on) addView(ImageView(l).apply {
+                    setImageResource(icon); setColorFilter(Look.textOn(bg)); scaleType = ImageView.ScaleType.CENTER; contentDescription = str(name)
+                    background = Look.pressable(Color.TRANSPARENT, dp(22).toFloat()); setOnClickListener(act)
+                }, LinearLayout.LayoutParams(dp(44), dp(44)))
+            }
+            button("SEARCH", R.drawable.ic_search, R.string.search) { l.openSearch() }
+            button("STORE", R.drawable.ic_store, R.string.app_store) { l.actions.openStore() }
+            button("MENU", R.drawable.ic_more, R.string.more) { v ->
+                val b = l.boundsInRoot(v)
+                l.menu(listOf(
+                    MenuRow(str(R.string.drawer_settings)) { l.openSettings("drawer") },
+                    MenuRow(str(R.string.tabs_and_folders)) { l.startActivity(Intent(l, GroupsActivity::class.java)) },
+                    MenuRow(str(R.string.menu_settings)) { l.openSettings(null) },
+                ), b.centerX(), b.top, b.bottom)
+            }
+        }
+    }
+
+    private fun highlight() {
+        val strip = tabStrip ?: return
+        val now = firstPageOfTab.indexOfLast { it <= pager.page }
+        for (i in 0 until strip.childCount) (strip.getChildAt(i) as TextView).run {
+            alpha = if (i == now) 1f else .55f; paint.isFakeBoldText = i == now; isSelected = i == now; invalidate()
+        }
+    }
+
+    private fun searchField(bg: Int) = EditText(l).apply {
+        hint = str(R.string.search_apps); setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
+        val fg = Look.textOn(bg); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt())
+        background = Look.rounded(fg and 0x14FFFFFF, dp(23).toFloat())
+        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
+        setOnEditorActionListener { _, _, _ -> matches(text.toString()).firstOrNull()?.let { l.actions.open(it.target) } ?: l.actions.webSearch(text.toString()); true }
+        addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun afterTextChanged(s: Editable) = filter(s.toString())
+        })
+    }
+
+    private fun matches(q: String) = Match.apps(l.app.apps.visible(), q)
+    private var results: RecyclerView? = null
+
+    /** Drawer folders whose name matches. Folders with nothing to show are left out, as in the drawer itself. */
+    fun folders(q: String): List<Group> = GroupTree(l.app.store.groups).let { tree ->
+        l.app.store.groups.filter { g -> g.type == GroupType.FOLDER && tree.appsIn(g.id).any(::shown) }
+    }.map { it to Match.score(it.title, q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.map { it.first }
+
+    private fun filter(q: String) {
+        val holder = pager.parent as FrameLayout
+        results?.let(holder::removeView); results = null
+        pager.visibility = if (q.isBlank()) VISIBLE else INVISIBLE
+        if (q.isNotBlank()) results = scroller(folders(q).map { Entry.F(it) } + matches(q).map { Entry.A(it) }, prefs[P.drawerCols], l.look.drawerCell(l), dp(prefs[P.drawerPadW]), l.look.drawer, false).also(holder::addView)
+    }
+
+    private fun view(e: Entry, style: CellStyle, horizontal: Boolean): IconView = when (e) {
+        is Entry.A -> l.iconFor(appItem(e.app), style, horizontal)
+        is Entry.F -> l.groupIcon(e.group, style, horizontal)
+    }
+
+    private class Holder(val box: FrameLayout) : RecyclerView.ViewHolder(box)
+
+    private fun scroller(entries: List<Entry>, cols: Int, style: CellStyle, pad: Int, bg: Int, main: Boolean): RecyclerView {
+        val list = prefs[P.drawerStyle] == "LIST"
+        val frequent = if (main && prefs[P.drawerFrequent]) l.app.apps.frequent(if (list) 5 else cols).map { Entry.A(it) } else emptyList()
+        val data: List<Entry> = frequent + entries
+        val n = if (list) 1 else cols
+        return RecyclerView(l).apply {
+            setPadding(pad, dp(4), pad, dp(24)); clipToPadding = false; isVerticalScrollBarEnabled = false
+            layoutManager = GridLayoutManager(l, n).apply {
+                // Keep the frequently used row on a line of its own.
+                spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                    override fun getSpanSize(i: Int) = if (!list && frequent.isNotEmpty() && i == frequent.size - 1) n - (frequent.size - 1) % n else 1
+                }
+            }
+            adapter = object : RecyclerView.Adapter<Holder>() {
+                override fun getItemCount() = data.size
+                override fun onCreateViewHolder(p: ViewGroup, t: Int) = Holder(FrameLayout(l).apply { layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT) })
+                override fun onBindViewHolder(h: Holder, i: Int) {
+                    h.box.removeAllViews()
+                    val single = !list && frequent.isNotEmpty() && i == frequent.size - 1
+                    h.box.addView(view(data[i], style, list), LayoutParams(if (single) (this@apply.width - 2 * pad) / n else LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+                }
+            }
+            if (prefs[P.drawerFastScroll] && prefs[P.drawerSort] == "NAME") addItemDecoration(FastScroller(this, Look.textOn(bg)) { i -> name(data[i]) })
+        }
+    }
+
+    /** Builds the drawer ahead of time, so that opening it does not stutter. */
+    fun prepare() { if (!built) { l.app.icons.refresh(); build() } }
+
+    private fun ready() {
+        l.app.icons.refresh()
+        if (!built) build() else if (!prefs[P.drawerKeepPosition]) {
+            pager.jumpTo(0)
+            for (i in 0 until pager.childCount) (pager.getChildAt(i) as? RecyclerView)?.scrollToPosition(0)
+        }
+        search?.setText("")
+        closing = false; settling?.cancel(); shown = 1f
+        animate().cancel(); visibility = VISIBLE; alpha = 1f; translationY = 0f; scaleX = 1f; scaleY = 1f
+    }
+
+    fun open(anchor: View?) {
+        ready()
+        val ms = l.look.ms(260)
+        if (ms > 0) when (prefs[P.drawerAnimation]) {
+            "SLIDE" -> { translationY = l.root.height * .5f; alpha = 0f; animate().translationY(0f).alpha(1f).setDuration(ms).setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start() }
+            "FADE" -> { alpha = 0f; animate().alpha(1f).setDuration(ms).start() }
+            "ZOOM" -> { alpha = 0f; scaleX = .85f; scaleY = .85f; animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(ms).start() }
+            "CIRCLE" -> post {
+                if (!isAttachedToWindow) return@post
+                val a = anchor?.let(l::boundsInRoot)
+                val x = a?.centerX() ?: (width / 2); val y = a?.centerY() ?: height
+                ViewAnimationUtils.createCircularReveal(this, x, y, 0f, hypot(width.toFloat(), height.toFloat())).setDuration(ms * 3 / 2).start()
+            }
+        }
+        focusSearch()
+    }
+
+    private fun focusSearch() {
+        if (prefs[P.drawerPersistentSearch]) search?.let { it.requestFocus(); l.showKeyboard(it) }
+    }
+
+    fun close(animate: Boolean = true) {
+        if (!isOpen) return
+        closing = true
+        l.hideKeyboard()
+        val ms = if (animate) l.look.ms(180) else 0
+        settling?.cancel()
+        val end = { visibility = GONE; closing = false; translationY = 0f; alpha = 1f; scaleX = 1f; scaleY = 1f }
+        if (ms == 0L || prefs[P.drawerAnimation] == "NONE") end()
+        else animate().alpha(0f).translationY(if (prefs[P.drawerAnimation] == "SLIDE") height * .4f else 0f).setDuration(ms).withEndAction(end).start()
+    }
+
+    // ---- Following the finger ---------------------------------------------------------------------------------------
+
+    /** Circle and None have no half-way state worth holding, so with those the drawer opens once the swipe is clear. */
+    val follows get() = prefs[P.drawerFollow] && l.look.ms(100) > 0 && prefs[P.drawerAnimation] in setOf("SLIDE", "FADE", "ZOOM")
+    private val travel get() = l.root.height * if (prefs[P.drawerAnimation] == "SLIDE") 1f else .5f
+
+    fun beginFollow() { ready(); opening = true; reveal(0f) }
+
+    /** Shows the drawer after the finger has moved [up] pixels from where it is closed. */
+    fun follow(up: Float) = reveal(up / travel)
+
+    private fun reveal(p: Float) {
+        shown = p.coerceIn(0f, 1f)
+        when (prefs[P.drawerAnimation]) {
+            "SLIDE" -> translationY = (1 - shown) * l.root.height
+            "ZOOM" -> { alpha = shown; scaleX = .85f + .15f * shown; scaleY = scaleX }
+            else -> alpha = shown
+        }
+        l.showHome(1 - shown)
+    }
+
+    /** Carries on where the finger let go, to whichever end it was heading for. [upSpeed] is in pixels per second. */
+    fun settle(upSpeed: Float, cancelled: Boolean = false) {
+        val fast = ViewConfiguration.get(l).scaledMinimumFlingVelocity * 6
+        val open = !cancelled && if (abs(upSpeed) > fast) upSpeed > 0 else shown > if (opening) .25f else .8f
+        closing = !open
+        if (!open) l.hideKeyboard()
+        val to = if (open) 1f else 0f
+        settling?.cancel()
+        settling = ValueAnimator.ofFloat(shown, to).apply {
+            duration = maxOf(60, (l.look.ms(280) * abs(to - shown)).toLong()); interpolator = DecelerateInterpolator(1.6f)
+            addUpdateListener { reveal(it.animatedValue as Float) }
+            addListener(object : AnimatorListenerAdapter() {
+                private var stopped = false
+                override fun onAnimationCancel(a: Animator) { stopped = true }
+                override fun onAnimationEnd(a: Animator) {
+                    if (stopped) return
+                    if (open) focusSearch() else { visibility = GONE; closing = false; translationY = 0f; alpha = 1f; scaleX = 1f; scaleY = 1f }
+                    l.drawerSettled()
+                }
+            })
+            start()
+        }
+    }
+
+    /** Pulling down closes the drawer, once its list cannot scroll up any further. */
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        // Screen positions, because the drawer itself moves under the finger.
+        val dx = e.rawX - x0; val dy = e.rawY - y0
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                x0 = e.rawX; y0 = e.rawY; taken = false
+                speed?.recycle(); speed = VelocityTracker.obtain()
+                val page = results ?: pager.getChildAt(pager.page)
+                atTop = page == null || !page.canScrollVertically(-1)
+                if ((if (rtl) width - e.x else e.x) > width - dp(28) && prefs[P.drawerFastScroll]) atTop = false
+            }
+            MotionEvent.ACTION_MOVE -> if (!taken && atTop && dy > (if (follows) slop * 2 else dp(70)) && dy > 2 * abs(dx) && !l.isDragging) {
+                taken = true
+                val c = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
+                super.dispatchTouchEvent(c); c.recycle()
+                if (follows) { settling?.cancel(); opening = false; y0 = e.rawY } else l.closeDrawer()
+            } else if (taken && follows && !closing) reveal(1 - dy / travel)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (taken && follows && !closing) {
+                track(e)
+                if (e.actionMasked == MotionEvent.ACTION_UP) reveal(1 - dy / travel)
+                val v = speed?.run { computeCurrentVelocity(1000); -yVelocity } ?: 0f
+                val ms = e.eventTime - e.downTime
+                settle(if (v == 0f && ms in 1..300) -dy * 1000 / ms else v)
+            }
+        }
+        track(e)
+        return if (taken) true else super.dispatchTouchEvent(e)
+    }
+
+    private fun track(e: MotionEvent) { val m = MotionEvent.obtain(e); m.setLocation(e.rawX, e.rawY); speed?.addMovement(m); m.recycle() }
+}

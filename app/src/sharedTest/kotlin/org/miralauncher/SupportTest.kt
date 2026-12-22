@@ -1,0 +1,62 @@
+package org.miralauncher
+
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.widget.ListView
+import androidx.preference.ListPreference
+import androidx.preference.Preference
+import androidx.preference.PreferenceFragmentCompat
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.miralauncher.model.*
+import org.miralauncher.settings.PickerActivity
+import org.miralauncher.settings.SettingsActivity
+
+/** What this Android version cannot do must not be offered, and what it can do must be. Looks at the real screens. */
+@RunWith(AndroidJUnit4::class)
+class SupportTest {
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private val sdk = Build.VERSION.SDK_INT
+
+    private fun offered(what: String, since: Int, shown: Boolean) = assertEquals("$what on API $sdk (needs $since)", sdk >= since, shown)
+
+    private fun <T> page(id: String, read: PreferenceFragmentCompat.() -> T): T {
+        var r: T? = null
+        ActivityScenario.launch<SettingsActivity>(Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, id)).use { s ->
+            s.onActivity { a -> a.supportFragmentManager.executePendingTransactions(); r = (a.supportFragmentManager.findFragmentById(android.R.id.content) as PreferenceFragmentCompat).read() }
+        }
+        return r!!
+    }
+    private fun choices(id: String, p: Pref<String>) = page(id) { findPreference<ListPreference>(p.key)!!.entryValues.map { it.toString() } }
+
+    @Test fun themedIcons() = offered("themed icons", 33, page("look") { findPreference<Preference>(P.monochrome.key) != null })
+
+    @Test fun automaticStatusBarIcons() = choices("look", P.statusDarkIcons).let { offered("automatic status bar icons", 31, "AUTO" in it); assertTrue("ON" in it && "OFF" in it) }
+
+    @Test fun nightModeFollowsTheSystem() = choices("night", P.nightMode).let { offered("follow the system", 29, "SYSTEM" in it); assertTrue(it.containsAll(listOf("OFF", "ALWAYS", "TIME"))) }
+
+    @Test fun actionsInThePicker() {
+        var names = emptyList<String>()
+        ActivityScenario.launch<PickerActivity>(Intent(ctx, PickerActivity::class.java)).use { s ->
+            s.onActivity { a -> val l = a.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as ListView; names = (0 until l.adapter.count).map { l.adapter.getItem(it).toString() } }
+        }
+        for (a in Action.entries) offered(a.name, if (a == Action.LOCK_SCREEN || a == Action.SCREENSHOT) 28 else 0, ctx.getString(a.label) in names)
+    }
+
+    @Test fun aChoiceFromANewerDeviceFallsBack() {
+        val prefs = App.of(ctx).prefs
+        prefs[P.nightMode] = "SYSTEM"
+        choices("night", P.nightMode)
+        assertEquals(if (sdk >= 29) "SYSTEM" else "OFF", prefs[P.nightMode])
+        prefs[P.nightMode] = "OFF"
+    }
+
+    @Test fun defaultsAreAlwaysAmongTheChoices() {
+        for ((id, p) in listOf("look" to P.statusDarkIcons, "night" to P.nightMode, "look" to P.iconShape, "look" to P.orientation)) assertTrue(p.key, p.default in choices(id, p))
+    }
+}

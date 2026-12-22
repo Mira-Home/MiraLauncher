@@ -68,9 +68,9 @@ jobs:
           if [ -n "$KEYSTORE" ]; then
             printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/signing.jks"
             {
-              echo "QUOIN_KEYSTORE=$RUNNER_TEMP/signing.jks"
-              echo "QUOIN_KEYSTORE_PASSWORD=$PASSWORD"
-              echo "QUOIN_KEY_ALIAS=$ALIAS"
+              echo "MIRA_KEYSTORE=$RUNNER_TEMP/signing.jks"
+              echo "MIRA_KEYSTORE_PASSWORD=$PASSWORD"
+              echo "MIRA_KEY_ALIAS=$ALIAS"
             } >> "$GITHUB_ENV"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
@@ -89,7 +89,7 @@ jobs:
             android='["26","27","28","29","30","31","32","33","34","35","36","37.0"]'
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"; echo "android=$android" >> "$GITHUB_OUTPUT"
-          echo "QUOIN_VERSION=$version" >> "$GITHUB_ENV"; echo "QUOIN_BUILD=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "MIRA_VERSION=$version" >> "$GITHUB_ENV"; echo "MIRA_BUILD=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
       - name: Check and build
         run: ./gradlew lintDebug assembleDebug assembleDebugAndroidTest --stacktrace
@@ -102,11 +102,11 @@ jobs:
           # "universal" means it runs on all of them: no native code, or code for several processors.
           arch=$(unzip -Z1 "$apk" | sed -n 's#^lib/\([^/]*\)/.*#\1#p' | sort -u)
           if [ "$(printf '%s' "$arch" | grep -c .)" != 1 ]; then arch=universal; fi
-          cp "$apk" "dist/quoin-launcher-${{ steps.version.outputs.version }}-$arch.apk"
+          cp "$apk" "dist/mira-launcher-${{ steps.version.outputs.version }}-$arch.apk"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: quoin-launcher-apk
+          name: mira-launcher-apk
           path: dist/*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
@@ -133,7 +133,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: quoin-launcher-apk
+          name: mira-launcher-apk
           path: apk
       - uses: actions/download-artifact@v8
         with:
@@ -169,7 +169,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: quoin-launcher-apk
+          name: mira-launcher-apk
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
