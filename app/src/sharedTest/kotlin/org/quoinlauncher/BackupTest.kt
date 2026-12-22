@@ -78,9 +78,9 @@ class BackupTest {
     }.toByteArray()
 
     // For DamagedBackupTest.
-    internal fun sampleZip() = zip("nova.db" to db(), "nova.xml" to xml.toByteArray())
+    internal fun sampleZip() = zip("nova.db" to db(), "nova.xml" to xml)
     internal fun sampleDatabase() = db()
-    internal fun sampleSettings() = xml.toByteArray()
+    internal fun sampleSettings() = xml
 
     private fun import(b: ByteArray) = QuoinBackup.readAny(ctx, ByteArrayInputStream(b))
     private fun ImportResult.item(id: Long) = snapshot.items.first { it.id == id }
