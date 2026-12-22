@@ -1,5 +1,7 @@
 # Features compared with Nova Launcher
 
+For Nova's settings one by one, see `NOVA_COMPARISON.md`.
+
 **Tested** means it was seen working on an emulator (Android 11; the home screen, drawer and settings
 also on Android 15). **Built** means the code is there but nobody has watched it work yet. **Missing** means it is not there.
 

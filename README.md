@@ -102,7 +102,7 @@ GitHub runs all of these; nothing needs a phone.
 | Pictures of the main screens, light and dark, to compare by eye | Emulators; attached to each run |
 | Android's own checks (lint) | On every push |
 
-The emulators run every version from Android 8 to 17 for `main`, pull requests and tags. Other branches use Android 8, 11
+The emulators run every version from Android 8 to 17 for `main` and tags. Other branches and pull requests use Android 8, 11
 and 17, because a private repository has a monthly limit on minutes. **Run workflow** on the Actions tab runs them all.
 
 To run the emulator tests yourself, put the two APKs in `apk/` and `apk-tests/` and run `.github/device-tests.sh`. It
