@@ -97,7 +97,12 @@ jobs:
       - name: Name the APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/quoin-launcher-${{ steps.version.outputs.version }}.apk"
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          # The processor it is for, so that Obtainium filters keep working if there is ever more than one APK.
+          # "universal" means it runs on all of them: no native code, or code for several processors.
+          arch=$(unzip -Z1 "$apk" | sed -n 's#^lib/\([^/]*\)/.*#\1#p' | sort -u)
+          if [ "$(printf '%s' "$arch" | grep -c .)" != 1 ]; then arch=universal; fi
+          cp "$apk" "dist/quoin-launcher-${{ steps.version.outputs.version }}-$arch.apk"
 
       - uses: actions/upload-artifact@v7
         with:

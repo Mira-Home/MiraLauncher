@@ -58,6 +58,8 @@ When every test passes, the APK is also published on the **Releases** page:
 git tag v0.3.0-beta.1 && git push origin v0.3.0-beta.1
 ```
 
+The file is named `quoin-launcher-<version>-<processor>.apk`. `universal` runs on every phone.
+
 **Updates with Obtainium.** Add `https://github.com/Haulien/quoinlauncher` and turn on **Include prereleases**. While the
 repository is private, Obtainium also needs a GitHub token: create a fine-grained one for this repository only, with
 **Contents: Read-only**, and enter it in Obtainium's settings under GitHub.
