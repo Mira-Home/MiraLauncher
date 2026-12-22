@@ -4,6 +4,8 @@
 # thread is then idle, waiting for its next message (seen on Android 11 with thousands of random taps). That is a warning.
 stuck=0; seen=0
 for t in "$2"/*; do
+  # A trace lists every running app; the one that stopped responding comes first.
+  [ "$(grep -m1 '^Cmd line: ' "$t" 2>/dev/null)" = "Cmd line: $1" ] || continue
   main=$(awk -v p="Cmd line: $1" '$0==p{x=1} x&&/^"main"/{y=1} y&&/^$/{exit} y' "$t" 2>/dev/null)
   [ -n "$main" ] || continue
   seen=1; echo "-- $t"; echo "$main"
