@@ -62,6 +62,14 @@ class LauncherTest {
         device.takeScreenshot(java.io.File(dir, "failed-${System.currentTimeMillis()}.png"))
         return device.findObjects(By.pkg("app.miralauncher")).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.joinToString(" | ", "on screen: ")
     }
+    /** Finds and uses a view. If the home screen redraws in between, the view is a new one: look again. Nothing else is retried. */
+    private fun <T> on(s: BySelector, use: (UiObject2) -> T): T {
+        repeat(4) { try { return use(see(s)) } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(300) } }
+        return use(see(s))
+    }
+    private fun tap(s: BySelector) = on(s) { it.click() }
+    private fun tap(name: String) = tap(By.desc(name))
+    private fun centre(name: String): Point = on(By.desc(name)) { it.visibleCenter }
     private fun see(name: String) = see(By.desc(name))
     private fun gone(name: String) = assertTrue("$name is still on screen", device.wait(Until.gone(By.desc(name)), LONG))
     private fun text(id: Int) = ins.targetContext.getString(id)
@@ -82,13 +90,13 @@ class LauncherTest {
     @Test fun drawerHasATabForWidgets() {
         onMain { app.prefs[P.drawerWidgets] = true; app.changed() }
         device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15)
-        see(By.text(text(R.string.menu_widgets))).click()
+        tap(By.text(text(R.string.menu_widgets)))
         see(By.textContains("${app.prefs[P.desktopCols]} × 1")) // the search bar, as wide as the grid
     }
 
     @Test fun foldersOpenInsideFolders() {
         layout(folder(1, "Outer", 1, 2), icon("One", 0, 0, 1), folder(2, "Inner", 0, 0, 1).apply { rank = 1 }, icon("Two", 0, 0, 2), icon("Three", 0, 0, 2).apply { rank = 1 })
-        see("Outer").click(); see("Inner").click(); see("Three")
+        tap("Outer"); tap("Inner"); see("Three")
         device.pressBack(); gone("Three"); see("Inner")
         device.pressBack(); gone("Inner"); see("Outer")
     }
@@ -97,14 +105,14 @@ class LauncherTest {
         layout(folder(1, "Shared", 0, 2), icon("One", 0, 0, 1), icon("Two", 0, 0, 1).apply { rank = 1 }, folder(2, "Shared too", 2, 2).apply { link = 1 })
         for (i in 0..1) {
             // Both carry the name of the folder they show.
-            device.wait(Until.findObjects(By.desc("Shared")), LONG).sortedBy { it.visibleCenter.x }[i].click()
+            on(By.desc("Shared")) { device.findObjects(By.desc("Shared")).sortedBy { it.visibleCenter.x }[i].click() }
             see("Two"); device.pressBack(); gone("Two")
         }
     }
 
     @Test fun iconsStepAside() {
         val a = icon("Aa", 0, 1); val b = icon("Bb", 1, 1); layout(a, b)
-        val from = see("Aa").visibleCenter; val over = see("Bb").visibleCenter
+        val from = centre("Aa"); val over = centre("Bb")
         drag(from, Point(over.x + (over.x - from.x) * 4 / 10, over.y))
         assertEquals("Aa took the cell", 1f to 1f, a.x to a.y)
         assertNotEquals("Bb moved away", 1f to 1f, b.x to b.y); assertEquals(Box.DESKTOP, b.container)
@@ -112,7 +120,7 @@ class LauncherTest {
 
     @Test fun droppingOnAnIconMakesAFolder() {
         val a = icon("Aa", 0, 1); val b = icon("Bb", 2, 1); layout(a, b)
-        drag(see("Aa").visibleCenter, see("Bb").visibleCenter)
+        drag(centre("Aa"), centre("Bb"))
         assertTrue("in a folder", a.container > 0); assertEquals(a.container, b.container)
     }
 
@@ -124,9 +132,9 @@ class LauncherTest {
 
     @Test fun searchFindsFolders() {
         layout(Item(type = ItemType.SEARCH_BAR, w = 4f), folder(50, "Zebra", 0, 2), icon("One", 0, 0, 50), icon("Two", 0, 0, 50)) // the bar gets the first free id
-        see(By.text(text(R.string.search))).click()
-        see(By.clazz("android.widget.EditText")).text = "zeb"
-        see("Zebra").click(); see("Two")
+        tap(By.text(text(R.string.search)))
+        on(By.clazz("android.widget.EditText")) { it.text = "zeb" }
+        tap("Zebra"); see("Two")
     }
 
     @Test fun everySettingsPageOpens() {
