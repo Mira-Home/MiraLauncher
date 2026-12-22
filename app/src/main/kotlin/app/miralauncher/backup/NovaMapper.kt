@@ -37,6 +37,11 @@ object NovaMapper {
     /** Things Mira always does. Having had one switched off in Nova is worth a mention; for anything else unknown, "off" is what Mira does too. */
     internal val ALWAYS = setOf("show_drop_targets", "lookfeel.drop_targets", "folder.window.card_background", "lookfeel.popup.card_background", "misc.search.save_history", "badges.outline", "search.desktop_bar.shadow")
 
+    /** What Mira does anyway, so nothing is lost. */
+    private val NORMAL = mapOf<String, Any>("show_drop_targets" to true, "color_palette_mode" to 0, "notification_bar_hide_clock" to "DISABLED")
+    private val ENGINES = mapOf("DDG" to "DUCKDUCKGO", "DUCKDUCKGO" to "DUCKDUCKGO", "GOOGLE" to "GOOGLE", "BING" to "BING", "STARTPAGE" to "STARTPAGE", "BRAVE" to "BRAVE", "ECOSIA" to "ECOSIA")
+    private val PLACES = mapOf("PLAY" to "STORE", "GOOGLE" to "GOOGLE", "WIKIPEDIA" to "WIKIPEDIA", "MAPS" to "MAPS", "YOUTUBE" to "YOUTUBE", "SPOTIFY" to "SPOTIFY")
+
     private val ACTIONS = mapOf(
         "APP_DRAWER" to Action.APP_DRAWER,
         "APP_SEARCH" to Action.APP_SEARCH,
@@ -408,6 +413,7 @@ object NovaMapper {
                 used += targets.keys
                 set(P.nightTargets, targets.filterKeys { src[it] == true }.values.toSet() + "POPUP")
             }
+            set(P.searchColor, int("appsearch_background")); searchProviders(); bool("branch_search_contacts", P.searchContacts)
             choice("appsearch_default_tab", P.searchTab, mapOf("FREQUENT" to "FREQUENT", "RECENT" to "RECENT", "NEW_UPDATED" to "NEW", "NONE" to "NONE"))
 
             for ((k, g) in mapOf(
@@ -425,13 +431,13 @@ object NovaMapper {
             }
             bool("home_button_action_default_page_only", P.homeOnlyOnDefault)
 
-            return src.filter { (k, v) -> k !in used && !isInternal(k) && !(v == false && k !in ALWAYS) }.mapValues { it.value.toString() }
+            return src.filter { (k, v) -> k !in used && !isInternal(k) && !(v == false && k !in ALWAYS) && NORMAL[k] != v }.mapValues { it.value.toString() }
         }
 
         /** Bookkeeping that is not a user preference. */
         private fun isInternal(k: String) = k.all(Char::isDigit) || k.startsWith("google_now_") || k.endsWith("_version") || k.endsWith("_update_time") ||
             k in setOf("system_build_prop_md5", "system_dpi", "did_quickstart", "nova_prime", "allapps_locale", "backup_location", "preset_dock_add_allapps",
-                "analytics_enabled", "first_install_version", "launcher_default_state", "launcher_default_retry_count", "smart_folder_submission_setting", "weather_fixed_location", "color_scheme_day", "color_scheme_night") ||
+                "analytics_enabled", "first_install_version", "launcher_default_state", "launcher_default_retry_count", "smart_folder_submission_setting", "weather_fixed_location", "weather_units", "qsb_date_format", "nova_search_inline_providers", "color_scheme_day", "color_scheme_night") ||
             Regex("^(last|win_back|user_tier_status|themes_home_icon|nova_agents|agent_os|nova_now|integrations|launcher_last|default_launcher)_.*|.*(_did_initial_load|_eligibility_checked|_icon_added)$").matches(k)
 
         /** The combined string is `ROWSxCOLS[ subgrid]`. It wins, because the separate ints can be stale. */
@@ -454,6 +460,17 @@ object NovaMapper {
             f.getOrNull(5)?.takeIf { it.startsWith("sans") }?.let { set(c.labelFont, it) }
             f.getOrNull(6)?.toBooleanStrictOrNull()?.let { set(c.singleLine, it) }
             if (k != "desktop_cellspecs") f.getOrNull(7)?.toBooleanStrictOrNull()?.let { set(c.matchDesktop, it) }
+        }
+
+        /** `[["DDG"],["PLAY"]]`: the first web search becomes the main one, the rest are further places to search. */
+        private fun searchProviders() {
+            val k = "drawer_search_providers"
+            val all = Regex("\"([A-Z_]+)\"").findAll(src[k]?.toString() ?: return).map { it.groupValues[1] }.toList()
+            if (all.isEmpty()) return
+            val main = all.firstOrNull { it in ENGINES }
+            set(P.searchProvider, ENGINES[main]); set(P.searchMore, (all - setOfNotNull(main)).mapNotNull { PLACES[it] }.toSet())
+            // Reported as not carried over only if it holds something unknown.
+            if (all.all { it == main || it in PLACES }) used += k
         }
 
         /** `border:colour:text colour:size:text size` */

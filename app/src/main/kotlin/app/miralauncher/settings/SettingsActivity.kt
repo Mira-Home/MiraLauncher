@@ -346,7 +346,7 @@ class Page : PreferenceFragmentCompat() {
         }
         section(str(R.string.window)) {
             choice(P.folderStyle, str(R.string.style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))); color(P.folderBackground, str(R.string.background)); slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp")
-            switch(P.folderShadow, str(R.string.shadow)); switch(P.folderTitle, str(R.string.show_name)); slider(P.folderCols, str(R.string.columns), 2, 9); slider(P.folderRows, str(R.string.rows), 1, 9)
+            switch(P.folderShadow, str(R.string.shadow)); switch(P.folderTitle, str(R.string.show_name)); slider(P.folderCols, str(R.string.columns), 2, 9); slider(P.folderRows, str(R.string.rows_at_least), 1, 9)
             choice(P.folderScroll, str(R.string.scrolling), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal)))
             choice(P.folderAnimation, str(R.string.opening_animation), mapOf("ZOOM" to str(R.string.anim_zoom), "CIRCLE" to str(R.string.anim_circle), "FADE" to str(R.string.anim_fade), "NONE" to str(R.string.none)))
         }
@@ -401,6 +401,7 @@ class Page : PreferenceFragmentCompat() {
         switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
         many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.MORE.mapValues { it.value.first })
         switch(P.searchOneRow, str(R.string.one_row)); switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about))
+        color(P.searchColor, str(R.string.background))
         choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing)))
     }
 

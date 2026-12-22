@@ -148,4 +148,29 @@ class SettingsTest {
             }
         }
     }
+
+    @Test fun previewsFollowTheOpenFolder() {
+        val f = app.miralauncher.ui.FolderShape
+        assertEquals(listOf(2, 2, 2, 3, 3, 3, 4), listOf(2, 3, 4, 5, 6, 9, 14).map(f::side))
+        assertEquals(listOf(0, 1, 3, 2), f.ring(4)); assertEquals(listOf(0, 1, 2, 4, 3), f.ring(5)); assertEquals(listOf(0, 1, 2, 5, 4, 3), f.ring(6))
+        assertEquals(listOf(0, 1, 2, 5, 6, 3), f.ring(7)); assertEquals(listOf(0, 1, 2, 5, 8, 7, 6, 3), f.ring(9))
+        for (n in 0..9) assertEquals("every icon once", (0 until n).toSet(), (f.ring(n) + if (n > 6) listOf(4) else emptyList()).toSet())
+    }
+
+    @Test fun aFolderShowsAllItsAppsIfTheyFit() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            s.onActivity { a ->
+                val app = App.of(a); app.prefs[P.onboarded] = true; app.prefs[P.folderRows] = 3; app.prefs[P.folderCols] = 4; app.prefs[P.folderScroll] = "HORIZONTAL"
+                app.store.items.toList().forEach(app.store::delete)
+                val f = Item(type = ItemType.FOLDER, title = "Social", x = 1f, y = 1f).also(app.store::save)
+                fun fill(n: Int) { repeat(n) { app.store.save(Item(title = "App $it", customTitle = true, target = Launchable.App(ComponentName("a.b$it", "a.b.C"), -1), container = f.id, rank = it)) }; app.changed(); settle() }
+                fun open(name: String): Int { a.openFolder(app.store.items.first { it.id == f.id }, null); settle(); a.picture(name)
+                    val b = android.graphics.Rect(); return a.window.decorView.all().filterIsInstance<IconView>().count { v -> v.isShown && v.label.startsWith("App ") && v.getGlobalVisibleRect(b) && b.width() == v.width && b.height() == v.height } }
+                fill(20); assertEquals("a second page is not needed", 20, open("folder-20"))
+                a.closeFolder(); settle(); fill(40); val seen = open("folder-many"); assertTrue("$seen fit", seen in 20..36)
+                assertTrue("dots tell of more pages", a.window.decorView.all().any { it is app.miralauncher.ui.PageIndicator && it.isShown && it.width < a.window.decorView.width })
+            }
+        }
+    }
 }

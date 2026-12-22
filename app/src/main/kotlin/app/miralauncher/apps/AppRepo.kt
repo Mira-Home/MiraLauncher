@@ -3,6 +3,7 @@ package app.miralauncher.apps
 import android.content.ComponentName
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.os.Handler
 import android.os.Looper
@@ -29,6 +30,7 @@ class AppRepo(private val app: App) {
 
     var all: List<AppEntry> = emptyList(); private set
     private var byKey: Map<String, AppEntry> = emptyMap()
+    private var byPackage: Map<String, List<AppEntry>> = emptyMap()
 
     init {
         reload()
@@ -58,12 +60,33 @@ class AppRepo(private val app: App) {
             }
         }.sortedWith { a, b -> collator.compare(a.label, b.label) }
         byKey = all.associateBy { it.key }
+        byPackage = all.groupBy { "${it.component.packageName}#${it.profile}" }
     }
 
     operator fun get(key: String) = byKey[key]
     fun find(t: Launchable.App): AppEntry? = byKey["${t.component.flattenToString()}#${t.profile}"]
         // The activity may have been renamed since a backup was made; one launcher activity is unambiguous.
-        ?: all.filter { it.component.packageName == t.component.packageName && it.profile == t.profile }.singleOrNull()
+        ?: byPackage["${t.component.packageName}#${t.profile}"]?.singleOrNull()
+    /** The same for a key as groups store them. */
+    fun find(key: String): AppEntry? = byKey[key] ?: byPackage["${key.substringBefore('/')}#${key.substringAfter('#', "-1")}"]?.singleOrNull()
+
+    enum class Missing { NOT_INSTALLED, ARCHIVED, DISABLED, NO_ICON }
+
+    /** Why an app from a backup is not in the list. */
+    fun whyMissing(pkg: String): Missing {
+        val pm = app.packageManager
+        val flags = PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.MATCH_UNINSTALLED_PACKAGES
+        val i = try {
+            if (android.os.Build.VERSION.SDK_INT >= 35) pm.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(flags.toLong() or PackageManager.MATCH_ARCHIVED_PACKAGES))
+            else pm.getApplicationInfo(pkg, flags)
+        } catch (_: PackageManager.NameNotFoundException) { return Missing.NOT_INSTALLED }
+        return when {
+            android.os.Build.VERSION.SDK_INT >= 35 && i.isArchived -> Missing.ARCHIVED
+            i.flags and android.content.pm.ApplicationInfo.FLAG_INSTALLED == 0 -> Missing.NOT_INSTALLED
+            !i.enabled -> Missing.DISABLED
+            else -> Missing.NO_ICON
+        }
+    }
 
     /** Whether a profile is a work profile, as opposed to a second copy of an app or a private space. Only Android 15 can tell. */
     fun isWork(profile: Long): Boolean = profile > 0 && (android.os.Build.VERSION.SDK_INT < 35 ||

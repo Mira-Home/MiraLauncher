@@ -71,11 +71,11 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     private fun contents(g: Group, tree: GroupTree): List<Entry> = g.apps.mapNotNull { k ->
         val id = Group.refId(k)
         if (id != null) tree[id]?.takeIf { f -> tree.appsIn(f.id).any(::here) }?.let { Entry.F(it) }
-        else l.app.apps[k]?.let(Entry::A)
-    }
+        else l.app.apps.find(k)?.let(Entry::A)
+    }.distinctBy { if (it is Entry.A) it.app.key else it }
 
     /** Hiding an app takes it out of the main list. In folders and tabs it was put on purpose, so there it stays. */
-    private fun here(key: String) = l.app.apps[key] != null
+    private fun here(key: String) = l.app.apps.find(key) != null
 
     /** The same contents as items, for a folder window. */
     fun itemsIn(g: Group): List<Item> = contents(g, GroupTree(l.app.store.groups)).map { e ->
@@ -88,7 +88,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     private fun tabs(): List<Tab> {
         val store = l.app.store
         val tree = GroupTree(store.groups)
-        val hiddenFromAll = store.groups.filter { it.hideFromAll }.flatMap { tree.appsIn(it.id) }.toSet()
+        val hiddenFromAll = tree.hiddenFromMain().mapNotNull { l.app.apps.find(it)?.key }.toSet()
         var main = l.app.apps.visible().filter { it.key !in hiddenFromAll }
         when (prefs[P.drawerSort]) {
             "USAGE" -> main = main.sortedByDescending { store.usage[it.key]?.count ?: 0 }

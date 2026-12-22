@@ -16,6 +16,7 @@ import java.io.IOException
 import kotlin.concurrent.thread
 import app.miralauncher.App
 import app.miralauncher.R
+import app.miralauncher.apps.AppRepo
 import app.miralauncher.backup.BackupException
 import app.miralauncher.backup.ImportResult
 import app.miralauncher.backup.LauncherSource
@@ -83,6 +84,11 @@ class ImportActivity : AppCompatActivity() {
         val icons = tick(count(R.plurals.n_import_icons, s.overrides.count { it.icon != null }), s.overrides.any { it.icon != null })
         val settings = tick(count(R.plurals.n_import_settings, s.prefs.keys.count { it != P.unmapped.key }), r.hasSettings)
         if (missing.isNotEmpty()) text(count(R.plurals.n_missing, missing.size) + "\n" + missing.joinToString("\n") { "•  $it" }, 13f)
+        val lost = lostInGroups(s.groups)
+        if (lost.isNotEmpty()) {
+            text(str(R.string.missing_in_folders) + "\n" + lost, 13f)
+            button(str(R.string.copy_text)) { getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.missing_in_folders), lost)) }
+        }
         r.notes.forEach { text("•  $it", 13f) }
         if (r.unmapped.isNotEmpty()) text(r.unmapped.keys.joinToString("\n") { "     $it" }, 12f)
         text(str(R.string.import_replaces), 13f)
@@ -94,10 +100,24 @@ class ImportActivity : AppCompatActivity() {
                 val prefs = if (r.partial && settings.isChecked) app.prefs.snapshot() + s.prefs else s.prefs
                 app.store.apply(Snapshot(s.items, s.groups, s.hidden, keep, prefs), app.prefs, layout.isChecked, drawer.isChecked, settings.isChecked)
             } catch (e: android.database.SQLException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
+            if (app.prefs[P.searchContacts] && checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) contacts.launch(android.Manifest.permission.READ_CONTACTS)
             done(str(R.string.import_done))
         }
         undoButton()
     }
+
+    /** Apps in drawer tabs and folders that this phone does not offer, with the reason. Those simply not installed come last. */
+    private fun lostInGroups(groups: List<app.miralauncher.model.Group>): String {
+        val apps = App.of(this).apps
+        val names = mapOf(AppRepo.Missing.ARCHIVED to R.string.missing_archived, AppRepo.Missing.DISABLED to R.string.missing_disabled, AppRepo.Missing.NO_ICON to R.string.missing_no_icon, AppRepo.Missing.NOT_INSTALLED to R.string.missing_not_installed)
+        val where = LinkedHashMap<String, LinkedHashSet<String>>()
+        for (g in groups) for (k in g.apps) if (app.miralauncher.model.Group.refId(k) == null && apps.find(k) == null) where.getOrPut(k.substringBefore('/')) { LinkedHashSet() } += g.title
+        val why = where.keys.groupBy(apps::whyMissing)
+        return names.entries.filter { it.key in why }.joinToString("\n\n") { (w, t) -> str(t) + "\n" + why.getValue(w).joinToString("\n") { "•  $it (${where.getValue(it).joinToString()})" } }
+    }
+
+    /** Searching contacts was on in the backup, but only this phone's owner can allow it. */
+    private val contacts = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (!ok) App.of(this).prefs[P.searchContacts] = false }
 
     private fun undoButton() {
         val f = File(filesDir, UNDO)

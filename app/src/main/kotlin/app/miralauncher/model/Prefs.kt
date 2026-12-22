@@ -155,6 +155,7 @@ object P {
     val searchOneRow = pref("search_one_row", false)
     val searchPrivate = pref("search_private_keyboard", false)
     val searchMore = pref("search_more_providers", setOf("STORE"))
+    val searchColor = pref("search_background", 0xFFF6F6F8.toInt())
     val searchTab = pref("search_default_tab", "FREQUENT")
 
     // Badges

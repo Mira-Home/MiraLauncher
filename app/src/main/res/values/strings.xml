@@ -532,6 +532,12 @@
     <string name="not_carried">Nova settings not carried over</string>
     <!-- Button. Puts the list on the clipboard -->
     <string name="copy_text">Copy text</string>
+    <string name="rows_at_least">Rows, at least</string>
+    <string name="missing_in_folders">Apps in your drawer folders and tabs that could not be matched:</string>
+    <string name="missing_archived">Archived by Android</string>
+    <string name="missing_disabled">Switched off in Android\'s settings</string>
+    <string name="missing_no_icon">Installed, but Android lists no app icon for it, or several</string>
+    <string name="missing_not_installed">Not installed</string>
     <string name="copied">Copied</string>
     <string name="not_carried_title">Not carried over</string>
     <string name="reset_settings">Reset settings</string>

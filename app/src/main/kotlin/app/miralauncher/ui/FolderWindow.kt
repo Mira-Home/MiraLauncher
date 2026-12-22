@@ -33,14 +33,16 @@ class FolderWindow(
     init {
         isClickable = true
         setOnClickListener { l.closeFolder() }
-        val cols = prefs[P.folderCols]; val rows = prefs[P.folderRows]
+        val cols = prefs[P.folderCols]
         val w = resources.displayMetrics.widthPixels; val h = resources.displayMetrics.heightPixels
         val cell = look.folderCell(l)
         val cellW = minOf((w - dp(56)) / cols, maxOf(dp(84), cell.iconSize + dp(12)))
         val probe = IconView(l, cell).apply { label = "x"; measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED) }
-        val cellH = minOf(probe.measuredHeight, (h * 2 / 3) / rows)
-        val shownCols = if (immersive) cols else minOf(cols, maxOf(items.size, 2))
-        val pages = maxOf(1, (items.size + cols * rows - 1) / (cols * rows))
+        val cellH = minOf(probe.measuredHeight, (h * 2 / 3) / prefs[P.folderRows])
+        // Few items make a small square. Many get more rows than chosen as long as they fit on the screen, rather than a second page.
+        val shownCols = if (immersive) cols else minOf(cols, maxOf(FolderShape.side(items.size), 2))
+        val rows = maxOf(prefs[P.folderRows], minOf((items.size + shownCols - 1) / shownCols, (h * 3 / 4) / cellH))
+        val pages = maxOf(1, (items.size + shownCols * rows - 1) / (shownCols * rows))
         val horizontal = prefs[P.folderScroll] == "HORIZONTAL" && pages > 1
 
         fun grid(list: List<Item>, r: Int) = CellLayout(l, shownCols, r).apply {
@@ -70,6 +72,10 @@ class FolderWindow(
             setOnEditorActionListener { v, _, _ -> v.clearFocus(); l.hideKeyboard(); true }
         }, LinearLayout.LayoutParams(gridW, ViewGroup.LayoutParams.WRAP_CONTENT))
         panel.addView(body)
+        (body as? PagedView)?.let { p ->
+            val dots = PageIndicator(l, "DOTS", Look.textOn(look.folder), p); p.onScroll = { dots.invalidate() }
+            panel.addView(dots, LinearLayout.LayoutParams(gridW, dp(16)))
+        }
         panel.isFocusableInTouchMode = true
 
         addView(panel, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))

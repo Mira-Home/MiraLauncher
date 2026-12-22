@@ -125,11 +125,13 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
             "GRID_9" -> for (i in 0 until 9) put(i, .27f + .23f * (i % 3), .27f + .23f * (i / 3), .2f)
             "RADIAL_5", "RADIAL_9" -> {
                 val n = minOf(icons.size, if (look.preview == "RADIAL_5") 5 else 9)
-                // From seven on, the last one goes in the middle, which leaves room for larger icons.
-                val ring = if (n > 6) n - 1 else n
+                // The icons keep the places they have in the open folder, bent into a ring: clockwise from the top left.
+                // From seven on, the middle one stays in the middle, which leaves room for larger icons.
+                val order = FolderShape.ring(n)
+                val ring = order.size
                 val far = if (n > 6) .33f else .29f; val size = if (n > 6) .25f else .28f
-                for (i in 0 until ring) { val a = -PI / 2 + i * 2 * PI / ring; put(i, .5f + far * cos(a).toFloat(), .5f + far * sin(a).toFloat(), size) }
-                if (n > ring) put(ring, .5f, .5f, size)
+                for (i in 0 until ring) { val a = -PI / 2 + (if (n > 4) i - 1 else i) * 2 * PI / ring; put(order[i], .5f + far * cos(a).toFloat(), .5f + far * sin(a).toFloat(), size) }
+                if (n > ring) put(4, .5f, .5f, size)
             }
             "LINE" -> for (i in 0 until 3) put(i, .24f + .26f * i, .5f, .23f)
             "STACK" -> for (i in minOf(icons.size, 3) - 1 downTo 0) put(i, .5f, .6f - .1f * i, .62f - .1f * i)

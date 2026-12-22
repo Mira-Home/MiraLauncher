@@ -63,7 +63,7 @@ class Look(private val c: Context, private val p: Prefs) {
     val folder = surface(p[P.folderBackground], "FOLDER")
     val popup = surface(p[P.popupColor], "POPUP")
     val searchBar = surface(p[P.searchBarColor], "SEARCH_BAR")
-    val search = surface(0xFFF6F6F8.toInt(), "SEARCH")
+    val search = surface(p[P.searchColor], "SEARCH")
 
     fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
     fun dock(c: Context) = CellStyle(c, p, P.dockCell)

@@ -228,6 +228,24 @@ class BackupTest {
         assertEquals("renamed on the home screen alone", true to null, names("Mine", real))
     }
 
+    @Test fun aFolderKeepsItsAppsInTheListWhateverItIsIn() {
+        val t = GroupTree(listOf(
+            Group(1, "Money", GroupType.FOLDER, hideFromAll = true, apps = listOf("a/a.A#-1", Group.ref(2))),
+            Group(2, "Banks", GroupType.FOLDER, hideFromAll = false, apps = listOf("b/b.B#-1", Group.ref(3))),
+            Group(3, "Old", GroupType.FOLDER, hideFromAll = true, apps = listOf("c/c.C#-1"))))
+        assertEquals(setOf("a/a.A#-1", "c/c.C#-1"), t.hiddenFromMain())
+    }
+
+    @Test fun searchSettingsAndNormalValuesCarryOver() {
+        val r = import("""<?xml version='1.0'?><map><string name="drawer_search_providers">[[&quot;DDG&quot;],[&quot;PLAY&quot;]]</string><int name="appsearch_background" value="-15592942" />
+            <boolean name="branch_search_contacts" value="true" /><boolean name="show_drop_targets" value="true" /><int name="color_palette_mode" value="0" /><string name="notification_bar_hide_clock">DISABLED</string>
+            <string name="weather_units">CELSIUS</string><string name="qsb_date_format">MMMMd</string><string name="feed_page">SOMETHING</string></map>""".toByteArray())
+        assertEquals("DUCKDUCKGO", r[P.searchProvider]); assertEquals(setOf("STORE"), r[P.searchMore]); assertEquals(0xFF121212.toInt(), r[P.searchColor]); assertEquals(true, r[P.searchContacts])
+        assertEquals(setOf("feed_page"), r.unmapped.keys)
+        val odd = import("<?xml version='1.0'?><map><string name=\"drawer_search_providers\">[[&quot;DDG&quot;],[&quot;ODD&quot;]]</string></map>".toByteArray())
+        assertEquals("what is unknown is reported", setOf("drawer_search_providers"), odd.unmapped.keys)
+    }
+
     @Test fun folderIconColours() {
         fun colour(v: String) = import("<?xml version='1.0'?><map><string name=\"folder_icon_config\">$v</string></map>".toByteArray())
         assertEquals(0xB4101010.toInt(), colour("CIRCLE:RADIAL_9:true:#101010:180:true:false")[P.folderIconColor])

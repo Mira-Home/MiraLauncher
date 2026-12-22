@@ -98,6 +98,12 @@ class GroupTree(groups: Collection<Group>) {
         return byId.values.filter { it.type == GroupType.FOLDER && it.id !in inside }.sortedBy { it.order }
     }
 
+    /**
+     * Apps left out of the main list because a folder or tab holds them. Each group decides for its own apps only: a folder that
+     * keeps them in the list may well sit inside one that does not.
+     */
+    fun hiddenFromMain(): Set<String> = byId.values.filter { it.hideFromAll }.flatMap { it.apps }.filter { Group.refId(it) == null }.toSet()
+
     /** Every app in [id] at any depth, once each. */
     fun appsIn(id: Long): List<String> = below(id).flatMap { byId[it]?.apps.orEmpty() }.filter { Group.refId(it) == null }.distinct()
 
