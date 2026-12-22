@@ -1,7 +1,10 @@
 # Nova's settings, one by one
 
-Written from walking through Nova Launcher 8.0.18 (free version) on Android 11 in December 2026: opening every settings page
-and tapping its options. Only what Nova shows on screen was recorded. Options marked *Prime* were locked, so only their names were seen.
+Written from using Nova Launcher 8.0.18 and 8.1.1 (free version) on Android 11 in December 2026: opening its settings pages, tapping
+their options, and trying the home screen, app drawer and search by hand. Only what Nova shows on screen was recorded. Options marked
+*Prime* were locked, so only their names were seen. A few notes on 9.0.8, which could not be installed here, come from screenshots.
+
+Not walked through in 8.1.1: the Style tab, notification badges, and backup and restore.
 
 **Yes**: Mira has it. **New**: built, not yet watched on a device. **Partly**: something close. **No**: missing.
 **Online**: needs internet access, which Mira does not ask for.
@@ -40,6 +43,9 @@ and tapping its options. Only what Nova shows on screen was recorded. Options ma
 | Search bar and tab bar position | Yes |
 | Frequently used apps | Yes |
 | Frequently used shortcuts | No |
+| Smart folders: sorts apps into folders by itself, on by default | No |
+| Colours: system palette, fixed, or custom with transparency, each with a sample | Partly: a colour |
+| Transition animation: slide up, zoom, fade | Partly |
 | Open by swipe or icon, opening animation | Yes |
 | Pull to search | No |
 | Keyboard on opening, fast scrollbar | Yes |
@@ -47,7 +53,8 @@ and tapping its options. Only what Nova shows on screen was recorded. Options ma
 | Work apps in their own tab | New |
 | Close after opening an app, remember position | Yes |
 | Cards: weather, map locations | Online |
-| Cards: media controls | No |
+| Cards: media controls, with a compact view, search and share buttons, and a list of apps to leave out | No |
+| Own cards: one app, shortcut or widget and up to six actions, shown by time, Wi-Fi network, Bluetooth device or weather | No |
 
 ## Folders
 
@@ -58,7 +65,8 @@ and tapping its options. Only what Nova shows on screen was recorded. Options ma
 | Icon layouts: grid, radial, stack, fan, line | Yes |
 | Background shape and colour | Yes |
 | Outline | New |
-| Clip to background, match the window's colour | No |
+| Clip to background | Yes, always |
+| Match the window's colour | No |
 
 ## Search
 
@@ -73,7 +81,8 @@ and tapping its options. Only what Nova shows on screen was recorded. Options ma
 | Web suggestions; Spotify, Slack, GitHub and other accounts | Online |
 | Search bar colour and radius | Yes |
 | Search bar outline, shadow, logo | No |
-| Buttons in the search bar: assistant, voice, app store, drawer, date | No |
+| Buttons in the search bar: assistant, voice, app store, Google app, drawer, date | No |
+| The search bar opens the Google app instead of Nova's search | No |
 | Weather in the search bar | Online |
 
 ## Look and feel
@@ -91,7 +100,7 @@ and tapping its options. Only what Nova shows on screen was recorded. Options ma
 | Places to drop icons while dragging: remove, uninstall, app info | Yes; without zooming out |
 | Undo bar | New |
 | Disable animations | Yes, by setting the speed to 0 |
-| Hide the clock | No |
+| Hide the clock (needs a permission granted from a computer) | No |
 | Colours from the wallpaper | No |
 | Night mode | Yes |
 
@@ -111,6 +120,62 @@ and tapping its options. Only what Nova shows on screen was recorded. Options ma
 | Swipes, double tap, two fingers, pinch, rotate (*Prime*) | Yes |
 | Swipe left and right (*Prime*) | New |
 | Notification badges (*Prime*) | Yes |
+| Holding the menu button, on phones that have one | Yes |
 | Feed page | Yes, see `FEATURES.md` for Google Discover; edge swipe: No |
+| Nova Now, a feed page of its own with cards | No |
 | Sesame shortcuts | No, they come from another app |
 | Backup and restore | Yes |
+
+# How Nova feels to use
+
+What makes Nova easy to get along with, apart from the number of its settings. The words are the same as above.
+
+## Setting up
+
+| Nova | Mira |
+|---|---|
+| A short setup: icon style, search, app drawer, done. Every step shows a sample that changes at once, and can be skipped | No |
+| Restoring a backup is offered on the very first screen | Yes |
+
+## Home screen
+
+| Nova | Mira |
+|---|---|
+| Holding an empty spot shrinks the page, marks the main page and offers wallpapers, settings and a sheet of widgets | Yes |
+| Widgets are listed by app, with how many widgets and shortcuts each has | Yes |
+| Dragging an icon slowly over another makes that one step aside; stopping on it makes a folder | Yes |
+| Home on the main page opens the app drawer; while searching it only closes the search | Yes, if the home button is set to open the drawer |
+
+## Long-press menu
+
+| Nova | Mira |
+|---|---|
+| Remove, widgets, app info and edit are a row of small buttons; the app's shortcuts are listed with handles to drag them out | Yes |
+| With one or two entries only, they are written out as rows | Yes |
+| Editing: name, icon to tap, and a list of tabs, then folders, to tick, each with its icon (9.0.8) | Yes |
+
+## Folders
+
+| Nova | Mira |
+|---|---|
+| An open folder grows until everything fits, and has as few columns as make it square (9.0.8) | Yes |
+| Icons behind an open folder lose their colour; the name is below, with a menu next to it (9.0.8) | No |
+| Folders inside a folder appear in its preview as a plain folder sign (9.0.8) | Partly: with their own icons, after the apps |
+
+## Search
+
+| Nova | Mira |
+|---|---|
+| The best match is completed faintly while typing, and the letters that match are bold | Yes |
+| Below the results, a row of icons to search the same words elsewhere | Yes |
+| Holding the search bar offers to paste, or to change the bar | No |
+
+## Settings
+
+| Nova | Mira |
+|---|---|
+| A sample at the top of a page shows each change at once | Yes |
+| A search box finds any setting | Yes |
+| Every section has an icon and one line on what is inside | Yes |
+| Sliders have buttons for small steps, and tapping the value lets you type it, even beyond the slider's ends | Yes, but only between the ends |
+| Options appear below the switch they belong to only once it is on | Partly |
