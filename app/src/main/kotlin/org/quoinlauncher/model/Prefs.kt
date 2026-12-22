@@ -116,7 +116,7 @@ object P {
     val normalizeIcons = pref("icon_normalize", true)
     val monochrome = pref("icon_monochrome", false)
     val hideStatusBar = pref("status_bar_hide", false)
-    val statusDarkIcons = pref("status_bar_dark_icons", "AUTO")
+    val statusDarkIcons = pref("status_bar_dark_icons", if (Support.wallpaperContrast) "AUTO" else "OFF")
     val hideNavBar = pref("nav_bar_hide", false)
     val scrollSpeed = pref("speed_scroll", 100)
     val animSpeed = pref("speed_animation", 100)

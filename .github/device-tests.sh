@@ -1,0 +1,31 @@
+#!/bin/bash
+# Runs the device tests on the emulator or phone that adb sees. It replaces Quoin's layout there: do not use your own phone.
+# Usage: device-tests.sh, with the app in apk/ and the tests in apk-tests/. Results go to results/.
+set -u
+mkdir -p results
+PKG=org.quoinlauncher
+adb wait-for-device
+adb shell getprop ro.build.version.release
+adb shell settings put global hide_error_dialogs 1
+adb install -r -g apk/*.apk && adb install -r -g apk-tests/*.apk || exit 1
+adb logcat -c || true
+failed=0
+
+echo "== Tests"
+adb shell am instrument -w $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee results/tests.txt
+grep -q '^OK (' results/tests.txt || { echo "::error::Device tests failed"; failed=1; }
+adb pull /sdcard/Android/data/$PKG/files/pictures results/ || true
+adb exec-out screencap -p > results/after-tests.png || true
+
+echo "== Random taps and swipes"
+adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME > /dev/null
+# The same seed every time, so that a failure can be repeated. System keys are left out: they lead out of the app.
+adb shell monkey -p $PKG -s 42 --throttle 40 --pct-syskeys 0 --pct-appswitch 5 --ignore-security-exceptions 4000 > results/monkey.txt 2>&1 || true
+grep -E '^// CRASH|^// NOT RESPONDING' results/monkey.txt | grep $PKG && { echo "::error::Random input crashed the app"; failed=1; }
+tail -3 results/monkey.txt
+
+adb logcat -d > results/log.txt || true
+if grep -A30 'FATAL EXCEPTION' results/log.txt | grep -q "Process: $PKG"; then
+  echo "::error::Quoin crashed"; grep -A30 'FATAL EXCEPTION' results/log.txt | head -60; failed=1
+fi
+exit $failed

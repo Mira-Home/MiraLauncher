@@ -6,7 +6,7 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import org.quoinlauncher.R
 
-enum class Action(@StringRes val label: Int) {
+enum class Action(@StringRes val label: Int, private val minSdk: Int = 0) {
     APP_DRAWER(R.string.action_app_drawer),
     APP_SEARCH(R.string.action_app_search),
     WEB_SEARCH(R.string.action_web_search),
@@ -14,11 +14,11 @@ enum class Action(@StringRes val label: Int) {
     ASSISTANT(R.string.action_assistant),
     EXPAND_NOTIFICATIONS(R.string.action_notifications),
     EXPAND_QUICK_SETTINGS(R.string.action_quick_settings),
-    LOCK_SCREEN(R.string.action_lock_screen),
+    LOCK_SCREEN(R.string.action_lock_screen, Support.ACCESSIBILITY_LOCK),
     RECENT_APPS(R.string.action_recent_apps),
     PREVIOUS_APP(R.string.action_previous_app),
     POWER_MENU(R.string.action_power_menu),
-    SCREENSHOT(R.string.action_screenshot),
+    SCREENSHOT(R.string.action_screenshot, Support.ACCESSIBILITY_LOCK),
     SHOW_PREVIEWS(R.string.action_previews),
     DEFAULT_PAGE(R.string.action_default_page),
     NEXT_PAGE(R.string.action_next_page),
@@ -32,7 +32,10 @@ enum class Action(@StringRes val label: Int) {
     WIDGETS(R.string.action_add_widgets),
     WALLPAPER(R.string.action_change_wallpaper),
     SETTINGS(R.string.menu_settings),
-    RESTART(R.string.action_restart),
+    RESTART(R.string.action_restart);
+
+    /** False if this device's Android is too old for it. It can still arrive in a backup from a newer device. */
+    val works get() = android.os.Build.VERSION.SDK_INT >= minSdk
 }
 
 /** Anything a gesture, icon or swipe can open. Round-trips through [serialize]/[parse]. */

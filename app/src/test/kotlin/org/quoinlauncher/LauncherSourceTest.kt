@@ -22,7 +22,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /** Stands in for another launcher built on Android's own. */
 class FakeLauncher : ContentProvider() {
@@ -50,7 +49,6 @@ class FakeLauncher : ContentProvider() {
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
 class LauncherSourceTest {
     private val c = RuntimeEnvironment.getApplication()
 

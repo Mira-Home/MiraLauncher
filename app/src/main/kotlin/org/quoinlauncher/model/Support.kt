@@ -1,0 +1,21 @@
+package org.quoinlauncher.model
+
+import android.os.Build
+
+/**
+ * What needs a newer Android than the oldest one supported. Settings and pickers leave out what this device cannot do.
+ * SupportTest checks both sides of every limit.
+ */
+object Support {
+    /** Locking and taking a screenshot through accessibility: Android 9. */
+    const val ACCESSIBILITY_LOCK = 28
+    /** A dark theme for the whole device: Android 10. */
+    val systemNight get() = Build.VERSION.SDK_INT >= 29
+    /** The wallpaper says whether dark icons can be read on it: Android 12. */
+    val wallpaperContrast get() = Build.VERSION.SDK_INT >= 31
+    /** Apps bring a one-colour icon: Android 13. */
+    val themedIcons get() = Build.VERSION.SDK_INT >= 33
+
+    /** The actions to offer in a list. */
+    val actions get() = Action.entries.filter { it.works }
+}

@@ -125,6 +125,8 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun choice(x: Pref<String>, name: String, options: Map<String, String>, f: (() -> Unit)? = null) = ListPreference(requireContext()).add(name) {
+        // A backup from a newer device can hold a choice that this one does not have.
+        if (p[x] !in options && x.default in options) p[x] = x.default
         key = x.key; setDefaultValue(x.default); dialogTitle = name
         entryValues = options.keys.toTypedArray(); entries = options.values.toTypedArray(); summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
         if (f != null) setOnPreferenceChangeListener { _, _ -> view?.post { f() }; true }
@@ -238,10 +240,10 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.icons)) {
             choice(P.iconPack, str(R.string.icon_pack), mapOf("" to str(R.string.none)) + IconPack.installed(requireContext())); switch(P.maskUnthemed, str(R.string.style_uncovered))
             choice(P.iconShape, str(R.string.icon_shape), names(SHAPES)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.normalizeIcons, str(R.string.even_sizes))
-            if (android.os.Build.VERSION.SDK_INT >= 33) switch(P.monochrome, str(R.string.themed_icons), str(R.string.themed_icons_about))
+            if (Support.themedIcons) switch(P.monochrome, str(R.string.themed_icons), str(R.string.themed_icons_about))
         }
         section(str(R.string.screen)) {
-            switch(P.hideStatusBar, str(R.string.hide_status_bar)); choice(P.statusDarkIcons, str(R.string.dark_status_icons), mapOf("AUTO" to str(R.string.automatic), "ON" to str(R.string.on), "OFF" to str(R.string.off))); switch(P.hideNavBar, str(R.string.hide_nav_bar))
+            switch(P.hideStatusBar, str(R.string.hide_status_bar)); choice(P.statusDarkIcons, str(R.string.dark_status_icons), (if (Support.wallpaperContrast) mapOf("AUTO" to str(R.string.automatic)) else emptyMap()) + mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off))); switch(P.hideNavBar, str(R.string.hide_nav_bar))
             choice(P.orientation, str(R.string.orientation), mapOf("NOSENSOR" to str(R.string.device_default), "SENSOR" to str(R.string.auto_rotate), "PORTRAIT" to str(R.string.portrait), "LANDSCAPE" to str(R.string.landscape)))
         }
         section(str(R.string.animation)) {
@@ -255,7 +257,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun night() {
-        choice(P.nightMode, str(R.string.page_night), mapOf("OFF" to str(R.string.off), "ALWAYS" to str(R.string.always_on), "SYSTEM" to str(R.string.follow_system), "TIME" to str(R.string.on_schedule)))
+        choice(P.nightMode, str(R.string.page_night), mapOf("OFF" to str(R.string.off), "ALWAYS" to str(R.string.always_on)) + (if (Support.systemNight) mapOf("SYSTEM" to str(R.string.follow_system)) else emptyMap()) + mapOf("TIME" to str(R.string.on_schedule)))
         fun time(x: Pref<Int>, name: String) = link(name, "%02d:%02d".format(p[x] / 60, p[x] % 60)) {
             android.app.TimePickerDialog(requireContext(), { _, h, m -> p[x] = h * 60 + m; reload() }, p[x] / 60, p[x] % 60, true).show()
         }

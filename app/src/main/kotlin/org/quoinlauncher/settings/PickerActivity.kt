@@ -23,6 +23,7 @@ import org.quoinlauncher.R
 import org.quoinlauncher.icons.IconPack
 import org.quoinlauncher.model.Action
 import org.quoinlauncher.model.Launchable
+import org.quoinlauncher.model.Support
 import org.quoinlauncher.str
 import org.quoinlauncher.ui.dp
 
@@ -60,12 +61,13 @@ class PickerActivity : AppCompatActivity() {
 
     private fun targets() {
         title = str(R.string.choose_action)
-        list(listOf(str(R.string.none), str(R.string.open_app), str(R.string.open_shortcut)) + Action.entries.map { str(it.label) }) { i ->
+        val actions = Support.actions
+        list(listOf(str(R.string.none), str(R.string.open_app), str(R.string.open_shortcut)) + actions.map { str(it.label) }) { i ->
             when (i) {
                 0 -> done(null)
                 1 -> { title = str(R.string.choose_app); val a = app.apps.all; list(a.map { it.label }) { done(a[it].target) } }
                 2 -> shortcuts()
-                else -> Action.entries[i - 3].let { a -> if (a == Action.GO_TO_PAGE) pageNumber() else done(Launchable.Do(a)) }
+                else -> actions[i - 3].let { a -> if (a == Action.GO_TO_PAGE) pageNumber() else done(Launchable.Do(a)) }
             }
         }
     }

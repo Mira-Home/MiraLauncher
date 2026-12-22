@@ -10,9 +10,14 @@ android {
         applicationId = "org.quoinlauncher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        // GitHub gives every build a higher number, so that each one installs over the last.
+        val build = System.getenv("QUOIN_BUILD")?.toInt()
+        versionCode = if (build != null) 1000 + build else 2
+        versionName = System.getenv("QUOIN_VERSION") ?: "0.2.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // Tests that run both on the computer and on a device.
+    for (set in listOf("test", "androidTest")) sourceSets.getByName(set).java.srcDir("src/sharedTest/kotlin")
     // A key of your own, given through the environment, lets each build install over the last one.
     val keystore = System.getenv("QUOIN_KEYSTORE")
     if (keystore != null) signingConfigs.getByName("debug") {
@@ -34,7 +39,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        // Every Android version is loaded into the same process.
+        all { it.maxHeapSize = "5g"; it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    }
     lint {
         abortOnError = true
         // Translations arrive bit by bit, so gaps and leftovers are normal. A wrong placeholder would crash, so that still fails.
@@ -49,6 +58,11 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.preference:preference-ktx:1.2.1")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }

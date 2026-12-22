@@ -6,8 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.quoinlauncher.backup.*
 import org.quoinlauncher.model.*
 import java.io.ByteArrayInputStream
@@ -16,8 +15,7 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = android.app.Application::class)
+@RunWith(AndroidJUnit4::class)
 class BackupTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
@@ -78,6 +76,11 @@ class BackupTest {
     private fun zip(vararg e: Pair<String, ByteArray>) = ByteArrayOutputStream().also { o ->
         ZipOutputStream(o).use { z -> e.forEach { (n, b) -> z.putNextEntry(ZipEntry(n)); z.write(b); z.closeEntry() } }
     }.toByteArray()
+
+    // For DamagedBackupTest.
+    internal fun sampleZip() = zip("nova.db" to db(), "nova.xml" to xml.toByteArray())
+    internal fun sampleDatabase() = db()
+    internal fun sampleSettings() = xml.toByteArray()
 
     private fun import(b: ByteArray) = QuoinBackup.readAny(ctx, ByteArrayInputStream(b))
     private fun ImportResult.item(id: Long) = snapshot.items.first { it.id == id }

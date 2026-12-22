@@ -1,5 +1,7 @@
 # Tests, checks and builds the app on every push and pull request. The APK is attached to the run.
-# Pushing a tag such as v0.2.0 also publishes a GitHub release. See "Building on GitHub" in README.md.
+# The same APK is then tried on real Android systems, from the oldest supported version to the newest.
+# When all of that passes, a push to main publishes a pre-release and a tag such as v0.2.0 publishes a release.
+# See "Building on GitHub" and "Tests" in README.md.
 name: Build
 
 on:
@@ -14,21 +16,27 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  # Finish what is being published; otherwise only the latest push matters.
+  cancel-in-progress: ${{ github.ref_type != 'tag' && github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      signed: ${{ steps.key.outputs.signed }}
+      android: ${{ steps.version.outputs.android }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21" # the unit tests need it to act as Android 16
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Load the signing key, if one is set up
+        id: key
         env:
           KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
@@ -41,34 +49,92 @@ jobs:
               echo "QUOIN_KEYSTORE_PASSWORD=$PASSWORD"
               echo "QUOIN_KEY_ALIAS=$ALIAS"
             } >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::No signing key is set up, so this APK can only be updated by uninstalling it first. See README.md."
+            echo "::notice::No signing key is set up, so this APK can only be updated by uninstalling it first, and nothing is published from main. See README.md."
           fi
 
+      - name: Choose the version and the Android systems to test on
+        id: version
+        run: |
+          version=$(sed -n 's/.*?: "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)
+          test -n "$version"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi
+          # Private repositories have a monthly limit on minutes, so other branches get the oldest, a middle and the newest.
+          android='["26","30","37.0"]'
+          if [ "$GITHUB_REF_TYPE" = tag ] || [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_EVENT_NAME" != push ]; then
+            android='["26","27","28","29","30","31","32","33","34","35","36","37.0"]'
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"; echo "android=$android" >> "$GITHUB_OUTPUT"
+          echo "QUOIN_VERSION=$version" >> "$GITHUB_ENV"; echo "QUOIN_BUILD=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
       - name: Test, check and build
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --stacktrace
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --stacktrace
 
       - name: Name the APK
         run: |
           mkdir -p dist
-          version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/quoin-launcher-$version-${GITHUB_SHA::7}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/quoin-launcher-${{ steps.version.outputs.version }}.apk"
 
       - uses: actions/upload-artifact@v7
         with:
           name: quoin-launcher-apk
           path: dist/*.apk
           if-no-files-found: error
-
+      - uses: actions/upload-artifact@v7
+        with:
+          name: device-tests-apk
+          path: app/build/outputs/apk/androidTest/debug/*.apk
+          retention-days: 3
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: reports
           path: app/build/reports/
 
-  release:
-    if: github.ref_type == 'tag'
+  device:
+    name: Android API ${{ matrix.api }}
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(needs.build.outputs.android) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: quoin-launcher-apk
+          path: apk
+      - uses: actions/download-artifact@v8
+        with:
+          name: device-tests-apk
+          path: apk-tests
+      - name: Allow fast emulation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: default
+          arch: x86_64
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/device-tests.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-${{ matrix.api }}-results
+          path: results/
+          retention-days: 14
+
+  release:
+    # From main only with a signing key: without one, the published builds could not update each other.
+    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.build.outputs.signed == 'true')
+    needs: [build, device]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -76,7 +142,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: quoin-launcher-apk
-      - name: Publish the release
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" ./*.apk --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then kind=--latest; else kind=--prerelease; fi
+          gh release create "v$VERSION" ./*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes $kind

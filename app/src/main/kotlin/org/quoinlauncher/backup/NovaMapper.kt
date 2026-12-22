@@ -322,10 +322,10 @@ object NovaMapper {
             choice("adaptive_icon_shape", P.iconShape, Shapes.names.associateWith { it } + mapOf("ROUNDED_SQUARE" to "ROUNDED"))
             str("adaptive_icon_reshape")?.let { set(P.reshapeLegacy, it == "ON") }
             choice("screen_orientation", P.orientation, mapOf("NOSENSOR" to "NOSENSOR", "SENSOR" to "SENSOR", "PORTRAIT" to "PORTRAIT", "LANDSCAPE" to "LANDSCAPE", "AUTO" to "SENSOR"))
-            choice("notification_bar_dark_icons", P.statusDarkIcons, mapOf("AUTO" to "AUTO", "ON" to "ON", "OFF" to "OFF"))
+            choice("notification_bar_dark_icons", P.statusDarkIcons, mapOf("AUTO" to if (Support.wallpaperContrast) "AUTO" else "OFF", "ON" to "ON", "OFF" to "OFF"))
             choice("activity_animation", P.appAnimation, mapOf("DEFAULT" to "SYSTEM", "SYSTEM" to "SYSTEM", "NONE" to "NONE", "PSEUDO_PIE" to "SLIDE_UP", "CIRCLE" to "REVEAL", "REVEAL" to "REVEAL"))
 
-            choice("night_mode", P.nightMode, mapOf("AUTO" to "TIME", "CUSTOM" to "TIME", "DEFAULT" to "SYSTEM", "SYSTEM" to "SYSTEM", "ALWAYS" to "ALWAYS", "ON" to "ALWAYS", "NEVER" to "OFF", "OFF" to "OFF"))
+            choice("night_mode", P.nightMode, mapOf("AUTO" to "TIME", "CUSTOM" to "TIME", "DEFAULT" to if (Support.systemNight) "SYSTEM" else "TIME", "SYSTEM" to if (Support.systemNight) "SYSTEM" else "TIME", "ALWAYS" to "ALWAYS", "ON" to "ALWAYS", "NEVER" to "OFF", "OFF" to "OFF"))
             set(P.nightColor, int("night_mode_bg_color"))
             val targets = mapOf("night_mode_auto_searchbar" to "SEARCH_BAR", "night_mode_auto_drawer" to "DRAWER", "night_mode_auto_folder" to "FOLDER", "night_mode_auto_search_window" to "SEARCH", "night_mode_auto_drawer_icon" to "DRAWER_ICON")
             if (targets.keys.any { it in src }) {

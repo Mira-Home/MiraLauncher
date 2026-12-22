@@ -18,12 +18,10 @@ import org.quoinlauncher.ui.PagedView
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import java.time.Duration
 
 /** Feeds exact touch sequences to the home screen's gesture and paging views. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
 class GestureTest {
     private val got = mutableListOf<Gesture>()
     private var longPresses = 0
