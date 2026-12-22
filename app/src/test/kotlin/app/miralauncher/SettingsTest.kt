@@ -257,4 +257,27 @@ class SettingsTest {
         val round = drawn { it.drawCircle(50f, 50f, 48f, blue) }
         assertTrue("a round icon is framed", android.graphics.Color.red(round.getPixel(n / 2, edge)) > 180)
     }
+
+    @Test fun aDrawerThatNearlyFitsDoesNotScroll() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val px = 100; val gap = (24 * c.resources.displayMetrics.density).toInt()
+        fun list(rows: Int, room: Int) = app.miralauncher.ui.AppList(c, rows, px, 8).apply {
+            setPadding(0, 4, 0, gap); clipToPadding = false
+            layoutManager = androidx.recyclerview.widget.GridLayoutManager(c, 5)
+            adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+                override fun getItemCount() = rows * 5
+                override fun onCreateViewHolder(p: ViewGroup, t: Int) = object : androidx.recyclerview.widget.RecyclerView.ViewHolder(app.miralauncher.ui.AppList.Row(this@apply)
+                    .apply { layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, -2) }) {}
+                override fun onBindViewHolder(h: androidx.recyclerview.widget.RecyclerView.ViewHolder, i: Int) = Unit
+            }
+            size(room)
+        }
+        fun View.scrolls() = canScrollVertically(1) || canScrollVertically(-1)
+        assertFalse("exactly", list(7, 704).scrolls()); assertFalse("a little too much", list(7, 660).scrolls()); assertFalse("plenty of room", list(7, 2000).scrolls())
+        assertEquals("normal rows where there is room", px, list(7, 2000).getChildAt(0).height)
+        assertTrue("too much", list(7, 640).scrolls()); assertEquals("then rows keep their height", px, list(7, 640).getChildAt(0).height)
+        val l = list(7, 640); l.size(660); assertFalse("after growing", l.scrolls()); l.size(500); assertTrue("after shrinking", l.scrolls()); assertEquals(px, l.getChildAt(0).height)
+        list(0, 500)
+    }
+    private fun View.size(h: Int) { measure(View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); layout(0, 0, 500, h) }
 }

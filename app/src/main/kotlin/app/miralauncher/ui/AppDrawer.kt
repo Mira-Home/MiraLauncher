@@ -262,7 +262,8 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val frequent = if (main && prefs[P.drawerFrequent]) l.app.apps.frequent(if (list) 5 else cols).map { Entry.A(it) } else emptyList()
         val data: List<Entry> = frequent + entries
         val n = if (list) 1 else cols
-        return RecyclerView(l).apply {
+        val rows = if (list) data.size else (if (frequent.isEmpty()) 0 else 1) + (entries.size + n - 1) / n
+        return AppList(l, rows, IconView(l, style, list).run { measure(0, 0); measuredHeight }, if (list) 0 else dp(8)).apply {
             setPadding(pad, dp(4), pad, dp(24)); clipToPadding = false; isVerticalScrollBarEnabled = false
             layoutManager = GridLayoutManager(l, n).apply {
                 // Keep the frequently used row on a line of its own.
@@ -272,7 +273,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             }
             adapter = object : RecyclerView.Adapter<Holder>() {
                 override fun getItemCount() = data.size
-                override fun onCreateViewHolder(p: ViewGroup, t: Int) = Holder(FrameLayout(l).apply { layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT) })
+                override fun onCreateViewHolder(p: ViewGroup, t: Int) = Holder(AppList.Row(this@apply).apply { layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT) })
                 override fun onBindViewHolder(h: Holder, i: Int) {
                     h.box.removeAllViews()
                     val single = !list && frequent.isNotEmpty() && i == frequent.size - 1
