@@ -346,10 +346,11 @@ class LauncherActivity : AppCompatActivity() {
     /** What the drawer finds by name, for the search screen. */
     fun drawerFolders(q: String): List<Item> = drawer.folders(q).map(drawer::groupItem)
 
-    fun openFolder(item: Item, anchor: View?) {
+    /** [was] is the same folder's window from before a redraw; the new one takes its place without a flicker. */
+    fun openFolder(item: Item, anchor: View?, was: FolderWindow? = null) {
         if (item.link < 0) { groupOf(item)?.let { openGroup(it, anchor) }; return }
         val o = app.store.owner(item)
-        val f = FolderWindow(this, o.title, app.store.folderItems(o), o, anchor) { name -> o.title = name; o.customTitle = true; app.store.save(o); dirty = true }
+        val f = FolderWindow(this, o.title, app.store.folderItems(o), o, anchor, { name -> o.title = name; o.customTitle = true; app.store.save(o); dirty = true }, was)
         showFolder(f)
     }
 
@@ -778,8 +779,11 @@ class LauncherActivity : AppCompatActivity() {
             @Suppress("UNCHECKED_CAST")
             if (zone != null) (zone.tag as (Item) -> Unit)(i)
             else if (!drop(i, x, y)) toast(str(R.string.no_room))
+            val open = if (zone == null) folders.filter { it.folder != null } else emptyList()
             val connect = i.takeIf { zone == null && isNew && it.type == ItemType.WIDGET && it.id != 0L }
             reset(); rebuild()
+            // Sorting a folder usually takes more than one move, so it stays open.
+            open.forEach { if (it.folder in app.store.items) openFolder(it.folder!!, null, it) }
             connect?.let(widgets::connect)
         }
 

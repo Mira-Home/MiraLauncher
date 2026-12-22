@@ -19,7 +19,7 @@ import org.quoinlauncher.str
 /** An open folder, from the home screen or the drawer. */
 @SuppressLint("ViewConstructor")
 class FolderWindow(
-    private val l: LauncherActivity, title: String, items: List<Item>, val folder: Item?, anchor: View?, private val onRename: ((String) -> Unit)?,
+    private val l: LauncherActivity, title: String, items: List<Item>, val folder: Item?, anchor: View?, private val onRename: ((String) -> Unit)?, private val was: FolderWindow? = null,
 ) : FrameLayout(l) {
     private val prefs = l.app.prefs
     private val look = l.look
@@ -27,6 +27,7 @@ class FolderWindow(
     val panel = LinearLayout(l)
     private val views = ArrayList<Pair<Item, View>>()
     private var perPage = 1
+    private lateinit var body: View
     private var closing = false
 
     init {
@@ -47,7 +48,6 @@ class FolderWindow(
         }
         val gridW = cellW * shownCols
         perPage = if (horizontal) shownCols * rows else Int.MAX_VALUE
-        val body: View
         if (horizontal) {
             body = PagedView(l).apply { durationMs = look.ms(300, prefs[P.scrollSpeed]); items.chunked(shownCols * rows).forEach { addView(grid(it, rows)) } }
             body.layoutParams = LinearLayout.LayoutParams(gridW, cellH * rows)
@@ -74,7 +74,8 @@ class FolderWindow(
 
         addView(panel, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         if (!immersive) post { place(anchor) }
-        animateIn(anchor)
+        if (was == null) animateIn(anchor)
+        else post { panel.x = was.panel.x; panel.y = was.panel.y; (body as? PagedView)?.jumpTo((was.body as? PagedView)?.page ?: 0); body.scrollY = was.body.scrollY }
     }
 
     /** Centre over the folder icon, but keep the whole panel on screen. */
