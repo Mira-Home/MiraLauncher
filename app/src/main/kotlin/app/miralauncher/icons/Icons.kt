@@ -137,6 +137,8 @@ class Icons(private val app: App) {
         }
         if (!p[P.reshapeLegacy] || d is LayerDrawable && p[P.iconShape] == "DEFAULT") return draw { c -> d.fit(c, normalize(d)) }
         val flat = draw { c -> d.fit(c) }
+        // One that is a filled square already takes on the whole shape, rather than being framed.
+        filled(flat)?.let { from -> return clip(path) { c -> c.drawColor(backgroundFor(flat)); c.drawBitmap(flat, from, android.graphics.Rect(inset, inset, inset + inner, inset + inner), Paint(Paint.FILTER_BITMAP_FLAG)) } }
         return clip(path) { c ->
             c.drawColor(backgroundFor(flat))
             d.fit(c, .68f * normalize(d))
@@ -150,6 +152,16 @@ class Icons(private val app: App) {
         c.drawPath(path, paint)
         paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
         c.drawBitmap(layer, 0f, 0f, paint)
+    }
+
+    /** Where the picture is, if it is a square, with or without rounded corners, that has hardly any gaps. */
+    private fun filled(b: Bitmap): android.graphics.Rect? {
+        val r = android.graphics.Rect(size, size, 0, 0); var n = 0
+        val row = IntArray(size)
+        for (y in 0 until size) { b.getPixels(row, 0, size, 0, y, size, 1); for (x in 0 until size) if (Color.alpha(row[x]) > 200) { n++; r.union(x, y, x + 1, y + 1) } }
+        if (n == 0 || r.width() < size / 2 || minOf(r.width(), r.height()) < .94f * maxOf(r.width(), r.height())) return null
+        // A circle covers 79 % of its square, and would leave the corners of most shapes empty.
+        return r.takeIf { n >= .88f * r.width() * r.height() }
     }
 
     /** Pale tint of the icon's average colour, so a reshaped legacy icon still reads clearly. */

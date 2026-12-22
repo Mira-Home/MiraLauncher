@@ -271,7 +271,7 @@ class LauncherActivity : AppCompatActivity() {
         val group = groupOf(item); val owner = app.store.owner(item)
         v.label = group?.title ?: if (owner !== item) owner.title else if (item.customTitle) item.title else entry?.label ?: item.title
         if (item.type == ItemType.FOLDER) {
-            v.folder = contentsOf(item).take(9).map(::miniature)
+            v.folder = FolderShape.pick(contentsOf(item), FolderShape.room(p[P.folderPreview])) { it.type == ItemType.FOLDER }.map(::miniature)
             v.folderLook = FolderLook(p[P.folderPreview], p[P.folderIconShape], style.folderColor(p[P.folderIconColor]), p[P.folderIconOutline])
             if (owner.customIcon) v.icon = app.icons.of(owner)
             v.setOnClickListener {
@@ -391,7 +391,7 @@ class LauncherActivity : AppCompatActivity() {
             paint.color = 0x59707890
             c.drawRoundRect(0f, 0f, s.toFloat(), s.toFloat(), s * .26f, s * .26f, paint)
             paint.color = Color.BLACK
-            if (depth > 0) inside.take(4).forEachIndexed { i, x ->
+            if (depth > 0) FolderShape.pick(inside, 4) { it.type == ItemType.FOLDER }.forEachIndexed { i, x ->
                 val l = s * (if (i % 2 == 0) .13f else .53f); val t = s * (if (i < 2) .13f else .53f)
                 c.drawBitmap(miniature(x, depth - 1), null, android.graphics.RectF(l, t, l + s * .34f, t + s * .34f), paint)
             }

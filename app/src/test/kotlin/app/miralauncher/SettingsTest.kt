@@ -221,4 +221,40 @@ class SettingsTest {
         val r = app.miralauncher.backup.MiraBackup.readAny(mira, """<?xml version='1.0'?><map><string name="night_mode">ALWAYS</string><boolean name="night_mode_auto_search_window" value="false" /><boolean name="night_mode_auto_drawer" value="false" /></map>""".byteInputStream())
         assertEquals(setOf("SEARCH", "POPUP"), r.snapshot.prefs[P.nightTargets.key])
     }
+
+    @Test fun miniIconsStayInsideTheFolderShape() {
+        val mira = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+        val red = Bitmap.createBitmap(60, 60, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFFF0000.toInt()) }
+        for (preview in listOf("GRID", "GRID_9", "RADIAL_9", "RADIAL_5", "LINE", "STACK", "FAN", "FIRST")) {
+            val v = IconView(mira, app.miralauncher.ui.CellStyle(mira, mira.prefs, P.desktopCell))
+            v.folder = List(9) { red }; v.folderLook = app.miralauncher.ui.FolderLook(preview, "CIRCLE", 0xFF0000FF.toInt()); v.label = ""
+            v.measure(View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(260, View.MeasureSpec.EXACTLY)); v.layout(0, 0, 200, 260)
+            val b = Bitmap.createBitmap(200, 260, Bitmap.Config.ARGB_8888); v.draw(Canvas(b))
+            System.getenv("PICTURES")?.let { File(it, "mask-$preview.png").outputStream().use { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o) } }
+            val seen = (0 until 260).flatMap { y -> (0 until 200).filter { x -> android.graphics.Color.alpha(b.getPixel(x, y)) > 128 }.map { it to y } }
+            val cx = (seen.minOf { it.first } + seen.maxOf { it.first }) / 2.0; val cy = (seen.minOf { it.second } + seen.maxOf { it.second }) / 2.0
+            val r = (seen.maxOf { it.first } - seen.minOf { it.first }) / 2.0
+            assertTrue("$preview shows icons", seen.any { (x, y) -> android.graphics.Color.red(b.getPixel(x, y)) > 200 })
+            assertTrue("$preview is a circle", seen.all { (x, y) -> Math.hypot(x - cx, y - cy) <= r + 1.5 })
+        }
+    }
+
+    @Test fun previewsPreferAppsToFolders() {
+        val shape = app.miralauncher.ui.FolderShape
+        fun pick(s: String, n: Int) = shape.pick(s.toList(), n) { it.isUpperCase() }.joinToString("")
+        assertEquals("abcd", pick("XaYbcd", 4)); assertEquals("folders fill what is left, in their places", "Xabc", pick("XaYbcZ", 4)); assertEquals("XaY", pick("XaY", 9))
+    }
+
+    @Test fun squareIconsFillTheShapeAndOthersGetABackground() {
+        val mira = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()); mira.icons.refresh()
+        fun drawn(f: (Canvas) -> Unit) = mira.icons.of(android.graphics.drawable.BitmapDrawable(mira.resources, Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).also { f(Canvas(it)) }))
+        val blue = android.graphics.Paint().apply { color = 0xFF0000FF.toInt() }
+        val square = drawn { it.drawRoundRect(6f, 6f, 94f, 94f, 14f, 14f, blue) }; val n = square.width
+        val edge = (n * app.miralauncher.icons.Icons.MARGIN).toInt() + 3
+        assertEquals("no frame", 0xFF0000FF.toInt(), square.getPixel(n / 2, edge))
+        val text = drawn { it.drawRect(10f, 40f, 90f, 60f, blue) }
+        assertEquals(255, android.graphics.Color.alpha(text.getPixel(n / 2, edge))); assertTrue("a pale background", android.graphics.Color.red(text.getPixel(n / 2, edge)) > 180)
+        val round = drawn { it.drawCircle(50f, 50f, 48f, blue) }
+        assertTrue("a round icon is framed", android.graphics.Color.red(round.getPixel(n / 2, edge)) > 180)
+    }
 }

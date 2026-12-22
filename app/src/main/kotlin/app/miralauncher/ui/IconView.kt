@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import androidx.core.graphics.createBitmap
 import android.graphics.drawable.Drawable
 import android.text.Layout
 import android.text.StaticLayout
@@ -33,8 +34,10 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     var label: String = ""; set(v) { field = v; contentDescription = v; text = null; invalidate() }
     var faded = false
     /** When set, this is a folder and these are its first icons. */
-    var folder: List<Bitmap>? = null; set(v) { field = v; invalidate() }
-    var folderLook: FolderLook? = null
+    var folder: List<Bitmap>? = null; set(v) { field = v; art = null; invalidate() }
+    var folderLook: FolderLook? = null; set(v) { field = v; art = null; invalidate() }
+    /** The arranged icons of a folder, before they are cut to its shape. */
+    private var art: Bitmap? = null
     var badge: Int = 0
     var badgeIcon: Drawable? = null
     var badgeLook: BadgeLook? = null
@@ -104,18 +107,30 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         icon?.let { c.drawBitmap(it, null, b, paint); return }
         val look = folderLook ?: return
         val s = b.width()
-        if (look.shape != "NONE") {
+        if (look.shape == "NONE") return drawPreview(c, b, icons, look)
+        run {
             paint.color = look.color
             // The same small margin that app icons have, so that folders are no larger than apps.
             val m = s * app.miralauncher.icons.Icons.MARGIN
             val path = IconShapes.path(look.shape, s - 2 * m).apply { offset(b.left + m, b.top + m) }
             c.drawPath(path, paint)
+            // The shape is a mask: nothing inside may stick out. Drawn as a filled path, whose edge is smooth, unlike that of a clipped canvas.
+            val n = s.toInt()
+            if (n <= 0) return
+            val art = art?.takeIf { it.width == n } ?: createBitmap(n, n).also { drawPreview(Canvas(it), RectF(0f, 0f, n.toFloat(), n.toFloat()), icons, look); art = it }
+            paint.color = Color.BLACK
+            paint.shader = android.graphics.BitmapShader(art, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP).apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(b.left, b.top) }) }
+            c.drawPath(path, paint); paint.shader = null
             if (look.outline) {
                 paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1).toFloat(); paint.color = 0x80FFFFFF.toInt()
                 c.drawPath(path, paint); paint.style = Paint.Style.FILL
             }
             paint.color = Color.BLACK
         }
+    }
+
+    private fun drawPreview(c: Canvas, b: RectF, icons: List<Bitmap>, look: FolderLook) {
+        val s = b.width()
         fun put(i: Int, cx: Float, cy: Float, size: Float) {
             val r = RectF(b.left + s * (cx - size / 2), b.top + s * (cy - size / 2), b.left + s * (cx + size / 2), b.top + s * (cy + size / 2))
             icons.getOrNull(i)?.let { c.drawBitmap(it, null, r, paint) }
