@@ -83,23 +83,8 @@ def reach(row, k):
         if hit: return hit
         scroll()
 SKIP = re.compile(r'^(decrease|increase|back|ok|cancel|discord|twitter|faq|calculator|clock|messages|settings|.*(reset|restore|erase|contact support|say thanks|discord|select default).*)$', re.I)
-say('\n######## HOME AND DRAWER')
-W, H = 1080, 2280
-def look(name): r = dump(); show(r, name + ' ' + focus()[-60:]); shot('h_' + re.sub(r'\W+', '_', name)); return r
-def home(): sh('input keyevent HOME'); time.sleep(1.5)
-home(); r = look('home')
-sh('input swipe 540 1300 540 1300 900'); time.sleep(1); look('home long press'); back(); home()
-ic = [n for n in dump().iter('node') if n.get('class', '').endswith('TextView') and n.get('long-clickable') == 'true' and label(n)]
-if ic: tapb(box(ic[0]), 900); look('home icon long press'); back(); home()
-sh('input swipe 540 1700 540 600 200'); time.sleep(1.5); r = look('drawer')
-ic = [n for n in r.iter('node') if n.get('class', '').endswith('TextView') and n.get('long-clickable') == 'true' and label(n)]
-if ic: tapb(box(ic[-1]), 900); look('drawer icon long press'); back(); home(); sh('input swipe 540 1700 540 600 200'); time.sleep(1.5)
-sh('input swipe 900 1400 150 1400 150'); time.sleep(1); look('drawer swiped left'); 
-for w in ('more options', 'menu'):
-    b = find(dump(), w)
-    if b is not None: tap(b); look('drawer menu'); back()
-home()
-queue, seen = [([], 'Settings')], {'Settings'}
+queue = [(['Home screen / Set grid, icon layout, dock settings, and more', 'Dock / Icon layout, background, pages'], 'Dock'), (['Folders / Set window styles, background colors, and icon layout', 'Folder icon appearance / Folder'], 'Folder icon appearance'), (['Look & feel / Icon preferences, popup menu, and notification bar options', 'Icon style / Theme and shape'], 'Icon style'), (['Look & feel / Icon preferences, popup menu, and notification bar options', 'Popup menu'], 'Popup menu'), (["Search / Nova's search window and bar configuration", 'Desktop search bar'], 'Desktop search bar'), (["Search / Nova's search window and bar configuration", 'Drawer search bar'], 'Drawer search bar'), (["Search / Nova's search window and bar configuration", 'Search More providers / Google, Play Store, Wikipedia, Google Maps, Spotify, YouTube'], 'Search More providers')]
+seen = {q[1] for q in queue} | {'Settings', 'Update', 'About'}
 while queue and time.time() - T0 < LIMIT:
     path, name = queue.pop(0); go(path); here = title(dump()); shot('p_' + re.sub(r'\W+', '_', name)); T, R = scan()
     say(f'\n######## PAGE {name}   path={path}'); [say('  |', repr(t)) for t in T]
