@@ -1,6 +1,7 @@
 # Tests, checks and builds the app on every push and pull request. The APK is attached to the run.
 # The same APK is then tried on real Android systems, from the oldest supported version to the newest.
-# When all of that passes, a push to main publishes a pre-release and a tag such as v0.2.0 publishes a release.
+# When all of that passes, a push to main publishes a pre-release and a tag such as v0.2.0 publishes a release
+# (v0.2.0-beta.1: a pre-release).
 # See "Building on GitHub" and "Tests" in README.md.
 name: Build
 
@@ -147,5 +148,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then kind=--latest; else kind=--prerelease; fi
+          kind=--prerelease
+          case "$GITHUB_REF_TYPE:$VERSION" in tag:*-*) ;; tag:*) kind=--latest ;; esac
           gh release create "v$VERSION" ./*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes $kind

@@ -92,6 +92,8 @@ object NovaReader {
             }
         } catch (e: SQLiteException) {
             throw BackupException(context.str(R.string.error_db_damaged), e)
+        } catch (e: IllegalStateException) { // Android closes a database as soon as it finds damage
+            throw BackupException(context.str(R.string.error_db_damaged), e)
         } finally {
             SQLiteDatabase.deleteDatabase(file)
         }
@@ -112,8 +114,10 @@ object NovaReader {
                         }
                     })
                 }
-            } catch (_: SQLiteException) {
-            } catch (_: IllegalStateException) {
+            } catch (e: SQLiteException) {
+                if (!db.isOpen) throw e
+            } catch (e: IllegalStateException) {
+                if (!db.isOpen) throw e // otherwise the rest of the layout would go missing without a word
             }
         }
         return rows

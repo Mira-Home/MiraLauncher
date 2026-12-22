@@ -3,6 +3,7 @@ package org.quoinlauncher.backup
 import android.content.ComponentName
 import android.content.Context
 import android.util.Base64
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -30,6 +31,18 @@ object QuoinBackup {
     /** Opens either format, deciding by content rather than by file extension. */
     fun readAny(context: Context, input: InputStream): ImportResult {
         val bytes = input.use { it.readLimited(context) }
+        return try {
+            read(context, bytes)
+        } catch (e: BackupException) {
+            throw e
+        } catch (e: IOException) {
+            throw BackupException(context.str(R.string.error_archive_damaged), e)
+        } catch (e: IllegalArgumentException) { // a damaged file name inside the archive
+            throw BackupException(context.str(R.string.error_archive_damaged), e)
+        }
+    }
+
+    private fun read(context: Context, bytes: ByteArray): ImportResult {
         if (NovaReader.isZip(bytes)) ZipInputStream(bytes.inputStream()).use { zip ->
             val first = zip.nextEntry
             if (first?.name == ENTRY) {
