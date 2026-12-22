@@ -31,6 +31,20 @@ object Match {
         return i == q.length
     }
 
+    /** Which letters of [name] made it match. */
+    fun marks(name: String, query: String): List<IntRange> {
+        val q = fold(query).trim(); val n = fold(name)
+        if (q.isEmpty() || n.length != name.length) return emptyList()
+        val starts = n.indices.filter { n[it].isLetterOrDigit() && (it == 0 || !n[it - 1].isLetterOrDigit()) }
+        starts.firstOrNull { n.startsWith(q, it) }?.let { return listOf(it until it + q.length) }
+        if (starts.size >= q.length && q.indices.all { n[starts[it]] == q[it] }) return q.indices.map { starts[it]..starts[it] }
+        return n.indexOf(q).takeIf { it >= 0 }?.let { listOf(it until it + q.length) }.orEmpty()
+    }
+
+    fun bold(name: String, query: String): CharSequence = android.text.SpannableString(name).apply {
+        for (r in marks(name, query)) setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), r.first, r.last + 1, 0)
+    }
+
     fun apps(all: List<AppEntry>, q: String) = all.map { it to score(it.label, q) }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
 }
 

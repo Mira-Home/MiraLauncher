@@ -95,7 +95,6 @@
     <!-- %1$s is what the user typed -->
     <string name="search_web_for">Search the web for “%1$s”</string>
     <!-- %1$s is what the user typed -->
-    <string name="search_store_for">Search the app store for “%1$s”</string>
     <!-- Short tab title: apps used often -->
     <string name="tab_frequent">Frequent</string>
     <!-- Short tab title: apps used recently -->
@@ -257,6 +256,10 @@
     <!-- Buttons beside a slider; %1$s is its name, such as Icon size -->
     <string name="less">%1$s: less</string>
     <string name="more_of">%1$s: more</string>
+    <!-- Heading above other places to search, such as Wikipedia or YouTube -->
+    <string name="search_with">Search with</string>
+    <!-- %1$s is the name of a slider, %2$d and %3$d are its ends -->
+    <string name="value_between">%1$s, from %2$d to %3$d</string>
     <string name="search_settings">Search settings</string>
     <string name="no_settings_found">No setting by that name</string>
     <string name="page_home_about">Grid, icons, scrolling, search bar</string>

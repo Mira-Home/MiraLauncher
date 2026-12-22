@@ -85,6 +85,18 @@ private class Slider(c: android.content.Context, private val unit: String) : See
         val v = h.findViewById(androidx.preference.R.id.seekbar_value) as? android.widget.TextView ?: return
         v.filters = if (unit.isEmpty()) emptyArray() else arrayOf(android.text.InputFilter { s, a, b, _, _, _ -> s.subSequence(a, b).toString().let { if (it.isEmpty() || it.endsWith(unit)) null else if (unit == "%") it + unit else "$it $unit" } })
         v.text = value.toString()
+        v.background = android.util.TypedValue().also { context.theme.resolveAttribute(androidx.appcompat.R.attr.selectableItemBackgroundBorderless, it, true) }.resourceId.let(context::getDrawable)
+        v.setOnClickListener { type() }
+    }
+
+    /** An exact value, typed. */
+    private fun type() {
+        val field = android.widget.EditText(context).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText(value.toString()); selectAll(); gravity = android.view.Gravity.CENTER }
+        val box = android.widget.FrameLayout(context).apply { setPadding(context.dp(24), context.dp(8), context.dp(24), 0); addView(field) }
+        val d = AlertDialog.Builder(context).setTitle(context.str(R.string.value_between, title.toString(), min, max)).setView(box)
+            .setPositiveButton(android.R.string.ok) { _, _ -> field.text.toString().toIntOrNull()?.let { value = it.coerceIn(min, max) } }.setNegativeButton(android.R.string.cancel, null).create()
+        d.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        d.show(); field.requestFocus()
     }
 
     private fun step(icon: Int) = android.widget.ImageView(context).apply {

@@ -124,4 +124,28 @@ class SettingsTest {
         }
         System.getenv("PICTURES")?.let { File(it, "shapes.png").outputStream().use { o -> all.compress(Bitmap.CompressFormat.PNG, 100, o) } }
     }
+
+    @Test fun searchCompletesAndOffersOtherPlaces() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            s.onActivity { a ->
+                App.of(a).prefs.let { it[P.onboarded] = true; it[P.searchMore] = setOf("STORE") + app.miralauncher.ui.Actions.MORE.keys.take(2) }; settle()
+                a.openSearch(); settle()
+                a.window.decorView.all().filterIsInstance<android.widget.EditText>().first { it.isShown }.setText("mi"); settle(); a.picture("search")
+                assertTrue("${a.texts()}", a.getString(R.string.search_with) in a.texts() && a.getString(R.string.app_store) in a.texts())
+            }
+        }
+    }
+
+    @Test fun aSliderTakesATypedValue() {
+        ActivityScenario.launch<SettingsActivity>(android.content.Intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "home")).use { s ->
+            s.onActivity { a ->
+                settle(); a.findViewById<TextView>(androidx.preference.R.id.seekbar_value).performClick(); settle()
+                val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+                d.window!!.decorView.all().filterIsInstance<android.widget.EditText>().first().setText("9999")
+                d.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); settle()
+                assertTrue("kept inside its range", App.of(a).prefs[P.desktopRows] in 6..20)
+            }
+        }
+    }
 }

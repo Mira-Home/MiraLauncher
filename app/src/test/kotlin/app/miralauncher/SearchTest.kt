@@ -29,6 +29,12 @@ class SearchTest {
         assertTrue(Match.score("Google Play Store", "gps") > 0); assertTrue(Match.score("Café", "cafe") > 0); assertEquals(0, Match.score("Clock", "maps"))
     }
 
+    @Test fun matchedLettersAreMarked() {
+        assertEquals(listOf(0..1), Match.marks("Calendar: New event", "ca")); assertEquals(listOf(7..10), Match.marks("Google Maps", "maps"))
+        assertEquals(listOf(0..0, 7..7, 12..12), Match.marks("Google Play Store", "gps")); assertEquals(listOf(0..3), Match.marks("Café au lait", "cafe"))
+        assertEquals(emptyList<IntRange>(), Match.marks("Clock", "maps"))
+    }
+
     @Test fun freeCells() {
         val items = listOf(Item(x = 0f, y = 0f, w = 2f, h = 1f), Item(x = 2.5f, y = 0f))
         assertFalse(Grid.isFree(items, 2f, 0f, 1f, 1f, 4, 1)); assertTrue(Grid.isFree(items, 2f, 0f, .5f, 1f, 4, 1))
