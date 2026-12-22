@@ -680,6 +680,8 @@ class LauncherActivity : AppCompatActivity() {
         private var plan: Plan? = null
         private var planOn: Spot? = null
         private var made = false
+        private var restX = 0f
+        private var restY = 0f
         private val makeRoom = Runnable { val p = plan; if (p != null) { made = p.moves.isNotEmpty(); show(p.moves) } }
         private fun mark() = plan?.let { p -> item?.let { RectF(p.x, p.y, p.x + it.w, p.y + it.h) } }
         private fun show(moves: Map<Item, Pair<Float, Float>>) { planOn?.layout?.preview(moves, mark(), look.ms(180)) }
@@ -698,9 +700,13 @@ class LauncherActivity : AppCompatActivity() {
             val spot = if (bar?.let { boundsInRoot(it).contains(x.toInt(), y.toInt()) } == true) null else spotAt(x, y)
             val next = spot?.takeIf { folderTarget(it, i, x, y) == null }?.let { plan(it, i, x, y) }
             if (spot == null || next == null) return leave()
-            if (planOn?.layout === spot.layout && plan?.x == next.x && plan?.y == next.y) return
+            if (planOn?.layout === spot.layout && plan?.x == next.x && plan?.y == next.y) {
+                // Still on its way, perhaps to the middle of the icon to make a folder: start waiting again.
+                if (!made && next.moves.isNotEmpty() && hypot(x - restX, y - restY) > slop / 2f) { restX = x; restY = y; removeCallbacks(makeRoom); postDelayed(makeRoom, 220) }
+                return
+            }
             leave()
-            plan = next; planOn = spot
+            plan = next; planOn = spot; restX = x; restY = y
             show(emptyMap())
             // Only once the finger rests there, so that icons do not scatter as it passes over them.
             if (next.moves.isNotEmpty()) postDelayed(makeRoom, 220)
