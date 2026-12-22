@@ -41,8 +41,12 @@ android {
     kotlinOptions { jvmTarget = "17" }
     testOptions.unitTests {
         isIncludeAndroidResources = true
-        // Every Android version is loaded into the same process.
-        all { it.maxHeapSize = "5g"; it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+        all {
+            it.maxHeapSize = "4g" // every Android version is loaded into the same process
+            it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            // Only some versions: ./gradlew testDebugUnitTest -Pandroid=26,30
+            providers.gradleProperty("android").orNull?.let { v -> it.systemProperty("robolectric.enabledSdks", v) }
+        }
     }
     lint {
         abortOnError = true
