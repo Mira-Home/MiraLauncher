@@ -462,23 +462,23 @@ class LauncherActivity : AppCompatActivity() {
         val rows = ArrayList<MenuRow>()
         if ("SHORTCUTS" in show && t is Launchable.App) app.apps.shortcuts(t.component.packageName, t.profile).take(5).forEach { s ->
             val target = Launchable.Shortcut(s.`package`, s.id, t.profile, (s.shortLabel ?: s.id).toString())
-            rows += MenuRow(target.label, app.icons.of(target)) { actions.open(target) }
+            rows += MenuRow(target.label, app.icons.of(target), drag = if (locked) null else { v -> root.arm(Item(target = target, title = target.label), v, true) }) { actions.open(target) }
         }
         val group = groupOf(item)
         if (group != null) {
-            if (!locked) rows += MenuRow(str(R.string.menu_edit_drawer_folder)) { editGroup(group) }
-            if (!locked && fromDrawer) rows += MenuRow(str(R.string.menu_show_inside)) { nestGroup(group) }
-        } else if (item.type == ItemType.FOLDER && !locked) rows += MenuRow(str(R.string.menu_show_in_others)) { linkFolder(item) }
-        if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) rows += MenuRow(str(R.string.edit)) { if (fromDrawer && t is Launchable.App) editApp(item) else editItem(item) }
-        if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow(str(R.string.menu_resize)) {
+            if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editGroup(group) }
+            if (!locked && fromDrawer) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { nestGroup(group) }
+        } else if (item.type == ItemType.FOLDER && !locked) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { linkFolder(item) }
+        if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { if (fromDrawer && t is Launchable.App) editApp(item) else editItem(item) }
+        if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow(str(R.string.menu_resize), symbol = R.drawable.ic_resize) {
             closeResize()
             (v.parent as? CellLayout)?.let { c -> resize = ResizeFrame(this, item, c, v).also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) } }
         }
-        if (!locked && fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_folders_and_tabs)) { chooseGroups(t) }
-        if (!locked && !fromDrawer && "REMOVE" in show) rows += MenuRow(str(R.string.remove)) { removeItem(item); rebuild() }
-        if (fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_hide)) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
-        if (t is Launchable.App && "INFO" in show) rows += MenuRow(str(R.string.menu_app_info)) { actions.appInfo(t) }
-        if (t is Launchable.App && "UNINSTALL" in show) rows += MenuRow(str(R.string.menu_uninstall)) { actions.uninstall(t) }
+        if (!locked && fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { chooseGroups(t) }
+        if (!locked && !fromDrawer && "REMOVE" in show) rows += MenuRow(str(R.string.remove), symbol = R.drawable.ic_remove) { removeItem(item); rebuild() }
+        if (fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
+        if (t is Launchable.App && "INFO" in show) rows += MenuRow(str(R.string.menu_info), symbol = R.drawable.ic_info) { actions.appInfo(t) }
+        if (t is Launchable.App && "UNINSTALL" in show) rows += MenuRow(str(R.string.menu_uninstall), symbol = R.drawable.ic_uninstall) { actions.uninstall(t) }
         if (rows.isNotEmpty()) menu(rows, b.centerX(), b.top, b.bottom)
         if (!locked) root.arm(item, v, fromDrawer)
     }

@@ -42,12 +42,14 @@
     <string name="menu_wallpaper">Wallpaper</string>
     <string name="menu_unlock">Unlock desktop</string>
     <string name="menu_lock">Lock desktop</string>
-    <string name="menu_edit_drawer_folder">Edit drawer folder</string>
-    <string name="menu_show_inside">Show inside folders</string>
-    <string name="menu_show_in_others">Show in other folders</string>
     <!-- Resizes a widget -->
     <string name="menu_resize">Resize</string>
     <string name="menu_folders_and_tabs">Folders and tabs</string>
+    <!-- Button under an icon in the long-press menu; keep it to one short word -->
+    <string name="menu_folders">Folders</string>
+    <!-- Button under an icon in the long-press menu; opens Android's page about the app; keep it short -->
+    <string name="menu_info">Info</string>
+    <string name="drag_to_home">Drag to the home screen</string>
     <!-- Hides an app from the app drawer -->
     <string name="menu_hide">Hide</string>
     <string name="menu_app_info">App info</string>

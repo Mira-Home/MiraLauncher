@@ -1,52 +1,104 @@
 package app.miralauncher.ui
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
-import android.graphics.drawable.BitmapDrawable
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import app.miralauncher.R
 import app.miralauncher.model.P
+import app.miralauncher.str
 
-class MenuRow(val label: String, val icon: Bitmap? = null, val act: () -> Unit)
+/**
+ * One entry. With a [symbol] it is a button in the strip at the top, otherwise a line of its own.
+ * [drag] is called when the entry is held or its handle touched, and starts dragging what it stands for.
+ */
+class MenuRow(val label: String, val icon: Bitmap? = null, val symbol: Int = 0, val drag: ((View) -> Unit)? = null, val act: () -> Unit)
 
-/** Long-press menu. It lives in the launcher window so a drag can continue underneath it. */
-@SuppressLint("ViewConstructor")
-class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private val x0: Int, private val top: Int, private val bottom: Int) : ScrollView(l) {
+/**
+ * Long-press menu: what can be done with the icon as a strip of buttons, and what the app itself offers below. It points at
+ * what it belongs to. It lives in the launcher window so a drag can continue underneath it.
+ */
+@SuppressLint("ViewConstructor", "ClickableViewAccessibility")
+class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private val x0: Int, private val top: Int, private val bottom: Int) : FrameLayout(l) {
+    private val bg = l.look.popup
+    private val ink = Look.textOn(bg)
+    private val strip = rows.filter { it.symbol != 0 }
+    private val stripColor = if (strip.size < rows.size) ColorUtils.blendARGB(bg, ink, .07f) else bg
+    private val beak = dp(8)
+    private var below = false
+    private var beakX = 0f
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val card = ScrollView(l).apply { background = Look.rounded(bg, dp(l.app.prefs[P.popupRadius]).toFloat()); elevation = dp(10).toFloat(); clipToOutline = true; isVerticalScrollBarEnabled = false }
+
     init {
-        val bg = l.look.popup
-        val r = dp(l.app.prefs[P.popupRadius]).toFloat()
-        background = Look.rounded(bg, r); elevation = dp(10).toFloat(); clipToOutline = true
+        setWillNotDraw(false); clipChildren = false; clipToPadding = false
         val col = LinearLayout(l).apply { orientation = LinearLayout.VERTICAL }
-        for (row in rows) col.addView(TextView(l).apply {
-            text = row.label; textSize = 15f; setTextColor(Look.textOn(bg)); gravity = Gravity.CENTER_VERTICAL; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-            setPadding(dp(16), 0, dp(16), 0); compoundDrawablePadding = dp(12)
-            row.icon?.let { setCompoundDrawablesRelative(BitmapDrawable(resources, it).apply { setBounds(0, 0, dp(28), dp(28)) }, null, null, null) }
-            background = Look.pressable(bg, 0f)
+        val width = dp(maxOf(230, strip.size * 60 + 8))
+        if (strip.isNotEmpty()) col.addView(LinearLayout(l).apply {
+            setBackgroundColor(stripColor); setPadding(dp(4), 0, dp(4), 0)
+            for (row in strip) addView(LinearLayout(l).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = Look.pressable(stripColor, dp(8).toFloat())
+                addView(ImageView(l).apply { setImageResource(row.symbol); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(dp(22), dp(22)))
+                addView(TextView(l).apply { text = row.label; textSize = 11f; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setPadding(dp(1), dp(3), dp(1), 0) }, LinearLayout.LayoutParams(-1, -2))
+                setOnClickListener { l.closePopup(); row.act() }
+            }, LinearLayout.LayoutParams(0, dp(62), 1f))
+        }, LinearLayout.LayoutParams(width, -2))
+        for (row in rows) if (row.symbol == 0) col.addView(LinearLayout(l).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), 0, dp(6), 0); background = Look.pressable(bg, 0f)
+            val icon = ImageView(l).apply { setImageBitmap(row.icon) }
+            if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })
+            addView(TextView(l).apply { text = row.label; textSize = 15f; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.drag?.let { drag ->
+                addView(ImageView(l).apply {
+                    setImageResource(R.drawable.ic_handle); imageTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 110)); setPadding(dp(12), dp(12), dp(12), dp(12)); contentDescription = l.str(R.string.drag_to_home)
+                    setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) drag(icon); false }
+                }, LinearLayout.LayoutParams(dp(44), dp(46)))
+                setOnLongClickListener { drag(icon); true }
+            }
             setOnClickListener { l.closePopup(); row.act() }
-        }, LinearLayout.LayoutParams(dp(230), dp(46)))
-        addView(col)
+        }, LinearLayout.LayoutParams(width, dp(48)))
+        card.addView(col)
     }
 
     /** Above the icon if it fits there, otherwise below it. */
     fun show(root: ViewGroup, insetTop: Int, insetBottom: Int) {
-        measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-        val room = root.height - insetTop - insetBottom - dp(16)
-        val h = minOf(measuredHeight, room)
-        root.addView(this, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, h))
-        x = (x0 - measuredWidth / 2f).coerceIn(dp(8).toFloat(), maxOf(dp(8), root.width - measuredWidth - dp(8)).toFloat())
-        val above = top - h - dp(6)
-        val below = bottom + dp(6)
-        y = when {
-            above >= insetTop + dp(8) -> above
-            below + h <= root.height - insetBottom - dp(8) -> below
-            else -> insetTop + dp(8)
-        }.toFloat()
+        card.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+        val w = card.measuredWidth
+        val room = root.height - insetTop - insetBottom - dp(16) - beak
+        val h = minOf(card.measuredHeight, room)
+        val left = (x0 - w / 2).coerceIn(dp(8), maxOf(dp(8), root.width - w - dp(8)))
+        val above = top - h - beak - dp(2) >= insetTop + dp(8)
+        below = !above && bottom + dp(2) + beak + h <= root.height - insetBottom - dp(8)
+        val corner = dp(l.app.prefs[P.popupRadius]) + beak
+        beakX = (x0 - left).toFloat().coerceIn(minOf(corner, w / 2).toFloat(), maxOf(w - corner, w / 2).toFloat())
+        paint.color = if (below && strip.isNotEmpty()) stripColor else bg
+        addView(card, LayoutParams(w, h).apply { topMargin = beak; bottomMargin = beak })
+        root.addView(this, ViewGroup.LayoutParams(w, h + 2 * beak))
+        x = left.toFloat()
+        y = (when { above -> top - h - 2 * beak - dp(2); below -> bottom + dp(2); else -> { beakX = -1f; insetTop + dp(8) } }).toFloat()
         val ms = l.look.ms(140)
-        if (ms > 0) { alpha = 0f; scaleX = .9f; scaleY = .9f; animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(ms).start() }
+        if (ms > 0) {
+            pivotX = maxOf(beakX, 0f); pivotY = if (below) 0f else h + 2f * beak
+            alpha = 0f; scaleX = .85f; scaleY = .85f; animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(ms).start()
+        }
+    }
+
+    override fun onDraw(c: Canvas) {
+        if (beakX < 0) return
+        val b = beak.toFloat(); val base = if (below) b + 1 else height - b - 1; val tip = if (below) 0f else height.toFloat()
+        c.drawPath(Path().apply { moveTo(beakX - b, base); lineTo(beakX, tip); lineTo(beakX + b, base); close() }, paint)
     }
 }
