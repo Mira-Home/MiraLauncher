@@ -121,6 +121,7 @@
     <!-- %1$s is the name of an app. \n starts a new line -->
     <string name="widget_missing">%1$s\nWidget not installed</string>
     <!-- Shown above the list of widgets -->
+    <string name="search_widgets">Search widgets</string>
     <string name="widgets_about">Tap an app to see its widgets. Tap a widget to add it, or hold and drag it into place.</string>
     <!-- Size of a widget: columns × rows -->
     <string name="widget_cells">%1$d × %2$d</string>

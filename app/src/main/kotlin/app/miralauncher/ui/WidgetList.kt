@@ -18,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.miralauncher.R
@@ -37,6 +38,18 @@ class WidgetList(private val l: LauncherActivity, bg: Int) : RecyclerView(l) {
     private var open: Source? = null
     /** An app's row, or a widget of the app that is open. */
     private var rows: List<Any> = apps
+    private var query = ""
+
+    /** Shows what has [q] in the app's or the widget's name, already opened. An empty text brings back the whole list. */
+    fun filter(q: String) {
+        query = q.trim(); open = null; arrange(); scrollToPosition(0)
+    }
+
+    private fun arrange() {
+        rows = if (query.isEmpty()) apps.flatMap { a -> if (a === open) listOf<Any>(a) + a.widgets else listOf(a) }
+            else apps.flatMap { a -> (if (a.name.contains(query, true)) a.widgets else a.widgets.filter { it.label.contains(query, true) }).let { if (it.isEmpty()) emptyList() else listOf<Any>(a) + it } }
+        adapter!!.notifyDataSetChanged()
+    }
 
     private class Head(val box: LinearLayout, val icon: ImageView, val name: TextView, val count: TextView, val arrow: TextView) : ViewHolder(box)
     private class Card(val box: LinearLayout, val preview: FrameLayout, val name: TextView, val size: TextView) : ViewHolder(box)
@@ -70,15 +83,15 @@ class WidgetList(private val l: LauncherActivity, bg: Int) : RecyclerView(l) {
     }
 
     private fun bind(h: Head, s: Source) {
-        val shown = s === open
+        val shown = s === open || query.isNotEmpty()
         h.name.text = s.name; h.count.text = l.count(R.plurals.n_widgets, s.widgets.size); h.arrow.text = if (shown) "▴" else "▾"
         h.box.contentDescription = "${s.name}, ${h.count.text}"; h.box.isSelected = shown
         h.icon.setImageBitmap(l.app.apps.all.firstOrNull { it.component.packageName == s.pkg }?.let(l.app.icons::of) ?: l.app.icons.of(
             try { l.packageManager.getApplicationIcon(s.pkg) } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }))
         h.box.setOnClickListener {
+            if (query.isNotEmpty()) return@setOnClickListener
             open = if (shown) null else s
-            rows = apps.flatMap { a -> if (a === open) listOf<Any>(a) + a.widgets else listOf(a) }
-            adapter!!.notifyDataSetChanged()
+            arrange()
             if (open != null) (layoutManager as LinearLayoutManager).scrollToPositionWithOffset(rows.indexOf(s), 0)
         }
     }
@@ -164,6 +177,13 @@ class WidgetPanel(l: LauncherActivity) : LinearLayout(l) {
         val bg = ColorUtils.setAlphaComponent(l.look.drawer, maxOf(android.graphics.Color.alpha(l.look.drawer), 0xEB)); setBackgroundColor(bg)
         addView(TextView(l).apply { text = str(R.string.menu_widgets); textSize = 22f; setTextColor(Look.textOn(bg)); setPadding(dp(24), dp(16), dp(24), dp(2)) })
         addView(TextView(l).apply { text = str(R.string.widgets_about); textSize = 13f; alpha = .7f; setTextColor(Look.textOn(bg)); setPadding(dp(24), 0, dp(24), dp(8)) })
-        addView(WidgetList(l, bg), LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        val list = WidgetList(l, bg)
+        addView(android.widget.EditText(l).apply {
+            hint = str(R.string.search_widgets); contentDescription = hint; setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
+            val fg = Look.textOn(bg); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt()); background = Look.rounded(fg and 0x14FFFFFF, dp(22).toFloat())
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or privateKeyboard(l.app.prefs)
+            doAfterTextChanged { list.filter(it.toString()) }
+        }, LayoutParams(LayoutParams.MATCH_PARENT, dp(44)).apply { setMargins(dp(16), dp(4), dp(16), dp(8)) })
+        addView(list, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
     }
 }

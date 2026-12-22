@@ -102,4 +102,18 @@ class SettingsTest {
             }
         }
     }
+
+    @Test fun widgetsCanBeSearched() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            s.onActivity { a ->
+                App.of(a).prefs[P.onboarded] = true; settle(); a.openWidgets(); settle()
+                val field = a.window.decorView.all().filterIsInstance<android.widget.EditText>().first { it.isShown }
+                val own = a.getString(R.string.search_bar)
+                assertFalse("closed at first", own in a.texts())
+                field.setText(own.take(4)); settle(); a.picture("widget-search"); assertTrue("${a.texts()}", own in a.texts())
+                field.setText("zzz"); settle(); assertFalse(own in a.texts())
+            }
+        }
+    }
 }

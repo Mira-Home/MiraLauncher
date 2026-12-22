@@ -431,7 +431,7 @@ class LauncherActivity : AppCompatActivity() {
         fadeHome(false)
     }
 
-    fun closeWidgets() { widgetPanel?.let { widgetPanel = null; root.removeView(it); fadeHome(true) } }
+    fun closeWidgets() { widgetPanel?.let { widgetPanel = null; hideKeyboard(); root.removeView(it); fadeHome(true) } }
     fun closePopup() { popup?.let(root::removeView); popup = null }
     fun closeResize() { resize?.let(root::removeView); resize = null }
     fun goHomePage() = workspace.goTo(app.prefs[P.defaultPage])
