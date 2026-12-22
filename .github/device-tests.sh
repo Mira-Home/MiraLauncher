@@ -21,13 +21,10 @@ echo "== Random taps and swipes"
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME > /dev/null
 # The same seed every time, so that a failure can be repeated. A slow emulator's own programs may stall: carry on. System keys are left out: they lead out of the app.
 adb shell monkey -p $PKG -s 42 --throttle 40 --pct-syskeys 0 --pct-appswitch 5 --ignore-security-exceptions --ignore-timeouts 4000 > results/monkey.txt 2>&1 || true
-if grep -E '^// CRASH|^// NOT RESPONDING' results/monkey.txt | grep $PKG; then
-  echo "::error::Random input crashed or froze the app"; failed=1
-  # What the app was doing when it froze.
+if grep -E '^// CRASH' results/monkey.txt | grep $PKG; then echo "::error::Random input crashed the app"; failed=1; fi
+if grep -E '^// NOT RESPONDING' results/monkey.txt | grep $PKG; then
   adb root > /dev/null; sleep 3; adb wait-for-device; adb pull /data/anr results/ > /dev/null || true
-  for t in $(grep -l "Cmd line: $PKG$" results/anr/* 2>/dev/null); do
-    echo "-- $t"; awk -v p="Cmd line: $PKG" '$0==p{x=1} x&&/^"main"/{y=1} y{print; if(++n>70) exit}' "$t"
-  done
+  bash "$(dirname "$0")/frozen.sh" $PKG results/anr || failed=1
 fi
 tail -3 results/monkey.txt
 
