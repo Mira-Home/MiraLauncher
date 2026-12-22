@@ -1,0 +1,77 @@
+package app.miralauncher
+
+import android.app.Activity
+import android.content.ComponentName
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.appcompat.widget.SearchView
+import androidx.test.core.app.ActivityScenario
+import app.miralauncher.model.*
+import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.ui.IconView
+import app.miralauncher.ui.LauncherActivity
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h720dp-xhdpi")
+class SettingsTest {
+    private fun settle() = shadowOf(Looper.getMainLooper()).idleFor(600, TimeUnit.MILLISECONDS)
+    private fun View.all(): List<View> = listOf(this) + if (this is ViewGroup) (0 until childCount).flatMap { getChildAt(it).all() } else emptyList()
+    private fun Activity.texts() = window.decorView.all().filter { it.isShown }.mapNotNull { (it as? TextView)?.text?.toString()?.takeIf(String::isNotBlank) }
+    /** Pictures to look at, only when asked for: PICTURES=/some/folder ./gradlew test */
+    private fun Activity.picture(name: String) {
+        val dir = System.getenv("PICTURES") ?: return
+        val v = window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        Canvas(b).run { drawColor(0xFF3A4668.toInt()); v.draw(this) }
+        File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun settingsCanBeSearched() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { s ->
+            s.onActivity { a ->
+                settle(); a.picture("settings")
+                a.window.decorView.all().filterIsInstance<androidx.appcompat.view.menu.ActionMenuItemView>().first().performClick(); settle()
+                val field = a.window.decorView.all().filterIsInstance<SearchView>().first()
+                field.setQuery("corner radius", false); settle(); a.picture("settings-search")
+                val hits = a.texts()
+                assertTrue("$hits", hits.count { it == a.getString(R.string.corner_radius) } >= 3 && "Dock › Background" in hits)
+                field.setQuery("no such thing", false); settle(); assertTrue(a.getString(R.string.no_settings_found) in a.texts())
+                field.setQuery("subgrid half", false); settle(); field.setQuery("", false); settle()
+                assertTrue("the list comes back", a.getString(R.string.page_dock) in a.texts())
+            }
+        }
+    }
+
+    @Test fun iconPagesShowASample() {
+        for (page in listOf("home", "dock", "drawer", "folders", "look")) {
+            val i = android.content.Intent(App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)
+            ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a -> settle(); a.picture("page-$page"); assertNotNull(page, a.findViewById<View>(R.id.sample)) } }
+        }
+    }
+
+    @Test fun longPressMenuHasButtonsAndPointsAtTheIcon() {
+        // Older simulated versions stop at the wallpaper service. The menu is the same on all of them.
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            s.onActivity { a ->
+                val app = App.of(a)
+                app.prefs[P.onboarded] = true; app.store.items.toList().forEach(app.store::delete)
+                app.store.save(Item(title = "Mail", customTitle = true, target = Launchable.App(ComponentName("a.b", "a.b.C"), -1), x = 2f, y = 3f)); app.changed(); settle()
+                a.window.decorView.all().filterIsInstance<IconView>().first { it.label == "Mail" }.performLongClick(); settle()
+                a.picture("menu")
+                for (t in listOf(R.string.edit, R.string.remove, R.string.menu_info, R.string.menu_uninstall)) assertTrue(a.getString(t), a.getString(t) in a.texts())
+            }
+        }
+    }
+}

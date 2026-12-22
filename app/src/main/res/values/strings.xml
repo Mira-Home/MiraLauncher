@@ -29,10 +29,10 @@
     <string name="folders">Folders</string>
     <string name="search">Search</string>
     <string name="nothing">Nothing</string>
-    <!-- Shown under a slider, as the unit of its number -->
-    <string name="percent">percent</string>
-    <!-- Shown under a slider, as the unit of its number -->
-    <string name="percent_instant">percent; 0 is instant</string>
+    <!-- Shown under or behind a slider -->
+    <string name="percent">%</string>
+    <!-- Shown under or behind a slider -->
+    <string name="zero_is_instant">0 is instant</string>
 
     <!-- Home screen menus -->
 
@@ -251,6 +251,8 @@
     <string name="page_badges">Notification badges</string>
     <string name="page_backup">Backup and import</string>
     <string name="page_about">About and advanced</string>
+    <string name="search_settings">Search settings</string>
+    <string name="no_settings_found">No setting by that name</string>
     <string name="page_home_about">Grid, icons, scrolling, search bar</string>
     <string name="page_dock_about">Icons, pages, background</string>
     <string name="page_drawer_about">Layout, tabs, folders, hidden apps</string>

@@ -62,6 +62,18 @@ class SettingsActivity : AppCompatActivity() {
     }
 }
 
+/** Shows its value with the unit behind it. */
+private class Slider(c: android.content.Context, private val unit: String) : SeekBarPreference(c) {
+    override fun onBindViewHolder(h: PreferenceViewHolder) {
+        super.onBindViewHolder(h)
+        if (unit.isEmpty()) return
+        val v = h.findViewById(androidx.preference.R.id.seekbar_value) as? android.widget.TextView ?: return
+        // The value is set again on every move, by code that cannot be changed from here. A filter sees all of them.
+        v.filters = arrayOf(android.text.InputFilter { s, a, b, _, _, _ -> s.subSequence(a, b).toString().let { if (it.isEmpty() || it.endsWith(unit)) null else if (unit.startsWith("%")) it + unit else "$it $unit" } })
+        v.text = value.toString()
+    }
+}
+
 /** One settings screen. Keys and defaults come from [P], so a screen only has to say how each setting is presented. */
 class Page : PreferenceFragmentCompat() {
     private val app get() = App.of(requireContext())
@@ -95,7 +107,11 @@ class Page : PreferenceFragmentCompat() {
         val screen = preferenceManager.createPreferenceScreen(requireContext())
         preferenceScreen = screen
         target = screen
-        when (arguments?.getString("page")) {
+        build(arguments?.getString("page"))
+    }
+
+    private fun build(page: String?) {
+        when (page) {
             null -> menu()
             "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "night" -> night()
             "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "backup" -> backup(); "about" -> about()
@@ -119,9 +135,8 @@ class Page : PreferenceFragmentCompat() {
     private fun switch(x: Pref<Boolean>, name: String, about: String? = null, f: ((Boolean) -> Unit)? = null) =
         SwitchPreferenceCompat(requireContext()).add(name, about) { key = x.key; setDefaultValue(x.default); if (f != null) setOnPreferenceChangeListener { _, v -> f(v as Boolean); true } }
 
-    private fun slider(x: Pref<Int>, name: String, lo: Int, hi: Int, unit: String = "", step: Int = 1) = SeekBarPreference(requireContext()).add(name) {
+    private fun slider(x: Pref<Int>, name: String, lo: Int, hi: Int, unit: String = "", step: Int = 1) = Slider(requireContext(), unit).add(name) {
         key = x.key; setDefaultValue(x.default); min = lo; max = hi; seekBarIncrement = step; showSeekBarValue = true; updatesContinuously = true
-        summary = if (unit.isEmpty()) null else unit
     }
 
     private fun choice(x: Pref<String>, name: String, options: Map<String, String>, f: (() -> Unit)? = null) = ListPreference(requireContext()).add(name) {
@@ -146,8 +161,63 @@ class Page : PreferenceFragmentCompat() {
 
     private fun note(text: String) = Preference(requireContext()).add("") { title = null; summary = text; isSelectable = false }
 
-    private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about) { go(id) }
-    private fun go(id: String) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id) } }).addToBackStack(id).commit()
+    private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about) { go(id) }.apply { setIcon(ICONS.getValue(id)); isIconSpaceReserved = true }
+    private fun go(id: String, find: String? = null) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find) } }).addToBackStack(id).commit()
+
+    // ---- Finding a setting ----------------------------------------------------------------------------------------
+
+    private class Found(val page: String, val section: String?, val name: String, val about: String?)
+
+    /** Every setting there is, found by building each page without showing it. */
+    private val everything by lazy {
+        val before = target
+        TITLES.keys.flatMap { id ->
+            val screen = preferenceManager.createPreferenceScreen(requireContext())
+            target = screen; build(id)
+            fun walk(g: PreferenceGroup, section: String?): List<Found> = (0 until g.preferenceCount).map(g::getPreference).flatMap { x ->
+                if (x is PreferenceGroup) walk(x, x.title?.toString()) else listOfNotNull(x.title?.toString()?.takeIf { it.isNotBlank() }?.let { Found(id, section, it, x.takeIf { it.summaryProvider == null }?.summary?.toString()) })
+            }
+            walk(screen, null)
+        }.also { target = before }
+    }
+
+    override fun onCreate(state: Bundle?) { super.onCreate(state); setHasOptionsMenu(arguments?.getString("page") == null) }
+
+    @Deprecated("Deprecated in Java")
+    override fun onCreateOptionsMenu(menu: android.view.Menu, inflater: android.view.MenuInflater) {
+        val field = androidx.appcompat.widget.SearchView((activity as AppCompatActivity).supportActionBar?.themedContext ?: requireContext()).apply {
+            queryHint = str(R.string.search_settings); maxWidth = Int.MAX_VALUE
+            setOnQueryTextListener(object : androidx.appcompat.widget.SearchView.OnQueryTextListener {
+                override fun onQueryTextSubmit(q: String) = false
+                override fun onQueryTextChange(q: String): Boolean { if (isAdded) results(q.trim()); return true }
+            })
+        }
+        menu.add(str(R.string.search_settings)).setIcon(R.drawable.ic_page_search).setActionView(field).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
+    }
+
+    private fun results(q: String) {
+        if (q.isEmpty()) { reload(); return }
+        val words = q.lowercase().split(' ').filter { it.isNotEmpty() }
+        fun score(f: Found): Int? {
+            val name = f.name.lowercase(); val all = listOfNotNull(name, f.section, f.about, str(TITLES.getValue(f.page))).joinToString(" ").lowercase()
+            return if (words.any { it !in all }) null else if (name.startsWith(q.lowercase())) 0 else if (words.all { it in name }) 1 else 2
+        }
+        val hits = everything.mapNotNull { f -> score(f)?.let { it to f } }.sortedBy { it.first }.map { it.second }
+        target = preferenceManager.createPreferenceScreen(requireContext()).also { preferenceScreen = it }
+        for (f in hits.take(40)) link(f.name, listOfNotNull(str(TITLES.getValue(f.page)), f.section).joinToString(" › ")) { go(f.page, f.name) }.apply { setIcon(ICONS.getValue(f.page)); isIconSpaceReserved = true }
+        if (hits.isEmpty()) note(str(R.string.no_settings_found))
+    }
+
+    /** Coming from a search: brings the setting into view. */
+    override fun onViewCreated(view: View, state: Bundle?) {
+        super.onViewCreated(view, state)
+        val name = arguments?.getString("find") ?: return
+        if (state != null) return
+        fun find(g: PreferenceGroup): Preference? = (0 until g.preferenceCount).map(g::getPreference).firstNotNullOfOrNull { if (it is PreferenceGroup) find(it) else it.takeIf { it.title?.toString() == name } }
+        find(preferenceScreen)?.let(::scrollToPreference)
+    }
+
+    private fun sample(c: P.Cell, back: Pref<Int>? = null) { Sample(requireContext(), c, back).also { target.addPreference(it) } }
 
     private fun cell(title: String, c: P.Cell) = section(title) {
         if (c !== P.desktopCell) switch(c.matchDesktop, str(R.string.match_home_size))
@@ -169,6 +239,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun home() {
+        sample(P.desktopCell)
         section(str(R.string.grid)) {
             slider(P.desktopRows, str(R.string.rows), 2, 16); slider(P.desktopCols, str(R.string.columns), 2, 12)
             switch(P.subgrid, str(R.string.half_cell), str(R.string.half_cell_about))
@@ -191,6 +262,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun dock() {
+        sample(P.dockCell, P.dockColor)
         switch(P.dockEnabled, str(R.string.show_dock)); slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll))
         switch(P.dockSwipeDrawer, str(R.string.dock_gestures), str(R.string.dock_gestures_about))
         section(str(R.string.background)) { color(P.dockColor, str(R.string.colour)); slider(P.dockRadius, str(R.string.corner_radius), 0, 48, "dp"); slider(P.dockPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.dockPadH, str(R.string.vertical_padding), 0, 32, "dp") }
@@ -198,6 +270,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun drawer() {
+        sample(P.drawerCell, P.drawerColor)
         section(str(R.string.apps)) {
             link(str(R.string.tabs_and_folders), str(R.string.tabs_and_folders_about)) { startActivity(Intent(requireContext(), GroupsActivity::class.java)) }
             link(str(R.string.hidden_apps), count(R.plurals.n_hidden, app.store.hidden.size)) {
@@ -225,6 +298,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun folders() {
+        sample(P.folderCell, P.folderBackground)
         section(str(R.string.icon)) {
             choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing)))
             choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + names(SHAPES)); color(P.folderIconColor, str(R.string.background_color)); switch(P.folderIconOutline, str(R.string.outline))
@@ -239,6 +313,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun look() {
+        sample(P.desktopCell)
         section(str(R.string.icons)) {
             choice(P.iconPack, str(R.string.icon_pack), mapOf("" to str(R.string.none)) + IconPack.installed(requireContext())); switch(P.maskUnthemed, str(R.string.style_uncovered))
             choice(P.iconShape, str(R.string.icon_shape), names(SHAPES)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.normalizeIcons, str(R.string.even_sizes))
@@ -250,7 +325,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.orientation, str(R.string.orientation), mapOf("NOSENSOR" to str(R.string.device_default), "SENSOR" to str(R.string.auto_rotate), "PORTRAIT" to str(R.string.portrait), "LANDSCAPE" to str(R.string.landscape)))
         }
         section(str(R.string.animation)) {
-            slider(P.scrollSpeed, str(R.string.scroll_speed), 0, 300, str(R.string.percent_instant), 10); slider(P.animSpeed, str(R.string.animation_speed), 0, 300, str(R.string.percent_instant), 10)
+            slider(P.scrollSpeed, str(R.string.scroll_speed), 0, 300, str(R.string.percent), 10).summary = str(R.string.zero_is_instant); slider(P.animSpeed, str(R.string.animation_speed), 0, 300, str(R.string.percent), 10).summary = str(R.string.zero_is_instant)
             choice(P.appAnimation, str(R.string.app_animation), mapOf("SYSTEM" to str(R.string.anim_system), "REVEAL" to str(R.string.anim_reveal), "SCALE" to str(R.string.anim_scale), "SLIDE_UP" to str(R.string.anim_slide_up), "SLIDE_LEFT" to str(R.string.anim_slide_left), "FADE" to str(R.string.anim_fade), "NONE" to str(R.string.none)))
         }
         section(str(R.string.long_press_menu)) {
@@ -323,6 +398,10 @@ class Page : PreferenceFragmentCompat() {
         val TITLES = mapOf(
             "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "night" to R.string.page_night,
             "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "backup" to R.string.page_backup, "about" to R.string.page_about,
+        )
+        private val ICONS = mapOf(
+            "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "look" to R.drawable.ic_page_look, "night" to R.drawable.ic_page_night,
+            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "backup" to R.drawable.ic_page_backup, "about" to R.drawable.ic_page_about,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade)).toMap()
         private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon)).toMap()
