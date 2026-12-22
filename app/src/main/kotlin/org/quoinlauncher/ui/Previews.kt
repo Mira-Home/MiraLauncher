@@ -10,8 +10,11 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.graphics.createBitmap
+import org.quoinlauncher.R
+import org.quoinlauncher.count
 import org.quoinlauncher.model.Box
 import org.quoinlauncher.model.P
+import org.quoinlauncher.str
 
 /** Overview of all home pages: jump, reorder, add, remove, and choose the default. */
 @SuppressLint("ViewConstructor")
@@ -38,7 +41,7 @@ class Previews(private val l: LauncherActivity) : ScrollView(l) {
             val shot = l.workspace.getChildAt(i).let { v -> createBitmap(w, h).also { b -> if (v.width > 0) Canvas(b).run { scale(w / v.width.toFloat(), h / v.height.toFloat()); v.draw(this) } } }
             override fun onDraw(c: Canvas) = c.drawBitmap(shot, 0f, 0f, null)
         }.apply {
-            contentDescription = "Page ${i + 1}"
+            contentDescription = str(R.string.page_n, i + 1)
             background = Look.rounded(0x33FFFFFF, dp(10).toFloat()); setOnClickListener { l.closePreviews(); l.workspace.goTo(i) }
         }, LinearLayout.LayoutParams(w, h))
         addView(LinearLayout(l).apply {
@@ -46,15 +49,15 @@ class Previews(private val l: LauncherActivity) : ScrollView(l) {
                 text = s; contentDescription = what; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); alpha = if (on) 1f else .3f
                 isEnabled = on; background = Look.pressable(Color.TRANSPARENT, 0f); setOnClickListener { f() }
             }, LinearLayout.LayoutParams(0, dp(44), 1f))
-            b("◀", "Move page left", i > 0) { move(i, i - 1) }
-            b(if (prefs[P.defaultPage] == i) "★" else "☆", "Make default page", true) { prefs[P.defaultPage] = i; fill() }
-            b("✕", "Remove page", n > 1) { remove(i) }
-            b("▶", "Move page right", i < n - 1) { move(i, i + 1) }
+            b("◀", str(R.string.move_page_left), i > 0) { move(i, i - 1) }
+            b(if (prefs[P.defaultPage] == i) "★" else "☆", str(R.string.make_default_page), true) { prefs[P.defaultPage] = i; fill() }
+            b("✕", str(R.string.remove_page), n > 1) { remove(i) }
+            b("▶", str(R.string.move_page_right), i < n - 1) { move(i, i + 1) }
         }, LinearLayout.LayoutParams(w, dp(44)))
     }
 
     private fun add(w: Int, h: Int) = TextView(l).apply {
-        text = "+"; contentDescription = "Add page"; textSize = 40f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = Look.pressable(0x33FFFFFF, dp(10).toFloat())
+        text = "+"; contentDescription = str(R.string.add_page); textSize = 40f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = Look.pressable(0x33FFFFFF, dp(10).toFloat())
         width = w; height = h
         setOnClickListener { prefs[P.pageCount] = prefs[P.pageCount] + 1; reload() }
     }
@@ -77,7 +80,7 @@ class Previews(private val l: LauncherActivity) : ScrollView(l) {
             if (prefs[P.defaultPage] > i || prefs[P.defaultPage] >= prefs[P.pageCount]) prefs[P.defaultPage] = maxOf(0, prefs[P.defaultPage] - 1)
             reload()
         }
-        if (items.isEmpty()) go() else android.app.AlertDialog.Builder(l).setMessage("Remove this page and the ${items.size} item(s) on it?")
-            .setPositiveButton("Remove") { _, _ -> go() }.setNegativeButton(android.R.string.cancel, null).show()
+        if (items.isEmpty()) go() else android.app.AlertDialog.Builder(l).setMessage(l.count(R.plurals.remove_page_question, items.size))
+            .setPositiveButton(str(R.string.remove)) { _, _ -> go() }.setNegativeButton(android.R.string.cancel, null).show()
     }
 }

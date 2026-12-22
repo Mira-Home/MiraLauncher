@@ -11,8 +11,10 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import org.quoinlauncher.R
 import org.quoinlauncher.model.Item
 import org.quoinlauncher.model.P
+import org.quoinlauncher.str
 
 /** An open folder, from the home screen or the drawer. */
 @SuppressLint("ViewConstructor")
@@ -59,7 +61,7 @@ class FolderWindow(
         panel.setPadding(dp(12), dp(12), dp(12), dp(12))
         if (immersive) setBackgroundColor(look.folder) else { panel.background = Look.rounded(look.folder, dp(prefs[P.folderRadius]).toFloat()); panel.elevation = dp(8).toFloat() }
         if (prefs[P.folderTitle]) panel.addView(EditText(l).apply {
-            setText(title); hint = "Unnamed folder"; setSingleLine(); gravity = Gravity.CENTER; background = null; textSize = 17f
+            setText(title); hint = str(R.string.unnamed_folder); setSingleLine(); gravity = Gravity.CENTER; background = null; textSize = 17f
             setTextColor(Look.textOn(look.folder)); setHintTextColor(Look.textOn(look.folder) and 0x80FFFFFF.toInt())
             isEnabled = onRename != null; imeOptions = EditorInfo.IME_ACTION_DONE
             setOnFocusChangeListener { _, f -> if (!f && text.toString() != title) onRename?.invoke(text.toString()) }

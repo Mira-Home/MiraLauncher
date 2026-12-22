@@ -1,11 +1,15 @@
 package org.quoinlauncher.backup
 
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
-import org.quoinlauncher.model.*
 import java.net.URISyntaxException
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import org.quoinlauncher.R
+import org.quoinlauncher.count
+import org.quoinlauncher.model.*
+import org.quoinlauncher.str
 
 class ImportResult(val snapshot: Snapshot, val hasLayout: Boolean, val hasSettings: Boolean, val notes: List<String>, val unmapped: Map<String, String>)
 
@@ -41,7 +45,7 @@ object NovaMapper {
         "RESTART" to Action.RESTART,
     )
 
-    fun map(raw: NovaRaw): ImportResult {
+    fun map(c: Context, raw: NovaRaw): ImportResult {
         val notes = ArrayList<String>()
         val prefs = HashMap<String, Any>()
         val unmapped = PrefMapper(raw.prefs, prefs).run()
@@ -61,16 +65,16 @@ object NovaMapper {
             if (item == null) { unsupported++; continue }
             Box.groupId(container)?.let { groupItems.getOrPut(it) { ArrayList() } += item } ?: run { items += item }
         }
-        if (unsupported > 0) notes += "$unsupported item(s) of a type Quoin does not recognise were skipped."
+        if (unsupported > 0) notes += c.count(R.plurals.note_unsupported, unsupported)
 
-        val groups = mapGroups(raw, groupItems, items)
+        val groups = mapGroups(c, raw, groupItems, items)
         val lost = GroupTree.repair(groups)
-        if (lost > 0) notes += "$lost link(s) between drawer folders could not be followed."
+        if (lost > 0) notes += c.count(R.plurals.note_lost_links, lost)
 
         val folders = items.filter { it.type == ItemType.FOLDER }.associateBy { it.id }
         val orphans = items.filter { it.container >= 0 && it.container !in folders }
         if (orphans.isNotEmpty()) {
-            notes += "${orphans.size} item(s) belonged to a folder missing from the backup and were skipped."
+            notes += c.count(R.plurals.note_orphans, orphans.size)
             items.removeAll { o -> orphans.any { it === o } }
         }
         for (f in folders.values) items.filter { it.container == f.id }
@@ -87,9 +91,9 @@ object NovaMapper {
         }.distinctBy { it.key }
 
         val widgets = items.count { it.type == ItemType.WIDGET }
-        if (widgets > 0) notes += "$widgets widget(s) keep their place, but Android requires you to tap each one to reconnect it."
+        if (widgets > 0) notes += c.count(R.plurals.note_widgets, widgets)
         if (unmapped.isNotEmpty()) {
-            notes += "${unmapped.size} Nova setting(s) have no equivalent yet."
+            notes += c.count(R.plurals.note_unmapped, unmapped.size)
             prefs[P.unmapped.key] = unmapped.entries.joinToString("\n") { "${it.key}=${it.value}" }
         }
         return ImportResult(Snapshot(items, groups, hidden, overrides, prefs), "favorites" in raw.tables, raw.prefs.isNotEmpty(), notes, unmapped)
@@ -164,7 +168,7 @@ object NovaMapper {
      * Drawer tabs and folders. A folder row inside a group becomes a folder of its own, at any depth. Its contents
      * are stored like those of a home folder, so they are taken out of [items] here.
      */
-    private fun mapGroups(raw: NovaRaw, groupItems: Map<Long, List<Item>>, items: MutableList<Item>): List<Group> {
+    private fun mapGroups(c: Context, raw: NovaRaw, groupItems: Map<Long, List<Item>>, items: MutableList<Item>): List<Group> {
         val members = raw.rows("appgroups").groupBy({ it.long("groupId") ?: -1 }, { it.str("component") })
         val nested = ArrayList<Group>()
         var nextId = (raw.rows("drawer_groups").mapNotNull { it.long("_id") }.maxOrNull() ?: 0) + 1
@@ -173,7 +177,7 @@ object NovaMapper {
         fun entry(i: Item): String? {
             (i.target as? Launchable.App)?.let { return appKey(it) }
             if (i.type != ItemType.FOLDER) return null
-            val g = Group(nextId++, i.title.ifEmpty { "Folder" }, GroupType.FOLDER, nested.size, hideFromAll = false)
+            val g = Group(nextId++, i.title.ifEmpty { c.str(R.string.unnamed_folder) }, GroupType.FOLDER, nested.size, hideFromAll = false)
             nested += g
             val inside = items.filter { it.container == i.id }.sortedBy { it.rank }
             items.removeAll { o -> inside.any { it === o } }
@@ -193,7 +197,7 @@ object NovaMapper {
                 else -> GroupType.TAB
             }
             val placed = groupItems[id].orEmpty().sortedBy { it.rank }.mapNotNull(::entry)
-            Group(id, r.str("title") ?: "Apps", type, r.int("tabOrder") ?: 0, r.bool("hideApps"), (placed + members[id].orEmpty().mapNotNull(::member)).distinct())
+            Group(id, r.str("title") ?: c.str(R.string.apps), type, r.int("tabOrder") ?: 0, r.bool("hideApps"), (placed + members[id].orEmpty().mapNotNull(::member)).distinct())
         } + nested
     }
 

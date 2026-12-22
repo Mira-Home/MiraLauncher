@@ -21,6 +21,7 @@ import org.quoinlauncher.model.Launchable
 import org.quoinlauncher.model.P
 import org.quoinlauncher.service.ActionService
 import org.quoinlauncher.settings.SettingsActivity
+import org.quoinlauncher.str
 
 /** Runs launcher actions and opens apps, shortcuts and intents. */
 class Actions(private val l: LauncherActivity) {
@@ -38,7 +39,7 @@ class Actions(private val l: LauncherActivity) {
                 }
             }
             is Launchable.Shortcut -> guard {
-                if (!l.app.apps.launcherApps.hasShortcutHostPermission()) return toast("Set Quoin as your default home app to use shortcuts.")
+                if (!l.app.apps.launcherApps.hasShortcutHostPermission()) return toast(l.str(R.string.shortcuts_need_default))
                 l.app.apps.launcherApps.startShortcut(t.pkg, t.id, null, options(from), l.app.apps.user(t.profile))
             }
             is Launchable.Launch -> guard {
@@ -51,14 +52,14 @@ class Actions(private val l: LauncherActivity) {
     }
 
     private inline fun guard(f: () -> Unit) {
-        try { f() } catch (_: ActivityNotFoundException) { toast("No app can open this.") }
-        catch (_: SecurityException) { toast("Android did not allow this to be opened.") }
-        catch (_: IllegalStateException) { toast("That profile is locked or switched off.") }
+        try { f() } catch (_: ActivityNotFoundException) { toast(l.str(R.string.no_app_opens)) }
+        catch (_: SecurityException) { toast(l.str(R.string.not_allowed)) }
+        catch (_: IllegalStateException) { toast(l.str(R.string.profile_locked)) }
     }
 
     private fun missing(pkg: String) {
-        AlertDialog.Builder(l).setTitle("App not installed").setMessage("$pkg is not on this device.")
-            .setPositiveButton("Find in store") { _, _ -> guard { l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        AlertDialog.Builder(l).setTitle(l.str(R.string.not_installed_title)).setMessage(l.str(R.string.not_installed_text, pkg))
+            .setPositiveButton(l.str(R.string.find_in_store)) { _, _ -> guard { l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
             .setNegativeButton(android.R.string.cancel, null).show()
     }
 
@@ -82,12 +83,12 @@ class Actions(private val l: LauncherActivity) {
             Action.ASSISTANT -> guard { l.startActivity(Intent(Intent.ACTION_VOICE_COMMAND).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             Action.EXPAND_NOTIFICATIONS -> if (!expand("expandNotificationsPanel")) system(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
             Action.EXPAND_QUICK_SETTINGS -> if (!expand("expandSettingsPanel")) system(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
-            Action.LOCK_SCREEN -> if (Build.VERSION.SDK_INT >= 28) system(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) else toast("Needs Android 9 or later.")
+            Action.LOCK_SCREEN -> if (Build.VERSION.SDK_INT >= 28) system(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) else toast(l.str(R.string.needs_android_9))
             Action.RECENT_APPS -> system(AccessibilityService.GLOBAL_ACTION_RECENTS)
             Action.PREVIOUS_APP -> if (system(AccessibilityService.GLOBAL_ACTION_RECENTS))
                 l.root.postDelayed({ ActionService.instance?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS) }, 350)
             Action.POWER_MENU -> system(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
-            Action.SCREENSHOT -> if (Build.VERSION.SDK_INT >= 28) system(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) else toast("Needs Android 9 or later.")
+            Action.SCREENSHOT -> if (Build.VERSION.SDK_INT >= 28) system(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) else toast(l.str(R.string.needs_android_9))
             Action.SHOW_PREVIEWS -> l.openPreviews()
             Action.DEFAULT_PAGE -> l.goHomePage()
             Action.NEXT_PAGE -> l.workspace.next()
@@ -96,9 +97,9 @@ class Actions(private val l: LauncherActivity) {
             Action.TOGGLE_DOCK -> { prefs[P.dockEnabled] = !prefs[P.dockEnabled]; l.rebuild() }
             Action.TOGGLE_STATUS_BAR -> { prefs[P.hideStatusBar] = !prefs[P.hideStatusBar]; l.applyBars() }
             Action.TOGGLE_NIGHT_MODE -> { prefs[P.nightMode] = if (l.look.night) "OFF" else "ALWAYS"; l.rebuild() }
-            Action.TOGGLE_LOCK -> { prefs[P.desktopLock] = !prefs[P.desktopLock]; toast(if (prefs[P.desktopLock]) "Desktop locked" else "Desktop unlocked") }
+            Action.TOGGLE_LOCK -> { prefs[P.desktopLock] = !prefs[P.desktopLock]; toast(if (prefs[P.desktopLock]) l.str(R.string.desktop_locked) else l.str(R.string.desktop_unlocked)) }
             Action.WIDGETS -> l.widgets.pick()
-            Action.WALLPAPER -> guard { l.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper")) }
+            Action.WALLPAPER -> guard { l.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), l.str(R.string.menu_wallpaper))) }
             Action.SETTINGS -> l.startActivity(Intent(l, SettingsActivity::class.java))
             Action.RESTART -> l.recreate()
         }
@@ -112,9 +113,9 @@ class Actions(private val l: LauncherActivity) {
 
     private fun system(a: Int): Boolean {
         ActionService.instance?.let { return it.performGlobalAction(a) }
-        AlertDialog.Builder(l).setTitle("Permission needed")
-            .setMessage("Android only lets an accessibility service do this. Quoin's service performs these actions and nothing else: it cannot read your screen.")
-            .setPositiveButton("Open settings") { _, _ -> guard { l.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }
+        AlertDialog.Builder(l).setTitle(l.str(R.string.permission_title))
+            .setMessage(l.str(R.string.permission_text))
+            .setPositiveButton(l.str(R.string.open_settings)) { _, _ -> guard { l.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }
             .setNegativeButton(android.R.string.cancel, null).show()
         return false
     }
@@ -140,7 +141,7 @@ class Actions(private val l: LauncherActivity) {
 
     companion object {
         val PROVIDERS = linkedMapOf(
-            "SYSTEM" to ("System default" to ""),
+            "SYSTEM" to ("" to ""),
             "DUCKDUCKGO" to ("DuckDuckGo" to "https://duckduckgo.com/?q=%s"),
             "GOOGLE" to ("Google" to "https://www.google.com/search?q=%s"),
             "BING" to ("Bing" to "https://www.bing.com/search?q=%s"),

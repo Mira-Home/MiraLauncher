@@ -4,8 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
@@ -16,13 +16,15 @@ import android.widget.ListView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import org.quoinlauncher.App
+import org.quoinlauncher.R
 import org.quoinlauncher.icons.IconPack
 import org.quoinlauncher.model.Action
 import org.quoinlauncher.model.Launchable
+import org.quoinlauncher.str
 import org.quoinlauncher.ui.dp
-import java.io.ByteArrayOutputStream
-import java.io.IOException
 
 /** Chooses either something to open (action, app or shortcut) or an icon. */
 class PickerActivity : AppCompatActivity() {
@@ -34,13 +36,13 @@ class PickerActivity : AppCompatActivity() {
                 d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; d.setTargetSampleSize(maxOf(1, maxOf(i.size.width, i.size.height) / 512))
             } else contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it) } ?: throw IOException("not an image")
             finishIcon(b)
-        } catch (_: IOException) { android.widget.Toast.makeText(this, "That image could not be read.", android.widget.Toast.LENGTH_SHORT).show() }
+        } catch (_: IOException) { android.widget.Toast.makeText(this, str(R.string.image_unreadable), android.widget.Toast.LENGTH_SHORT).show() }
     }
 
     @Suppress("DEPRECATION")
     private val shortcut = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val i = r.data?.getParcelableExtra<Intent>(Intent.EXTRA_SHORTCUT_INTENT)
-        if (r.resultCode == RESULT_OK && i != null) done(Launchable.Launch(i, r.data?.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) ?: "Shortcut"))
+        if (r.resultCode == RESULT_OK && i != null) done(Launchable.Launch(i, r.data?.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) ?: str(R.string.shortcut)))
         else if (r.resultCode == RESULT_OK) app.apps.launcherApps.getPinItemRequest(r.data)?.let { q ->
             q.shortcutInfo?.let { s -> if (q.isValid && q.accept()) done(Launchable.Shortcut(s.`package`, s.id, app.apps.profileOf(s.userHandle), (s.shortLabel ?: s.id).toString())) }
         }
@@ -57,11 +59,11 @@ class PickerActivity : AppCompatActivity() {
     })
 
     private fun targets() {
-        title = "Choose an action"
-        list(listOf("None", "Open an app…", "Open a shortcut…") + Action.entries.map { it.label }) { i ->
+        title = str(R.string.choose_action)
+        list(listOf(str(R.string.none), str(R.string.open_app), str(R.string.open_shortcut)) + Action.entries.map { str(it.label) }) { i ->
             when (i) {
                 0 -> done(null)
-                1 -> { title = "Choose an app"; val a = app.apps.all; list(a.map { it.label }) { done(a[it].target) } }
+                1 -> { title = str(R.string.choose_app); val a = app.apps.all; list(a.map { it.label }) { done(a[it].target) } }
                 2 -> shortcuts()
                 else -> Action.entries[i - 3].let { a -> if (a == Action.GO_TO_PAGE) pageNumber() else done(Launchable.Do(a)) }
             }
@@ -69,19 +71,19 @@ class PickerActivity : AppCompatActivity() {
     }
 
     private fun pageNumber() {
-        val f = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; hint = "Page number" }
+        val f = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; hint = str(R.string.page_number) }
         AlertDialog.Builder(this).setView(f).setPositiveButton(android.R.string.ok) { _, _ -> done(Launchable.Do(Action.GO_TO_PAGE, f.text.toString().toIntOrNull() ?: 0)) }.show()
     }
 
     private fun shortcuts() {
-        title = "Choose a shortcut"
+        title = str(R.string.choose_shortcut)
         val makers = packageManager.queryIntentActivities(Intent(Intent.ACTION_CREATE_SHORTCUT), 0).sortedBy { it.loadLabel(packageManager).toString().lowercase() }
         val ready = app.apps.launcherApps.profiles.flatMap { u -> app.apps.profileOf(u).let { p -> app.apps.shortcuts(null, p).map { Launchable.Shortcut(it.`package`, it.id, p, (it.shortLabel ?: it.id).toString()) } } }
         val from = app.apps.all.associate { it.component.packageName to it.label }
-        list(makers.map { "${it.loadLabel(packageManager)}…" } + ready.map { "${from[it.pkg] ?: it.pkg}: ${it.label}" }) { i ->
+        list(makers.map { str(R.string.with_ellipsis, it.loadLabel(packageManager)) } + ready.map { str(R.string.name_pair, from[it.pkg] ?: it.pkg, it.label) }) { i ->
             if (i >= makers.size) done(ready[i - makers.size])
             else try { shortcut.launch(Intent(Intent.ACTION_CREATE_SHORTCUT).setClassName(makers[i].activityInfo.packageName, makers[i].activityInfo.name)) }
-            catch (_: SecurityException) { android.widget.Toast.makeText(this, "That app does not allow this.", android.widget.Toast.LENGTH_SHORT).show() }
+            catch (_: SecurityException) { android.widget.Toast.makeText(this, str(R.string.app_disallows), android.widget.Toast.LENGTH_SHORT).show() }
             catch (_: android.content.ActivityNotFoundException) { }
         }
     }
@@ -89,9 +91,9 @@ class PickerActivity : AppCompatActivity() {
     private fun done(t: Launchable?) { setResult(RESULT_OK, Intent().putExtra(RESULT_TARGET, t?.serialize().orEmpty())); finish() }
 
     private fun iconSources() {
-        title = "Choose an icon"
+        title = str(R.string.choose_icon)
         val packs = IconPack.installed(this).entries.toList()
-        list(listOf("Default icon", "Image from this device…", "Icon of another app…") + packs.map { it.value }) { i ->
+        list(listOf(str(R.string.default_icon), str(R.string.image_from_device), str(R.string.icon_of_app)) + packs.map { it.value }) { i ->
             when (i) {
                 0 -> { setResult(RESULT_OK, Intent()); finish() }
                 1 -> image.launch("image/*")
@@ -128,11 +130,11 @@ class PickerActivity : AppCompatActivity() {
         const val RESULT_TARGET = "target"; const val RESULT_ICON = "icon"
 
         fun describe(c: Context, t: Launchable?): String = when (t) {
-            null -> "None"
-            is Launchable.Do -> if (t.action == Action.GO_TO_PAGE && t.arg > 0) "Go to page ${t.arg}" else t.action.label
-            is Launchable.App -> App.of(c).apps.find(t)?.label ?: "${t.component.packageName} (not installed)"
+            null -> c.str(R.string.none)
+            is Launchable.Do -> if (t.action == Action.GO_TO_PAGE && t.arg > 0) c.str(R.string.action_go_to_page_n, t.arg) else c.str(t.action.label)
+            is Launchable.App -> App.of(c).apps.find(t)?.label ?: c.str(R.string.not_installed_suffix, t.component.packageName)
             is Launchable.Shortcut -> t.label
-            is Launchable.Launch -> t.label.ifEmpty { "Shortcut" }
+            is Launchable.Launch -> t.label.ifEmpty { c.str(R.string.shortcut) }
         }
     }
 }

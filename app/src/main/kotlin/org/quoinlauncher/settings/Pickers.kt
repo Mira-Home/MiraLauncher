@@ -10,6 +10,8 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import org.quoinlauncher.App
+import org.quoinlauncher.R
+import org.quoinlauncher.str
 import org.quoinlauncher.ui.dp
 
 object Pickers {
@@ -21,7 +23,7 @@ object Pickers {
         val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(24), c.dp(12), c.dp(24), 0) }
         val show = View(c); val hex = EditText(c).apply { setSingleLine() }
         var busy = false
-        val bars = listOf("Opacity" to 24, "Red" to 16, "Green" to 8, "Blue" to 0).map { (n, shift) ->
+        val bars = listOf(c.str(R.string.opacity) to 24, c.str(R.string.red) to 16, c.str(R.string.green) to 8, c.str(R.string.blue) to 0).map { (n, shift) ->
             box.addView(TextView(c).apply { text = n })
             shift to SeekBar(c).apply { max = 255; contentDescription = n }.also(box::addView)
         }
@@ -50,7 +52,7 @@ object Pickers {
     fun apps(c: Context, title: String, on: Collection<String>, done: (Set<String>) -> Unit) {
         val all = App.of(c).apps.all
         val ticked = BooleanArray(all.size) { all[it].key in on }
-        AlertDialog.Builder(c).setTitle(title).setMultiChoiceItems(all.map { it.label + if (it.profile > 0) " (work)" else "" }.toTypedArray(), ticked) { _, i, v -> ticked[i] = v }
+        AlertDialog.Builder(c).setTitle(title).setMultiChoiceItems(all.map { if (it.profile > 0) c.str(R.string.work_suffix, it.label) else it.label }.toTypedArray(), ticked) { _, i, v -> ticked[i] = v }
             .setPositiveButton(android.R.string.ok) { _, _ -> done(all.indices.filter { ticked[it] }.map { all[it].key }.toSet()) }.setNegativeButton(android.R.string.cancel, null).show()
     }
 }

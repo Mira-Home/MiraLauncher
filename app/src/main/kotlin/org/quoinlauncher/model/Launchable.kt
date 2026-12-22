@@ -3,33 +3,35 @@ package org.quoinlauncher.model
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.StringRes
+import org.quoinlauncher.R
 
-enum class Action(val label: String) {
-    APP_DRAWER("App drawer"),
-    APP_SEARCH("App search"),
-    WEB_SEARCH("Web search"),
-    VOICE_SEARCH("Voice search"),
-    ASSISTANT("Assistant"),
-    EXPAND_NOTIFICATIONS("Expand notifications"),
-    EXPAND_QUICK_SETTINGS("Expand quick settings"),
-    LOCK_SCREEN("Lock screen"),
-    RECENT_APPS("Recent apps"),
-    PREVIOUS_APP("Previous app"),
-    POWER_MENU("Power menu"),
-    SCREENSHOT("Take screenshot"),
-    SHOW_PREVIEWS("Page previews"),
-    DEFAULT_PAGE("Go to default page"),
-    NEXT_PAGE("Next page"),
-    PREVIOUS_PAGE("Previous page"),
-    GO_TO_PAGE("Go to page…"),
-    TOGGLE_DOCK("Toggle dock"),
-    TOGGLE_STATUS_BAR("Toggle notification bar"),
-    TOGGLE_NIGHT_MODE("Toggle night mode"),
-    TOGGLE_LOCK("Lock or unlock desktop"),
-    WIDGETS("Add widgets"),
-    WALLPAPER("Change wallpaper"),
-    SETTINGS("Launcher settings"),
-    RESTART("Restart launcher"),
+enum class Action(@StringRes val label: Int) {
+    APP_DRAWER(R.string.action_app_drawer),
+    APP_SEARCH(R.string.action_app_search),
+    WEB_SEARCH(R.string.action_web_search),
+    VOICE_SEARCH(R.string.action_voice_search),
+    ASSISTANT(R.string.action_assistant),
+    EXPAND_NOTIFICATIONS(R.string.action_notifications),
+    EXPAND_QUICK_SETTINGS(R.string.action_quick_settings),
+    LOCK_SCREEN(R.string.action_lock_screen),
+    RECENT_APPS(R.string.action_recent_apps),
+    PREVIOUS_APP(R.string.action_previous_app),
+    POWER_MENU(R.string.action_power_menu),
+    SCREENSHOT(R.string.action_screenshot),
+    SHOW_PREVIEWS(R.string.action_previews),
+    DEFAULT_PAGE(R.string.action_default_page),
+    NEXT_PAGE(R.string.action_next_page),
+    PREVIOUS_PAGE(R.string.action_previous_page),
+    GO_TO_PAGE(R.string.action_go_to_page),
+    TOGGLE_DOCK(R.string.action_toggle_dock),
+    TOGGLE_STATUS_BAR(R.string.action_toggle_status_bar),
+    TOGGLE_NIGHT_MODE(R.string.action_toggle_night),
+    TOGGLE_LOCK(R.string.action_toggle_lock),
+    WIDGETS(R.string.action_add_widgets),
+    WALLPAPER(R.string.action_change_wallpaper),
+    SETTINGS(R.string.menu_settings),
+    RESTART(R.string.action_restart),
 }
 
 /** Anything a gesture, icon or swipe can open. Round-trips through [serialize]/[parse]. */

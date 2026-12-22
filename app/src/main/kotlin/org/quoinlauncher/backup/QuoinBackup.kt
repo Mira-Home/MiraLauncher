@@ -3,16 +3,18 @@ package org.quoinlauncher.backup
 import android.content.ComponentName
 import android.content.Context
 import android.util.Base64
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
-import org.quoinlauncher.backup.NovaReader.readLimited
-import org.quoinlauncher.model.*
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import org.quoinlauncher.R
+import org.quoinlauncher.backup.NovaReader.readLimited
+import org.quoinlauncher.model.*
+import org.quoinlauncher.str
 
 /** Quoin's own backup: a zip holding one documented JSON file. */
 object QuoinBackup {
@@ -27,21 +29,21 @@ object QuoinBackup {
 
     /** Opens either format, deciding by content rather than by file extension. */
     fun readAny(context: Context, input: InputStream): ImportResult {
-        val bytes = input.use { it.readLimited() }
+        val bytes = input.use { it.readLimited(context) }
         if (NovaReader.isZip(bytes)) ZipInputStream(bytes.inputStream()).use { zip ->
             val first = zip.nextEntry
             if (first?.name == ENTRY) {
                 val s = try {
-                    fromJson(JSONObject(String(zip.readLimited())))
+                    fromJson(context, JSONObject(String(zip.readLimited(context))))
                 } catch (e: JSONException) {
-                    throw BackupException("This Quoin backup is damaged.", e)
+                    throw BackupException(context.str(R.string.error_quoin_damaged), e)
                 } catch (e: IllegalArgumentException) {
-                    throw BackupException("This Quoin backup is damaged.", e)
+                    throw BackupException(context.str(R.string.error_quoin_damaged), e)
                 }
                 return ImportResult(s, hasLayout = true, hasSettings = true, notes = emptyList(), unmapped = emptyMap())
             }
         }
-        return NovaMapper.map(NovaReader.read(context, bytes.inputStream()))
+        return NovaMapper.map(context, NovaReader.read(context, bytes.inputStream()))
     }
 
     private fun b64(b: ByteArray?) = b?.let { Base64.encodeToString(it, Base64.NO_WRAP) }
@@ -73,8 +75,8 @@ object QuoinBackup {
         put("settings", JSONObject().apply { s.prefs.forEach { (k, v) -> put(k, if (v is Set<*>) JSONArray(v) else v) } })
     }
 
-    private fun fromJson(o: JSONObject): Snapshot {
-        if (o.getInt("version") > VERSION) throw BackupException("This backup was made by a newer version of Quoin.")
+    private fun fromJson(context: Context, o: JSONObject): Snapshot {
+        if (o.getInt("version") > VERSION) throw BackupException(context.str(R.string.error_newer))
         val items = o.getJSONArray("items").map { j ->
             Item(
                 j.getLong("id"), ItemType.valueOf(j.getString("type")), j.getLong("container"), j.getInt("screen"),

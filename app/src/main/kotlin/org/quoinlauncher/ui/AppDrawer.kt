@@ -16,6 +16,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import kotlin.math.abs
+import kotlin.math.hypot
+import org.quoinlauncher.R
 import org.quoinlauncher.apps.AppEntry
 import org.quoinlauncher.model.Group
 import org.quoinlauncher.model.GroupTree
@@ -23,8 +26,7 @@ import org.quoinlauncher.model.GroupType
 import org.quoinlauncher.model.Item
 import org.quoinlauncher.model.ItemType
 import org.quoinlauncher.model.P
-import kotlin.math.abs
-import kotlin.math.hypot
+import org.quoinlauncher.str
 
 /** All apps, in tabs. Each tab is a vertical grid, a list, or a set of horizontal pages. */
 @SuppressLint("ViewConstructor")
@@ -84,8 +86,8 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val tabs = store.groups.filter { it.type != GroupType.FOLDER }.map { g ->
             if (g.type == GroupType.ALL_APPS) Tab(g.title, all) else Tab(g.title, contents(g, tree).sortedWith(compareBy({ it is Entry.A && prefs[P.drawerFoldersFirst] }, { name(it).lowercase() })))
         }
-        val main0 = if (store.groups.any { it.type == GroupType.ALL_APPS }) emptyList() else listOf(Tab("Apps", all))
-        return (main0 + tabs).let { if (prefs[P.drawerTabs]) it else listOf(Tab("Apps", all)) }
+        val main0 = if (store.groups.any { it.type == GroupType.ALL_APPS }) emptyList() else listOf(Tab(str(R.string.apps), all))
+        return (main0 + tabs).let { if (prefs[P.drawerTabs]) it else listOf(Tab(str(R.string.apps), all)) }
     }
 
     private fun name(e: Entry) = when (e) { is Entry.A -> e.app.label; is Entry.F -> e.group.title }
@@ -153,7 +155,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     }
 
     private fun searchField(bg: Int) = EditText(l).apply {
-        hint = "Search apps"; setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
+        hint = str(R.string.search_apps); setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
         val fg = Look.textOn(bg); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt())
         background = Look.rounded(fg and 0x14FFFFFF, dp(23).toFloat())
         imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO

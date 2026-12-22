@@ -1,10 +1,594 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<language>/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
-    <string name="app_name">Quoin Launcher</string>
+    <string name="app_name" translatable="false">Quoin Launcher</string>
     <string name="settings_name">Quoin Settings</string>
-    <string name="import_name">Import backup</string>
     <string name="groups_name">Drawer groups</string>
     <string name="badge_service">Quoin notification badges</string>
     <string name="action_service">Quoin gesture actions</string>
     <string name="action_service_description">Lets gestures lock the screen, open recent apps, quick settings and the power menu. It does not read screen content.</string>
+
+    <!-- General -->
+
+    <string name="none">None</string>
+    <string name="off">Off</string>
+    <string name="on">On</string>
+    <string name="done">Done</string>
+    <string name="edit">Edit</string>
+    <string name="remove">Remove</string>
+    <string name="reset">Reset</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="add">Add</string>
+    <string name="manage">Manage</string>
+    <!-- Shown on the bar at the top of the screen while an icon is dragged out of the app drawer -->
+    <string name="cancel_drag">Cancel</string>
+    <string name="top">Top</string>
+    <string name="bottom">Bottom</string>
+    <string name="apps">Apps</string>
+    <string name="folders">Folders</string>
+    <string name="search">Search</string>
+    <string name="nothing">Nothing</string>
+    <!-- Shown under a slider, as the unit of its number -->
+    <string name="percent">percent</string>
+    <!-- Shown under a slider, as the unit of its number -->
+    <string name="percent_instant">percent; 0 is instant</string>
+
+    <!-- Home screen menus -->
+
+    <string name="menu_settings">Launcher settings</string>
+    <string name="menu_widgets">Widgets</string>
+    <string name="menu_edit_pages">Edit pages</string>
+    <string name="menu_wallpaper">Wallpaper</string>
+    <string name="menu_unlock">Unlock desktop</string>
+    <string name="menu_lock">Lock desktop</string>
+    <string name="menu_edit_drawer_folder">Edit drawer folder</string>
+    <string name="menu_show_inside">Show inside folders</string>
+    <string name="menu_show_in_others">Show in other folders</string>
+    <!-- Resizes a widget -->
+    <string name="menu_resize">Resize</string>
+    <string name="menu_folders_and_tabs">Folders and tabs</string>
+    <!-- Hides an app from the app drawer -->
+    <string name="menu_hide">Hide</string>
+    <string name="menu_app_info">App info</string>
+    <string name="menu_uninstall">Uninstall</string>
+    <!-- Short for "App info". Shown on the bar at the top of the screen while an icon is dragged -->
+    <string name="drag_info">Info</string>
+    <string name="app_hidden">Hidden. Undo in Settings, App drawer.</string>
+    <string name="unnamed_folder">Unnamed folder</string>
+    <!-- Stands in for the name of a folder that has none -->
+    <string name="folder_word">folder</string>
+    <!-- Title above a list of folders. %1$s is the name of the folder that will be shown inside them -->
+    <string name="show_folder_in">Show “%1$s” in</string>
+    <!-- %1$s is the name of a drawer tab. Tells tabs from folders in one list -->
+    <string name="tab_suffix">%1$s (tab)</string>
+    <string name="no_folders_home">There are no other folders it can go in yet.</string>
+    <string name="only_place">That is its only place, so it was kept.</string>
+    <string name="no_folders_drawer">There are no other drawer folders or tabs yet.</string>
+    <string name="no_groups">You have no drawer folders or tabs yet. Tap Manage to create one.</string>
+    <!-- The name shown under an icon -->
+    <string name="label_hint">Label</string>
+    <string name="change_icon">Change icon</string>
+    <!-- %1$s is what the swipe opens -->
+    <string name="swipe_up_value">Swipe up: %1$s</string>
+    <!-- %1$s is what the swipe opens -->
+    <string name="swipe_down_value">Swipe down: %1$s</string>
+    <string name="folder_tap_first">Tap opens the first app, swipe up opens the folder</string>
+    <string name="no_room">No room here</string>
+    <string name="welcome_title">Welcome to Quoin</string>
+    <string name="welcome_text">Coming from Nova Launcher? Import a backup to bring over your home screen, drawer and settings. You can also do this later in Settings, Backup and import.</string>
+    <string name="import_backup">Import backup</string>
+    <string name="start_fresh">Start fresh</string>
+
+    <!-- App drawer and search -->
+
+    <string name="search_apps">Search apps</string>
+    <string name="tap_to_copy">Tap to copy</string>
+    <!-- Name of a calculated sum on the clipboard -->
+    <string name="copied_label">Result</string>
+    <!-- %1$s is a search engine, %2$s what the user typed -->
+    <string name="search_for">Search %1$s for “%2$s”</string>
+    <!-- %1$s is what the user typed -->
+    <string name="search_web_for">Search the web for “%1$s”</string>
+    <!-- %1$s is what the user typed -->
+    <string name="search_store_for">Search the app store for “%1$s”</string>
+    <!-- Short tab title: apps used often -->
+    <string name="tab_frequent">Frequent</string>
+    <!-- Short tab title: apps used recently -->
+    <string name="tab_recent">Recent</string>
+    <!-- Short tab title: apps installed recently -->
+    <string name="tab_new">New</string>
+    <string name="nothing_opened">Apps you open will show up here.</string>
+    <string name="contact">Contact</string>
+
+    <!-- Page previews -->
+
+    <string name="page_n">Page %1$d</string>
+    <string name="move_page_left">Move page left</string>
+    <string name="make_default_page">Make default page</string>
+    <string name="remove_page">Remove page</string>
+    <string name="move_page_right">Move page right</string>
+    <string name="add_page">Add page</string>
+
+    <!-- Widgets -->
+
+    <!-- %1$s is the name of a widget. \n starts a new line -->
+    <string name="tap_to_connect">%1$s\nTap to connect</string>
+    <!-- %1$s is the name of an app. \n starts a new line -->
+    <string name="widget_missing">%1$s\nWidget not installed</string>
+    <string name="add_widget">Add widget</string>
+    <!-- App name: widget name (columns × rows) -->
+    <string name="widget_row">%1$s: %2$s  (%3$d × %4$d)</string>
+    <string name="widget_search_bar">Quoin: Search bar</string>
+    <string name="added_new_page">Added on a new page</string>
+
+    <!-- Pinning -->
+
+    <string name="pin_title">Add to home screen?</string>
+
+    <!-- Opening things -->
+
+    <string name="shortcuts_need_default">Set Quoin as your default home app to use shortcuts.</string>
+    <string name="no_app_opens">No app can open this.</string>
+    <string name="not_allowed">Android did not allow this to be opened.</string>
+    <!-- A profile is Android's separate space, such as a work profile -->
+    <string name="profile_locked">That profile is locked or switched off.</string>
+    <string name="not_installed_title">App not installed</string>
+    <string name="not_installed_text">%1$s is not on this device.</string>
+    <string name="find_in_store">Find in store</string>
+    <string name="needs_android_9">Needs Android 9 or later.</string>
+    <string name="desktop_locked">Desktop locked</string>
+    <string name="desktop_unlocked">Desktop unlocked</string>
+    <string name="permission_title">Permission needed</string>
+    <string name="permission_text">Android only lets an accessibility service do this. Quoin\'s service performs these actions and nothing else: it cannot read your screen.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="provider_system">System default</string>
+
+    <!-- Actions that gestures and icons can run -->
+
+    <string name="action_app_drawer">App drawer</string>
+    <string name="action_app_search">App search</string>
+    <string name="action_web_search">Web search</string>
+    <string name="action_voice_search">Voice search</string>
+    <string name="action_assistant">Assistant</string>
+    <string name="action_notifications">Expand notifications</string>
+    <string name="action_quick_settings">Expand quick settings</string>
+    <string name="action_lock_screen">Lock screen</string>
+    <string name="action_recent_apps">Recent apps</string>
+    <string name="action_previous_app">Previous app</string>
+    <string name="action_power_menu">Power menu</string>
+    <string name="action_screenshot">Take screenshot</string>
+    <string name="action_previews">Page previews</string>
+    <string name="action_default_page">Go to default page</string>
+    <string name="action_next_page">Next page</string>
+    <string name="action_previous_page">Previous page</string>
+    <string name="action_go_to_page">Go to page…</string>
+    <string name="action_go_to_page_n">Go to page %1$d</string>
+    <string name="action_toggle_dock">Toggle dock</string>
+    <string name="action_toggle_status_bar">Toggle notification bar</string>
+    <string name="action_toggle_night">Toggle night mode</string>
+    <string name="action_toggle_lock">Lock or unlock desktop</string>
+    <string name="action_add_widgets">Add widgets</string>
+    <string name="action_change_wallpaper">Change wallpaper</string>
+    <string name="action_restart">Restart launcher</string>
+
+    <!-- Gestures -->
+
+    <string name="gesture_home">Home button</string>
+    <string name="gesture_menu">Menu key</string>
+    <string name="gesture_double_tap">Double tap</string>
+    <string name="gesture_swipe_up">Swipe up</string>
+    <string name="gesture_swipe_down">Swipe down</string>
+    <string name="gesture_double_tap_swipe_up">Double tap, swipe up</string>
+    <string name="gesture_double_tap_swipe_down">Double tap, swipe down</string>
+    <string name="gesture_two_finger_up">Swipe up with two fingers</string>
+    <string name="gesture_two_finger_down">Swipe down with two fingers</string>
+    <string name="gesture_pinch_in">Pinch in</string>
+    <string name="gesture_pinch_out">Pinch out</string>
+    <string name="gesture_rotate_cw">Rotate clockwise</string>
+    <string name="gesture_rotate_ccw">Rotate counter-clockwise</string>
+
+    <!-- Drawer groups -->
+
+    <string name="tabs">Tabs</string>
+    <string name="all_apps">All apps</string>
+    <!-- %1$s is a list of folder names -->
+    <string name="inside_folders">Inside %1$s</string>
+    <string name="add_tab">Add tab</string>
+    <string name="add_folder">Add folder</string>
+    <string name="name_hint">Name</string>
+    <string name="hide_from_main">Hide these apps from the main list</string>
+    <string name="choose_apps">Choose apps</string>
+    <!-- %1$d is how many are chosen -->
+    <string name="choose_apps_n">Choose apps (%1$d)</string>
+    <!-- %1$d is how many are chosen -->
+    <string name="choose_folders_n">Choose folders inside (%1$d)</string>
+    <string name="folders_inside">Folders inside</string>
+    <!-- Title of the dialog that creates a drawer tab or folder -->
+    <string name="new_group">New</string>
+    <string name="unnamed">Unnamed</string>
+    <string name="move_earlier">Move earlier</string>
+
+    <!-- Choosing an action or icon -->
+
+    <string name="image_unreadable">That image could not be read.</string>
+    <string name="shortcut">Shortcut</string>
+    <string name="choose_action">Choose an action</string>
+    <string name="open_app">Open an app…</string>
+    <string name="open_shortcut">Open a shortcut…</string>
+    <string name="choose_app">Choose an app</string>
+    <string name="page_number">Page number</string>
+    <string name="choose_shortcut">Choose a shortcut</string>
+    <string name="app_disallows">That app does not allow this.</string>
+    <string name="choose_icon">Choose an icon</string>
+    <string name="default_icon">Default icon</string>
+    <string name="image_from_device">Image from this device…</string>
+    <string name="icon_of_app">Icon of another app…</string>
+    <!-- %1$s is an app -->
+    <string name="not_installed_suffix">%1$s (not installed)</string>
+    <!-- %1$s is the name of an app that asks more questions when opened -->
+    <string name="with_ellipsis">%1$s…</string>
+    <!-- App name: name of one of its shortcuts -->
+    <string name="name_pair">%1$s: %2$s</string>
+    <!-- %1$s is an app in the work profile -->
+    <string name="work_suffix">%1$s (work)</string>
+    <string name="opacity">Opacity</string>
+    <string name="red">Red</string>
+    <string name="green">Green</string>
+    <string name="blue">Blue</string>
+
+    <!-- Settings pages -->
+
+    <string name="page_home">Home screen</string>
+    <string name="page_dock">Dock</string>
+    <string name="page_look">Look and feel</string>
+    <string name="page_night">Night mode</string>
+    <string name="page_gestures">Gestures and inputs</string>
+    <string name="page_badges">Notification badges</string>
+    <string name="page_backup">Backup and import</string>
+    <string name="page_about">About and advanced</string>
+    <string name="page_home_about">Grid, icons, scrolling, search bar</string>
+    <string name="page_dock_about">Icons, pages, background</string>
+    <string name="page_drawer_about">Layout, tabs, folders, hidden apps</string>
+    <string name="page_folders_about">Preview, window, layout</string>
+    <string name="page_look_about">Icon packs, shapes, bars, animation</string>
+    <string name="page_night_about">Schedule and what turns dark</string>
+    <string name="page_gestures_about">Swipes, pinches, taps and buttons</string>
+    <string name="page_search_about">Web, contacts, sums</string>
+    <string name="page_badges_about">Notification counts on icons</string>
+    <string name="page_backup_about">Save, restore, import from Nova</string>
+    <string name="page_about_about">Licence and automation</string>
+    <string name="set_default">Set as default home app</string>
+    <string name="set_default_about">Quoin is not your home app yet</string>
+
+    <!-- Settings: icons and labels -->
+
+    <string name="icon_size">Icon size</string>
+    <string name="show_labels">Show labels</string>
+    <string name="label_size">Label size</string>
+    <string name="label_color">Label colour</string>
+    <string name="label_shadow">Label shadow</string>
+    <string name="label_one_line">Keep labels on one line</string>
+    <string name="label_font">Label font</string>
+    <string name="font_condensed">Condensed</string>
+    <string name="font_normal">Normal</string>
+    <string name="font_light">Light</string>
+    <string name="font_medium">Medium</string>
+    <!-- A very heavy font weight, not the colour -->
+    <string name="font_black">Black</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_monospace">Monospace</string>
+    <string name="font_casual">Casual</string>
+    <string name="icons_and_labels">Icons and labels</string>
+
+    <!-- Settings: home screen and dock -->
+
+    <string name="grid">Grid</string>
+    <string name="rows">Rows</string>
+    <string name="columns">Columns</string>
+    <string name="half_cell">Half-cell positioning</string>
+    <string name="half_cell_about">Place icons and widgets between grid cells</string>
+    <string name="side_padding">Side padding</string>
+    <string name="vertical_padding_home">Top and bottom padding</string>
+    <string name="widget_overlap">Let widgets overlap</string>
+    <string name="lock_about">Prevent changes to the layout</string>
+    <string name="auto_add">Add new apps to the home screen</string>
+    <string name="search_bar">Search bar</string>
+    <string name="placement">Placement</string>
+    <string name="placement_widget">Only as a widget</string>
+    <string name="placement_above">Above dock</string>
+    <string name="placement_below">Below dock</string>
+    <string name="colour">Colour</string>
+    <string name="corner_radius">Corner radius</string>
+    <string name="scrolling">Scrolling</string>
+    <string name="scroll_effect">Scroll effect</string>
+    <string name="infinite_scroll">Infinite scroll</string>
+    <string name="wallpaper_scrolling">Wallpaper scrolling</string>
+    <string name="reverse">Reverse</string>
+    <string name="page_indicator">Page indicator</string>
+    <string name="indicator_dots">Dots</string>
+    <string name="line">Line</string>
+    <string name="indicator_color">Indicator colour</string>
+    <string name="show_dock">Show dock</string>
+    <string name="icons_per_page">Icons per page</string>
+    <string name="pages">Pages</string>
+    <string name="dock_gestures">Home gestures work on the dock</string>
+    <string name="dock_gestures_about">Lets a swipe up from the dock open the app drawer</string>
+    <string name="background">Background</string>
+    <string name="vertical_padding">Vertical padding</string>
+
+    <!-- Settings: app drawer and folders -->
+
+    <string name="tabs_and_folders">Tabs and folders</string>
+    <string name="tabs_and_folders_about">Create groups and choose their apps</string>
+    <string name="hidden_apps">Hidden apps</string>
+    <string name="hide_apps">Hide apps</string>
+    <string name="show_tabs">Show tabs</string>
+    <string name="tab_position">Tab position</string>
+    <string name="frequent_row">Row of frequently used apps</string>
+    <string name="folders_first">Folders before apps</string>
+    <string name="order">Order</string>
+    <string name="order_name">Name</string>
+    <string name="order_used">Most used</string>
+    <string name="order_newest">Newest first</string>
+    <string name="layout">Layout</string>
+    <string name="style">Style</string>
+    <string name="style_vertical">Vertical grid</string>
+    <string name="style_horizontal">Horizontal pages</string>
+    <string name="style_list">List</string>
+    <string name="rows_horizontal">Rows (horizontal pages)</string>
+    <string name="columns_landscape">Columns in landscape</string>
+    <string name="rows_landscape">Rows in landscape</string>
+    <string name="card_background">Card background</string>
+    <string name="card_color">Card colour</string>
+    <string name="search_and_scrolling">Search and scrolling</string>
+    <string name="open_keyboard">Open keyboard straight away</string>
+    <string name="fast_scrollbar">Fast scrollbar</string>
+    <string name="opening_animation">Opening animation</string>
+    <string name="remember_position">Remember position</string>
+    <string name="close_after_open">Close after opening an app</string>
+    <string name="icon">Icon</string>
+    <string name="preview">Preview</string>
+    <string name="preview_grid">Grid</string>
+    <string name="preview_small_grid">Small grid</string>
+    <string name="preview_stack">Stack</string>
+    <!-- Icons spread like a hand of cards -->
+    <string name="preview_fan">Fan</string>
+    <string name="preview_ring">Ring</string>
+    <string name="preview_large_ring">Large ring</string>
+    <string name="preview_first">First app</string>
+    <string name="background_shape">Background shape</string>
+    <string name="background_color">Background colour</string>
+    <string name="window">Window</string>
+    <string name="full_screen">Full screen</string>
+    <string name="show_name">Show name</string>
+    <string name="vertical">Vertical</string>
+
+    <!-- Settings: look and feel -->
+
+    <string name="icons">Icons</string>
+    <string name="icon_pack">Icon pack</string>
+    <string name="style_uncovered">Style icons the pack does not cover</string>
+    <string name="icon_shape">Icon shape</string>
+    <string name="reshape_older">Reshape older icons</string>
+    <string name="even_sizes">Even out icon sizes</string>
+    <string name="themed_icons">Themed icons</string>
+    <string name="themed_icons_about">Single-colour icons, where an app provides one</string>
+    <string name="screen">Screen</string>
+    <string name="hide_status_bar">Hide notification bar</string>
+    <string name="dark_status_icons">Dark notification bar icons</string>
+    <string name="automatic">Automatic</string>
+    <string name="hide_nav_bar">Hide navigation bar</string>
+    <string name="orientation">Orientation</string>
+    <string name="device_default">Device default</string>
+    <string name="auto_rotate">Auto-rotate</string>
+    <string name="portrait">Portrait</string>
+    <string name="landscape">Landscape</string>
+    <string name="animation">Animation</string>
+    <string name="scroll_speed">Scroll speed</string>
+    <string name="animation_speed">Animation speed</string>
+    <string name="app_animation">App opening animation</string>
+    <string name="anim_slide">Slide</string>
+    <string name="anim_fade">Fade</string>
+    <string name="anim_zoom">Zoom</string>
+    <string name="anim_circle">Circle</string>
+    <string name="anim_system">System</string>
+    <string name="anim_reveal">Reveal</string>
+    <string name="anim_scale">Scale</string>
+    <string name="anim_slide_up">Slide up</string>
+    <string name="long_press_menu">Long-press menu</string>
+    <string name="entries">Entries</string>
+    <string name="app_shortcuts">App shortcuts</string>
+    <string name="effect_simple">Simple</string>
+    <string name="effect_cube">Cube</string>
+    <string name="effect_card_stack">Card stack</string>
+    <string name="effect_tablet">Tablet</string>
+    <string name="effect_accordion">Accordion</string>
+    <string name="effect_flip">Flip</string>
+    <string name="effect_wipe">Wipe</string>
+    <string name="effect_throw">Throw</string>
+    <string name="effect_zoom">Zoom</string>
+    <string name="effect_revolving_door">Revolving door</string>
+    <string name="effect_fade">Fade</string>
+    <string name="shape_default">Default</string>
+    <string name="shape_circle">Circle</string>
+    <!-- Between a square and a circle -->
+    <string name="shape_squircle">Squircle</string>
+    <string name="shape_rounded">Rounded</string>
+    <string name="shape_square">Square</string>
+    <string name="shape_teardrop">Teardrop</string>
+    <string name="shape_cylinder">Cylinder</string>
+    <string name="shape_hexagon">Hexagon</string>
+    <string name="shape_octagon">Octagon</string>
+    <string name="shape_pentagon">Pentagon</string>
+
+    <!-- Settings: night mode, gestures, search and badges -->
+
+    <string name="always_on">Always on</string>
+    <string name="follow_system">Follow system</string>
+    <string name="on_schedule">On a schedule</string>
+    <string name="starts">Starts</string>
+    <string name="ends">Ends</string>
+    <string name="applies_to">Applies to</string>
+    <string name="menus">Menus</string>
+    <string name="enable_actions">Turn on gesture actions</string>
+    <string name="enable_actions_about">Needed only to lock the screen, open recent apps, take a screenshot or open the power menu</string>
+    <string name="buttons">Buttons</string>
+    <string name="home_only_default">Home action only on the default page</string>
+    <string name="gestures">Gestures</string>
+    <string name="custom_address">Custom address</string>
+    <!-- %1$s is replaced by a piece of code, not a word -->
+    <string name="custom_address_error">Use an https:// address containing %1$s</string>
+    <string name="include_contacts">Include contacts</string>
+    <string name="include_contacts_about">Looked up on this device only</string>
+    <string name="include_shortcuts">Include app shortcuts</string>
+    <!-- A sum is a calculation such as 2+3 -->
+    <string name="work_out_sums">Work out sums</string>
+    <string name="before_typing">Before typing, show</string>
+    <string name="frequent_apps">Frequent apps</string>
+    <string name="new_apps">New apps</string>
+    <string name="allow_notifications">Allow notification access</string>
+    <string name="allow_notifications_about">Needed to count notifications</string>
+    <string name="badge_number">Number</string>
+    <string name="badge_dot">Dot</string>
+    <string name="badge_icon">Notification icon</string>
+    <string name="position">Position</string>
+    <string name="top_right">Top right</string>
+    <string name="top_left">Top left</string>
+    <string name="bottom_right">Bottom right</string>
+    <string name="bottom_left">Bottom left</string>
+    <string name="size">Size</string>
+    <string name="match_icon">Match the app icon</string>
+    <string name="count_ongoing">Count ongoing notifications</string>
+
+    <!-- Settings: backup and about -->
+
+    <string name="back_up">Back up</string>
+    <string name="back_up_about">Save layout, drawer, icons and settings to a file</string>
+    <string name="backup_saved">Backup saved</string>
+    <!-- %1$s is a technical reason -->
+    <string name="backup_failed">Could not save: %1$s</string>
+    <string name="restore">Restore or import</string>
+    <string name="restore_about">Quoin backups, Nova .novabackup files, or Nova\'s settings and layout files</string>
+    <string name="undo_import">Undo last import</string>
+    <string name="undo_import_about">Bring back the setup you had before it</string>
+    <string name="not_carried">Nova settings not carried over</string>
+    <string name="not_carried_title">Not carried over</string>
+    <string name="reset_settings">Reset settings</string>
+    <string name="reset_settings_about">Keeps your home screen and drawer groups</string>
+    <string name="reset_question">Reset every setting to its default? Back up first if you may want them again.</string>
+    <string name="settings_reset">Settings reset</string>
+    <!-- %1$s is a version number -->
+    <string name="version">Quoin Launcher %1$s</string>
+    <string name="about_text">Free software under the GNU GPL v3. No ads, no tracking, no internet permission. Not affiliated with Nova Launcher.</string>
+    <string name="allow_automation">Allow automation apps</string>
+    <!-- %1$s is a technical name -->
+    <string name="allow_automation_about">Lets apps such as Tasker run launcher actions with %1$s</string>
+    <string name="restarted">Restarted</string>
+
+    <!-- Importing -->
+
+    <string name="undo_title">Undo an import</string>
+    <string name="undo_text">This replaces your home screen, app drawer and settings with the ones you had before the last import.</string>
+    <string name="choose_file">Choose a file</string>
+    <string name="choose_other_file">Choose another file</string>
+    <string name="reading">Reading backup…</string>
+    <string name="file_not_opened">The file could not be opened.</string>
+    <string name="file_not_read">The file could not be read.</string>
+    <string name="ready">Ready to import</string>
+    <!-- %1$s is like "20 items", %2$s like "3 folders" -->
+    <string name="import_layout">Home screen and dock: %1$s, %2$s</string>
+    <!-- %1$s is like "4 groups", %2$s like "2 hidden apps" -->
+    <string name="import_drawer">App drawer: %1$s, %2$s</string>
+    <string name="import_replaces">This replaces the parts ticked above. Your current setup is saved first, and can be brought back from Backup and import.</string>
+    <string name="import_button">Import</string>
+    <!-- %1$s is a technical reason -->
+    <string name="import_stopped">Stopped: your current setup could not be saved (%1$s).</string>
+    <!-- %1$s is a technical reason -->
+    <string name="import_failed">The import failed and nothing was changed: %1$s</string>
+    <string name="import_done">Import complete</string>
+    <string name="undo_button">Bring back the setup from before my last import</string>
+    <string name="undo_done">Previous setup restored. Widgets need to be reconnected.</string>
+    <!-- %1$s is a technical reason -->
+    <string name="undo_failed">Could not restore: %1$s</string>
+    <string name="go_home">Go to home screen</string>
+    <string name="error_not_nova">This file is not a Nova backup.</string>
+    <string name="error_archive_damaged">The backup archive is damaged.</string>
+    <string name="error_archive_empty">The archive contains no Nova layout or settings.</string>
+    <string name="error_no_layout">The backup has no home screen layout table.</string>
+    <string name="error_db_damaged">The layout database in this backup is damaged.</string>
+    <string name="error_settings_damaged">The settings file in this backup is damaged.</string>
+    <string name="error_too_large">The backup is too large.</string>
+    <string name="error_quoin_damaged">This Quoin backup is damaged.</string>
+    <string name="error_newer">This backup was made by a newer version of Quoin.</string>
+
+    <!-- Counts -->
+
+    <plurals name="n_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <plurals name="n_folders">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
+    </plurals>
+    <!-- Number of hidden apps -->
+    <plurals name="n_hidden">
+        <item quantity="one">%1$d hidden</item>
+        <item quantity="other">%1$d hidden</item>
+    </plurals>
+    <plurals name="n_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <!-- Tabs and folders in the app drawer -->
+    <plurals name="n_groups">
+        <item quantity="one">%1$d group</item>
+        <item quantity="other">%1$d groups</item>
+    </plurals>
+    <plurals name="n_hidden_apps">
+        <item quantity="one">%1$d hidden app</item>
+        <item quantity="other">%1$d hidden apps</item>
+    </plurals>
+    <!-- Number of settings -->
+    <plurals name="n_from_last_import">
+        <item quantity="one">%1$d from your last import</item>
+        <item quantity="other">%1$d from your last import</item>
+    </plurals>
+    <plurals name="n_import_icons">
+        <item quantity="one">Icons saved in the backup: %1$d app</item>
+        <item quantity="other">Icons saved in the backup: %1$d apps</item>
+    </plurals>
+    <plurals name="n_import_settings">
+        <item quantity="one">Settings: %1$d</item>
+        <item quantity="other">Settings: %1$d</item>
+    </plurals>
+    <plurals name="n_missing">
+        <item quantity="one">%1$d app is not installed. Its icon stays in place, faded, and tapping it opens the store:</item>
+        <item quantity="other">%1$d apps are not installed. Their icons stay in place, faded, and tapping one opens the store:</item>
+    </plurals>
+    <plurals name="remove_page_question">
+        <item quantity="one">Remove this page and the %1$d item on it?</item>
+        <item quantity="other">Remove this page and the %1$d items on it?</item>
+    </plurals>
+    <plurals name="note_unsupported">
+        <item quantity="one">%1$d item of a type Quoin does not recognise was skipped.</item>
+        <item quantity="other">%1$d items of a type Quoin does not recognise were skipped.</item>
+    </plurals>
+    <plurals name="note_lost_links">
+        <item quantity="one">%1$d link between drawer folders could not be followed.</item>
+        <item quantity="other">%1$d links between drawer folders could not be followed.</item>
+    </plurals>
+    <plurals name="note_orphans">
+        <item quantity="one">%1$d item belonged to a folder missing from the backup and was skipped.</item>
+        <item quantity="other">%1$d items belonged to a folder missing from the backup and were skipped.</item>
+    </plurals>
+    <plurals name="note_widgets">
+        <item quantity="one">%1$d widget keeps its place, but Android requires you to tap it to reconnect it.</item>
+        <item quantity="other">%1$d widgets keep their place, but Android requires you to tap each one to reconnect it.</item>
+    </plurals>
+    <plurals name="note_unmapped">
+        <item quantity="one">%1$d Nova setting has no equivalent yet.</item>
+        <item quantity="other">%1$d Nova settings have no equivalent yet.</item>
+    </plurals>
 </resources>

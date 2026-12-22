@@ -17,10 +17,12 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import org.quoinlauncher.R
 import org.quoinlauncher.apps.AppEntry
 import org.quoinlauncher.model.Item
 import org.quoinlauncher.model.Launchable
 import org.quoinlauncher.model.P
+import org.quoinlauncher.str
 
 /** Full-screen search over apps, app shortcuts, contacts, sums and the web. Nothing typed is sent anywhere until a web result is tapped. */
 @SuppressLint("ViewConstructor")
@@ -34,7 +36,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (!prefs[P.searchShortcuts]) emptyList() else l.app.apps.launcherApps.profiles.flatMap { u -> l.app.apps.profileOf(u).let { p -> l.app.apps.shortcuts(null, p).map { it to p } } }
     }
     val field = EditText(l).apply {
-        hint = "Search"; setSingleLine(); textSize = 18f; setTextColor(fg); setHintTextColor(fg and 0x80FFFFFF.toInt())
+        hint = str(R.string.search); setSingleLine(); textSize = 18f; setTextColor(fg); setHintTextColor(fg and 0x80FFFFFF.toInt())
         background = Look.rounded(fg and 0x14FFFFFF, dp(26).toFloat()); setPadding(dp(22), 0, dp(22), 0)
         imeOptions = EditorInfo.IME_ACTION_SEARCH
     }
@@ -61,7 +63,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (q.isEmpty()) return idle()
         if (prefs[P.searchCalculator]) Calculator.eval(q)?.let { v ->
             val s = Calculator.format(v)
-            row("= $s", "Tap to copy", null) { l.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Result", s)) }
+            row("= $s", str(R.string.tap_to_copy), null) { l.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.copied_label), s)) }
         }
         grid(Match.apps(l.app.apps.visible(), q).take(prefs[P.drawerCols] * 2))
         shortcuts.map { it to Match.score((it.first.shortLabel ?: "").toString(), q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.take(4).forEach { (s, _) ->
@@ -70,14 +72,14 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             row(t.label, from, l.app.icons.of(t)) { l.actions.open(t) }
         }
         contacts(q)
-        val web = Actions.PROVIDERS[prefs[P.searchProvider]]?.first ?: "the web"
-        row("Search ${if (prefs[P.searchProvider] == "SYSTEM") "the web" else web} for “$q”", "", null) { l.actions.webSearch(q) }
-        row("Search the app store for “$q”", "", null) { l.actions.storeSearch(q) }
+        val web = Actions.PROVIDERS[prefs[P.searchProvider]]?.first.orEmpty()
+        row(if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_for, web, q), "", null) { l.actions.webSearch(q) }
+        row(str(R.string.search_store_for, q), "", null) { l.actions.storeSearch(q) }
     }
 
     /** With nothing typed: apps you are likely to want. */
     private fun idle() {
-        val tabs = linkedMapOf("FREQUENT" to "Frequent", "RECENT" to "Recent", "NEW" to "New")
+        val tabs = linkedMapOf("FREQUENT" to str(R.string.tab_frequent), "RECENT" to str(R.string.tab_recent), "NEW" to str(R.string.tab_new))
         if (tab !in tabs) return
         results.addView(LinearLayout(l).apply {
             for ((k, name) in tabs) addView(TextView(l).apply {
@@ -87,7 +89,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         })
         val n = prefs[P.drawerCols] * 3
         val apps = when (tab) { "RECENT" -> l.app.apps.recent(n); "NEW" -> l.app.apps.newest(n); else -> l.app.apps.frequent(n) }
-        if (apps.isEmpty()) results.addView(TextView(l).apply { text = "Apps you open will show up here."; setTextColor(fg); alpha = .7f; gravity = Gravity.CENTER; setPadding(dp(24), dp(32), dp(24), 0) })
+        if (apps.isEmpty()) results.addView(TextView(l).apply { text = str(R.string.nothing_opened); setTextColor(fg); alpha = .7f; gravity = Gravity.CENTER; setPadding(dp(24), dp(32), dp(24), 0) })
         grid(apps)
     }
 
@@ -117,7 +119,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             var n = 0
             while (c.moveToNext() && n++ < 4) {
                 val u = ContactsContract.Contacts.getLookupUri(c.getLong(0), c.getString(1))
-                row(c.getString(2) ?: continue, "Contact", null) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, u), "")) }
+                row(c.getString(2) ?: continue, str(R.string.contact), null) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, u), "")) }
             }
         }
     }

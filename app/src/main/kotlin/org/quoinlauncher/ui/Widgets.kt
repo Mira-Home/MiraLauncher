@@ -22,14 +22,16 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import kotlin.math.ceil
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import org.quoinlauncher.R
 import org.quoinlauncher.model.Box
 import org.quoinlauncher.model.Grid
 import org.quoinlauncher.model.Item
 import org.quoinlauncher.model.ItemType
 import org.quoinlauncher.model.P
-import kotlin.math.ceil
-import kotlin.math.hypot
-import kotlin.math.roundToInt
+import org.quoinlauncher.str
 
 /** Hosts app widgets, and walks new or imported ones through Android's permission and setup screens. */
 class Widgets(private val l: LauncherActivity) {
@@ -56,7 +58,7 @@ class Widgets(private val l: LauncherActivity) {
     private fun placeholder(item: Item): View {
         val info = manager.installedProviders.firstOrNull { it.provider == item.provider }
         return TextView(l).apply {
-            text = info?.loadLabel(l.packageManager)?.let { "$it\nTap to connect" } ?: "${item.provider?.packageName}\nWidget not installed"
+            text = info?.loadLabel(l.packageManager)?.let { l.str(R.string.tap_to_connect, it) } ?: l.str(R.string.widget_missing, item.provider?.packageName.orEmpty())
             gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 13f; background = Look.pressable(0x66000000, dp(14).toFloat())
             setOnClickListener { if (info != null) bind(item, info) else l.actions.open(org.quoinlauncher.model.Launchable.App(item.provider!!, item.profile)) }
             setOnLongClickListener { l.beginPress(item, this, false); true }
@@ -96,10 +98,10 @@ class Widgets(private val l: LauncherActivity) {
         val all = manager.installedProviders.sortedBy { it.loadLabel(l.packageManager).lowercase() }
         val names = all.map { i ->
             val app = try { l.packageManager.run { getApplicationLabel(getApplicationInfo(i.provider.packageName, 0)).toString() } } catch (_: android.content.pm.PackageManager.NameNotFoundException) { i.provider.packageName }
-            val (w, h) = span(i); "$app: ${i.loadLabel(l.packageManager)}  ($w × $h)"
+            val (w, h) = span(i); l.str(R.string.widget_row, app, i.loadLabel(l.packageManager), w, h)
         }
         val order = names.indices.sortedBy { names[it].lowercase() }
-        AlertDialog.Builder(l).setTitle("Add widget").setItems((listOf("Quoin: Search bar") + order.map { names[it] }).toTypedArray()) { _, i ->
+        AlertDialog.Builder(l).setTitle(l.str(R.string.add_widget)).setItems((listOf(l.str(R.string.widget_search_bar)) + order.map { names[it] }).toTypedArray()) { _, i ->
             if (i == 0) place(Item(type = ItemType.SEARCH_BAR), l.app.prefs[P.desktopCols], 1)?.let { l.app.store.save(it); l.rebuild() }
             else add(all[order[i - 1]])
         }.show()
@@ -116,7 +118,7 @@ class Widgets(private val l: LauncherActivity) {
         item.w = minOf(w, p[P.desktopCols]).toFloat(); item.h = minOf(h, p[P.desktopRows]).toFloat()
         var page = l.workspace.page
         var at = Grid.nearest(l.app.store.inBox(Box.DESKTOP, page), item.w, item.h, p[P.desktopCols], p[P.desktopRows])
-        if (at == null) { page = p[P.pageCount]; p[P.pageCount] = page + 1; at = 0f to 0f; Toast.makeText(l, "Added on a new page", Toast.LENGTH_SHORT).show() }
+        if (at == null) { page = p[P.pageCount]; p[P.pageCount] = page + 1; at = 0f to 0f; Toast.makeText(l, l.str(R.string.added_new_page), Toast.LENGTH_SHORT).show() }
         item.screen = page; item.x = at.first; item.y = at.second
         return item
     }

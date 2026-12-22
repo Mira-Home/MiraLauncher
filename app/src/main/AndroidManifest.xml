@@ -59,7 +59,7 @@
             android:name=".settings.ImportActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="@string/import_name">
+            android:label="@string/import_backup">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

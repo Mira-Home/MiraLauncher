@@ -6,7 +6,9 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.os.Bundle
 import org.quoinlauncher.App
+import org.quoinlauncher.R
 import org.quoinlauncher.model.*
+import org.quoinlauncher.str
 
 /** Lets other apps ask to pin a shortcut. The user confirms, and it lands on the first free cell. */
 class PinActivity : Activity() {
@@ -20,8 +22,8 @@ class PinActivity : Activity() {
             finish(); return
         }
         val label = (s.shortLabel ?: s.id).toString()
-        AlertDialog.Builder(this).setTitle("Add to home screen?").setMessage(label)
-            .setPositiveButton("Add") { _, _ ->
+        AlertDialog.Builder(this).setTitle(str(R.string.pin_title)).setMessage(label)
+            .setPositiveButton(str(R.string.add)) { _, _ ->
                 if (req.accept()) {
                     val p = app.prefs; val item = Item(title = label, target = Launchable.Shortcut(s.`package`, s.id, app.apps.profileOf(s.userHandle), label))
                     for (page in 0..p[P.pageCount]) {

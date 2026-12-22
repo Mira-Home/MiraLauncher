@@ -3,6 +3,8 @@ package org.quoinlauncher.model
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
+import androidx.annotation.StringRes
+import org.quoinlauncher.R
 
 /** A typed setting. The key and the default live in exactly one place. */
 class Pref<T : Any>(val key: String, val default: T)
@@ -153,20 +155,20 @@ object P {
     val unmapped = pref("import_unmapped", "")
 }
 
-enum class Gesture(val label: String, val default: String) {
-    HOME("Home button", ""),
-    LONG_MENU("Menu key", ""),
-    DOUBLE_TAP("Double tap", ""),
-    SWIPE_UP("Swipe up", "action:APP_DRAWER"),
-    SWIPE_DOWN("Swipe down", "action:EXPAND_NOTIFICATIONS"),
-    DOUBLE_TAP_SWIPE_UP("Double tap, swipe up", ""),
-    DOUBLE_TAP_SWIPE_DOWN("Double tap, swipe down", ""),
-    TWO_FINGER_UP("Swipe up with two fingers", "action:SETTINGS"),
-    TWO_FINGER_DOWN("Swipe down with two fingers", "action:APP_SEARCH"),
-    PINCH_IN("Pinch in", "action:SHOW_PREVIEWS"),
-    PINCH_OUT("Pinch out", ""),
-    ROTATE_CW("Rotate clockwise", ""),
-    ROTATE_CCW("Rotate counter-clockwise", ""),
+enum class Gesture(@StringRes val label: Int, val default: String) {
+    HOME(R.string.gesture_home, ""),
+    LONG_MENU(R.string.gesture_menu, ""),
+    DOUBLE_TAP(R.string.gesture_double_tap, ""),
+    SWIPE_UP(R.string.gesture_swipe_up, "action:APP_DRAWER"),
+    SWIPE_DOWN(R.string.gesture_swipe_down, "action:EXPAND_NOTIFICATIONS"),
+    DOUBLE_TAP_SWIPE_UP(R.string.gesture_double_tap_swipe_up, ""),
+    DOUBLE_TAP_SWIPE_DOWN(R.string.gesture_double_tap_swipe_down, ""),
+    TWO_FINGER_UP(R.string.gesture_two_finger_up, "action:SETTINGS"),
+    TWO_FINGER_DOWN(R.string.gesture_two_finger_down, "action:APP_SEARCH"),
+    PINCH_IN(R.string.gesture_pinch_in, "action:SHOW_PREVIEWS"),
+    PINCH_OUT(R.string.gesture_pinch_out, ""),
+    ROTATE_CW(R.string.gesture_rotate_cw, ""),
+    ROTATE_CCW(R.string.gesture_rotate_ccw, ""),
 }
 
 class Prefs(context: Context) {

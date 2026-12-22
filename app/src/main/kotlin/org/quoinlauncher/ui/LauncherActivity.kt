@@ -30,15 +30,17 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlin.math.abs
+import kotlin.math.hypot
 import org.quoinlauncher.App
+import org.quoinlauncher.R
 import org.quoinlauncher.apps.AppEntry
 import org.quoinlauncher.model.*
 import org.quoinlauncher.service.BadgeService
 import org.quoinlauncher.settings.GroupsActivity
 import org.quoinlauncher.settings.PickerActivity
 import org.quoinlauncher.settings.SettingsActivity
-import kotlin.math.abs
-import kotlin.math.hypot
+import org.quoinlauncher.str
 
 class LauncherActivity : AppCompatActivity() {
     val app by lazy { App.of(this) }
@@ -221,7 +223,7 @@ class LauncherActivity : AppCompatActivity() {
     @SuppressLint("ClickableViewAccessibility")
     private fun searchBar(): View = TextView(this).apply {
         val c = look.searchBar
-        text = "Search"; textSize = 16f; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), 0, dp(20), 0)
+        text = str(R.string.search); textSize = 16f; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), 0, dp(20), 0)
         setTextColor(Look.textOn(c)); alpha = .95f; background = Look.pressable(c, dp(app.prefs[P.searchBarRadius]).toFloat())
         setOnClickListener { openSearch() }
         setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) home.onItem = true; false }
@@ -373,10 +375,10 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun homeMenu() {
-        val rows = mutableListOf(MenuRow("Launcher settings") { startActivity(Intent(this, SettingsActivity::class.java)) })
-        if (!app.prefs[P.desktopLock]) rows += listOf(MenuRow("Widgets") { widgets.pick() }, MenuRow("Edit pages") { openPreviews() })
-        rows += MenuRow("Wallpaper") { actions.run(Launchable.Do(Action.WALLPAPER)) }
-        rows += MenuRow(if (app.prefs[P.desktopLock]) "Unlock desktop" else "Lock desktop") { actions.run(Launchable.Do(Action.TOGGLE_LOCK)) }
+        val rows = mutableListOf(MenuRow(str(R.string.menu_settings)) { startActivity(Intent(this, SettingsActivity::class.java)) })
+        if (!app.prefs[P.desktopLock]) rows += listOf(MenuRow(str(R.string.menu_widgets)) { widgets.pick() }, MenuRow(str(R.string.menu_edit_pages)) { openPreviews() })
+        rows += MenuRow(str(R.string.menu_wallpaper)) { actions.run(Launchable.Do(Action.WALLPAPER)) }
+        rows += MenuRow(if (app.prefs[P.desktopLock]) str(R.string.menu_unlock) else str(R.string.menu_lock)) { actions.run(Launchable.Do(Action.TOGGLE_LOCK)) }
         menu(rows, root.lastX.toInt(), root.lastY.toInt(), root.lastY.toInt())
     }
 
@@ -399,19 +401,19 @@ class LauncherActivity : AppCompatActivity() {
         }
         val group = groupOf(item)
         if (group != null) {
-            if (!locked) rows += MenuRow("Edit drawer folder") { editGroup(group) }
-            if (!locked && fromDrawer) rows += MenuRow("Show inside folders") { nestGroup(group) }
-        } else if (item.type == ItemType.FOLDER && !locked) rows += MenuRow("Show in other folders") { linkFolder(item) }
-        if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) rows += MenuRow("Edit") { if (fromDrawer) editApp(item) else editItem(item) }
-        if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow("Resize") {
+            if (!locked) rows += MenuRow(str(R.string.menu_edit_drawer_folder)) { editGroup(group) }
+            if (!locked && fromDrawer) rows += MenuRow(str(R.string.menu_show_inside)) { nestGroup(group) }
+        } else if (item.type == ItemType.FOLDER && !locked) rows += MenuRow(str(R.string.menu_show_in_others)) { linkFolder(item) }
+        if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) rows += MenuRow(str(R.string.edit)) { if (fromDrawer) editApp(item) else editItem(item) }
+        if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow(str(R.string.menu_resize)) {
             closeResize()
             (v.parent as? CellLayout)?.let { c -> resize = ResizeFrame(this, item, c, v).also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) } }
         }
-        if (!locked && fromDrawer && t is Launchable.App) rows += MenuRow("Folders and tabs") { chooseGroups(t) }
-        if (!locked && !fromDrawer && "REMOVE" in show) rows += MenuRow("Remove") { removeItem(item); rebuild() }
-        if (fromDrawer && t is Launchable.App) rows += MenuRow("Hide") { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast("Hidden. Undo in Settings, App drawer.") } }
-        if (t is Launchable.App && "INFO" in show) rows += MenuRow("App info") { actions.appInfo(t) }
-        if (t is Launchable.App && "UNINSTALL" in show) rows += MenuRow("Uninstall") { actions.uninstall(t) }
+        if (!locked && fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_folders_and_tabs)) { chooseGroups(t) }
+        if (!locked && !fromDrawer && "REMOVE" in show) rows += MenuRow(str(R.string.remove)) { removeItem(item); rebuild() }
+        if (fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_hide)) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
+        if (t is Launchable.App && "INFO" in show) rows += MenuRow(str(R.string.menu_app_info)) { actions.appInfo(t) }
+        if (t is Launchable.App && "UNINSTALL" in show) rows += MenuRow(str(R.string.menu_uninstall)) { actions.uninstall(t) }
         if (rows.isNotEmpty()) menu(rows, b.centerX(), b.top, b.bottom)
         if (!locked) root.arm(item, v, fromDrawer)
     }
@@ -423,7 +425,7 @@ class LauncherActivity : AppCompatActivity() {
         parent?.let(app.store::tidyFolder)
     }
 
-    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> editor(item.title.ifEmpty { "Edit" }, item.type == ItemType.FOLDER, item, app.icons.of(item).takeIf { item.type != ItemType.FOLDER },
+    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> editor(item.title.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item, app.icons.of(item).takeIf { item.type != ItemType.FOLDER },
         name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != item.title) { item.title = n; item.customTitle = true } }, icon = { b -> item.icon = b; item.customIcon = b != null }) {
         app.store.save(item); rebuild()
     } }
@@ -431,7 +433,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun choose(title: String, names: List<String>, on: BooleanArray, empty: String, done: () -> Unit) {
         val b = AlertDialog.Builder(this).setTitle(title)
         if (names.isEmpty()) b.setMessage(empty).setPositiveButton(android.R.string.ok, null).show()
-        else b.setMultiChoiceItems(names.toTypedArray(), on) { _, i, v -> on[i] = v }.setPositiveButton("Done") { _, _ -> done(); rebuild() }.setNegativeButton(android.R.string.cancel, null).show()
+        else b.setMultiChoiceItems(names.toTypedArray(), on) { _, i, v -> on[i] = v }.setPositiveButton(str(R.string.done)) { _, _ -> done(); rebuild() }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
     /** Puts one home folder inside any number of others. Its contents stay shared between all of them. */
@@ -440,12 +442,12 @@ class LauncherActivity : AppCompatActivity() {
         fun into(f: Item) = s.placesOf(o).filter { it.container == f.id }
         val able = s.items.filter { it.type == ItemType.FOLDER && it.link == 0L && it !== o && !s.wouldLoop(o, it) }
         val on = BooleanArray(able.size) { into(able[it]).isNotEmpty() }
-        choose("Show “${o.title.ifEmpty { "folder" }}” in", able.map { it.title.ifEmpty { "Unnamed folder" } }, on, "There are no other folders it can go in yet.") {
+        choose(str(R.string.show_folder_in, o.title.ifEmpty { str(R.string.folder_word) }), able.map { it.title.ifEmpty { str(R.string.unnamed_folder) } }, on, str(R.string.no_folders_home)) {
             able.forEachIndexed { i, f ->
                 val there = into(f)
                 // Two choices made together can form a loop that neither would alone, so check again.
                 if (on[i] && there.isEmpty() && !s.wouldLoop(o, f)) file(Item(type = ItemType.FOLDER, title = o.title, link = o.id), f)
-                else if (!on[i]) there.forEach { x -> if (s.placesOf(x).size > 1) s.delete(x) else toast("That is its only place, so it was kept.") }
+                else if (!on[i]) there.forEach { x -> if (s.placesOf(x).size > 1) s.delete(x) else toast(str(R.string.only_place)) }
             }
         }
     }
@@ -455,7 +457,7 @@ class LauncherActivity : AppCompatActivity() {
         val s = app.store
         val able = s.groups.filter { it.type != GroupType.ALL_APPS && !GroupTree(s.groups).wouldLoop(it.id, g.id) }
         val on = BooleanArray(able.size) { g.ref in able[it].apps }
-        choose("Show “${g.title}” in", able.map { it.title + if (it.type == GroupType.TAB) " (tab)" else "" }, on, "There are no other drawer folders or tabs yet.") {
+        choose(str(R.string.show_folder_in, g.title), able.map { if (it.type == GroupType.TAB) str(R.string.tab_suffix, it.title) else it.title }, on, str(R.string.no_folders_drawer)) {
             able.forEachIndexed { i, p ->
                 if (on[i] && g.ref !in p.apps && !GroupTree(s.groups).wouldLoop(p.id, g.id)) { p.apps += g.ref; s.save(p) }
                 else if (!on[i] && g.ref in p.apps) { p.apps -= g.ref; s.save(p) }
@@ -476,25 +478,25 @@ class LauncherActivity : AppCompatActivity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(12), dp(22), 0) }
         val preview = ImageView(this).apply { setImageBitmap(bmp) }
         if (bmp != null) box.addView(preview, LinearLayout.LayoutParams(dp(64), dp(64)))
-        val field = android.widget.EditText(this).apply { setText(title.takeIf { item == null || item.title.isNotEmpty() }); hint = "Label"; setSingleLine() }
+        val field = android.widget.EditText(this).apply { setText(title.takeIf { item == null || item.title.isNotEmpty() }); hint = str(R.string.label_hint); setSingleLine() }
         box.addView(field)
         fun button(text: () -> String, act: (android.widget.Button) -> Unit) = box.addView(android.widget.Button(this).apply { this.text = text(); isAllCaps = false; setOnClickListener { act(this) } })
-        button({ "Change icon" }) {
+        button({ str(R.string.change_icon) }) {
             startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) { c, d ->
                 if (c == RESULT_OK) { val b = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(b); preview.setImageBitmap(b?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } ?: bmp) }
             }
         }
         var up = item?.swipeUp; var down = item?.swipeDown; var toOpen = item?.swipeToOpen ?: false
         if (item != null) {
-            fun pick(set: (Launchable?) -> Unit, b: android.widget.Button, prefix: String) =
+            fun pick(set: (Launchable?) -> Unit, b: android.widget.Button, prefix: Int) =
                 startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) { c, d ->
-                    if (c == RESULT_OK) Launchable.parse(d?.getStringExtra(PickerActivity.RESULT_TARGET)).let { set(it); b.text = prefix + PickerActivity.describe(this, it) }
+                    if (c == RESULT_OK) Launchable.parse(d?.getStringExtra(PickerActivity.RESULT_TARGET)).let { set(it); b.text = str(prefix, PickerActivity.describe(this, it)) }
                 }
-            button({ "Swipe up: " + PickerActivity.describe(this, up) }) { b -> pick({ up = it }, b, "Swipe up: ") }
-            button({ "Swipe down: " + PickerActivity.describe(this, down) }) { b -> pick({ down = it }, b, "Swipe down: ") }
-            if (isFolder) box.addView(android.widget.CheckBox(this).apply { text = "Tap opens the first app, swipe up opens the folder"; isChecked = toOpen; setOnCheckedChangeListener { _, v -> toOpen = v } })
+            button({ str(R.string.swipe_up_value, PickerActivity.describe(this, up)) }) { b -> pick({ up = it }, b, R.string.swipe_up_value) }
+            button({ str(R.string.swipe_down_value, PickerActivity.describe(this, down)) }) { b -> pick({ down = it }, b, R.string.swipe_down_value) }
+            if (isFolder) box.addView(android.widget.CheckBox(this).apply { text = str(R.string.folder_tap_first); isChecked = toOpen; setOnCheckedChangeListener { _, v -> toOpen = v } })
         }
-        AlertDialog.Builder(this).setTitle("Edit").setView(android.widget.ScrollView(this).apply { addView(box) }).setPositiveButton("Done") { _, _ ->
+        AlertDialog.Builder(this).setTitle(str(R.string.edit)).setView(android.widget.ScrollView(this).apply { addView(box) }).setPositiveButton(str(R.string.done)) { _, _ ->
             name(field.text.toString().trim())
             item?.let { it.swipeUp = up; it.swipeDown = down; it.swipeToOpen = toOpen }
             save()
@@ -570,12 +572,12 @@ class LauncherActivity : AppCompatActivity() {
     private fun chooseGroups(t: Launchable.App) {
         val key = app.apps.find(t)?.key ?: return
         val groups = app.store.groups.filter { it.type != GroupType.ALL_APPS }
-        val b = AlertDialog.Builder(this).setTitle("Folders and tabs").setNeutralButton("Manage") { _, _ -> startActivity(Intent(this, GroupsActivity::class.java)) }
-        if (groups.isEmpty()) b.setMessage("You have no drawer folders or tabs yet. Tap Manage to create one.").show()
+        val b = AlertDialog.Builder(this).setTitle(str(R.string.menu_folders_and_tabs)).setNeutralButton(str(R.string.manage)) { _, _ -> startActivity(Intent(this, GroupsActivity::class.java)) }
+        if (groups.isEmpty()) b.setMessage(str(R.string.no_groups)).show()
         else {
             val on = BooleanArray(groups.size) { key in groups[it].apps }
-            b.setMultiChoiceItems(groups.map { it.title + if (it.type == GroupType.TAB) " (tab)" else "" }.toTypedArray(), on) { _, i, v -> on[i] = v }
-                .setPositiveButton("Done") { _, _ ->
+            b.setMultiChoiceItems(groups.map { if (it.type == GroupType.TAB) str(R.string.tab_suffix, it.title) else it.title }.toTypedArray(), on) { _, i, v -> on[i] = v }
+                .setPositiveButton(str(R.string.done)) { _, _ ->
                     groups.forEachIndexed { i, g -> if (on[i] != key in g.apps) { g.apps = if (on[i]) g.apps + key else g.apps - key; app.store.save(g) } }
                     rebuild()
                 }.show()
@@ -648,8 +650,8 @@ class LauncherActivity : AppCompatActivity() {
             shadow = ImageView(context).apply { setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat() }.also { addView(it, LayoutParams(b.width, b.height)) }
             v.alpha = .25f
             val rows = ArrayList<Pair<String, (Item) -> Unit>>()
-            rows += (if (isNew) "Cancel" else "Remove") to { x -> if (!isNew) removeItem(x) }
-            (i.target as? Launchable.App)?.let { t -> rows += "Info" to { actions.appInfo(t) }; rows += "Uninstall" to { actions.uninstall(t) } }
+            rows += (if (isNew) str(R.string.cancel_drag) else str(R.string.remove)) to { x -> if (!isNew) removeItem(x) }
+            (i.target as? Launchable.App)?.let { t -> rows += str(R.string.drag_info) to { actions.appInfo(t) }; rows += str(R.string.menu_uninstall) to { actions.uninstall(t) } }
             bar = LinearLayout(context).apply {
                 setPadding(0, insets.top, 0, 0); setBackgroundColor(0x99000000.toInt()); elevation = dp(12).toFloat()
                 rows.forEach { (s, act) -> addView(TextView(context).apply { text = s; tag = act; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 15f }, LinearLayout.LayoutParams(0, dp(56), 1f)) }
@@ -683,7 +685,7 @@ class LauncherActivity : AppCompatActivity() {
             val zone = bar?.let { b -> (0 until b.childCount).map(b::getChildAt).firstOrNull { boundsInRoot(it).contains(x.toInt(), y.toInt()) } }
             @Suppress("UNCHECKED_CAST")
             if (zone != null) (zone.tag as (Item) -> Unit)(i)
-            else if (!drop(i, x, y, isNew)) toast("No room here")
+            else if (!drop(i, x, y, isNew)) toast(str(R.string.no_room))
             reset(); rebuild()
         }
 
@@ -748,14 +750,14 @@ class LauncherActivity : AppCompatActivity() {
                 val pkg = intent.resolveActivity(packageManager)?.packageName ?: return@forEachIndexed
                 app.apps.all.firstOrNull { it.component.packageName == pkg }?.target ?: return@forEachIndexed
             }
-            app.store.save(Item(container = Box.DOCK, x = i.toFloat(), target = t, title = if (intent == null) "Apps" else ""))
+            app.store.save(Item(container = Box.DOCK, x = i.toFloat(), target = t, title = if (intent == null) str(R.string.apps) else ""))
         }
         app.store.save(Item(type = ItemType.SEARCH_BAR, w = app.prefs[P.desktopCols].toFloat()))
         rebuild()
-        AlertDialog.Builder(this).setTitle("Welcome to Quoin")
-            .setMessage("Coming from Nova Launcher? Import a backup to bring over your home screen, drawer and settings. You can also do this later in Settings, Backup and import.")
-            .setPositiveButton("Import backup") { _, _ -> startActivity(Intent(this, org.quoinlauncher.settings.ImportActivity::class.java)) }
-            .setNegativeButton("Start fresh", null).show()
+        AlertDialog.Builder(this).setTitle(str(R.string.welcome_title))
+            .setMessage(str(R.string.welcome_text))
+            .setPositiveButton(str(R.string.import_backup)) { _, _ -> startActivity(Intent(this, org.quoinlauncher.settings.ImportActivity::class.java)) }
+            .setNegativeButton(str(R.string.start_fresh), null).show()
     }
 
     companion object {

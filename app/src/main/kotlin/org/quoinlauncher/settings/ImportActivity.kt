@@ -11,15 +11,19 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import org.quoinlauncher.App
-import org.quoinlauncher.backup.ImportResult
-import org.quoinlauncher.backup.QuoinBackup
-import org.quoinlauncher.model.*
-import org.quoinlauncher.ui.LauncherActivity
-import org.quoinlauncher.ui.dp
 import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
+import org.quoinlauncher.App
+import org.quoinlauncher.R
+import org.quoinlauncher.backup.BackupException
+import org.quoinlauncher.backup.ImportResult
+import org.quoinlauncher.backup.QuoinBackup
+import org.quoinlauncher.count
+import org.quoinlauncher.model.*
+import org.quoinlauncher.str
+import org.quoinlauncher.ui.LauncherActivity
+import org.quoinlauncher.ui.dp
 
 /** Shows what a backup contains and applies only the parts the user keeps ticked. */
 class ImportActivity : AppCompatActivity() {
@@ -33,9 +37,9 @@ class ImportActivity : AppCompatActivity() {
         setContentView(ScrollView(this).apply { addView(box) })
         fitSystemBars(findViewById(android.R.id.content))
         val u = intent.data
-        if (intent.getBooleanExtra(EXTRA_UNDO, false)) { text("Undo an import", 20f); text("This replaces your home screen, app drawer and settings with the ones you had before the last import."); undoButton() }
+        if (intent.getBooleanExtra(EXTRA_UNDO, false)) { text(str(R.string.undo_title), 20f); text(str(R.string.undo_text)); undoButton() }
         else if (u != null) load(u) else if (state == null) choose()
-        else button("Choose a file") { choose() }
+        else button(str(R.string.choose_file)) { choose() }
     }
 
     // Any type: file managers rarely know what a .novabackup is.
@@ -46,50 +50,50 @@ class ImportActivity : AppCompatActivity() {
 
     private fun load(uri: Uri) {
         shown = true
-        box.removeAllViews(); text("Reading backup…")
+        box.removeAllViews(); text(str(R.string.reading))
         thread {
             val r = try {
-                Result.success(QuoinBackup.readAny(this, contentResolver.openInputStream(uri) ?: throw IOException("The file could not be opened.")))
+                Result.success(QuoinBackup.readAny(this, contentResolver.openInputStream(uri) ?: throw BackupException(str(R.string.file_not_opened))))
             } catch (e: IOException) { Result.failure(e) } catch (e: SecurityException) { Result.failure(e) }
-            runOnUiThread { if (!isDestroyed) r.fold(::preview) { e -> box.removeAllViews(); text(e.message ?: "The file could not be read."); button("Choose another file") { choose() } } }
+            runOnUiThread { if (!isDestroyed) r.fold(::preview) { e -> box.removeAllViews(); text(if (e is BackupException) e.message!! else str(R.string.file_not_read)); button(str(R.string.choose_other_file)) { choose() } } }
         }
     }
 
     private fun preview(r: ImportResult) {
         val app = App.of(this); val s = r.snapshot
         box.removeAllViews()
-        text("Ready to import", 20f)
+        text(str(R.string.ready), 20f)
         val home = s.items.size; val folders = s.items.count { it.type == ItemType.FOLDER }
         val missing = s.items.mapNotNull { it.target as? Launchable.App }.filter { app.apps.find(it) == null }.map { it.component.packageName }.distinct()
         fun tick(label: String, on: Boolean) = CheckBox(this).apply { text = label; isChecked = on; visibility = if (on) View.VISIBLE else View.GONE }.also(box::addView)
-        val layout = tick("Home screen and dock: $home items, $folders folders", r.hasLayout)
-        val drawer = tick("App drawer: ${s.groups.size} groups, ${s.hidden.size} hidden apps", r.hasLayout)
-        val icons = tick("Icons saved in the backup: ${s.overrides.count { it.icon != null }} apps", s.overrides.any { it.icon != null })
-        val settings = tick("Settings: ${s.prefs.keys.count { it != P.unmapped.key }}", r.hasSettings)
-        if (missing.isNotEmpty()) text("${missing.size} app(s) are not installed. Their icons stay in place, faded, and tapping one opens the store:\n" + missing.joinToString("\n") { "•  $it" }, 13f)
+        val layout = tick(str(R.string.import_layout, count(R.plurals.n_items, home), count(R.plurals.n_folders, folders)), r.hasLayout)
+        val drawer = tick(str(R.string.import_drawer, count(R.plurals.n_groups, s.groups.size), count(R.plurals.n_hidden_apps, s.hidden.size)), r.hasLayout)
+        val icons = tick(count(R.plurals.n_import_icons, s.overrides.count { it.icon != null }), s.overrides.any { it.icon != null })
+        val settings = tick(count(R.plurals.n_import_settings, s.prefs.keys.count { it != P.unmapped.key }), r.hasSettings)
+        if (missing.isNotEmpty()) text(count(R.plurals.n_missing, missing.size) + "\n" + missing.joinToString("\n") { "•  $it" }, 13f)
         r.notes.forEach { text("•  $it", 13f) }
         if (r.unmapped.isNotEmpty()) text(r.unmapped.keys.joinToString("\n") { "     $it" }, 12f)
-        text("This replaces the parts ticked above. Your current setup is saved first, and can be brought back from Backup and import.", 13f)
-        button("Import") {
+        text(str(R.string.import_replaces), 13f)
+        button(str(R.string.import_button)) {
             val undo = File(filesDir, UNDO)
-            try { undo.outputStream().use { QuoinBackup.write(app.store.snapshot(app.prefs), it) } } catch (e: IOException) { text("Stopped: your current setup could not be saved (${e.message})."); return@button }
+            try { undo.outputStream().use { QuoinBackup.write(app.store.snapshot(app.prefs), it) } } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
             val keep = if (icons.isChecked) s.overrides else s.overrides.filter { it.title != null }.map { AppOverride(it.key, it.title, null) }
             try {
                 app.store.apply(Snapshot(s.items, s.groups, s.hidden, keep, s.prefs), app.prefs, layout.isChecked, drawer.isChecked, settings.isChecked)
-            } catch (e: android.database.SQLException) { text("The import failed and nothing was changed: ${e.message}"); return@button }
-            done("Import complete")
+            } catch (e: android.database.SQLException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
+            done(str(R.string.import_done))
         }
         undoButton()
     }
 
     private fun undoButton() {
         val f = File(filesDir, UNDO)
-        if (f.exists()) button("Bring back the setup from before my last import") {
+        if (f.exists()) button(str(R.string.undo_button)) {
             try {
                 val app = App.of(this)
                 app.store.apply(QuoinBackup.readAny(this, f.inputStream()).snapshot, app.prefs, layout = true, drawer = true, settings = true)
-                done("Previous setup restored. Widgets need to be reconnected.")
-            } catch (e: IOException) { text("Could not restore: ${e.message}") }
+                done(str(R.string.undo_done))
+            } catch (e: IOException) { text(str(R.string.undo_failed, e.message.orEmpty())) }
         }
     }
 
@@ -97,7 +101,7 @@ class ImportActivity : AppCompatActivity() {
         val app = App.of(this)
         app.icons.forgetAll(); app.apps.reload(); app.changed()
         box.removeAllViews(); text(s, 20f)
-        button("Go to home screen") { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
+        button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
         undoButton()
     }
 

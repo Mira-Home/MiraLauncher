@@ -4,13 +4,15 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.util.Xml
-import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipInputStream
+import org.quoinlauncher.R
+import org.quoinlauncher.str
+import org.xmlpull.v1.XmlPullParser
 
 class BackupException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
@@ -38,12 +40,12 @@ object NovaReader {
     private val TABLES = listOf("favorites", "workspaceScreens", "drawer_groups", "appgroups", "allapps", "customIcons")
 
     fun read(context: Context, input: InputStream): NovaRaw {
-        val bytes = input.use { it.readLimited() }
+        val bytes = input.use { it.readLimited(context) }
         return when {
             isZip(bytes) -> readZip(context, bytes)
             isSqlite(bytes) -> NovaRaw(readDb(context, bytes), emptyMap())
-            looksLikeXml(bytes) -> NovaRaw(emptyMap(), readPrefs(bytes))
-            else -> throw BackupException("This file is not a Nova backup.")
+            looksLikeXml(bytes) -> NovaRaw(emptyMap(), readPrefs(context, bytes))
+            else -> throw BackupException(context.str(R.string.error_not_nova))
         }
     }
 
@@ -59,10 +61,10 @@ object NovaReader {
                 while (true) {
                     val e = zip.nextEntry ?: break
                     if (e.isDirectory) continue
-                    val body = zip.readLimited()
+                    val body = zip.readLimited(context)
                     if (tables == null && isSqlite(body)) tables = readDb(context, body)
                     else if (e.name.endsWith(".xml", true) && looksLikeXml(body)) {
-                        val p = readPrefs(body)
+                        val p = readPrefs(context, body)
                         if (p.size > (prefs?.size ?: 0)) prefs = p
                     }
                 }
@@ -70,9 +72,9 @@ object NovaReader {
         } catch (e: BackupException) {
             throw e
         } catch (e: IOException) {
-            throw BackupException("The backup archive is damaged.", e)
+            throw BackupException(context.str(R.string.error_archive_damaged), e)
         }
-        if (tables == null && prefs == null) throw BackupException("The archive contains no Nova layout or settings.")
+        if (tables == null && prefs == null) throw BackupException(context.str(R.string.error_archive_empty))
         return NovaRaw(tables.orEmpty(), prefs.orEmpty())
     }
 
@@ -84,11 +86,11 @@ object NovaReader {
                 val present = db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null).use { c ->
                     buildSet { while (c.moveToNext()) add(c.getString(0).lowercase()) }
                 }
-                if ("favorites" !in present) throw BackupException("The backup has no home screen layout table.")
+                if ("favorites" !in present) throw BackupException(context.str(R.string.error_no_layout))
                 return TABLES.filter { it.lowercase() in present }.associate { it.lowercase() to readTable(db, it) }
             }
         } catch (e: SQLiteException) {
-            throw BackupException("The layout database in this backup is damaged.", e)
+            throw BackupException(context.str(R.string.error_db_damaged), e)
         } finally {
             SQLiteDatabase.deleteDatabase(file)
         }
@@ -117,7 +119,7 @@ object NovaReader {
     }
 
     /** Android SharedPreferences XML. */
-    fun readPrefs(bytes: ByteArray): Map<String, Any> {
+    fun readPrefs(context: Context, bytes: ByteArray): Map<String, Any> {
         val out = LinkedHashMap<String, Any>()
         try {
             val p = Xml.newPullParser()
@@ -143,19 +145,19 @@ object NovaReader {
                 }
             }
         } catch (e: org.xmlpull.v1.XmlPullParserException) {
-            throw BackupException("The settings file in this backup is damaged.", e)
+            throw BackupException(context.str(R.string.error_settings_damaged), e)
         }
         return out
     }
 
-    internal fun InputStream.readLimited(): ByteArray {
+    internal fun InputStream.readLimited(context: Context): ByteArray {
         val out = ByteArrayOutputStream()
         val buf = ByteArray(1 shl 16)
         while (true) {
             val n = read(buf)
             if (n < 0) return out.toByteArray()
             out.write(buf, 0, n)
-            if (out.size() > MAX_ENTRY) throw BackupException("The backup is too large.")
+            if (out.size() > MAX_ENTRY) throw BackupException(context.str(R.string.error_too_large))
         }
     }
 }
