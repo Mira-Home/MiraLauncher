@@ -7,5 +7,5 @@ object Effects {
 
 /** Names of icon shapes; drawn by icons.IconShapes. */
 object Shapes {
-    val names = listOf("DEFAULT", "CIRCLE", "SQUIRCLE", "ROUNDED", "SQUARE", "TEARDROP", "CYLINDER", "HEXAGON", "OCTAGON", "PENTAGON")
+    val names = listOf("DEFAULT", "CIRCLE", "SQUIRCLE", "ROUNDED", "SQUARE", "TEARDROP", "CYLINDER", "HEXAGON", "OCTAGON", "PENTAGON", "HEPTAGON", "HEXAGON_TALL", "FLOWER", "PEBBLE", "VESSEL", "CROP")
 }

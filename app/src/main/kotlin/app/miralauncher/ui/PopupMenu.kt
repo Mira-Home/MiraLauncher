@@ -35,7 +35,9 @@ class MenuRow(val label: String, val icon: Bitmap? = null, val symbol: Int = 0, 
 class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private val x0: Int, private val top: Int, private val bottom: Int) : FrameLayout(l) {
     private val bg = l.look.popup
     private val ink = Look.textOn(bg)
-    private val strip = rows.filter { it.symbol != 0 }
+    /** One or two buttons and nothing else would be a tiny menu: those get lines of their own instead. */
+    private val lines = rows.size <= 2
+    private val strip = if (lines) emptyList() else rows.filter { it.symbol != 0 }
     private val stripColor = if (strip.size < rows.size) ColorUtils.blendARGB(bg, ink, .07f) else bg
     private val beak = dp(8)
     private var below = false
@@ -47,7 +49,7 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
     init {
         setWillNotDraw(false); clipChildren = false; clipToPadding = false
         val col = LinearLayout(l).apply { orientation = LinearLayout.VERTICAL }
-        val width = dp(maxOf(230, strip.size * 60 + 8))
+        val width = minOf(dp(maxOf(230, strip.size * 60 + 8)), resources.displayMetrics.widthPixels - dp(16))
         if (strip.isNotEmpty()) col.addView(LinearLayout(l).apply {
             setBackgroundColor(stripColor); setPadding(dp(4), 0, dp(4), 0)
             for (row in strip) addView(LinearLayout(l).apply {
@@ -57,10 +59,11 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
                 setOnClickListener { l.closePopup(); row.act() }
             }, LinearLayout.LayoutParams(0, dp(62), 1f))
         }, LinearLayout.LayoutParams(width, -2))
-        for (row in rows) if (row.symbol == 0) col.addView(LinearLayout(l).apply {
+        for (row in rows) if (row !in strip) col.addView(LinearLayout(l).apply {
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), 0, dp(6), 0); background = Look.pressable(bg, 0f)
             val icon = ImageView(l).apply { setImageBitmap(row.icon) }
-            if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })
+            if (row.symbol != 0) { icon.setImageResource(row.symbol); icon.imageTintList = ColorStateList.valueOf(ink); addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) }) }
+            else if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })
             addView(TextView(l).apply { text = row.label; textSize = 15f; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
             row.drag?.let { drag ->
                 addView(ImageView(l).apply {

@@ -8,7 +8,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.appcompat.widget.SearchView
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.model.*
 import app.miralauncher.settings.SettingsActivity
@@ -42,13 +41,12 @@ class SettingsTest {
         ActivityScenario.launch(SettingsActivity::class.java).use { s ->
             s.onActivity { a ->
                 settle(); a.picture("settings")
-                a.window.decorView.all().filterIsInstance<androidx.appcompat.view.menu.ActionMenuItemView>().first().performClick(); settle()
-                val field = a.window.decorView.all().filterIsInstance<SearchView>().first()
-                field.setQuery("corner radius", false); settle(); a.picture("settings-search")
+                val field = a.findViewById<android.widget.EditText>(R.id.settings_search)
+                field.setText("corner radius"); settle(); a.picture("settings-search")
                 val hits = a.texts()
                 assertTrue("$hits", hits.count { it == a.getString(R.string.corner_radius) } >= 3 && "Dock › Background" in hits)
-                field.setQuery("no such thing", false); settle(); assertTrue(a.getString(R.string.no_settings_found) in a.texts())
-                field.setQuery("subgrid half", false); settle(); field.setQuery("", false); settle()
+                field.setText("no such thing"); settle(); assertTrue(a.getString(R.string.no_settings_found) in a.texts())
+                field.setText("subgrid half"); settle(); field.setText(""); settle()
                 assertTrue("the list comes back", a.getString(R.string.page_dock) in a.texts())
             }
         }
@@ -115,5 +113,15 @@ class SettingsTest {
                 field.setText("zzz"); settle(); assertFalse(own in a.texts())
             }
         }
+    }
+
+    @Test fun everyIconShapeFillsItsSquare() {
+        val all = Bitmap.createBitmap(110 * Shapes.names.size, 110, Bitmap.Config.ARGB_8888); val c = Canvas(all).apply { drawColor(-1) }
+        Shapes.names.forEachIndexed { i, name ->
+            val path = app.miralauncher.icons.IconShapes.path(name, 100f); val r = android.graphics.RectF(); @Suppress("DEPRECATION") path.computeBounds(r, true)
+            assertTrue("$name $r", r.left >= -1 && r.top >= -1 && r.right <= 101 && r.bottom <= 101 && r.width() > 80 && r.height() > 80)
+            path.offset(110f * i + 5, 5f); c.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG))
+        }
+        System.getenv("PICTURES")?.let { File(it, "shapes.png").outputStream().use { o -> all.compress(Bitmap.CompressFormat.PNG, 100, o) } }
     }
 }

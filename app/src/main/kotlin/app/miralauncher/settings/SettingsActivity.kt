@@ -27,6 +27,9 @@ import app.miralauncher.str
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.Actions
 import app.miralauncher.ui.Feed
+import androidx.core.widget.doAfterTextChanged
+import app.miralauncher.ui.privateKeyboard
+import app.miralauncher.ui.Look
 
 /** Pads content clear of the system bars, which apps now draw behind. */
 fun AppCompatActivity.fitSystemBars(v: View) {
@@ -123,6 +126,7 @@ class Page : PreferenceFragmentCompat() {
     private fun toast(s: String) = Toast.makeText(requireContext(), s, Toast.LENGTH_LONG).show()
 
     private fun reload() {
+        if (query.isNotEmpty()) return results(query)
         val screen = preferenceManager.createPreferenceScreen(requireContext())
         preferenceScreen = screen
         target = screen
@@ -200,22 +204,28 @@ class Page : PreferenceFragmentCompat() {
         }.also { target = before }
     }
 
-    override fun onCreate(state: Bundle?) { super.onCreate(state); setHasOptionsMenu(arguments?.getString("page") == null) }
+    /** The search field above the list of sections. It keeps its text while a page found with it is open. */
+    private var query = ""
 
-    @Deprecated("Deprecated in Java")
-    override fun onCreateOptionsMenu(menu: android.view.Menu, inflater: android.view.MenuInflater) {
-        val field = androidx.appcompat.widget.SearchView((activity as AppCompatActivity).supportActionBar?.themedContext ?: requireContext()).apply {
-            queryHint = str(R.string.search_settings); maxWidth = Int.MAX_VALUE
-            setOnQueryTextListener(object : androidx.appcompat.widget.SearchView.OnQueryTextListener {
-                override fun onQueryTextSubmit(q: String) = false
-                override fun onQueryTextChange(q: String): Boolean { if (isAdded) results(q.trim()); return true }
-            })
+    override fun onCreateView(inflater: android.view.LayoutInflater, box: android.view.ViewGroup?, state: Bundle?): View {
+        val list = super.onCreateView(inflater, box, state)
+        if (arguments?.getString("page") != null) return list
+        val c = requireContext()
+        return android.widget.LinearLayout(c).apply {
+            orientation = android.widget.LinearLayout.VERTICAL; isFocusableInTouchMode = true // so that the keyboard stays away until it is wanted
+            addView(android.widget.EditText(c).apply {
+                id = R.id.settings_search; hint = str(R.string.search_settings); setSingleLine(); textSize = 16f; setPadding(c.dp(16), 0, c.dp(16), 0); compoundDrawablePadding = c.dp(12)
+                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_page_search, 0, 0, 0)
+                background = Look.rounded(currentTextColor and 0x14FFFFFF, c.dp(24).toFloat()); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or privateKeyboard(p)
+                setText(query)
+                doAfterTextChanged { t -> val q = t.toString().trim(); if (q != query) { query = q; if (isAdded) results(q) } }
+            }, android.widget.LinearLayout.LayoutParams(-1, c.dp(48)).apply { setMargins(c.dp(16), c.dp(14), c.dp(16), c.dp(6)) })
+            addView(list, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
         }
-        menu.add(str(R.string.search_settings)).setIcon(R.drawable.ic_page_search).setActionView(field).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
     }
 
     private fun results(q: String) {
-        if (q.isEmpty()) { reload(); return }
+        if (q.isEmpty()) return reload()
         val words = q.lowercase().split(' ').filter { it.isNotEmpty() }
         fun score(f: Found): Int? {
             val name = f.name.lowercase(); val all = listOfNotNull(name, f.section, f.about, str(TITLES.getValue(f.page))).joinToString(" ").lowercase()
@@ -348,7 +358,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.appAnimation, str(R.string.app_animation), mapOf("SYSTEM" to str(R.string.anim_system), "REVEAL" to str(R.string.anim_reveal), "SCALE" to str(R.string.anim_scale), "SLIDE_UP" to str(R.string.anim_slide_up), "SLIDE_LEFT" to str(R.string.anim_slide_left), "FADE" to str(R.string.anim_fade), "NONE" to str(R.string.none)))
         }
         section(str(R.string.long_press_menu)) {
-            many(P.popupItems, str(R.string.entries), mapOf("SHORTCUTS" to str(R.string.app_shortcuts), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall)))
+            many(P.popupItems, str(R.string.entries), mapOf("SHORTCUTS" to str(R.string.app_shortcuts), "WIDGETS" to str(R.string.menu_widgets), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall)))
             color(P.popupColor, str(R.string.background)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp")
         }
     }
@@ -423,6 +433,6 @@ class Page : PreferenceFragmentCompat() {
             "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "backup" to R.drawable.ic_page_backup, "about" to R.drawable.ic_page_about,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade)).toMap()
-        private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon)).toMap()
+        private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop)).toMap()
     }
 }

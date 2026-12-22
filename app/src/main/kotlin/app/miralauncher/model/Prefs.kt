@@ -135,7 +135,7 @@ object P {
     val orientation = pref("orientation", "NOSENSOR")
     val popupRadius = pref("popup_radius", 16)
     val popupColor = pref("popup_background", 0xFFFFFFFF.toInt())
-    val popupItems = pref("popup_items", setOf("SHORTCUTS", "EDIT", "REMOVE", "INFO", "UNINSTALL"))
+    val popupItems = pref("popup_items", setOf("SHORTCUTS", "WIDGETS", "EDIT", "REMOVE", "INFO", "UNINSTALL"))
 
     // Night mode
     val nightMode = pref("night_mode", "OFF")

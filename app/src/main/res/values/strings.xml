@@ -453,6 +453,14 @@
     <string name="shape_hexagon">Hexagon</string>
     <string name="shape_octagon">Octagon</string>
     <string name="shape_pentagon">Pentagon</string>
+    <string name="shape_heptagon">Heptagon</string>
+    <string name="shape_hexagon_tall">Hexagon, upright</string>
+    <string name="shape_flower">Flower</string>
+    <string name="shape_pebble">Pebble</string>
+    <!-- Three stacked bars, wavy at the sides -->
+    <string name="shape_vessel">Vessel</string>
+    <!-- A square with its corners cut off -->
+    <string name="shape_crop">Cut corners</string>
 
     <!-- Settings: night mode, gestures, search and badges -->
 

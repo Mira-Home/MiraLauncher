@@ -424,10 +424,11 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     fun closePreviews() { previews?.let { previews = null; root.removeView(it); fadeHome(true) } }
-    fun openWidgets() {
+    /** All widgets, or with [pkg] those of one app. */
+    fun openWidgets(pkg: String? = null) {
         if (widgetPanel != null) return
         closeDrawer()
-        widgetPanel = WidgetPanel(this).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
+        widgetPanel = WidgetPanel(this, pkg).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         fadeHome(false)
     }
 
@@ -480,6 +481,7 @@ class LauncherActivity : AppCompatActivity() {
         if (!locked && fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { chooseGroups(t) }
         if (!locked && !fromDrawer && "REMOVE" in show) rows += MenuRow(str(R.string.remove), symbol = R.drawable.ic_remove) { removeItem(item); rebuild() }
         if (fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
+        if (!locked && t is Launchable.App && "WIDGETS" in show && widgets.has(t.component.packageName)) rows += MenuRow(str(R.string.menu_widgets), symbol = R.drawable.ic_widgets) { closeFolders(); openWidgets(t.component.packageName) }
         if (t is Launchable.App && "INFO" in show) rows += MenuRow(str(R.string.menu_info), symbol = R.drawable.ic_info) { actions.appInfo(t) }
         if (t is Launchable.App && "UNINSTALL" in show) rows += MenuRow(str(R.string.menu_uninstall), symbol = R.drawable.ic_uninstall) { actions.uninstall(t) }
         if (rows.isNotEmpty()) menu(rows, b.centerX(), b.top, b.bottom)

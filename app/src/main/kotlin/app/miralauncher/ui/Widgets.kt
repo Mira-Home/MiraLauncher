@@ -115,6 +115,8 @@ class Widgets(private val l: LauncherActivity) {
         (android.os.Build.VERSION.SDK_INT < 28 || i.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0)
 
     /** Every widget on offer, by app, starting with Mira's own search bar. */
+    fun has(pkg: String) = manager.installedProviders.any { it.provider.packageName == pkg && offered(it) }
+
     fun available(): List<WidgetChoice> {
         val pm = l.packageManager
         val apps = HashMap<String, String>()

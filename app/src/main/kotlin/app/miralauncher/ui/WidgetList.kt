@@ -31,13 +31,13 @@ import java.util.concurrent.Executors
 
 /** Every widget, one row per app. An app opens to show its widgets: tap one to add it, or hold and drag it to a place of your choice. */
 @SuppressLint("ViewConstructor", "NotifyDataSetChanged")
-class WidgetList(private val l: LauncherActivity, bg: Int) : RecyclerView(l) {
+class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null) : RecyclerView(l) {
     private val fg = Look.textOn(bg)
     private class Source(val pkg: String, val name: String, val widgets: List<WidgetChoice>)
-    private val apps = l.widgets.available().groupBy { it.info?.provider?.packageName ?: l.packageName }.map { (p, w) -> Source(p, w.first().app, w) }
-    private var open: Source? = null
+    private val apps = l.widgets.available().groupBy { it.info?.provider?.packageName ?: l.packageName }.map { (p, w) -> Source(p, w.first().app, w) }.filter { only == null || it.pkg == only }
+    private var open: Source? = if (only == null) null else apps.singleOrNull()
     /** An app's row, or a widget of the app that is open. */
-    private var rows: List<Any> = apps
+    private var rows: List<Any> = apps.flatMap { if (it === open) listOf<Any>(it) + it.widgets else listOf(it) }
     private var query = ""
 
     /** Shows what has [q] in the app's or the widget's name, already opened. An empty text brings back the whole list. */
@@ -171,14 +171,14 @@ class WidgetList(private val l: LauncherActivity, bg: Int) : RecyclerView(l) {
 
 /** The widget list as a screen of its own, opened from the home screen. */
 @SuppressLint("ViewConstructor")
-class WidgetPanel(l: LauncherActivity) : LinearLayout(l) {
+class WidgetPanel(l: LauncherActivity, only: String? = null) : LinearLayout(l) {
     init {
         orientation = VERTICAL; isClickable = true
         val bg = ColorUtils.setAlphaComponent(l.look.drawer, maxOf(android.graphics.Color.alpha(l.look.drawer), 0xEB)); setBackgroundColor(bg)
         addView(TextView(l).apply { text = str(R.string.menu_widgets); textSize = 22f; setTextColor(Look.textOn(bg)); setPadding(dp(24), dp(16), dp(24), dp(2)) })
         addView(TextView(l).apply { text = str(R.string.widgets_about); textSize = 13f; alpha = .7f; setTextColor(Look.textOn(bg)); setPadding(dp(24), 0, dp(24), dp(8)) })
-        val list = WidgetList(l, bg)
-        addView(android.widget.EditText(l).apply {
+        val list = WidgetList(l, bg, only)
+        if (only == null) addView(android.widget.EditText(l).apply {
             hint = str(R.string.search_widgets); contentDescription = hint; setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
             val fg = Look.textOn(bg); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt()); background = Look.rounded(fg and 0x14FFFFFF, dp(22).toFloat())
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or privateKeyboard(l.app.prefs)
