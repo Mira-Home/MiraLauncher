@@ -123,7 +123,7 @@ class LauncherTest {
     }
 
     @Test fun searchFindsFolders() {
-        layout(Item(type = ItemType.SEARCH_BAR, w = 4f), folder(1, "Zebra", 0, 2), icon("One", 0, 0, 1), icon("Two", 0, 0, 1))
+        layout(Item(type = ItemType.SEARCH_BAR, w = 4f), folder(50, "Zebra", 0, 2), icon("One", 0, 0, 50), icon("Two", 0, 0, 50)) // the bar gets the first free id
         see(By.text(text(R.string.search))).click()
         see(By.clazz("android.widget.EditText")).text = "zeb"
         see("Zebra").click(); see("Two")
