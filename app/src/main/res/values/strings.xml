@@ -253,6 +253,9 @@
     <string name="page_badges">Notification badges</string>
     <string name="page_backup">Backup and import</string>
     <string name="page_about">About and advanced</string>
+    <!-- Buttons beside a slider; %1$s is its name, such as Icon size -->
+    <string name="less">%1$s: less</string>
+    <string name="more_of">%1$s: more</string>
     <string name="search_settings">Search settings</string>
     <string name="no_settings_found">No setting by that name</string>
     <string name="page_home_about">Grid, icons, scrolling, search bar</string>

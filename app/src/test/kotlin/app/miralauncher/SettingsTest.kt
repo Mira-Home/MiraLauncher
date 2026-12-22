@@ -57,7 +57,13 @@ class SettingsTest {
     @Test fun iconPagesShowASample() {
         for (page in listOf("home", "dock", "drawer", "folders", "look")) {
             val i = android.content.Intent(App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)
-            ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a -> settle(); a.picture("page-$page"); assertNotNull(page, a.findViewById<View>(R.id.sample)) } }
+            ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a -> settle(); a.picture("page-$page"); assertNotNull(page, a.findViewById<View>(R.id.sample))
+                if (page == "home") {
+                    val rows = App.of(a).prefs[P.desktopRows]
+                    a.window.decorView.all().first { it.contentDescription == a.getString(R.string.more_of, a.getString(R.string.rows)) }.performClick(); settle()
+                    assertEquals(rows + 1, App.of(a).prefs[P.desktopRows])
+                }
+            } }
         }
     }
 

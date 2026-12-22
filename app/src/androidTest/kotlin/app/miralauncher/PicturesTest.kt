@@ -48,10 +48,15 @@ class PicturesTest {
             val w = device.displayWidth; val h = device.displayHeight
             device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15); take("$n-3-drawer"); device.pressHome()
             device.waitForIdle(); device.swipe(w / 2, h * 6 / 10, w / 2, h * 6 / 10, 200)
-            device.wait(Until.findObject(By.text(ctx.getString(R.string.menu_widgets))), 5_000)?.click(); take("$n-4-widgets")
+            val widgets = device.wait(Until.findObject(By.text(ctx.getString(R.string.menu_widgets))), 5_000); take("$n-6-editor"); widgets?.click(); take("$n-4-widgets")
             device.findObjects(By.textContains("widget")).drop(2).firstOrNull()?.click(); take("$n-5-widget-previews"); device.pressHome()
         }
         device.setOrientationLeft(); take("landscape-home"); device.setOrientationNatural()
-        ctx.startActivity(Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); take("settings"); device.pressHome()
+        ctx.startActivity(Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); take("settings")
+        ctx.startActivity(Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); take("settings-drawer"); device.pressHome()
+        // The menu of a real app, held in the drawer.
+        val w = device.displayWidth; val h = device.displayHeight
+        device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15)
+        device.wait(Until.findObject(By.desc("Settings")), 5_000)?.longClick(); take("icon-menu"); device.pressHome()
     }
 }

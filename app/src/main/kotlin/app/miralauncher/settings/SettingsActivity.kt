@@ -24,6 +24,7 @@ import app.miralauncher.model.*
 import app.miralauncher.service.ActionService
 import app.miralauncher.service.BadgeService
 import app.miralauncher.str
+import app.miralauncher.ui.dp
 import app.miralauncher.ui.Actions
 import app.miralauncher.ui.Feed
 
@@ -62,16 +63,34 @@ class SettingsActivity : AppCompatActivity() {
     }
 }
 
-/** Shows its value with the unit behind it. */
+/** Shows its value with the unit behind it, and has buttons for a single step, which a finger on a slider rarely hits. */
 private class Slider(c: android.content.Context, private val unit: String) : SeekBarPreference(c) {
     override fun onBindViewHolder(h: PreferenceViewHolder) {
         super.onBindViewHolder(h)
-        if (unit.isEmpty()) return
-        val v = h.findViewById(androidx.preference.R.id.seekbar_value) as? android.widget.TextView ?: return
+        val bar = h.findViewById(androidx.preference.R.id.seekbar) ?: return
+        val row = bar.parent as android.widget.LinearLayout
+        if (row.findViewWithTag<View>(TAG) == null) {
+            row.addView(step(R.drawable.ic_minus), row.indexOfChild(bar)); row.addView(step(R.drawable.ic_plus), row.indexOfChild(bar) + 1)
+        }
+        val at = row.indexOfChild(bar)
+        fun set(v: View, by: Int, about: Int) {
+            v.contentDescription = context.str(about, title.toString())
+            v.setOnClickListener { value = (value + by).coerceIn(min, max) }
+        }
+        set(row.getChildAt(at - 1), -seekBarIncrement, R.string.less); set(row.getChildAt(at + 1), seekBarIncrement, R.string.more_of)
         // The value is set again on every move, by code that cannot be changed from here. A filter sees all of them.
-        v.filters = arrayOf(android.text.InputFilter { s, a, b, _, _, _ -> s.subSequence(a, b).toString().let { if (it.isEmpty() || it.endsWith(unit)) null else if (unit.startsWith("%")) it + unit else "$it $unit" } })
+        val v = h.findViewById(androidx.preference.R.id.seekbar_value) as? android.widget.TextView ?: return
+        v.filters = if (unit.isEmpty()) emptyArray() else arrayOf(android.text.InputFilter { s, a, b, _, _, _ -> s.subSequence(a, b).toString().let { if (it.isEmpty() || it.endsWith(unit)) null else if (unit == "%") it + unit else "$it $unit" } })
         v.text = value.toString()
     }
+
+    private fun step(icon: Int) = android.widget.ImageView(context).apply {
+        tag = TAG; setImageResource(icon); scaleType = android.widget.ImageView.ScaleType.CENTER
+        val out = android.util.TypedValue(); context.theme.resolveAttribute(androidx.appcompat.R.attr.selectableItemBackgroundBorderless, out, true); setBackgroundResource(out.resourceId)
+        layoutParams = android.widget.LinearLayout.LayoutParams(context.dp(40), context.dp(48))
+    }
+
+    private companion object { const val TAG = "step" }
 }
 
 /** One settings screen. Keys and defaults come from [P], so a screen only has to say how each setting is presented. */
