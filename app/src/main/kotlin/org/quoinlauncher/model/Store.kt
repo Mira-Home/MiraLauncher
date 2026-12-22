@@ -105,6 +105,19 @@ class Store(context: Context, name: String? = "quoin.db") {
         db.delete("items", "id=?", arrayOf(item.id.toString()))
     }
 
+    /** Puts [item] on the first page from [from] onwards that has room, adding a page if they are all full. */
+    fun place(item: Item, p: Prefs, from: Int = 0) {
+        item.w = minOf(item.w, p[P.desktopCols].toFloat()); item.h = minOf(item.h, p[P.desktopRows].toFloat())
+        var page = from
+        while (true) {
+            val at = Grid.nearest(inBox(Box.DESKTOP, page), item.w, item.h, p[P.desktopCols], p[P.desktopRows])
+            if (at != null) { item.container = Box.DESKTOP; item.screen = page; item.x = at.first; item.y = at.second; break }
+            page++
+        }
+        if (page >= p[P.pageCount]) p[P.pageCount] = page + 1
+        save(item)
+    }
+
     /** The folder [item] sits in, or null when it is directly on the desktop or dock. */
     fun parent(item: Item): Item? = items.firstOrNull { it.type == ItemType.FOLDER && it.id == item.container }
 

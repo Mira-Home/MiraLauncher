@@ -18,6 +18,7 @@ import org.quoinlauncher.App
 import org.quoinlauncher.R
 import org.quoinlauncher.backup.BackupException
 import org.quoinlauncher.backup.ImportResult
+import org.quoinlauncher.backup.LauncherSource
 import org.quoinlauncher.backup.QuoinBackup
 import org.quoinlauncher.count
 import org.quoinlauncher.model.*
@@ -38,6 +39,7 @@ class ImportActivity : AppCompatActivity() {
         fitSystemBars(findViewById(android.R.id.content))
         val u = intent.data
         if (intent.getBooleanExtra(EXTRA_UNDO, false)) { text(str(R.string.undo_title), 20f); text(str(R.string.undo_text)); undoButton() }
+        else if (intent.getBooleanExtra(EXTRA_LAUNCHERS, false)) launchers()
         else if (u != null) load(u) else if (state == null) choose()
         else button(str(R.string.choose_file)) { choose() }
     }
@@ -48,12 +50,22 @@ class ImportActivity : AppCompatActivity() {
     private fun text(s: String, size: Float = 15f) = box.addView(TextView(this).apply { text = s; textSize = size; setPadding(0, dp(6), 0, dp(6)) })
     private fun button(s: String, f: () -> Unit) = box.addView(Button(this).apply { text = s; isAllCaps = false; setOnClickListener { f() } })
 
-    private fun load(uri: Uri) {
+    private fun launchers() {
+        text(str(R.string.import_launcher), 20f); text(str(R.string.import_launcher_text))
+        val all = LauncherSource.installed(this)
+        if (all.isEmpty()) text(str(R.string.no_launchers))
+        all.forEach { x -> button(x.label) { load { LauncherSource.read(this, x) } } }
+        button(str(R.string.use_backup_instead)) { choose() }
+    }
+
+    private fun load(uri: Uri) = load { QuoinBackup.readAny(this, contentResolver.openInputStream(uri) ?: throw BackupException(str(R.string.file_not_opened))) }
+
+    private fun load(read: () -> ImportResult) {
         shown = true
         box.removeAllViews(); text(str(R.string.reading))
         thread {
             val r = try {
-                Result.success(QuoinBackup.readAny(this, contentResolver.openInputStream(uri) ?: throw BackupException(str(R.string.file_not_opened))))
+                Result.success(read())
             } catch (e: IOException) { Result.failure(e) } catch (e: SecurityException) { Result.failure(e) }
             runOnUiThread { if (!isDestroyed) r.fold(::preview) { e -> box.removeAllViews(); text(if (e is BackupException) e.message!! else str(R.string.file_not_read)); button(str(R.string.choose_other_file)) { choose() } } }
         }
@@ -67,7 +79,7 @@ class ImportActivity : AppCompatActivity() {
         val missing = s.items.mapNotNull { it.target as? Launchable.App }.filter { app.apps.find(it) == null }.map { it.component.packageName }.distinct()
         fun tick(label: String, on: Boolean) = CheckBox(this).apply { text = label; isChecked = on; visibility = if (on) View.VISIBLE else View.GONE }.also(box::addView)
         val layout = tick(str(R.string.import_layout, count(R.plurals.n_items, home), count(R.plurals.n_folders, folders)), r.hasLayout)
-        val drawer = tick(str(R.string.import_drawer, count(R.plurals.n_groups, s.groups.size), count(R.plurals.n_hidden_apps, s.hidden.size)), r.hasLayout)
+        val drawer = tick(str(R.string.import_drawer, count(R.plurals.n_groups, s.groups.size), count(R.plurals.n_hidden_apps, s.hidden.size)), r.hasDrawer)
         val icons = tick(count(R.plurals.n_import_icons, s.overrides.count { it.icon != null }), s.overrides.any { it.icon != null })
         val settings = tick(count(R.plurals.n_import_settings, s.prefs.keys.count { it != P.unmapped.key }), r.hasSettings)
         if (missing.isNotEmpty()) text(count(R.plurals.n_missing, missing.size) + "\n" + missing.joinToString("\n") { "•  $it" }, 13f)
@@ -108,6 +120,7 @@ class ImportActivity : AppCompatActivity() {
     companion object {
         private const val UNDO = "before-import.quoinbackup"
         const val EXTRA_UNDO = "undo"
+        const val EXTRA_LAUNCHERS = "launchers"
         fun canUndo(c: android.content.Context) = File(c.filesDir, UNDO).exists()
     }
 }

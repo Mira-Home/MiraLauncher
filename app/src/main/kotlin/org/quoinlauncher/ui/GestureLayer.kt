@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
@@ -19,6 +20,10 @@ class GestureLayer(context: Context) : FrameLayout(context) {
     /** Only gestures with something assigned take the touch away from the views below. */
     var isAssigned: (Gesture) -> Boolean = { true }
 
+    /** Something that moves with the finger from the start of an upward swipe, in place of [Gesture.SWIPE_UP]. */
+    var follower: Follower? = null
+    interface Follower { fun begin(): Boolean; fun move(up: Float); fun end(upSpeed: Float, cancelled: Boolean) }
+
     /** Set by a child on ACTION_DOWN: the finger is on an icon or widget, or a child handles vertical movement itself. */
     var onItem = false
     var claimUp = false
@@ -31,6 +36,8 @@ class GestureLayer(context: Context) : FrameLayout(context) {
     private var moved = false
     private var taken = false
     private var multi = false
+    private var following = false
+    private var speed: VelocityTracker? = null
     private var second = false
     private var lastTap = 0L
     private var lastX = 0f
@@ -42,9 +49,12 @@ class GestureLayer(context: Context) : FrameLayout(context) {
     private val longPress = Runnable { if (!onItem && !moved && !multi) { take(); performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onLongPress?.invoke() } }
 
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) { speed?.recycle(); speed = VelocityTracker.obtain() }
+        speed?.addMovement(e)
+        if (following) { if (track(e)) return true }
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                x0 = e.x; y0 = e.y; moved = false; taken = false; multi = false
+                x0 = e.x; y0 = e.y; moved = false; taken = false; multi = false; following = false
                 onItem = false; claimUp = false; claimDown = false
                 second = e.eventTime - lastTap < ViewConfiguration.getDoubleTapTimeout() && hypot(e.x - lastX, e.y - lastY) < slop * 6
                 handler.postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
@@ -57,7 +67,9 @@ class GestureLayer(context: Context) : FrameLayout(context) {
                 if (multi) { if (e.pointerCount >= 2) twoFingers(e) } else {
                     val dx = e.x - x0; val dy = e.y - y0
                     if (!moved && hypot(dx, dy) > slop) { moved = true; stopTimer() }
-                    if (abs(dy) > dp(40) && abs(dy) > 1.6f * abs(dx)) vertical(dy)
+                    if (moved && dy < -slop && -dy > 1.6f * abs(dx) && !claimUp && !(second && isAssigned(Gesture.DOUBLE_TAP_SWIPE_UP)) && follower?.begin() == true) {
+                        take(); following = true; follower?.move(-dy - slop)
+                    } else if (abs(dy) > dp(40) && abs(dy) > 1.6f * abs(dx)) vertical(dy)
                 }
             }
             MotionEvent.ACTION_UP -> {
@@ -69,6 +81,20 @@ class GestureLayer(context: Context) : FrameLayout(context) {
             MotionEvent.ACTION_CANCEL -> { stopTimer(); lastTap = 0 }
         }
         if (!taken && !multi) super.dispatchTouchEvent(e)
+        return true
+    }
+
+    /** Returns false when a second finger lands early on, and the swipe turns out to be a two-finger gesture. */
+    private fun track(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_POINTER_DOWN -> if (y0 - e.y < dp(60)) { following = false; taken = false; follower?.end(0f, true); return false }
+            MotionEvent.ACTION_MOVE -> follower?.move(y0 - e.y - slop)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                following = false; lastTap = 0
+                val v = speed?.run { computeCurrentVelocity(1000); -yVelocity } ?: 0f
+                follower?.end(v, e.actionMasked == MotionEvent.ACTION_CANCEL)
+            }
+        }
         return true
     }
 

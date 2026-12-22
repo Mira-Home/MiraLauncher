@@ -33,6 +33,9 @@ import org.quoinlauncher.model.ItemType
 import org.quoinlauncher.model.P
 import org.quoinlauncher.str
 
+/** A widget that can be added. Without [info] it is Quoin's search bar. */
+class WidgetChoice(val info: AppWidgetProviderInfo?, val app: String, val label: String, val cols: Int, val rows: Int)
+
 /** Hosts app widgets, and walks new or imported ones through Android's permission and setup screens. */
 class Widgets(private val l: LauncherActivity) {
     private val manager: AppWidgetManager = AppWidgetManager.getInstance(l)
@@ -40,7 +43,7 @@ class Widgets(private val l: LauncherActivity) {
         override fun onCreateView(c: Context, id: Int, info: AppWidgetProviderInfo?): AppWidgetHostView = HostView(l)
     }
     private val views = HashMap<Int, HostView>()
-    private var pending: Item? = null
+    private var fresh: Item? = null
 
     fun start() { try { host.startListening() } catch (_: RuntimeException) { /* too many widgets to deliver at once; updates resume next time */ } }
     fun stop() = host.stopListening()
@@ -68,7 +71,7 @@ class Widgets(private val l: LauncherActivity) {
 
     private fun bind(item: Item, info: AppWidgetProviderInfo) {
         val id = host.allocateAppWidgetId()
-        item.widgetId = id; pending = item
+        item.widgetId = id
         if (manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)) configure(item, info)
         else l.startForResult(Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)) { code, _ ->
@@ -84,36 +87,45 @@ class Widgets(private val l: LauncherActivity) {
         } catch (_: ActivityNotFoundException) { finish(item) } catch (_: SecurityException) { finish(item) }
     }
 
-    private fun finish(item: Item) { pending = null; l.app.store.save(item); l.rebuild() }
+    private fun finish(item: Item) { fresh = null; l.app.store.save(item); l.rebuild() }
 
     /** The user backed out: a new widget disappears, an imported one goes back to being a placeholder. */
     private fun cancel(item: Item) {
-        host.deleteAppWidgetId(item.widgetId); item.widgetId = -1; pending = null
+        host.deleteAppWidgetId(item.widgetId); item.widgetId = -1
+        if (item === fresh) { fresh = null; l.app.store.delete(item) }
         l.rebuild()
     }
 
     fun delete(item: Item) { if (item.widgetId >= 0) { host.deleteAppWidgetId(item.widgetId); views.remove(item.widgetId) } }
 
-    fun pick() {
-        val all = manager.installedProviders.sortedBy { it.loadLabel(l.packageManager).lowercase() }
-        val names = all.map { i ->
-            val app = try { l.packageManager.run { getApplicationLabel(getApplicationInfo(i.provider.packageName, 0)).toString() } } catch (_: android.content.pm.PackageManager.NameNotFoundException) { i.provider.packageName }
-            val (w, h) = span(i); l.str(R.string.widget_row, app, i.loadLabel(l.packageManager), w, h)
-        }
-        val order = names.indices.sortedBy { names[it].lowercase() }
-        AlertDialog.Builder(l).setTitle(l.str(R.string.add_widget)).setItems((listOf(l.str(R.string.widget_search_bar)) + order.map { names[it] }).toTypedArray()) { _, i ->
-            if (i == 0) place(Item(type = ItemType.SEARCH_BAR), l.app.prefs[P.desktopCols], 1)?.let { l.app.store.save(it); l.rebuild() }
-            else add(all[order[i - 1]])
-        }.show()
+    /** Every widget on offer, by app, starting with Quoin's own search bar. */
+    fun available(): List<WidgetChoice> {
+        val pm = l.packageManager
+        val apps = HashMap<String, String>()
+        return listOf(WidgetChoice(null, l.str(R.string.app_name), l.str(R.string.search_bar), l.app.prefs[P.desktopCols], 1)) + manager.installedProviders.map { i ->
+            val pkg = i.provider.packageName
+            val app = apps.getOrPut(pkg) { try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg } }
+            val (w, h) = span(i)
+            WidgetChoice(i, app, i.loadLabel(pm), w, h)
+        }.sortedWith(compareBy({ it.app.lowercase() }, { it.label.lowercase() }))
     }
 
-    private fun add(info: AppWidgetProviderInfo) {
-        val (w, h) = span(info)
-        place(Item(type = ItemType.WIDGET, provider = info.provider), w, h)?.let { bind(it, info) }
+    fun pick() {
+        val all = available()
+        AlertDialog.Builder(l).setTitle(l.str(R.string.add_widget))
+            .setItems(all.map { l.str(R.string.widget_row, it.app, it.label, it.cols, it.rows) }.toTypedArray()) { _, i -> add(all[i]) }.show()
     }
+
+    fun add(w: WidgetChoice) {
+        if (w.info == null) { l.app.store.save(place(Item(type = ItemType.SEARCH_BAR), w.cols, w.rows)); l.rebuild() }
+        else bind(place(Item(type = ItemType.WIDGET, provider = w.info.provider), w.cols, w.rows), w.info)
+    }
+
+    /** Connects a widget that was just dropped on a page. It is taken away again if the user backs out. */
+    fun connect(item: Item) { manager.installedProviders.firstOrNull { it.provider == item.provider }?.let { fresh = item; bind(item, it) } }
 
     /** First free space on the current page, else on a new page. */
-    private fun place(item: Item, w: Int, h: Int): Item? {
+    private fun place(item: Item, w: Int, h: Int): Item {
         val p = l.app.prefs
         item.w = minOf(w, p[P.desktopCols]).toFloat(); item.h = minOf(h, p[P.desktopRows]).toFloat()
         var page = l.workspace.page
@@ -162,7 +174,13 @@ class Widgets(private val l: LauncherActivity) {
     }
 
     companion object {
-        private const val HOST_ID = 0x0B7A
+        const val HOST_ID = 0x0B7A
+        /** Rough size in cells, for when no home page is on screen to measure. */
+        fun span(c: Context, i: AppWidgetProviderInfo, p: org.quoinlauncher.model.Prefs): Pair<Int, Int> {
+            val m = c.resources.displayMetrics
+            return ceil(i.minWidth * p[P.desktopCols] / m.widthPixels.toFloat()).toInt().coerceIn(1, p[P.desktopCols]) to
+                ceil(i.minHeight * p[P.desktopRows] / (m.heightPixels * .75f)).toInt().coerceIn(1, p[P.desktopRows])
+        }
         const val CONFIGURE = 41
     }
 }
@@ -205,10 +223,11 @@ class ResizeFrame(private val l: LauncherActivity, private val item: Item, priva
         val p = l.app.prefs
         val step = if (p[P.subgrid]) .5f else 1f
         val o = l.boundsInRoot(cell)
-        fun g(v: Float, start: Int, size: Float) = ((v - start) / size / step).roundToInt() * step
-        val x = g(r.left, o.left + cell.paddingLeft, cell.cellW).coerceAtLeast(0f); val y = g(r.top, o.top + cell.paddingTop, cell.cellH).coerceAtLeast(0f)
-        val w = (g(r.right, o.left + cell.paddingLeft, cell.cellW).coerceAtMost(cell.cols.toFloat()) - x).coerceAtLeast(step)
-        val h = (g(r.bottom, o.top + cell.paddingTop, cell.cellH).coerceAtMost(cell.rows.toFloat()) - y).coerceAtLeast(step)
+        fun g(v: Float) = (v / step).roundToInt() * step
+        val a = g(cell.columnAt(r.left - o.left)); val b = g(cell.columnAt(r.right - o.left))
+        val x = minOf(a, b).coerceAtLeast(0f); val y = g(cell.rowAt(r.top - o.top)).coerceAtLeast(0f)
+        val w = (maxOf(a, b).coerceAtMost(cell.cols.toFloat()) - x).coerceAtLeast(step)
+        val h = (g(cell.rowAt(r.bottom - o.top)).coerceAtMost(cell.rows.toFloat()) - y).coerceAtLeast(step)
         val others = if (p[P.overlapWidgets]) emptyList() else l.app.store.inBox(item.container, item.screen)
         if (Grid.isFree(others, x, y, w, h, cell.cols, cell.rows, item)) {
             item.x = x; item.y = y; item.w = w; item.h = h; l.app.store.save(item)

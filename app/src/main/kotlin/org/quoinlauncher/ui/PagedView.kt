@@ -22,6 +22,11 @@ class PagedView(context: Context) : ViewGroup(context) {
     var onScroll: ((Float) -> Unit)? = null
     var onPage: ((Int) -> Unit)? = null
     var locked = false
+    /** What lies before the first page, if anything. */
+    var edge: Edge? = null
+
+    /** Something outside this view that a swipe past the first page pulls in. */
+    interface Edge { val ready: Boolean; fun start(); fun scroll(progress: Float); fun end() }
 
     var position = 0f; private set
     val page: Int get() = if (childCount == 0) 0 else Math.floorMod(target.roundToInt(), childCount)
@@ -34,6 +39,8 @@ class PagedView(context: Context) : ViewGroup(context) {
     private var startPos = 0f
     private var dragging = false
     private var refused = false
+    private var onEdge = false
+    private val dir = if (rtl) -1 else 1
     private var velocity: VelocityTracker? = null
 
     init { clipChildren = false; clipToPadding = false }
@@ -89,7 +96,7 @@ class PagedView(context: Context) : ViewGroup(context) {
             val v = getChildAt(i)
             val show = abs(d) < .999f
             v.visibility = if (show) View.VISIBLE else View.INVISIBLE
-            if (show) PageEffects.apply(effect, v, d, width.toFloat())
+            if (show) PageEffects.apply(effect, v, dir * d, width.toFloat())
         }
     }
 
@@ -110,7 +117,7 @@ class PagedView(context: Context) : ViewGroup(context) {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 velocity?.recycle(); velocity = VelocityTracker.obtain().also { it.clear() }
-                downX = e.x; downY = e.y; dragging = false; refused = locked || childCount < 2
+                downX = e.x; downY = e.y; dragging = false; refused = locked || childCount < 2 && edge?.ready != true
                 if (anim?.isRunning == true && !refused) { anim?.cancel(); dragging = true }
                 startPos = position
             }
@@ -132,7 +139,13 @@ class PagedView(context: Context) : ViewGroup(context) {
     }
 
     private fun follow(x: Float) {
-        var p = startPos - (x - downX) / width
+        var p = startPos - dir * (x - downX) / width
+        val e = edge
+        if (!infinite && e != null && (onEdge || p < 0 && e.ready)) {
+            if (!onEdge) { onEdge = true; e.start() }
+            e.scroll((-p).coerceIn(0f, 1f))
+            p = maxOf(0f, p)
+        }
         if (!infinite) { // resist past either end
             val max = childCount - 1f
             if (p < 0) p *= .25f else if (p > max) p = max + (p - max) * .25f
@@ -147,10 +160,12 @@ class PagedView(context: Context) : ViewGroup(context) {
         if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
             if (dragging) {
                 if (e.actionMasked == MotionEvent.ACTION_UP) follow(e.x)
+                if (onEdge) { onEdge = false; edge?.end() }
                 var v = velocity?.run { computeCurrentVelocity(1000); xVelocity } ?: 0f
                 // Too few samples to measure a very quick flick: use its average speed.
                 val ms = e.eventTime - e.downTime
                 if (v == 0f && ms in 1..300) v = (e.x - downX) * 1000 / ms
+                v *= dir
                 val base = startPos.roundToInt()
                 var t = when {
                     e.actionMasked == MotionEvent.ACTION_CANCEL -> position.roundToInt()

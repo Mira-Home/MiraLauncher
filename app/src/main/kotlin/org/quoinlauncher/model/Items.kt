@@ -133,6 +133,41 @@ object Grid {
         x >= 0 && y >= 0 && x + w <= cols + 0.01f && y + h <= rows + 0.01f &&
             items.none { it !== ignore && it.overlaps(x, y, w, h) }
 
+    /**
+     * New places for the items in the way of something at ([x], [y]): empty if nothing is, null if they cannot all fit.
+     * Items are pushed in whichever direction moves them least; failing that, each takes the nearest free space.
+     */
+    fun makeRoom(items: Collection<Item>, x: Float, y: Float, w: Float, h: Float, cols: Int, rows: Int, step: Float = 1f): Map<Item, Pair<Float, Float>>? {
+        if (x < 0 || y < 0 || x + w > cols + 0.01f || y + h > rows + 0.01f) return null
+        if (items.none { it.overlaps(x, y, w, h) }) return emptyMap()
+
+        fun push(dx: Int, dy: Int): Map<Item, Pair<Float, Float>>? {
+            val at = HashMap<Item, Pair<Float, Float>>()
+            fun shove(by: Item?, bx: Float, by0: Float, bw: Float, bh: Float): Boolean = items.all { i ->
+                val (ix, iy) = at[i] ?: (i.x to i.y)
+                if (i === by || !i.copy(x = ix, y = iy).overlaps(bx, by0, bw, bh)) return@all true
+                val nx = when { dx > 0 -> bx + bw; dx < 0 -> bx - i.w; else -> ix }
+                val ny = when { dy > 0 -> by0 + bh; dy < 0 -> by0 - i.h; else -> iy }
+                if (nx < 0 || ny < 0 || nx + i.w > cols + 0.01f || ny + i.h > rows + 0.01f) return@all false
+                at[i] = nx to ny
+                shove(i, nx, ny, i.w, i.h)
+            }
+            return at.takeIf { shove(null, x, y, w, h) }
+        }
+
+        val pushed = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1).mapNotNull { (dx, dy) -> push(dx, dy) }
+            .minByOrNull { m -> m.entries.sumOf { (i, p) -> (1 + kotlin.math.abs(p.first - i.x) + kotlin.math.abs(p.second - i.y)).toDouble() * i.w * i.h } }
+        if (pushed != null) return pushed
+
+        val (out, stay) = items.partition { it.overlaps(x, y, w, h) }
+        val solid = (stay + Item(x = x, y = y, w = w, h = h)).toMutableList()
+        return out.sortedByDescending { it.w * it.h }.associateWith { i ->
+            val p = nearest(solid, i.w, i.h, cols, rows, i.x, i.y, step) ?: return null
+            solid += i.copy(x = p.first, y = p.second)
+            p
+        }
+    }
+
     /** Nearest free top-left cell to ([nx], [ny]), or null when the page is full. */
     fun nearest(
         items: Collection<Item>, w: Float, h: Float, cols: Int, rows: Int,

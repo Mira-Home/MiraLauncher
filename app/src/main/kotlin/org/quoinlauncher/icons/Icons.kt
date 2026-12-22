@@ -33,12 +33,14 @@ class Icons(private val app: App) {
     fun refresh() {
         val p = app.prefs
         val now = listOf<Any>(p[P.iconPack], p[P.iconShape], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome],
-            java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR))
+            night(), java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR))
         if (now == stamp) return
         if (stamp.firstOrNull() != now[0]) pack = p[P.iconPack].takeIf { it.isNotEmpty() }?.let { IconPack.load(app, it) }
         stamp = now
         cache.clear()
     }
+
+    private fun night() = "DRAWER_ICON" in app.prefs[P.nightTargets] && org.quoinlauncher.ui.Look(app, app.prefs).night
 
     fun forget(pkg: String?) { if (pkg == null) cache.clear() else cache.keys.removeAll { it.startsWith("$pkg/") } }
     fun forgetAll() = cache.clear()
@@ -79,7 +81,7 @@ class Icons(private val app: App) {
             val d = s?.let { app.apps.launcherApps.getShortcutIconDrawable(it, 0) }
             if (d != null) shape(d) else return app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.let(::of)
         }
-        is Launchable.Do -> shape(ContextCompat.getDrawable(app, if (t.action == Action.APP_DRAWER) R.drawable.ic_drawer else R.mipmap.ic_launcher)!!)
+        is Launchable.Do -> shape(ContextCompat.getDrawable(app, if (t.action == Action.APP_DRAWER) (if (night()) R.drawable.ic_drawer_night else R.drawable.ic_drawer) else R.mipmap.ic_launcher)!!)
         is Launchable.Launch -> t.intent.resolveActivityInfo(app.packageManager, 0)?.loadIcon(app.packageManager)?.let(::shape)
         null -> null
     }

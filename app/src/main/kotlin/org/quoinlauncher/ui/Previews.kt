@@ -49,10 +49,10 @@ class Previews(private val l: LauncherActivity) : ScrollView(l) {
                 text = s; contentDescription = what; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); alpha = if (on) 1f else .3f
                 isEnabled = on; background = Look.pressable(Color.TRANSPARENT, 0f); setOnClickListener { f() }
             }, LinearLayout.LayoutParams(0, dp(44), 1f))
-            b("◀", str(R.string.move_page_left), i > 0) { move(i, i - 1) }
+            b(if (rtl) "▶" else "◀", str(R.string.move_page_left), i > 0) { move(i, i - 1) }
             b(if (prefs[P.defaultPage] == i) "★" else "☆", str(R.string.make_default_page), true) { prefs[P.defaultPage] = i; fill() }
             b("✕", str(R.string.remove_page), n > 1) { remove(i) }
-            b("▶", str(R.string.move_page_right), i < n - 1) { move(i, i + 1) }
+            b(if (rtl) "◀" else "▶", str(R.string.move_page_right), i < n - 1) { move(i, i + 1) }
         }, LinearLayout.LayoutParams(w, dp(44)))
     }
 

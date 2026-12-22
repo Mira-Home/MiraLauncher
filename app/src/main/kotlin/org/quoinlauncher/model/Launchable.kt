@@ -24,6 +24,7 @@ enum class Action(@StringRes val label: Int) {
     NEXT_PAGE(R.string.action_next_page),
     PREVIOUS_PAGE(R.string.action_previous_page),
     GO_TO_PAGE(R.string.action_go_to_page),
+    FEED(R.string.action_feed),
     TOGGLE_DOCK(R.string.action_toggle_dock),
     TOGGLE_STATUS_BAR(R.string.action_toggle_status_bar),
     TOGGLE_NIGHT_MODE(R.string.action_toggle_night),

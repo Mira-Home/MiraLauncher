@@ -94,6 +94,7 @@ class Actions(private val l: LauncherActivity) {
             Action.NEXT_PAGE -> l.workspace.next()
             Action.PREVIOUS_PAGE -> l.workspace.previous()
             Action.GO_TO_PAGE -> if (t.arg > 0) l.workspace.goTo(t.arg - 1) else l.goHomePage()
+            Action.FEED -> l.openFeed()
             Action.TOGGLE_DOCK -> { prefs[P.dockEnabled] = !prefs[P.dockEnabled]; l.rebuild() }
             Action.TOGGLE_STATUS_BAR -> { prefs[P.hideStatusBar] = !prefs[P.hideStatusBar]; l.applyBars() }
             Action.TOGGLE_NIGHT_MODE -> { prefs[P.nightMode] = if (l.look.night) "OFF" else "ALWAYS"; l.rebuild() }
@@ -133,6 +134,8 @@ class Actions(private val l: LauncherActivity) {
     }
 
     fun storeSearch(q: String) = guard { l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(q))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+    fun openStore() = guard { l.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MARKET).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     fun appInfo(t: Launchable.App) = guard { l.app.apps.launcherApps.startAppDetailsActivity(t.component, l.app.apps.user(t.profile), null, null) }
     fun uninstall(t: Launchable.App) = guard {

@@ -21,9 +21,10 @@ class FastScroller(private val rv: RecyclerView, private val color: Int, private
         val h = p.height.toFloat(); val thumb = p.dp(44).toFloat(); val w = p.dp(if (active) 6 else 3).toFloat()
         val top = if (active) (y - thumb / 2).coerceIn(0f, h - thumb) else (h - thumb) * p.computeVerticalScrollOffset() / (range - extent)
         paint.color = color; paint.alpha = if (active) 230 else 90
-        c.drawRoundRect(p.width - w - p.dp(3), top, p.width - p.dp(3).toFloat(), top + thumb, w, w, paint)
+        val left = if (p.rtl) p.dp(3).toFloat() else p.width - w - p.dp(3)
+        c.drawRoundRect(left, top, left + w, top + thumb, w, w, paint)
         if (active && letter.isNotEmpty()) {
-            val r = p.dp(28).toFloat(); val cx = p.width - p.dp(56).toFloat(); val cy = (top + thumb / 2).coerceIn(r, h - r)
+            val r = p.dp(28).toFloat(); val cx = if (p.rtl) p.dp(56).toFloat() else p.width - p.dp(56).toFloat(); val cy = (top + thumb / 2).coerceIn(r, h - r)
             paint.alpha = 230; c.drawCircle(cx, cy, r, paint)
             paint.color = Look.textOn(color); paint.textAlign = Paint.Align.CENTER; paint.textSize = r
             c.drawText(letter, cx, cy + r * .36f, paint)
@@ -31,7 +32,7 @@ class FastScroller(private val rv: RecyclerView, private val color: Int, private
     }
 
     override fun onInterceptTouchEvent(p: RecyclerView, e: MotionEvent): Boolean {
-        if (e.actionMasked == MotionEvent.ACTION_DOWN && e.x > p.width - p.dp(24) && p.computeVerticalScrollRange() > p.height) {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN && (if (p.rtl) p.width - e.x else e.x) > p.width - p.dp(24) && p.computeVerticalScrollRange() > p.height) {
             active = true; p.parent.requestDisallowInterceptTouchEvent(true); scroll(e.y); return true
         }
         return active

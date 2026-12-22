@@ -11,7 +11,7 @@ import org.quoinlauncher.count
 import org.quoinlauncher.model.*
 import org.quoinlauncher.str
 
-class ImportResult(val snapshot: Snapshot, val hasLayout: Boolean, val hasSettings: Boolean, val notes: List<String>, val unmapped: Map<String, String>)
+class ImportResult(val snapshot: Snapshot, val hasLayout: Boolean, val hasSettings: Boolean, val notes: List<String>, val unmapped: Map<String, String>, val hasDrawer: Boolean = hasLayout)
 
 /** Translates Nova's schema and settings into Quoin's. See docs/NOVA_FORMAT.md for the format. */
 object NovaMapper {
@@ -82,6 +82,8 @@ object NovaMapper {
 
         if (items.isNotEmpty()) placeScreens(raw, items, prefs)
 
+        if (raw.rows("drawer_groups").any { "WIDGET" in it.str("groupType").orEmpty().uppercase() }) prefs[P.drawerWidgets.key] = true
+
         val hidden = raw.rows("appgroups").filter { it.long("groupId") == -1L }.mapNotNull { appKey(it.str("component")) }.toSet()
         val overrides = raw.rows("allapps").mapNotNull { r ->
             val key = appKey(r.str("componentName"), r.long("profileId")) ?: return@mapNotNull null
@@ -96,7 +98,7 @@ object NovaMapper {
             notes += c.count(R.plurals.note_unmapped, unmapped.size)
             prefs[P.unmapped.key] = unmapped.entries.joinToString("\n") { "${it.key}=${it.value}" }
         }
-        return ImportResult(Snapshot(items, groups, hidden, overrides, prefs), "favorites" in raw.tables, raw.prefs.isNotEmpty(), notes, unmapped)
+        return ImportResult(Snapshot(items, groups, hidden, overrides, prefs), "favorites" in raw.tables, raw.prefs.isNotEmpty(), notes, unmapped, "drawer_groups" in raw.tables || "appgroups" in raw.tables)
     }
 
     private fun toItem(r: Row, type: Int, container: Long, icon: ByteArray?): Item? {
@@ -295,6 +297,12 @@ object NovaMapper {
             }
 
             choice("drawer_style", P.drawerStyle, "VERTICAL", "HORIZONTAL", "LIST")
+            (src["drawer_menu_action_set"] as? Set<*>)?.let { s ->
+                val known = mapOf("MARKET" to "STORE", "SEARCH" to "SEARCH", "MENU" to "MENU")
+                // Reported as not carried over only if it holds something unknown.
+                if (s.all { it in known }) used += "drawer_menu_action_set"
+                set(P.drawerMenu, s.mapNotNull { known[it] }.toSet())
+            }
             choice("drawer_searchbar_position", P.drawerSearch, "TOP", "BOTTOM", "NONE")
             choice("drawer_tabbar_position", P.drawerTabPosition, "TOP", "BOTTOM")
             bool("drawer_enable_tabs", P.drawerTabs); bool("drawer_fastscroll", P.drawerFastScroll)
@@ -319,7 +327,7 @@ object NovaMapper {
 
             choice("night_mode", P.nightMode, mapOf("AUTO" to "TIME", "CUSTOM" to "TIME", "DEFAULT" to "SYSTEM", "SYSTEM" to "SYSTEM", "ALWAYS" to "ALWAYS", "ON" to "ALWAYS", "NEVER" to "OFF", "OFF" to "OFF"))
             set(P.nightColor, int("night_mode_bg_color"))
-            val targets = mapOf("night_mode_auto_searchbar" to "SEARCH_BAR", "night_mode_auto_drawer" to "DRAWER", "night_mode_auto_folder" to "FOLDER", "night_mode_auto_search_window" to "SEARCH")
+            val targets = mapOf("night_mode_auto_searchbar" to "SEARCH_BAR", "night_mode_auto_drawer" to "DRAWER", "night_mode_auto_folder" to "FOLDER", "night_mode_auto_search_window" to "SEARCH", "night_mode_auto_drawer_icon" to "DRAWER_ICON")
             if (targets.keys.any { it in src }) {
                 used += targets.keys
                 set(P.nightTargets, targets.filterKeys { src[it] == true }.values.toSet() + "POPUP")

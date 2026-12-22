@@ -17,6 +17,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import org.quoinlauncher.icons.IconShapes
+import org.quoinlauncher.model.Item
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -71,7 +72,8 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     fun iconBounds(): RectF {
         if (horizontal) {
             val s = minOf(style.iconSize, height - dp(4)).toFloat()
-            return box.apply { set(dp(12).toFloat(), (height - s) / 2, dp(12) + s, (height + s) / 2) }
+            val x = if (rtl) width - dp(12) - s else dp(12).toFloat()
+            return box.apply { set(x, (height - s) / 2, x + s, (height + s) / 2) }
         }
         val th = if (style.label && label.isNotEmpty()) layoutText(maxOf(1, width - dp(4))).height + dp(4) else 0
         val s = minOf(style.iconSize, width - dp(2), height - th - dp(2)).coerceAtLeast(1).toFloat()
@@ -91,8 +93,8 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         if (style.label && label.isNotEmpty()) {
             c.save()
             if (horizontal) {
-                val l = layoutText(maxOf(1, (width - b.right - dp(28)).toInt()))
-                c.translate(b.right + dp(16), (height - l.height) / 2f); l.draw(c)
+                val l = layoutText(maxOf(1, (width - b.width() - dp(40)).toInt()))
+                c.translate(if (rtl) dp(12).toFloat() else b.right + dp(16), (height - l.height) / 2f); l.draw(c)
             } else { c.translate(dp(2).toFloat(), b.bottom + dp(4)); layoutText(maxOf(1, width - dp(4))).draw(c) }
             c.restore()
         }
@@ -170,14 +172,39 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
 
 /** Grid of cells. Children may sit at fractional positions. */
 class CellLayout(context: Context, val cols: Int, val rows: Int) : ViewGroup(context) {
-    class Params(var x: Float, var y: Float, var w: Float, var h: Float) : LayoutParams(MATCH_PARENT, MATCH_PARENT)
+    class Params(var x: Float, var y: Float, var w: Float, var h: Float, val item: Item?) : LayoutParams(MATCH_PARENT, MATCH_PARENT)
 
-    init { clipChildren = false; clipToPadding = false }
+    private var mark: RectF? = null
+    private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x4DFFFFFF }
+
+    init { clipChildren = false; clipToPadding = false; setWillNotDraw(false) }
 
     val cellW get() = (width - paddingLeft - paddingRight) / cols.toFloat()
     val cellH get() = (height - paddingTop - paddingBottom) / rows.toFloat()
 
-    fun put(v: View, x: Float, y: Float, w: Float, h: Float) = addView(v, Params(x, y, w, h))
+    fun put(v: View, x: Float, y: Float, w: Float, h: Float, item: Item? = null) { v.translationX = 0f; v.translationY = 0f; addView(v, Params(x, y, w, h, item)) }
+
+    /** The column under a position in this view, counted from the side where reading starts. */
+    fun columnAt(px: Float): Float = ((px - paddingLeft) / cellW).let { if (rtl) cols - it else it }
+    fun rowAt(py: Float): Float = (py - paddingTop) / cellH
+
+    /** Slides icons to where they would go, without changing anything yet, and outlines where a drop would land. */
+    fun preview(moves: Map<Item, Pair<Float, Float>>, target: RectF?, ms: Long) {
+        for (i in 0 until childCount) getChildAt(i).let { v ->
+            val p = v.layoutParams as Params
+            val to = moves[p.item]
+            val tx = if (to == null) 0f else (to.first - p.x) * cellW * if (rtl) -1 else 1
+            val ty = if (to == null) 0f else (to.second - p.y) * cellH
+            v.animate().translationX(tx).translationY(ty).setDuration(ms).start()
+        }
+        if (mark != target) { mark = target; invalidate() }
+    }
+
+    override fun onDraw(c: Canvas) {
+        val m = mark ?: return
+        val x = paddingLeft + (if (rtl) cols - m.right else m.left) * cellW; val y = paddingTop + m.top * cellH
+        c.drawRoundRect(x + dp(4), y + dp(4), x + m.width() * cellW - dp(4), y + m.height() * cellH - dp(4), dp(14).toFloat(), dp(14).toFloat(), markPaint)
+    }
 
     override fun onMeasure(ws: Int, hs: Int) {
         setMeasuredDimension(MeasureSpec.getSize(ws), MeasureSpec.getSize(hs))
@@ -192,7 +219,7 @@ class CellLayout(context: Context, val cols: Int, val rows: Int) : ViewGroup(con
     override fun onLayout(c: Boolean, l: Int, t: Int, r: Int, b: Int) {
         for (i in 0 until childCount) getChildAt(i).let { v ->
             val p = v.layoutParams as Params
-            val x = (paddingLeft + p.x * cellW).toInt(); val y = (paddingTop + p.y * cellH).toInt()
+            val x = (paddingLeft + (if (rtl) cols - p.x - p.w else p.x) * cellW).toInt(); val y = (paddingTop + p.y * cellH).toInt()
             v.layout(x, y, x + v.measuredWidth, y + v.measuredHeight)
         }
     }

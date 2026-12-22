@@ -20,6 +20,7 @@ import android.widget.TextView
 import org.quoinlauncher.R
 import org.quoinlauncher.apps.AppEntry
 import org.quoinlauncher.model.Item
+import org.quoinlauncher.model.ItemType
 import org.quoinlauncher.model.Launchable
 import org.quoinlauncher.model.P
 import org.quoinlauncher.str
@@ -66,6 +67,11 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             row("= $s", str(R.string.tap_to_copy), null) { l.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.copied_label), s)) }
         }
         grid(Match.apps(l.app.apps.visible(), q).take(prefs[P.drawerCols] * 2))
+        val home = l.app.store.items.filter { it.type == ItemType.FOLDER && it.link == 0L }
+            .map { it to Match.score(it.title, q) }.filter { it.second >= 60 }.sortedByDescending { it.second }
+            // A link, so that dragging it out of the results shows the same folder in one more place.
+            .map { (f, _) -> Item(type = ItemType.FOLDER, title = f.title, container = 0, link = f.id) }
+        icons((home + l.drawerFolders(q)).take(prefs[P.drawerCols]))
         shortcuts.map { it to Match.score((it.first.shortLabel ?: "").toString(), q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.take(4).forEach { (s, _) ->
             val t = Launchable.Shortcut(s.first.`package`, s.first.id, s.second, s.first.shortLabel.toString())
             val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.label.orEmpty()
@@ -93,12 +99,14 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         grid(apps)
     }
 
-    private fun grid(apps: List<AppEntry>) {
+    private fun grid(apps: List<AppEntry>) = icons(apps.map { Item(target = it.target, title = it.label, container = 0, profile = it.profile) })
+
+    private fun icons(items: List<Item>) {
         val cols = prefs[P.drawerCols]
         val style = CellStyle(l, prefs, P.drawerCell, bg)
-        for (line in apps.chunked(cols)) results.addView(LinearLayout(l).apply {
+        for (line in items.chunked(cols)) results.addView(LinearLayout(l).apply {
             weightSum = cols.toFloat()
-            line.forEach { addView(l.iconFor(Item(target = it.target, title = it.label, container = 0, profile = it.profile), style), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
+            line.forEach { addView(l.iconFor(it, style), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 

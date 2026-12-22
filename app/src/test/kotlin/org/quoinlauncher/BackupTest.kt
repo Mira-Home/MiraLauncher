@@ -178,7 +178,8 @@ class BackupTest {
         assertEquals("action:GO_TO_PAGE:2", r[P.gestures.getValue(Gesture.SWIPE_UP)])
         assertEquals("IMMERSIVE", r[P.folderStyle]); assertEquals(false, r[P.folderTitle])
         assertEquals(0xC8000000.toInt(), r[P.drawerColor])
-        assertEquals("unknown things are reported, not dropped", setOf("gesture_pinch_out", "drawer_menu_action_set", "after_set"), r.unmapped.keys)
+        assertEquals("unknown things are reported, not dropped", setOf("gesture_pinch_out", "after_set"), r.unmapped.keys)
+        assertEquals(setOf("STORE", "MENU"), r[P.drawerMenu])
     }
 
     @Test fun layoutDatabaseAlone() = assertTrue(import(db()).run { hasLayout && !hasSettings })

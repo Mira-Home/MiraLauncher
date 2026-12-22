@@ -10,8 +10,8 @@ android {
         applicationId = "org.quoinlauncher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
     // A key of your own, given through the environment, lets each build install over the last one.
     val keystore = System.getenv("QUOIN_KEYSTORE")
@@ -22,7 +22,11 @@ android {
         keyAlias = System.getenv("QUOIN_KEY_ALIAS")
     }
     buildFeatures { aidl = true }
+    // Lists the translated languages for Android's own per-app language setting.
+    androidResources { generateLocaleConfig = true }
     buildTypes {
+        // Adds two made-up test languages, English (XA) and Arabic (XB); see docs/TRANSLATING.md.
+        debug { isPseudoLocalesEnabled = true }
         release { isMinifyEnabled = false }
     }
     compileOptions {
@@ -31,7 +35,12 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     testOptions { unitTests.isIncludeAndroidResources = true }
-    lint { abortOnError = true }
+    lint {
+        abortOnError = true
+        // Translations arrive bit by bit, so gaps and leftovers are normal. A wrong placeholder would crash, so that still fails.
+        disable += listOf("MissingTranslation", "MissingQuantity", "ImpliedQuantity", "ExtraTranslation", "UnusedQuantity")
+        error += listOf("StringFormatInvalid", "StringFormatMatches", "StringFormatCount", "HardcodedText")
+    }
 }
 
 dependencies {

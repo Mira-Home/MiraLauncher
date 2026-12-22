@@ -25,6 +25,7 @@ import org.quoinlauncher.service.ActionService
 import org.quoinlauncher.service.BadgeService
 import org.quoinlauncher.str
 import org.quoinlauncher.ui.Actions
+import org.quoinlauncher.ui.Feed
 
 /** Pads content clear of the system bars, which apps now draw behind. */
 fun AppCompatActivity.fitSystemBars(v: View) {
@@ -41,12 +42,14 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(state)
         fitSystemBars(findViewById(android.R.id.content))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        if (state == null) supportFragmentManager.beginTransaction().replace(android.R.id.content, Page()).commit()
+        if (state == null) supportFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", intent.getStringExtra(EXTRA_PAGE)?.takeIf { it in Page.TITLES }) } }).commit()
         supportFragmentManager.addOnBackStackChangedListener { retitle() }
     }
 
     override fun onResume() { super.onResume(); retitle() }
     override fun onStop() { App.of(this).changed(); super.onStop() }
+
+    companion object { const val EXTRA_PAGE = "org.quoinlauncher.PAGE" }
 
     private fun retitle() {
         val s = supportFragmentManager.findFragmentById(android.R.id.content)?.arguments?.getString("page")
@@ -139,6 +142,8 @@ class Page : PreferenceFragmentCompat() {
         setOnPreferenceClickListener { Pickers.color(requireContext(), name, p[x]) { c -> p[x] = c; summary = "#%08X".format(c); icon = Pickers.swatch(requireContext(), c) }; true }
     }
 
+    private fun note(text: String) = Preference(requireContext()).add("") { title = null; summary = text; isSelectable = false }
+
     private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about) { go(id) }
     private fun go(id: String) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id) } }).addToBackStack(id).commit()
 
@@ -169,6 +174,7 @@ class Page : PreferenceFragmentCompat() {
             switch(P.autoAddApps, str(R.string.auto_add))
         }
         cell(str(R.string.icons_and_labels), P.desktopCell)
+        section(str(R.string.feed)) { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none)) + Feed.providers(requireContext())); note(str(R.string.feed_about)) }
         section(str(R.string.search_bar)) {
             choice(P.searchBar, str(R.string.placement), mapOf("WIDGET" to str(R.string.placement_widget), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below), "NONE" to str(R.string.none)))
             color(P.searchBarColor, str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, 28, "dp")
@@ -193,7 +199,7 @@ class Page : PreferenceFragmentCompat() {
             link(str(R.string.hidden_apps), count(R.plurals.n_hidden, app.store.hidden.size)) {
                 Pickers.apps(requireContext(), str(R.string.hide_apps), app.store.hidden) { chosen -> app.apps.all.forEach { app.store.setHidden(it.key, it.key in chosen) }; reload() }
             }
-            switch(P.drawerTabs, str(R.string.show_tabs)); choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
+            switch(P.drawerTabs, str(R.string.show_tabs)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about)); choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
             switch(P.drawerFrequent, str(R.string.frequent_row)); switch(P.drawerFoldersFirst, str(R.string.folders_first))
             choice(P.drawerSort, str(R.string.order), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest)))
         }
@@ -207,6 +213,8 @@ class Page : PreferenceFragmentCompat() {
             choice(P.drawerSearch, str(R.string.search_bar), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))); switch(P.drawerPersistentSearch, str(R.string.open_keyboard))
             switch(P.drawerFastScroll, str(R.string.fast_scrollbar)); choice(P.drawerEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.drawerInfinite, str(R.string.infinite_scroll))
             choice(P.drawerAnimation, str(R.string.opening_animation), mapOf("SLIDE" to str(R.string.anim_slide), "FADE" to str(R.string.anim_fade), "ZOOM" to str(R.string.anim_zoom), "CIRCLE" to str(R.string.anim_circle), "NONE" to str(R.string.none)))
+            switch(P.drawerFollow, str(R.string.drawer_follow), str(R.string.drawer_follow_about))
+            many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu)))
             switch(P.drawerKeepPosition, str(R.string.remember_position)); switch(P.drawerCloseOnLaunch, str(R.string.close_after_open))
         }
         cell(str(R.string.icons_and_labels), P.drawerCell)
@@ -252,7 +260,7 @@ class Page : PreferenceFragmentCompat() {
             android.app.TimePickerDialog(requireContext(), { _, h, m -> p[x] = h * 60 + m; reload() }, p[x] / 60, p[x] % 60, true).show()
         }
         time(P.nightStart, str(R.string.starts)); time(P.nightEnd, str(R.string.ends)); color(P.nightColor, str(R.string.background_color))
-        many(P.nightTargets, str(R.string.applies_to), mapOf("SEARCH_BAR" to str(R.string.search_bar), "DRAWER" to str(R.string.action_app_drawer), "FOLDER" to str(R.string.folders), "SEARCH" to str(R.string.search), "POPUP" to str(R.string.menus)))
+        many(P.nightTargets, str(R.string.applies_to), mapOf("SEARCH_BAR" to str(R.string.search_bar), "DRAWER" to str(R.string.action_app_drawer), "DRAWER_ICON" to str(R.string.drawer_icon), "FOLDER" to str(R.string.folders), "SEARCH" to str(R.string.search), "POPUP" to str(R.string.menus)))
     }
 
     private fun gestures() {
@@ -283,6 +291,7 @@ class Page : PreferenceFragmentCompat() {
     private fun backup() {
         link(str(R.string.back_up), str(R.string.back_up_about)) { save.launch("quoin-${LocalDate.now()}.quoinbackup") }
         link(str(R.string.restore), str(R.string.restore_about)) { startActivity(Intent(requireContext(), ImportActivity::class.java)) }
+        link(str(R.string.import_launcher), str(R.string.import_launcher_about)) { startActivity(Intent(requireContext(), ImportActivity::class.java).putExtra(ImportActivity.EXTRA_LAUNCHERS, true)) }
         if (ImportActivity.canUndo(requireContext())) link(str(R.string.undo_import), str(R.string.undo_import_about)) { startActivity(Intent(requireContext(), ImportActivity::class.java).putExtra(ImportActivity.EXTRA_UNDO, true)) }
         val left = p[P.unmapped]
         if (left.isNotEmpty()) link(str(R.string.not_carried), count(R.plurals.n_from_last_import, left.lines().size)) { AlertDialog.Builder(requireContext()).setTitle(str(R.string.not_carried_title)).setMessage(left).setPositiveButton(android.R.string.ok, null).show() }

@@ -23,6 +23,7 @@ class Row(private val v: Map<String, Any?>) {
     fun int(c: String): Int? = num(c)?.toInt()
     fun long(c: String): Long? = str(c)?.let { it.toLongOrNull() ?: it.toDoubleOrNull()?.toLong() }
     fun blob(c: String): ByteArray? = (v[c.lowercase()] as? ByteArray)?.takeIf { it.isNotEmpty() }
+    fun with(vararg p: Pair<String, Any?>) = Row(v + p)
     fun bool(c: String): Boolean = str(c).let { it == "1" || it.equals("true", ignoreCase = true) }
 }
 

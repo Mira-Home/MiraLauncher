@@ -26,6 +26,7 @@ class FolderWindow(
     private val immersive = prefs[P.folderStyle] == "IMMERSIVE"
     val panel = LinearLayout(l)
     private val views = ArrayList<Pair<Item, View>>()
+    private var perPage = 1
     private var closing = false
 
     init {
@@ -45,6 +46,7 @@ class FolderWindow(
             list.forEachIndexed { i, item -> val v = l.iconFor(item, cell); views += item to v; put(v, (i % shownCols).toFloat(), (i / shownCols).toFloat(), 1f, 1f) }
         }
         val gridW = cellW * shownCols
+        perPage = if (horizontal) shownCols * rows else Int.MAX_VALUE
         val body: View
         if (horizontal) {
             body = PagedView(l).apply { durationMs = look.ms(300, prefs[P.scrollSpeed]); items.chunked(shownCols * rows).forEach { addView(grid(it, rows)) } }
@@ -119,9 +121,27 @@ class FolderWindow(
     /** Index at which something dropped at root coordinates should be inserted, or null if outside the panel. */
     fun indexAt(x: Float, y: Float, moving: Item): Int? {
         if (!l.boundsInRoot(panel).contains(x.toInt(), y.toInt())) return null
-        val others = views.filter { it.first !== moving && it.second.isShown }
-        val near = others.minByOrNull { (_, v) -> l.boundsInRoot(v).let { b -> Math.hypot((b.centerX() - x).toDouble(), (b.centerY() - y).toDouble()) } } ?: return 0
+        val others = views.filter { it.first !== moving }
+        val near = others.filter { it.second.isShown }.minByOrNull { (_, v) -> home(v).let { b -> Math.hypot((b.centerX() - x).toDouble(), (b.centerY() - y).toDouble()) } } ?: return others.size
         val i = others.indexOf(near)
-        return if (x > l.boundsInRoot(near.second).centerX()) i + 1 else i
+        return if (x > home(near.second).centerX() != rtl) i + 1 else i
+    }
+
+    /** Where an icon belongs, even while it is moved aside. */
+    private fun home(v: View) = l.boundsInRoot(v).apply { offset(-v.translationX.toInt(), -v.translationY.toInt()) }
+
+    /** Opens a gap for [moving] at the index [gap], or closes it when that is null. */
+    fun makeWay(gap: Int?, moving: Item, ms: Long) {
+        // Without the moving item, the rest close up; the gap then pushes those after it back by one.
+        val order = views.filter { it.first !== moving }.map { it.second }
+        order.forEachIndexed { k, v ->
+            val p = v.layoutParams as CellLayout.Params; val cell = v.parent as CellLayout
+            val now = views.indexOfFirst { it.second === v }
+            val slot = if (gap == null) now else if (k >= gap) k + 1 else k
+            // An icon that would change page stays where it is until the drop.
+            val same = slot / perPage == now / perPage && (slot % perPage) / cell.cols < cell.rows
+            val dx = if (same) (slot % perPage) % cell.cols - p.x else 0f; val dy = if (same) (slot % perPage) / cell.cols - p.y else 0f
+            v.animate().translationX(dx * cell.cellW * if (rtl) -1 else 1).translationY(dy * cell.cellH).setDuration(ms).start()
+        }
     }
 }

@@ -18,6 +18,9 @@ import kotlin.math.roundToInt
 fun Context.dp(v: Number): Int = (v.toFloat() * resources.displayMetrics.density).roundToInt()
 fun View.dp(v: Number): Int = context.dp(v)
 
+/** Languages such as Arabic and Hebrew run from right to left, and so do pages and grids. */
+val View.rtl: Boolean get() = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+
 /** Resolved label and icon settings for one surface. */
 class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null) {
     val iconSize = context.dp(48 * p[c.iconScale] / 100f)

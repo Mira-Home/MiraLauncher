@@ -51,6 +51,9 @@ object P {
     val searchBarColor = pref("search_bar_color", 0xF2FFFFFF.toInt())
     val searchBarRadius = pref("search_bar_radius", 28)
 
+    /** Package of the app that draws the page before the first one, or empty for none. */
+    val feed = pref("feed_provider", "")
+
     // Dock
     val dockEnabled = pref("dock_enabled", true)
     val dockCols = pref("dock_cols", 5)
@@ -80,6 +83,9 @@ object P {
     val drawerTabPosition = pref("drawer_tab_position", "TOP")
     val drawerFastScroll = pref("drawer_fast_scroll", true)
     val drawerFrequent = pref("drawer_frequent_row", false)
+    val drawerWidgets = pref("drawer_widgets_tab", false)
+    val drawerMenu = pref("drawer_menu_buttons", setOf("MENU"))
+    val drawerFollow = pref("drawer_follow_finger", true)
     val drawerFoldersFirst = pref("drawer_folders_first", true)
     val drawerSort = pref("drawer_sort", "NAME")
     val drawerAnimation = pref("drawer_animation", "SLIDE")
@@ -125,7 +131,7 @@ object P {
     val nightColor = pref("night_background", 0xFF121212.toInt())
     val nightStart = pref("night_start_minutes", 20 * 60)
     val nightEnd = pref("night_end_minutes", 7 * 60)
-    val nightTargets = pref("night_targets", setOf("SEARCH_BAR", "DRAWER", "FOLDER", "SEARCH", "POPUP"))
+    val nightTargets = pref("night_targets", setOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"))
 
     // Search
     val searchProvider = pref("search_provider", "DUCKDUCKGO")

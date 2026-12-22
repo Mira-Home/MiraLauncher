@@ -8,6 +8,7 @@ import android.view.MotionEvent.PointerCoords
 import android.view.MotionEvent.PointerProperties
 import android.view.View
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -118,6 +119,60 @@ class GestureTest {
         swipe(200f, 900f, 900f, 900f, steps = 2, stepMs = 40); assertEquals(1, pager.page)
         swipe(500f, 900f, 400f, 900f, steps = 20, stepMs = 60); assertEquals("a slow nudge springs back", 1, pager.page)
         assertEquals(emptyList<Gesture>(), got)
+    }
+
+    private class Record : GestureLayer.Follower {
+        val seen = mutableListOf<String>(); var last = 0f; var speed = 0f; var allow = true
+        override fun begin(): Boolean { if (allow) seen += "begin"; return allow }
+        override fun move(up: Float) { last = up; if (seen.last() != "move") seen += "move" }
+        override fun end(upSpeed: Float, cancelled: Boolean) { speed = upSpeed; seen += if (cancelled) "cancel" else "end" }
+    }
+
+    @Test fun theDrawerFollowsAnUpwardSwipe() {
+        val f = Record(); layer.follower = f
+        swipe(500f, 1500f, 500f, 700f)
+        assertEquals(listOf("begin", "move", "end"), f.seen); assertEquals("in place of the gesture", emptyList<Gesture>(), got)
+        assertTrue("finger travel was ${f.last}", f.last in 700f..800f); assertTrue("upwards is positive: ${f.speed}", f.speed > 1000)
+        f.seen.clear(); swipe(500f, 500f, 500f, 1400f)
+        assertEquals("down is still a gesture", listOf(Gesture.SWIPE_DOWN), got); assertEquals(emptyList<String>(), f.seen)
+        f.allow = false; swipe(500f, 1500f, 500f, 700f)
+        assertEquals("up is a gesture when nothing follows", Gesture.SWIPE_UP, got.last())
+        got.clear(); f.allow = true; swipe(900f, 900f, 200f, 850f)
+        assertEquals("sideways still turns the page", 1, pager.page); assertEquals(emptyList<String>(), f.seen)
+    }
+
+    @Test fun aSecondFingerTurnsAFollowIntoATwoFingerSwipe() {
+        val f = Record(); layer.follower = f
+        send(MotionEvent.ACTION_DOWN, 300f to 1500f); pause(15)
+        send(MotionEvent.ACTION_MOVE, 300f to 1470f); pause(15)
+        send(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 300f to 1470f, 700f to 1470f)
+        for (i in 1..10) { pause(15); send(MotionEvent.ACTION_MOVE, 300f to 1470f - 60 * i, 700f to 1470f - 60 * i) }
+        send(MotionEvent.ACTION_UP, 300f to 870f)
+        assertEquals("cancel", f.seen.last()); assertEquals(listOf(Gesture.TWO_FINGER_UP), got)
+    }
+
+    @Test fun pagesRunBackwardsInRightToLeftLanguages() {
+        RuntimeEnvironment.setQualifiers("+ar"); setUp()
+        swipe(200f, 900f, 900f, 900f); assertEquals(1, pager.page)
+        assertEquals("and it fills the screen", 0f, pager.getChildAt(1).translationX, .5f)
+        swipe(200f, 900f, 900f, 900f); assertEquals(2, pager.page)
+        swipe(900f, 900f, 200f, 900f); assertEquals(1, pager.page)
+    }
+
+    @Test fun swipingPastTheFirstPagePullsInTheFeed() {
+        val seen = mutableListOf<String>(); var most = 0f
+        val edge = object : PagedView.Edge {
+            override var ready = false
+            override fun start() { seen += "start" }
+            override fun scroll(progress: Float) { most = maxOf(most, progress) }
+            override fun end() { seen += "end" }
+        }
+        pager.edge = edge
+        swipe(200f, 900f, 900f, 900f); assertEquals("not connected", emptyList<String>(), seen)
+        edge.ready = true
+        swipe(200f, 900f, 900f, 900f); assertEquals(listOf("start", "end"), seen); assertEquals(0, pager.page); assertTrue("$most", most in .6f..1f)
+        swipe(900f, 900f, 200f, 900f); assertEquals("only at the first page", 1, pager.page); assertEquals(2, seen.size)
+        swipe(200f, 900f, 900f, 900f); assertEquals(0, pager.page); assertEquals(2, seen.size)
     }
 
     @Test fun pagesStopAtTheEndsUnlessInfinite() {

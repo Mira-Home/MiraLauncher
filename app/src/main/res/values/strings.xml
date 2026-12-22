@@ -104,10 +104,10 @@
     <!-- Page previews -->
 
     <string name="page_n">Page %1$d</string>
-    <string name="move_page_left">Move page left</string>
+    <string name="move_page_left">Move page earlier</string>
     <string name="make_default_page">Make default page</string>
     <string name="remove_page">Remove page</string>
-    <string name="move_page_right">Move page right</string>
+    <string name="move_page_right">Move page later</string>
     <string name="add_page">Add page</string>
 
     <!-- Widgets -->
@@ -117,9 +117,10 @@
     <!-- %1$s is the name of an app. \n starts a new line -->
     <string name="widget_missing">%1$s\nWidget not installed</string>
     <string name="add_widget">Add widget</string>
+    <!-- Widget name, then its size: columns × rows -->
+    <string name="widget_size">%1$s  %2$d × %3$d</string>
     <!-- App name: widget name (columns × rows) -->
     <string name="widget_row">%1$s: %2$s  (%3$d × %4$d)</string>
-    <string name="widget_search_bar">Quoin: Search bar</string>
     <string name="added_new_page">Added on a new page</string>
 
     <!-- Pinning -->
@@ -162,6 +163,8 @@
     <string name="action_default_page">Go to default page</string>
     <string name="action_next_page">Next page</string>
     <string name="action_previous_page">Previous page</string>
+    <!-- Opens the page to the left of the first home page, such as Google Discover -->
+    <string name="action_feed">Page before home</string>
     <string name="action_go_to_page">Go to page…</string>
     <string name="action_go_to_page_n">Go to page %1$d</string>
     <string name="action_toggle_dock">Toggle dock</string>
@@ -314,6 +317,12 @@
     <string name="pages">Pages</string>
     <string name="dock_gestures">Home gestures work on the dock</string>
     <string name="dock_gestures_about">Lets a swipe up from the dock open the app drawer</string>
+    <!-- Settings heading. The page that a swipe past the first home page opens, such as Google Discover -->
+    <string name="feed">Page before the first</string>
+    <!-- A choice between installed apps that can fill this page -->
+    <string name="feed_from">Show page from</string>
+    <string name="feed_about">Swipe past the first page to open it. Google Discover and free feed apps can fill it. The chosen app draws the page and has its own internet access; Quoin has none.</string>
+    <string name="no_feed">No page is set up, or its app is not responding. See Settings, Home screen.</string>
     <string name="background">Background</string>
     <string name="vertical_padding">Vertical padding</string>
 
@@ -324,6 +333,9 @@
     <string name="hidden_apps">Hidden apps</string>
     <string name="hide_apps">Hide apps</string>
     <string name="show_tabs">Show tabs</string>
+    <!-- A tab in the app drawer that lists widgets -->
+    <string name="widgets_tab">Widgets tab</string>
+    <string name="widgets_tab_about">Tap a widget to add it, or hold and drag it to a page</string>
     <string name="tab_position">Tab position</string>
     <string name="frequent_row">Row of frequently used apps</string>
     <string name="folders_first">Folders before apps</string>
@@ -345,6 +357,15 @@
     <string name="open_keyboard">Open keyboard straight away</string>
     <string name="fast_scrollbar">Fast scrollbar</string>
     <string name="opening_animation">Opening animation</string>
+    <!-- The app drawer moves along with a swipe -->
+    <string name="drawer_follow">Follow the finger</string>
+    <string name="drawer_follow_about">The drawer moves with your swipe. Works with the Slide, Fade and Zoom animations.</string>
+    <string name="drawer_buttons">Buttons beside the search bar</string>
+    <string name="app_store">App store</string>
+    <string name="menu">Menu</string>
+    <!-- Name of the button with three dots, read aloud by screen readers -->
+    <string name="more">More</string>
+    <string name="drawer_settings">App drawer settings</string>
     <string name="remember_position">Remember position</string>
     <string name="close_after_open">Close after opening an app</string>
     <string name="icon">Icon</string>
@@ -430,6 +451,7 @@
     <string name="starts">Starts</string>
     <string name="ends">Ends</string>
     <string name="applies_to">Applies to</string>
+    <string name="drawer_icon">App drawer icon</string>
     <string name="menus">Menus</string>
     <string name="enable_actions">Turn on gesture actions</string>
     <string name="enable_actions_about">Needed only to lock the screen, open recent apps, take a screenshot or open the power menu</string>
@@ -470,6 +492,13 @@
     <string name="backup_failed">Could not save: %1$s</string>
     <string name="restore">Restore or import</string>
     <string name="restore_about">Quoin backups, Nova .novabackup files, or Nova\'s settings and layout files</string>
+    <string name="import_launcher">Import from another launcher</string>
+    <string name="import_launcher_about">Copy the layout of a launcher on this device, without a backup file</string>
+    <string name="import_launcher_text">Many launchers keep their layout private, and then only a backup file will do. Quoin can ask, and never changes the other launcher.</string>
+    <string name="no_launchers">There are no other launchers on this device.</string>
+    <string name="use_backup_instead">Use a backup file instead</string>
+    <!-- %1$s is the name of a launcher -->
+    <string name="launcher_refused">%1$s does not share its layout with other apps. If it can make a backup file, import that instead.</string>
     <string name="undo_import">Undo last import</string>
     <string name="undo_import_about">Bring back the setup you had before it</string>
     <string name="not_carried">Nova settings not carried over</string>

@@ -1,17 +1,25 @@
 package org.quoinlauncher.ui
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Color
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewAnimationUtils
+import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.GridLayoutManager
@@ -26,13 +34,14 @@ import org.quoinlauncher.model.GroupType
 import org.quoinlauncher.model.Item
 import org.quoinlauncher.model.ItemType
 import org.quoinlauncher.model.P
+import org.quoinlauncher.settings.GroupsActivity
 import org.quoinlauncher.str
 
 /** All apps, in tabs. Each tab is a vertical grid, a list, or a set of horizontal pages. */
 @SuppressLint("ViewConstructor")
 class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     private sealed class Entry { class A(val app: AppEntry) : Entry(); class F(val group: Group) : Entry() }
-    private class Tab(val title: String, val entries: List<Entry>)
+    private class Tab(val title: String, val entries: List<Entry>, val widgets: Boolean = false)
 
     private val prefs = l.app.prefs
     private var pager = PagedView(l)
@@ -44,6 +53,11 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     private var y0 = 0f
     private var x0 = 0f
     private var taken = false
+    private var speed: VelocityTracker? = null
+    private var shown = 1f
+    private var opening = false
+    private var settling: ValueAnimator? = null
+    private val slop = ViewConfiguration.get(l).scaledTouchSlop
     private var atTop = false
 
     init { visibility = GONE; isClickable = true; addView(column) }
@@ -87,7 +101,8 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             if (g.type == GroupType.ALL_APPS) Tab(g.title, all) else Tab(g.title, contents(g, tree).sortedWith(compareBy({ it is Entry.A && prefs[P.drawerFoldersFirst] }, { name(it).lowercase() })))
         }
         val main0 = if (store.groups.any { it.type == GroupType.ALL_APPS }) emptyList() else listOf(Tab(str(R.string.apps), all))
-        return (main0 + tabs).let { if (prefs[P.drawerTabs]) it else listOf(Tab(str(R.string.apps), all)) }
+        val widgets = if (prefs[P.drawerWidgets]) listOf(Tab(str(R.string.menu_widgets), emptyList(), widgets = true)) else emptyList()
+        return (main0 + tabs + widgets).let { if (prefs[P.drawerTabs]) it else listOf(Tab(str(R.string.apps), all)) }
     }
 
     private fun name(e: Entry) = when (e) { is Entry.A -> e.app.label; is Entry.F -> e.group.title }
@@ -110,7 +125,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val firsts = ArrayList<Int>()
         for (t in tabs) {
             firsts += pager.childCount
-            if (prefs[P.drawerStyle] == "HORIZONTAL") {
+            if (t.widgets) pager.addView(WidgetList(l, bg)) else if (prefs[P.drawerStyle] == "HORIZONTAL") {
                 for (chunk in t.entries.chunked(cols * rows).ifEmpty { listOf(emptyList()) }) pager.addView(CellLayout(l, cols, rows).apply {
                     setPadding(pad, 0, pad, 0)
                     chunk.forEachIndexed { i, e -> put(view(e, style, false), (i % cols).toFloat(), (i / cols).toFloat(), 1f, 1f) }
@@ -127,11 +142,16 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         column.addView(holder, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { setMargins(gap, gap, gap, gap) })
         val strip = if (tabs.size > 1) strip(tabs, bg) else null
         tabStrip = strip
-        if (strip != null) column.addView(HorizontalScrollView(l).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; addView(strip) }, if (prefs[P.drawerTabPosition] == "TOP") 0 else -1)
+        val searching = prefs[P.drawerSearch] != "NONE"
+        val top = if (searching) prefs[P.drawerSearch] == "TOP" else prefs[P.drawerTabPosition] == "TOP"
+        if (strip != null) {
+            val scroll = HorizontalScrollView(l).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; addView(strip) }
+            column.addView(if (searching) scroll else withButtons(scroll, bg), if (prefs[P.drawerTabPosition] == "TOP") 0 else -1)
+        } else if (!searching && prefs[P.drawerMenu].isNotEmpty()) column.addView(withButtons(View(l), bg), if (top) 0 else -1)
         search = null
-        if (prefs[P.drawerSearch] != "NONE") {
+        if (searching) {
             val s = searchField(bg); search = s
-            column.addView(s, if (prefs[P.drawerSearch] == "TOP") 0 else -1, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(dp(12), dp(8), dp(12), dp(4)) })
+            column.addView(withButtons(s, bg), if (top) 0 else -1, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(dp(12), dp(8), dp(12), dp(4)) })
         }
         pager.jumpTo(0)
     }
@@ -143,6 +163,32 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                 text = t.title; textSize = 14f; gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0)
                 setTextColor(Look.textOn(bg)); background = Look.pressable(Color.TRANSPARENT, 0f); setOnClickListener { pager.goTo(firstPageOfTab[i]) }
             }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(44)))
+        }
+    }
+
+    /** [main] with the buttons chosen in settings after it. */
+    private fun withButtons(main: View, bg: Int): View {
+        val on = prefs[P.drawerMenu]
+        if (on.isEmpty()) return main
+        return LinearLayout(l).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(main, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+            fun button(key: String, icon: Int, name: Int, act: (View) -> Unit) {
+                if (key in on) addView(ImageView(l).apply {
+                    setImageResource(icon); setColorFilter(Look.textOn(bg)); scaleType = ImageView.ScaleType.CENTER; contentDescription = str(name)
+                    background = Look.pressable(Color.TRANSPARENT, dp(22).toFloat()); setOnClickListener(act)
+                }, LinearLayout.LayoutParams(dp(44), dp(44)))
+            }
+            button("SEARCH", R.drawable.ic_search, R.string.search) { l.openSearch() }
+            button("STORE", R.drawable.ic_store, R.string.app_store) { l.actions.openStore() }
+            button("MENU", R.drawable.ic_more, R.string.more) { v ->
+                val b = l.boundsInRoot(v)
+                l.menu(listOf(
+                    MenuRow(str(R.string.drawer_settings)) { l.openSettings("drawer") },
+                    MenuRow(str(R.string.tabs_and_folders)) { l.startActivity(Intent(l, GroupsActivity::class.java)) },
+                    MenuRow(str(R.string.menu_settings)) { l.openSettings(null) },
+                ), b.centerX(), b.top, b.bottom)
+            }
         }
     }
 
@@ -170,11 +216,16 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     private fun matches(q: String) = Match.apps(l.app.apps.visible(), q)
     private var results: RecyclerView? = null
 
+    /** Drawer folders whose name matches. Folders with nothing to show are left out, as in the drawer itself. */
+    fun folders(q: String): List<Group> = GroupTree(l.app.store.groups).let { tree ->
+        l.app.store.groups.filter { g -> g.type == GroupType.FOLDER && tree.appsIn(g.id).any(::shown) }
+    }.map { it to Match.score(it.title, q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.map { it.first }
+
     private fun filter(q: String) {
         val holder = pager.parent as FrameLayout
         results?.let(holder::removeView); results = null
         pager.visibility = if (q.isBlank()) VISIBLE else INVISIBLE
-        if (q.isNotBlank()) results = scroller(matches(q).map { Entry.A(it) }, prefs[P.drawerCols], l.look.drawerCell(l), dp(prefs[P.drawerPadW]), l.look.drawer, false).also(holder::addView)
+        if (q.isNotBlank()) results = scroller(folders(q).map { Entry.F(it) } + matches(q).map { Entry.A(it) }, prefs[P.drawerCols], l.look.drawerCell(l), dp(prefs[P.drawerPadW]), l.look.drawer, false).also(holder::addView)
     }
 
     private fun view(e: Entry, style: CellStyle, horizontal: Boolean): IconView = when (e) {
@@ -210,15 +261,22 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         }
     }
 
-    fun open(anchor: View?) {
+    /** Builds the drawer ahead of time, so that opening it does not stutter. */
+    fun prepare() { if (!built) { l.app.icons.refresh(); build() } }
+
+    private fun ready() {
         l.app.icons.refresh()
         if (!built) build() else if (!prefs[P.drawerKeepPosition]) {
             pager.jumpTo(0)
             for (i in 0 until pager.childCount) (pager.getChildAt(i) as? RecyclerView)?.scrollToPosition(0)
         }
         search?.setText("")
-        closing = false
+        closing = false; settling?.cancel(); shown = 1f
         animate().cancel(); visibility = VISIBLE; alpha = 1f; translationY = 0f; scaleX = 1f; scaleY = 1f
+    }
+
+    fun open(anchor: View?) {
+        ready()
         val ms = l.look.ms(260)
         if (ms > 0) when (prefs[P.drawerAnimation]) {
             "SLIDE" -> { translationY = l.root.height * .5f; alpha = 0f; animate().translationY(0f).alpha(1f).setDuration(ms).setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start() }
@@ -231,6 +289,10 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                 ViewAnimationUtils.createCircularReveal(this, x, y, 0f, hypot(width.toFloat(), height.toFloat())).setDuration(ms * 3 / 2).start()
             }
         }
+        focusSearch()
+    }
+
+    private fun focusSearch() {
         if (prefs[P.drawerPersistentSearch]) search?.let { it.requestFocus(); l.showKeyboard(it) }
     }
 
@@ -239,27 +301,83 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         closing = true
         l.hideKeyboard()
         val ms = if (animate) l.look.ms(180) else 0
-        val end = { visibility = GONE; closing = false; translationY = 0f; alpha = 1f }
+        settling?.cancel()
+        val end = { visibility = GONE; closing = false; translationY = 0f; alpha = 1f; scaleX = 1f; scaleY = 1f }
         if (ms == 0L || prefs[P.drawerAnimation] == "NONE") end()
         else animate().alpha(0f).translationY(if (prefs[P.drawerAnimation] == "SLIDE") height * .4f else 0f).setDuration(ms).withEndAction(end).start()
     }
 
+    // ---- Following the finger ---------------------------------------------------------------------------------------
+
+    /** Circle and None have no half-way state worth holding, so with those the drawer opens once the swipe is clear. */
+    val follows get() = prefs[P.drawerFollow] && l.look.ms(100) > 0 && prefs[P.drawerAnimation] in setOf("SLIDE", "FADE", "ZOOM")
+    private val travel get() = l.root.height * if (prefs[P.drawerAnimation] == "SLIDE") 1f else .5f
+
+    fun beginFollow() { ready(); opening = true; reveal(0f) }
+
+    /** Shows the drawer after the finger has moved [up] pixels from where it is closed. */
+    fun follow(up: Float) = reveal(up / travel)
+
+    private fun reveal(p: Float) {
+        shown = p.coerceIn(0f, 1f)
+        when (prefs[P.drawerAnimation]) {
+            "SLIDE" -> translationY = (1 - shown) * l.root.height
+            "ZOOM" -> { alpha = shown; scaleX = .85f + .15f * shown; scaleY = scaleX }
+            else -> alpha = shown
+        }
+        l.showHome(1 - shown)
+    }
+
+    /** Carries on where the finger let go, to whichever end it was heading for. [upSpeed] is in pixels per second. */
+    fun settle(upSpeed: Float, cancelled: Boolean = false) {
+        val fast = ViewConfiguration.get(l).scaledMinimumFlingVelocity * 6
+        val open = !cancelled && if (abs(upSpeed) > fast) upSpeed > 0 else shown > if (opening) .25f else .8f
+        closing = !open
+        if (!open) l.hideKeyboard()
+        val to = if (open) 1f else 0f
+        settling?.cancel()
+        settling = ValueAnimator.ofFloat(shown, to).apply {
+            duration = maxOf(60, (l.look.ms(280) * abs(to - shown)).toLong()); interpolator = DecelerateInterpolator(1.6f)
+            addUpdateListener { reveal(it.animatedValue as Float) }
+            addListener(object : AnimatorListenerAdapter() {
+                private var stopped = false
+                override fun onAnimationCancel(a: Animator) { stopped = true }
+                override fun onAnimationEnd(a: Animator) {
+                    if (stopped) return
+                    if (open) focusSearch() else { visibility = GONE; closing = false; translationY = 0f; alpha = 1f; scaleX = 1f; scaleY = 1f }
+                    l.drawerSettled()
+                }
+            })
+            start()
+        }
+    }
+
     /** Pulling down closes the drawer, once its list cannot scroll up any further. */
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        // Screen positions, because the drawer itself moves under the finger.
+        val dx = e.rawX - x0; val dy = e.rawY - y0
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                x0 = e.x; y0 = e.y; taken = false
+                x0 = e.rawX; y0 = e.rawY; taken = false
+                speed?.recycle(); speed = VelocityTracker.obtain()
                 val page = results ?: pager.getChildAt(pager.page)
                 atTop = page == null || !page.canScrollVertically(-1)
-                if (e.x > width - dp(28) && prefs[P.drawerFastScroll]) atTop = false
+                if ((if (rtl) width - e.x else e.x) > width - dp(28) && prefs[P.drawerFastScroll]) atTop = false
             }
-            MotionEvent.ACTION_MOVE -> if (!taken && atTop && e.y - y0 > dp(70) && e.y - y0 > 2 * abs(e.x - x0) && !l.isDragging) {
+            MotionEvent.ACTION_MOVE -> if (!taken && atTop && dy > (if (follows) slop * 2 else dp(70)) && dy > 2 * abs(dx) && !l.isDragging) {
                 taken = true
                 val c = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
                 super.dispatchTouchEvent(c); c.recycle()
-                close()
+                if (follows) { settling?.cancel(); opening = false; y0 = e.rawY } else l.closeDrawer()
+            } else if (taken && follows && !closing) reveal(1 - dy / travel)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (taken && follows && !closing) {
+                track(e)
+                settle(speed?.run { computeCurrentVelocity(1000); -yVelocity } ?: 0f)
             }
         }
+        track(e)
         return if (taken) true else super.dispatchTouchEvent(e)
     }
+
+    private fun track(e: MotionEvent) { val m = MotionEvent.obtain(e); m.setLocation(e.rawX, e.rawY); speed?.addMovement(m); m.recycle() }
 }
