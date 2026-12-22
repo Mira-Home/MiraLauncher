@@ -30,6 +30,9 @@ class SupportTest {
         ActivityScenario.launch<SettingsActivity>(Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, id)).use { s ->
             s.onActivity { a -> a.supportFragmentManager.executePendingTransactions(); r = (a.supportFragmentManager.findFragmentById(android.R.id.content) as PreferenceFragmentCompat).read() }
         }
+        // Closing a screen starts an empty one in the test library's own process. Android 12 can crash that process, and leave the next
+        // screen half closed, if the next one is opened while the empty one is still starting.
+        android.os.SystemClock.sleep(500)
         return r!!
     }
     private fun choices(id: String, p: Pref<String>) = page(id) { findPreference<ListPreference>(p.key)!!.entryValues.map { it.toString() } }
