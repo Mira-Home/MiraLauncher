@@ -29,7 +29,7 @@ import app.miralauncher.str
 /** Asks the keyboard not to learn from what is typed. Not every keyboard listens. */
 fun privateKeyboard(p: Prefs) = if (p[P.searchPrivate]) EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING else 0
 
-/** Full-screen search over apps, app shortcuts, contacts, sums and the web. Nothing typed is sent anywhere until a web result is tapped. */
+/** Full-screen search over apps, app shortcuts, contacts, events, sums and the web. Nothing typed is sent anywhere until a web result is tapped. */
 @SuppressLint("ViewConstructor")
 class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private val prefs = l.app.prefs
@@ -40,6 +40,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private val shortcuts by lazy {
         if (!prefs[P.searchShortcuts]) emptyList() else l.app.apps.launcherApps.profiles.flatMap { u -> l.app.apps.profileOf(u).let { p -> l.app.apps.shortcuts(null, p).map { it to p } } }
     }
+    private var events = emptyList<Event>()
     /** What Enter would open, if its name goes on where the typing stopped. Shown faintly behind the text. */
     private var rest = ""
     val field: EditText = @SuppressLint("AppCompatCustomView") object : EditText(l) {
@@ -85,6 +86,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             true
         }
         show("")
+        if (Event.allowed(l, prefs)) Event.coming(l) { events = it; val q = field.text.toString().trim(); if (it.isNotEmpty() && q.isNotEmpty() && isAttachedToWindow) show(q) }
     }
 
     private fun show(q: String) {
@@ -111,6 +113,9 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             row(Match.bold(t.label, q), from, l.app.icons.of(t)) { l.actions.open(t) }
         }
         contacts(q)
+        if (q.length > 1) events.filter { Match.score(it.title, q) >= 60 || Match.score(it.place, q) >= 60 }.take(4).forEach { e ->
+            row(Match.bold(e.title, q), e.about(l), null) { l.actions.open(Launchable.Launch(e.open(), "")) }
+        }
         val web = Actions.PROVIDERS[prefs[P.searchProvider]]?.first.orEmpty()
         row(if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_for, web, q), "", null) { l.actions.webSearch(q) }
         val more = prefs[P.searchMore]

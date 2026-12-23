@@ -67,6 +67,9 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
   - Accessibility: lock the screen, recent apps, screenshots and the power menu.
   - Notification access: badges, notifications in menus and on Mira's feed page, and media controls.
   - Contacts: finding people in search.
+  - Calendar: finding your upcoming events in search. Mira reads them when you open the search, forgets them when you close it,
+    and never changes your calendar.
+  - Phone: calling someone straight from a shortcut on the home screen.
   - Hiding the status bar clock needs a command from a computer. Mira shows you which.
 - **Google Discover** only accepts launchers that are part of the system, so Mira has a feed page of its own instead.
 

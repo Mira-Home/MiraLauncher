@@ -551,6 +551,8 @@
     <string name="custom_address_error">Use an https:// address containing %1$s</string>
     <string name="include_contacts">Include contacts</string>
     <string name="include_contacts_about">Looked up on this device only</string>
+    <string name="include_calendar">Include calendar events</string>
+    <string name="include_calendar_about">What is coming up within a year. Read on this device only</string>
     <string name="search_hidden">Find hidden apps</string>
     <string name="search_hidden_about">Apps hidden from the drawer still turn up when you search for them</string>
     <string name="tab_style">Tab style</string>

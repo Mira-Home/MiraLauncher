@@ -38,7 +38,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Per-icon swipe actions | Built |
 | Actions needing accessibility (lock, recents, screenshot, power) | Built |
 | Notification badges: number, dot, notification icon | Number tested; dot, notification icon: Built |
-| Search: apps, folders, web, app store | Tested; contacts, app shortcuts: Built; sums: unit tests |
+| Search: apps, folders, web, app store | Tested; contacts, app shortcuts: Built; calendar events: Tested; sums: unit tests |
 | Long-press menu with app shortcuts | Tested |
 | Search bar with buttons, a dock that slides in, search in a window, cards | Unit tests |
 | Media controls, own cards, Mira's own feed page, guided setup | Unit tests |

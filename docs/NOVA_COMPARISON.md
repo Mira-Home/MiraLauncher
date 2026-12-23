@@ -134,7 +134,7 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Export only the layout, or only the settings (9.0.8) | No; Mira imports both |
 | Button that posts a test notification, to see its badge | No |
 | Going through the first setup again | No |
-| Upcoming calendar events in search | No: needs the calendar permission |
+| Upcoming calendar events in search | New: off until turned on |
 
 ## AI features (9.0.8)
 

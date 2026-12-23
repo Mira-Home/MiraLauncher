@@ -216,6 +216,23 @@ class LauncherTest {
         device.swipe(w / 10, h * 6 / 10, w * 9 / 10, h * 6 / 10, 12); see("First")
     }
 
+    /** With an event in the phone's own calendar. */
+    @Test fun searchFindsEvents() {
+        val pkg = ins.targetContext.packageName; val calendars = "content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=mira.test&account_type=LOCAL"
+        try {
+            device.executeShellCommand("content insert --uri $calendars --bind account_name:s:mira.test --bind account_type:s:LOCAL --bind name:s:Mira --bind calendar_displayName:s:Mira --bind calendar_color:i:255 --bind calendar_access_level:i:700 --bind ownerAccount:s:mira.test --bind visible:i:1 --bind sync_events:i:1")
+            val id = Regex("_id=(\\d+), account_name=mira.test").find(device.executeShellCommand("content query --uri content://com.android.calendar/calendars --projection _id:account_name"))!!.groupValues[1]
+            val at = System.currentTimeMillis()
+            fun event(name: String, days: Int) = (at + days * 86_400_000L).let { device.executeShellCommand("content insert --uri content://com.android.calendar/events --bind calendar_id:i:$id --bind title:s:$name --bind dtstart:l:$it --bind dtend:l:${it + 3_600_000} --bind eventTimezone:s:UTC") }
+            event("Zebrapicnic", 3); event("Zebrabygone", -3)
+            device.executeShellCommand("pm grant $pkg android.permission.READ_CALENDAR")
+            onMain { app.prefs[P.searchCalendar] = true }
+            layout(Item(type = ItemType.SEARCH_BAR, w = 4f)); tap(By.text(text(R.string.search)))
+            on(By.clazz("android.widget.EditText")) { it.text = "zebra" }
+            see(By.text("Zebrapicnic")); assertFalse("over already", device.hasObject(By.text("Zebrabygone")))
+        } finally { device.executeShellCommand("content delete --uri $calendars") }
+    }
+
     @Test fun searchFindsFolders() {
         layout(Item(type = ItemType.SEARCH_BAR, w = 4f), folder(50, "Zebra", 0, 2), icon("One", 0, 0, 50), icon("Two", 0, 0, 50)) // the bar gets the first free id
         tap(By.text(text(R.string.search)))

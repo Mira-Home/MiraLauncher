@@ -1,6 +1,7 @@
 package app.miralauncher.settings
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import app.miralauncher.LongScreenshots
 import android.net.Uri
 import android.os.Bundle
@@ -173,7 +174,7 @@ class ImportActivity : AppCompatActivity() {
                 val prefs = if (r.partial && settings.isChecked) app.prefs.snapshot() + s.prefs else s.prefs
                 app.store.apply(Snapshot(s.items, s.groups, s.hidden, keep, prefs), app.prefs, layout.isChecked, drawer.isChecked, settings.isChecked)
             } catch (e: android.database.SQLException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
-            if (app.prefs[P.searchContacts] && checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) contacts.launch(android.Manifest.permission.READ_CONTACTS)
+            READS.filter { (k, v) -> app.prefs[k] && checkSelfPermission(v) != PackageManager.PERMISSION_GRANTED }.values.let { if (it.isNotEmpty()) reads.launch(it.toTypedArray()) }
             done(str(R.string.import_done))
         }
         undoButton()
@@ -201,8 +202,8 @@ class ImportActivity : AppCompatActivity() {
         return names.entries.filter { it.key in why }.joinToString("\n\n") { (w, t) -> str(t) + "\n" + why.getValue(w).joinToString("\n") { "•  ${name(it)} (${where.getValue(it).joinToString()})" } }
     }
 
-    /** Searching contacts was on in the backup, but only this phone's owner can allow it. */
-    private val contacts = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (!ok) App.of(this).prefs[P.searchContacts] = false }
+    /** Searching contacts or events was on in the backup, but only this phone's owner can allow it. */
+    private val reads = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r -> for ((k, v) in READS) if (r[v] == false) App.of(this).prefs[k] = false }
 
     private fun undoButton() {
         val f = File(filesDir, UNDO)
@@ -224,6 +225,8 @@ class ImportActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** What the search may read, if the user allows it. */
+        private val READS = mapOf(P.searchContacts to android.Manifest.permission.READ_CONTACTS, P.searchCalendar to android.Manifest.permission.READ_CALENDAR)
         private const val UNDO = "before-import.mirabackup"
         const val EXTRA_UNDO = "undo"
         const val EXTRA_LAUNCHERS = "launchers"

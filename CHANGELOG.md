@@ -25,6 +25,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Folders in the app drawer can have an icon of their own, just like apps and folders on the home screen: hold one, tap "Edit", then its
   icon. Those chosen in Nova come along with a backup.
 - Reports list when coming home was slow, and what Mira was doing then.
+- Search can find what is coming up in your calendar. It is off until you turn it on in the search settings, and asks for permission to
+  read the calendar. Mira never changes your calendar, and nothing leaves your phone.
 
 ### Changed
 

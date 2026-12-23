@@ -217,6 +217,7 @@ object P {
     val searchProvider = pref("search_provider", "DUCKDUCKGO")
     val searchProviderUrl = pref("search_provider_url", "https://example.com/search?q=%s")
     val searchContacts = pref("search_contacts", false)
+    val searchCalendar = pref("search_calendar", false)
     val searchHidden = pref("search_hidden_apps", true)
     val searchShortcuts = pref("search_shortcuts", true)
     val searchCalculator = pref("search_calculator", true)
