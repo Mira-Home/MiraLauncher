@@ -178,7 +178,8 @@ object P {
     val clockHidden = pref("status_bar_clock_hidden", false)
     val reshapeLegacy = pref("icon_reshape_legacy", true)
     val maskUnthemed = pref("icon_mask_unthemed", true)
-    val matchFrames = pref("icon_match_frames", true)
+    /** FILL, NONE or PACK: what becomes of the frames that an icon pack has for the icons of other apps. */
+    val iconFrames = pref("icon_frames", "FILL")
     val normalizeIcons = pref("icon_normalize", true)
     val monochrome = pref("icon_monochrome", false)
     /** NORMAL, GLYPH (one colour on a plain tile), LIQUID (white on clear glass), GLASS (white on smoky glass) or GLASS_COLOR. */

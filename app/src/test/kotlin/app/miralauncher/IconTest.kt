@@ -60,7 +60,7 @@ class IconTest {
         val icon = pic { c, p -> p.color = navy; c.drawRoundRect(0f, 0f, 144f, 144f, 24f, 24f, p); p.color = 0xFFFFE3C7.toInt(); c.drawCircle(90f, 50f, 24f, p) }
         val frame = pic { c, p -> p.color = grey; c.drawRoundRect(6f, 6f, 138f, 138f, 44f, 44f, p); p.color = sky; c.drawRoundRect(13f, 13f, 131f, 131f, 38f, 38f, p) }
         val tone = Frame.edge(icon.px(), n)!!; assertTrue(near(navy, tone))
-        val px = frame.px(); assertTrue(Frame.recolour(px, n, tone))
+        val px = Frame.read(frame.px(), n)!!.recolour(tone)
         assertTrue("inside", near(navy, px[72 * n + 20])); assertTrue("border", near(grey, px[72 * n + 9])); assertEquals("outside", 0, px[0])
         assertTrue("no light blue left", px.none { android.graphics.Color.alpha(it) > 200 && android.graphics.Color.blue(it) > 120 })
         System.getenv("PICTURES")?.let { dir ->
@@ -69,7 +69,23 @@ class IconTest {
             java.io.File(dir, "frame.png").outputStream().use { all.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         assertNull("nothing but a sign has no colour to match", Frame.edge(pic { c, p -> p.color = navy; p.strokeWidth = 12f; c.drawLine(20f, 20f, 124f, 124f, p); c.drawLine(20f, 124f, 124f, 20f, p) }.px(), n))
-        assertFalse("nor can a mere outline be filled", Frame.recolour(pic { c, p -> p.color = sky; p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 8f; c.drawCircle(72f, 72f, 60f, p) }.px(), n, navy))
+        assertNull("nor can a mere outline be filled", Frame.read(pic { c, p -> p.color = sky; p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 8f; c.drawCircle(72f, 72f, 60f, p) }.px(), n))
+        // Filled by an icon of two halves, on a frame that is lighter at the top.
+        val lit = Frame.read(pic { c, p -> c.drawBitmap(frame, 0f, 0f, null); p.color = 0xFF55C8FF.toInt(); c.drawRect(40f, 20f, 104f, 40f, p) }.px(), n)!!
+        val red = 0xFFB02020.toInt(); val done = lit.fill(IntArray(n * n) { if (it % n < 72) navy else red })
+        assertTrue(near(navy, done[100 * n + 30])); assertTrue(near(red, done[100 * n + 110])); assertTrue("border", near(grey, done[72 * n + 9])); assertEquals("outside", 0, done[0])
+        assertTrue("still lighter there", android.graphics.Color.red(done[30 * n + 90]) > android.graphics.Color.red(done[100 * n + 90]))
+        assertTrue("to its border", lit.inside.let { it.left in 12..14 && it.right in 130..132 }); assertEquals(0f, lit.cover[72 * n + 9], .02f); assertEquals(1f, lit.cover[72 * n + 72])
+    }
+
+    /** With a pack that has nothing but a frame, on Mira's own icon. */
+    @Test fun framesAreFilledUnlessTheUserWantsOthers() {
+        TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!
+        val icon = app.getDrawable(R.mipmap.ic_launcher)!!; assertTrue(icon is android.graphics.drawable.AdaptiveIconDrawable)
+        val p = object : IconPack(app.packageName, app.resources) { override fun back(seed: Int): Drawable = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF41BFFF.toInt()); cornerRadius = 22f; setStroke(4, 0xFF3E4444.toInt()); setSize(144, 144) } }.apply { parse(XmlPullParserFactory.newInstance().newPullParser().apply { setInput("<resources><iconback img1=\"x\"/><scale factor=\"0.7\"/></resources>".reader()) }) }
+        fun blue(kind: String): Int { app.prefs[P.iconFrames] = kind; val b = app.icons.framed(p, icon, e); System.getenv("PICTURES")?.let { d -> java.io.File(d, "frame-$kind.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }; return px.count { android.graphics.Color.blue(it) > 200 && android.graphics.Color.red(it) < 120 } * 100 / px.size }
+        assertEquals(0, blue("FILL")); assertEquals(0, blue("NONE")); assertTrue("as the pack has it", blue("PACK") > 5)
     }
 
     @Test fun iconsAreChosenByLetter() {

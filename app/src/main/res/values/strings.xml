@@ -472,8 +472,11 @@
     <string name="icons">Icons</string>
     <string name="icon_pack">Icon pack</string>
     <!-- Icon packs put a frame around the icons of apps they do not cover -->
-    <string name="match_frames">Match frames to icons</string>
-    <string name="match_frames_about">The frame around an icon that the pack does not cover takes on the color of that icon</string>
+    <string name="icon_frames">Frames around those icons</string>
+    <string name="frame_fill">Filled by the icon</string>
+    <!-- Older icons cannot fill a shape, and keep their frame -->
+    <string name="frame_none">None, except around older icons</string>
+    <string name="frame_pack">As the icon pack has them</string>
     <string name="style_uncovered">Style icons the pack does not cover</string>
     <string name="icon_shape">Icon shape</string>
     <string name="reshape_older">Reshape older icons</string>

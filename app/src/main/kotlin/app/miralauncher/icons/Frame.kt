@@ -1,12 +1,13 @@
 package app.miralauncher.icons
 
 import android.graphics.Color
+import android.graphics.Rect
 import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
  * Icon packs put a frame behind the icons of apps they have none for. Many have frames in several colours and leave it to chance which
- * app gets which. Here the frame takes on the colour of the icon, so that the two look like one. Pictures are squares of [size] pixels.
+ * app gets which. Here the icon fills the frame, or if it cannot, the frame takes on its colour, so that the two look like one. Pictures are squares of [size] pixels.
  */
 object Frame {
     /** The colour along the edge of an icon that has a background of its own. Null for one that has none, or one of many colours. */
@@ -25,27 +26,69 @@ object Frame {
         return mean.takeIf { seen.sumOf { c -> far(c, mean).toDouble() } / seen.size < 70 }
     }
 
-    /** Gives the main colour of a frame to [to]. Its border, shading and the like stay. False if it is not a filled frame. */
-    fun recolour(px: IntArray, size: Int, to: Int): Boolean {
+    /** A frame that is filled with a colour. Null for a mere outline. */
+    fun read(px: IntArray, size: Int): Filled? {
         // How many pixels there are of each kind of colour, and the sum of those.
         val count = IntArray(4096); val sum = Array(3) { LongArray(4096) }; var solid = 0
         for (c in px) if (Color.alpha(c) > 200) {
             val r = Color.red(c); val g = Color.green(c); val b = Color.blue(c); val k = (r shr 4 shl 8) or (g shr 4 shl 4) or (b shr 4)
             solid++; count[k]++; sum[0][k] += r.toLong(); sum[1][k] += g.toLong(); sum[2][k] += b.toLong()
         }
-        if (solid < .5f * size * size) return false
+        if (solid < .5f * size * size) return null
         fun tone(k: Int) = Color.rgb((sum[0][k] / count[k]).toInt(), (sum[1][k] / count[k]).toInt(), (sum[2][k] / count[k]).toInt())
         val main = tone(count.indices.maxBy { count[it] })
         // Between the main colour and the next one, at a border, lie mixtures of both. They change by as much as they have of the main one.
         val reach = count.indices.filter { count[it] > solid / 100 }.sortedByDescending { count[it] }.map { far(tone(it), main) }.firstOrNull { it > 60 } ?: 200f
-        fun part(c: Int, get: (Int) -> Int, w: Float) = (get(c) + w * (get(to) - get(main))).toInt().coerceIn(0, 255)
-        for (i in px.indices) {
-            val c = px[i]; val w = 1 - far(c, main) / reach
-            if (Color.alpha(c) > 0 && w > 0) px[i] = Color.argb(Color.alpha(c), part(c, Color::red, w), part(c, Color::green, w), part(c, Color::blue, w))
-        }
-        return true
+        return Filled(px, size, main, reach)
     }
 
+    class Filled(private val px: IntArray, private val size: Int, private val main: Int, private val reach: Float) {
+        /** How much of its main colour is in each pixel. */
+        private val share = FloatArray(px.size) { if (Color.alpha(px[it]) == 0) 0f else (1 - far(px[it], main) / reach).coerceAtLeast(0f) }
+
+        /** Gives its main colour to [to]. The border, shading and the like stay. */
+        fun recolour(to: Int) = IntArray(px.size) { if (share[it] > 0) mixed(it, to) else px[it] }
+
+        private fun mixed(i: Int, to: Int): Int {
+            fun part(get: (Int) -> Int) = (get(px[i]) + share[i] * (get(to) - get(main))).toInt().coerceIn(0, 255)
+            return Color.argb(Color.alpha(px[i]), part(Color::red), part(Color::green), part(Color::blue))
+        }
+
+        /** Where the frame ends and what it holds begins. */
+        val inside: Rect
+        /** How much of what the frame holds shows in each pixel: all of it, but for the edge. */
+        val cover: FloatArray
+
+        init {
+            val rows = Array(size) { y -> ends { share[y * size + it] } }; val cols = Array(size) { x -> ends { share[it * size + x] } }
+            val r = Rect(size, size, 0, 0)
+            cover = FloatArray(px.size) { i ->
+                val x = i % size; val y = i / size
+                if (share[i] > .5f) r.union(x, y, x + 1, y + 1)
+                if (x > rows[y].first + 1 && x < rows[y].last - 1 && y > cols[x].first + 1 && y < cols[x].last - 1) 1f else share[i]
+            }
+            inside = r
+        }
+        private inline fun ends(at: (Int) -> Float): IntRange {
+            var a = size; var b = -1
+            for (i in 0 until size) if (at(i) > .5f) { if (a == size) a = i; b = i }
+            return a..b
+        }
+
+        /** Puts the picture [ground] in place of the main colour. Where the frame was lighter or darker, so is the picture. */
+        fun fill(ground: IntArray) = IntArray(px.size) { i ->
+            when {
+                Color.alpha(ground[i]) < 255 || cover[i] == 0f -> px[i]
+                cover[i] < 1f -> mixed(i, ground[i])
+                else -> {
+                    val shade = ((light(px[i]) - light(main)) / 2).coerceIn(-30, 30); val g = ground[i]
+                    Color.argb(Color.alpha(px[i]), (Color.red(g) + shade).coerceIn(0, 255), (Color.green(g) + shade).coerceIn(0, 255), (Color.blue(g) + shade).coerceIn(0, 255))
+                }
+            }
+        }
+    }
+
+    private fun light(c: Int) = (Color.red(c) * 3 + Color.green(c) * 6 + Color.blue(c)) / 10
     private fun mean(l: List<Int>) = Color.rgb(l.sumOf { Color.red(it) } / l.size, l.sumOf { Color.green(it) } / l.size, l.sumOf { Color.blue(it) } / l.size)
     private fun far(a: Int, b: Int): Float {
         val r = abs(Color.red(a) - Color.red(b)).toFloat(); val g = abs(Color.green(a) - Color.green(b)).toFloat(); val bl = abs(Color.blue(a) - Color.blue(b)).toFloat()

@@ -47,8 +47,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Search finds pages of your phone's settings, such as Bluetooth. You can turn that off in the search settings.
 - Search knows what people type for short: "yt" for YouTube, "wa" for WhatsApp, "bt" for Bluetooth.
 - Search engines are shown with their logo.
-- Apps your icon pack does not cover get a frame in the color of their icon, instead of one at random. You can turn this off under the
-  icon pack in the settings.
+- Apps your icon pack does not cover now fill its frame, or give it their color if their icon is too old for that, instead of sitting
+  on a frame in a color picked at random. You can also leave out the frame, or keep it as it was.
 - If you renamed an app, choose whether search shows its original name or yours. It finds the app by both.
 - Search results line up, each with an icon. Searching the web is one line, with the app store and other places as icons at its end. Hold the
   store's icon to choose which store.
