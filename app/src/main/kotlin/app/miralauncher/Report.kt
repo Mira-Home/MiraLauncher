@@ -19,15 +19,38 @@ import java.time.temporal.ChronoUnit
 object Report {
     private const val KEEP = 5
     private const val LINES = 24
+    /** From here on, in milliseconds, coming home can be felt to take its time. */
+    private const val SLOW = 300
     const val FORM = "https://github.com/Mira-Home/MiraLauncher/issues/new"
 
     // ---- What Mira notes as it runs -------------------------------------------------------------------------------
 
     private val times = ArrayDeque<String>()
+    /** The last things that kept Mira busy: what, from when and until when. */
+    private val busy = ArrayDeque<Triple<String, Long, Long>>()
+    private val slow = ArrayDeque<String>()
+
     /** Notes how long something took. Forgotten when Mira ends. */
     fun took(what: String, since: Long) = synchronized(times) {
-        times.addLast("$what ${SystemClock.uptimeMillis() - since} ms"); while (times.size > 12) times.removeFirst()
+        val now = SystemClock.uptimeMillis()
+        times.addLast("$what ${now - since} ms"); while (times.size > 12) times.removeFirst()
+        busy.addLast(Triple(what, since, now)); while (busy.size > 12) busy.removeFirst()
     }
+
+    /**
+     * Notes how long it took to come home, from [since] on. Slow ones are kept apart, with when they were and what Mira was doing
+     * meanwhile or just before, as they are too rare to be found among the rest.
+     */
+    fun cameHome(since: Long) = synchronized(times) {
+        val now = SystemClock.uptimeMillis()
+        val doing = busy.filter { it.third > since - 60 }
+        val from = minOf(since, doing.minOfOrNull { it.second } ?: since)
+        took("Coming home, once Android says so", since); busy.removeLast()
+        if (now - from >= SLOW) { slow.addLast("${LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)}: ${now - from} ms" + doing.joinToString("") { ", ${it.first} ${it.third - it.second} ms" }); while (slow.size > 8) slow.removeFirst() }
+    }
+
+    /** For tests, whose clocks start over. */
+    internal fun forget() = synchronized(times) { times.clear(); busy.clear(); slow.clear() }
 
     private fun file(c: Context) = File(c.filesDir, "crashes.txt")
 
@@ -94,6 +117,7 @@ object Report {
         val saved = p.snapshot()
         part("Settings that were changed", P.all.sortedBy { it.key }.mapNotNull { x -> saved[x.key]?.takeIf { it != x.default }?.let { "${x.key}: ${shown(x, it)}" } }.ifEmpty { listOf("none") })
         part("How long things took", synchronized(times) { times.toList() }.ifEmpty { listOf("nothing noted yet") })
+        part("When coming home was slow", synchronized(times) { slow.toList() }.ifEmpty { listOf("not since Mira started") })
         if (Build.VERSION.SDK_INT >= 30) part("Why Mira ended", ended(app).ifEmpty { listOf("nothing noted") })
         part("Crashes", crashes(app).ifEmpty { listOf("none") })
     }.trimEnd() + "\n"

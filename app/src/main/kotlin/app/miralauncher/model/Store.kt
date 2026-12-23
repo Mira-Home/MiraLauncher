@@ -9,7 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** In-memory launcher state, written through to SQLite. Main thread only. */
 class Store(context: Context, name: String? = "mira.db") {
-    private val helper = object : SQLiteOpenHelper(context, name, null, 1) {
+    private val helper = object : SQLiteOpenHelper(context, name, null, 2) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 "CREATE TABLE items (id INTEGER PRIMARY KEY, type TEXT NOT NULL, container INTEGER NOT NULL, screen INTEGER NOT NULL, " +
@@ -17,13 +17,13 @@ class Store(context: Context, name: String? = "mira.db") {
                     "customTitle INTEGER NOT NULL, target TEXT, icon BLOB, customIcon INTEGER NOT NULL, swipeUp TEXT, swipeDown TEXT, " +
                     "swipeToOpen INTEGER NOT NULL, widgetId INTEGER NOT NULL, provider TEXT, profile INTEGER NOT NULL, link INTEGER NOT NULL)"
             )
-            db.execSQL("CREATE TABLE groups (id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, ord INTEGER NOT NULL, hideFromAll INTEGER NOT NULL, apps TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE groups (id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, ord INTEGER NOT NULL, hideFromAll INTEGER NOT NULL, apps TEXT NOT NULL, icon BLOB)")
             db.execSQL("CREATE TABLE hidden (app TEXT PRIMARY KEY)")
             db.execSQL("CREATE TABLE overrides (app TEXT PRIMARY KEY, title TEXT, icon BLOB)")
             db.execSQL("CREATE TABLE usage (app TEXT PRIMARY KEY, count INTEGER NOT NULL, last INTEGER NOT NULL)")
         }
 
-        override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = Unit
+        override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) { if (old < 2) db.execSQL("ALTER TABLE groups ADD COLUMN icon BLOB") }
     }
     private val db get() = helper.writableDatabase
 
@@ -57,7 +57,7 @@ class Store(context: Context, name: String? = "mira.db") {
         db.query("groups", null, null, null, null, null, "ord").use { c ->
             while (c.moveToNext()) groups += Group(
                 c.long("id"), c.str("title")!!, GroupType.valueOf(c.str("type")!!), c.int("ord"), c.int("hideFromAll") != 0,
-                c.str("apps")!!.split('\n').filter(String::isNotEmpty),
+                c.str("apps")!!.split('\n').filter(String::isNotEmpty), c.getBlob(c.getColumnIndexOrThrow("icon")),
             )
         }
         db.query("hidden", null, null, null, null, null, null).use { c -> while (c.moveToNext()) hidden += c.getString(0) }
@@ -249,7 +249,7 @@ class Store(context: Context, name: String? = "mira.db") {
 
     private fun values(g: Group) = ContentValues().apply {
         put("id", g.id); put("title", g.title); put("type", g.type.name); put("ord", g.order)
-        put("hideFromAll", g.hideFromAll); put("apps", g.apps.joinToString("\n"))
+        put("hideFromAll", g.hideFromAll); put("apps", g.apps.joinToString("\n")); put("icon", g.icon)
     }
 
     private fun values(o: AppOverride) = ContentValues().apply { put("app", o.key); put("title", o.title); put("icon", o.icon) }

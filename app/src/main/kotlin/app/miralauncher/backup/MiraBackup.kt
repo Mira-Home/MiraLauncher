@@ -82,7 +82,7 @@ object MiraBackup {
         put("groups", JSONArray(s.groups.map { g ->
             JSONObject().apply {
                 put("id", g.id); put("title", g.title); put("type", g.type.name); put("order", g.order)
-                put("hideFromAll", g.hideFromAll); put("apps", JSONArray(g.apps))
+                put("hideFromAll", g.hideFromAll); put("apps", JSONArray(g.apps)); put("icon", b64(g.icon))
             }
         }))
         put("hidden", JSONArray(s.hidden.toList()))
@@ -102,7 +102,7 @@ object MiraBackup {
             )
         }
         val groups = o.getJSONArray("groups").map { j ->
-            Group(j.getLong("id"), j.getString("title"), GroupType.valueOf(j.getString("type")), j.getInt("order"), j.getBoolean("hideFromAll"), j.getJSONArray("apps").strings())
+            Group(j.getLong("id"), j.getString("title"), GroupType.valueOf(j.getString("type")), j.getInt("order"), j.getBoolean("hideFromAll"), j.getJSONArray("apps").strings(), j.bytes("icon"))
         }
         val settings = o.getJSONObject("settings")
         val prefs = HashMap<String, Any>()

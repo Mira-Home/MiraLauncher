@@ -98,7 +98,7 @@ object NovaMapper {
         }
         if (unsupported > 0) notes += c.count(R.plurals.note_unsupported, unsupported)
 
-        val groups = mapGroups(c, raw, groupItems, items, unmapped)
+        val groups = mapGroups(c, raw, groupItems, items, unmapped, ::iconOf)
         val lost = GroupTree.repair(groups)
         if (lost > 0) notes += c.count(R.plurals.note_lost_links, lost)
 
@@ -216,7 +216,7 @@ object NovaMapper {
      * Drawer tabs and folders. A folder row inside a group becomes a folder of its own, at any depth. Its contents
      * are stored like those of a home folder, so they are taken out of [items] here.
      */
-    private fun mapGroups(c: Context, raw: NovaRaw, groupItems: Map<Long, List<Item>>, items: MutableList<Item>, unread: MutableMap<String, String>): List<Group> {
+    private fun mapGroups(c: Context, raw: NovaRaw, groupItems: Map<Long, List<Item>>, items: MutableList<Item>, unread: MutableMap<String, String>, icon: (Row) -> ByteArray?): List<Group> {
         val members = raw.rows("appgroups").groupBy({ it.long("groupId") ?: -1 }, { it.str("component") })
         val nested = ArrayList<Group>()
         var nextId = (raw.rows("drawer_groups").mapNotNull { it.long("_id") }.maxOrNull() ?: 0) + 1
@@ -263,7 +263,7 @@ object NovaMapper {
                 else -> GroupType.TAB
             }
             val placed = groupItems[id].orEmpty().sortedBy { it.rank }.mapNotNull(::entry)
-            Group(id, r.str("title") ?: c.str(R.string.apps), type, r.int("tabOrder") ?: 0, r.bool("hideApps"), (placed + members[id].orEmpty().mapNotNull { member(it, r.str("title").orEmpty()) }).distinct())
+            Group(id, r.str("title") ?: c.str(R.string.apps), type, r.int("tabOrder") ?: 0, r.bool("hideApps"), (placed + members[id].orEmpty().mapNotNull { member(it, r.str("title").orEmpty()) }).distinct(), if (type == GroupType.FOLDER) icon(r) else null)
         } + nested
     }
 

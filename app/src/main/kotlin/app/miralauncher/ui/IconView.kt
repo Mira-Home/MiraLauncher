@@ -179,12 +179,31 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         }
     }
 
+    /** How far in from the corner of its square an icon begins there, as a part of its size, and what that was found out for. */
+    private var gap = 0f
+    private var gapOf: List<Any?>? = null
+
+    /** Goes in from a corner until it meets the icon. A round one begins further in than a square one, and a badge should sit on its edge. */
+    private fun gap(left: Boolean, top: Boolean): Float {
+        val look = folderLook
+        if (folder != null && icon == null && look?.shape == "NONE") return 0f
+        val now = listOf(icon ?: look?.shape, left, top)
+        if (now == gapOf) return gap
+        val seen = icon ?: createBitmap(64, 64).also { p -> val m = 64 * app.miralauncher.icons.Icons.MARGIN; Canvas(p).drawPath(IconShapes.path(look?.shape ?: return 0f, 64 - 2 * m).apply { offset(m, m) }, Paint()) }
+        val n = minOf(seen.width, seen.height)
+        val at = (0 until n / 4).firstOrNull { k -> Color.alpha(seen.getPixel(if (left) k else seen.width - 1 - k, if (top) k else seen.height - 1 - k)) > 128 } ?: (n / 4)
+        gapOf = now; gap = at / n.toFloat()
+        return gap
+    }
+
     private fun drawBadge(c: Canvas, b: RectF) {
         val l = badgeLook ?: return
         if (badge <= 0 || l.style == "OFF") return
         val r = dp(if (l.style == "DOT") 6 else 9) * l.scale
-        val cx = if (l.position.endsWith("LEFT")) b.left + r * .7f else b.right - r * .7f
-        val cy = if (l.position.startsWith("TOP")) b.top + r * .7f else b.bottom - r * .7f
+        val left = l.position.endsWith("LEFT"); val top = l.position.startsWith("TOP")
+        val d = maxOf(r * .7f, gap(left, top) * b.width())
+        val cx = if (left) b.left + d else b.right - d
+        val cy = if (top) b.top + d else b.bottom - d
         paint.color = l.color
         c.drawCircle(cx, cy, r, paint)
         paint.color = Look.textOn(l.color)

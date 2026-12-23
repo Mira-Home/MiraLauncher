@@ -27,6 +27,10 @@ import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.OwnFeed
+import app.miralauncher.ui.BadgeLook
+import app.miralauncher.ui.CellStyle
+import app.miralauncher.ui.FolderLook
+import app.miralauncher.ui.HomeEditor
 import app.miralauncher.ui.Parcels
 import app.miralauncher.ui.SearchBar
 import org.junit.Assert.*
@@ -101,6 +105,43 @@ class FeatureTest {
             feed.open(); settle(); assertEquals(1f, feed.progress)
             come(homeKey); settle(); assertEquals("the feed is gone", 0f, feed.progress)
             feed.open(); settle(); come(preview("home")); settle(); assertEquals(0f, feed.progress)
+        }
+    }
+
+    /** A badge touches what it belongs to, whatever shape that has, and is never cut off. */
+    @Test fun badgesSitOnTheEdge() {
+        val size = 200; val dot = 0xFFFF0000.toInt()
+        for (shape in listOf("CIRCLE", "SQUARE", "SQUIRCLE")) for (at in listOf("TOP_RIGHT", "TOP_LEFT", "BOTTOM_RIGHT", "BOTTOM_LEFT")) {
+            fun draw(n: Int): android.graphics.Bitmap {
+                val v = IconView(app, CellStyle(app, p, P.desktopCell)); v.folder = emptyList(); v.folderLook = FolderLook("GRID", shape, Color.BLUE); v.badge = n; v.badgeLook = BadgeLook("DOT", at, 1f, dot)
+                v.measure(android.view.View.MeasureSpec.makeMeasureSpec(size, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(size, android.view.View.MeasureSpec.EXACTLY)); v.layout(0, 0, size, size)
+                return android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
+            }
+            val bare = draw(0); val b = draw(1); var on = 0; var all = 0
+            for (x in 0 until size) for (y in 0 until size) if (b.getPixel(x, y) == dot) { all++; if (Color.alpha(bare.getPixel(x, y)) > 128) on++ }
+            assertTrue("$shape $at: $on of $all", all > 300 && on > all * .3)
+        }
+    }
+
+    /** The frame around the page grows and shrinks together with the page. */
+    @Test fun theFrameMovesWithThePage() {
+        phone()
+        launcher { a ->
+            // Otherwise the simulated phone goes straight to the end of what moves.
+            org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+            org.robolectric.util.ReflectionHelpers.callStaticMethod<Any?>(android.animation.ValueAnimator::class.java, "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(Float::class.java, 1f))
+            val home = a.window.decorView.all().filterIsInstance<GestureLayer>().first()
+            fun editor() = a.window.decorView.all().filterIsInstance<HomeEditor>().singleOrNull()
+            fun wait(ms: Long) = shadowOf(android.os.Looper.getMainLooper()).idleFor(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
+            fun rest() = repeat(60) { wait(16) } // frame by frame
+            fun buttons() = editor()!!.getChildAt(0).alpha
+            fun halfway() { var n = 0; while (editor()?.getChildAt(0)?.alpha.let { it == null || it <= .3f || it >= .7f } && n++ < 60) wait(16) }
+            home.onLongPress!!(); halfway(); val s = home.scaleX
+            assertTrue("on its way: $s ${buttons()}", s < 1f && buttons() > 0f && buttons() < 1f); a.picture("page-half")
+            rest(); assertTrue(home.scaleX < s); assertEquals(1f, buttons()); a.picture("page-back")
+            a.closeEditor(); halfway(); assertTrue("goes the same way out", home.scaleX < 1f && buttons() < 1f)
+            home.onLongPress!!(); assertNotNull("held again before it was gone", editor()); rest(); assertEquals(1f, buttons())
+            a.closeEditor(); rest(); assertNull(editor()); assertEquals(1f, home.scaleX); assertEquals(0f, home.translationY)
         }
     }
 

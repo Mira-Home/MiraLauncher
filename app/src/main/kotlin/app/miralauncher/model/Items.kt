@@ -65,6 +65,8 @@ data class Group(
     var order: Int = 0,
     var hideFromAll: Boolean = false,
     var apps: List<String> = emptyList(),
+    /** What the user chose to see in place of a preview of what is inside. */
+    var icon: ByteArray? = null,
 ) {
     val ref get() = ref(id)
     val subfolders get() = apps.mapNotNull(::refId)

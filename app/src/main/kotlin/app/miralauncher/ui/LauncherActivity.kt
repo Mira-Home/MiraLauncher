@@ -78,7 +78,12 @@ class LauncherActivity : AppCompatActivity() {
     private var inFront = false
     private val iconViews = ArrayList<Pair<Item, IconView>>()
     /** Something was changed on another screen, such as in settings: get ready behind it, so that coming home takes no time. */
-    private val onEdit: () -> Unit = { if (!inFront) { dirty = true; root.removeCallbacks(behind); root.postDelayed(behind, 500) } }
+    private val onEdit: () -> Unit = { if (!inFront) { edited = true; soon() } }
+    private fun soon() { dirty = true; root.removeCallbacks(behind); root.postDelayed(behind, 500) }
+    /** What is out of date was changed by the user, and not just an app that was updated. */
+    private var edited = false
+    /** Coming home must not wait for an app that was updated a moment ago: first the home screen as it was, then as it is. */
+    private val catchUp: Runnable = Runnable { if (dirty && inFront && !isDestroyed) { if (root.touched) root.postDelayed(this.catchUp, 200) else rebuild() } }
     private val behind: Runnable = Runnable {
         if (!dirty || inFront || isDestroyed || lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return@Runnable
         // Another feed app is connected to only when the home screen is there to show it.
@@ -89,7 +94,7 @@ class LauncherActivity : AppCompatActivity() {
         if (isDestroyed) return@Runnable
         if (!app.icons.ready) root.postDelayed(this.prepare, 100) else android.os.Looper.myQueue().addIdleHandler { if (!isDestroyed) drawer.prepare(); false }
     }
-    private val onAppChanged: () -> Unit = { if (inFront && !root.touched) rebuild() else { dirty = true; if (!inFront) onEdit() } } // apps are often updated while another is in use
+    private val onAppChanged: () -> Unit = { if (inFront && !root.touched) rebuild() else { dirty = true; if (!inFront) soon() } } // apps are often updated while another is in use
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -155,7 +160,7 @@ class LauncherActivity : AppCompatActivity() {
         val began = android.os.SystemClock.uptimeMillis()
         super.onStart(); widgets.start(); feed?.onStart()
         root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); Report.took("Coming home, once Android says so", began); return true }
+            override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); Report.cameHome(began); return true }
         })
     }
 
@@ -179,7 +184,7 @@ class LauncherActivity : AppCompatActivity() {
         super.onResume()
         inFront = true
         val night = look.night
-        if (dirty || Look(this, app.prefs).night != night) rebuild()
+        if (dirty && edited || Look(this, app.prefs).night != night) rebuild() else if (dirty) root.postDelayed(catchUp, 100)
         applyBars()
         Clock.update(this, true)
         feed?.onResume()
@@ -196,7 +201,7 @@ class LauncherActivity : AppCompatActivity() {
         feed?.destroy()
         if (android.os.Build.VERSION.SDK_INT >= 31) WallpaperManager.getInstance(this).removeOnColorsChangedListener(onWallpaper!!)
         root.removeCallbacks(resized)
-        app.listeners -= onAppChanged; app.editListeners -= onEdit; root.removeCallbacks(behind); root.removeCallbacks(prepare)
+        app.listeners -= onAppChanged; app.editListeners -= onEdit; root.removeCallbacks(behind); root.removeCallbacks(catchUp); root.removeCallbacks(prepare)
         app.apps.onInstalled = null
         BadgeService.onChange = null
         super.onDestroy()
@@ -258,7 +263,7 @@ class LauncherActivity : AppCompatActivity() {
 
     fun rebuild() {
         val began = android.os.SystemClock.uptimeMillis()
-        dirty = false; builtFor = sizes()
+        dirty = false; edited = false; builtFor = sizes()
         val p = app.prefs
         app.icons.refresh()
         look = Look(this, p)
@@ -380,7 +385,7 @@ class LauncherActivity : AppCompatActivity() {
         if (item.type == ItemType.FOLDER) {
             v.folder = FolderShape.pick(contentsOf(item), FolderShape.room(p[P.folderPreview]), ::previewRank).map(::miniature)
             v.folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), p[P.folderIconOutline], p[P.glass])
-            if (owner.customIcon) v.icon = app.icons.of(owner)
+            v.icon = ownIcon(item)
             v.setOnClickListener {
                 val first = contentsOf(item).firstOrNull { it.type == ItemType.ITEM }
                 if (owner.swipeToOpen && first != null) actions.open(first.target, v) else openFolder(item, v)
@@ -483,7 +488,7 @@ class LauncherActivity : AppCompatActivity() {
     fun openGroup(g: Group, anchor: View?) =
         showFolder(FolderWindow(this, g.title, drawer.itemsIn(g), null, anchor, null, { v ->
             val locked = app.prefs[P.desktopLock]
-            folderMenu(v, if (locked) null else ({ editGroup(g) }), if (locked) null else ({ nestGroup(g) }))
+            folderMenu(v, if (locked) null else ({ editFolder(g) }), if (locked) null else ({ nestGroup(g) }))
         }))
 
     private fun folderMenu(v: View, edit: (() -> Unit)?, places: (() -> Unit)?) {
@@ -500,6 +505,9 @@ class LauncherActivity : AppCompatActivity() {
         iconFor(drawer.groupItem(g), style, horizontal)
 
     private fun groupOf(item: Item): Group? = if (item.link < 0) app.store.groups.firstOrNull { it.id == -item.link } else null
+
+    /** The icon the user chose for a folder, if any. */
+    private fun ownIcon(folder: Item): Bitmap? = (groupOf(folder)?.icon ?: app.store.owner(folder).takeIf { it.customIcon }?.icon)?.let(app.icons::picked)
 
     /** What a folder shows, wherever its contents are kept. */
     private fun contentsOf(folder: Item): List<Item> = groupOf(folder)?.let(drawer::itemsIn) ?: app.store.folderItems(folder)
@@ -518,7 +526,8 @@ class LauncherActivity : AppCompatActivity() {
     private fun miniature(item: Item): Bitmap = miniature(item, 2)
     private fun miniature(item: Item, depth: Int): Bitmap {
         val o = app.store.owner(item)
-        if (item.type != ItemType.FOLDER || o.customIcon) return app.icons.of(o)
+        if (item.type != ItemType.FOLDER) return app.icons.of(o)
+        ownIcon(item)?.let { return it }
         val inside = contentsOf(item)
         val s = app.icons.size
         return createBitmap(s, s).also { b ->
@@ -601,10 +610,14 @@ class LauncherActivity : AppCompatActivity() {
     private fun homeMenu() {
         if (editor != null || drawer.isOpen || search != null || previews != null || widgetPanel != null) return
         closePopup(); closeResize()
-        editor = HomeEditor(this, home).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
+        // One that has not quite gone yet comes back from where it is.
+        val before = leaving?.also { it.stop(); root.removeView(it) }; leaving = null
+        editor = HomeEditor(this, home, before?.back ?: 0f).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
     }
 
-    fun closeEditor() { editor?.let { editor = null; it.leave(); root.removeView(it) } }
+    fun closeEditor() { editor?.let { editor = null; leaving = it; it.leave { root.removeView(it); if (leaving === it) leaving = null } } }
+    /** One that is still on its way out. */
+    private var leaving: HomeEditor? = null
 
     fun editGroup(g: Group) = startActivity(Intent(this, GroupsActivity::class.java).putExtra(GroupsActivity.EXTRA_GROUP, g.id))
 
@@ -624,7 +637,6 @@ class LauncherActivity : AppCompatActivity() {
             val pkg = (t as Launchable.App).component.packageName
             rows += MenuRow(str(R.string.install), symbol = R.drawable.ic_store) { actions.install(pkg) }
             if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editApp(item) }
-            if (!locked) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { chooseGroups(t) }
             rows += MenuRow(str(R.string.remove), symbol = R.drawable.ic_remove) { app.apps.dismiss(pkg, true); rebuild() }
             return menu(rows, b.centerX(), b.top, b.bottom)
         }
@@ -637,15 +649,13 @@ class LauncherActivity : AppCompatActivity() {
         if (item.type == ItemType.SEARCH_BAR) rows += barRows()
         val group = groupOf(item)
         if (group != null) {
-            if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editGroup(group) }
-            if (!locked && fromDrawer) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { nestGroup(group) }
-        } else if (item.type == ItemType.FOLDER && !locked) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { linkFolder(item) }
+            if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editFolder(group) }
+        }
         if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { if (fromDrawer && t is Launchable.App) editApp(item) else editItem(item) }
         if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow(str(R.string.menu_resize), symbol = R.drawable.ic_resize) {
             closeResize()
             (v.parent as? CellLayout)?.let { c -> resize = ResizeFrame(this, item, c, v).also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) } }
         }
-        if (!locked && fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { chooseGroups(t) }
         if (!locked && !fromDrawer && "REMOVE" in show) rows += MenuRow(str(R.string.remove), symbol = R.drawable.ic_remove) { removeItem(item); rebuild() }
         if (fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
         if (!locked && t is Launchable.App && "WIDGETS" in show && widgets.has(t.component.packageName)) rows += MenuRow(str(R.string.menu_widgets), symbol = R.drawable.ic_widgets) { closeFolders(); openWidgets(t.component.packageName) }
@@ -721,12 +731,31 @@ class LauncherActivity : AppCompatActivity() {
         afterUndo?.let { afterUndo = null; it() }
     }
 
-    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> editor(item.title.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item, app.icons.of(item).takeIf { item.type != ItemType.FOLDER },
+    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> editor(item.title.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item, if (item.type == ItemType.FOLDER) pictureOf(item) else app.icons.of(item),
         name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != item.title) { item.title = n; item.customTitle = true } }, icon = { b -> item.icon = b; item.customIcon = b != null },
-        groups = (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
-        original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) }) {
+        groups = if (item.type == ItemType.FOLDER) ({ linkFolder(item) }) else (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
+        original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) }, bare = if (item.type == ItemType.FOLDER) pictureOf(item, bare = true) else null) {
         app.store.save(item); rebuild()
     } }
+
+    /** The same for a drawer folder. Its apps, its place in the list and the like have a page of their own. */
+    private fun editFolder(g: Group) {
+        val item = drawer.groupItem(g); var title = g.title; var icon = g.icon
+        editor(g.title, false, null, pictureOf(item), name = { n -> if (n.isNotEmpty()) title = n }, icon = { icon = it }, groups = { nestGroup(g) }, bare = pictureOf(item, bare = true), inside = { editGroup(g) }) {
+            g.title = title; g.icon = icon; app.store.save(g); rebuild()
+        }
+    }
+
+    /** A folder as it looks on the home screen; [bare] is without the icon that was chosen for it. */
+    private fun pictureOf(folder: Item, bare: Boolean = false): Bitmap {
+        val v = iconFor(folder, look.desktop(this)); v.badge = 0; if (bare) v.icon = null
+        // Its own background may let so much through that it would not be seen in a window.
+        v.folderLook = v.folderLook?.run { FolderLook(preview, shape, androidx.core.graphics.ColorUtils.compositeColors(color, 0xFF6B7488.toInt()), outline, glass) }
+        val n = dp(200); val exact = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
+        v.measure(exact, exact); v.layout(0, 0, n, n)
+        val b = v.iconBounds()
+        return createBitmap(b.width().toInt().coerceAtLeast(1), b.height().toInt().coerceAtLeast(1)).also { Canvas(it).apply { translate(-b.left, -b.top) }.let(v::draw) }
+    }
 
     private fun choose(title: String, names: List<String>, on: BooleanArray, empty: String, done: () -> Unit) {
         val b = Card(this).setTitle(title)
@@ -795,14 +824,17 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
-    private fun editor(title: String, isFolder: Boolean, item: Item?, bmp: Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, save: () -> Unit) {
+    private fun editor(title: String, isFolder: Boolean, item: Item?, bmp: Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, bare: Bitmap? = null, inside: (() -> Unit)? = null, save: () -> Unit) {
         val card = Card(this); val e = EditCard(card)
         fun changeIcon() = startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) { c, d ->
-            if (c == RESULT_OK) { val b = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(b); e.picture?.setImageBitmap(b?.let(app.icons::picked) ?: bmp) }
+            if (c == RESULT_OK) { val b = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(b); e.picture?.setImageBitmap(b?.let(app.icons::picked) ?: bare ?: bmp) }
         }
         val field = e.head(bmp, title.takeIf { item == null || item.title.isNotEmpty() }.orEmpty(), original, ::changeIcon)
         e.row(R.drawable.ic_picture, str(R.string.change_icon)) { changeIcon() }
         groups?.let { g -> e.row(R.drawable.ic_folders, str(R.string.menu_folders_and_tabs)) { g() } }
+        var dialog: android.app.Dialog? = null
+        // That page changes the same folder, so what was entered here is kept first.
+        inside?.let { open -> e.row(R.drawable.ic_page_drawer, str(R.string.folder_contents)) { (dialog as? android.app.AlertDialog)?.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.performClick(); open() } }
         pkg?.let { n -> e.row(R.drawable.ic_bell, str(R.string.notification_settings)) { actions.notificationSettings(n) } }
         var up = item?.swipeUp; var down = item?.swipeDown; var toOpen = item?.swipeToOpen ?: false
         if (item != null) {
@@ -818,7 +850,7 @@ class LauncherActivity : AppCompatActivity() {
             name(field.text.toString().trim())
             item?.let { it.swipeUp = up; it.swipeDown = down; it.swipeToOpen = toOpen }
             save()
-        }.setNegativeButton(android.R.string.cancel, null).show().window?.setTitle(str(R.string.edit)) // It is read out, though not shown.
+        }.setNegativeButton(android.R.string.cancel, null).show().also { dialog = it }.window?.setTitle(str(R.string.edit)) // It is read out, though not shown.
     }
 
     class Spot(val layout: CellLayout, val container: Long, val screen: Int)

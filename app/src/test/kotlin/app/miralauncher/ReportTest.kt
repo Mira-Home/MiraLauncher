@@ -32,6 +32,16 @@ class ReportTest {
         app.store.hidden += "zebra.app/zebra.app.Main#-1"
     }
 
+    @Test fun slowReturnsAreKeptWithWhatHeldThemUp() {
+        Report.forget()
+        val now = android.os.SystemClock.uptimeMillis(); fun wait(ms: Long) = shadowOf(android.os.Looper.getMainLooper()).idleFor(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
+        fun slow() = Report.write(app).substringAfter("When coming home was slow\n").substringBefore("\n\n").lines()
+        Report.cameHome(now); val before = slow()
+        wait(1000); val began = android.os.SystemClock.uptimeMillis(); wait(400); Report.took("Building the home screen", began); Report.cameHome(android.os.SystemClock.uptimeMillis())
+        assertTrue("held up by something before: ${slow()}", slow().last().endsWith(": 400 ms, Building the home screen 400 ms"))
+        wait(1000); val n = slow(); Report.cameHome(android.os.SystemClock.uptimeMillis() - 50); assertEquals("a quick one is not noted", n, slow()); assertNotEquals(before, n)
+    }
+
     @Test fun nothingPrivateGetsIn() {
         fill(); File(app.filesDir, "crashes.txt").delete()
         Report.keep(app, IllegalStateException("could not open $secret at https://zebra.example", java.io.IOException("/sdcard/$secret.txt")))
@@ -55,7 +65,7 @@ class ReportTest {
         repeat(7) { Report.keep(app, IllegalStateException("x", java.io.IOException("y"))) }
         val r = Report.write(app)
         for (s in listOf("desktop_cols: 7", "dock_background: #33ABCDEF", "icon_shape: SQUIRCLE", "Levels of folders: 3", "Widgets: 1", "Hidden apps: 1", "caused by java.io.IOException", "app.miralauncher.ReportTest.whatHelpsIsThere:")) assertTrue("$s in $r", s in r)
-        assertEquals("only the last few", 5, Regex("^  \\d{4}-", RegexOption.MULTILINE).findAll(r).count())
+        assertEquals("only the last few", 5, Regex("^  \\d{4}-", RegexOption.MULTILINE).findAll(r.substringAfter("\nCrashes\n")).count())
         assertFalse("settings as they came are left out", "desktop_rows" in r)
     }
 

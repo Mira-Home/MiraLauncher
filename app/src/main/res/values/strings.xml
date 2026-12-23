@@ -50,8 +50,8 @@
     <!-- Resizes a widget -->
     <string name="menu_resize">Resize</string>
     <string name="menu_folders_and_tabs">Folders and tabs</string>
-    <!-- Button under an icon in the long-press menu; keep it to one short word -->
-    <string name="menu_folders">Folders</string>
+    <!-- In the window for editing a drawer folder. Opens the choice of what is inside it -->
+    <string name="folder_contents">Apps and folders inside</string>
     <!-- Button under an icon in the long-press menu; opens Android's page about the app; keep it short -->
     <string name="menu_info">Info</string>
     <string name="drag_to_home">Drag to the home screen</string>

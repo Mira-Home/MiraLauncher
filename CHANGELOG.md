@@ -22,8 +22,14 @@ lines that were added since the one before it, and a release lists all of its se
   such as "Nrkj": a layout you imported before stays as it is now.
 - "Close app" can be added to the long-press menu, on Android 13 and older. Newer versions of Android do not allow it.
 
+- Folders in the app drawer can have an icon of their own, just like apps and folders on the home screen: hold one, tap "Edit", then its
+  icon. Those chosen in Nova come along with a backup.
+- Reports list when coming home was slow, and what Mira was doing then.
+
 ### Changed
 
+- "Folders" is gone from the long-press menu. It is in "Edit", as "Folders and tabs".
+- Holding an empty spot: the frame around the page and the buttons grow and shrink together with the page.
 - Themes are shown side by side.
 - What a gesture or swipe can do is sorted under headings with icons, and what is set now has a tick.
 - The settings for cards show one line per card. Tap it for everything about that card.
@@ -33,6 +39,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Coming home had to wait for the home screen to be drawn anew if an app had been updated a moment before. Now it shows at once.
+- The badge of a round folder floated beside it instead of sitting on its edge.
 - Pressing Home froze Mira for good while a dock that slides in was out, or while the page before the first one was open. So did opening
   a preview from the settings.
 - On Android 12 and 13, Mira could crash when settings were opened and closed after something had closed the home screen. Nothing can close
