@@ -182,4 +182,12 @@ class ContentFillTest {
         wait(1); val large = px(); app.prefs[P.fillSize] = 75; px(); wait(2); assertFalse("follows the size", px().contentEquals(large))
         val n = kotlin.math.sqrt(large.size.toFloat()).toInt(); assertEquals("a circle has no corners", 0, Color.alpha(large[n / 12 * n + n / 12])); assertTrue("filled to its edge", near(orange, large[n / 2 + n * (n / 14)]))
     }
+
+    @Test fun aWiderBorderIsABorderToo() {
+        val n = 192; val b = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(b); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        c.drawColor(red); p.color = blue; c.drawRoundRect(8f, 8f, 184f, 184f, 26f, 26f, p); p.color = orange; c.drawCircle(96f, 96f, 40f, p); val px = IntArray(n * n).also { b.getPixels(it, 0, n, 0, 0, n, n) }
+        val cover = FloatArray(n * n) { if (kotlin.math.hypot(it % n - 95.5f, it / n - 95.5f) < 90) 1f else 0f }; val hole = ContentFill.Hole(n, android.graphics.RectF(6f, 6f, 186f, 186f), cover)
+        fun reds(border: String) = ContentFill.fill(px, hole, ContentFill.Options(border = border)) { it.drawBitmap(b, 0f, 0f, null) }.let { r -> r.indices.count { cover[it] == 1f && near(red, r[it]) } }
+        val kept = reds("KEEP"); assertTrue("along the frame: $kept", kept > 1500); assertTrue("removed: ${reds("REMOVE")}", reds("REMOVE") < kept / 20)
+    }
 }

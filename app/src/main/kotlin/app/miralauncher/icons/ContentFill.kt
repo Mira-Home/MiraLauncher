@@ -27,7 +27,7 @@ import kotlin.math.sqrt
  */
 object ContentFill {
     /** Goes up when the same icon comes out differently, so that no stored picture of an earlier version is used. */
-    const val VERSION = 1
+    const val VERSION = 2
 
     /** [size]: the icon, as a part of the frame. [border]: KEEP, REMOVE or CONTINUE. [grain]: from 0 to 1. [paper]: what is behind an icon without a background, or null for a pale tint of it. */
     data class Options(val size: Float = .9f, val border: String = "KEEP", val grain: Float = 1f, val paper: Int? = null)
@@ -135,7 +135,8 @@ object ContentFill {
         val main = FloatArray(3) { k -> middle(cols.map { it[k] }) }; fun off(o: FloatArray) = sqrt((0..2).sumOf { k -> (o[k] - main[k]).let { it * it }.toDouble() }).toFloat()
         var q = middle(turns.filterIndexed { i, _ -> off(cols[i]) < 130 }); val both = turns.indices.count { abs(turns[it] - q) <= max(4f, .35f * q) && off(cols[it]) < 130 } / turns.size.toFloat()
         // A border is thin, as wide on all sides and of one colour, though something may lie over a part of it.
-        if (q > 15 || both < .25f) return plain
+        // A wider one has to be there on most of every side.
+        if (q > (if (both > .7f) 28 else 15) || both < .25f) return plain
         q = max(q, turns.filter { it <= 2.2f * q }.sorted().let { it[(it.size * .85f).toInt().coerceAtMost(it.size - 1)] })
         val cut = (q + 9) * unit; val inner = BooleanArray(n * n) { all[it] && deep(it % n, it / n) > cut }; val b = box { inner[it] }; if (b.width() < n / 3f || b.height() < n / 3f) return plain
         // In the corners of a square more of the border is left, unless it is a badge of the same colour.
