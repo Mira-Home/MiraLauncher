@@ -54,6 +54,8 @@ object NovaMapper {
         "SHOW_DEFAULT_PAGE" to Action.DEFAULT_PAGE,
         "GOTO_DEFAULT_PAGE" to Action.DEFAULT_PAGE,
         "DEFAULT_PAGE" to Action.DEFAULT_PAGE,
+        "GOTO_DEFAULT_SCREEN" to Action.DEFAULT_PAGE,
+        "GOTO_SCREEN" to Action.GO_TO_PAGE,
         "GOTO_PAGE" to Action.GO_TO_PAGE,
         "GO_TO_PAGE" to Action.GO_TO_PAGE,
         "TOGGLE_DOCK" to Action.TOGGLE_DOCK,
@@ -315,7 +317,8 @@ object NovaMapper {
         intent.getStringExtra("LAUNCHER_ACTION")?.let { name ->
             val action = ACTIONS[name] ?: Action.entries.find { it.name == name } ?: return null
             val arg = if (action != Action.GO_TO_PAGE) 0 else intent.extras?.let { e ->
-                @Suppress("DEPRECATION") e.get("PAGE_NUMBER")?.toString()?.toIntOrNull()
+                // Nova counts pages from 0, Mira from 1.
+                @Suppress("DEPRECATION") e.get("PAGE_NUMBER")?.toString()?.toIntOrNull()?.plus(1)
             } ?: 0
             return Launchable.Do(action, arg)
         }
@@ -384,7 +387,9 @@ object NovaMapper {
             choice("drawer_searchbar_position", P.drawerSearch, "TOP", "BOTTOM", "NONE")
             choice("drawer_tabbar_position", P.drawerTabPosition, "TOP", "BOTTOM")
             bool("drawer_enable_tabs", P.drawerTabs); bool("drawer_fastscroll", P.drawerFastScroll)
-            bool("drawer_persistent_search", P.drawerPersistentSearch)
+            bool("drawer_persistent_search", P.drawerPersistentSearch); bool("drawer_show_keyboard_by_default", P.drawerPersistentSearch)
+            bool("drawer_predictive_apps", P.drawerFrequent); bool("drawer_predictive_shortcuts", P.drawerShortcuts)
+            (src["drawer_user_reset"] as? Boolean)?.let { used += "drawer_user_reset"; set(P.drawerKeepPosition, !it) }
             if (src["drawer_tab_style"] == "CLASSIC") { used += "drawer_tab_style"; set(P.drawerTabStyle, "CLASSIC") }
             bool("icon_normalization_shadows", P.normalizeIcons)
             bool("drawer_work_tab", P.drawerWorkTab); bool("drawer_autoclose", P.drawerCloseOnLaunch)
@@ -444,6 +449,7 @@ object NovaMapper {
 
             for ((k, g) in mapOf(
                 "gesture_swipe_up" to Gesture.SWIPE_UP, "gesture_swipe_down" to Gesture.SWIPE_DOWN, "gesture_double_tap" to Gesture.DOUBLE_TAP,
+                "gesture_swipe_left" to Gesture.SWIPE_LEFT, "gesture_swipe_right" to Gesture.SWIPE_RIGHT,
                 "gesture_double_tap_swipe_up" to Gesture.DOUBLE_TAP_SWIPE_UP, "gesture_double_tap_swipe_down" to Gesture.DOUBLE_TAP_SWIPE_DOWN,
                 "gesture_two_finger_scroll_up" to Gesture.TWO_FINGER_UP, "gesture_two_finger_scroll_down" to Gesture.TWO_FINGER_DOWN,
                 "gesture_pinch" to Gesture.PINCH_IN, "gesture_pinch_out" to Gesture.PINCH_OUT,

@@ -45,6 +45,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Shortcuts in the search results are as large as apps, with the app they belong to under their name.
 - The search window has room around its icons and tabs.
 - Search finds "Wi-Fi" when you type "wifi", and "YouTube" when you type "you tube".
+- More is carried over from Nova: the rows of frequent apps and shortcuts in the drawer, its keyboard on opening, whether it stays where
+  you left it, swiping left and right, and gestures that jump to a page.
 - One row of apps in search, search cards, the private keyboard and a black notification bar come along from Nova too.
 
 ### Changed

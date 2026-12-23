@@ -67,7 +67,7 @@ class BackupTest {
         <string name="desktop_grid">6x5 subgrid</string><int name="desktop_grid_rows" value="4" /><int name="desktop_grid_cols" value="5" />
         <int name="dock_grid_cols" value="5" /><string name="desktop_cellspecs">1.3:true:12.0:#80112233:false:sans-serif:true:false</string>
         <string name="scroll_effect">CUBE</string><string name="gesture_pinch">Prev${'$'}${action("SHOW_PREVIEWS")}</string>
-        <string name="gesture_swipe_up">Page${'$'}${action("GOTO_PAGE", "i.PAGE_NUMBER=2;")}</string>
+        <string name="gesture_swipe_up">Page${'$'}${action("GOTO_SCREEN", "i.PAGE_NUMBER=2;")}</string>
         <string name="gesture_pinch_out">Odd${'$'}${action("SOMETHING_NEW")}</string>
         <string name="folder_window_config">IMMERSIVE:172:-1:24:true:false:3:4:VERTICAL</string>
         <int name="drawer_background_color" value="-16777216" /><int name="drawer_transparency" value="55" />
@@ -249,6 +249,17 @@ class BackupTest {
         for (p in listOf(P.searchOneRow, P.searchCards, P.searchPrivate)) assertEquals(p.key, true, r[p]); assertEquals(false, r[P.statusBarClear]); assertEquals(emptySet<String>(), r.unmapped.keys)
     }
 
+    /** The names and values are those that Nova 8 and 9 wrote when these were changed by hand. */
+    @Test fun drawerHabitsAndSideSwipesCarryOver() {
+        fun go(what: String) = "#Intent;action=com.teslacoilsw.launcher.ACTION;launchFlags=0x10000000;extendedLaunchFlags=0x4;component=com.teslacoilsw.launcher/.NovaShortcutHandler;S.LAUNCHER_ACTION=$what;end"
+        val r = import("""<?xml version='1.0'?><map><boolean name="drawer_predictive_apps" value="true" /><boolean name="drawer_predictive_shortcuts" value="true" />
+            <boolean name="drawer_show_keyboard_by_default" value="true" /><boolean name="drawer_user_reset" value="false" />
+            <string name="gesture_swipe_left">Page 1${'$'}${go("GOTO_SCREEN;i.PAGE_NUMBER=0")}</string><string name="gesture_swipe_right">Default page${'$'}${go("GOTO_DEFAULT_SCREEN")}</string></map>""".toByteArray())
+        for (p in listOf(P.drawerFrequent, P.drawerShortcuts, P.drawerPersistentSearch, P.drawerKeepPosition)) assertEquals(p.key, true, r[p])
+        assertEquals(Launchable.Do(Action.GO_TO_PAGE, 1).serialize(), r[P.gestures.getValue(Gesture.SWIPE_LEFT)]); assertEquals(Launchable.Do(Action.DEFAULT_PAGE).serialize(), r[P.gestures.getValue(Gesture.SWIPE_RIGHT)])
+        assertEquals(emptySet<String>(), r.unmapped.keys)
+    }
+
     @Test fun barsAndMenuCarryOver() {
         val r = import("""<?xml version='1.0'?><map><boolean name="show_notification_bar" value="false" /><boolean name="navigation_bar_transparency" value="false" /><boolean name="show_undo_bar" value="false" />
             <boolean name="disable_animations" value="true" /><string name="popup_menu_style_config">false:true:7:#ff202020:#40302</string></map>""".toByteArray())
@@ -335,7 +346,7 @@ class BackupTest {
         assertEquals(130, r[P.desktopCell.iconScale]); assertEquals(0x80112233.toInt(), r[P.desktopCell.labelColor])
         assertEquals(false, r[P.desktopCell.labelShadow]); assertEquals("CUBE", r[P.scrollEffect])
         assertEquals("action:SHOW_PREVIEWS", r[P.gestures.getValue(Gesture.PINCH_IN)])
-        assertEquals("action:GO_TO_PAGE:2", r[P.gestures.getValue(Gesture.SWIPE_UP)])
+        assertEquals("action:GO_TO_PAGE:3", r[P.gestures.getValue(Gesture.SWIPE_UP)])
         assertEquals("IMMERSIVE", r[P.folderStyle]); assertEquals(false, r[P.folderTitle])
         assertEquals(0xC8000000.toInt(), r[P.drawerColor])
         assertEquals("unknown things are reported, not dropped", setOf("gesture_pinch_out", "after_set"), r.unmapped.keys)
