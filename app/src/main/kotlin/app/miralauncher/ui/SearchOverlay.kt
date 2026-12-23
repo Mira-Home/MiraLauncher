@@ -18,6 +18,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.miralauncher.R
+import app.miralauncher.online.Online
+import app.miralauncher.online.Suggest
 import app.miralauncher.apps.AppEntry
 import app.miralauncher.model.Engine
 import app.miralauncher.model.Item
@@ -177,11 +179,29 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         // The store is at the end of the line for the web. All other places are below it.
         val store = if ("STORE" !in more) emptyList() else listOf(Place(str(R.string.search_for, str(R.string.app_store), q), opener("STORE", l.actions.store("")), R.drawable.ic_store, { l.actions.storeSearch(q, true) }) { l.actions.storeSearch(q) })
         row("WEB", if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_query, q), web, if (by == Actions.QUICK) quick else mine?.let(::iconOf), sign = logo(by).takeIf { it != 0 } ?: R.drawable.ic_search, ends = store) { l.actions.webSearch(q) }
+        suggestions(q, mine?.suggest ?: Suggest.ADDRESSES[by].orEmpty())
         val others = here.filterKeys { it in more }.map { (k, name) -> Place(name, quick) { l.actions.searchMore(k, q) } } +
             Actions.MORE.filterKeys { it in more }.map { (k, x) -> Place(x.first, opener(k, Intent(Intent.ACTION_VIEW, Uri.parse(x.second))), logo(k)) { l.actions.searchMore(k, q) } } +
             own.filter { it !== mine }.map { e -> Place(e.name, iconOf(e), R.drawable.ic_globe) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(e.address(q))), "")) } }
         if (others.isNotEmpty()) with(others)
         align()
+    }
+
+    private var guesses = emptyList<String>()
+    private var asking: Runnable? = null
+    /** What the engine for the web suggests, below its line. Only if the user has agreed to that for this engine. */
+    private fun suggestions(q: String, at: String) {
+        asking?.let(::removeCallbacks); asking = null
+        if (at.isEmpty() || !Suggest.worth(q) || !Online.SUGGEST.allowed(l, Suggest.host(at)) || Parcels.find(q) != null) return
+        val box = LinearLayout(l).apply { orientation = VERTICAL }; put("WEB", box)
+        fun fill() {
+            box.removeAllViews()
+            for (g in guesses.take(GUESSES)) box.addView(line(Match.bold(g, q), "", null, R.drawable.ic_search) { l.actions.webSearch(g) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            align()
+        }
+        // Those from one letter ago stay while they fit, so that nothing flickers.
+        guesses = guesses.filter { it.startsWith(q, true) && !it.equals(q, true) }; fill()
+        asking = Runnable { Suggest.ask(l.applicationContext, at, q) { r -> if (box.isAttachedToWindow && field.text.toString().trim() == q) { guesses = r; fill() } } }.also { postDelayed(it, PAUSE) }
     }
 
     /** The icon the user chose for it, or that of the app that opens its address. */
@@ -274,8 +294,9 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     }
 
     /** One result. All have their picture or [sign] in one column, so that the words line up. */
-    private fun row(of: String, title: CharSequence, sub: String, icon: Bitmap?, sign: Int = 0, ends: List<Place> = emptyList(), act: () -> Unit) = put(of, LinearLayout(l).apply {
-        gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (icon == null) 54 else 64); setPaddingRelative(dp(if (cards) 12 else 20), dp(if (ends.isEmpty()) 6 else 3), dp(if (ends.isEmpty()) 20 else 12), dp(if (ends.isEmpty()) 6 else 3))
+    private fun row(of: String, title: CharSequence, sub: String, icon: Bitmap?, sign: Int = 0, ends: List<Place> = emptyList(), act: () -> Unit) = put(of, line(title, sub, icon, sign, ends, act))
+    private fun line(title: CharSequence, sub: String, icon: Bitmap?, sign: Int = 0, ends: List<Place> = emptyList(), act: () -> Unit) = LinearLayout(l).apply {
+        gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (icon != null) 64 else if (sub.isEmpty()) 46 else 54); setPaddingRelative(dp(if (cards) 12 else 20), dp(if (ends.isEmpty()) 6 else 3), dp(if (ends.isEmpty()) 20 else 12), dp(if (ends.isEmpty()) 6 else 3))
         background = clear(); setOnClickListener { act() }
         fun picture(b: Bitmap?, s: Int) = android.widget.ImageView(l).apply {
             if (b != null) setImageBitmap(b) else { setImageDrawable(drawn(s)); scaleType = android.widget.ImageView.ScaleType.CENTER }
@@ -292,7 +313,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             if (e.icon != null) setPadding(dp(9), dp(9), dp(9), dp(9)); background = clear(24); contentDescription = e.name
             setOnClickListener { e.act() }; e.hold?.let { h -> setOnLongClickListener { h(); true } }
         }, LayoutParams(dp(48), dp(48)))
-    })
+    }
 
     private fun contacts(q: String) {
         if (!prefs[P.searchContacts] || q.length < 2 || l.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return
@@ -311,6 +332,9 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         /** Room at the sides of the tabs and icons. */
         const val SIDE = 12
         const val ICON = 46
+        const val GUESSES = 4
+        /** Milliseconds without a new letter before anything is asked. */
+        const val PAUSE = 250L
         const val APPS = "APPS"; const val FOLDERS = "FOLDERS"
         /** Milliseconds at the usual speed of animations. */
         const val COMING = 240

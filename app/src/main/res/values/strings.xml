@@ -932,6 +932,13 @@
     <string name="own_providers">Your own search engines</string>
     <string name="own_providers_about">Offered below the results. You can also choose one for “Web search” above</string>
     <string name="own_provider_help">Type its name and the address it searches with, with %1$s where the words go. Tap the picture to choose an icon.</string>
+    <string name="suggest_address">For suggestions (optional)</string>
+    <string name="suggestions">Suggestions while you type</string>
+    <string name="suggestions_on">What you type is sent to %1$s</string>
+    <string name="suggestions_tells">Mira will go online for this.\n\nWhat you type into the search is sent to %1$s as you type, and it answers with searches that others have made. It also sees your IP address, as every website does.\n\nThis goes for anything you search for, apps too. Mira leaves out what looks like a phone or parcel number or an address, and sends nothing else.</string>
+    <string name="site_icon">Get it from the site</string>
+    <string name="site_icon_tells">Mira can ask %1$s for its icon. It goes online for that once, now. The site sees your IP address, as when you visit it, and that Mira is asking.\n\nOr choose an icon on your phone.</string>
+    <string name="no_site_icon">No icon found there. Are you online?</string>
     <string name="new_engine">New search engine</string>
     <string name="paste">Paste and search</string>
     <string name="search_bar_settings">Search bar settings</string>
@@ -1005,9 +1012,9 @@
     <string name="why_wallpaper">Change the wallpaper: when a theme you use comes with one.</string>
     <string name="why_vibrate">Vibrate: when you hold an icon.</string>
     <string name="why_close">Close apps: when you choose “Close app”.</string>
-    <string name="why_internet">Go online: only for the online cards you turn on yourself, such as the weather.</string>
+    <string name="why_internet">Go online: only for what you turn on yourself, such as the weather card or search suggestions.</string>
     <string name="online_cards">Online cards</string>
-    <string name="online_about">These are the only parts of Mira that go online. Each is off until you agree to it, and gets something new only while you look at it.</string>
+    <string name="online_about">Each of these is off until you agree to it, and gets something new only while you look at it.</string>
     <string name="weather">Weather</string>
     <string name="weather_tells">Mira will go online for this.\n\nIt gets the forecast from Open-Meteo, a free service. Open-Meteo is told the name you search for and the place you choose, to about a kilometre, and sees your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
     <string name="map">Map</string>

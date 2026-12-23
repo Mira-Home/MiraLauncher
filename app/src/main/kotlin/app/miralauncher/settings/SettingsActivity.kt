@@ -28,6 +28,8 @@ import app.miralauncher.icons.IconPack
 import app.miralauncher.model.*
 import app.miralauncher.online.Net
 import app.miralauncher.online.Online
+import app.miralauncher.online.SiteIcon
+import app.miralauncher.online.Suggest
 import app.miralauncher.online.Place
 import app.miralauncher.apps.SmartFolders
 import app.miralauncher.service.ActionService
@@ -557,6 +559,7 @@ class Page : PreferenceFragmentCompat() {
         choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + Engine.all(p).associate { it.key to it.name } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
         if (p[P.searchProvider] == "CUSTOM") EditTextPreference(ctx).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
             setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } }
+        suggestions()
         switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
         switch(P.searchCalendar, str(R.string.include_calendar), str(R.string.include_calendar_about)) { if (it) calendar.launch(Manifest.permission.READ_CALENDAR) }
         switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchOriginal, str(R.string.search_original), str(R.string.search_original_about)); switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchPhone, str(R.string.include_phone), str(R.string.include_phone_about)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
@@ -566,6 +569,18 @@ class Page : PreferenceFragmentCompat() {
         switch(P.searchWindow, str(R.string.search_window)); switch(P.searchCards, str(R.string.search_cards)); switch(P.searchParcels, str(R.string.parcels), str(R.string.parcels_about))
         link(str(R.string.own_providers), Engine.all(p).joinToString { it.name }.ifEmpty { str(R.string.own_providers_about) }) { ownProviders() }
         choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing)))
+    }
+
+    /** Offered for the engine chosen for the web, if it has suggestions. Every engine needs a yes of its own. */
+    private fun suggestions() {
+        val at = Engine.of(p, p[P.searchProvider])?.suggest ?: Suggest.ADDRESSES[p[P.searchProvider]].orEmpty(); val host = Suggest.host(at)
+        if (host.isEmpty()) return
+        val on = Online.SUGGEST.allowed(ctx, host)
+        link(str(R.string.suggestions), if (on) str(R.string.suggestions_on, host) else str(R.string.off)) {
+            if (on) { Online.SUGGEST.allow(ctx, false, host); reload() }
+            else AlertDialog.Builder(ctx).setTitle(str(R.string.suggestions)).setMessage(str(R.string.suggestions_tells, host)).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(str(R.string.go_online)) { _, _ -> Online.SUGGEST.allow(ctx, true, host); reload() }.show()
+        }
     }
 
     /** Search engines that the user added: tap one to change it. */
@@ -582,19 +597,25 @@ class Page : PreferenceFragmentCompat() {
         val c = ctx; var icon = old?.icon
         val name = android.widget.EditText(c).apply { id = R.id.engine_name; hint = str(R.string.name_hint); setSingleLine(); setText(old?.name.orEmpty()) }
         val url = android.widget.EditText(c).apply { id = R.id.engine_url; setText(old?.url ?: "https://"); setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI }
+        val more = android.widget.EditText(c).apply { id = R.id.engine_suggest; hint = str(R.string.suggest_address); setText(old?.suggest.orEmpty()); setSingleLine(); inputType = url.inputType }
         val picture = android.widget.ImageView(c).apply { id = R.id.engine_icon; contentDescription = str(R.string.change_icon); setPadding(c.dp(6), c.dp(6), c.dp(6), c.dp(6)); setBackgroundResource(android.util.TypedValue().also { c.theme.resolveAttribute(androidx.appcompat.R.attr.selectableItemBackgroundBorderless, it, true) }.resourceId) }
         fun show() { icon?.let(app.icons::picked).let { b -> if (b != null) { picture.setImageBitmap(b); picture.imageTintList = null } else { picture.setImageResource(R.drawable.ic_globe); picture.imageTintList = name.textColors } } }
         show()
-        picture.setOnClickListener { pendingIcon = { b -> icon = b; show() }; pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) }
+        fun choose() { pendingIcon = { b -> icon = b; show() }; pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) }
+        picture.setOnClickListener {
+            val host = url.text.toString().trim().takeIf { it.startsWith("https://") }?.let(Suggest::host)?.takeIf { '.' in it } ?: return@setOnClickListener choose()
+            AlertDialog.Builder(c).setTitle(str(R.string.change_icon)).setMessage(str(R.string.site_icon_tells, host)).setNegativeButton(str(R.string.choose_icon)) { _, _ -> choose() }
+                .setPositiveButton(str(R.string.site_icon)) { _, _ -> SiteIcon.get(c.applicationContext, host) { b -> if (isAdded) { if (b == null) toast(str(R.string.no_site_icon)) else { icon = b; show() } } } }.show()
+        }
         val top = android.widget.LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL; addView(picture, android.widget.LinearLayout.LayoutParams(c.dp(48), c.dp(48)).apply { marginEnd = c.dp(8) }); addView(name, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
-        val box = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(top); addView(url) }
+        val box = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(top); addView(url); addView(more) }
         val b = AlertDialog.Builder(c).setTitle(old?.name ?: str(R.string.new_engine)).setMessage(str(R.string.own_provider_help, "%s")).setView(box).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save), null)
         if (old != null) b.setNeutralButton(str(R.string.remove)) { _, _ -> Engine.change(p, old, null); reload() }
         val d = b.show()
         // Stays open if something is wrong, so that nothing has to be typed again.
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val n = name.text.toString().replace('\t', ' ').trim(); val u = url.text.toString().trim()
-            if (!Engine.fits(n, u)) toast(str(R.string.custom_address_error, "%s")) else { Engine.change(p, old, Engine(n, u, icon)); d.dismiss(); reload() }
+            val n = name.text.toString().replace('\t', ' ').trim(); val u = url.text.toString().trim(); val s = more.text.toString().trim()
+            if (!Engine.fits(n, u) || s.isNotEmpty() && !Engine.fits(n, s)) toast(str(R.string.custom_address_error, "%s")) else { Engine.change(p, old, Engine(n, u, icon, s)); d.dismiss(); reload() }
         }
     }
 

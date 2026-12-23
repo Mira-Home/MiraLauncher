@@ -67,6 +67,39 @@ class OnlineTest {
         Online.WEATHER.allow(app, false); assertFalse("nothing is left behind", java.io.File(app.cacheDir, "online/WEATHER").exists())
     }
 
+    private fun engines(url: String): ByteArray? = when {
+        "/ac/" in url -> """["nem",["nemo","Nemo","nem","nemesis","nemotron","nemea","nematode"],[],{"x":[1]}]""".toByteArray()
+        url == "https://wiki.example/" -> throw Net.Moved("https://www.wiki.example/home")
+        url == "https://www.wiki.example/home" -> """<html><link rel="stylesheet" href="a.css"><LINK rel='icon' type="image/svg+xml" href="/x.svg"><link rel=icon sizes="32x32" href=/small.png><link href="https://other.example/big.png" sizes="192x192" rel="icon"><link rel="apple-touch-icon" href="/i/touch.png?a=1&amp;b=2">""".toByteArray()
+        "wiki.example" in url -> answer("tile")
+        else -> throw java.io.IOException("not there")
+    }
+
+    @Test fun suggestionsOnlyWithAYesForThatEngine() {
+        install("t.a1" to "One"); val inner = Net.fetch; Net.fetch = { u, a, s -> if ("/ac/" in u) { asked += u; engines(u) } else inner(u, a, s) }
+        launcher { a ->
+            val field by lazy { a.window.decorView.let { v -> TestPhone.run { v.all() } }.filterIsInstance<android.widget.EditText>().first { it.isShown } }
+            a.openSearch("nem"); settle(); Thread.sleep(50); settle(); assertEquals("nobody agreed", emptyList<String>(), asked)
+            Online.SUGGEST.allow(app, true, "www.google.com"); field.setText("nemo"); settle(); Thread.sleep(50); settle(); assertEquals("that was for another engine", emptyList<String>(), asked)
+            Online.SUGGEST.allow(app, true, "duckduckgo.com"); field.setText("nem"); wait { "nemesis" in a.texts() }; a.picture("search-suggest")
+            assertEquals(listOf("https://duckduckgo.com/ac/?q=nem&type=list"), asked); assertTrue("four, and none twice", a.texts().containsAll(listOf("nemo", "nemesis", "nemotron", "nemea")) && "nematode" !in a.texts() && "Nemo" !in a.texts())
+            for (x in listOf("n", "+49 30 123456", "1Z999AA10123456784", "me@example.com", "12+3")) { field.setText(x); settle(); Thread.sleep(30); settle() }
+            assertEquals("none of that is sent", 1, asked.size)
+            field.setText("nem"); wait { "nemesis" in a.texts() }; TestPhone.run { a.press("nemesis") }
+            assertEquals("https://duckduckgo.com/?q=nemesis", generateSequence { org.robolectric.Shadows.shadowOf(a).nextStartedActivity }.last().dataString)
+        }
+        Online.SUGGEST.allow(app, false); assertFalse(Online.SUGGEST.allowed(app, "duckduckgo.com"))
+        assertEquals(emptyList<String>(), Suggest.read("<html>", "x")); assertEquals(emptyList<String>(), Suggest.read("[\"x\"]", "x"))
+    }
+
+    @Test fun aSiteGivesItsIconAndNoOtherIsAsked() {
+        Net.fetch = { u, _, _ -> asked += u; engines(u) }
+        var icon: ByteArray? = null; SiteIcon.get(app, "wiki.example") { icon = it }; wait { icon != null }
+        assertNotNull(android.graphics.BitmapFactory.decodeByteArray(icon, 0, icon!!.size)); assertTrue("$asked", asked.none { "other.example" in it || it.endsWith("svg") })
+        assertEquals("the largest it has", "https://wiki.example/i/touch.png?a=1&b=2", asked.last())
+        var done = false; SiteIcon.get(app, "nothing.example") { done = true; icon = it }; wait { done }; assertNull(icon)
+    }
+
     @Test fun oldWeatherIsNotShownAsNew() {
         val url = Weather.url(berlin, false); Online.WEATHER.allow(app, true); var n = 0; fun get() = Net.kept(app, Online.WEATHER, url, 1000, true, 5000) { n++ }
         assertNull(get()); wait { n == 1 }; assertNotNull(get()); val f = java.io.File(app.cacheDir, "online/WEATHER").listFiles()!!.single()

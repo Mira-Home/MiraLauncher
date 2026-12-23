@@ -15,10 +15,13 @@ import javax.net.ssl.HttpsURLConnection
  */
 enum class Online(val hosts: Set<String>) {
     WEATHER(setOf("api.open-meteo.com", "geocoding-api.open-meteo.com")),
-    MAP(setOf("tile.openstreetmap.org", "geocoding-api.open-meteo.com"));
+    MAP(setOf("tile.openstreetmap.org", "geocoding-api.open-meteo.com")),
+    /** Each server needs a yes of its own. The user can add others, with a search engine of their own. */
+    SUGGEST(setOf("duckduckgo.com", "www.google.com", "search.brave.com", "ac.ecosia.org"));
 
-    fun allowed(c: Context) = name in said(c)
-    fun allow(c: Context, on: Boolean) { file(c).writeText((if (on) said(c) + name else said(c) - name).joinToString("\n")); if (!on) Net.forget(c, this) }
+    fun allowed(c: Context, host: String? = null) = (if (host == null) name else "$name:$host") in said(c)
+    fun allow(c: Context, on: Boolean, host: String) { val x = "$name:$host"; file(c).writeText((if (on) said(c) + x else said(c) - x).joinToString("\n")) }
+    fun allow(c: Context, on: Boolean) { file(c).writeText((if (on) said(c) + name else said(c).filterTo(HashSet()) { it != name && !it.startsWith("$name:") }).joinToString("\n")); if (!on) Net.forget(c, this) }
 
     private companion object {
         /** Not among the settings: a backup or a new phone must not bring a yes along that nobody gave there. */
@@ -41,15 +44,39 @@ object Net {
     /** Fetches [url] and tells [then] on the main thread; null if that is not allowed or did not work. */
     fun get(c: Context, what: Online, url: String, since: Long = 0, same: () -> Unit = {}, then: (ByteArray?) -> Unit) {
         val u = URL(url)
-        if (!what.allowed(c) || u.protocol != "https" || u.host !in what.hosts) return then(null)
-        // Says which app is asking, as the map's rules demand, and nothing about the phone.
-        val app = "MiraLauncher/${c.packageManager.getPackageInfo(c.packageName, 0).versionName} (+https://miralauncher.app)"
+        if (u.protocol != "https" || !(what.allowed(c) && u.host in what.hosts || what.allowed(c, u.host))) return then(null)
+        val app = app(c)
         worker.execute {
             var fine = true
             val r = try { fetch(url, app, since) } catch (_: IOException) { fine = false; null } catch (_: SecurityException) { fine = false; null } // Some phones let their user take the permission away.
             ui.post { if (fine && r == null) same() else then(r) }
         }
     }
+
+    /** Says which app is asking, as the map's rules demand, and nothing about the phone. */
+    private fun app(c: Context) = "MiraLauncher/${c.packageManager.getPackageInfo(c.packageName, 0).versionName} (+https://miralauncher.app)"
+
+    /**
+     * Looks at the site [host] once, because the user has just asked for it. The [work] is done away from the main thread, and can get
+     * addresses of that site, but of no other.
+     */
+    fun <T> visit(c: Context, host: String, work: (get: (String) -> ByteArray?) -> T?, then: (T?) -> Unit) {
+        val app = app(c); val base = host.removePrefix("www.")
+        fun same(h: String) = h == base || h.endsWith(".$base") || '.' in h && base.endsWith(".$h")
+        fun get(url: String): ByteArray? {
+            var at = url
+            repeat(4) {
+                val u = try { URL(at) } catch (_: java.net.MalformedURLException) { return null }
+                if (u.protocol != "https" || !same(u.host)) return null
+                try { return fetch(at, app, 0) } catch (m: Moved) { at = try { URL(u, m.to).toString() } catch (_: java.net.MalformedURLException) { return null } } catch (_: IOException) { return null } catch (_: SecurityException) { return null }
+            }
+            return null
+        }
+        worker.execute { val r = work(::get); ui.post { then(r) } }
+    }
+
+    /** The server says to look elsewhere. */
+    class Moved(val to: String) : IOException(to)
 
     /**
      * What was fetched before, if anything. Fetches it anew if it is older than [age] and somebody is [looking], and then calls [changed].
@@ -76,6 +103,7 @@ object Net {
             c.connectTimeout = WAIT; c.readTimeout = WAIT; c.instanceFollowRedirects = false
             c.setRequestProperty("User-Agent", app); if (since > 0) c.ifModifiedSince = since
             if (since > 0 && c.responseCode == 304) return null
+            if (c.responseCode in setOf(301, 302, 303, 307, 308)) c.getHeaderField("Location")?.let { throw Moved(it) }
             if (c.responseCode != 200) throw IOException("${c.responseCode}")
             return c.inputStream.use { s ->
                 val out = java.io.ByteArrayOutputStream(); val b = ByteArray(8192)

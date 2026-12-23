@@ -27,4 +27,5 @@
     <item name="engine_name" type="id" />
     <item name="engine_url" type="id" />
     <item name="engine_icon" type="id" />
+    <item name="engine_suggest" type="id" />
 </resources>
