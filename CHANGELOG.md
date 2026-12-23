@@ -7,6 +7,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### New
 
+- Search works out percentages such as "15% of 80".
 - Pre-releases now say what has changed, both on GitHub and in Obtainium.
 - Before you use a theme, choose whether to keep your own icon and folder shapes, whether to restyle icons you picked yourself, and
   whether to save the look you have now.
@@ -88,6 +89,7 @@ lines that were added since the one before it, and a release lists all of its se
 ### Fixed
 
 - An icon you drag is no longer smaller than it will be on the home screen, and its name no longer covers other names.
+- Back from the preview of a settings page, it is where you left it.
 - A folder without a name is level with the icons beside it, and screen readers say what is in it.
 - Editing an app on the home screen starts with the name it shows.
 - An icon or name you chose for an app stays when the app changes its own icon, as Duolingo does. The app also stays hidden if you hid it.

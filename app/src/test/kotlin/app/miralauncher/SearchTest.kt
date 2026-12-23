@@ -12,8 +12,8 @@ class SearchTest {
     @Test fun sums() {
         fun v(s: String) = Calculator.eval(s)?.let(Calculator::format)
         assertEquals("14", v("2+3*4")); assertEquals("20", v("(2+3)*4")); assertEquals("-4", v("-2^2")); assertEquals("0.3", v("0.1+0.2"))
-        assertEquals("5", v("50*10%")); assertEquals("512", v("2^3^2")); assertEquals("2", v("4÷2="))
-        for (s in listOf("7", "2+", "1/0", "maps", "(1+2", "555-", "")) assertNull(s, v(s))
+        assertEquals("5", v("50*10%")); assertEquals("512", v("2^3^2")); assertEquals("2", v("4÷2=")); assertEquals("12", v("15% of 80")); assertEquals("13", v("1 + 15 % of 80"))
+        for (s in listOf("7", "2+", "1/0", "maps", "(1+2", "555-", "", "15% of", "% of 80", "15 of 80")) assertNull(s, v(s))
     }
 
     @Test fun units() {

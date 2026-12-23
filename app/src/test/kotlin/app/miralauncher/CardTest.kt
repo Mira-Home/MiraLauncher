@@ -139,7 +139,8 @@ class CardTest {
             assertNull("the button is gone", a.findViewById(R.id.way_back))
         } }
         ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "dock").putExtra(SettingsActivity.EXTRA_AT, 3)).use { s -> s.onActivity { a ->
-            settle(); assertEquals(app.getString(R.string.page_dock), a.title); a.onBackPressedDispatcher.onBackPressed(); settle(); assertEquals("the list of pages is behind it", app.getString(R.string.settings_name), a.title)
+            settle(); assertEquals(app.getString(R.string.page_dock), a.title)
+            val m = a.shown().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first().layoutManager as androidx.recyclerview.widget.LinearLayoutManager; assertEquals("the same row is first", 3, m.findFirstVisibleItemPosition()); a.onBackPressedDispatcher.onBackPressed(); settle(); assertEquals("the list of pages is behind it", app.getString(R.string.settings_name), a.title)
         } }
     }
 

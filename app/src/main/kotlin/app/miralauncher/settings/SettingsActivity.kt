@@ -345,7 +345,7 @@ class Page : PreferenceFragmentCompat() {
     override fun onViewCreated(view: View, state: Bundle?) {
         super.onViewCreated(view, state)
         if (state != null) return
-        arguments?.getInt("at")?.takeIf { it > 0 }?.let { n -> view.post { if (this.view != null) listView.scrollToPosition(n) } }
+        arguments?.getInt("at")?.takeIf { it > 0 }?.let { n -> view.post { if (this.view != null) (listView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.scrollToPositionWithOffset(n, 0) } }
         val name = arguments?.getString("find") ?: return
         fun find(g: PreferenceGroup): Preference? = (0 until g.preferenceCount).map(g::getPreference).firstNotNullOfOrNull { if (it is PreferenceGroup) find(it) else it.takeIf { it.title?.toString() == name } }
         find(preferenceScreen)?.let(::scrollToPreference)

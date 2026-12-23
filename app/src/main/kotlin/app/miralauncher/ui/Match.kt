@@ -90,10 +90,11 @@ object Match {
     }
 }
 
-/** Arithmetic for the search box: + - * / ^ % and brackets. Returns null unless [s] is a complete sum. */
+/** Arithmetic for the search box: + - * / ^ %, brackets and "15% of 80". Returns null unless [s] is a complete sum. */
 object Calculator {
+    private val PART = Regex("%\\s*of\\s+", RegexOption.IGNORE_CASE)
     fun eval(s: String): Double? {
-        val t = s.replace(" ", "").replace('×', '*').replace('÷', '/').replace(',', '.').removeSuffix("=")
+        val t = PART.replace(s, "%*").replace(" ", "").replace('×', '*').replace('÷', '/').replace(',', '.').removeSuffix("=")
         if (t.length > 100 || t.none(Char::isDigit) || t.drop(1).none { it in "+-*/^%" }) return null
         return try { Parser(t).run { expr().takeIf { i == t.length && it.isFinite() } } } catch (_: NumberFormatException) { null }
     }
