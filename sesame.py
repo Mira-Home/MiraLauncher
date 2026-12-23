@@ -84,11 +84,12 @@ turn_on(); say('asked Sesame after its setup:', sh(f'content query --uri "conten
 sh(f'am start -a ninja.sesame.app.action.OPEN_SEARCH -p {Z} --es query set'); time.sleep(4); look('sesame_search'); home()
 say('for any launcher:', sh('cmd package query-activities --brief -a android.intent.action.CREATE_SHORTCUT | grep -i sesame'))
 found = {}
-for q in ('set', 'wifi', 'chr', 'batt'):
+for q in ('set', 'wifi', 'chr', 'cast', 'watch', 'tip', 'storage'): # the last four are Sesame's own
     home(); tap('search'); time.sleep(1); d.send_keys(q, clear=True) if q else None; time.sleep(3); found[q] = look('search_' + q); d.press('back'); d.press('back')
 menus = {}
 for a in ('Chrome', 'Messages', 'Phone', 'Camera'):
     home(); tap(a, hold=True); time.sleep(1); menus[a] = look('menu_' + a); d.press('back')
 home(); tap('Chrome', hold=True); time.sleep(1)
 if tap('.*make a shortcut.*|.*more shortcuts.*'): time.sleep(3); look('maker')
+say('MIRA AND SESAME:'); say(sh('logcat -d -s Sesame:V | tail -60'))
 with open('out/logcat.txt', 'w') as f: f.write(adb('logcat', '-d')[-6000000:])
