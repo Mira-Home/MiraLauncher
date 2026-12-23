@@ -1,0 +1,148 @@
+import subprocess, time, re, os, sys, json, zipfile, traceback, xml.etree.ElementTree as E
+from PIL import Image, ImageChops
+import uiautomator2 as u2
+N = 'app.miralauncher'; DATA = f'/data/data/{N}'; os.makedirs('out', exist_ok=True)
+log = open('out/log.txt', 'w'); T0 = time.time(); LIMIT = 85 * 60
+def say(*a): s = ' '.join(map(str, a)); print(s, flush=True); log.write(s + '\n'); log.flush()
+def adb(*a, t=60):
+    try: return subprocess.run(['adb', *a], capture_output=True, timeout=t).stdout.decode(errors='replace')
+    except subprocess.TimeoutExpired: say('TOO SLOW', a); return ''
+def sh(c, t=60): return adb('shell', c, t=t)
+
+def install():
+    say(adb('install', '-r', '-g', 'mira.apk', t=180))
+    for f in sorted(os.listdir('packs')): adb('install', f'packs/{f}', t=180)
+    say(adb('root')); time.sleep(4); adb('wait-for-device')
+    sh('settings put global hide_error_dialogs 1; svc power stayon true; wm dismiss-keyguard; cmd overlay enable com.android.internal.systemui.navbar.threebutton')
+    sh(f'cmd role add-role-holder android.app.role.HOME {N}; cmd package set-home-activity {N}/.ui.LauncherActivity; cmd notification allow_listener {N}/.service.BadgeService; appwidget grantbind --package {N}')
+    # A clock that stands still, so that pictures can be compared.
+    sh('settings put global sysui_demo_allowed 1; am broadcast -a com.android.systemui.demo -e command enter; am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1000; am broadcast -a com.android.systemui.demo -e command notifications -e visible false')
+    adb('emu', 'sms', 'send', '5551234', 'Hello from the walkthrough'); adb('emu', 'sms', 'send', '5551234', 'And once more')
+install()
+d = u2.connect(); W, H = d.window_size(); say('screen', W, H)
+
+def layout():
+    """A home screen with something of everything."""
+    out = sh('cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER')
+    apps = {}
+    for l in out.splitlines():
+        m = re.match(r'\s*([\w.]+)/([\w.$]+)\s*$', l)
+        if m and m[1] != N: apps.setdefault(m[1], m[1] + '/' + (m[1] + m[2] if m[2].startswith('.') else m[2]))
+    say(len(apps), 'apps', ' '.join(apps)); order = ['com.google.android.apps.messaging', 'com.android.chrome', 'com.google.android.dialer', 'com.google.android.deskclock', 'com.google.android.calendar', 'com.android.settings', 'com.google.android.contacts', 'com.google.android.gm', 'com.google.android.apps.maps', 'com.google.android.youtube', 'com.google.android.apps.photos', 'com.google.android.documentsui']
+    L = [apps[a] for a in order if a in apps] + [c for a, c in apps.items() if a not in order]
+    names = {c: re.sub('^android', '', c.split('/')[0].split('.')[-1]).capitalize() or c for c in L}
+    items = []; n = [0]
+    def item(type='ITEM', target=None, container=-100, screen=0, x=0, y=0, w=1, h=1, rank=0, title='', provider=None):
+        n[0] += 1; items.append(dict(id=n[0], type=type, container=container, screen=screen, x=x, y=y, w=w, h=h, rank=rank, title=title, customTitle=type == 'FOLDER', target=f'app:{target}#-1' if target else None, icon=None, customIcon=False, swipeUp=None, swipeDown=None, swipeToOpen=False, provider=provider, profile=-1, link=0)); return n[0]
+    item('SEARCH_BAR', w=5)
+    if 'com.google.android.deskclock' in apps: item('WIDGET', y=1, w=3, h=1, provider='com.google.android.deskclock/com.android.alarmclock.DigitalAppWidgetProvider')
+    f = item('FOLDER', y=3, title='Things'); g = item('FOLDER', container=f, rank=9, title='Inside')
+    for i, c in enumerate(L[4:9]): item(target=c, container=f, rank=i, title=names[c])
+    for i, c in enumerate(L[7:10]): item(target=c, container=g, rank=i, title=names[c])
+    for i, c in enumerate(L[:4]): item(target=c, x=1 + i, y=3, title=names[c])
+    for i, c in enumerate(L[:4]): item(target=c, container=-101, x=i, title=names[c])
+    for i, c in enumerate(L[4:9]): item(target=c, screen=1, x=i % 5, y=1, title=names[c])
+    for i, c in enumerate([c for c in L if any(p in c for p in ('mbestyle', 'circo', 'acrylic'))]): item(target=c, x=i, y=4, title=names[c])
+    groups = [dict(id=1, title='Google', type='TAB', order=1, hideFromAll=False, apps=[c + '#-1' for c in L[2:8]], icon=None), dict(id=2, title='Tools', type='FOLDER', order=2, hideFromAll=False, apps=[c + '#-1' for c in L[3:7]], icon=None)]
+    with zipfile.ZipFile('walk.mirabackup', 'w') as z: z.writestr('mira.json', json.dumps(dict(version=1, items=items, groups=groups, hidden=[], overrides=[], settings=dict(onboarded=True, night_mode='OFF'))))
+    return names
+
+def tree():
+    for _ in range(3):
+        try: return E.fromstring(d.dump_hierarchy(compressed=False).encode())
+        except Exception: time.sleep(.6)
+    return E.Element('none')
+def box(n): return list(map(int, re.findall(r'-?\d+', n.get('bounds'))))
+def mid(b): return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+def rid(n): return n.get('resource-id', '').split('/')[-1]
+def mine(r): return [n for n in r.iter('node') if n.get('package') == N]
+def label(n): return n.get('text') or n.get('content-desc') or ''
+def texts(r): return [label(n) for n in mine(r) if label(n)]
+def find(t, r=None, pkg=N):
+    for n in (r if r is not None else tree()).iter('node'):
+        if (pkg is None or n.get('package') == pkg) and re.fullmatch(t, label(n), re.I) and box(n)[2] > box(n)[0]: return n
+def tap(n): d.click(*mid(box(n)))
+def focus(): m = re.search(r'mCurrentFocus=Window\{\S+ \S+ (.*?)\}', sh('dumpsys window | grep mCurrentFocus')); return m[1] if m else ''
+def shot(): return d.screenshot().convert('RGB')
+def small(p): return p.resize((p.width // 3, p.height // 3))
+def save(p, name): name = re.sub(r'[^A-Za-z0-9]+', '_', name).strip('_')[:90] + '.jpg'; small(p).save('out/' + name, quality=72); return name
+def differ(a, b):
+    """The part of the screen that has changed, from 0 to 1."""
+    if a.size != b.size: return 1.
+    a, b = small(a), small(b); h = ImageChops.difference(a, b).convert('L').point(lambda v: 255 if v > 14 else 0).histogram(); return h[255] / (a.width * a.height)
+def crashes():
+    s = adb('logcat', '-d', '-b', 'crash'); adb('logcat', '-c', '-b', 'crash'); return s[:3000] if N in s else ''
+
+# ---- What Mira has stored -------------------------------------------------------------------------------------------
+XML = f'{DATA}/shared_prefs/mira.xml'
+def prefs():
+    out = {}
+    try: r = E.fromstring(sh(f'cat {XML}').encode())
+    except E.ParseError: return out
+    for n in r: out[n.get('name')] = sorted(x.text or '' for x in n) if n.tag == 'set' else n.text or '' if n.tag == 'string' else n.get('value') == 'true' if n.tag == 'boolean' else int(n.get('value'))
+    return out
+def stop(): sh(f'am force-stop {N}')
+def keep(): stop(); sh(f'rm -rf /data/local/tmp/keep; cp -a {DATA} /data/local/tmp/keep')
+def inject(more):
+    """Changes stored settings while Mira is not running."""
+    r = E.fromstring(sh(f'cat {XML}').encode())
+    for k, v in more.items():
+        for n in [n for n in r if n.get('name') == k]: r.remove(n)
+        if isinstance(v, bool): E.SubElement(r, 'boolean', name=k, value=str(v).lower())
+        elif isinstance(v, int): E.SubElement(r, 'int', name=k, value=str(v))
+        elif isinstance(v, str): E.SubElement(r, 'string', name=k).text = v
+        else:
+            s = E.SubElement(r, 'set', name=k)
+            for x in v: E.SubElement(s, 'string').text = x
+    open('p.xml', 'wb').write(E.tostring(r)); adb('push', 'p.xml', '/data/local/tmp/p.xml'); sh(f'cat /data/local/tmp/p.xml > {XML}')
+def reset(more=None):
+    """Mira as it was at the start, not running, with some settings changed."""
+    stop(); sh(f'for x in shared_prefs databases files cache; do rm -rf {DATA}/$x; [ -e /data/local/tmp/keep/$x ] && cp -a /data/local/tmp/keep/$x {DATA}/; done')
+    if more: inject(more)
+
+# ---- Places ----------------------------------------------------------------------------------------------------------
+def home(wait=1.2):
+    d.press('home'); end = time.time() + 12
+    while time.time() < end and f'{N}/.ui.LauncherActivity' not in focus() : time.sleep(.3)
+    time.sleep(wait)
+def up(): d.swipe(W // 2, int(H * .7), W // 2, int(H * .3), .12); time.sleep(1.1)
+def see_home(): home(); return shot()
+def see_page2(): home(); d.swipe(int(W * .9), int(H * .62), int(W * .1), int(H * .62), .12); time.sleep(1); p = shot(); home(.3); return p
+def see_drawer(): home(.6); up(); p = shot(); home(.2); return p
+def see_folder():
+    home(.6); n = find('Things')
+    if n is not None: tap(n); time.sleep(1.1)
+    p = shot(); home(.2); return p
+def see_popup():
+    home(.6); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and box(n)[1] > H * .45 and label(n) and label(n) != 'Things']
+    if L: d.long_click(*mid(box(L[0])), .8); time.sleep(1)
+    p = shot(); d.press('back'); home(.2); return p
+def search_open():
+    home(.6); L = [n for n in mine(tree()) if box(n)[3] < H * .2 and n.get('clickable') == 'true']
+    if L: tap(L[0]); time.sleep(1.4)
+def see_search(): search_open(); d.hide_keyboard() if False else None; p = shot(); d.press('back'); home(.2); return p
+def see_searched(): search_open(); d.send_keys('c', clear=True); time.sleep(1.6); p = shot(); d.press('back'); home(.2); return p
+def half(y):
+    d.touch.down(int(W * .85), y)
+    for i in range(1, 11): d.touch.move(int(W * (.85 - .055 * i)), y); time.sleep(.02)
+    time.sleep(.3); p = shot(); d.touch.up(int(W * .3), y); time.sleep(.6); return p
+def see_swipe(): home(); p = half(int(H * .62)); home(.2); return p
+def see_drawerswipe(): home(.6); up(); p = half(int(H * .5)); home(.2); return p
+def see_landscape(): home(.6); up(); d.set_orientation('l'); time.sleep(2.5); p = shot(); d.set_orientation('n'); time.sleep(1.5); d.unfreeze_rotation(); home(.2); return p
+SEE = {k[4:]: v for k, v in list(globals().items()) if k.startswith('see_')}
+
+def page(name, at=0):
+    sh(f'am start -W --activity-clear-task --activity-new-task -n {N}/.settings.SettingsActivity --es app.miralauncher.PAGE {name} --ei app.miralauncher.AT {at}'); time.sleep(.9)
+
+def begin():
+    names = layout(); adb('push', 'walk.mirabackup', '/data/local/tmp/walk.mirabackup')
+    sh(f'mkdir -p {DATA}/files; cp /data/local/tmp/walk.mirabackup {DATA}/files/; chown $(stat -c %u:%g {DATA}) {DATA}/files {DATA}/files/walk.mirabackup; restorecon -R {DATA}/files')
+    d.press('home'); time.sleep(4); save(shot(), '00 first start')
+    sh(f'am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/walk.mirabackup -t application/octet-stream'); time.sleep(3)
+    for _ in range(6):
+        save(shot(), '01 import'); r = tree(); b = find('restore|import|replace|continue|apply|ok|yes|bring.*|allow|create', r) or find('.*(restore|import|replace).*', r)
+        say('import', focus(), texts(r)[:20])
+        if b is None or find('go home|go to home.*|home', r) is not None: break
+        tap(b); time.sleep(3)
+    if prefs().get('onboarded') is not True: stop(); inject({'onboarded': True, 'night_mode': 'OFF'})
+    d.press('home'); time.sleep(5); save(shot(), '02 home'); say('home', texts(tree())); keep(); crashes()
