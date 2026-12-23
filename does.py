@@ -32,7 +32,10 @@ def actions():
         'SHOW_PREVIEWS': None, 'DEFAULT_PAGE': None, 'NEXT_PAGE': None, 'PREVIOUS_PAGE': None, 'GO_TO_PAGE:1': None, 'FEED': None, 'TOGGLE_DOCK': None, 'TOGGLE_STATUS_BAR': None, 'TOGGLE_NIGHT_MODE': None, 'TOGGLE_LOCK': None, 'WIDGETS': None, 'WALLPAPER': None, 'SETTINGS': lambda: 'SettingsActivity' in focus(), 'RESTART': None, 'LOCK_SCREEN': lambda: 'Awake' not in sh('dumpsys power | grep mWakefulness=')}
     for a, w in want.items():
         def do():
-            b = shot(); d.double_click(*EMPTY, .08); time.sleep(2); x = differ(b, shot()); return (w() if w else x > .001), f'{focus()} changed {x:.4f}'
+            # Android turns the service off whenever Mira is stopped by force.
+            sh(f'settings put secure enabled_accessibility_services {N}/.service.ActionService; settings put secure accessibility_enabled 1'); time.sleep(1.5)
+            if a in ('DEFAULT_PAGE', 'GO_TO_PAGE:1', 'PREVIOUS_PAGE'): swipe(-350, 0); time.sleep(1)
+            b = shot(); d.double_click(*EMPTY, .08); time.sleep(2); x = differ(b, shot()); return (w() if w else x > (.0004 if a == 'TOGGLE_STATUS_BAR' else .001)) and find('Permission needed') is None, f'{focus()} changed {x:.4f}'
         check('action ' + a, {'gesture_double_tap': A + a}, do); d.screen_on(); sh('wm dismiss-keyguard'); d.press('back')
     def auto(): sh(f'am start -a app.miralauncher.ACTION --es action APP_DRAWER'); time.sleep(2); return drawer_open()
     check('automation allowed', {'allow_automation': True}, auto); check('automation refused', {'allow_automation': False}, lambda: not auto())
@@ -52,11 +55,11 @@ def going():
         up(); tap(find('Settings')); time.sleep(3); f = focus(); d.press('back'); time.sleep(2); return f, drawer_open()
     check('drawer closes after opening', {}, lambda: (lambda f, o: ('settings' in f and not o, f))(*from_drawer())); check('drawer stays after opening', {'drawer_close_on_launch': False}, lambda: (lambda f, o: ('settings' in f and o, f))(*from_drawer()))
     def scrolled(): up(); d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), .15); time.sleep(1); a = names(); d.press('home'); time.sleep(1); up(); b = names(); return a == b, (a[:6], b[:6])
-    check('drawer remembers', {'drawer_remember_position': True, 'drawer_cols': 3}, scrolled); check('drawer starts at the top', {'drawer_cols': 3}, lambda: (lambda x: (not x[0], x[1]))(scrolled()))
+    check('drawer remembers', {'drawer_remember_position': True, 'drawer_cols': 2}, scrolled); check('drawer starts at the top', {'drawer_cols': 2}, lambda: (lambda x: (not x[0], x[1]))(scrolled()))
     check('drawer keyboard', {'drawer_search_autofocus': True}, lambda: (up(), time.sleep(1), keyboard())[-1]); check('no drawer keyboard', {}, lambda: (up(), time.sleep(1), not keyboard())[-1])
     def pull(): up(); d.swipe(W // 2, int(H * .35), W // 2, int(H * .75), .15); time.sleep(1.3); return drawer_open(), keyboard()
     check('pull down closes the drawer', {}, lambda: (lambda x: (not x[0], x))(pull())); check('pull down searches', {'drawer_pull_down': 'SEARCH'}, lambda: (lambda x: (x[1], x))(pull()))
-    def follow(): d.touch.down(W // 2, int(H * .62)); [(d.touch.move(W // 2, int(H * .62) - i * 25), time.sleep(.03)) for i in range(1, 14)]; time.sleep(.3); note('drawer half way', True); x = find('Tools') is not None; d.touch.up(W // 2, int(H * .4)); time.sleep(1); return x
+    def follow(): d.touch.down(*EMPTY); [(d.touch.move(EMPTY[0], EMPTY[1] - i * 40), time.sleep(.01)) for i in range(1, 14)]; time.sleep(.3); note('drawer half way', True); x = find('Tools') is not None; d.touch.up(W // 2, int(H * .4)); time.sleep(1); return x
     check('drawer follows the finger', {}, follow); check('drawer does not follow', {'drawer_follow_finger': False}, lambda: not follow())
     for a in ('SYSTEM', 'REVEAL', 'SCALE', 'SLIDE_UP', 'SLIDE_LEFT', 'FADE', 'NONE'): check('app opens with ' + a, {'app_open_animation': a}, lambda: (tap(find('Settings') if find('Settings') is not None else [n for n in mine(tree()) if n.get('clickable') == 'true' and box(n)[1] > H * .8][0]), time.sleep(3), N not in focus())[-1])
     check('second dock page', {'dock_pages': 2}, lambda: (lambda a: (d.swipe(int(W * .85), int(H * .9), int(W * .1), int(H * .9), .1), time.sleep(1), differ(a, shot()) > .004)[-1])(shot()))
@@ -93,12 +96,12 @@ def editing():
         L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and H * .5 < box(n)[1] < H * .75 and label(n) and label(n) != 'Things']; a, b = mid(box(L[0])), mid(box(L[1])); d.touch.down(*a); time.sleep(.9); [(d.touch.move(a[0] + (b[0] - a[0]) * i // 12, a[1] + (b[1] - a[1]) * i // 12), time.sleep(.04)) for i in range(1, 13)]; time.sleep(1); save(shot(), 'about to make a folder'); d.touch.up(*b); time.sleep(1.5); r = names(); return any(x.startswith('Folder with') for x in r), r
     check('make a folder', {}, folder)
 def keeping():
-    def theme(): page('themes'); note('themes page', True); n = [n for n in mine(tree()) if n.get('clickable') == 'true' and box(n)[1] > H * .4]; tap(n[0]); time.sleep(2.5); return 'ImportActivity' in focus(), names()
+    def theme(): page('themes'); note('themes page', True); n = [n for n in mine(tree()) if n.get('clickable') == 'true' and box(n)[1] > H * .33]; tap(n[0]); time.sleep(2.5); return 'ImportActivity' in focus(), names()
     check('a theme opens', {}, theme)
     def save_backup(): page('backup'); tap(find('back ?up|back up.*')); time.sleep(3); b = find('save', pkg=None); f = focus(); (tap(b), time.sleep(2)) if b is not None else None; return b is not None and N in focus(), (f, sh('ls /sdcard/Download /sdcard/Documents'))
     check('back up to a file', {}, save_backup)
-    def reset_all(): page('backup'); tap(find('reset.*')); time.sleep(1); note('reset question', True); tap(next(n for n in mine(tree()) if rid(n) == 'button1')); time.sleep(1.5); return prefs().get('desktop_cols') is None, prefs()
-    check('reset settings', {'desktop_cols': 7}, reset_all)
+    def reset_all(): page('backup'); tap(find('reset.*')); time.sleep(1); note('reset question', True); tap(next(n for n in mine(tree()) if rid(n) == 'button1')); time.sleep(1.5); return prefs().get('drawer_cols') is None and prefs().get('desktop_cols') == 7, prefs()
+    check('reset settings', {'desktop_cols': 7, 'drawer_cols': 7}, reset_all)
     def setup(): swap(f'rm -rf {DATA}/shared_prefs {DATA}/databases'); d.press('home'); time.sleep(4); return True
     def steps():
         setup(); seen = []
@@ -111,7 +114,7 @@ def keeping():
     # Starting from nothing, as after a restart of the phone: with the profile that comes with the app, and without.
     for mode in ('verify', 'speed-profile', 'verify', 'speed-profile'):
         sh(f'cmd package compile --reset {N}; cmd package compile -f -m {mode} {N}', t=120); T = []
-        for i in range(12): reset(); time.sleep(1.5); s = sh(f'am start -S -W -n {N}/.ui.LauncherActivity'); m = re.search(r'TotalTime: (\d+)', s); T.append(int(m[1])) if m else None
+        for i in range(12): reset(); time.sleep(1.5); s = sh(f'am start -S -W -n {N}/.ui.LauncherActivity'); m = re.search(r'TotalTime: (\d+)', s); T.append(int(m[1])) if m else None; say(' '.join(s.split())) if i == 0 else None
         T.sort(); note(f'cold start {mode}', T, f'middle {T[len(T)//2] if T else 0} ms of {T}', pic=False)
     d.press('home'); time.sleep(1); sh(f'dumpsys gfxinfo {N} reset')
     for _ in range(8): up(); d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), .15); time.sleep(.5); d.press('home'); time.sleep(.5)

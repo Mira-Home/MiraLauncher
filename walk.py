@@ -105,7 +105,7 @@ def choose(p, g, kind, what):
     return False
 
 def attempt(p, g, kind, what, more):
-    reset(more); old = prefs(); done = choose(p, g, kind, what)
+    reset(more); page(p, g['at']); time.sleep(.6); old = prefs(); done = choose(p, g, kind, what)
     if done is None: return None # already chosen
     e = dict(page=p, head=g['head'], title=g['title'], kind=kind, option=what, more=more); found.append(e)
     if not done: e['problem'] = 'could not be chosen'; save(shot(), f'lost {p} {g["title"]} {what}'); return e
