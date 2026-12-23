@@ -99,7 +99,7 @@ def keeping():
     check('back up to a file', {}, save_backup)
     def reset_all(): page('backup'); tap(find('reset.*')); time.sleep(1); note('reset question', True); tap(next(n for n in mine(tree()) if rid(n) == 'button1')); time.sleep(1.5); return prefs().get('desktop_cols') is None, prefs()
     check('reset settings', {'desktop_cols': 7}, reset_all)
-    def setup(): stop(); sh(f'rm -rf {DATA}/shared_prefs {DATA}/databases'); d.press('home'); time.sleep(4); return True
+    def setup(): swap(f'rm -rf {DATA}/shared_prefs {DATA}/databases'); d.press('home'); time.sleep(4); return True
     def steps():
         setup(); seen = []
         for i in range(14):
@@ -111,7 +111,7 @@ def keeping():
     # Starting from nothing, as after a restart of the phone: with the profile that comes with the app, and without.
     for mode in ('verify', 'speed-profile', 'verify', 'speed-profile'):
         sh(f'cmd package compile --reset {N}; cmd package compile -f -m {mode} {N}', t=120); T = []
-        for i in range(12): reset(); time.sleep(1.5); s = sh(f'am start -W -n {N}/.ui.LauncherActivity'); m = re.search(r'TotalTime: (\d+)', s); T.append(int(m[1])) if m else None
+        for i in range(12): reset(); time.sleep(1.5); s = sh(f'am start -S -W -n {N}/.ui.LauncherActivity'); m = re.search(r'TotalTime: (\d+)', s); T.append(int(m[1])) if m else None
         T.sort(); note(f'cold start {mode}', T, f'middle {T[len(T)//2] if T else 0} ms of {T}', pic=False)
     d.press('home'); time.sleep(1); sh(f'dumpsys gfxinfo {N} reset')
     for _ in range(8): up(); d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), .15); time.sleep(.5); d.press('home'); time.sleep(.5)

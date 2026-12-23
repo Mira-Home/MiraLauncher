@@ -81,16 +81,14 @@ def prefs():
     except E.ParseError: return out
     for n in r: out[n.get('name')] = sorted(x.text or '' for x in n) if n.tag == 'set' else n.text or '' if n.tag == 'string' else n.get('value') == 'true' if n.tag == 'boolean' else int(n.get('value'))
     return out
-def stop():
-    """Android starts the home screen again as soon as it ends, unless another app is in front."""
-    for _ in range(8):
-        sh('am start -n com.android.settings/.Settings'); time.sleep(.5); sh(f'am force-stop {N}'); time.sleep(.3)
-        if not sh(f'pidof {N}').strip(): return
-    say('Mira does not stay stopped')
-def keep(): stop(); sh(f'rm -rf /data/local/tmp/keep; cp -a {DATA} /data/local/tmp/keep')
-def inject(more):
-    """Changes stored settings while Mira is not running."""
-    r = E.fromstring(sh(f'cat {XML}').encode())
+def swap(c):
+    """Changes files of Mira. Android starts the home screen again at once, so whatever has started meanwhile is ended without a chance to write anything, and the next start reads the new files."""
+    return sh(f'am force-stop {N}; {c}; kill -9 $(pidof {N}) 2>/dev/null; true')
+def stop(): swap('true')
+def keep(): swap(f'rm -rf /data/local/tmp/keep; cp -a {DATA} /data/local/tmp/keep')
+def changed(more, base):
+    """Stored settings with [more] in them, put where a swap can take them from."""
+    r = E.fromstring(sh(f'cat {base}').encode())
     for k, v in more.items():
         for n in [n for n in r if n.get('name') == k]: r.remove(n)
         if isinstance(v, bool): E.SubElement(r, 'boolean', name=k, value=str(v).lower())
@@ -99,13 +97,22 @@ def inject(more):
         else:
             s = E.SubElement(r, 'set', name=k)
             for x in v: E.SubElement(s, 'string').text = x
-    open('p.xml', 'wb').write(E.tostring(r)); adb('push', 'p.xml', '/data/local/tmp/p.xml'); sh(f'cat /data/local/tmp/p.xml > {XML}')
+    open('p.xml', 'wb').write(E.tostring(r)); adb('push', 'p.xml', '/data/local/tmp/p.xml'); return f'cat /data/local/tmp/p.xml > {XML}; rm -f {XML}.bak'
+def wrong(more): p = prefs(); return {k: p.get(k) for k, v in more.items() if p.get(k) != (v if isinstance(v, (bool, int, str)) else sorted(v))}
+def inject(more):
+    c = changed(more, XML)
+    for _ in range(4):
+        swap(c)
+        if not wrong(more): return
+    say('not stored', wrong(more))
 def reset(more=None):
-    """Mira as it was at the start, not running, with some settings changed."""
-    stop(); sh(f'for x in shared_prefs databases files cache; do rm -rf {DATA}/$x; [ -e /data/local/tmp/keep/$x ] && cp -a /data/local/tmp/keep/$x {DATA}/; done')
-    if more: inject(more)
-    if sh(f'pidof {N}').strip(): say('Mira was started while its settings were being changed'); return reset(more)
-    if more and (x := {k: prefs().get(k) for k in more if prefs().get(k) != (sorted(more[k]) if isinstance(more[k], (list, set, tuple)) else more[k])}): say('not stored', x)
+    """Mira as it was at the start, with some settings changed."""
+    K = '/data/local/tmp/keep'; c = f'for x in shared_prefs databases files cache; do rm -rf {DATA}/$x; [ -e {K}/$x ] && cp -a {K}/$x {DATA}/; done'
+    if more: c += '; ' + changed(more, f'{K}/shared_prefs/mira.xml')
+    for _ in range(4):
+        swap(c)
+        if not wrong(more or {'onboarded': True}): return
+    say('not stored', wrong(more or {'onboarded': True}))
 
 # ---- Places ----------------------------------------------------------------------------------------------------------
 def home(wait=1.2):

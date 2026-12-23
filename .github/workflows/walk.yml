@@ -22,7 +22,7 @@ jobs:
       matrix:
         part: [preview, dock, small, looks, does gestures, does actions, does going, does searching, does editing, does keeping]
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
