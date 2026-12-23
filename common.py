@@ -81,7 +81,12 @@ def prefs():
     except E.ParseError: return out
     for n in r: out[n.get('name')] = sorted(x.text or '' for x in n) if n.tag == 'set' else n.text or '' if n.tag == 'string' else n.get('value') == 'true' if n.tag == 'boolean' else int(n.get('value'))
     return out
-def stop(): sh(f'am force-stop {N}')
+def stop():
+    """Android starts the home screen again as soon as it ends, unless another app is in front."""
+    for _ in range(8):
+        sh('am start -n com.android.settings/.Settings'); time.sleep(.5); sh(f'am force-stop {N}'); time.sleep(.3)
+        if not sh(f'pidof {N}').strip(): return
+    say('Mira does not stay stopped')
 def keep(): stop(); sh(f'rm -rf /data/local/tmp/keep; cp -a {DATA} /data/local/tmp/keep')
 def inject(more):
     """Changes stored settings while Mira is not running."""
@@ -99,6 +104,8 @@ def reset(more=None):
     """Mira as it was at the start, not running, with some settings changed."""
     stop(); sh(f'for x in shared_prefs databases files cache; do rm -rf {DATA}/$x; [ -e /data/local/tmp/keep/$x ] && cp -a /data/local/tmp/keep/$x {DATA}/; done')
     if more: inject(more)
+    if sh(f'pidof {N}').strip(): say('Mira was started while its settings were being changed'); return reset(more)
+    if more and (x := {k: prefs().get(k) for k in more if prefs().get(k) != (sorted(more[k]) if isinstance(more[k], (list, set, tuple)) else more[k])}): say('not stored', x)
 
 # ---- Places ----------------------------------------------------------------------------------------------------------
 def home(wait=1.2):

@@ -81,7 +81,7 @@ def editing():
     check('edit an app', {}, lambda: (lambda t: (menu(re.escape(t), 'edit'), names()))(next(label(n) for n in mine(tree()) if n.get('long-clickable') == 'true' and H * .5 < box(n)[1] < H * .75 and label(n) != 'Things')))
     check('edit a folder', {}, lambda: (menu('Things', 'edit( folder)?'), names()))
     def rename():
-        menu('Things', 'edit( folder)?'); d.send_keys('Renamed', clear=True); b = find('ok|save|done'); d.hide_keyboard() if False else None; tap(b) if b is not None else None; time.sleep(1.2); return find('Renamed') is not None, names()
+        menu('Things', 'edit( folder)?'); d(className='android.widget.EditText').set_text('Renamed'); b = find('ok|save|done'); tap(b) if b is not None else None; time.sleep(1.2); return find('Renamed') is not None, names()
     check('rename a folder', {}, rename)
     def editor(): d.long_click(*EMPTY, .8); time.sleep(1.4); return names()
     check('editor', {}, lambda: (True, editor()))
@@ -90,7 +90,7 @@ def editing():
         editor(); tap(find('widgets')); time.sleep(2); note('widget list', True); n = find('Clock|Calendar'); tap(n); time.sleep(1.5); note('widgets of an app', True); return True
     check('widgets', {}, widget)
     def folder():
-        L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and H * .5 < box(n)[1] < H * .75 and label(n) and label(n) != 'Things']; a, b = mid(box(L[0])), mid(box(L[1])); d.touch.down(*a); time.sleep(.9); [(d.touch.move(a[0] + (b[0] - a[0]) * i // 12, a[1] + (b[1] - a[1]) * i // 12), time.sleep(.04)) for i in range(1, 13)]; time.sleep(1); save(shot(), 'about to make a folder'); d.touch.up(*b); time.sleep(1.5); r = names(); return find(re.escape(label(L[1]))) is None or 'Folder' in ' '.join(r), r
+        L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and H * .5 < box(n)[1] < H * .75 and label(n) and label(n) != 'Things']; a, b = mid(box(L[0])), mid(box(L[1])); d.touch.down(*a); time.sleep(.9); [(d.touch.move(a[0] + (b[0] - a[0]) * i // 12, a[1] + (b[1] - a[1]) * i // 12), time.sleep(.04)) for i in range(1, 13)]; time.sleep(1); save(shot(), 'about to make a folder'); d.touch.up(*b); time.sleep(1.5); r = names(); return any(x.startswith('Folder with') for x in r), r
     check('make a folder', {}, folder)
 def keeping():
     def theme(): page('themes'); note('themes page', True); n = [n for n in mine(tree()) if n.get('clickable') == 'true' and box(n)[1] > H * .4]; tap(n[0]); time.sleep(2.5); return 'ImportActivity' in focus(), names()
@@ -111,7 +111,7 @@ def keeping():
     # Starting from nothing, as after a restart of the phone: with the profile that comes with the app, and without.
     for mode in ('verify', 'speed-profile', 'verify', 'speed-profile'):
         sh(f'cmd package compile --reset {N}; cmd package compile -f -m {mode} {N}', t=120); T = []
-        for i in range(12): reset(); time.sleep(.8); s = sh(f'am start -W -n {N}/.ui.LauncherActivity'); m = re.search(r'TotalTime: (\d+)', s); T.append(int(m[1])) if m else None
+        for i in range(12): reset(); time.sleep(1.5); s = sh(f'am start -W -n {N}/.ui.LauncherActivity'); m = re.search(r'TotalTime: (\d+)', s); T.append(int(m[1])) if m else None
         T.sort(); note(f'cold start {mode}', T, f'middle {T[len(T)//2] if T else 0} ms of {T}', pic=False)
     d.press('home'); time.sleep(1); sh(f'dumpsys gfxinfo {N} reset')
     for _ in range(8): up(); d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), .15); time.sleep(.5); d.press('home'); time.sleep(.5)
