@@ -9,6 +9,8 @@ def sh(c):
     try: return subprocess.run(['adb', 'shell', c], capture_output=True, timeout=40).stdout.decode(errors='replace')
     except subprocess.TimeoutExpired: return ''
 subprocess.run(['adb', 'install', '-g', 'nova.apk'])
+prime = os.path.join(os.environ.get('RUNNER_TEMP', '/none'), 'prime.apk')
+if os.path.exists(prime): subprocess.run(['adb', 'install', prime])
 sh(f'settings put global hide_error_dialogs 1; svc power stayon true; wm dismiss-keyguard; cmd role add-role-holder android.app.role.HOME {N}; cmd package set-home-activity {N}/.NovaLauncher; cmd overlay enable com.android.internal.systemui.navbar.threebutton')
 d = u2.connect(); W, H = d.window_size(); say('screen', W, H)
 def tree():

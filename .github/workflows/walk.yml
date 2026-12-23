@@ -1,33 +1,45 @@
 name: Nova walkthrough
 on: { push: { branches: [claude/nova-walkthrough] } }
-permissions: { contents: read }
+permissions: { contents: write } # only so that it can see the draft release that holds Nova 9; nothing here writes
 concurrency: { group: walk, cancel-in-progress: true }
 jobs:
   walk:
     strategy:
       fail-fast: false
-      max-parallel: 14
+      max-parallel: 18
       matrix:
+        nova: [8, 9]
         part: [packs, touch-start, touch-home, touch-icons, touch-drawer, touch-search, touch-widgets, App drawer, Home screen, Home screen > Dock, Folders, Search, Cards, Look & feel, Look & feel > Icon style, Gestures & inputs, Integrations, Notification badges, Backup & restore, Advanced, Style]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
-      - env: { GH_TOKEN: "${{ github.token }}", PART: "${{ matrix.part }}" }
+      - env: { GH_TOKEN: "${{ github.token }}", PART: "${{ matrix.part }}", NOVA: "${{ matrix.nova }}", PRIME_1: "${{ secrets.NOVA_PRIME_1 }}", PRIME_2: "${{ secrets.NOVA_PRIME_2 }}" }
         run: |
           # Nova comes from its maker's own archive each time, and is not kept or passed on.
           curl -fsSL --retry 3 -o nova.apk https://nova-archive.teslacoilapps.com/beta/apk/NovaLauncher_8.1.1.apk
           tools=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
           $tools/apksigner verify --print-certs nova.apk | grep 47f8423082f390616c1809262aa6df3a11449a7bd05800cedc3da6774bd4ee9b
+          # A bought copy of Prime, kept as a secret of this repository. It stays outside the folder whose contents are published.
+          if [ -n "$PRIME_1" ]; then
+            printf %s "$PRIME_1$PRIME_2" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/prime.apk"
+            echo "22ae510fda9dab006255e90b2307f8222a7920378a2c178228268e8613a8a5c7  $RUNNER_TEMP/prime.apk" | sha256sum -c --status && echo "Prime is there" || { echo "Prime did not arrive whole"; exit 1; }
+          fi
+          # Nova 9 is not in that archive. It waits in a draft release, which only the maintainers can see.
+          if [ "$NOVA" = 9 ]; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|select(.draft)|.assets[]|select(.name|endswith(".apk"))][0].id')
+            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > nova.apk
+            echo "b91acf36964cb91ba641acb49a306841d53bd9073fb8aa9f732135b9a87b6a2a  nova.apk" | sha256sum -c --status || { echo "Nova 9 is not in a draft release, or is another version"; exit 1; }
+          fi
           pip install -q uiautomator2 pillow
           if [ "$PART" = packs ]; then
             mkdir packs; while read -r sum file; do curl -fsSL --retry 3 -o "packs/$file" "https://f-droid.org/repo/$file"; echo "$sum  packs/$file" | sha256sum -c; done < packs.txt
             for f in packs/*.apk; do $tools/aapt2 dump badging "$f" 2>/dev/null | python3 -c "import sys,re;s=sys.stdin.read();print(re.search(r\"package: name='([^']*)\",s)[1]+'\t'+re.search(r\"application-label:'([^']*)\",s)[1])"; done | tee names.tsv
             python3 -c "import json;json.dump(dict(l.rstrip('\n').split('\t') for l in open('names.tsv')),open('names.json','w'))"
-            gh release download "$(gh api repos/$GITHUB_REPOSITORY/releases --jq '.[0].tag_name')" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' -O mira.apk
+            gh release download "$(gh api repos/$GITHUB_REPOSITORY/releases --jq '[.[]|select(.draft|not)][0].tag_name')" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' -O mira.apk
             echo "SCRIPT=packs.py" >> "$GITHUB_ENV"
           else echo "SCRIPT=walk.py" >> "$GITHUB_ENV"; fi
-          echo "NAME=walk-$(echo "$PART" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
+          echo "NAME=nova$NOVA-$(echo "$PART" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@v2

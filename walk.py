@@ -6,17 +6,19 @@ def touch():
     def empty_tap(): home(); d.click(*empty); record('home, tap an empty spot')
     def empty_hold(): home(); d.long_click(*empty, .9); record('home, hold an empty spot')
     def from_hold():
-        for t in ('widgets', 'wallpapers?|wallpaper & style', 'settings|nova settings'):
+        for t in ('wallpapers?|wallpaper & style', 'settings|nova settings', 'effects?', 'edit|edit home screen'):
             home(); d.long_click(*empty, .9); time.sleep(1.2)
             if tap(t): record(f'home, hold, then {t}', wait=2.5)
+    def sheet():
+        """Holding an empty spot brings the widgets up from the bottom, only just in view. Pull them all the way up."""
+        home(); d.long_click(*empty, .9); time.sleep(1.5); d.swipe(W // 2, int(H * .87), W // 2, int(H * .2), .3); time.sleep(1.2)
     def widget_open():
-        home(); d.long_click(*empty, .9); time.sleep(1.2)
-        if not tap('widgets'): return
-        time.sleep(1.5)
-        for t in ('Clock', 'Nova Launcher'):
+        for t in ('Nova Launcher', 'Clock', 'Calendar'):
+            sheet()
             if tap(t): record(f'widgets, tap {t}', wait=2); d.swipe(W // 2, int(H * .8), W // 2, int(H * .4), .4); record(f'widgets of {t}, scrolled')
     def widget_place():
-        n = next((n for n in mine(tree()) if re.search('widget_preview|widget_image|preview', n.get('resource-id'))), None)
+        sheet(); tap('Clock|Calendar|Nova Launcher', last=True); time.sleep(1.5)
+        n = next((n for n in mine(tree()) if re.search('widget_preview|widget_image|widget_cell|preview', n.get('resource-id')) and box(n)[1] > H * .1), None)
         if n is None: say('no widget preview to drag'); return
         drag(mid(box(n)), (W // 2, int(H * .35)), shots='dragging a widget'); record('a widget was dropped', wait=2)
     def widget_hold():
@@ -47,8 +49,18 @@ def touch():
         drag(mid(box(names[0])), mid(box(names[1])), shots='dragging an icon onto another'); record('icon dropped on another')
         home(); names = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n)]
         if names: drag(mid(box(names[0])), (W - 4, H // 2), pause=2.2, shots='dragging an icon to the right edge'); record('icon dropped on the next page')
+    def make_folder():
+        """There is none on a fresh start: drop one icon on another."""
+        for _ in range(2):
+            home()
+            if any('folder' in (n.get('resource-id') + label(n)).lower() for n in mine(tree())): return True
+            L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and 'TextView' in n.get('class') and box(n)[1] < H * .75]
+            if len(L) < 2: L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and 'TextView' in n.get('class')]
+            if len(L) < 2: return False
+            drag(mid(box(L[0])), mid(box(L[1])), pause=1.2); time.sleep(1)
+        return False
     def folder():
-        home(); n = next((n for n in mine(tree()) if 'folder' in (n.get('resource-id') + label(n)).lower()), None)
+        make_folder(); home(); n = next((n for n in mine(tree()) if 'folder' in (n.get('resource-id') + label(n)).lower()), None)
         if n is None: say('no folder at home'); return
         p = mid(box(n)); d.click(*p); r = record('home folder, tapped')
         kids = [k for k in mine(r) if k.get('long-clickable') == 'true' and 'TextView' in k.get('class') and label(k)]
@@ -75,7 +87,7 @@ def touch():
         for q in ('5 km', '12*8', 'example.com', 'zzzz'): d.send_keys(q, clear=True); record(f'drawer search, {q}', wait=1.5)
         d.send_keys('cal', clear=True); time.sleep(1.2); hold('Calendar'); record('drawer search, hold a result'); d.press('back'); d.press('back')
     def previews():
-        home(); d(packageName=N, className='android.widget.FrameLayout').pinch_in(80, 20); r = record('page previews')
+        home(); d(packageName=N, className='android.widget.FrameLayout').pinch_in(90, 40); r = record('page previews')
         for n in mine(r):
             if n.get('clickable') == 'true' and 'Image' in n.get('class'): say('  button', label(n), n.get('bounds'))
         d.long_click(W // 4, H // 3, .9); record('page previews, hold a page'); d.press('back')
@@ -108,7 +120,7 @@ def touch():
                 d.press('back'); d.press('back')
     def folder_editor():
         def on():
-            home(); n = next((n for n in mine(tree()) if 'folder' in (n.get('resource-id') + label(n)).lower()), None)
+            make_folder(); home(); n = next((n for n in mine(tree()) if 'folder' in (n.get('resource-id') + label(n)).lower()), None)
             if n is None: return False
             d.long_click(*mid(box(n)), .9); time.sleep(1); return tap('edit')
         if not on(): say('no folder editor'); return
@@ -144,8 +156,8 @@ def touch():
             r = record('backup page')
             for x in row_list(r):
                 if go(['Backup & restore', x[1]]): record(f'backup page, tap {x[1][:50]}', wait=2.5); d.press('back')
-    groups = dict(start=[first, first_start], home=[empty_tap, empty_hold, from_hold, gestures, previews, ways_out], icons=[icons, move_icon, folder, folder_editor, badge],
-        drawer=[in_drawer, every_menu, app_editor], search=[search], widgets=[widget_open, widget_place, widget_hold, rotate, make_backup])
+    groups = dict(start=[first, first_start], home=[empty_tap, empty_hold, from_hold, gestures, previews, ways_out], icons=[icons, folder, folder_editor, move_icon, badge],
+        drawer=[in_drawer, every_menu, app_editor], search=[search], widgets=[make_backup, widget_open, widget_place, widget_hold, rotate])
     for f in groups[PART.split('-')[1]]: step(f)
 
 
