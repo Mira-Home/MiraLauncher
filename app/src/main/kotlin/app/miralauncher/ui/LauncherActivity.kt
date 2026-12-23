@@ -396,15 +396,22 @@ class LauncherActivity : AppCompatActivity() {
         for (v in listOf(home, column)) { v.clipChildren = further == 0; v.clipToPadding = further == 0 }
     }
 
+    /** The name that an app, shortcut or folder shows. */
+    private fun nameOf(item: Item): String {
+        val owner = app.store.owner(item)
+        return groupOf(item)?.title ?: if (owner !== item) owner.title else if (item.customTitle) item.title else (item.target as? Launchable.App)?.let(app.apps::find)?.label ?: item.title
+    }
+
     /** Builds the view for an app, shortcut or folder, with its click, swipe and long-press behaviour. */
     fun iconFor(item: Item, style: CellStyle, horizontal: Boolean = false): IconView {
         val p = app.prefs
         val v = IconView(this, style, horizontal)
         val t = item.target
         val entry = (t as? Launchable.App)?.let(app.apps::find)
-        val group = groupOf(item); val owner = app.store.owner(item)
-        v.label = group?.title ?: if (owner !== item) owner.title else if (item.customTitle) item.title else entry?.label ?: item.title
+        val owner = app.store.owner(item)
+        v.label = nameOf(item)
         if (item.type == ItemType.FOLDER) {
+            if (v.label.isEmpty()) v.contentDescription = str(R.string.folder_with, contentsOf(item).joinToString { nameOf(it).ifEmpty { str(R.string.folder_word) } })
             v.refill = { FolderShape.pick(contentsOf(item), FolderShape.room(p[P.folderPreview]), ::previewRank).map(::miniature) }; v.folder = v.refill!!()
             v.folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), p[P.folderIconOutline], p[P.glass])
             v.icon = ownIcon(item)
@@ -784,8 +791,8 @@ class LauncherActivity : AppCompatActivity() {
         afterUndo?.let { afterUndo = null; it() }
     }
 
-    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> editor(item.title.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item, if (item.type == ItemType.FOLDER) pictureOf(item) else app.icons.of(item),
-        name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != item.title) { item.title = n; item.customTitle = true } }, icon = { b -> item.icon = b; item.customIcon = b != null },
+    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> val now = nameOf(item); editor(now.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item, if (item.type == ItemType.FOLDER) pictureOf(item) else app.icons.of(item),
+        name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != now) { item.title = n; item.customTitle = true } }, icon = { b -> item.icon = b; item.customIcon = b != null },
         groups = if (item.type == ItemType.FOLDER) ({ linkFolder(item) }) else (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
         original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) }, bare = if (item.type == ItemType.FOLDER) pictureOf(item, bare = true) else null) {
         app.store.save(item); rebuild()

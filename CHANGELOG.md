@@ -87,7 +87,9 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
-- An icon you drag is no longer smaller than it will be on the home screen.
+- An icon you drag is no longer smaller than it will be on the home screen, and its name no longer covers other names.
+- A folder without a name is level with the icons beside it, and screen readers say what is in it.
+- Editing an app on the home screen starts with the name it shows.
 - An icon or name you chose for an app stays when the app changes its own icon, as Duolingo does. The app also stays hidden if you hid it.
 - "Search in a window" looked broken with the glass effect. It also no longer darkens the wallpaper, and a layout from Nova turns it on, as Nova
   always searches in a window.

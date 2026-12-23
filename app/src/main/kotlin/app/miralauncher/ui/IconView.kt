@@ -69,8 +69,9 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     }
     private var target = 1f
 
-    /** Draws it as it is when nothing touches it, even if it still springs back from a finger. */
-    fun drawAtRest(c: Canvas) { val p = press; val n = nudge; press = 1f; nudge = 0f; draw(c); press = p; nudge = n }
+    /** Draws it as it is when nothing touches it, even if it still springs back from a finger. Without its name, which would cover other names. */
+    fun drawAtRest(c: Canvas) { val p = press; val n = nudge; press = 1f; nudge = 0f; unnamed = true; draw(c); press = p; nudge = n; unnamed = false }
+    private var unnamed = false
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).also {
@@ -106,7 +107,8 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
             val x = if (rtl) width - dp(12) - s else dp(12).toFloat()
             return box.apply { set(x, (height - s) / 2, x + s, (height + s) / 2) }
         }
-        val th = if (style.label && label.isNotEmpty()) layoutText(maxOf(1, width - dp(4))).height + dp(4) else 0
+        // An icon without a name leaves room for one, to be level with those beside it.
+        val th = if (style.label) layoutText(maxOf(1, width - dp(4))).height + dp(4) else 0
         val s = minOf(style.iconSize, width - dp(2), height - th - dp(2)).coerceAtLeast(1).toFloat()
         val top = (height - th - s) / 2
         return box.apply { set((width - s) / 2, top, (width + s) / 2, top + s) }
@@ -121,7 +123,7 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         if (f != null) drawFolder(c, b, f) else icon?.let { c.drawBitmap(it, null, b, paint) }
         c.restore()
         drawBadge(c, b); c.restore()
-        if (style.label && label.isNotEmpty()) {
+        if (style.label && label.isNotEmpty() && !unnamed) {
             c.save()
             if (horizontal) {
                 val l = layoutText(maxOf(1, (width - b.width() - dp(40)).toInt()))

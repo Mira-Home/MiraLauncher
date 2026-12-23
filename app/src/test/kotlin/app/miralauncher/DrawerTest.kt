@@ -519,4 +519,15 @@ class DrawerTest {
             a.openDrawer(); settle(); val fromDrawer = dragged(a.icon("Aa")); assertTrue("from the drawer $fromDrawer, on it $want", fromDrawer > want)
         }
     }
+
+    @Test fun aFolderWithoutANameIsLevelAndSaysWhatIsInIt() {
+        TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); fun of(l: String) = app.apps.all.first { it.label == l }.target
+        app.store.save(Item(target = of("Bb"), title = "Older name", x = 1f, y = 2f)); val f = Item(type = ItemType.FOLDER, x = 2f, y = 2f).also(app.store::save)
+        for (l in listOf("Aa", "Bb")) app.store.save(Item(container = f.id, target = of(l), title = l))
+        TestPhone.launcher { a ->
+            val icons = a.shown().filterIsInstance<app.miralauncher.ui.IconView>(); val folder = icons.first { it.folder != null }
+            assertEquals(a.getString(R.string.folder_with, "Aa, Bb"), folder.contentDescription); assertEquals("the app's name, not the one it had", "Bb", a.icon("Bb").label)
+            assertEquals("level", a.icon("Bb").iconBounds().top, folder.iconBounds().top, 1f)
+        }
+    }
 }

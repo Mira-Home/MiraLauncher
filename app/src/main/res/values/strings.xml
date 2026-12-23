@@ -65,6 +65,7 @@
     <string name="unnamed_folder">Unnamed folder</string>
     <!-- Stands in for the name of a folder that has none -->
     <string name="folder_word">folder</string>
+    <string name="folder_with">Folder with %1$s</string>
     <!-- Title above a list of folders. %1$s is the name of the folder that will be shown inside them -->
     <string name="show_folder_in">Show “%1$s” in</string>
     <!-- %1$s is the name of a drawer tab. Tells tabs from folders in one list -->
