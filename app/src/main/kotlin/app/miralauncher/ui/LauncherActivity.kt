@@ -36,7 +36,6 @@ import kotlin.math.hypot
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.apps.AppEntry
-import app.miralauncher.apps.Names
 import app.miralauncher.apps.SmartFolders
 import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
@@ -661,13 +660,25 @@ class LauncherActivity : AppCompatActivity() {
         val b = AlertDialog.Builder(this).setTitle(str(R.string.show_folder_in, g.title))
         if (able.isEmpty()) b.setMessage(str(R.string.no_folders_drawer)).setPositiveButton(android.R.string.ok, null).show()
         else {
-            val (list, result) = GroupPicker.list(this, able) { g.ref in it.apps }
+            val main = s.groups.firstOrNull { it.type == GroupType.ALL_APPS } ?: Group(-1, str(R.string.apps), GroupType.ALL_APPS, Int.MIN_VALUE)
+            fun holds(p: Group) = p !== main && (p.type == GroupType.FOLDER || p.hideFromAll)
+            val inMain = GroupTree(s.groups).top(app.prefs[P.drawerKeep], app.prefs[P.drawerAway]).any { it.id == g.id }
+            // Going into a folder takes it off the main list, where it can be put back.
+            val (list, result) = GroupPicker.list(this, listOf(main) + able, then = { p, on, ticked, tick ->
+                if (holds(p) && (on || ticked.none(::holds))) tick(main, !on)
+            }) { if (it === main) inMain else g.ref in it.apps }
             b.setView(list).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.done)) { _, _ ->
-                for ((p, on) in result()) {
+                val ticks = result()
+                for ((p, on) in ticks) if (p !== main) {
                     // Two choices made together can form a loop that neither would alone, so check again.
                     if (on && g.ref !in p.apps && !GroupTree(s.groups).wouldLoop(p.id, g.id)) { p.apps += g.ref; s.save(p) }
                     else if (!on && g.ref in p.apps) { p.apps -= g.ref; s.save(p) }
                 }
+                val show = ticks.first { it.first === main }.second
+                if (!show && s.groups.none { g.ref in it.apps }) toast(str(R.string.only_place))
+                val keep = app.prefs[P.drawerKeep]; val away = app.prefs[P.drawerAway]
+                app.prefs[P.drawerKeep] = if (show && s.groups.any { holds(it) && g.ref in it.apps }) keep + g.ref else keep - g.ref
+                app.prefs[P.drawerAway] = if (show) away - g.ref else away + g.ref
                 rebuild()
             }.show()
         }
@@ -678,7 +689,7 @@ class LauncherActivity : AppCompatActivity() {
         val t = item.target as? Launchable.App ?: return
         val e = app.apps.find(t); val key = e?.key ?: keyOf(t)
         var title = app.store.overrides[key]?.title; var icon = app.store.overrides[key]?.icon
-        val own = e?.original ?: Names.guess(t.component.packageName)
+        val own = e?.original ?: app.store.nameOf(t.component.packageName)
         editor(e?.label ?: item.title, false, null, app.icons.of(item), name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName) {
             app.store.setOverride(AppOverride(key, title, icon)); app.icons.forget(t.component.packageName); app.apps.reload(); rebuild()
         }

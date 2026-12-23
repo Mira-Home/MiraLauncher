@@ -77,7 +77,7 @@ class Actions(private val l: LauncherActivity) {
     }
 
     private fun missing(pkg: String) {
-        AlertDialog.Builder(l).setTitle(l.str(R.string.not_installed_title)).setMessage(l.str(R.string.not_installed_text, pkg))
+        AlertDialog.Builder(l).setTitle(l.str(R.string.not_installed_title)).setMessage(l.str(R.string.not_installed_text, l.app.store.nameOf(pkg)))
             .setPositiveButton(l.str(R.string.find_in_store)) { _, _ -> install(pkg) }
             .setNegativeButton(android.R.string.cancel, null).show()
     }

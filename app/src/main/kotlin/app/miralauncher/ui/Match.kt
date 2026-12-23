@@ -7,7 +7,7 @@ import java.text.Normalizer
 object Match {
     private val MARKS = Regex("\\p{Mn}+")
     private val SPLIT = Regex("[^\\p{L}\\p{N}]+")
-    private fun fold(s: String) = MARKS.replace(Normalizer.normalize(s, Normalizer.Form.NFD), "").lowercase()
+    internal fun fold(s: String) = MARKS.replace(Normalizer.normalize(s, Normalizer.Form.NFD), "").lowercase()
 
     /** Higher is better; 0 is no match. */
     fun score(name: String, query: String): Int {

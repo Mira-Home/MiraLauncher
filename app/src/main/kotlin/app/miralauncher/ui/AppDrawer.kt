@@ -88,7 +88,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
 
     fun groupItem(g: Group) = Item(type = ItemType.FOLDER, title = g.title, container = 0, link = -g.id)
     private fun missingItem(key: String) = Launchable.App(android.content.ComponentName.unflattenFromString(key.substringBefore('#'))!!, -1).let { t -> Item(target = t, title = missingName(key), container = 0) }
-    private fun missingName(key: String) = l.app.store.overrides[key]?.title ?: app.miralauncher.apps.Names.guess(key.substringBefore('/'))
+    private fun missingName(key: String) = l.app.store.overrides[key]?.title ?: l.app.store.nameOf(key.substringBefore('/'))
     private fun shortcutItem(s: Launchable.Shortcut) = Item(target = s, title = s.label, customTitle = true, container = 0)
     private fun appItem(a: AppEntry) = Item(target = a.target, title = a.label, container = 0, profile = a.profile)
 
@@ -104,7 +104,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         // Work apps get a tab of their own, unless there are no tabs to put them in.
         val work = if (prefs[P.drawerWorkTab] && prefs[P.drawerTabs]) main.map { it.profile }.distinct().filter(l.app.apps::isWork).let { w -> main.filter { it.profile in w } } else emptyList()
         main = main - work.toSet()
-        val folders: List<Entry> = tree.top().filter { f -> tree.appsIn(f.id).any(::here) }.map { Entry.F(it) }
+        val folders: List<Entry> = tree.top(prefs[P.drawerKeep], prefs[P.drawerAway]).filter { f -> tree.appsIn(f.id).any(::here) }.map { Entry.F(it) }
         val apps: List<Entry> = main.map { Entry.A(it) }
         val all = if (prefs[P.drawerFoldersFirst]) folders + apps
             else (folders + apps).sortedWith { a, b -> String.CASE_INSENSITIVE_ORDER.compare(name(a), name(b)) }

@@ -165,7 +165,9 @@ What makes Nova easy to get along with, apart from the number of its settings. T
 | An open folder grows until everything fits, and has as few columns as make it square (9.0.8) | Yes |
 | Icons behind an open folder lose their colour (9.0.8) | New |
 | The folder's name, with a menu next to it (9.0.8) | Yes, above the icons |
-| Apps from a backup that are not installed stay in their folders, as a shortcut to install them (9.0.8) | Yes |
+| Apps from a backup that are not installed stay in their folders, as a shortcut to install them (9.0.8) | Yes, with the name and icon from the backup |
+| Icons to choose from, by letter and with a search | New |
+| Name of an open folder above or below its icons | New: below, unless changed |
 | Folders inside a folder appear in its preview as a plain folder sign (9.0.8) | Partly: with their own icons, after the apps |
 
 ## Search

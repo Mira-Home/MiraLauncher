@@ -174,6 +174,9 @@ class Store(context: Context, name: String? = "mira.db") {
         }
     }
 
+    /** What to call an app that is not installed: its name in the backup it came from, or the best guess. */
+    fun nameOf(pkg: String): String = overrides[AppOverride.memory(pkg)]?.title ?: app.miralauncher.apps.Names.guess(pkg)
+
     fun setOverride(o: AppOverride) {
         if (o.title == null && o.icon == null) {
             overrides -= o.key

@@ -219,7 +219,9 @@ class SettingsTest {
         fun light() = androidx.core.graphics.ColorUtils.calculateLuminance(app.miralauncher.ui.Look(mira, mira.prefs).search)
         assertTrue(light() > .8); mira.prefs[P.nightMode] = "ALWAYS"; assertTrue(light() < .1)
         val r = app.miralauncher.backup.MiraBackup.readAny(mira, """<?xml version='1.0'?><map><string name="night_mode">ALWAYS</string><boolean name="night_mode_auto_search_window" value="false" /><boolean name="night_mode_auto_drawer" value="false" /></map>""".byteInputStream())
-        assertEquals(setOf("SEARCH", "POPUP"), r.snapshot.prefs[P.nightTargets.key])
+        assertNull("nothing chosen: all of it, as usual", r.snapshot.prefs[P.nightTargets.key])
+        val some = app.miralauncher.backup.MiraBackup.readAny(mira, """<?xml version='1.0'?><map><string name="night_mode">ALWAYS</string><boolean name="night_mode_auto_folder" value="true" /><boolean name="night_mode_auto_drawer" value="false" /></map>""".byteInputStream())
+        assertEquals(setOf("FOLDER", "SEARCH", "POPUP"), some.snapshot.prefs[P.nightTargets.key])
     }
 
     @Test fun miniIconsStayInsideTheFolderShape() {

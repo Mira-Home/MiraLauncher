@@ -8,24 +8,24 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.os.Build
 import android.os.Bundle
-import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import android.widget.GridView
-import android.widget.ImageView
 import android.widget.ListView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SearchView
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import app.miralauncher.App
 import app.miralauncher.R
+import app.miralauncher.apps.Names
 import app.miralauncher.icons.IconPack
 import app.miralauncher.model.Action
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.Support
 import app.miralauncher.str
 import app.miralauncher.ui.dp
+import app.miralauncher.ui.privateKeyboard
 
 /** Chooses either something to open (action, app or shortcut) or an icon. */
 class PickerActivity : AppCompatActivity() {
@@ -99,9 +99,17 @@ class PickerActivity : AppCompatActivity() {
             when (i) {
                 0 -> { setResult(RESULT_OK, Intent()); finish() }
                 1 -> image.launch("image/*")
-                2 -> { val a = app.apps.all; grid(a.size, { app.icons.of(a[it]) }) { finishIcon(app.icons.of(a[it])) } }
-                else -> IconPack.load(this, packs[i - 3].key)?.let { pack -> title = packs[i - 3].value; val n = pack.names()
-                    grid(n.size, { pack.drawable(n[it])?.let(::bitmap) }) { x -> pack.drawable(n[x])?.let { finishIcon(bitmap(it)) } } }
+                2 -> { title = str(R.string.icon_of_app); grid(app.apps.all.map { a -> IconChoice(a.label, listOf(a.original)) { app.icons.of(a) } }, false) }
+                else -> {
+                    title = packs[i - 3].value
+                    setContentView(android.widget.FrameLayout(this).apply { addView(android.widget.ProgressBar(context), android.widget.FrameLayout.LayoutParams(dp(48), dp(48), android.view.Gravity.CENTER)) })
+                    val here = app.apps.all.associate { it.component.packageName to it.original }
+                    // Large packs have thousands of icons.
+                    IconGrid.loader.execute {
+                        val found = IconPack.load(this, packs[i - 3].key)?.let { choices(it, here) }.orEmpty()
+                        IconGrid.main.post { if (!isDestroyed) grid(found, true) }
+                    }
+                }
             }
         }
     }
@@ -111,13 +119,44 @@ class PickerActivity : AppCompatActivity() {
         return androidx.core.graphics.createBitmap(s, s).also { d.setBounds(0, 0, s, s); d.draw(android.graphics.Canvas(it)) }
     }
 
-    private fun grid(n: Int, icon: (Int) -> Bitmap?, pick: (Int) -> Unit) = setContentView(GridView(this).apply {
-        numColumns = GridView.AUTO_FIT; columnWidth = dp(72)
-        adapter = object : ArrayAdapter<Int>(this@PickerActivity, 0, (0 until n).toList()) {
-            override fun getView(i: Int, old: android.view.View?, parent: ViewGroup) = ((old as? ImageView) ?: ImageView(context).apply { layoutParams = android.widget.AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(72)); setPadding(dp(10), dp(10), dp(10), dp(10)) }).apply { setImageBitmap(icon(i)) }
+    private var icons: IconGrid? = null
+
+    private fun grid(choices: List<IconChoice>, slow: Boolean) {
+        icons = IconGrid(this, choices, slow) { c -> c.load()?.let(::finishIcon) }
+        setContentView(icons); invalidateOptionsMenu()
+    }
+
+    /** Named after the app it is for, if that is here. Otherwise the picture's own name says more than the package. */
+    private fun choices(pack: IconPack, here: Map<String, String>): List<IconChoice> {
+        val users = pack.users()
+        return pack.names().map { n ->
+            val pkgs = users[n].orEmpty(); val mine = pkgs.mapNotNull(here::get).distinct(); val own = Names.ofIcon(n)
+            IconChoice(mine.singleOrNull() ?: own ?: pkgs.firstOrNull()?.let(Names::guess) ?: n, mine + listOfNotNull(own, n)) { pack.drawable(n)?.let(::bitmap) }
         }
-        setOnItemClickListener { _, _, i, _ -> pick(i) }
-    })
+    }
+
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        val grid = icons ?: return false
+        val field = SearchView(supportActionBar?.themedContext ?: this).apply {
+            queryHint = str(R.string.search_icons); maxWidth = Int.MAX_VALUE
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or privateKeyboard(this@PickerActivity.app.prefs)
+            setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+                override fun onQueryTextSubmit(q: String) = false.also { clearFocus() }
+                override fun onQueryTextChange(q: String) = true.also { grid.filter(q) }
+            })
+        }
+        val item = menu.add(R.string.search_icons)
+        item.setIcon(getDrawable(R.drawable.ic_search)!!.mutate().apply { setTint(-1) }).setActionView(field)
+            .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS or android.view.MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
+        // Back closes the search first, whichever way this Android passes it on.
+        val back = object : androidx.activity.OnBackPressedCallback(false) { override fun handleOnBackPressed() { item.collapseActionView() } }
+        onBackPressedDispatcher.addCallback(this, back)
+        item.setOnActionExpandListener(object : android.view.MenuItem.OnActionExpandListener {
+            override fun onMenuItemActionExpand(i: android.view.MenuItem) = true.also { back.isEnabled = true }
+            override fun onMenuItemActionCollapse(i: android.view.MenuItem) = true.also { back.isEnabled = false }
+        })
+        return true
+    }
 
     /** Kept small, as it is passed between activities and stored in the layout database. */
     private fun finishIcon(b: Bitmap) {
@@ -134,7 +173,7 @@ class PickerActivity : AppCompatActivity() {
         fun describe(c: Context, t: Launchable?): String = when (t) {
             null -> c.str(R.string.none)
             is Launchable.Do -> if (t.action == Action.GO_TO_PAGE && t.arg > 0) c.str(R.string.action_go_to_page_n, t.arg) else c.str(t.action.label)
-            is Launchable.App -> App.of(c).apps.find(t)?.label ?: c.str(R.string.not_installed_suffix, t.component.packageName)
+            is Launchable.App -> App.of(c).apps.find(t)?.label ?: c.str(R.string.not_installed_suffix, App.of(c).store.nameOf(t.component.packageName))
             is Launchable.Shortcut -> t.label
             is Launchable.Launch -> t.label.ifEmpty { c.str(R.string.shortcut) }
         }

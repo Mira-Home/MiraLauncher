@@ -64,6 +64,7 @@ class FolderWindow(
         panel.isClickable = true
         panel.setPadding(dp(12), dp(12), dp(12), dp(12))
         if (immersive) setBackgroundColor(look.folder) else { panel.background = Look.rounded(look.folder, dp(prefs[P.folderRadius]).toFloat()); if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
+        var heading: View? = null; var headingSize: LinearLayout.LayoutParams? = null
         if (prefs[P.folderTitle]) {
         val name = EditText(l).apply {
             setText(title); hint = str(R.string.unnamed_folder); setSingleLine(); gravity = Gravity.CENTER; background = null; textSize = 17f
@@ -75,7 +76,7 @@ class FolderWindow(
             // As wide as the icons, or wider if a long name needs it. The same room on both sides keeps the name in the middle.
             val side = dp(40)
             val wide = (name.paint.measureText(title).toInt() + name.paddingLeft + name.paddingRight + 2 * side).coerceIn(gridW, maxOf(gridW, w - dp(40)))
-            panel.addView(LinearLayout(l).apply {
+            heading = LinearLayout(l).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(View(l), LinearLayout.LayoutParams(side, 1))
                 addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -83,13 +84,17 @@ class FolderWindow(
                     id = R.id.folder_menu; setImageResource(R.drawable.ic_more); setColorFilter(Look.textOn(look.folder)); scaleType = android.widget.ImageView.ScaleType.CENTER
                     contentDescription = str(R.string.more); background = Look.pressable(Color.TRANSPARENT, dp(20).toFloat()); setOnClickListener { more(it) }
                 }, LinearLayout.LayoutParams(side, dp(44)))
-            }, LinearLayout.LayoutParams(wide, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            headingSize = LinearLayout.LayoutParams(wide, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
+        val above = prefs[P.folderTitleAt] == "TOP"
+        if (above) heading?.let { panel.addView(it, headingSize) }
         panel.addView(body)
         (body as? PagedView)?.let { p ->
             val dots = PageIndicator(l, "DOTS", Look.textOn(look.folder), p); p.onScroll = { dots.invalidate() }
             panel.addView(dots, LinearLayout.LayoutParams(gridW, dp(16)))
         }
+        if (!above) heading?.let { panel.addView(it, headingSize) }
         panel.isFocusableInTouchMode = true
 
         addView(panel, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))

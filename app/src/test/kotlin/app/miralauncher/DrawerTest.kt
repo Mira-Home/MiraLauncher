@@ -15,10 +15,14 @@ import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
 import app.miralauncher.apps.Names
 import app.miralauncher.model.*
+import app.miralauncher.settings.ImportActivity
+import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.Pickers
+import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.Look
 import app.miralauncher.ui.Match
 import org.junit.Assert.*
 import org.junit.Test
@@ -52,6 +56,27 @@ class DrawerTest {
                 assertTrue("$q: ${a.labels()}", "Firefox" in a.labels() && "Internet" !in a.labels())
             }
         }
+    }
+
+    @Test fun aFoldersNameGoesAboveOrBelowItsIcons() {
+        install("t.a" to "Aa")
+        app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.a"))))
+        launcher { a ->
+            assertEquals("BOTTOM", app.prefs[P.folderTitleAt])
+            for (at in listOf("BOTTOM", "TOP")) {
+                app.prefs[P.folderTitleAt] = at; a.openDrawer(); settle(); a.icon("Money").performClick(); settle(); a.picture("folder-name-$at")
+                fun y(v: View) = IntArray(2).also(v::getLocationInWindow)[1]
+                val w = a.shown().filterIsInstance<FolderWindow>().single(); val name = w.all().filterIsInstance<EditText>().single(); val icon = w.all().filterIsInstance<IconView>().single()
+                assertEquals(at, at == "BOTTOM", y(name) >= y(icon) + icon.height); assertTrue("the menu goes along", kotlin.math.abs(y(w.findViewById(R.id.folder_menu)) - y(name)) < name.height)
+                a.closeFolders(); settle()
+            }
+        }
+    }
+
+    @Test fun nightModeCoversEverythingAtFirst() {
+        assertEquals(if (Support.systemNight) "SYSTEM" else "OFF", P.nightMode.default)
+        app.prefs[P.nightMode] = "ALWAYS"; val l = Look(app, app.prefs)
+        for ((name, c) in mapOf("drawer" to l.drawer, "folder" to l.folder, "menus" to l.popup, "search bar" to l.searchBar, "search" to l.search)) assertEquals(name, android.graphics.Color.WHITE, Look.textOn(c))
     }
 
     @Test fun onlyTheInnermostFolderShows() {
@@ -88,6 +113,52 @@ class DrawerTest {
         }
     }
 
+    @Test fun aFolderCanAlsoStayInTheMainTab() {
+        install("t.a" to "Aa", "t.b" to "Bb")
+        app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.a")))); app.store.save(Group(2, "Shops", GroupType.FOLDER, 2, apps = listOf(key("t.b"))))
+        app.store.save(Group(3, "Tab", GroupType.TAB, 3, apps = listOf(key("t.a"))))
+        launcher { a ->
+            val apps = a.getString(R.string.apps)
+            fun choose() { a.openDrawer(); settle(); a.icon("Shops").performLongClick(); settle(); a.press(R.string.menu_folders) }
+            choose(); assertEquals(mapOf(apps to true, "Tab" to false, "Money" to false), dialogList().ticks()); dialogList().let { it.rootView.picture("folder-in") }
+            dialogList().tap("Money"); assertEquals("into a folder, off the main list", false, dialogList().ticks()[apps])
+            dialogList().tap(apps); ok(); assertTrue("in both, as asked", "Shops" in a.labels()); assertTrue(Group.ref(2) in app.store.groups.first { it.id == 1L }.apps)
+            choose(); assertEquals(mapOf(apps to true, "Tab" to false, "Money" to true), dialogList().ticks())
+            dialogList().tap("Money"); dialogList().tap("Tab"); dialogList().tap(apps); ok(); assertFalse("only in the tab", "Shops" in a.labels())
+            app.store.groups.first { it.id == 3L }.let { it.apps = it.apps - Group.ref(2); app.store.save(it) }; a.rebuild(); settle()
+            assertTrue("never out of reach", "Shops" in a.labels())
+        }
+    }
+
+    @Test fun iconsCanBeSearched() {
+        install("t.a" to "Apple", "t.b" to "Banana", "t.c" to "Cherry")
+        val i = android.content.Intent(app, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)
+        androidx.test.core.app.ActivityScenario.launch<PickerActivity>(i).use { s ->
+            s.onActivity { a ->
+                settle(); a.window.decorView.all().filterIsInstance<ListView>().first().let { it.performItemClick(it.getChildAt(2), 2, 2) }; settle()
+                assertTrue("${a.texts()}", a.texts().containsAll(listOf("A", "Apple", "B", "Banana", "C", "Cherry")))
+                a.press(R.string.search_icons); a.picture("icons-search-open")
+                a.shown().filterIsInstance<EditText>().single().setText("ban"); settle(); a.picture("icons-search")
+                assertTrue("Banana" in a.texts()); assertFalse("Apple" in a.texts())
+                for (up in listOf(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP)) a.dispatchKeyEvent(android.view.KeyEvent(up, android.view.KeyEvent.KEYCODE_BACK))
+                settle(); assertTrue("closing the search brings all back: ${a.texts()}", "Apple" in a.texts() && !a.isFinishing)
+            }
+        }
+    }
+
+    @Test fun theOwnSearchAddressShowsOnlyWhenChosen() {
+        val i = android.content.Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "search")
+        for ((engine, there) in listOf("DUCKDUCKGO" to false, "CUSTOM" to true)) {
+            app.prefs[P.searchProvider] = engine
+            androidx.test.core.app.ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a ->
+                settle(); val f = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first()
+                assertEquals(engine, there, f.findPreference<androidx.preference.Preference>(P.searchProviderUrl.key) != null)
+                val pick = f.findPreference<androidx.preference.ListPreference>(P.searchProvider.key)!!
+                if (!there) { pick.onPreferenceChangeListener?.onPreferenceChange(pick, "CUSTOM"); pick.value = "CUSTOM"; settle(); assertNotNull("as soon as it is chosen", f.findPreference<androidx.preference.Preference>(P.searchProviderUrl.key)) }
+            } }
+        }
+    }
+
     @Test fun appsThatAreNotInstalledOfferToBe() {
         install("t.a" to "Aa")
         val gone = "com.quantum.android/com.quantum.android.Main#-1"
@@ -101,6 +172,40 @@ class DrawerTest {
             app.apps.dismiss("com.quantum.android", true); a.rebuild(); settle(); a.closeFolders(); settle(); a.icon("Learn").performClick(); settle()
             assertFalse("turned down", "Quantum" in a.labels()); assertTrue("Aa" in a.labels())
             assertTrue("the folder still has it, for when it is installed", gone in app.store.groups.first().apps)
+        }
+    }
+
+    @Test fun backupsNameAppsThatAreNotInstalled() {
+        install("t.a" to "Aa")
+        val red = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }
+        val png = java.io.ByteArrayOutputStream().also { red.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val f = java.io.File(app.cacheDir, "made-up.db"); f.delete()
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(f, null).use { d ->
+            d.execSQL("CREATE TABLE favorites (_id INTEGER, title TEXT, intent TEXT, container INTEGER, screen INTEGER, cellX REAL, cellY REAL, spanX REAL, spanY REAL, itemType INTEGER, icon BLOB)")
+            d.execSQL("CREATE TABLE drawer_groups (_id INTEGER, title TEXT, groupType TEXT, tabOrder INTEGER, hideApps INTEGER, flags INTEGER)")
+            d.execSQL("CREATE TABLE appgroups (_id INTEGER, groupId INTEGER, component TEXT)")
+            d.execSQL("INSERT INTO drawer_groups VALUES (8, 'Learn', 'FOLDER_APP_GROUP', 1, 0, 0)")
+            listOf("t.a" to "Old name", "com.maker.qx7" to "Nice App", "com.maker.other" to null).forEachIndexed { i, (pkg, name) ->
+                d.execSQL("INSERT INTO appgroups VALUES ($i, 8, '$pkg/$pkg.Main#-1')")
+                if (name != null) d.execSQL("INSERT INTO favorites VALUES ($i, ?, ?, -208, 0, 0, 0, 1, 1, 0, ?)",
+                    arrayOf<Any>(name, "#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;component=$pkg/.Main;end", png))
+            }
+        }
+        val i = android.content.Intent(app, ImportActivity::class.java).setData(android.net.Uri.fromFile(f))
+        androidx.test.core.app.ActivityScenario.launch<ImportActivity>(i).use { s ->
+            var tries = 0; var there = false
+            while (!there && tries++ < 100) { Thread.sleep(50); s.onActivity { a -> settle(); there = a.getString(R.string.import_button) in a.texts() } }
+            s.onActivity { a ->
+                val all = a.texts().joinToString("\n"); assertTrue(all, "•  Nice App (Learn)" in all && "com.maker.qx7" !in all); assertTrue("no name to go by: $all", "•  com.maker.other (Learn)" in all)
+                a.press(R.string.import_button); settle()
+            }
+        }
+        assertEquals("only for apps that are not here", setOf(AppOverride.memory("com.maker.qx7")), app.store.overrides.keys)
+        launcher { a ->
+            a.openDrawer(); settle(); a.icon("Learn").performClick(); settle(); a.picture("missing-named")
+            assertEquals(setOf("Aa", "Nice App", "Other"), a.labels().toSet() intersect setOf("Aa", "Nice App", "Other", "Qx7", "Old name"))
+            val b = app.icons.of(Item(target = Launchable.App(android.content.ComponentName("com.maker.qx7", "com.maker.qx7.Main"), -1), title = "Nice App", container = 0))
+            assertEquals("the icon from the backup", android.graphics.Color.RED, b.getPixel(b.width / 2, b.height / 2))
         }
     }
 

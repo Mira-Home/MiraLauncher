@@ -96,6 +96,9 @@ class IconPack internal constructor(val pkg: String, private val res: Resources)
         return out.toList()
     }
 
+    /** Which apps, by package, get each icon. */
+    fun users(): Map<String, Set<String>> = icons.entries.groupBy({ it.value }, { it.key.substringBefore('/') }).mapValues { it.value.toSet() }
+
     /** Some of the icons it has for apps, from all over the pack. */
     fun some(n: Int): List<Drawable> = icons.values.distinct().sorted().let { all -> all.filterIndexed { i, _ -> i % maxOf(1, all.size / n) == 0 }.take(n) }.mapNotNull(::drawable)
 

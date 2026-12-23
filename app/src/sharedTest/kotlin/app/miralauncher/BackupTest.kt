@@ -117,7 +117,7 @@ class BackupTest {
         assertEquals("one app in two folders", listOf("z.z/z.z.Z#-1"), hard.apps)
         assertEquals("only the outer folder is at the top level", listOf(games), GroupTree(s.groups).top())
         assertTrue("nothing is reported lost", s.items.none { it.id in 12L..15L } && s.items.any { it.id == 17L && it.container == 16L })
-        assertEquals("Renamed", s.overrides.single().title)
+        assertEquals("Renamed", s.overrides.single { !it.remembered }.title)
     }
 
     @Test fun drawerFoldersInsideFoldersInEveryLikelyForm() {

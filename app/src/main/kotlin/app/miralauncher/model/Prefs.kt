@@ -121,6 +121,8 @@ object P {
     val drawerDismissed = pref("drawer_dismissed_apps", emptySet<String>())
     /** Apps that stay in the main list although a folder or tab that hides its apps holds them. */
     val drawerKeep = pref("drawer_keep_in_main", emptySet<String>())
+    /** Folders taken off the main list although nothing hides them there. */
+    val drawerAway = pref("drawer_away", emptySet<String>())
     val drawerWorkTab = pref("drawer_work_tab", true)
     val drawerFoldersFirst = pref("drawer_folders_first", true)
     val drawerSort = pref("drawer_sort", "NAME")
@@ -145,6 +147,8 @@ object P {
     val folderRadius = pref("folder_corner_radius", 24)
     val folderShadow = pref("folder_shadow", true)
     val folderTitle = pref("folder_show_title", true)
+    /** Where in the window the name is: TOP or BOTTOM. */
+    val folderTitleAt = pref("folder_title_position", "BOTTOM")
     val folderScroll = pref("folder_scroll", "VERTICAL")
     val folderAnimation = pref("folder_animation", "ZOOM")
 
@@ -186,7 +190,7 @@ object P {
     val popupGroup = pref("popup_group_shortcuts", false)
 
     // Night mode
-    val nightMode = pref("night_mode", "OFF")
+    val nightMode = pref("night_mode", if (Support.systemNight) "SYSTEM" else "OFF")
     val nightColor = pref("night_background", 0xFF121212.toInt())
     val nightStart = pref("night_start_minutes", 20 * 60)
     val nightEnd = pref("night_end_minutes", 7 * 60)

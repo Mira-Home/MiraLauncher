@@ -4,4 +4,5 @@
     <item name="group_list" type="id" />
     <item name="folder_menu" type="id" />
     <item name="setup_page" type="id" />
+    <item name="icon_letter" type="id" />
 </resources>

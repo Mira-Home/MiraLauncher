@@ -16,9 +16,9 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import app.miralauncher.App
 import app.miralauncher.R
-import app.miralauncher.apps.Names
 import app.miralauncher.apps.AppEntry
 import app.miralauncher.model.Action
+import app.miralauncher.model.AppOverride
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
@@ -112,14 +112,15 @@ class Icons(private val app: App) {
         return of(t) ?: item.icon?.let(::decode) ?: shape(app.packageManager.defaultActivityIcon)
     }
 
-    /** Stands in for an app that is not installed: its icon from the icon pack if that has one, else the first letter of its name. */
+    /** Stands in for an app that is not installed: its icon from the icon pack, or from the backup it came with, or the first letter of its name. */
     private fun missing(t: Launchable.App, title: String): Bitmap = cache.getOrPut("${t.component.packageName}/missing#$title") {
         pack?.icon(t.component, true)?.let { return@getOrPut draw { c -> it.fit(c, normalize(it)) } }
+        app.store.overrides[AppOverride.memory(t.component.packageName)]?.icon?.let(::decode)?.let { return@getOrPut it }
         val inset = size * MARGIN
         clip(IconShapes.path(app.prefs.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }) { c ->
             c.drawColor(Color.HSVToColor(floatArrayOf(Math.floorMod(t.component.packageName.hashCode(), 360).toFloat(), .45f, .55f)))
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = size * .46f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
-            val name = title.ifBlank { Names.guess(t.component.packageName) }
+            val name = title.ifBlank { app.store.nameOf(t.component.packageName) }
             c.drawText(name.substring(0, name.offsetByCodePoints(0, 1)).uppercase(), size / 2f, (size - p.ascent() - p.descent()) / 2, p)
         }
     }

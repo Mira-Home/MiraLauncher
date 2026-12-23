@@ -124,6 +124,8 @@
     <!-- %1$s is the name of an app. \n starts a new line -->
     <string name="widget_missing">%1$s\nWidget not installed</string>
     <!-- Shown above the list of widgets -->
+    <string name="search_icons">Search icons</string>
+    <string name="no_icons_found">No icons found</string>
     <string name="search_widgets">Search widgets</string>
     <string name="widgets_about">Tap an app to see its widgets. Tap a widget to add it, or hold and drag it into place.</string>
     <!-- Size of a widget: columns × rows -->
@@ -401,6 +403,7 @@
     <string name="background_color">Background colour</string>
     <string name="window">Window</string>
     <string name="full_screen">Full screen</string>
+    <string name="name_position">Position of the name</string>
     <string name="show_name">Show name</string>
     <string name="vertical">Vertical</string>
 

@@ -6,8 +6,8 @@ import android.view.MotionEvent
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
-/** Draggable scrollbar with a letter bubble. */
-class FastScroller(private val rv: RecyclerView, private val color: Int, private val nameAt: (Int) -> String) : RecyclerView.ItemDecoration(), RecyclerView.OnItemTouchListener {
+/** Draggable scrollbar with a letter bubble, [thick] times as wide as usual. [offsetAt] is how far from the top a row belongs. */
+class FastScroller(private val rv: RecyclerView, private val color: Int, private val thick: Int = 1, private val offsetAt: (Int) -> Int = { 0 }, private val nameAt: (Int) -> String) : RecyclerView.ItemDecoration(), RecyclerView.OnItemTouchListener {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var active = false
     private var y = 0f
@@ -18,7 +18,7 @@ class FastScroller(private val rv: RecyclerView, private val color: Int, private
     override fun onDrawOver(c: Canvas, p: RecyclerView, s: RecyclerView.State) {
         val range = p.computeVerticalScrollRange(); val extent = p.computeVerticalScrollExtent()
         if (range <= extent) return
-        val h = p.height.toFloat(); val thumb = p.dp(44).toFloat(); val w = p.dp(if (active) 6 else 3).toFloat()
+        val h = p.height.toFloat(); val thumb = p.dp(44).toFloat(); val w = p.dp(if (active) 6 else 3).toFloat() * thick
         val top = if (active) (y - thumb / 2).coerceIn(0f, h - thumb) else (h - thumb) * p.computeVerticalScrollOffset() / (range - extent)
         paint.color = color; paint.alpha = if (active) 230 else 90
         val left = if (p.rtl) p.dp(3).toFloat() else p.width - w - p.dp(3)
@@ -49,7 +49,7 @@ class FastScroller(private val rv: RecyclerView, private val color: Int, private
         val n = rv.adapter?.itemCount ?: return
         if (n == 0) return
         val i = (to / rv.height * n).toInt().coerceIn(0, n - 1)
-        (rv.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(i, 0)
+        (rv.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(i, offsetAt(i))
         letter = nameAt(i).trim().take(1).uppercase()
         rv.invalidate()
     }

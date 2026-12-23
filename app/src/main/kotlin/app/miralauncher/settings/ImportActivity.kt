@@ -77,14 +77,16 @@ class ImportActivity : AppCompatActivity() {
         box.removeAllViews()
         text(str(R.string.ready), 20f)
         val home = s.items.size; val folders = s.items.count { it.type == ItemType.FOLDER }
-        val missing = s.items.mapNotNull { it.target as? Launchable.App }.filter { app.apps.find(it) == null }.map { it.component.packageName }.distinct()
+        val named = s.overrides.filter { it.remembered }.associate { it.key to it.title }
+        fun name(pkg: String) = named[AppOverride.memory(pkg)] ?: pkg
+        val missing = s.items.mapNotNull { it.target as? Launchable.App }.filter { app.apps.find(it) == null }.map { it.component.packageName }.distinct().map(::name)
         fun tick(label: String, on: Boolean) = CheckBox(this).apply { text = label; isChecked = on; visibility = if (on) View.VISIBLE else View.GONE }.also(box::addView)
         val layout = tick(str(R.string.import_layout, count(R.plurals.n_items, home), count(R.plurals.n_folders, folders)), r.hasLayout)
         val drawer = tick(str(R.string.import_drawer, count(R.plurals.n_groups, s.groups.size), count(R.plurals.n_hidden_apps, s.hidden.size)), r.hasDrawer)
-        val icons = tick(count(R.plurals.n_import_icons, s.overrides.count { it.icon != null }), s.overrides.any { it.icon != null })
+        val icons = tick(count(R.plurals.n_import_icons, s.overrides.count { it.icon != null && !it.remembered }), s.overrides.any { it.icon != null })
         val settings = tick(count(R.plurals.n_import_settings, s.prefs.keys.count { it != P.unmapped.key }), r.hasSettings)
         if (missing.isNotEmpty()) text(count(R.plurals.n_missing, missing.size) + "\n" + missing.joinToString("\n") { "•  $it" }, 13f)
-        val lost = lostInGroups(s.groups)
+        val lost = lostInGroups(s.groups, ::name)
         if (lost.isNotEmpty()) {
             text(str(R.string.missing_in_folders) + "\n" + lost, 13f)
             button(str(R.string.copy_text)) { getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.missing_in_folders), lost)) }
@@ -95,7 +97,9 @@ class ImportActivity : AppCompatActivity() {
         button(str(R.string.import_button)) {
             val undo = File(filesDir, UNDO)
             try { undo.outputStream().use { MiraBackup.write(app.store.snapshot(app.prefs), it) } } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
-            val keep = if (icons.isChecked) s.overrides else s.overrides.filter { it.title != null }.map { AppOverride(it.key, it.title, null) }
+            val gone = setOf(AppRepo.Missing.NOT_INSTALLED, AppRepo.Missing.ARCHIVED)
+            val known = s.overrides.filter { !it.remembered || app.apps.whyMissing(it.key.drop(1)) in gone }
+            val keep = if (icons.isChecked) known else known.filter { it.title != null }.map { AppOverride(it.key, it.title, null) }
             try {
                 val prefs = if (r.partial && settings.isChecked) app.prefs.snapshot() + s.prefs else s.prefs
                 app.store.apply(Snapshot(s.items, s.groups, s.hidden, keep, prefs), app.prefs, layout.isChecked, drawer.isChecked, settings.isChecked)
@@ -107,13 +111,13 @@ class ImportActivity : AppCompatActivity() {
     }
 
     /** Apps in drawer tabs and folders that this phone does not offer, with the reason. Those simply not installed come last. */
-    private fun lostInGroups(groups: List<app.miralauncher.model.Group>): String {
+    private fun lostInGroups(groups: List<app.miralauncher.model.Group>, name: (String) -> String): String {
         val apps = App.of(this).apps
         val names = mapOf(AppRepo.Missing.ARCHIVED to R.string.missing_archived, AppRepo.Missing.DISABLED to R.string.missing_disabled, AppRepo.Missing.NO_ICON to R.string.missing_no_icon, AppRepo.Missing.NOT_INSTALLED to R.string.missing_not_installed)
         val where = LinkedHashMap<String, LinkedHashSet<String>>()
         for (g in groups) for (k in g.apps) if (app.miralauncher.model.Group.refId(k) == null && apps.find(k) == null) where.getOrPut(k.substringBefore('/')) { LinkedHashSet() } += g.title
         val why = where.keys.groupBy(apps::whyMissing)
-        return names.entries.filter { it.key in why }.joinToString("\n\n") { (w, t) -> str(t) + "\n" + why.getValue(w).joinToString("\n") { "•  $it (${where.getValue(it).joinToString()})" } }
+        return names.entries.filter { it.key in why }.joinToString("\n\n") { (w, t) -> str(t) + "\n" + why.getValue(w).joinToString("\n") { "•  ${name(it)} (${where.getValue(it).joinToString()})" } }
     }
 
     /** Searching contacts was on in the backup, but only this phone's owner can allow it. */

@@ -92,10 +92,14 @@ class GroupTree(groups: Collection<Group>) {
     /** True if putting [child] inside [parent] would make a folder contain itself. */
     fun wouldLoop(parent: Long, child: Long) = parent in below(child)
 
-    /** Folders that sit in no other folder, nor in a tab that hides its contents from the rest, and so belong at the top level of the drawer. */
-    fun top(): List<Group> {
+    /**
+     * Folders that sit in no other folder, nor in a tab that hides its contents from the rest, and so belong at the top level of the drawer.
+     * Those in [keep] are there anyway, and those in [away] are not, as long as they can be found somewhere else.
+     */
+    fun top(keep: Set<String> = emptySet(), away: Set<String> = emptySet()): List<Group> {
+        val held = byId.values.flatMap { it.subfolders }.toSet()
         val inside = byId.values.filter { it.type == GroupType.FOLDER || it.hideFromAll }.flatMap { it.subfolders }.toSet()
-        return byId.values.filter { it.type == GroupType.FOLDER && it.id !in inside }.sortedBy { it.order }
+        return byId.values.filter { it.type == GroupType.FOLDER && (it.ref in keep || it.id !in inside && !(it.ref in away && it.id in held)) }.sortedBy { it.order }
     }
 
     /**
@@ -122,7 +126,11 @@ class GroupTree(groups: Collection<Group>) {
 }
 
 /** User overrides for an app everywhere it is shown. */
-data class AppOverride(val key: String, val title: String?, val icon: ByteArray?)
+data class AppOverride(val key: String, val title: String?, val icon: ByteArray?) {
+    /** Not a choice of the user's, but what a backup knew about an app that is not installed. Gives way to the app itself. */
+    val remembered get() = key.startsWith("?")
+    companion object { fun memory(pkg: String) = "?$pkg" }
+}
 
 /** A complete, self-contained launcher state: what backup, restore and import all exchange. */
 class Snapshot(

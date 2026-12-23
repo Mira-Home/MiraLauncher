@@ -128,13 +128,20 @@ object NovaMapper {
         val names = overrides.associate { it.key to it.title }
         for (i in items) (i.target as? Launchable.App)?.let { t -> if (!i.customTitle && renamed(t, i.title) && names[appKey(t)] != i.title) i.customTitle = true }
 
+        // Folders keep a copy of each app's name and icon, which is all there is to go by for apps this phone does not have.
+        val remembered = (groupItems.values.flatten() + items).filter { it.target is Launchable.App && it.title.isNotBlank() }
+            .groupBy { (it.target as Launchable.App).component.packageName }.map { (pkg, all) ->
+                val title = all.groupingBy { it.title.trim() }.eachCount().maxByOrNull { it.value }!!.key
+                AppOverride(AppOverride.memory(pkg), title, all.firstNotNullOfOrNull { it.icon })
+            }
+
         val widgets = items.count { it.type == ItemType.WIDGET }
         if (widgets > 0) notes += c.count(R.plurals.note_widgets, widgets)
         if (unmapped.isNotEmpty()) {
             notes += c.count(R.plurals.note_unmapped, unmapped.size)
             prefs[P.unmapped.key] = unmapped.entries.joinToString("\n") { "${it.key}=${it.value}" }
         }
-        return ImportResult(Snapshot(items, groups, hidden, overrides, prefs), "favorites" in raw.tables, raw.prefs.isNotEmpty(), notes, unmapped, "drawer_groups" in raw.tables || "appgroups" in raw.tables)
+        return ImportResult(Snapshot(items, groups, hidden, overrides + remembered, prefs), "favorites" in raw.tables, raw.prefs.isNotEmpty(), notes, unmapped, "drawer_groups" in raw.tables || "appgroups" in raw.tables)
     }
 
     private fun toItem(r: Row, type: Int, container: Long, icon: ByteArray?): Item? {
@@ -415,7 +422,9 @@ object NovaMapper {
             val targets = mapOf("night_mode_auto_searchbar" to "SEARCH_BAR", "night_mode_auto_drawer" to "DRAWER", "night_mode_auto_folder" to "FOLDER", "night_mode_auto_search_window" to "SEARCH", "night_mode_auto_drawer_icon" to "DRAWER_ICON")
             if (targets.keys.any { it in src }) {
                 used += targets.keys
-                set(P.nightTargets, targets.filterKeys { src[it] == true }.values.toSet() + "POPUP" + "SEARCH") // A bright search page in dark mode helps nobody.
+                // Newer versions leave all of these off, whatever is dark. Then everything is, as usual in Mira.
+                val dark = targets.filterKeys { src[it] == true }.values.toSet()
+                if (dark.isNotEmpty()) set(P.nightTargets, dark + "POPUP" + "SEARCH") // A bright search page in dark mode helps nobody.
             }
             set(P.searchColor, int("appsearch_background")); searchProviders(); bool("branch_search_contacts", P.searchContacts)
             choice("appsearch_default_tab", P.searchTab, mapOf("FREQUENT" to "FREQUENT", "RECENT" to "RECENT", "NEW_UPDATED" to "NEW", "NONE" to "NONE"))

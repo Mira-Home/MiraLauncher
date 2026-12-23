@@ -7,10 +7,18 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.widget.TextView
+import app.miralauncher.TestPhone.all
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.apps.Names
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.model.P
 import app.miralauncher.model.Shapes
+import app.miralauncher.settings.IconChoice
+import app.miralauncher.settings.IconGrid
+import app.miralauncher.settings.PickerActivity
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +48,36 @@ class IconTest {
         assertNull("an app with several icons must match exactly", state("t.chat/t.chat.New", false))
         assertEquals("an exact match comes first", lock, state("t.two/t.two.A", true)); assertEquals("the usual one", glass, state("t.two/t.two.New", true))
         assertNull("another app", state("t.cha/t.cha.Old", true))
+    }
+
+    @Test fun iconsAreChosenByLetter() {
+        val names = listOf("Älpha", "alarm", "2048", "Browser", "zebra") + ('B'..'M').flatMap { c -> (10..29).map { "$c icon $it" } }
+        var picked = ""; val opened = org.robolectric.Robolectric.buildActivity(PickerActivity::class.java, android.content.Intent().putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)).setup(); val a = opened.get()
+        val g = IconGrid(a, names.map { n -> IconChoice(n, listOf("word-$n")) { Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888).apply { eraseColor(n.hashCode() or 0xFF000000.toInt()) } } }, false) { picked = it.name }
+        a.setContentView(g); settle()
+        val list = g.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().single(); val top = g.findViewById<TextView>(R.id.icon_letter)
+        fun shown() = list.all().filterIsInstance<TextView>().map { it.text.toString() }
+        assertEquals("signs, then letters whatever their marks", listOf("#", "2048", "A", "alarm", "Älpha", "B", "B icon 10"), shown().take(7)); assertEquals("#", top.text)
+        a.picture("icons")
+        val h = top.height
+        list.scrollBy(0, 1); g.layout(g.left, g.top, g.right, g.bottom); assertEquals("#", top.text); assertEquals(0f, top.translationY)
+        // Up to where the next letter touches the one on top, and then a little further.
+        val next = (0 until list.childCount).map(list::getChildAt).first { it is TextView && it.text == "A" }
+        list.scrollBy(0, next.top - h / 2); assertEquals("pushed away", (h / 2 - h).toFloat(), top.translationY, 1f); assertEquals("#", top.text)
+        list.scrollBy(0, h / 2 + 1); assertEquals("A", top.text); assertEquals(0f, top.translationY)
+        // Along the bar at the side.
+        val t = android.os.SystemClock.uptimeMillis(); fun touch(action: Int, part: Float) = android.view.MotionEvent.obtain(t, t, action, list.width - 4f, list.height * part, 0).let { list.dispatchTouchEvent(it); it.recycle(); settle() }
+        touch(android.view.MotionEvent.ACTION_DOWN, .1f); touch(android.view.MotionEvent.ACTION_MOVE, .5f); a.picture("icons-bar"); val middle = top.text.toString(); assertTrue(middle, middle in "F".."I")
+        touch(android.view.MotionEvent.ACTION_MOVE, .999f); assertEquals("Z", shown().last { it.length == 1 }); touch(android.view.MotionEvent.ACTION_UP, .999f)
+        g.filter("alp"); settle(); assertEquals(listOf("Älpha"), shown()); assertFalse(top.isShown)
+        g.filter("word-zeb"); settle(); assertEquals("by its other names", listOf("zebra"), shown()); list.getChildAt(0).performClick(); assertEquals("zebra", picked)
+        g.filter("qqq"); settle(); assertTrue(g.all().any { it is TextView && it.isShown && it.text == a.getString(R.string.no_icons_found) })
+        g.filter(""); settle(); assertEquals("#", top.text); opened.destroy()
+    }
+
+    @Test fun picturesHaveReadableNames() {
+        for ((f, n) in listOf("google_maps" to "Google maps", "ic_firefox" to "Firefox", "_1password" to "1password", "com_whatsapp" to "Whatsapp", "icon_48213" to null, "x" to null)) assertEquals(f, n, Names.ofIcon(f))
+        assertEquals(mapOf("ic_lock" to setOf("t.a", "t.b"), "ic_search" to setOf("t.a")), pack(item("t.a/t.a.A", "ic_lock") + item("t.b/t.b.A", "ic_lock") + item("t.a/t.a.B", "ic_search")).users())
     }
 
     @Test fun shapesCanBeAdjusted() {
