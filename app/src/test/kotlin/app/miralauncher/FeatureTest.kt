@@ -1,5 +1,6 @@
 package app.miralauncher
 
+import android.content.Intent
 import android.Manifest
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
@@ -191,6 +192,28 @@ class FeatureTest {
             val best = a.findViewById<View>(R.id.search_best); val icon = best.all().filterIsInstance<IconView>().single(); assertEquals("One", icon.label)
             assertEquals("found once", 1, a.shown().filterIsInstance<IconView>().count { it.label == "One" && it.isShown && generateSequence(it.parent) { x -> x.parent }.any { x -> x is SearchOverlay } }.coerceAtMost(9))
             end.performClick(); settle(); assertEquals("", field.text.toString()); assertNull(a.findViewById(R.id.search_best))
+        }
+    }
+
+    /** Another app that finds shortcuts. It gives no results back, but takes what was typed. */
+    @Test fun quickSearchTakesOver() {
+        p[P.searchProvider] = Actions.QUICK; p[P.searchMore] = setOf(Actions.QUICK); install("t.a1" to "One")
+        launcher { a ->
+            assertFalse("not offered without the app", Actions.quick(a)); a.actions.webSearch("fam"); assertEquals("duckduckgo.com", shadowOf(a).nextStartedActivity.data!!.host)
+            install("t.a1" to "One", Actions.QUICK_APP to "Quick Search"); a.actions.webSearch("fam")
+            shadowOf(a).nextStartedActivity.let { assertEquals(Intent.ACTION_SEARCH, it.action); assertEquals(Actions.QUICK_APP, it.`package`); assertEquals("fam", it.getStringExtra("query")) }
+            a.actions.webSearch(""); assertEquals("com.tk.quicksearch.action.OPEN_OVERLAY", shadowOf(a).nextStartedActivity.action)
+        }
+    }
+
+    /** One of an app's own shortcuts is as easy to make out and to hit as the app. */
+    @Test fun shortcutsInSearchAreAsLargeAsApps() {
+        phone(); install("t.a1" to "One"); val la = shadowOf(app.getSystemService(android.content.pm.LauncherApps::class.java)); la.setHasShortcutHostPermission(true)
+        la.addDynamicShortcut(android.content.pm.ShortcutInfo.Builder(app.createPackageContext("t.a1", 0), "chat").setShortLabel("Family chat").setIntent(Intent(Intent.ACTION_VIEW)).build())
+        launcher { a ->
+            a.openSearch("family"); settle(); a.picture("search-shortcut"); assertTrue("${a.texts()}", "Family chat" in a.texts())
+            val icon = a.shown().filterIsInstance<android.widget.ImageView>().first { i -> (i.parent as View).all().any { (it as? android.widget.TextView)?.text?.toString() == "Family chat" } }
+            assertTrue(icon.width >= 46 * a.resources.displayMetrics.density - 1)
         }
     }
 

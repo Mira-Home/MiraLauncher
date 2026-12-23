@@ -22,7 +22,6 @@ import app.miralauncher.apps.AppEntry
 import app.miralauncher.model.Action
 import app.miralauncher.model.AppOverride
 import app.miralauncher.model.Item
-import app.miralauncher.sesame.SesameShortcut
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.ui.Look
@@ -251,22 +250,6 @@ class Icons(private val app: App) {
         is Launchable.Do -> shape(ContextCompat.getDrawable(app, if (t.action == Action.APP_DRAWER) (if (night()) R.drawable.ic_drawer_night else R.drawable.ic_drawer) else R.mipmap.ic_launcher)!!)
         is Launchable.Launch -> t.intent.resolveActivityInfo(app.packageManager, 0)?.loadIcon(app.packageManager)?.let(::shape)
         null -> null
-    }
-
-    /** The picture Sesame has for a shortcut, or else that of the app it belongs to. */
-    fun of(s: SesameShortcut): Bitmap? = cache["sesame#${s.icon}"] ?: s.icon?.let { u ->
-        try { (if (u.scheme == "android.resource" || u.scheme == "content" || u.scheme == "file") app.contentResolver.openInputStream(u)?.use { i -> Drawable.createFromStream(i, null) } ?: drawn(u) else null)?.let(::shape)?.also { cache["sesame#$u"] = it } }
-        catch (_: java.io.IOException) { drawn(u)?.let(::shape) } catch (_: SecurityException) { null }
-    } ?: app.apps.all.firstOrNull { it.component.packageName == s.pkg }?.let(::of)
-
-    /** A drawing within an app, which cannot be read like a picture: android.resource://package/type/name, or /number. */
-    private fun drawn(u: android.net.Uri): Drawable? {
-        if (u.scheme != "android.resource") return null
-        return try {
-            val r = app.packageManager.getResourcesForApplication(u.authority ?: return null); val p = u.pathSegments
-            val id = if (p.size == 1) p[0].toIntOrNull() ?: 0 else if (p.size == 2) @Suppress("DiscouragedApi") r.getIdentifier(p[1], p[0], u.authority) else 0
-            if (id == 0) null else androidx.core.content.res.ResourcesCompat.getDrawable(r, id, null)
-        } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null } catch (_: android.content.res.Resources.NotFoundException) { null }
     }
 
     fun of(d: Drawable?): Bitmap = shape(d ?: app.packageManager.defaultActivityIcon)
