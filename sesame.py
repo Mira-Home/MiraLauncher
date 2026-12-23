@@ -42,6 +42,7 @@ for i in range(45):
     if any(tap(p) for p in ['.*i understand.*', 'while using the app|only this time', 'allow', 'next', 'done|finish.*', 'skip.*|not now|no thanks|later|maybe later', 'got it.*|ok|continue|let.s go.*']): idle = 0; continue
     if any(re.match('open .* launcher', x, re.I) for x in T):
         sh('logcat -c'); tap('open .* launcher'); time.sleep(5); look('opened_by_sesame')
+        if tap('turn on'): time.sleep(4); look('after_turning_on'); say('Sesame says:', sh(f'content query --uri "content://ninja.sesame.app.provider.config/integration?package={M}"'), '| bound:', sh(f'dumpsys activity services {Z} | grep -i SesameConnect'))
         say('what its button opened:', sh('logcat -d | grep -E "START u0|SSME" | cut -c1-400 | tail -20')); break
     idle += 1; time.sleep(4)
     if idle == 6: d.press('back')
@@ -52,6 +53,7 @@ for _ in range(6):
     if not tap('start fresh|next|skip|not now|done|finish|ok|continue'): break
     if 'Apps' in [name(x) for x in nodes()]: break
 def turn_on():
+    if 'name="sesame" value="true"' in sh(f'cat /data/data/{M}/shared_prefs/mira.xml'): return say('on already')
     say(sh(f'am start -n {M}/.settings.SettingsActivity --es app.miralauncher.PAGE search')); time.sleep(3)
     for _ in range(5):
         if tap('shortcuts from sesame'): break
