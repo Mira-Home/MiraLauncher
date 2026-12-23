@@ -163,7 +163,7 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onStart() {
         val began = android.os.SystemClock.uptimeMillis()
-        super.onStart(); widgets.start(); feed?.onStart(); app.sesame.start()
+        super.onStart(); widgets.start(); feed?.onStart()
         // Only Android itself can send any of these.
         registerReceiver(time, android.content.IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_DATE_CHANGED) })
         app.icons.movers += onMoved; app.icons.tick()
@@ -665,12 +665,6 @@ class LauncherActivity : AppCompatActivity() {
         if ("SHORTCUTS" in show && t is Launchable.App) app.apps.shortcuts(t.component.packageName, t.profile).take(5).forEach { s ->
             val target = Launchable.Shortcut(s.`package`, s.id, t.profile, (s.shortLabel ?: s.id).toString())
             offers += MenuRow(target.label, app.icons.of(target), drag = if (locked) null else { v -> root.arm(Item(target = target, title = target.label), v, true) }) { actions.open(target) }
-        }
-        if ("SHORTCUTS" in show && t is Launchable.App && t.profile <= 0) {
-            val pkg = t.component.packageName; val there = offers.mapTo(HashSet()) { it.label }
-            // Those that the app itself offers are here already.
-            for (s in app.sesame.of(pkg, 10)) if (offers.size < 8 && there.add(s.label)) offers += MenuRow(s.label, app.icons.of(s), drag = if (locked) null else { v -> actions.itemOf(s)?.let { i -> root.arm(i, v, true) } }) { actions.open(s) }
-            app.sesame.maker(pkg)?.let { make -> offers += MenuRow(str(R.string.more_shortcuts), symbol = R.drawable.ic_plus) { actions.open(Launchable.Launch(make, "")) } }
         }
         if (app.prefs[P.popupGroup] && offers.size > 1) rows += MenuRow(count(R.plurals.n_shortcuts, offers.size)) { menu(offers, b.centerX(), b.top, b.bottom) } else rows += offers
         if (t is Launchable.App && "NOTIFICATIONS" in show) BadgeService.notices["${t.component.packageName}#${t.profile}"].orEmpty().take(3).forEach { n -> rows.add(0, MenuRow(n.text) { actions.openNotice(n) }) }

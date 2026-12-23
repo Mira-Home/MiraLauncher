@@ -888,15 +888,6 @@
     <string name="search_background">Search background</string>
     <string name="background_night">Background at night</string>
     <string name="background_night_about">Used while night mode is on and applies to search</string>
-    <string name="more_shortcuts">Make a shortcut</string>
-    <string name="sesame">Shortcuts from Sesame</string>
-    <string name="sesame_about">In search and in the long-press menu, with those you have made yourself</string>
-    <string name="sesame_missing">Sesame is an app of its own that adds shortcuts, and lets you make more. Tap to find it in the store</string>
-    <string name="sesame_settings">Open Sesame</string>
-    <string name="sesame_settings_about">Choose what it offers and make shortcuts of your own</string>
-    <string name="sesame_ask">Mira will show the shortcuts from Sesame in search and in the long-press menu. In return Sesame sees the shortcuts that your apps offer to the launcher.</string>
-    <string name="sesame_allow">Turn on</string>
-    <string name="sesame_refused">Sesame did not agree to work with Mira</string>
     <string name="clear_search">Clear search</string>
     <string name="search_window">Search in a window</string>
     <string name="search_cards">Results on cards</string>

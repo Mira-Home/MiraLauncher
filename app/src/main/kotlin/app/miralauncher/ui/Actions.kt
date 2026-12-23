@@ -17,7 +17,6 @@ import android.widget.Toast
 import app.miralauncher.R
 import app.miralauncher.model.Action
 import app.miralauncher.apps.AppRepo
-import app.miralauncher.sesame.SesameShortcut
 import app.miralauncher.icons.Icons
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
@@ -160,11 +159,6 @@ class Actions(private val l: LauncherActivity) {
             )
         }
     }
-
-    fun open(s: SesameShortcut) { val t = l.app.sesame.target(s) ?: return toast(l.str(R.string.no_app_opens)); open(t); l.app.sesame.opened(s) }
-
-    /** For the home screen, with the picture it has now: Sesame need not be asked for it again. */
-    fun itemOf(s: SesameShortcut): Item? = l.app.sesame.target(s)?.let { t -> Item(target = t, title = s.label, icon = if (t is Launchable.Shortcut) null else l.app.icons.of(s)?.let(Icons::png), customIcon = t !is Launchable.Shortcut) }
 
     fun storeSearch(q: String) = guard { l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(q))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 

@@ -25,7 +25,6 @@ import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.Themes
 import app.miralauncher.count
 import app.miralauncher.icons.IconPack
-import app.miralauncher.sesame.Sesame
 import app.miralauncher.model.*
 import app.miralauncher.online.Online
 import app.miralauncher.online.Place
@@ -186,11 +185,6 @@ class Page : PreferenceFragmentCompat() {
     }
     private val contacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchContacts] = false; reload() } }
     private val calendar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchCalendar] = false; reload() } }
-    /** Sesame asks its user too. */
-    private val sesame = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        if (r.data?.getBooleanExtra(Sesame.ANSWER, false) == true) { p[P.sesame] = true; app.sesame.start(); reload() } else refused()
-    }
-    private fun refused() { p[P.sesame] = false; app.sesame.stop(); toast(str(R.string.sesame_refused)); reload() }
     private var pendingGesture: Pref<String>? = null
     /** The card, and the place on it, that the picker was opened for: -1 is the card itself. */
     private var pendingCard: IntArray? = null
@@ -564,10 +558,6 @@ class Page : PreferenceFragmentCompat() {
         switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
         switch(P.searchCalendar, str(R.string.include_calendar), str(R.string.include_calendar_about)) { if (it) calendar.launch(Manifest.permission.READ_CALENDAR) }
         switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
-        if (app.sesame.installed) {
-            switch(P.sesame, str(R.string.sesame), str(R.string.sesame_about)) { on -> if (on) try { sesame.launch(app.sesame.question(true)) } catch (_: android.content.ActivityNotFoundException) { refused() } else app.sesame.stop() }
-            if (p[P.sesame]) link(str(R.string.sesame_settings), str(R.string.sesame_settings_about)) { try { startActivity(app.sesame.open()) } catch (_: android.content.ActivityNotFoundException) { toast(str(R.string.no_app_opens)) } }
-        } else link(str(R.string.sesame), str(R.string.sesame_missing)) { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + Sesame.PACKAGE))) } catch (_: android.content.ActivityNotFoundException) { toast(str(R.string.no_app_opens)) } }
         many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.quickly(ctx) + Actions.MORE.mapValues { it.value.first })
         switch(P.searchOneRow, str(R.string.one_row)); switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about))
         color(P.searchColor, str(R.string.background)); color(P.searchNightColor, str(R.string.background_night)).summary = str(R.string.background_night_about)

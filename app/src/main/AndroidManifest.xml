@@ -117,38 +117,6 @@
             </intent-filter>
         </activity>
 
-        <!-- How the app Sesame finds and asks the launcher. Both turn away everyone else, and Sesame too unless its switch is on.
-             The names behind the dot are the ones that Sesame looks for. -->
-        <activity
-            android:name=".sesame.SesameActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:noHistory="true"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.NoDisplay">
-            <intent-filter>
-                <action android:name="ninja.sesame.lib.bridge.v1.action.BEACON" />
-                <action android:name="ninja.sesame.lib.bridge.v1.action.RELAY" />
-            </intent-filter>
-        </activity>
-        <!-- The last step of Sesame's own setup opens this. It asks the user, and turns away everyone but Sesame. -->
-        <activity
-            android:name=".sesame.SesameConsent"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:label="@string/sesame"
-            android:theme="@style/Theme.Mira.Dialog">
-            <intent-filter>
-                <action android:name="ninja.sesame.app.action.CONFIG_INTEGRATION" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-        <provider
-            android:name=".sesame.SesameProvider"
-            android:authorities="${applicationId}.sesame-lib.command;${applicationId}.sesame-lib.icons"
-            android:exported="true"
-            tools:ignore="ExportedContentProvider" />
-
         <service
             android:name=".service.BadgeService"
             android:exported="true"

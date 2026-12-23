@@ -75,9 +75,6 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
 - **Given by Android without a question**: seeing installed apps (for the app drawer), asking to uninstall an app, opening the
   notification shade, changing the wallpaper, vibrating, closing apps (Android 13 and older), and reading the layout of other
   launchers when you import from one.
-- **Shared with another app, only if you agree**: with the Sesame app installed and "Shortcuts from Sesame" turned on, Mira sends it what
-  you type in search and the shortcuts that your apps offer to the launcher. It is off until you turn it on. Mira answers Sesame alone,
-  no other app. What Sesame does with it is up to Sesame.
 - **Google Discover** only accepts launchers that are part of the system, so Mira has a feed page of its own instead.
 
 ## Internet access

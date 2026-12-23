@@ -124,14 +124,6 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.original.orEmpty()
             row(Match.bold(t.label, q), from, l.app.icons.of(t)) { l.actions.open(t) }
         }
-        // These come a moment later, into the place kept for them.
-        val sesame = LinearLayout(l).apply { orientation = VERTICAL; id = R.id.search_sesame }; results.addView(sesame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        l.app.sesame.search(q, 8) { all ->
-            if (sesame.parent === results) for (s in all.filter { x -> shortcuts.none { it.first.`package` == x.pkg && it.first.shortLabel?.toString() == x.label } }) {
-                val from = l.app.apps.all.firstOrNull { it.component.packageName == s.pkg }?.original.orEmpty()
-                row(Match.bold(s.label, q), from, l.app.icons.of(s), sesame) { l.actions.open(s) }
-            }
-        }
         contacts(q)
         if (q.length > 1) events.filter { Match.score(it.title, q) >= 60 || Match.score(it.place, q) >= 60 }.take(4).forEach { e ->
             row(Match.bold(e.title, q), e.about(l), null) { l.actions.open(Launchable.Launch(e.open(), "")) }

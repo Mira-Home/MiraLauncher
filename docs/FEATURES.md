@@ -62,8 +62,9 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 
 - **Google Discover** in a release build. Google's app refuses launchers that are neither part of the system nor debug
   builds. Mira speaks the same protocol, and any other app that offers such a page works too.
-- **Sesame shortcuts** are built in, for those who have the Sesame app: in search, in the long-press menu, and on the home screen.
-  They have been tested against a stand-in, not yet against the real app. Sesame's look and feel does not follow Mira's.
+- **Sesame's shortcuts in search and in the long-press menu.** Sesame 3.7.0 answers only the launchers on a list built into it, such as Nova,
+  Lawnchair and Niagara. Its user cannot add one. Tried with the real app on Android 11 and 14: it connects, then turns every request down.
+  The code for it is kept on the branch `claude/sesame`, should Sesame ever let Mira in.
 - **[Quick Search](https://github.com/teja2495/quick-search)** can be the search provider or one of the other places to search. It
   takes over what you typed; it has no way to give its results to a launcher.
 - **Importing from a launcher that keeps its layout private.** Android gives no way around that; use its backup file.
