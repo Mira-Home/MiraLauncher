@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- "Close app" in the long-press menu. From Android 14 on, an app can close only itself, so it is not asked for there. -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" android:maxSdkVersion="33" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />

@@ -630,6 +630,7 @@ class LauncherActivity : AppCompatActivity() {
         if (t is Launchable.App && "INFO" in show) rows += MenuRow(str(R.string.menu_info), symbol = R.drawable.ic_info) { actions.appInfo(t) }
         if (t is Launchable.App && "STORE" in show) rows += MenuRow(str(R.string.app_store), symbol = R.drawable.ic_store) { actions.install(t.component.packageName) }
         if (t is Launchable.App && "RELAUNCH" in show && t.profile <= 0) rows += MenuRow(str(R.string.relaunch)) { actions.relaunch(t) }
+        if (t is Launchable.App && "CLOSE" in show && Support.closeApps && t.profile <= 0) rows += MenuRow(str(R.string.close_app)) { actions.close(t) }
         if (t is Launchable.App && "SAVE" in show) rows += MenuRow(str(R.string.save_apk)) { actions.saveApk(t) }
         if (t is Launchable.App && "UNINSTALL" in show) rows += MenuRow(str(R.string.menu_uninstall), symbol = R.drawable.ic_uninstall) { actions.uninstall(t) }
         if (rows.isNotEmpty()) menu(rows, b.centerX(), b.top, b.bottom)

@@ -52,7 +52,11 @@ class Widgets(private val l: LauncherActivity) {
     private val views = HashMap<Int, HostView>()
     private var fresh: Item? = null
 
-    fun start() { try { host.startListening() } catch (_: RuntimeException) { /* too many widgets to deliver at once; updates resume next time */ } }
+    /**
+     * Android hands over all that widgets changed meanwhile in one parcel. If that is too large, it is lost, though later changes do
+     * arrive. So then every widget is made anew, which fetches what each one shows by itself.
+     */
+    fun start() { try { host.startListening() } catch (e: RuntimeException) { android.util.Log.w("Mira", "Widgets are fetched one by one", e); views.clear(); l.rebuild() } }
     fun stop() = host.stopListening()
 
     /** A live widget, or a placeholder to tap when an imported one still needs connecting. */

@@ -3,7 +3,7 @@ package app.miralauncher.model
 import android.os.Build
 
 /**
- * What needs a newer Android than the oldest one supported. Settings and pickers leave out what this device cannot do.
+ * What only some of the supported Android versions can do. Settings and pickers leave out what this device cannot do.
  * SupportTest checks both sides of every limit.
  */
 object Support {
@@ -18,6 +18,9 @@ object Support {
 
     /** The wallpaper tells its main colours: Android 8.1. */
     val wallpaperColors get() = Build.VERSION.SDK_INT >= 27
+
+    /** One app may close another: up to Android 13. The only thing here that newer versions took away. */
+    val closeApps get() = Build.VERSION.SDK_INT <= 33
 
     /** The actions to offer in a list. */
     val actions get() = Action.entries.filter { it.works }

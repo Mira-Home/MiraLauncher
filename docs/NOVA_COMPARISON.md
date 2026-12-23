@@ -115,7 +115,7 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Colours, corner radius, uninstall, hide | Yes |
 | Notifications in the menu; grouped shortcuts | New |
 | App store, relaunch, save APK | New |
-| Close app | No: Android 14 and later no longer allow it |
+| Close app | Yes, up to Android 13; later versions do not allow it, so it is not shown there |
 
 ## Gestures, badges and the rest
 

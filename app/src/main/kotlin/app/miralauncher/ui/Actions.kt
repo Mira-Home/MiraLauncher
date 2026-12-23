@@ -180,6 +180,10 @@ class Actions(private val l: LauncherActivity) {
     /** Opens an app at its first screen, whatever it was showing before. */
     fun relaunch(t: Launchable.App) = guard { l.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(t.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }
 
+    /** Stops an app that is not in use. Android leaves alone what plays music or otherwise runs on purpose. */
+    @android.annotation.SuppressLint("MissingPermission") // asked for only where it works, see Support.closeApps
+    fun close(t: Launchable.App) { l.getSystemService(android.app.ActivityManager::class.java).killBackgroundProcesses(t.component.packageName); toast(l.str(R.string.app_closed)) }
+
     /** Saves the app's own file, or all of them together if it is made of several. */
     fun saveApk(t: Launchable.App) {
         val e = l.app.apps.find(t) ?: return

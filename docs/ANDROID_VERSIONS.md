@@ -1,4 +1,4 @@
-# What needs a newer Android
+# What depends on the Android version
 
 Mira runs on Android 8.0 and newer. A few features rely on something Android itself only added later. On an older version Mira
 leaves their settings out, so you are not offered something that cannot work.
@@ -15,6 +15,12 @@ leaves their settings out, so you are not offered something that cannot work.
 | Changing Mira's language on its own | Android 13. Before that: Mira uses the phone's language |
 | Telling archived apps from uninstalled ones | Android 15 |
 | Keeping a second copy of an app, or the private space, out of the Work tab | Android 15 |
+
+Newer versions of Android have also taken something away. It is offered only where it still works:
+
+| Feature | Works up to |
+|---|---|
+| "Close app" in the long-press menu | Android 13 |
 
 Some phone makers change or remove parts of Android, so a feature can be missing on a version listed here.
 Is something not working that should be? [Tell us](https://github.com/Mira-Home/MiraLauncher/issues), with your phone and Android version.

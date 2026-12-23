@@ -86,7 +86,7 @@ Links and web searches open in your browser or another app, which uses its own i
 ## Download
 
 Mira needs Android 8.0 or newer. Not all features are available to all Android versions: see
-[what needs a newer one](docs/ANDROID_VERSIONS.md).
+[what depends on the version](docs/ANDROID_VERSIONS.md).
 
 ### Obtainium
 

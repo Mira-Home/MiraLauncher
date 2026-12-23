@@ -53,6 +53,9 @@ class SupportTest {
         for (a in Action.entries) offered(a.name, if (a == Action.LOCK_SCREEN || a == Action.SCREENSHOT) 28 else 0, ctx.getString(a.label) in names)
     }
 
+    /** Something newer versions of Android took away. */
+    @Test fun closingApps() = assertEquals("Close app on API $sdk", sdk <= 33, page("look") { "CLOSE" in findPreference<androidx.preference.MultiSelectListPreference>(P.popupItems.key)!!.entryValues })
+
     @Test fun aChoiceFromANewerDeviceFallsBack() {
         val prefs = App.of(ctx).prefs
         prefs[P.nightMode] = "SYSTEM"

@@ -14,6 +14,7 @@ import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
 import app.miralauncher.apps.Names
+import app.miralauncher.backup.MiraBackup
 import app.miralauncher.model.*
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.PickerActivity
@@ -370,5 +371,23 @@ class DrawerTest {
             turn(side); turn(own); settle(); assertSame("nothing was drawn anew", was, a.icon("Aa"))
             turn(side); settle(); assertNotSame("laid out for the new size", was, a.icon("Aa")); turn(own); settle()
         }
+    }
+
+    /** For a layout that was imported before Mira kept what a backup knows about missing apps. */
+    @Test fun namesOfMissingAppsCanBeTakenAlone() {
+        val key = "jp.co.trains.nrkj/jp.co.trains.Main#-1"; val memory = AppOverride.memory("jp.co.trains.nrkj")
+        val f = java.io.File(app.cacheDir, "names.mirabackup")
+        f.outputStream().use { MiraBackup.write(Snapshot(emptyList(), emptyList(), emptySet(), listOf(AppOverride(memory, "Train Planner", byteArrayOf(1, 2)), AppOverride(AppOverride.memory("a.stranger"), "Stranger", null)), mapOf(P.desktopCols.key to 9)), it) }
+        app.store.save(Group(1, "Japan", GroupType.FOLDER, 1, apps = listOf(key))); app.apps.reload()
+        assertEquals("Nrkj", app.store.nameOf("jp.co.trains.nrkj"))
+        val cols = app.prefs[P.desktopCols]
+        androidx.test.core.app.ActivityScenario.launch<ImportActivity>(android.content.Intent(app, ImportActivity::class.java).setData(android.net.Uri.fromFile(f))).use { s -> s.onActivity { a ->
+            val words = app.resources.getQuantityString(R.plurals.import_names_only, 1, 1)
+            fun button() = a.window.decorView.all().firstOrNull { (it as? android.widget.TextView)?.text?.toString() == words }
+            for (i in 0 until 40) { settle(); if (button() != null) break; Thread.sleep(50) }
+            button()!!.performClick(); settle()
+        } }
+        assertEquals("Train Planner", app.store.nameOf("jp.co.trains.nrkj")); assertNotNull(app.store.overrides[memory]!!.icon)
+        assertNull(app.store.overrides[AppOverride.memory("a.stranger")]); assertEquals(cols, app.prefs[P.desktopCols]); assertTrue(app.store.groups.any { it.title == "Japan" })
     }
 }

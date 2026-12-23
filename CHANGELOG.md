@@ -18,6 +18,9 @@ lines that were added since the one before it, and a release lists all of its se
 - The preview in the folder settings shows a folder.
 - Tap the icon in an app's "Edit" window to change it.
 - Clear an app's label to be offered its original name.
+- When you open a backup, you can take only the names and icons of missing apps from it. Use this if missing apps show odd names
+  such as "Nrkj": a layout you imported before stays as it is now.
+- "Close app" can be added to the long-press menu, on Android 13 and older. Newer versions of Android do not allow it.
 
 ### Changed
 
@@ -26,6 +29,15 @@ lines that were added since the one before it, and a release lists all of its se
 - The settings for cards show one line per card. Tap it for everything about that card.
 - Coming home from an app in landscape no longer draws the home screen anew.
 - "Edit", "Folders and tabs" and all other windows have a new look, which follows your menu colours on the home screen.
+
+### Fixed
+
+- Widgets could go on showing something old after Android failed to deliver many changes at once.
+- An icon pack that was updated went on showing its old icons.
+- Taking a long screenshot of Mira could crash it on Android 12 to 15, because of a fault in those versions. Mira no longer offers
+  long screenshots of itself there. Ordinary screenshots work as before.
+- The home screen was drawn anew whenever any app changed in a way that cannot be seen, which could get in the way of what you were
+  doing, above all just after the phone had started.
 
 ## 0.3.0-dev.70 and before
 

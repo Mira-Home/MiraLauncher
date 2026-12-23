@@ -461,7 +461,7 @@ class Page : PreferenceFragmentCompat() {
             switch(P.iconBounce, str(R.string.icon_bounce)); switch(P.wiggle, str(R.string.wiggle))
         }
         section(str(R.string.long_press_menu)) {
-            many(P.popupItems, str(R.string.entries), mapOf("NOTIFICATIONS" to str(R.string.notifications), "SHORTCUTS" to str(R.string.app_shortcuts), "WIDGETS" to str(R.string.menu_widgets), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall), "STORE" to str(R.string.app_store), "RELAUNCH" to str(R.string.relaunch), "SAVE" to str(R.string.save_apk)))
+            many(P.popupItems, str(R.string.entries), mapOf("NOTIFICATIONS" to str(R.string.notifications), "SHORTCUTS" to str(R.string.app_shortcuts), "WIDGETS" to str(R.string.menu_widgets), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall), "STORE" to str(R.string.app_store), "RELAUNCH" to str(R.string.relaunch), "CLOSE" to str(R.string.close_app), "SAVE" to str(R.string.save_apk)).filterKeys { it != "CLOSE" || Support.closeApps })
             switch(P.popupGroup, str(R.string.group_shortcuts))
             color(P.popupColor, str(R.string.background)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp")
         }

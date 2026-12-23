@@ -69,12 +69,12 @@ class Icons(private val app: App) {
     }
 
     /** Reads the chosen pack without holding anything up, and then goes over to it. Large ones take a while. */
-    fun changePack() {
+    fun changePack(updated: Boolean = false) {
         val name = app.prefs[P.iconPack]
         reading = true
         workers.execute {
             val read = name.takeIf { it.isNotEmpty() }?.let { IconPack.load(app, it) }
-            main.post { if (app.prefs[P.iconPack] == name) { reading = false; next = name to read; refresh() } }
+            main.post { if (app.prefs[P.iconPack] == name) { reading = false; next = name to read; if (updated) stamp = emptyList(); refresh() } }
         }
     }
 

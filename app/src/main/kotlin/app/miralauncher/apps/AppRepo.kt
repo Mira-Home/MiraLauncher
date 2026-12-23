@@ -44,15 +44,31 @@ class AppRepo(private val app: App) {
         launcherApps.registerCallback(object : LauncherApps.Callback() {
             override fun onPackageRemoved(p: String, u: UserHandle) { if (profileOf(u) == -1L) dismiss(p, true); refresh(p) }
             override fun onPackageAdded(p: String, u: UserHandle) { dismiss(p, false); refresh(p); all.filter { it.component.packageName == p && user(it.profile) == u }.forEach { a -> onInstalled?.invoke(a) } }
-            override fun onPackageChanged(p: String, u: UserHandle) = refresh(p)
-            override fun onPackagesAvailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refresh(null)
-            override fun onPackagesUnavailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refresh(null)
+            override fun onPackageChanged(p: String, u: UserHandle) = refreshIfSeen(listOf(p), u)
+            override fun onPackagesAvailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refreshIfSeen(ps.toList(), u)
+            override fun onPackagesUnavailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refreshIfSeen(ps.toList(), u)
         }, Handler(Looper.getMainLooper()))
     }
 
     var onInstalled: ((AppEntry) -> Unit)? = null
 
-    private fun refresh(pkg: String?) { app.icons.forget(pkg); reload(); app.changed() }
+    private fun refresh(pkg: String) { app.icons.forget(pkg); reload(); app.changed() }
+
+    /** Everything about an app that can be seen in Mira. An updated app lies in a new folder. */
+    private fun looks(pkg: String, profile: Long) = now.byPackage["$pkg#$profile"].orEmpty().map { listOf(it.component, it.original, it.info.applicationInfo.sourceDir, it.info.applicationInfo.enabled) }
+
+    /**
+     * Android reports every part of an app that is switched on or off, dozens of them after the phone has started. Few of those can be
+     * seen, and drawing the home screen anew for each would get in the way of whoever is using it.
+     */
+    private fun refreshIfSeen(pkgs: List<String>, u: UserHandle) {
+        val p = profileOf(u); val before = pkgs.map { looks(it, p) }
+        reload()
+        val seen = pkgs.filterIndexed { i, pkg -> looks(pkg, p) != before[i] || app.store.items.any { it.provider?.packageName == pkg } }
+        val pack = app.prefs[P.iconPack].let { it.isNotEmpty() && it in pkgs }
+        if (pack) app.icons.changePack(updated = true) else seen.forEach(app.icons::forget)
+        if (pack || seen.isNotEmpty()) app.changed()
+    }
 
     /** Main user is -1, as in backups. Other profiles use their stable serial number. */
     fun profileOf(u: UserHandle): Long = if (u == Process.myUserHandle()) -1 else users.getSerialNumberForUser(u)

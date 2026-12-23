@@ -154,6 +154,11 @@ class ImportActivity : AppCompatActivity() {
         }
         r.notes.forEach { text("•  $it", 13f) }
         if (r.unmapped.isNotEmpty()) text(r.unmapped.keys.joinToString("\n") { "     $it" }, 12f)
+        val told = namesFor(s)
+        if (told.isNotEmpty()) {
+            button(count(R.plurals.import_names_only, told.size)) { told.forEach(app.store::setOverride); done(count(R.plurals.import_names_done, told.size)) }
+            text(str(R.string.import_names_about), 13f)
+        }
         text(str(R.string.import_replaces), 13f)
         button(str(R.string.import_button)) {
             val undo = File(filesDir, UNDO)
@@ -171,12 +176,24 @@ class ImportActivity : AppCompatActivity() {
         undoButton()
     }
 
+    /** Names and icons that the backup knows, of apps Mira already shows as missing, but knows less about. */
+    private fun namesFor(s: Snapshot): List<AppOverride> {
+        val app = App.of(this)
+        val shown = (app.store.groups.flatMap { it.apps }.filter { Group.refId(it) == null } +
+            app.store.items.mapNotNull { i -> (i.target as? Launchable.App)?.takeIf { it.profile <= 0 }?.let { "${it.component.flattenToString()}#-1" } })
+            .filter { app.apps.find(it) == null }.map { AppOverride.memory(it.substringBefore('/')) }.toSet()
+        return s.overrides.filter { it.key in shown }.mapNotNull { o ->
+            val now = app.store.overrides[o.key]
+            AppOverride(o.key, o.title ?: now?.title, o.icon ?: now?.icon).takeIf { it.title != now?.title || it.icon != null && now?.icon == null }
+        }
+    }
+
     /** Apps in drawer tabs and folders that this phone does not offer, with the reason. Those simply not installed come last. */
-    private fun lostInGroups(groups: List<app.miralauncher.model.Group>, name: (String) -> String): String {
+    private fun lostInGroups(groups: List<Group>, name: (String) -> String): String {
         val apps = App.of(this).apps
         val names = mapOf(AppRepo.Missing.ARCHIVED to R.string.missing_archived, AppRepo.Missing.DISABLED to R.string.missing_disabled, AppRepo.Missing.NO_ICON to R.string.missing_no_icon, AppRepo.Missing.NOT_INSTALLED to R.string.missing_not_installed)
         val where = LinkedHashMap<String, LinkedHashSet<String>>()
-        for (g in groups) for (k in g.apps) if (app.miralauncher.model.Group.refId(k) == null && apps.find(k) == null) where.getOrPut(k.substringBefore('/')) { LinkedHashSet() } += g.title
+        for (g in groups) for (k in g.apps) if (Group.refId(k) == null && apps.find(k) == null) where.getOrPut(k.substringBefore('/')) { LinkedHashSet() } += g.title
         val why = where.keys.groupBy(apps::whyMissing)
         return names.entries.filter { it.key in why }.joinToString("\n\n") { (w, t) -> str(t) + "\n" + why.getValue(w).joinToString("\n") { "•  ${name(it)} (${where.getValue(it).joinToString()})" } }
     }

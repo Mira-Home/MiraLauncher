@@ -823,6 +823,17 @@
     <string name="anim_blink">Blink</string>
     <string name="notifications">Notifications</string>
     <string name="relaunch">Start again</string>
+    <plurals name="import_names_only">
+        <item quantity="one">Only the name and icon of %d missing app</item>
+        <item quantity="other">Only names and icons of %d missing apps</item>
+    </plurals>
+    <plurals name="import_names_done">
+        <item quantity="one">%d missing app now has its name and icon from the backup</item>
+        <item quantity="other">%d missing apps now have their names and icons from the backup</item>
+    </plurals>
+    <string name="import_names_about">For apps that are not installed. Everything else stays as you have it.</string>
+    <string name="close_app">Close app</string>
+    <string name="app_closed">App closed</string>
     <string name="save_apk">Save APK</string>
     <string name="apk_saved">App saved</string>
     <string name="apk_failed">The app could not be saved</string>
