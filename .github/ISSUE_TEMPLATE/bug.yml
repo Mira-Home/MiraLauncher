@@ -37,8 +37,3 @@ body:
       label: Report from Mira
       description: Optional, but it helps a lot. In Mira's settings, open "Report a problem" and copy it. It leaves out the names of your apps and folders. Newer versions only.
       render: text
-  - type: input
-    id: access
-    attributes:
-      label: Do you use TalkBack or another accessibility service?
-      description: Optional
