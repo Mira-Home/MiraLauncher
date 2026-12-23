@@ -13,15 +13,23 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import app.miralauncher.App
 import app.miralauncher.R
+import app.miralauncher.model.GroupType
+import app.miralauncher.model.ItemType
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
+import app.miralauncher.str
+import app.miralauncher.ui.FolderLook
+import app.miralauncher.ui.FolderShape
+import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
 
 /** A row of apps drawn the way the settings on this page have them, which follows every change at once. */
 class Sample(c: Context, private val cell: P.Cell, private val back: Pref<Int>?) : Preference(c), SharedPreferences.OnSharedPreferenceChangeListener {
     private val app = App.of(c)
-    private val apps = app.apps.visible().let { all -> (app.apps.frequent(4) + all).distinctBy { it.key }.take(4) }
+    private val apps = app.apps.visible().let { all -> (app.apps.frequent(4) + all).distinctBy { it.key }.take(9) }
+    private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
+        ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
 
     init { layoutResource = R.layout.sample; isSelectable = false }
 
@@ -38,10 +46,22 @@ class Sample(c: Context, private val cell: P.Cell, private val back: Pref<Int>?)
         val bg = back?.let { ColorUtils.compositeColors(p[it], behind) } ?: behind
         val frame = h.itemView as FrameLayout
         val row = frame.findViewById<LinearLayout>(R.id.sample)
-        row.background = Look.rounded(bg, context.dp(16).toFloat()); row.removeAllViews()
+        row.removeAllViews()
+        // On the page about folders: one that is closed on the home screen, next to the window it opens.
+        val folders = cell === P.folderCell
+        row.background = Look.rounded(if (folders) behind else bg, context.dp(16).toFloat())
+        val into = if (!folders) row else {
+            val look = Look(context, p); val style = look.desktop(context)
+            row.addView(IconView(context, style).apply {
+                id = R.id.sample_folder; label = name; folder = apps.take(FolderShape.room(p[P.folderPreview])).map(app.icons::of)
+                folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), p[P.folderIconOutline], p[P.glass])
+            }, LinearLayout.LayoutParams(0, style.iconSize + context.dp(44), 1f))
+            LinearLayout(context).apply { gravity = Gravity.CENTER; setPadding(context.dp(6), context.dp(12), context.dp(6), context.dp(12)); background = look.panel(p[P.folderBackground], context.dp(p[P.folderRadius]).toFloat()) }
+                .also { row.addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2.6f).apply { marginStart = context.dp(6) }) }
+        }
         val scale = p[if (p[cell.matchDesktop]) P.desktopCell.iconScale else cell.iconScale] / 100f
         val size = context.dp((48 * scale).toInt()).coerceAtMost(context.dp(76))
-        for (e in apps) row.addView(LinearLayout(context).apply {
+        for (e in apps.take(if (folders) 3 else 4)) into.addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             addView(ImageView(context).apply { setImageBitmap(app.icons.of(e)) }, LinearLayout.LayoutParams(size, size))
             if (p[cell.label]) addView(TextView(context).apply {

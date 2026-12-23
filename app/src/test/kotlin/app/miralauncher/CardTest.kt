@@ -22,6 +22,7 @@ import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.settings.SetupActivity
+import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.OwnFeed
 import org.junit.Assert.*
@@ -98,11 +99,28 @@ class CardTest {
     @Test fun cardsAreMadeInSettings() {
         install("t.a" to "One")
         ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "cards")).use { s -> s.onActivity { a ->
-            settle(); val list = (a.supportFragmentManager.fragments.single() as androidx.preference.PreferenceFragmentCompat)
-            fun find(g: PreferenceGroup, name: String): Preference? = (0 until g.preferenceCount).map(g::getPreference).firstNotNullOfOrNull { if (it is PreferenceGroup) find(it, name) else it.takeIf { it.title == name } }
-            fun tap(name: String) { find(list.preferenceScreen, name)!!.performClick(); settle() }
-            tap(app.getString(R.string.new_card)); assertEquals(1, Card.read(p[P.cards]).size); a.picture("cards-settings")
-            tap(app.getString(R.string.remove_card)); assertEquals("", p[P.cards])
+            settle(); fun screen() = (a.supportFragmentManager.fragments.last() as androidx.preference.PreferenceFragmentCompat).preferenceScreen
+            fun every(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) every(it) else listOf(it) }
+            fun tap(name: String) { every(screen()).first { it.title == name }.performClick(); settle() }
+            val one = app.getString(R.string.card_n, 1)
+            tap(app.getString(R.string.new_card)); assertEquals(1, Card.read(p[P.cards]).size); assertEquals("its own page", one, a.title); a.picture("card-page")
+            p[P.cards] = Card.write(listOf(Card("", target("t.a"), listOf(target("t.a"))), Card("Music", null, emptyList(), shown = Card.HEADPHONES)))
+            a.supportFragmentManager.popBackStack(); settle(); a.picture("cards-settings")
+            val lines = every(screen()); assertEquals("a line for each", 1, lines.count { it.title == one })
+            assertEquals("One · " + app.getString(R.string.card_always), lines.first { it.title == one }.summary)
+            tap("Music"); assertEquals("Music", a.title); tap(app.getString(R.string.remove_card))
+            assertEquals("back to the list, with the other left", listOf(""), Card.read(p[P.cards]).map { it.title }); assertTrue(every(screen()).none { it.title == "Music" }); assertEquals(app.getString(R.string.page_cards), a.title)
+        } }
+    }
+
+    @Test fun folderSettingsShowAFolder() {
+        install("t.a" to "One", "t.b" to "Two", "t.c" to "Three", "t.d" to "Four", "t.e" to "Five")
+        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "folders")).use { s -> s.onActivity { a ->
+            settle(); a.picture("page-folders")
+            fun folder() = a.findViewById<IconView>(R.id.sample_folder)
+            assertEquals(4, folder().folder!!.size); assertTrue(folder().isShown && folder().width > 0)
+            p[P.folderIconShape] = "HEXAGON"; settle(); assertEquals("follows the settings", "HEXAGON", folder().folderLook!!.shape)
+            p[P.folderIconShape] = "NONE"; settle(); a.picture("page-folders-none")
         } }
     }
 

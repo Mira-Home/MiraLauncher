@@ -857,6 +857,9 @@
     <string name="card_charging">While charging</string>
     <string name="from">From</string>
     <string name="until">Until</string>
+    <string name="card_buttons">Buttons</string>
+    <!-- Sums up a card. %1$s is the app it opens, %2$s when it shows -->
+    <string name="card_line">%1$s · %2$s</string>
     <string name="remove_card">Remove this card</string>
     <string name="own_cards">Your own cards</string>
     <string name="new_card">New card</string>

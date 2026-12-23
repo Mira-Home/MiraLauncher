@@ -61,9 +61,10 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object { const val EXTRA_PAGE = "app.miralauncher.PAGE" }
 
-    private fun retitle() {
+    fun retitle() {
         val s = supportFragmentManager.findFragmentById(android.R.id.content)?.arguments?.getString("page")
-        title = getString(Page.TITLES[s] ?: R.string.settings_name)
+        val i = s?.takeIf { it.startsWith(Page.CARD) }?.removePrefix(Page.CARD)?.toInt()
+        title = if (i != null) Card.read(App.of(this).prefs[P.cards]).getOrNull(i)?.title?.ifEmpty { null } ?: str(R.string.card_n, i + 1) else getString(Page.TITLES[s] ?: R.string.settings_name)
     }
 
     override fun onOptionsItemSelected(i: MenuItem): Boolean {
@@ -174,6 +175,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun build(page: String?) {
+        if (page?.startsWith(CARD) == true) return card(page.removePrefix(CARD).toInt())
         when (page) {
             null -> menu()
             "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "themes" -> themes(); "night" -> night()
@@ -461,8 +463,8 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.themes_ready)) { all.ready().forEachIndexed { i, t -> row(t, ImportActivity.EXTRA_READY, i.toString()) } }
     }
 
-    /** Coming back from putting on, adding or deleting a theme. */
-    override fun onResume() { super.onResume(); if (arguments?.getString("page") == "themes") reload() }
+    /** Coming back from putting on, adding or deleting a theme, or from the page of a card. */
+    override fun onResume() { super.onResume(); if (arguments?.getString("page") in listOf("themes", "cards")) reload() }
 
     private fun night() {
         choice(P.nightMode, str(R.string.page_night), nights())
@@ -514,43 +516,56 @@ class Page : PreferenceFragmentCompat() {
             }.show()
     }
 
-    private fun save(all: List<Card>, i: Int, c: Card?) { p[P.cards] = Card.write(all.toMutableList().apply { if (c == null) removeAt(i) else this[i] = c }); reload() }
+    private fun save(all: List<Card>, i: Int, c: Card) { p[P.cards] = Card.write(all.toMutableList().apply { this[i] = c }); reload() }
 
     private fun cards() {
         many(P.cardPlaces, str(R.string.card_places), mapOf("DRAWER" to str(R.string.action_app_drawer), "SEARCH" to str(R.string.search)))
         note(str(R.string.cards_note))
+        section(str(R.string.own_cards)) {
+            val all = Card.read(p[P.cards]); val c = requireContext()
+            // A line for each. What it consists of is on its own page.
+            all.forEachIndexed { i, x -> link(x.title.ifEmpty { str(R.string.card_n, i + 1) }, if (x.main == null) whenShown(x) else str(R.string.card_line, PickerActivity.describe(c, x.main), whenShown(x))) { go("$CARD$i") }.apply {
+                x.main?.let(app.icons::of).let { if (it == null) setIcon(R.drawable.ic_page_cards) else icon = android.graphics.drawable.BitmapDrawable(resources, it) }; isIconSpaceReserved = true
+            } }
+            link(str(R.string.new_card), str(R.string.new_card_about)) { p[P.cards] = Card.write(all + Card()); go("$CARD${all.size}") }
+        }
         section(str(R.string.media_controls)) {
             if (!BadgeService.enabled(requireContext())) link(str(R.string.allow_notifications), str(R.string.media_needs)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
             switch(P.cardMedia, str(R.string.media_card), str(R.string.media_card_about)); switch(P.cardMediaCompact, str(R.string.compact))
             many(P.cardMediaButtons, str(R.string.more_buttons), mapOf("SHARE" to str(R.string.share), "SEARCH" to str(R.string.search)))
             link(str(R.string.media_skip), app.apps.all.filter { it.key in p[P.cardMediaSkip] }.joinToString { it.label }.ifEmpty { str(R.string.none) }) { Pickers.apps(requireContext(), str(R.string.media_skip), p[P.cardMediaSkip]) { p[P.cardMediaSkip] = it; reload() } }
         }
-        val all = Card.read(p[P.cards]); val c = requireContext()
-        fun choose(i: Int, slot: Int) { pendingCard = intArrayOf(i, slot); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) }
-        all.forEachIndexed { i, card -> section(card.title.ifEmpty { str(R.string.card_n, i + 1) }) {
-            link(str(R.string.name_hint), card.title.ifEmpty { str(R.string.none) }) {
-                val field = android.widget.EditText(c).apply { setText(card.title); setSingleLine() }
-                AlertDialog.Builder(c).setTitle(str(R.string.name_hint)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(android.R.string.ok) { _, _ -> save(all, i, card.copy(title = field.text.toString().trim())) }.show()
-            }
-            link(str(R.string.card_opens), PickerActivity.describe(c, card.main)) { choose(i, -1) }
-            card.buttons.forEachIndexed { n, b -> link(str(R.string.button_n, n + 1), PickerActivity.describe(c, b)) { choose(i, n) } }
-            if (card.buttons.size < Card.MAX_BUTTONS) link(str(R.string.add_button)) { choose(i, card.buttons.size) }
-            fun clock(m: Int) = android.text.format.DateFormat.getTimeFormat(c).format(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }.time)
-            val times = linkedMapOf(Card.ALWAYS to str(R.string.card_always), Card.HOURS to str(R.string.card_hours), Card.HEADPHONES to str(R.string.card_headphones), Card.CHARGING to str(R.string.card_charging))
-            link(str(R.string.card_shown), if (card.shown == Card.HOURS) str(R.string.card_between, clock(card.from), clock(card.to)) else times[card.shown]) {
-                AlertDialog.Builder(c).setTitle(str(R.string.card_shown)).setItems(times.values.toTypedArray()) { _, k ->
-                    val kind = times.keys.elementAt(k)
-                    if (kind != Card.HOURS) save(all, i, card.copy(shown = kind)) else {
-                        val h24 = android.text.format.DateFormat.is24HourFormat(c)
-                        fun ask(title: Int, m: Int, then: (Int) -> Unit) = android.app.TimePickerDialog(c, { _, h, min -> then(h * 60 + min) }, m / 60, m % 60, h24).apply { setTitle(str(title)) }.show()
-                        ask(R.string.from, card.from) { a -> ask(R.string.until, card.to) { b -> save(all, i, card.copy(shown = kind, from = a, to = b)) } }
-                    }
-                }.show()
-            }
-            link(str(R.string.remove_card)) { save(all, i, null) }
-        } }
-        section(str(R.string.own_cards)) { link(str(R.string.new_card), str(R.string.new_card_about)) { p[P.cards] = Card.write(all + Card()); reload() } }
+    }
+
+    private fun clock(m: Int): String = android.text.format.DateFormat.getTimeFormat(requireContext()).format(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }.time)
+    private val cardTimes by lazy { linkedMapOf(Card.ALWAYS to str(R.string.card_always), Card.HOURS to str(R.string.card_hours), Card.HEADPHONES to str(R.string.card_headphones), Card.CHARGING to str(R.string.card_charging)) }
+    private fun whenShown(x: Card) = if (x.shown == Card.HOURS) str(R.string.card_between, clock(x.from), clock(x.to)) else cardTimes[x.shown].orEmpty()
+
+    /** One card, on a page of its own. */
+    private fun card(i: Int) {
+        val all = Card.read(p[P.cards]); val card = all.getOrNull(i) ?: return; val c = requireContext()
+        fun choose(slot: Int) { pendingCard = intArrayOf(i, slot); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) }
+        link(str(R.string.name_hint), card.title.ifEmpty { str(R.string.none) }) {
+            val field = android.widget.EditText(c).apply { setText(card.title); setSingleLine() }
+            AlertDialog.Builder(c).setTitle(str(R.string.name_hint)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok) { _, _ -> save(all, i, card.copy(title = field.text.toString().trim())); (activity as? SettingsActivity)?.retitle() }.show()
+        }
+        link(str(R.string.card_shown), whenShown(card)) {
+            AlertDialog.Builder(c).setTitle(str(R.string.card_shown)).setItems(cardTimes.values.toTypedArray()) { _, k ->
+                val kind = cardTimes.keys.elementAt(k)
+                if (kind != Card.HOURS) save(all, i, card.copy(shown = kind)) else {
+                    val h24 = android.text.format.DateFormat.is24HourFormat(c)
+                    fun ask(title: Int, m: Int, then: (Int) -> Unit) = android.app.TimePickerDialog(c, { _, h, min -> then(h * 60 + min) }, m / 60, m % 60, h24).apply { setTitle(str(title)) }.show()
+                    ask(R.string.from, card.from) { a -> ask(R.string.until, card.to) { b -> save(all, i, card.copy(shown = kind, from = a, to = b)) } }
+                }
+            }.show()
+        }
+        link(str(R.string.card_opens), PickerActivity.describe(c, card.main)) { choose(-1) }
+        section(str(R.string.card_buttons)) {
+            card.buttons.forEachIndexed { n, b -> link(str(R.string.button_n, n + 1), PickerActivity.describe(c, b)) { choose(n) } }
+            if (card.buttons.size < Card.MAX_BUTTONS) link(str(R.string.add_button)) { choose(card.buttons.size) }
+        }
+        link(str(R.string.remove_card)) { p[P.cards] = Card.write(all.filterIndexed { n, _ -> n != i }); parentFragmentManager.popBackStack() }
     }
 
     // The steps of the first setup: the same settings as elsewhere, only fewer.
@@ -635,6 +650,8 @@ class Page : PreferenceFragmentCompat() {
     }
 
     companion object {
+        /** Followed by its number: the page of one card. */
+        const val CARD = "card:"
         val TITLES = mapOf(
             "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "themes" to R.string.page_themes, "night" to R.string.page_night,
             "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about,
