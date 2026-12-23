@@ -9,7 +9,12 @@ captures/
 *.aab
 *.ap_
 *.hprof
-hs_err_pid*.log
+
+# Logs, such as from logcat or a crash
+*.log
+*.log.*
+logs/
+logcat*.txt
 
 # Where the Android SDK is on this computer
 local.properties
