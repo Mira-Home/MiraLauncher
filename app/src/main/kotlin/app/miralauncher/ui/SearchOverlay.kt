@@ -19,6 +19,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import app.miralauncher.R
 import app.miralauncher.apps.AppEntry
+import app.miralauncher.model.Engine
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
@@ -62,14 +63,29 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
 
     private val panel = LinearLayout(l).apply { orientation = VERTICAL }
     private val cards = prefs[P.searchCards]
-    /** With cards, every result has one of its own, a shade away from what is behind it. */
+    /** With cards, results of the same kind share one, a shade away from what is behind it. */
     private val cardColor = androidx.core.graphics.ColorUtils.blendARGB(bg, fg, .07f)
     /** Without a colour of its own, as the window behind it may be of glass. */
     private fun clear(radius: Int = 0) = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(fg and 0x33FFFFFF), null, Look.rounded(android.graphics.Color.WHITE, dp(radius).toFloat()))
-    private fun back() = if (cards) Look.pressable(cardColor, dp(16).toFloat()) else clear()
     /** Empties the field, or opens the app store while there is nothing to empty. */
     private val end = android.widget.ImageView(l).apply { id = R.id.search_end; scaleType = android.widget.ImageView.ScaleType.CENTER; background = clear(24); imageTintList = android.content.res.ColorStateList.valueOf(fg) }
-    private fun room() = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (cards) setMargins(dp(12), dp(4), dp(12), dp(4)) }
+    private var kind = ""
+    private var card: LinearLayout? = null
+    /** Adds a result. It goes on the last card if that is of the same [of]. */
+    private fun put(of: String, v: android.view.View) {
+        if (!cards) return results.addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (of == APPS || of == FOLDERS) setMargins(dp(SIDE), 0, dp(SIDE), 0) })
+        val on = card?.takeIf { kind == of && results.indexOfChild(it) == results.childCount - 1 } ?: LinearLayout(l).apply {
+            orientation = VERTICAL; background = Look.rounded(cardColor, dp(16).toFloat()); clipToOutline = true
+            results.addView(this, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(4)) })
+        }
+        kind = of; card = on; on.addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    }
+
+    /** The pictures at the start of the rows, and whether one of them is an icon. */
+    private val firsts = ArrayList<android.view.View>()
+    private var large = false
+    /** Next to an icon, signs and logos take as much room as that does, so that all words line up. On their own they need none. */
+    private fun align() { if (large) firsts.forEach { it.layoutParams.width = dp(ICON) } }
 
     init {
         orientation = VERTICAL; isClickable = true
@@ -97,44 +113,95 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (Event.allowed(l, prefs)) Event.coming(l) { events = it; val q = field.text.toString().trim(); if (it.isNotEmpty() && q.isNotEmpty() && isAttachedToWindow) show(q) }
     }
 
+    private var leaving = false
+
+    /** The window comes down from the edge of the screen. Without a window it rises a little as it fades in. */
+    fun arrive() {
+        val ms = l.look.ms(COMING); if (ms == 0L) return
+        alpha = 0f; panel.translationY = away()
+        animate().alpha(1f).setDuration(ms * 2 / 3).start()
+        panel.animate().translationY(0f).setDuration(ms).setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start()
+    }
+
+    /** The way back, a little quicker. What is on its way out takes no more touches. */
+    fun leave(gone: () -> Unit) {
+        val ms = l.look.ms(GOING); if (ms == 0L) return gone()
+        leaving = true; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        panel.animate().translationY(away()).setDuration(ms).setInterpolator(android.view.animation.AccelerateInterpolator()).start()
+        animate().alpha(0f).setDuration(ms).withEndAction(gone).start()
+    }
+    private fun away() = if (prefs[P.searchWindow]) -dp(56).toFloat() else dp(24).toFloat()
+    override fun dispatchTouchEvent(e: android.view.MotionEvent) = !leaving && super.dispatchTouchEvent(e)
+
     private fun show(q: String) {
-        results.removeAllViews()
+        results.removeAllViews(); firsts.clear(); large = false; card = null
         end.setImageResource(if (q.isEmpty()) R.drawable.ic_store else R.drawable.ic_remove); end.contentDescription = str(if (q.isEmpty()) R.string.app_store else R.string.clear_search)
         end.setOnClickListener { if (field.text.isEmpty()) l.actions.openStore() else field.setText("") }
+        end.setOnLongClickListener { field.text.isEmpty().also { if (it) l.actions.storeSearch("", true) } }
         val found = if (q.isEmpty()) emptyList() else Match.apps(l.app.apps.searchable(), q)
         val typed = field.text.toString()
-        rest = found.firstOrNull()?.let { listOf(it.original, it.label) }?.firstOrNull { it.startsWith(typed, true) }?.drop(typed.length).orEmpty(); field.invalidate()
+        rest = found.firstOrNull()?.let { listOf(it.inSearch(prefs), it.original, it.label) }?.firstOrNull { it.startsWith(typed, true) }?.drop(typed.length).orEmpty(); field.invalidate()
         if (q.isEmpty()) return idle()
         if (prefs[P.searchCalculator]) Calculator.eval(q)?.let { v -> answer("= ", Calculator.format(v)) }
         if (prefs[P.searchUnits]) Units.convert(q)?.let { answer("$q = ", it) }
-        if (prefs[P.searchParcels]) Parcels.find(q)?.let { (who, url) -> row(str(R.string.track_parcel, who), q, null) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "")) } }
+        if (prefs[P.searchParcels]) Parcels.find(q)?.let { (who, url) -> row("PARCEL", str(R.string.track_parcel, who), q, null, R.drawable.ic_box) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "")) } }
         chips = emptyList(); found.firstOrNull()?.let(::best)
         grid(found.drop(1).take(prefs[P.drawerCols] * if (prefs[P.searchOneRow]) 1 else 2))
-        if (android.util.Patterns.WEB_URL.matcher(q).matches()) row(str(R.string.open_address, q), "", null) {
+        if (android.util.Patterns.WEB_URL.matcher(q).matches()) row("ADDRESS", str(R.string.open_address, q), "", null, R.drawable.ic_globe) {
             l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(if (q.startsWith("http://", true) || q.startsWith("https://", true)) q else "https://$q")), ""))
         }
         val home = l.app.store.items.filter { it.type == ItemType.FOLDER && it.link == 0L }
             .map { it to Match.score(it.title, q) }.filter { it.second >= 60 }.sortedByDescending { it.second }
             // A link, so that dragging it out of the results shows the same folder in one more place.
             .map { (f, _) -> Item(type = ItemType.FOLDER, title = f.title, container = 0, link = f.id) }
-        icons((home + l.drawerFolders(q)).take(prefs[P.drawerCols]))
+        icons(FOLDERS, (home + l.drawerFolders(q)).take(prefs[P.drawerCols]))
         val shown = found.firstOrNull()?.component?.packageName
         shortcuts.filter { it.first.`package` != shown || it !in chips }.map { it to Match.score((it.first.shortLabel ?: "").toString(), q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.take(4).forEach { (s, _) ->
             val t = Launchable.Shortcut(s.first.`package`, s.first.id, s.second, s.first.shortLabel.toString())
-            val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.original.orEmpty()
-            row(Match.bold(t.label, q), from, l.app.icons.of(t)) { l.actions.open(t) }
+            val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.inSearch(prefs).orEmpty()
+            row("SHORTCUTS", Match.bold(t.label, q), from, l.app.icons.of(t)) { l.actions.open(t) }
+        }
+        if (prefs[P.searchPhone]) {
+            val there = shortcuts.mapTo(HashSet()) { plain(it.first.shortLabel ?: "") }; val by = l.app.apps.all.firstOrNull { it.component.packageName == Intent(android.provider.Settings.ACTION_SETTINGS).resolveActivity(l.packageManager)?.packageName }
+            PhoneSettings.find(l, q).filter { plain(it.name(l)) !in there }.take(3).forEach { x ->
+                row("SETTINGS", Match.bold(x.name(l), q), by?.inSearch(prefs).orEmpty(), by?.let(l.app.icons::of), R.drawable.ic_settings) { l.actions.open(Launchable.Launch(x.intent(), "")) }
+            }
         }
         contacts(q)
         if (q.length > 1) events.filter { Match.score(it.title, q) >= 60 || Match.score(it.place, q) >= 60 }.take(4).forEach { e ->
-            row(Match.bold(e.title, q), e.about(l), null) { l.actions.open(Launchable.Launch(e.open(), "")) }
+            row("EVENTS", Match.bold(e.title, q), e.about(l), null, R.drawable.ic_clock) { l.actions.open(Launchable.Launch(e.open(), "")) }
         }
-        val here = Actions.quickly(l); val web = Actions.PROVIDERS[prefs[P.searchProvider]]?.first ?: here[prefs[P.searchProvider]].orEmpty()
-        row(if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_for, web, q), "", null) { l.actions.webSearch(q) }
-        val more = prefs[P.searchMore]
-        val others = (here + Actions.MORE.mapValues { it.value.first }).filterKeys { it in more }.map { (k, name) -> name to { l.actions.searchMore(k, q) } }.toMutableList()
-        if ("STORE" in more) others.add(0, str(R.string.app_store) to { l.actions.storeSearch(q) })
-        for (own in prefs[P.searchOwn].sorted()) own.split('\t').takeIf { it.size == 2 }?.let { (name, url) -> others += name to { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(url.replace("%s", Uri.encode(q)))), "")) } }
+        val here = Actions.quickly(l); val by = prefs[P.searchProvider]; val own = Engine.all(prefs); val mine = own.firstOrNull { it.key == by }
+        val web = mine?.name ?: Actions.PROVIDERS[by]?.first ?: here[by].orEmpty(); val more = prefs[P.searchMore]
+        val quick = l.app.apps.all.firstOrNull { it.component.packageName == Actions.QUICK_APP }?.let(l.app.icons::of)
+        // The store is at the end of the line for the web. All other places are below it.
+        val store = if ("STORE" !in more) emptyList() else listOf(Place(str(R.string.search_for, str(R.string.app_store), q), opener("STORE", l.actions.store("")), R.drawable.ic_store, { l.actions.storeSearch(q, true) }) { l.actions.storeSearch(q) })
+        row("WEB", if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_query, q), web, if (by == Actions.QUICK) quick else mine?.let(::iconOf), sign = logo(by).takeIf { it != 0 } ?: R.drawable.ic_search, ends = store) { l.actions.webSearch(q) }
+        val others = here.filterKeys { it in more }.map { (k, name) -> Place(name, quick) { l.actions.searchMore(k, q) } } +
+            Actions.MORE.filterKeys { it in more }.map { (k, x) -> Place(x.first, opener(k, Intent(Intent.ACTION_VIEW, Uri.parse(x.second))), logo(k)) { l.actions.searchMore(k, q) } } +
+            own.filter { it !== mine }.map { e -> Place(e.name, iconOf(e), R.drawable.ic_globe) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(e.address(q))), "")) } }
         if (others.isNotEmpty()) with(others)
+        align()
+    }
+
+    /** The icon the user chose for it, or that of the app that opens its address. */
+    private fun iconOf(e: Engine): Bitmap? = e.icon?.let(l.app.icons::picked) ?: opener(e.url, Intent(Intent.ACTION_VIEW, Uri.parse(e.url)))
+
+    /** Another place to search: the icon of the app that opens it, or a [sign]. [hold] is for a long press. */
+    private data class Place(val name: String, val icon: Bitmap?, val sign: Int = 0, val hold: (() -> Unit)? = null, val act: () -> Unit)
+
+    private fun plain(s: CharSequence) = Match.fold(s.toString()).filter(Char::isLetterOrDigit)
+    private fun logo(k: String) = Actions.LOGOS[k]?.first ?: 0
+    /** A logo has its own colour, unless it could not be seen here. */
+    private fun colorOf(sign: Int) = Actions.LOGOS.values.firstOrNull { it.first == sign }?.second?.takeIf { it != 0 && androidx.core.graphics.ColorUtils.calculateContrast(it, bg or 0xFF000000.toInt()) >= 3 } ?: fg
+
+    private fun drawn(sign: Int) = androidx.core.content.ContextCompat.getDrawable(l, sign)!!.mutate().apply { setTint(colorOf(sign)) }
+
+    private val openers = HashMap<String, Bitmap?>()
+    /** The icon of the app that Android would open [i] with. None if that is the browser, which says nothing about the place, or if Android would ask. */
+    private fun opener(key: String, i: Intent): Bitmap? = openers.getOrPut(key) {
+        fun by(x: Intent) = x.resolveActivity(l.packageManager)?.packageName
+        by(i)?.takeIf { it != by(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))) }?.let { p -> l.app.apps.all.firstOrNull { it.component.packageName == p } }?.let(l.app.icons::of)
     }
 
     /** The shortcuts of the app that fits best, which are shown along with it. */
@@ -146,34 +213,34 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         results.addView(LinearLayout(l).apply {
             id = R.id.search_best; orientation = VERTICAL; background = Look.rounded(fg and 0x1AFFFFFF, dp(20).toFloat()); setPadding(dp(4), dp(8), dp(4), dp(8))
             addView(LinearLayout(l).apply {
-                addView(l.iconFor(i, CellStyle(l, prefs, P.drawerCell, bg, big = true), true).apply { label = e.original.ifEmpty { e.label } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                addView(l.iconFor(i, CellStyle(l, prefs, P.drawerCell, bg, big = true), true).apply { label = e.inSearch(prefs) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
                 addView(android.widget.ImageView(l).apply {
                     setImageResource(R.drawable.ic_info); imageTintList = android.content.res.ColorStateList.valueOf(fg); scaleType = android.widget.ImageView.ScaleType.CENTER; background = clear(24)
                     contentDescription = str(R.string.menu_app_info); setOnClickListener { l.actions.appInfo(e.target) }
                 }, LayoutParams(dp(48), dp(48)))
             })
-            if (chips.isNotEmpty()) addView(side(chips.map { (s, p) -> Launchable.Shortcut(s.`package`, s.id, p, (s.shortLabel ?: s.id).toString()).let { t -> Triple(t.label, l.app.icons.of(t)) { l.actions.open(t) } } }, 4))
+            if (chips.isNotEmpty()) addView(side(chips.map { (s, p) -> Launchable.Shortcut(s.`package`, s.id, p, (s.shortLabel ?: s.id).toString()).let { t -> Triple(t.label, l.app.icons.of(t)?.let { b -> BitmapDrawable(resources, b) }) { l.actions.open(t) } } }, 4))
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(8)) })
     }
 
     /** Other places to search, side by side. */
-    private fun with(places: List<Pair<String, () -> Unit>>) {
+    private fun with(places: List<Place>) {
         results.addView(TextView(l).apply { text = str(R.string.search_with); textSize = 13f; setTextColor(fg); alpha = .7f; setPadding(dp(20), dp(12), dp(20), dp(6)) })
-        results.addView(side(places.map { (name, act) -> Triple(name, null, act) }, 16))
+        results.addView(side(places.map { Triple(it.name, it.icon?.let { b -> BitmapDrawable(resources, b) } ?: it.sign.takeIf { s -> s != 0 }?.let(::drawn), it.act) }, 16))
     }
 
-    private fun side(all: List<Triple<String, Bitmap?, () -> Unit>>, below: Int) = android.widget.HorizontalScrollView(l).apply {
+    private fun side(all: List<Triple<String, android.graphics.drawable.Drawable?, () -> Unit>>, below: Int) = android.widget.HorizontalScrollView(l).apply {
         isHorizontalScrollBarEnabled = false; clipToPadding = false; setPadding(dp(if (below < 16) 8 else 16), 0, dp(16), dp(below))
         addView(LinearLayout(l).apply {
             for ((name, icon, act) in all) addView(TextView(l).apply {
                 text = name; textSize = 15f; setTextColor(fg); gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0); compoundDrawablePadding = dp(8)
-                icon?.let { setCompoundDrawablesRelative(BitmapDrawable(resources, it).apply { setBounds(0, 0, dp(24), dp(24)) }, null, null, null) }
+                icon?.let { setCompoundDrawablesRelative(it.apply { val s = dp(if (it is BitmapDrawable) 24 else 18); setBounds(0, 0, s, s) }, null, null, null) }
                 background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(fg and 0x33FFFFFF), Look.rounded(fg and 0x14FFFFFF, dp(20).toFloat()), Look.rounded(android.graphics.Color.WHITE, dp(20).toFloat())); setOnClickListener { act() }
             }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(44)).apply { marginEnd = dp(8) })
         })
     }
 
-    private fun answer(before: String, s: String) = row(before + s, str(R.string.tap_to_copy), null) {
+    private fun answer(before: String, s: String) = row("ANSWER", before + s, str(R.string.tap_to_copy), null, R.drawable.ic_hash) {
         l.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.copied_label), s))
     }
 
@@ -195,28 +262,37 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         grid(apps)
     }
 
-    private fun grid(apps: List<AppEntry>) = icons(apps.map { Item(target = it.target, title = it.label, container = 0, profile = it.profile) })
+    private fun grid(apps: List<AppEntry>) = icons(APPS, apps.map { Item(target = it.target, title = it.label, container = 0, profile = it.profile) })
 
-    private fun icons(items: List<Item>) {
+    private fun icons(of: String, items: List<Item>) {
         val cols = prefs[P.drawerCols]
         val style = CellStyle(l, prefs, P.drawerCell, bg)
-        for (line in items.chunked(cols)) results.addView(LinearLayout(l).apply {
-            weightSum = cols.toFloat(); if (cards) background = Look.rounded(cardColor, dp(16).toFloat())
-            line.forEach { addView(l.iconFor(it, style).apply { l.originalName(it)?.let { n -> label = n } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
-        }, room().apply { if (!cards) setMargins(dp(SIDE), 0, dp(SIDE), 0) })
+        for (line in items.chunked(cols)) put(of, LinearLayout(l).apply {
+            weightSum = cols.toFloat()
+            line.forEach { addView(l.iconFor(it, style).apply { l.nameInSearch(it)?.let { n -> label = n } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
+        })
     }
 
-    private fun row(title: CharSequence, sub: String, icon: Bitmap?, to: LinearLayout = results, act: () -> Unit) = to.addView(LinearLayout(l).apply {
-        gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (icon == null) 54 else 64); setPadding(dp(20), dp(6), dp(20), dp(6))
-        background = back(); setOnClickListener { act() }
-        // As large as an app, so that both are as easy to make out and to hit.
-        icon?.let { addView(android.widget.ImageView(l).apply { setImageBitmap(it) }, LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(14) }) }
+    /** One result. All have their picture or [sign] in one column, so that the words line up. */
+    private fun row(of: String, title: CharSequence, sub: String, icon: Bitmap?, sign: Int = 0, ends: List<Place> = emptyList(), act: () -> Unit) = put(of, LinearLayout(l).apply {
+        gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (icon == null) 54 else 64); setPaddingRelative(dp(if (cards) 12 else 20), dp(if (ends.isEmpty()) 6 else 3), dp(if (ends.isEmpty()) 20 else 12), dp(if (ends.isEmpty()) 6 else 3))
+        background = clear(); setOnClickListener { act() }
+        fun picture(b: Bitmap?, s: Int) = android.widget.ImageView(l).apply {
+            if (b != null) setImageBitmap(b) else { setImageDrawable(drawn(s)); scaleType = android.widget.ImageView.ScaleType.CENTER }
+        }
+        // An icon is as large as an app, so that both are as easy to make out and to hit. A sign or a logo is small.
+        if (icon != null) large = true
+        if (icon != null || sign != 0) addView(picture(icon, sign).also { firsts += it }, dp(if (icon != null) ICON else 24).let { LayoutParams(it, it) }.apply { marginEnd = dp(14) })
         addView(LinearLayout(l).apply {
             orientation = VERTICAL
             addView(TextView(l).apply { text = title; textSize = 17f; setTextColor(fg); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
             if (sub.isNotEmpty()) addView(TextView(l).apply { text = sub; textSize = 14f; setTextColor(fg); alpha = .7f })
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-    }, room())
+        for (e in ends) addView(picture(e.icon, e.sign).apply {
+            if (e.icon != null) setPadding(dp(9), dp(9), dp(9), dp(9)); background = clear(24); contentDescription = e.name
+            setOnClickListener { e.act() }; e.hold?.let { h -> setOnLongClickListener { h(); true } }
+        }, LayoutParams(dp(48), dp(48)))
+    })
 
     private fun contacts(q: String) {
         if (!prefs[P.searchContacts] || q.length < 2 || l.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return
@@ -225,7 +301,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             var n = 0
             while (c.moveToNext() && n++ < 4) {
                 val u = ContactsContract.Contacts.getLookupUri(c.getLong(0), c.getString(1))
-                row(c.getString(2) ?: continue, str(R.string.contact), null) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, u), "")) }
+                row("CONTACTS", c.getString(2) ?: continue, str(R.string.contact), null, R.drawable.ic_person) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, u), "")) }
             }
         }
     }
@@ -234,5 +310,10 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         const val ACCENT = 0xFFE08A3C.toInt()
         /** Room at the sides of the tabs and icons. */
         const val SIDE = 12
+        const val ICON = 46
+        const val APPS = "APPS"; const val FOLDERS = "FOLDERS"
+        /** Milliseconds at the usual speed of animations. */
+        const val COMING = 240
+        const val GOING = 160
     }
 }

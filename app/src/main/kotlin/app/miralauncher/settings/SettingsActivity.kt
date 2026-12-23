@@ -191,6 +191,7 @@ class Page : PreferenceFragmentCompat() {
     private var pendingCard: IntArray? = null
     private val pick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val g = pendingGesture
+        pendingIcon?.let { f -> pendingIcon = null; if (r.resultCode == android.app.Activity.RESULT_OK) f(r.data?.getByteArrayExtra(PickerActivity.RESULT_ICON)); return@registerForActivityResult }
         pendingCard?.let { (i, slot) ->
             pendingCard = null
             val all = Card.read(p[P.cards]); val c = all.getOrNull(i)
@@ -463,7 +464,7 @@ class Page : PreferenceFragmentCompat() {
     private fun look() {
         sample(P.desktopCell)
         section(str(R.string.icons)) {
-            link(str(R.string.icon_pack), IconPack.installed(ctx)[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; switch(P.maskUnthemed, str(R.string.style_uncovered))
+            link(str(R.string.icon_pack), IconPack.installed(ctx)[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; switch(P.maskUnthemed, str(R.string.style_uncovered)); if (p[P.iconPack].isNotEmpty() && p[P.maskUnthemed]) choice(P.iconFrames, str(R.string.icon_frames), mapOf("FILL" to str(R.string.frame_fill), "NONE" to str(R.string.frame_none), "PACK" to str(R.string.frame_pack)))
             choice(P.iconShape, str(R.string.icon_shape), shapes()) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
             dial(P.iconShape, P.iconDials)
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
@@ -553,33 +554,48 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun search() {
-        choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + ("CUSTOM" to str(R.string.custom_address))) { reload() }
+        choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + Engine.all(p).associate { it.key to it.name } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
         if (p[P.searchProvider] == "CUSTOM") EditTextPreference(ctx).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
             setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } }
         switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
         switch(P.searchCalendar, str(R.string.include_calendar), str(R.string.include_calendar_about)) { if (it) calendar.launch(Manifest.permission.READ_CALENDAR) }
-        switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
+        switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchOriginal, str(R.string.search_original), str(R.string.search_original_about)); switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchPhone, str(R.string.include_phone), str(R.string.include_phone_about)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
         many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.quickly(ctx) + Actions.MORE.mapValues { it.value.first })
         switch(P.searchOneRow, str(R.string.one_row)); switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about))
         color(P.searchColor, str(R.string.background)); color(P.searchNightColor, str(R.string.background_night)).summary = str(R.string.background_night_about)
         switch(P.searchWindow, str(R.string.search_window)); switch(P.searchCards, str(R.string.search_cards)); switch(P.searchParcels, str(R.string.parcels), str(R.string.parcels_about))
-        link(str(R.string.own_providers), p[P.searchOwn].sorted().joinToString { it.substringBefore('\t') }.ifEmpty { str(R.string.own_providers_about) }) { ownProviders() }
+        link(str(R.string.own_providers), Engine.all(p).joinToString { it.name }.ifEmpty { str(R.string.own_providers_about) }) { ownProviders() }
         choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing)))
     }
 
-    /** Places to search that the user added: tap one to remove it. */
+    /** Search engines that the user added: tap one to change it. */
     private fun ownProviders() {
-        val c = ctx; val all = p[P.searchOwn].sorted()
-        AlertDialog.Builder(c).setTitle(str(R.string.own_providers)).setItems(all.map { c.str(R.string.remove_name, it.substringBefore('\t')) }.toTypedArray()) { _, i -> p[P.searchOwn] = p[P.searchOwn] - all[i]; reload() }
-            .setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.add)) { _, _ ->
-                val name = android.widget.EditText(c).apply { hint = str(R.string.name_hint); setSingleLine() }
-                val url = android.widget.EditText(c).apply { setText("https://"); setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI }
-                val box = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(name); addView(url) }
-                AlertDialog.Builder(c).setTitle(str(R.string.own_providers)).setMessage(str(R.string.own_provider_help, "%s")).setView(box).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save)) { _, _ ->
-                    val n = name.text.toString().replace('\t', ' ').trim(); val u = url.text.toString().trim()
-                    if (n.isEmpty() || !u.startsWith("https://") || "%s" !in u) toast(str(R.string.custom_address_error, "%s")) else { p[P.searchOwn] = p[P.searchOwn] + "$n\t$u"; reload() }
-                }.show()
-            }.show()
+        val c = ctx; val all = Engine.all(p)
+        if (all.isEmpty()) return editEngine(null)
+        AlertDialog.Builder(c).setTitle(str(R.string.own_providers)).setItems(all.map { it.name }.toTypedArray()) { _, i -> editEngine(all[i]) }
+            .setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.add)) { _, _ -> editEngine(null) }.show()
+    }
+
+    /** Where the icon goes that the picker comes back with. */
+    private var pendingIcon: ((ByteArray?) -> Unit)? = null
+    private fun editEngine(old: Engine?) {
+        val c = ctx; var icon = old?.icon
+        val name = android.widget.EditText(c).apply { id = R.id.engine_name; hint = str(R.string.name_hint); setSingleLine(); setText(old?.name.orEmpty()) }
+        val url = android.widget.EditText(c).apply { id = R.id.engine_url; setText(old?.url ?: "https://"); setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI }
+        val picture = android.widget.ImageView(c).apply { id = R.id.engine_icon; contentDescription = str(R.string.change_icon); setPadding(c.dp(6), c.dp(6), c.dp(6), c.dp(6)); setBackgroundResource(android.util.TypedValue().also { c.theme.resolveAttribute(androidx.appcompat.R.attr.selectableItemBackgroundBorderless, it, true) }.resourceId) }
+        fun show() { icon?.let(app.icons::picked).let { b -> if (b != null) { picture.setImageBitmap(b); picture.imageTintList = null } else { picture.setImageResource(R.drawable.ic_globe); picture.imageTintList = name.textColors } } }
+        show()
+        picture.setOnClickListener { pendingIcon = { b -> icon = b; show() }; pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) }
+        val top = android.widget.LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL; addView(picture, android.widget.LinearLayout.LayoutParams(c.dp(48), c.dp(48)).apply { marginEnd = c.dp(8) }); addView(name, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
+        val box = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(top); addView(url) }
+        val b = AlertDialog.Builder(c).setTitle(old?.name ?: str(R.string.new_engine)).setMessage(str(R.string.own_provider_help, "%s")).setView(box).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save), null)
+        if (old != null) b.setNeutralButton(str(R.string.remove)) { _, _ -> Engine.change(p, old, null); reload() }
+        val d = b.show()
+        // Stays open if something is wrong, so that nothing has to be typed again.
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val n = name.text.toString().replace('\t', ' ').trim(); val u = url.text.toString().trim()
+            if (!Engine.fits(n, u)) toast(str(R.string.custom_address_error, "%s")) else { Engine.change(p, old, Engine(n, u, icon)); d.dismiss(); reload() }
+        }
     }
 
     private fun save(all: List<Card>, i: Int, c: Card) { p[P.cards] = Card.write(all.toMutableList().apply { this[i] = c }); reload() }

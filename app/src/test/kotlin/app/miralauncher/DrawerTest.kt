@@ -1,5 +1,7 @@
 package app.miralauncher
 
+import app.miralauncher.apps.AppRepo
+import app.miralauncher.model.Store
 import android.view.View
 import android.widget.CheckedTextView
 import android.widget.EditText
@@ -397,6 +399,44 @@ class DrawerTest {
             card().all().filterIsInstance<android.widget.TextView>().first { it.text == a.getString(R.string.menu_folders_and_tabs) }.let { v -> generateSequence<android.view.View>(v) { it.parent as? android.view.View }.first { it.isClickable }.performClick() }; settle()
             card().picture("groups-$night"); assertEquals(true, dialogList().ticks()["Folder 2"])
         } }
+    }
+
+    /** Duolingo and others change their icon by switching to another start screen. */
+    @Test fun whatTheUserChoseOutlivesAnAppsNewIcon() {
+        fun k(p: String, c: String) = "$p/$p.$c#-1"
+        val red = java.io.ByteArrayOutputStream().also { o -> android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) }.toByteArray()
+        app.store.setOverride(AppOverride(k("t.owl", "Sad"), "Languages", red)); app.store.setHidden(k("t.owl", "Sad"), true); repeat(3) { app.store.recordLaunch(k("t.owl", "Sad")) }
+        app.store.setOverride(AppOverride(k("t.gone", "Old"), "Gone", null)); app.prefs[P.drawerKeep] = setOf(k("t.owl", "Sad"))
+        install("t.owl" to "Duolingo", "t.b" to "Bb"); val key = key("t.owl"); val e = app.apps[key]!!
+        assertEquals("Languages", e.label); assertEquals("Duolingo", e.original)
+        val b = app.icons.of(e); assertEquals("the icon that was chosen", android.graphics.Color.RED, b.getPixel(b.width / 2, b.height / 2))
+        assertTrue(key in app.store.hidden); assertEquals(3, app.store.usage[key]!!.count); assertEquals(setOf(key), app.prefs[P.drawerKeep])
+        val again = Store(app); assertEquals("kept for good", setOf(key, k("t.gone", "Old")), again.overrides.keys.toSet()); assertEquals(setOf(key), again.hidden); assertEquals(setOf(key), again.usage.keys)
+        // What the user has chosen since then comes first.
+        app.store.setOverride(AppOverride(k("t.owl", "Party"), "Older", null)); app.apps.reload(); assertEquals("Languages", app.apps[key]!!.label)
+    }
+
+    @Test fun onlyACertainMoveIsFollowed() {
+        fun moved(kept: String, before: String, now: String) = AppRepo.moved(kept.chunked(1).toSet(), before.chunked(1).toSet(), now.chunked(1).toSet())
+        assertEquals("one start screen", mapOf("a" to "b"), moved("a", "a", "b")); assertEquals("while Mira was not running", mapOf("a" to "b"), moved("a", "", "b"))
+        assertEquals("one of two", mapOf("a" to "c"), moved("ab", "ab", "bc")); assertEquals("both at once for a moment", emptyMap<String, String>(), moved("a", "a", "ab"))
+        assertEquals("which of them?", emptyMap<String, String>(), moved("a", "ab", "cd")); assertEquals("nothing moved", emptyMap<String, String>(), moved("a", "a", "a"))
+    }
+
+    /** A renamed app is found by both names. Which of them search shows is the user's choice. */
+    @Test fun searchShowsTheNameTheUserWants() {
+        install("t.fox" to "Firefox", "t.b" to "Bb")
+        app.store.setOverride(AppOverride(key("t.fox"), "Internet", null)); app.apps.reload()
+        for ((original, shown, other) in listOf(Triple(true, "Firefox", "Internet"), Triple(false, "Internet", "Firefox"))) for (cards in listOf(false, true)) {
+            app.prefs[P.searchOriginal] = original; app.prefs[P.searchCards] = cards
+            launcher { a ->
+                for (q in listOf("firef", "intern")) {
+                    a.openSearch(q); settle(); val names = a.window.decorView.all().filterIsInstance<IconView>().filter { it.isShown }.map { it.label.toString() }
+                    assertTrue("$q, original $original: $names", shown in names); assertFalse("$q, original $original: $names", other in names)
+                    if (q == "firef" && !cards) a.picture("search-name-$original"); a.closeSearch(false); settle()
+                }
+            }
+        }
     }
 
     @Test fun aFolderHasMoreToEdit() {

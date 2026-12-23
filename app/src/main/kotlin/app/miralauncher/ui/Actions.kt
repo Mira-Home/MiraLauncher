@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.view.View
 import android.widget.Toast
 import app.miralauncher.R
+import app.miralauncher.model.Engine
 import app.miralauncher.model.Action
 import app.miralauncher.apps.AppRepo
 import app.miralauncher.icons.Icons
@@ -149,7 +150,7 @@ class Actions(private val l: LauncherActivity) {
 
     fun webSearch(q: String) {
         if (prefs[P.searchProvider] == QUICK) { if (quick(l)) return quickSearch(q) else if (q.isEmpty()) return l.openSearch() }
-        val url = if (prefs[P.searchProvider] == QUICK) PROVIDERS.getValue(P.searchProvider.default).second else PROVIDERS[prefs[P.searchProvider]]?.second ?: prefs[P.searchProviderUrl]
+        val url = if (prefs[P.searchProvider] == QUICK) PROVIDERS.getValue(P.searchProvider.default).second else PROVIDERS[prefs[P.searchProvider]]?.second ?: Engine.of(prefs, prefs[P.searchProvider])?.url ?: prefs[P.searchProviderUrl]
         if (q.isEmpty() && prefs[P.searchProvider] == "SYSTEM") return guard { l.startActivity(Intent(SearchManager.INTENT_ACTION_GLOBAL_SEARCH).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         if (q.isEmpty()) return l.openSearch()
         guard {
@@ -160,7 +161,9 @@ class Actions(private val l: LauncherActivity) {
         }
     }
 
-    fun storeSearch(q: String) = guard { l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(q))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    /** With [ask] Android asks which store, even if one is set to open always. */
+    fun storeSearch(q: String, ask: Boolean = false) = guard { l.startActivity(store(q).let { if (ask) Intent.createChooser(it, null) else it }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    fun store(q: String) = Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(q)))
 
     /** Quick Search is an app of its own, which takes what was typed and shows what it finds itself. */
     private fun quickSearch(q: String) = guard { l.startActivity(Intent(if (q.isEmpty()) "$QUICK_APP.action.OPEN_OVERLAY" else Intent.ACTION_SEARCH).setPackage(QUICK_APP).apply { if (q.isNotEmpty()) putExtra(SearchManager.QUERY, q) }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -234,6 +237,11 @@ class Actions(private val l: LauncherActivity) {
             "YOUTUBE" to ("YouTube" to "https://www.youtube.com/results?search_query=%s"),
             "SPOTIFY" to ("Spotify" to "https://open.spotify.com/search/%s"),
         )
+
+        /** Logos of places to search, with their colour. Bing has none that is free to use. */
+        val LOGOS = mapOf("DUCKDUCKGO" to (R.drawable.logo_duckduckgo to 0xFFDE5833.toInt()), "GOOGLE" to (R.drawable.logo_google to 0xFF4285F4.toInt()), "STARTPAGE" to (R.drawable.logo_startpage to 0xFF6563FF.toInt()),
+            "BRAVE" to (R.drawable.logo_brave to 0xFFFB542B.toInt()), "ECOSIA" to (R.drawable.logo_ecosia to 0xFF008009.toInt()), "WIKIPEDIA" to (R.drawable.logo_wikipedia to 0),
+            "MAPS" to (R.drawable.logo_googlemaps to 0xFF4285F4.toInt()), "YOUTUBE" to (R.drawable.logo_youtube to 0xFFFF0000.toInt()), "SPOTIFY" to (R.drawable.logo_spotify to 0xFF1ED760.toInt()))
 
         val PROVIDERS = linkedMapOf(
             "SYSTEM" to ("" to ""),

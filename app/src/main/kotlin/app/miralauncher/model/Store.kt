@@ -196,9 +196,32 @@ class Store(context: Context, name: String? = "mira.db") {
         onEdit()
     }
 
+    /** What was kept for the start screens [from] now belongs to [to]. What the user has chosen for that one already comes first. */
+    fun move(from: List<String>, to: String) {
+        db.beginTransaction()
+        try {
+            val old = from.mapNotNull { overrides[it] }; val now = overrides[to]
+            if (old.isNotEmpty()) {
+                from.forEach { setOverride(AppOverride(it, null, null)) }
+                if (now == null) setOverride(AppOverride(to, old.firstNotNullOfOrNull { it.title }, old.firstNotNullOfOrNull { it.icon }))
+            }
+            if (from.any(hidden::contains)) { from.forEach { setHidden(it, false) }; setHidden(to, true) }
+            val used = from.mapNotNull { usage.remove(it) }
+            if (used.isNotEmpty()) {
+                val all = used + listOfNotNull(usage[to])
+                from.forEach { db.delete("usage", "app=?", arrayOf(it)) }
+                keep(to, Usage(all.sumOf { it.count }, all.maxOf { it.last }))
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
     fun recordLaunch(app: String) {
         val u = usage.getOrPut(app) { Usage(0, 0) }
-        u.count++; u.last = System.currentTimeMillis()
+        u.count++; u.last = System.currentTimeMillis(); keep(app, u)
+    }
+    private fun keep(app: String, u: Usage) {
+        usage[app] = u
         db.insertWithOnConflict("usage", null, ContentValues().apply {
             put("app", app); put("count", u.count); put("last", u.last)
         }, SQLiteDatabase.CONFLICT_REPLACE)

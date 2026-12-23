@@ -16,7 +16,7 @@ import java.util.Calendar
 
 /** An installed icon pack using the common `appfilter.xml` convention. */
 @SuppressLint("DiscouragedApi")
-class IconPack internal constructor(val pkg: String, private val res: Resources) {
+open class IconPack internal constructor(val pkg: String, private val res: Resources) {
     private val icons = HashMap<String, String>()
     private val calendars = HashMap<String, String>()
     private val clocks = HashMap<String, Hands>()
@@ -92,7 +92,7 @@ class IconPack internal constructor(val pkg: String, private val res: Resources)
         return try { ResourcesCompat.getDrawable(res, id, null) } catch (_: Resources.NotFoundException) { null }
     }
 
-    fun back(seed: Int): Drawable? = if (backs.isEmpty()) null else drawable(backs[Math.floorMod(seed, backs.size)])
+    open fun back(seed: Int): Drawable? = if (backs.isEmpty()) null else drawable(backs[Math.floorMod(seed, backs.size)])
     fun mask(): Drawable? = mask?.let(::drawable)
     fun upon(): Drawable? = upon?.let(::drawable)
 

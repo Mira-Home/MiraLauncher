@@ -29,6 +29,19 @@ class SearchTest {
         assertTrue(Match.score("Google Play Store", "gps") > 0); assertTrue(Match.score("Café", "cafe") > 0); assertEquals(0, Match.score("Clock", "maps"))
     }
 
+    @Test fun whatPeopleTypeForShort() {
+        for ((n, q) in listOf("YouTube" to "yt", "YouTube Music" to "ytm", "YouTube Music" to "ym", "WhatsApp" to "wa", "Bluetooth" to "bt", "Bluetooth" to "blue tooth", "Facebook" to "fb", "Google Play Store" to "gps")) assertTrue("$q is $n", Match.score(n, q) >= 70)
+        for ((n, q) in listOf("Booster" to "bt", "Yurt" to "yt")) assertEquals("$q is not $n", 0, Match.score(n, q))
+        assertEquals(listOf(0..0, 3..3), Match.marks("YouTube", "yt")); assertEquals(listOf(0..0, 8..8), Match.marks("YouTube Music", "ym"))
+    }
+
+    /** Letters scattered over a name are no match: "nemo" once found a music player. */
+    @Test fun looseButNotGenerous() {
+        for ((n, q) in listOf("GoneMAD Music Player Unlocker" to "nemo", "Tauon Music Remote" to "nemo", "Neon" to "nemo", "Calendar" to "car", "Messages" to "maps", "Photos" to "pots")) assertEquals("$q is not $n", 0, Match.score(n, q))
+        for ((n, q) in listOf("Google Maps" to "gomaps", "Play Store" to "plst", "Firefox" to "frefox", "Firefox" to "fierfox", "Spotify" to "spotfy", "WhatsApp" to "whtsapp", "Calculator" to "calculatro", "Play Store" to "playstroe")) assertTrue("$q is $n", Match.score(n, q) in 1..59)
+        assertTrue("a slip while still typing", Match.score("Calculator", "caluc") > 0)
+    }
+
     @Test fun matchedLettersAreMarked() {
         assertEquals(listOf(0..1), Match.marks("Calendar: New event", "ca")); assertEquals(listOf(7..10), Match.marks("Google Maps", "maps"))
         assertEquals(listOf(0..0, 7..7, 12..12), Match.marks("Google Play Store", "gps")); assertEquals(listOf(0..3), Match.marks("Café au lait", "cafe"))

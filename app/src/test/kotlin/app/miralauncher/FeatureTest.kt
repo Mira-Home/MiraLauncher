@@ -206,6 +206,58 @@ class FeatureTest {
         }
     }
 
+    /** Search comes in and goes out little by little, with a window and without, unless animations are off. */
+    @Test fun searchComesAndGoesSmoothly() {
+        phone()
+        launcher { a ->
+            for (window in listOf(true, false)) for (speed in listOf(100, 0)) {
+                p[P.searchWindow] = window; p[P.animSpeed] = speed; val name = "window $window, speed $speed"
+                fun all() = a.window.decorView.all().filterIsInstance<SearchOverlay>()
+                fun pass(ms: Long) = repeat((ms / 16).toInt()) { shadowOf(android.os.Looper.getMainLooper()).idleFor(16, java.util.concurrent.TimeUnit.MILLISECONDS) }
+                org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+                org.robolectric.util.ReflectionHelpers.callStaticMethod<Any?>(android.animation.ValueAnimator::class.java, "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(Float::class.java, 1f))
+                a.openSearch(); val s = all().single(); assertEquals("nothing flashes up first", if (speed > 0) 0f else 1f, s.alpha); pass(80)
+                if (speed > 0) { assertTrue("$name ${s.alpha}", s.alpha > 0f && s.alpha < 1f); a.picture("search-coming-$window") } else assertEquals(name, 1f, s.alpha)
+                pass(700); assertEquals(name, 1f, s.alpha); assertEquals(name, 0f, (s.getChildAt(0)).translationY)
+                a.closeSearch()
+                if (speed > 0) {
+                    pass(60); assertTrue("$name ${s.alpha}", s.alpha > 0f && s.alpha < 1f)
+                    val now = android.os.SystemClock.uptimeMillis(); assertFalse("no longer in the way", s.dispatchTouchEvent(android.view.MotionEvent.obtain(now, now, android.view.MotionEvent.ACTION_DOWN, 50f, 50f, 0)))
+                    a.openSearch(); pass(700); assertEquals("opened again on its way out", 1, all().size); assertNotSame(s, all().single()); a.closeSearch(); pass(700)
+                }
+                assertEquals(name, 0, all().size)
+                a.openSearch(); settle(); a.closeSearch(false); assertEquals("at once for something dragged", 0, all().size)
+            }
+        }
+    }
+
+    /** Enter opens what is shown first, so a far-fetched match must not get in the way of the web. */
+    @Test fun nothingFarFetched() {
+        install("t.a0" to "GoneMAD Music Player Unlocker", "t.a1" to "Tauon Music Remote", "t.a2" to "Firefox"); p[P.searchWindow] = true; p[P.nightMode] = "ALWAYS"; p[P.searchNightColor] = 0xFF000000.toInt()
+        launcher { a ->
+            a.openSearch("Nemo"); settle(); a.picture("search-nemo"); assertNull(a.findViewById(R.id.search_best))
+            val store = a.shown().single { it.contentDescription?.startsWith("Search App store") == true }
+            store.performClick(); shadowOf(a).nextStartedActivity.let { assertEquals(Intent.ACTION_VIEW, it.action); assertEquals("market://search?q=Nemo", it.dataString) }
+            store.performLongClick(); shadowOf(a).nextStartedActivity.let { assertEquals("asks which store", Intent.ACTION_CHOOSER, it.action); assertEquals("market://search?q=Nemo", @Suppress("DEPRECATION") it.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.dataString) }
+            val field = a.shown().filterIsInstance<EditText>().first(); field.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH); assertEquals("duckduckgo.com", shadowOf(a).nextStartedActivity.data!!.host)
+            field.setText("frefox"); settle(); a.picture("search-slip"); assertNotNull(a.findViewById(R.id.search_best))
+            field.setText("70F"); settle(); a.picture("search-answer")
+        }
+    }
+
+    @Test fun thePhonesSettingsAreFound() {
+        phone(); install("t.a1" to "One", "t.set" to "Settings"); val pm = shadowOf(app.packageManager)
+        val page = android.content.pm.ActivityInfo().apply { packageName = "t.set"; name = "t.set.Main"; exported = true; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "t.set" } }
+        for (x in listOf(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS, android.provider.Settings.ACTION_SETTINGS, android.provider.Settings.ACTION_NFC_SETTINGS)) @Suppress("DEPRECATION") pm.addResolveInfoForIntent(Intent(x), android.content.pm.ResolveInfo().apply { activityInfo = page })
+        pm.setSystemFeature("android.hardware.bluetooth", true); pm.setSystemFeature("android.hardware.nfc", false)
+        launcher { a ->
+            a.openSearch("bt"); settle(); a.picture("search-bt"); a.press("Bluetooth"); assertEquals(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS, shadowOf(a).nextStartedActivity.action)
+            a.closeSearch(); settle(); a.openSearch("nfc"); settle(); assertFalse("the phone has none", "NFC" in a.texts()); a.closeSearch(); settle()
+            a.openSearch("vpn"); settle(); assertFalse("the phone has no such page", "VPN" in a.texts()); a.closeSearch(); settle()
+            p[P.searchPhone] = false; a.openSearch("bt"); settle(); assertFalse("Bluetooth" in a.texts())
+        }
+    }
+
     /** One of an app's own shortcuts is as easy to make out and to hit as the app. */
     @Test fun shortcutsInSearchAreAsLargeAsApps() {
         phone(); install("t.a1" to "One"); val la = shadowOf(app.getSystemService(android.content.pm.LauncherApps::class.java)); la.setHasShortcutHostPermission(true)
@@ -226,6 +278,37 @@ class FeatureTest {
             touch(0, home.height * .75f); touch(1, home.height * .75f); assertEquals(1, taps)
             touch(0, home.height * .75f); touch(2, home.height * .75f - 300); touch(1, home.height * .75f - 300); assertEquals("a swipe is none", 1, taps)
         }
+    }
+
+    /** Results of one kind share a card, and all words begin at the same place. */
+    @Test fun searchResultsAreInLine() {
+        phone(); p[P.searchWindow] = true; p[P.searchCards] = true; p[P.nightMode] = "ALWAYS"; install("t.set" to "Settings"); val pm = shadowOf(app.packageManager)
+        val page = android.content.pm.ActivityInfo().apply { packageName = "t.set"; name = "t.set.Main"; exported = true; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "t.set" } }
+        for (x in listOf(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY, android.provider.Settings.ACTION_SETTINGS)) @Suppress("DEPRECATION") pm.addResolveInfoForIntent(Intent(x), android.content.pm.ResolveInfo().apply { activityInfo = page })
+        launcher { a ->
+            a.openSearch("batt"); settle(); a.picture("search-cards")
+            fun word(s: String) = a.shown().filterIsInstance<android.widget.TextView>().first { it.text.toString() == s }
+            fun left(v: View) = IntArray(2).also(v::getLocationOnScreen)[0]
+            val two = listOf("Battery", "Battery saver").map(::word); val web = word("Search “batt”")
+            assertEquals("in line", setOf(left(two[0])), (two + web).map(::left).toSet())
+            fun card(v: View) = generateSequence(v) { it.parent as? View }.first { it.clipToOutline }
+            assertSame("one card for one kind", card(two[0]), card(two[1])); assertNotSame(card(two[0]), card(web))
+            a.shown().filterIsInstance<EditText>().first().setText(""); settle(); a.picture("search-idle")
+            assertTrue("ask which store", a.findViewById<View>(R.id.search_end).performLongClick()); assertEquals(Intent.ACTION_CHOOSER, shadowOf(a).nextStartedActivity.action)
+        }
+    }
+
+    @Test fun ownSearchEngines() {
+        val red = ByteArrayOutputStream().also { o -> android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) }.toByteArray()
+        phone(); p[P.searchOwn] = setOf("Old one\thttps://old.example/?q=%s"); val old = Engine.all(p).single(); assertNull("as they were kept so far", old.icon)
+        val new = Engine("Kagi", "https://kagi.example/search?q=%s", red); p[P.searchProvider] = old.key; Engine.change(p, old, new)
+        assertEquals("still the one for the web", new.key, p[P.searchProvider]); assertArrayEquals(red, Engine.all(p).single().icon)
+        Engine.change(p, null, Engine("My wiki", "https://wiki.example/?s=%s"))
+        launcher { a ->
+            a.openSearch("a b"); settle(); a.picture("search-own"); assertTrue("Kagi" in a.texts() && "My wiki" in a.texts()); a.press("Search “a b”")
+            assertEquals("https://kagi.example/search?q=a%20b", generateSequence { shadowOf(a).nextStartedActivity }.last().dataString)
+        }
+        Engine.change(p, new, null); assertEquals("gone, so back to the usual", P.searchProvider.default, p[P.searchProvider])
     }
 
     @Test fun searchInAWindowWithCards() {

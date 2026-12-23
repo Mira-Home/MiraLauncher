@@ -182,6 +182,8 @@ object P {
     val clockHidden = pref("status_bar_clock_hidden", false)
     val reshapeLegacy = pref("icon_reshape_legacy", true)
     val maskUnthemed = pref("icon_mask_unthemed", true)
+    /** FILL, NONE or PACK: what becomes of the frames that an icon pack has for the icons of other apps. */
+    val iconFrames = pref("icon_frames", "FILL")
     val normalizeIcons = pref("icon_normalize", true)
     val monochrome = pref("icon_monochrome", false)
     /** NORMAL, GLYPH (one colour on a plain tile), LIQUID (white on clear glass), GLASS (white on smoky glass) or GLASS_COLOR. */
@@ -224,6 +226,8 @@ object P {
     val searchCalendar = pref("search_calendar", false)
     val searchHidden = pref("search_hidden_apps", true)
     val searchShortcuts = pref("search_shortcuts", true)
+    val searchOriginal = pref("search_original_names", true)
+    val searchPhone = pref("search_phone_settings", true)
     val searchCalculator = pref("search_calculator", true)
     val searchUnits = pref("search_units", true)
     val searchOneRow = pref("search_one_row", false)

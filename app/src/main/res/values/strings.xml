@@ -94,6 +94,8 @@
     <!-- %1$s is a search engine, %2$s what the user typed -->
     <string name="search_for">Search %1$s for “%2$s”</string>
     <!-- %1$s is what the user typed -->
+    <!-- What was typed. The name of the search engine is below it. -->
+    <string name="search_query">Search “%1$s”</string>
     <string name="search_web_for">Search the web for “%1$s”</string>
     <!-- %1$s is what the user typed -->
     <!-- Short tab title: apps used often -->
@@ -469,6 +471,12 @@
 
     <string name="icons">Icons</string>
     <string name="icon_pack">Icon pack</string>
+    <!-- Icon packs put a frame around the icons of apps they do not cover -->
+    <string name="icon_frames">Frames around those icons</string>
+    <string name="frame_fill">Filled by the icon</string>
+    <!-- Older icons cannot fill a shape, and keep their frame -->
+    <string name="frame_none">None, except around older icons</string>
+    <string name="frame_pack">As the icon pack has them</string>
     <string name="style_uncovered">Style icons the pack does not cover</string>
     <string name="icon_shape">Icon shape</string>
     <string name="reshape_older">Reshape older icons</string>
@@ -559,6 +567,33 @@
     <string name="tab_plain">Plain</string>
     <!-- Drawer tabs in capitals, with a line under the current one -->
     <string name="tab_classic">Classic, underlined</string>
+    <string name="search_original">Show original app names</string>
+    <string name="search_original_about">Turn this off to see the names you gave to apps. Search finds them by both names either way.</string>
+    <string name="include_phone">Include phone settings</string>
+    <string name="include_phone_about">For example Bluetooth, which “bt” finds as well</string>
+    <!-- Pages of Android's own settings. Best called what Android calls them in your language. -->
+    <string name="phone_wifi">Wi-Fi</string>
+    <string name="phone_bluetooth">Bluetooth</string>
+    <string name="phone_network">Network and internet</string>
+    <string name="phone_data">Data usage</string>
+    <string name="phone_airplane">Airplane mode</string>
+    <string name="phone_nfc">NFC</string>
+    <string name="phone_cast">Cast</string>
+    <string name="phone_vpn">VPN</string>
+    <string name="phone_display">Display</string>
+    <string name="phone_sound">Sound and vibration</string>
+    <string name="phone_battery">Battery</string>
+    <string name="phone_saver">Battery saver</string>
+    <string name="phone_storage">Storage</string>
+    <string name="phone_apps">Apps</string>
+    <string name="phone_location">Location</string>
+    <string name="phone_security">Security</string>
+    <string name="phone_accessibility">Accessibility</string>
+    <string name="phone_date">Date and time</string>
+    <string name="phone_language">Languages</string>
+    <string name="phone_keyboard">Keyboard</string>
+    <string name="phone_developer">Developer options</string>
+    <string name="phone_about">About phone</string>
     <string name="include_shortcuts">Include app shortcuts</string>
     <!-- A sum is a calculation such as 2+3 -->
     <string name="work_out_sums">Work out sums</string>
@@ -894,10 +929,10 @@
     <string name="parcels">Track parcels</string>
     <string name="parcels_about">Recognises tracking numbers of UPS, FedEx, USPS, DHL and international post</string>
     <string name="track_parcel">Track with %1$s</string>
-    <string name="own_providers">Your own places to search</string>
-    <string name="own_providers_about">Offered below the results, next to the others</string>
-    <string name="own_provider_help">Type the name of the place and the address it searches with, with %1$s where the words go.</string>
-    <string name="remove_name">Remove %1$s</string>
+    <string name="own_providers">Your own search engines</string>
+    <string name="own_providers_about">Offered below the results. You can also choose one for “Web search” above</string>
+    <string name="own_provider_help">Type its name and the address it searches with, with %1$s where the words go. Tap the picture to choose an icon.</string>
+    <string name="new_engine">New search engine</string>
     <string name="paste">Paste and search</string>
     <string name="search_bar_settings">Search bar settings</string>
     <string name="notification_settings">Notification settings</string>

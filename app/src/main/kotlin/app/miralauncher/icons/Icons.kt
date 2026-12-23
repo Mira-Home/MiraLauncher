@@ -65,7 +65,7 @@ class Icons(private val app: App) {
         if (stamp.firstOrNull() != name) { val n = next; pack = if (name.isEmpty()) null else if (n?.first == name) n.second else IconPack.load(app, name) }
         next = null
         measure()
-        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph],
+        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.iconFrames], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph],
             night())
         if (now == stamp) return
         stamp = now
@@ -211,8 +211,13 @@ class Icons(private val app: App) {
         if (m?.packed == true) picture(m, t, true)?.let { return it }
         pack?.icon(e.component, app.apps.alone(e))?.let { return styled(draw { c -> it.fit(c, normalize(it)) }) }
         val raw = m?.takeIf { !it.packed }?.draw?.invoke(t) ?: (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
-        if (pack != null && pack.hasMask && app.prefs[P.maskUnthemed]) return styled(themed(pack, raw, e.key.hashCode()))
-        return shape(raw)
+        return framed(pack, raw, e)
+    }
+
+    /** The icon of an app that the pack has none for. */
+    internal fun framed(pack: IconPack?, raw: Drawable, e: AppEntry): Bitmap {
+        if (pack == null || !pack.hasMask || !app.prefs[P.maskUnthemed] || app.prefs[P.iconFrames] == "NONE" && raw is AdaptiveIconDrawable) return shape(raw)
+        return styled(themed(pack, raw, e.key.hashCode()))
     }
 
     fun of(item: Item): Bitmap {
@@ -410,16 +415,34 @@ class Icons(private val app: App) {
     }
 
     private fun themed(pack: IconPack, raw: Drawable, seed: Int): Bitmap = draw { c ->
-        pack.back(seed)?.fit(c)
-        val layer = createBitmap(size, size)
-        Canvas(layer).let { l ->
-            raw.fit(l, pack.scale)
-            pack.mask()?.let { m -> // opaque mask pixels cut the icon away
-                val mb = draw { x -> m.fit(x) }
-                l.drawBitmap(mb, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+        fun pixels(m: Bitmap) = IntArray(size * size).also { m.getPixels(it, 0, size, 0, 0, size, size) }
+        fun picture(px: IntArray) = createBitmap(size, size).apply { setPixels(px, 0, size, 0, 0, size, size) }
+        val back = pack.back(seed)?.let { b -> draw { x -> b.fit(x) } }
+        val frame = if (back == null || app.prefs[P.iconFrames] == "PACK") null else Frame.read(pixels(back), size)
+        val ground = (raw as? AdaptiveIconDrawable)?.background
+        if (frame != null && ground != null && app.prefs[P.iconFrames] == "FILL") {
+            // An icon in layers is larger than what is seen of it, so it can fill the frame to its border.
+            val r = frame.inside; val w = r.width() / 4; val h = r.height() / 4
+            fun layer(d: Drawable) = draw { x -> d.setBounds(r.left - w, r.top - h, r.right + w, r.bottom + h); d.draw(x) }
+            c.drawBitmap(picture(frame.fill(pixels(layer(ground)))), 0f, 0f, null)
+            raw.foreground?.let { f ->
+                val px = pixels(layer(f))
+                for (i in px.indices) if (frame.cover[i] < 1) px[i] = ColorUtils.setAlphaComponent(px[i], (Color.alpha(px[i]) * frame.cover[i]).toInt())
+                c.drawBitmap(picture(px), 0f, 0f, null)
             }
+        } else {
+            val tone = if (frame == null) null else Frame.edge(pixels(draw { x -> raw.fit(x) }), size)
+            if (back != null) c.drawBitmap(if (frame != null && tone != null) picture(frame.recolour(tone)) else back, 0f, 0f, null)
+            val layer = createBitmap(size, size)
+            Canvas(layer).let { l ->
+                raw.fit(l, pack.scale)
+                pack.mask()?.let { m -> // opaque mask pixels cut the icon away
+                    val mb = draw { x -> m.fit(x) }
+                    l.drawBitmap(mb, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+                }
+            }
+            c.drawBitmap(layer, 0f, 0f, null)
         }
-        c.drawBitmap(layer, 0f, 0f, null)
         pack.upon()?.fit(c)
     }
 }

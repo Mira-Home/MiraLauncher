@@ -24,4 +24,7 @@
     <item name="edit_icon" type="id" />
     <item name="edit_name" type="id" />
     <item name="edit_original" type="id" />
+    <item name="engine_name" type="id" />
+    <item name="engine_url" type="id" />
+    <item name="engine_icon" type="id" />
 </resources>
