@@ -30,8 +30,6 @@ class SupportTest {
      */
     private fun <A : android.app.Activity> look(i: Intent, read: (A) -> Unit) {
         ActivityScenario.launch<A>(i).onActivity { a -> try { read(a) } finally { a.finish() } }
-        // Android 12 can crash by itself if the next screen opens in the very moment that one closes. Not needed without a device.
-        if (Build.FINGERPRINT != "robolectric") { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync(); Thread.sleep(500) }
     }
 
     private fun <T> page(id: String, read: PreferenceFragmentCompat.() -> T): T {
