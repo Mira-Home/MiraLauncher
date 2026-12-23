@@ -2,7 +2,7 @@
 
 ## Building on your computer
 
-You need JDK 17 or newer and the Android SDK (platform 35).
+You need JDK 17 or newer and the Android SDK (platform 37).
 Gradle has to know where the SDK is. Android Studio sets that up when you open the project. Without it, set `ANDROID_HOME`, or
 put `sdk.dir=/path/to/Android/Sdk` in a file named `local.properties`, which git ignores.
 

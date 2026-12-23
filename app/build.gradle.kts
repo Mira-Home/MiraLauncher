@@ -1,11 +1,10 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 android {
     namespace = "app.miralauncher"
-    compileSdk = 35
+    compileSdk = 37
     defaultConfig {
         applicationId = "app.miralauncher"
         minSdk = 26
@@ -17,7 +16,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Tests that run both on the computer and on a device.
-    for (set in listOf("test", "androidTest")) sourceSets.getByName(set).java.srcDir("src/sharedTest/kotlin")
+    for (set in listOf("test", "androidTest")) sourceSets.getByName(set).kotlin.directories += "src/sharedTest/kotlin"
     // A key of your own, given through the environment, lets each build install over the last one.
     val keystore = System.getenv("MIRA_KEYSTORE")
     if (keystore != null) signingConfigs.getByName("debug") {
@@ -38,7 +37,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     testOptions.unitTests {
         isIncludeAndroidResources = true
         all {

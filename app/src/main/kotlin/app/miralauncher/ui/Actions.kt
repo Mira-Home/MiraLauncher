@@ -160,7 +160,7 @@ class Actions(private val l: LauncherActivity) {
 
     fun storeSearch(q: String) = guard { l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(q))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
-    fun searchMore(where: String, q: String) = guard {
+    fun searchMore(where: String, q: String): Unit = guard {
         val url = MORE[where]?.second ?: return
         l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.replace("%s", Uri.encode(q)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
