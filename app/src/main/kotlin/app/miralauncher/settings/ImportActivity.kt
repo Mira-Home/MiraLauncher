@@ -94,15 +94,31 @@ class ImportActivity : AppCompatActivity() {
         val themes = Themes(App.of(this))
         box.removeAllViews()
         text(t.name.ifEmpty { str(R.string.unnamed_theme) }, 22f); if (t.author.isNotEmpty()) text(str(R.string.theme_by, t.author), 14f)
-        box.addView(android.widget.ImageView(this).apply { id = R.id.theme_picture; setImageBitmap(ThemePicture.draw(this@ImportActivity, t, dp(200), dp(360))); contentDescription = str(R.string.theme_preview)
+        val picture = android.widget.ImageView(this).apply { id = R.id.theme_picture; contentDescription = str(R.string.theme_preview)
             clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(20).toFloat()) }
-        }, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
+        }
+        box.addView(picture, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
         text(str(R.string.theme_changes), 14f)
+        // A look that the user keeps is put on as it is, unless they say otherwise. One from elsewhere leaves their shapes alone.
+        val mine = themes.takes(t).associateWith { p -> CheckBox(this).apply {
+            id = if (p === P.iconShape) R.id.theme_own_icon_shape else R.id.theme_own_folder_shape
+            text = str(if (p === P.iconShape) R.string.theme_own_icon_shape else R.string.theme_own_folder_shape); isChecked = file == null; box.addView(this)
+        } }
+        fun fitted() = themes.with(t, mine.filterValues { it.isChecked }.keys.toList())
+        fun draw() = picture.setImageBitmap(ThemePicture.draw(this, fitted(), dp(200), dp(360)))
+        mine.values.forEach { it.setOnCheckedChangeListener { _, _ -> draw() } }; draw()
+        val app = App.of(this)
+        val picked = app.store.items.any { it.customIcon } || app.store.overrides.any { (k, o) -> o.icon != null && '/' in k }
+        val restyle = if (!picked || (t.settings[P.iconStyle.key] ?: "NORMAL") == "NORMAL") null else CheckBox(this).apply { id = R.id.theme_own_icons; text = str(R.string.style_own_icons); isChecked = app.prefs[P.styleOwnIcons] }.also(box::addView)
+        val saveFirst = CheckBox(this).apply { id = R.id.theme_save_first; text = str(R.string.save_look_first) }.also(box::addView)
         val wall = if (t.wallpaper == null) null else CheckBox(this).apply { id = R.id.theme_wallpaper; text = str(R.string.theme_wallpaper); isChecked = true }.also(box::addView)
         if (wall != null) text(str(R.string.theme_wallpaper_about), 13f)
         if (t.unknown.isNotEmpty()) { text(str(R.string.theme_unknown), 13f); text(t.unknown.joinToString("\n") { "     $it" }, 12f) }
         button(str(R.string.theme_apply)) {
-            try { if (keep && file == null) themes.keep(t); themes.apply(t) } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
+            try {
+                if (saveFirst.isChecked) themes.keep(ThemeFile.current(app, str(R.string.look_before, t.name.ifEmpty { str(R.string.unnamed_theme) }, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))))
+                if (keep && file == null) themes.keep(t); restyle?.let { app.prefs[P.styleOwnIcons] = it.isChecked }; themes.apply(fitted())
+            } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
             val set = t.wallpaper.takeIf { wall?.isChecked == true }
             box.removeAllViews(); text(str(R.string.theme_applied), 20f)
             button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }

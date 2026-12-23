@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="card">#FCFCFD</color>
+    <!-- Orange that can be read on white -->
+    <color name="card_accent">#A4550F</color>
+</resources>

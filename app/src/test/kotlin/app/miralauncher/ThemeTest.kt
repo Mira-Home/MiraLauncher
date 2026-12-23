@@ -18,6 +18,7 @@ import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.Themes
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.icons.IconStyle
+import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SettingsActivity
@@ -154,5 +155,28 @@ class ThemeTest {
             settle(); a.picture("page-themes"); val t = texts(a)
             assertTrue("$t", "Icy" in t && a.getString(R.string.theme_in_use) in t && a.getString(R.string.undo_theme) in t)
         } }
+    }
+
+    @Test fun ownShapesAndIconsCanStay() {
+        val themes = Themes(app); val glass = themes.ready().first()
+        assertTrue("nothing of the user's to keep", themes.takes(glass).isEmpty())
+        p[P.folderIconShape] = "HEXAGON"; assertEquals(listOf(P.folderIconShape), themes.takes(glass))
+        themes.apply(themes.with(glass, listOf(P.folderIconShape)))
+        assertEquals("HEXAGON", p[P.folderIconShape]); assertEquals("SQUIRCLE", p[P.iconShape])
+        themes.apply(glass); assertEquals("SQUIRCLE", p[P.folderIconShape])
+        assertEquals("still known while another theme is on", listOf(P.folderIconShape), themes.takes(glass))
+        themes.undo(); assertEquals("HEXAGON", p[P.folderIconShape])
+        val item = Item(title = "A", customIcon = true, icon = png(Color.RED)); app.store.save(item)
+        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_READY, "0")).use { s -> s.onActivity { a ->
+            settle(); a.picture("theme-options")
+            assertNull(a.findViewById(R.id.theme_own_icon_shape)); assertTrue(a.findViewById<CheckBox>(R.id.theme_own_folder_shape).isChecked)
+            a.findViewById<CheckBox>(R.id.theme_own_icons).run { assertTrue(isChecked); isChecked = false }
+            a.findViewById<CheckBox>(R.id.theme_save_first).isChecked = true
+            a.window.decorView.all().first { (it as? TextView)?.text == a.getString(R.string.theme_apply) }.performClick(); settle()
+        } }
+        assertEquals("the look from before is saved", "NORMAL", themes.all().values.single().settings[P.iconStyle.key])
+        assertEquals("HEXAGON", p[P.folderIconShape]); assertEquals("LIQUID", p[P.iconStyle])
+        app.icons.refresh(); val b = app.icons.of(item); assertEquals("as it was picked", Color.RED, b.getPixel(b.width / 2, b.height / 2))
+        p[P.styleOwnIcons] = true; app.icons.refresh(); assertNotEquals(Color.RED, app.icons.of(item).let { it.getPixel(it.width * 3 / 20 + 12, it.height / 2) })
     }
 }

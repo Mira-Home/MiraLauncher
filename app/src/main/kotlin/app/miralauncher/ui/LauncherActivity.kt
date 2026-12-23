@@ -1,7 +1,6 @@
 package app.miralauncher.ui
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.app.WallpaperManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -652,12 +651,13 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun editItem(shown: Item) = app.store.owner(shown).let { item -> editor(item.title.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item, app.icons.of(item).takeIf { item.type != ItemType.FOLDER },
         name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != item.title) { item.title = n; item.customTitle = true } }, icon = { b -> item.icon = b; item.customIcon = b != null },
-        groups = (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName) {
+        groups = (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
+        original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) }) {
         app.store.save(item); rebuild()
     } }
 
     private fun choose(title: String, names: List<String>, on: BooleanArray, empty: String, done: () -> Unit) {
-        val b = AlertDialog.Builder(this).setTitle(title)
+        val b = Card(this).setTitle(title)
         if (names.isEmpty()) b.setMessage(empty).setPositiveButton(android.R.string.ok, null).show()
         else b.setMultiChoiceItems(names.toTypedArray(), on) { _, i, v -> on[i] = v }.setPositiveButton(str(R.string.done)) { _, _ -> done(); rebuild() }.setNegativeButton(android.R.string.cancel, null).show()
     }
@@ -682,14 +682,14 @@ class LauncherActivity : AppCompatActivity() {
     private fun nestGroup(g: Group) {
         val s = app.store
         val able = s.groups.filter { it.type != GroupType.ALL_APPS && !GroupTree(s.groups).wouldLoop(it.id, g.id) }
-        val b = AlertDialog.Builder(this).setTitle(str(R.string.show_folder_in, g.title))
+        val b = Card(this).setTitle(str(R.string.show_folder_in, g.title))
         if (able.isEmpty()) b.setMessage(str(R.string.no_folders_drawer)).setPositiveButton(android.R.string.ok, null).show()
         else {
             val main = s.groups.firstOrNull { it.type == GroupType.ALL_APPS } ?: Group(-1, str(R.string.apps), GroupType.ALL_APPS, Int.MIN_VALUE)
             fun holds(p: Group) = p !== main && (p.type == GroupType.FOLDER || p.hideFromAll)
             val inMain = GroupTree(s.groups).top(app.prefs[P.drawerKeep], app.prefs[P.drawerAway]).any { it.id == g.id }
             // Going into a folder takes it off the main list, where it can be put back.
-            val (list, result) = GroupPicker.list(this, listOf(main) + able, then = { p, on, ticked, tick ->
+            val (list, result) = GroupPicker.list(b.context, listOf(main) + able, then = { p, on, ticked, tick ->
                 if (holds(p) && (on || ticked.none(::holds))) tick(main, !on)
             }) { if (it === main) inMain else g.ref in it.apps }
             b.setView(list).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.done)) { _, _ ->
@@ -715,40 +715,35 @@ class LauncherActivity : AppCompatActivity() {
         val e = app.apps.find(t); val key = e?.key ?: keyOf(t)
         var title = app.store.overrides[key]?.title; var icon = app.store.overrides[key]?.icon
         val own = e?.original ?: app.store.nameOf(t.component.packageName)
-        editor(e?.label ?: item.title, false, null, app.icons.of(item), name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName) {
+        editor(e?.label ?: item.title, false, null, app.icons.of(item), name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own) {
             app.store.setOverride(AppOverride(key, title, icon)); app.icons.forget(t.component.packageName); app.apps.reload(); rebuild()
         }
     }
 
-    private fun editor(title: String, isFolder: Boolean, item: Item?, bmp: Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, save: () -> Unit) {
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(12), dp(22), 0) }
-        val preview = ImageView(this).apply { setImageBitmap(bmp) }
-        if (bmp != null) box.addView(preview, LinearLayout.LayoutParams(dp(64), dp(64)))
-        val field = android.widget.EditText(this).apply { setText(title.takeIf { item == null || item.title.isNotEmpty() }); hint = str(R.string.label_hint); setSingleLine() }
-        box.addView(field)
-        fun button(text: () -> String, act: (android.widget.Button) -> Unit) = box.addView(android.widget.Button(this).apply { this.text = text(); isAllCaps = false; setOnClickListener { act(this) } })
-        button({ str(R.string.change_icon) }) {
-            startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) { c, d ->
-                if (c == RESULT_OK) { val b = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(b); preview.setImageBitmap(b?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } ?: bmp) }
-            }
+    private fun editor(title: String, isFolder: Boolean, item: Item?, bmp: Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, save: () -> Unit) {
+        val card = Card(this); val e = EditCard(card)
+        fun changeIcon() = startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) { c, d ->
+            if (c == RESULT_OK) { val b = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(b); e.picture?.setImageBitmap(b?.let(app.icons::picked) ?: bmp) }
         }
-        groups?.let { g -> button({ str(R.string.menu_folders_and_tabs) }) { g() } }
-        pkg?.let { n -> button({ str(R.string.notification_settings) }) { actions.notificationSettings(n) } }
+        val field = e.head(bmp, title.takeIf { item == null || item.title.isNotEmpty() }.orEmpty(), original, ::changeIcon)
+        e.row(R.drawable.ic_picture, str(R.string.change_icon)) { changeIcon() }
+        groups?.let { g -> e.row(R.drawable.ic_folders, str(R.string.menu_folders_and_tabs)) { g() } }
+        pkg?.let { n -> e.row(R.drawable.ic_bell, str(R.string.notification_settings)) { actions.notificationSettings(n) } }
         var up = item?.swipeUp; var down = item?.swipeDown; var toOpen = item?.swipeToOpen ?: false
         if (item != null) {
-            fun pick(set: (Launchable?) -> Unit, b: android.widget.Button, prefix: Int) =
+            fun pick(set: (Launchable?) -> Unit, value: TextView) =
                 startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) { c, d ->
-                    if (c == RESULT_OK) Launchable.parse(d?.getStringExtra(PickerActivity.RESULT_TARGET)).let { set(it); b.text = str(prefix, PickerActivity.describe(this, it)) }
+                    if (c == RESULT_OK) Launchable.parse(d?.getStringExtra(PickerActivity.RESULT_TARGET)).let { set(it); value.text = PickerActivity.describe(this, it) }
                 }
-            button({ str(R.string.swipe_up_value, PickerActivity.describe(this, up)) }) { b -> pick({ up = it }, b, R.string.swipe_up_value) }
-            button({ str(R.string.swipe_down_value, PickerActivity.describe(this, down)) }) { b -> pick({ down = it }, b, R.string.swipe_down_value) }
-            if (isFolder) box.addView(android.widget.CheckBox(this).apply { text = str(R.string.folder_tap_first); isChecked = toOpen; setOnCheckedChangeListener { _, v -> toOpen = v } })
+            e.row(R.drawable.ic_swipe_up, str(R.string.gesture_swipe_up), PickerActivity.describe(this, up)) { v -> pick({ up = it }, v) }
+            e.row(R.drawable.ic_swipe_down, str(R.string.gesture_swipe_down), PickerActivity.describe(this, down)) { v -> pick({ down = it }, v) }
+            if (isFolder) e.switch(str(R.string.folder_tap_first), toOpen) { toOpen = it }
         }
-        AlertDialog.Builder(this).setTitle(str(R.string.edit)).setView(android.widget.ScrollView(this).apply { addView(box) }).setPositiveButton(str(R.string.done)) { _, _ ->
+        card.setView(e.view).setPositiveButton(str(R.string.done)) { _, _ ->
             name(field.text.toString().trim())
             item?.let { it.swipeUp = up; it.swipeDown = down; it.swipeToOpen = toOpen }
             save()
-        }.setNegativeButton(android.R.string.cancel, null).show()
+        }.setNegativeButton(android.R.string.cancel, null).show().window?.setTitle(str(R.string.edit)) // It is read out, though not shown.
     }
 
     class Spot(val layout: CellLayout, val container: Long, val screen: Int)
@@ -845,11 +840,11 @@ class LauncherActivity : AppCompatActivity() {
         val others = s.groups.filter { it.type != GroupType.ALL_APPS }
         val groups = (if (here != null) listOf(main) else emptyList()) + others
         val inMain = key !in s.hidden && (key in app.prefs[P.drawerKeep] || others.none { hides(it) && it.apps.any(::same) })
-        val b = AlertDialog.Builder(this).setTitle(str(R.string.menu_folders_and_tabs)).setNeutralButton(str(R.string.manage)) { _, _ -> startActivity(Intent(this, GroupsActivity::class.java)) }
+        val b = Card(this).setTitle(str(R.string.menu_folders_and_tabs)).setNeutralButton(str(R.string.manage)) { _, _ -> startActivity(Intent(this, GroupsActivity::class.java)) }
         if (groups.isEmpty()) b.setMessage(str(R.string.no_groups)).show()
         else {
             // A folder that hides its apps from the main list takes the tick off there too, where it can be put back.
-            val (list, result) = GroupPicker.list(this, groups, then = { g, on, ticked, tick ->
+            val (list, result) = GroupPicker.list(b.context, groups, then = { g, on, ticked, tick ->
                 if (here != null && hides(g) && (on || ticked.none(::hides))) tick(main, !on)
             }) { if (it === main) inMain else it.apps.any(::same) }
             b.setView(list).setPositiveButton(str(R.string.done)) { _, _ ->

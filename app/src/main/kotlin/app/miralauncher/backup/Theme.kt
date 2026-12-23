@@ -189,18 +189,29 @@ class Themes(private val app: App) {
         app.changed()
     }
 
+    /** The user's own choice for [p], whatever theme is on. Null if they have made none. */
+    private fun <T : Any> own(p: Pref<T>): Any? = earlier().let { if (p.key in it) it[p.key] else app.prefs[p] }?.takeIf { it != p.default }
+
+    /** The shapes that [t] would take from the user. */
+    fun takes(t: Theme): List<Pref<String>> = listOf(P.iconShape, P.folderIconShape).filter { p -> val o = own(p); o != null && p.key in t.settings && t.settings[p.key] != o }
+
+    /** [t], but with the user's own choice for these. */
+    fun with(t: Theme, mine: List<Pref<String>>) = Theme(t.name, t.author, t.settings + mine.mapNotNull { p -> own(p)?.let { p.key to it } }, t.wallpaper, t.unknown)
+
     /** The name of the theme put on last, if any. */
     val worn: String? get() = try { if (canUndo) JSONObject(before.readText()).optString("name") else null } catch (_: JSONException) { null }
 
-    fun undo() {
-        if (!canUndo) return
-        try {
+    /** What the settings that a theme has changed go back to. */
+    private fun earlier(): Map<String, Any?> = if (!canUndo) emptyMap() else try {
             val o = JSONObject(before.readText())
             fun value(v: Any): Any? = when (v) { JSONObject.NULL -> null; is JSONArray -> (0 until v.length()).map { v.getString(it) }.toSet(); else -> v }
             val back = HashMap<String, Any?>()
             for (p in P.all) { val a = o.optJSONArray(p.key) ?: continue; if (app.prefs[p] == value(a.get(1))) back[p.key] = value(a.get(0)) }
-            app.prefs.restore(back)
-        } catch (_: JSONException) { } // cannot be read, so there is nothing to go back to
-        before.delete(); app.changed()
+            back
+        } catch (_: JSONException) { emptyMap() } // cannot be read, so there is nothing to go back to
+
+    fun undo() {
+        if (!canUndo) return
+        app.prefs.restore(earlier()); before.delete(); app.changed()
     }
 }

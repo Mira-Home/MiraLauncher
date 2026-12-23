@@ -76,10 +76,8 @@
     <!-- The name shown under an icon -->
     <string name="label_hint">Label</string>
     <string name="change_icon">Change icon</string>
-    <!-- %1$s is what the swipe opens -->
-    <string name="swipe_up_value">Swipe up: %1$s</string>
-    <!-- %1$s is what the swipe opens -->
-    <string name="swipe_down_value">Swipe down: %1$s</string>
+    <!-- Shown when the label is empty. %1$s is the app's own name -->
+    <string name="use_name">Use “%1$s”</string>
     <string name="folder_tap_first">Tap opens the first app, swipe up opens the folder</string>
     <string name="no_room">No room here</string>
     <string name="welcome_title">Welcome to Mira</string>
@@ -559,6 +557,13 @@
     <string name="theme_changes">Changes colours, shapes and icons. Your apps, folders and layout stay as they are.</string>
     <string name="theme_wallpaper">Set the wallpaper too</string>
     <string name="theme_wallpaper_about">Undo cannot bring your present wallpaper back. The lock screen keeps its own.</string>
+    <string name="theme_own_icon_shape">Keep my icon shape</string>
+    <string name="theme_own_folder_shape">Keep my folder shape</string>
+    <string name="save_look_first">Save the look I have now first</string>
+    <!-- Names a look that is saved before a theme is put on. %1$s is that theme, %2$s the date and time -->
+    <string name="look_before">Before %1$s, %2$s</string>
+    <string name="style_own_icons">Restyle icons I chose myself</string>
+    <string name="style_own_icons_about">Off: they stay as you picked them</string>
     <string name="theme_wallpaper_failed">The wallpaper could not be set.</string>
     <string name="theme_unknown">Not carried over, because Mira has nothing like it yet:</string>
     <string name="theme_apply">Use this theme</string>

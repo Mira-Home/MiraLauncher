@@ -2,7 +2,7 @@ package app.miralauncher.ui
 
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -31,13 +31,16 @@ object GroupPicker {
         val all = sorted(groups)
         val on = BooleanArray(all.size) { ticked(all[it]) }
         val list = ListView(c).apply {
-            id = R.id.group_list; divider = null; choiceMode = ListView.CHOICE_MODE_MULTIPLE
+            id = R.id.group_list; divider = null; setPadding(0, c.dp(10), 0, 0); clipToPadding = false; choiceMode = ListView.CHOICE_MODE_MULTIPLE
             adapter = object : ArrayAdapter<Group>(c, android.R.layout.simple_list_item_multiple_choice, all) {
                 override fun getView(i: Int, old: View?, parent: ViewGroup): View = (super.getView(i, old, parent) as CheckedTextView).apply {
                     val g = all[i]
-                    text = g.title; textSize = 17f; compoundDrawablePadding = c.dp(18); setPaddingRelative(c.dp(24), 0, c.dp(20), 0)
+                    text = g.title; textSize = 16f; compoundDrawablePadding = c.dp(14); setPaddingRelative(c.dp(20), 0, c.dp(20), 0); minHeight = c.dp(58); isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END
+                    setCheckMarkDrawable(R.drawable.ic_check)
                     val pic = c.getDrawable(icon(g))!!.mutate().apply { setTintList(ColorStateList.valueOf(currentTextColor and 0xB3FFFFFF.toInt())) }
-                    setCompoundDrawablesRelativeWithIntrinsicBounds(InsetDrawable(pic, 0), null, null, null)
+                    // On a pale round tile, as in the settings.
+                    val tile = LayerDrawable(arrayOf(Look.rounded(currentTextColor and 0x14FFFFFF, c.dp(20).toFloat()), pic)).apply { setLayerSize(0, c.dp(38), c.dp(38)); setLayerInset(1, c.dp(7), c.dp(7), c.dp(7), c.dp(7)) }
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(tile, null, null, null)
                     // The icon is not read out, so say what a tab is.
                     contentDescription = if (g.type == GroupType.FOLDER) g.title else c.getString(R.string.tab_suffix, g.title)
                 }

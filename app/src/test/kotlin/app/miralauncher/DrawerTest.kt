@@ -295,4 +295,38 @@ class DrawerTest {
             val list = dialogList(); assertEquals(listOf("Firefox", "Maps"), (0 until list.count).map { list.getItemAtPosition(it) })
         }
     }
+
+    @Test fun editingAnIcon() {
+        install("t.fox" to "Firefox", "t.maps" to "Maps")
+        app.store.setOverride(AppOverride(key("t.fox"), "Internet", null)); app.apps.reload()
+        for (i in 0..9) app.store.save(Group(0, "Folder $i", GroupType.FOLDER, i, apps = if (i == 2) listOf(key("t.fox")) else emptyList()))
+        for (night in listOf("OFF", "ALWAYS")) { app.prefs[P.nightMode] = night; launcher { a ->
+            a.openDrawer(); settle()
+            fun edit() { a.icon("Internet").performLongClick(); settle(); a.press(R.string.edit) }
+            fun card() = ShadowDialog.getLatestDialog().window!!.decorView
+            fun <T : android.view.View> find(id: Int) = card().findViewById<T>(id)
+            edit(); card().picture("edit-$night")
+            val name = find<EditText>(R.id.edit_name); val offer = find<android.view.View>(R.id.edit_original)
+            assertEquals("Internet", name.text.toString()); assertFalse("only once the name is gone", offer.isShown)
+            name.setText(""); settle(); assertTrue(offer.isShown); card().picture("edit-empty-$night")
+            find<android.view.View>(R.id.edit_icon).performClick(); settle()
+            assertEquals("the icon opens the picker", PickerActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
+            offer.performClick(); settle(); assertEquals("Firefox", name.text.toString()); assertFalse(offer.isShown)
+            card().all().filterIsInstance<android.widget.TextView>().first { it.text == a.getString(R.string.menu_folders_and_tabs) }.let { v -> generateSequence<android.view.View>(v) { it.parent as? android.view.View }.first { it.isClickable }.performClick() }; settle()
+            card().picture("groups-$night"); assertEquals(true, dialogList().ticks()["Folder 2"])
+        } }
+    }
+
+    @Test fun aFolderHasMoreToEdit() {
+        install("t.a" to "Aa")
+        val f = Item(type = ItemType.FOLDER, title = "Tools", x = 1f, y = 2f); app.store.save(f)
+        app.store.save(Item(target = Launchable.App(android.content.ComponentName("t.a", "t.a.Main"), -1), title = "Aa", container = f.id))
+        app.prefs[P.glass] = true
+        launcher { a ->
+            a.icon("Tools").performLongClick(); settle(); a.press(R.string.edit)
+            val v = ShadowDialog.getLatestDialog().window!!.decorView; v.picture("edit-folder")
+            v.all().filterIsInstance<android.widget.Switch>().single().performClick(); ok()
+            assertTrue(app.store.items.first { it.id == f.id }.swipeToOpen)
+        }
+    }
 }

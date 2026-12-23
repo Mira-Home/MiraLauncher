@@ -80,7 +80,7 @@ class Previews(private val l: LauncherActivity) : ScrollView(l) {
             if (prefs[P.defaultPage] > i || prefs[P.defaultPage] >= prefs[P.pageCount]) prefs[P.defaultPage] = maxOf(0, prefs[P.defaultPage] - 1)
             reload()
         }
-        if (items.isEmpty()) go() else android.app.AlertDialog.Builder(l).setMessage(l.count(R.plurals.remove_page_question, items.size))
+        if (items.isEmpty()) go() else Card(l).setMessage(l.count(R.plurals.remove_page_question, items.size))
             .setPositiveButton(str(R.string.remove)) { _, _ -> go() }.setNegativeButton(android.R.string.cancel, null).show()
     }
 }

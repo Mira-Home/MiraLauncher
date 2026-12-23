@@ -60,7 +60,7 @@ class Icons(private val app: App) {
         if (stamp.firstOrNull() != name) { val n = next; pack = if (name.isEmpty()) null else if (n?.first == name) n.second else IconPack.load(app, name) }
         next = null
         measure()
-        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.iconTile], p[P.iconGlyph],
+        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph],
             night(), java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR))
         if (now == stamp) return
         stamp = now
@@ -207,7 +207,10 @@ class Icons(private val app: App) {
         if (full) { val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset
             clip(IconShapes.path(app.prefs.shape(P.iconShape), inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }) { c -> d.fit(c, inner / size.toFloat()) }
         } else draw { c -> d.fit(c, normalize(d)) }
-    }?.let { styled(it) }?.also { into["stored#${b.contentHashCode()}"] = it }
+    }?.let { if (app.prefs[P.styleOwnIcons]) styled(it) else it }?.also { into["stored#${b.contentHashCode()}"] = it }
+
+    /** How an icon that was just picked is going to look. */
+    fun picked(b: ByteArray): Bitmap? = stored(b)
 
     /** The icon that a backup holds for an app that is not here. */
     private fun remembered(b: ByteArray): Bitmap? = cache["remembered#${b.contentHashCode()}"] ?: decode(b)?.let { raw ->

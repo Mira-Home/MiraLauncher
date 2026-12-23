@@ -182,6 +182,8 @@ object P {
     val monochrome = pref("icon_monochrome", false)
     /** NORMAL, GLYPH (one colour on a plain tile), LIQUID (white on clear glass), GLASS (white on smoky glass) or GLASS_COLOR. */
     val iconStyle = pref("icon_style", "NORMAL")
+    /** Whether icons that the user has picked take on the style too. */
+    val styleOwnIcons = pref("icon_style_own", true)
     val iconTile = pref("icon_tile_color", 0xFFF4F2EC.toInt())
     val iconGlyph = pref("icon_glyph_color", 0xFF202124.toInt())
     /** Panels get the bright edge and sheen of glass. */

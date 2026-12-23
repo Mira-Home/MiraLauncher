@@ -4,7 +4,6 @@ import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.app.ActivityOptions
-import android.app.AlertDialog
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -67,7 +66,7 @@ class Actions(private val l: LauncherActivity) {
             app != null && opens { l.app.apps.launcherApps.startMainActivity(app.component, l.app.apps.user(app.profile), null, options(from)) }
         if (done) return
         if (l.app.apps.whyMissing(t.pkg) == AppRepo.Missing.NOT_INSTALLED) return missing(t.pkg)
-        AlertDialog.Builder(l).setTitle(t.label).setMessage(l.str(R.string.shortcut_elsewhere)).setPositiveButton(android.R.string.ok, null).show()
+        Card(l).setTitle(t.label).setMessage(l.str(R.string.shortcut_elsewhere)).setPositiveButton(android.R.string.ok, null).show()
     }
 
     private inline fun guard(f: () -> Unit) {
@@ -77,7 +76,7 @@ class Actions(private val l: LauncherActivity) {
     }
 
     private fun missing(pkg: String) {
-        AlertDialog.Builder(l).setTitle(l.str(R.string.not_installed_title)).setMessage(l.str(R.string.not_installed_text, l.app.store.nameOf(pkg)))
+        Card(l).setTitle(l.str(R.string.not_installed_title)).setMessage(l.str(R.string.not_installed_text, l.app.store.nameOf(pkg)))
             .setPositiveButton(l.str(R.string.find_in_store)) { _, _ -> install(pkg) }
             .setNegativeButton(android.R.string.cancel, null).show()
     }
@@ -139,7 +138,7 @@ class Actions(private val l: LauncherActivity) {
 
     private fun system(a: Int): Boolean {
         ActionService.instance?.let { return it.performGlobalAction(a) }
-        AlertDialog.Builder(l).setTitle(l.str(R.string.permission_title))
+        Card(l).setTitle(l.str(R.string.permission_title))
             .setMessage(l.str(R.string.permission_text))
             .setPositiveButton(l.str(R.string.open_settings)) { _, _ -> guard { l.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }
             .setNegativeButton(android.R.string.cancel, null).show()

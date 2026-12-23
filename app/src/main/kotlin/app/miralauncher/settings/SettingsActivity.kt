@@ -411,6 +411,7 @@ class Page : PreferenceFragmentCompat() {
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
             switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)); switch(P.normalizeIcons, str(R.string.even_sizes))
             choice(P.iconStyle, str(R.string.icon_style), mapOf("NORMAL" to str(R.string.icon_style_normal), "GLYPH" to str(R.string.icon_style_glyph), "LIQUID" to str(R.string.icon_style_liquid), "GLASS_COLOR" to str(R.string.icon_style_glass_color), "GLASS" to str(R.string.icon_style_glass))) { reload() }
+            if (p[P.iconStyle] != "NORMAL") switch(P.styleOwnIcons, str(R.string.style_own_icons), str(R.string.style_own_icons_about))
             if (p[P.iconStyle] == "GLYPH") { color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph)) }
             if (Support.themedIcons && p[P.iconStyle] == "NORMAL") switch(P.monochrome, str(R.string.themed_icons), str(R.string.themed_icons_about))
         }
@@ -445,6 +446,7 @@ class Page : PreferenceFragmentCompat() {
         fun row(t: Theme, extra: String, value: String) = link(t.name.ifEmpty { str(R.string.unnamed_theme) }, if (t.name == worn) str(R.string.theme_in_use) else t.author.takeIf { it.isNotEmpty() }?.let { str(R.string.theme_by, it) }) {
             startActivity(Intent(c, ImportActivity::class.java).putExtra(extra, value))
         }.apply { layoutResource = R.layout.theme_row; icon = android.graphics.drawable.BitmapDrawable(resources, ThemePicture.draw(c, t, c.dp(56), c.dp(100))); isIconSpaceReserved = true }
+        if (all.canUndo) link(str(R.string.undo_theme), str(R.string.undo_theme_about)) { all.undo(); reload() }
         link(str(R.string.save_look), str(R.string.save_look_about)) {
             val field = android.widget.EditText(c).apply { id = R.id.theme_name; setSingleLine(); hint = str(R.string.theme_name) }
             val box = android.widget.FrameLayout(c).apply { setPadding(c.dp(24), c.dp(8), c.dp(24), 0); addView(field) }
@@ -454,7 +456,6 @@ class Page : PreferenceFragmentCompat() {
                 }.show()
         }
         link(str(R.string.import_theme), str(R.string.import_theme_about)) { startActivity(Intent(c, ImportActivity::class.java)) }
-        if (all.canUndo) link(str(R.string.undo_theme), str(R.string.undo_theme_about)) { all.undo(); reload() }
         val mine = all.all()
         if (mine.isNotEmpty()) section(str(R.string.themes_mine)) { mine.forEach { (file, t) -> row(t, ImportActivity.EXTRA_THEME, file) } }
         section(str(R.string.themes_ready)) { all.ready().forEachIndexed { i, t -> row(t, ImportActivity.EXTRA_READY, i.toString()) } }
