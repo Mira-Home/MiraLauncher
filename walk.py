@@ -120,7 +120,7 @@ def touch():
         def begin(n):
             sh(f'am force-stop {N}; pm clear {N}'); time.sleep(1); d.press('home'); time.sleep(14)
             for _ in range(n):
-                b = find('next|get started|continue|done|apply|skip')
+                b = find('next|get started|continue|done|apply|go home|skip')
                 if b is None: return False
                 d.click(*mid(box(b))); time.sleep(2.5)
             return True
@@ -129,7 +129,7 @@ def touch():
             r = record(f'first start, step {n}'); rows = row_list(r)
             if N not in focus() or len(rows) > 14: break
             for x in rows:
-                if re.fullmatch('(?i)next|get started|continue|done|apply|skip|skip setup', x[0]) or 'restore' in x[1].lower(): continue
+                if re.fullmatch('(?i)next|previous|go home|get started|continue|done|apply|skip|skip setup', x[0]) or 'restore' in x[1].lower(): continue
                 d.click(*mid(x[2])); record(f'first start, step {n}, tap {x[1][:40]}', wait=1.5)
                 if texts(tree()) != texts(r): begin(n)
         back_to_start(); record('home after the first start')

@@ -61,7 +61,7 @@ def back_to_start():
     """Nova as it is right after installing, past its first questions."""
     sh(f'am force-stop {N}; pm clear {N}'); time.sleep(1); d.press('home'); calm = 0
     for _ in range(45):
-        time.sleep(1.5); r = tree(); f = focus(); b = find('skip setup|skip', r) or find('get started|next|done|ok|not now|allow|continue|apply', r)
+        time.sleep(1.5); r = tree(); f = focus(); b = find('skip setup|skip', r) or find('go home|get started|next|done|ok|not now|allow|continue|apply', r)
         if b is not None and (N in f or 'permission' in f): d.click(*mid(box(b))); calm = 0; continue
         if N in f and 'onboarding' not in f and len(texts(r)) > 2:
             calm += 1
