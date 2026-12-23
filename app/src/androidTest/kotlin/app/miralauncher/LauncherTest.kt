@@ -118,6 +118,9 @@ class LauncherTest {
         // Mira's own themes bring a wallpaper; the one saved here has none, and lies above them.
         onMain { app.prefs[P.dockColor] = 0; Themes(app).run { all().keys.forEach(::drop); keep(ThemeFile.current(app, "Mine")) } }
         val dir = java.io.File(ins.targetContext.filesDir, "pictures").apply { mkdirs() }
+        // Small enough for the first of the themes to be on screen without scrolling, on every Android.
+        val normal = Regex("\\d+").findAll(device.executeShellCommand("wm density")).last().value.toInt(); device.executeShellCommand("wm density ${normal * 3 / 4}")
+        try {
         for (page in listOf("dock", "themes")) {
             ins.targetContext.startActivity(Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             see(By.text(text(Page.TITLES.getValue(page)))); device.waitForIdle()
@@ -138,6 +141,7 @@ class LauncherTest {
             touch(android.view.MotionEvent.ACTION_DOWN, from); for (i in 1..20) { touch(android.view.MotionEvent.ACTION_MOVE, from + h * i / 50); Thread.sleep(16) }
             try { val now = share("$page-stretched"); assertTrue("$page while stretched shows $now of the wallpaper", now > .1f) } finally { touch(android.view.MotionEvent.ACTION_UP, from + h * 2 / 5) }
         }
+        } finally { device.executeShellCommand("wm density reset"); device.waitForIdle() }
     }
     private fun green(c: Int) = android.graphics.Color.green(c).let { g -> g > 60 && g > 2 * android.graphics.Color.red(c) && g > 1.5 * android.graphics.Color.blue(c) }
 

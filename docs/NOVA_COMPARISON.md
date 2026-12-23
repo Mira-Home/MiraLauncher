@@ -130,7 +130,7 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Holding the menu button, on phones that have one | Yes |
 | Feed page | Yes, see `FEATURES.md` for Google Discover; edge swipe: New |
 | Nova Now, a feed page of its own with cards | New: time, cards, notifications and frequent apps, without anything from the internet |
-| Sesame shortcuts | No, they come from another app |
+| Sesame shortcuts | Yes, with the Sesame app installed. Not yet tried with the real app |
 | Backup and restore | Yes |
 | Share a backup in one step | No |
 | Export only the layout, or only the settings (9.0.8) | No; Mira imports both |

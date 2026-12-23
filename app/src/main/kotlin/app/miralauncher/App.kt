@@ -14,6 +14,7 @@ class App : Application() {
     val store by lazy { Store(this).also { it.onEdit = ::edited } }
     val apps by lazy { AppRepo(this) }
     val icons by lazy { Icons(this) }
+    val sesame by lazy { app.miralauncher.sesame.Sesame(this) }
 
     /** Called when settings or layout were changed outside the launcher screen. */
     val listeners = LinkedHashSet<() -> Unit>()

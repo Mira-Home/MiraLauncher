@@ -25,6 +25,7 @@ import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.Themes
 import app.miralauncher.count
 import app.miralauncher.icons.IconPack
+import app.miralauncher.sesame.Sesame
 import app.miralauncher.model.*
 import app.miralauncher.apps.SmartFolders
 import app.miralauncher.service.ActionService
@@ -183,6 +184,11 @@ class Page : PreferenceFragmentCompat() {
     }
     private val contacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchContacts] = false; reload() } }
     private val calendar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchCalendar] = false; reload() } }
+    /** Sesame asks its user too. */
+    private val sesame = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.data?.getBooleanExtra(Sesame.ANSWER, false) == true) { p[P.sesame] = true; app.sesame.start(); reload() } else refused()
+    }
+    private fun refused() { p[P.sesame] = false; app.sesame.stop(); toast(str(R.string.sesame_refused)); reload() }
     private var pendingGesture: Pref<String>? = null
     /** The card, and the place on it, that the picker was opened for: -1 is the card itself. */
     private var pendingCard: IntArray? = null
@@ -550,13 +556,17 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun search() {
-        choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
+        choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + ("CUSTOM" to str(R.string.custom_address))) { reload() }
         if (p[P.searchProvider] == "CUSTOM") EditTextPreference(ctx).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
             setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } }
         switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
         switch(P.searchCalendar, str(R.string.include_calendar), str(R.string.include_calendar_about)) { if (it) calendar.launch(Manifest.permission.READ_CALENDAR) }
         switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
-        many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.MORE.mapValues { it.value.first })
+        if (app.sesame.installed) {
+            switch(P.sesame, str(R.string.sesame), str(R.string.sesame_about)) { on -> if (on) try { sesame.launch(app.sesame.question(true)) } catch (_: android.content.ActivityNotFoundException) { refused() } else app.sesame.stop() }
+            if (p[P.sesame]) link(str(R.string.sesame_settings), str(R.string.sesame_settings_about)) { try { startActivity(app.sesame.open()) } catch (_: android.content.ActivityNotFoundException) { toast(str(R.string.no_app_opens)) } }
+        } else link(str(R.string.sesame), str(R.string.sesame_missing)) { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + Sesame.PACKAGE))) } catch (_: android.content.ActivityNotFoundException) { toast(str(R.string.no_app_opens)) } }
+        many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.quickly(ctx) + Actions.MORE.mapValues { it.value.first })
         switch(P.searchOneRow, str(R.string.one_row)); switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about))
         color(P.searchColor, str(R.string.background)); color(P.searchNightColor, str(R.string.background_night)).summary = str(R.string.background_night_about)
         switch(P.searchWindow, str(R.string.search_window)); switch(P.searchCards, str(R.string.search_cards)); switch(P.searchParcels, str(R.string.parcels), str(R.string.parcels_about))
@@ -652,7 +662,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun setupSearch() {
         choice(P.searchBar, str(R.string.search_bar), mapOf("WIDGET" to str(R.string.setup_bar_page), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below)))
-        choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } })
+        choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx))
         switch(P.searchCards, str(R.string.search_cards)); switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
     }
 

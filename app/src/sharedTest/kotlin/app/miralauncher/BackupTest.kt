@@ -237,6 +237,13 @@ class BackupTest {
         assertEquals(setOf("a/a.A#-1", "c/c.C#-1"), t.hiddenFromMain())
     }
 
+    @Test fun barsAndMenuCarryOver() {
+        val r = import("""<?xml version='1.0'?><map><boolean name="show_notification_bar" value="false" /><boolean name="navigation_bar_transparency" value="false" /><boolean name="show_undo_bar" value="false" />
+            <boolean name="disable_animations" value="true" /><string name="popup_menu_style_config">false:true:7:#ff202020:#40302</string></map>""".toByteArray())
+        assertEquals(true, r[P.hideStatusBar]); assertEquals(false, r[P.navBarClear]); assertEquals(false, r[P.undoBar]); assertEquals(0, r[P.animSpeed])
+        assertEquals(true, r[P.popupGroup]); assertEquals(7, r[P.popupRadius]); assertEquals(0xFF202020.toInt(), r[P.popupColor]); assertEquals(emptySet<String>(), r.unmapped.keys)
+    }
+
     @Test fun searchSettingsAndNormalValuesCarryOver() {
         val r = import("""<?xml version='1.0'?><map><string name="drawer_search_providers">[[&quot;DDG&quot;],[&quot;PLAY&quot;]]</string><int name="appsearch_background" value="-15592942" />
             <boolean name="branch_search_contacts" value="true" /><boolean name="show_drop_targets" value="true" /><int name="color_palette_mode" value="0" /><string name="notification_bar_hide_clock">DISABLED</string>

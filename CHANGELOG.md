@@ -36,6 +36,11 @@ lines that were added since the one before it, and a release lists all of its se
 - Give any app a calendar or clock icon that moves: hold it, tap "Edit", then its icon, then "Moving icons".
 - "Try it on your home screen" shows a theme on your own home screen before you use it, with buttons to go back or keep it.
 - Mira's own themes bring a wallpaper, and you can give one to a theme you saved. You choose each time whether to set it.
+- Shortcuts from the Sesame app show up in search and in the long-press menu, including those you made yourself. Turn it on in the
+  search settings. Mira then tells Sesame which shortcuts your apps have, and what you type in search.
+- If you have the app Quick Search, you can choose it as search provider, or as one of the other places to search.
+- Hiding the status bar, a see-through navigation bar, the undo bar, animations that are off, and the look of the long-press menu now
+  come along from Nova.
 
 ### Changed
 

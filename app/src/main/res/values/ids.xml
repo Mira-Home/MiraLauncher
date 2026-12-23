@@ -17,6 +17,7 @@
     <item name="way_back" type="id" />
     <item name="way_on" type="id" />
     <item name="search_end" type="id" />
+    <item name="search_sesame" type="id" />
     <item name="search_best" type="id" />
     <item name="theme_try" type="id" />
     <item name="choice_search" type="id" />

@@ -416,6 +416,14 @@ object NovaMapper {
             choice("screen_orientation", P.orientation, ORIENTATIONS)
             choice("notification_bar_dark_icons", P.statusDarkIcons, mapOf("AUTO" to if (Support.wallpaperContrast) "AUTO" else "OFF", "ON" to "ON", "OFF" to "OFF"))
             choice("activity_animation", P.appAnimation, ANIMATIONS)
+            (src["show_notification_bar"] as? Boolean)?.let { used += "show_notification_bar"; set(P.hideStatusBar, !it) }
+            bool("navigation_bar_transparency", P.navBarClear); bool("show_undo_bar", P.undoBar)
+            (src["disable_animations"] as? Boolean)?.let { used += "disable_animations"; if (it) set(P.animSpeed, 0) }
+            // Cards, grouping, corners, background and the colour of the signs: false:true:8:#ffffffff:#40302. Mira picks that last one by itself.
+            str("popup_menu_style_config")?.split(':')?.takeIf { it.size >= 4 }?.let { v ->
+                set(P.popupGroup, v[1].toBooleanStrictOrNull()); set(P.popupRadius, v[2].toIntOrNull()?.coerceIn(0, 32))
+                set(P.popupColor, v[3].removePrefix("#").toLongOrNull(16)?.toInt())
+            }
 
             choice("night_mode", P.nightMode, nights())
             set(P.nightColor, int("night_mode_bg_color"))

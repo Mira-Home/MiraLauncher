@@ -123,14 +123,22 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.original.orEmpty()
             row(Match.bold(t.label, q), from, l.app.icons.of(t)) { l.actions.open(t) }
         }
+        // These come a moment later, into the place kept for them.
+        val sesame = LinearLayout(l).apply { orientation = VERTICAL; id = R.id.search_sesame }; results.addView(sesame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        l.app.sesame.search(q, 8) { all ->
+            if (sesame.parent === results) for (s in all.filter { x -> shortcuts.none { it.first.`package` == x.pkg && it.first.shortLabel?.toString() == x.label } }) {
+                val from = l.app.apps.all.firstOrNull { it.component.packageName == s.pkg }?.original.orEmpty()
+                row(Match.bold(s.label, q), from, l.app.icons.of(s), sesame) { l.actions.open(s) }
+            }
+        }
         contacts(q)
         if (q.length > 1) events.filter { Match.score(it.title, q) >= 60 || Match.score(it.place, q) >= 60 }.take(4).forEach { e ->
             row(Match.bold(e.title, q), e.about(l), null) { l.actions.open(Launchable.Launch(e.open(), "")) }
         }
-        val web = Actions.PROVIDERS[prefs[P.searchProvider]]?.first.orEmpty()
+        val here = Actions.quickly(l); val web = Actions.PROVIDERS[prefs[P.searchProvider]]?.first ?: here[prefs[P.searchProvider]].orEmpty()
         row(if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_for, web, q), "", null) { l.actions.webSearch(q) }
         val more = prefs[P.searchMore]
-        val others = Actions.MORE.filterKeys { it in more }.map { (k, m) -> m.first to { l.actions.searchMore(k, q) } }.toMutableList()
+        val others = (here + Actions.MORE.mapValues { it.value.first }).filterKeys { it in more }.map { (k, name) -> name to { l.actions.searchMore(k, q) } }.toMutableList()
         if ("STORE" in more) others.add(0, str(R.string.app_store) to { l.actions.storeSearch(q) })
         for (own in prefs[P.searchOwn].sorted()) own.split('\t').takeIf { it.size == 2 }?.let { (name, url) -> others += name to { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(url.replace("%s", Uri.encode(q)))), "")) } }
         if (others.isNotEmpty()) with(others)
@@ -205,7 +213,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         }, room())
     }
 
-    private fun row(title: CharSequence, sub: String, icon: Bitmap?, act: () -> Unit) = results.addView(LinearLayout(l).apply {
+    private fun row(title: CharSequence, sub: String, icon: Bitmap?, to: LinearLayout = results, act: () -> Unit) = to.addView(LinearLayout(l).apply {
         orientation = VERTICAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(54); setPadding(dp(20), dp(6), dp(20), dp(6))
         background = back(); setOnClickListener { act() }
         addView(TextView(l).apply {
