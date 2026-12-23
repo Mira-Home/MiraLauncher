@@ -5,15 +5,18 @@ PKG=app.miralauncher; mkdir -p results
 adb wait-for-device
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk && adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
 adb logcat -G 16M
+adb logcat -b all -c; date +%s.%N > results/boot.txt
 for i in $(seq 20); do
+  { echo "== $i $(adb shell date +%T.%N)"; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp|mAwake|mSystemBooted"; adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME; adb shell am get-started-user-state 0; adb shell getprop sys.boot_completed; adb shell settings get secure user_setup_complete; } >> results/boot.txt 2>&1
   adb shell cmd package set-home-activity $PKG/.ui.LauncherActivity > /dev/null; adb shell input keyevent HOME; sleep 3
   adb shell dumpsys window | grep mCurrentFocus | grep -q "$PKG/" && break
 done
-P=$PKG.ProbeTest
+P=$PKG.ProbeTest; adb logcat -b all -d | gzip > results/boot.log.gz
 [ "$1" = forgetful ] && adb shell settings put global always_finish_activities 1
 case $1 in
   suite) cases="$PKG.PicturesTest,$PKG.SupportTest $PKG.LauncherTest#everySettingsPageOpens,$PKG.SupportTest $PKG.PicturesTest,$PKG.SupportTest $PKG.LauncherTest#everySettingsPageOpens,$PKG.SupportTest $PKG.LauncherTest,$PKG.SupportTest";;
   forgetful) cases="$P#homeKeptSettings $P#fromHomeSettings $P#scenarioSettings $P#previewThereAndBack";;
+  busy) cases="$P#busy";;
   *) cases="$P#$1 $P#$1 $P#$1 $P#$1";;
 esac
 n=0
