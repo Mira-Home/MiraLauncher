@@ -14,10 +14,9 @@ preset = {'preset_info': {'version': 11, 'title': 'Button', 'description': '', '
       'internal_events': [{'type': 'SINGLE_TAP', 'action': 'SWITCH_GLOBAL', 'switch': 'on'}]}]}}
 with zipfile.ZipFile('Button.klwp', 'w') as z: z.writestr('preset.json', json.dumps(preset))
 say(adb('install', '-g', 'klwp.apk')); say(adb('root')); time.sleep(3); adb('wait-for-device')
-# Among the app's own files, where it may read without being handed anything.
-F = f'/data/data/{K}/files/Button.klwp'; adb('push', 'Button.klwp', '/data/local/tmp/Button.klwp')
-say(sh(f'mkdir -p /data/data/{K}/files; cp /data/local/tmp/Button.klwp {F}; chown -R $(stat -c %u:%g /data/data/{K}) /data/data/{K}/files; restorecon -R /data/data/{K}/files; ls -lZ {F}'))
-sh(f'appops set {K} MANAGE_EXTERNAL_STORAGE allow; svc power stayon true; wm dismiss-keyguard; settings put global hide_error_dialogs 1')
+# Its own folder, as anyone using it has one, with the wallpaper in it. It may also read the copy that is handed over: this is about taps, not files.
+sh('mkdir -p /sdcard/Kustom/wallpapers'); adb('push', 'Button.klwp', '/sdcard/Kustom/wallpapers/Button.klwp'); adb('push', 'Button.klwp', '/data/local/tmp/Button.klwp'); F = '/data/local/tmp/Button.klwp'
+sh(f'chmod 644 {F}; setenforce 0; svc power stayon true; wm dismiss-keyguard; settings put global hide_error_dialogs 1')
 d = u2.connect(); W, H = d.window_size()
 def nodes(): return [x for x in E.fromstring(d.dump_hierarchy().encode()).iter('node') if x.get('package') != 'com.android.systemui' and (x.get('text') or x.get('content-desc'))]
 def name(x): return (x.get('text') or x.get('content-desc')).strip()
@@ -31,18 +30,21 @@ def tap(pattern):
         if re.fullmatch(pattern, name(x), re.I):
             b = list(map(int, re.findall(r'\d+', x.get('bounds')))); d.click((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); say('   tapped', name(x)); time.sleep(2); return True
     return False
-def through(what):
-    for i in range(16):
-        time.sleep(2); look(f'{what}{i}')
-        if not tap('let.s go!?|skip|next|continue|get started|start|accept|agree|i agree|consent|allow|ok|got it|done|close|not now|no thanks|maybe later|finish|import|load|yes|while using the app|allow all|dismiss'): return
+STEPS = ["let.s go!?", 'use this folder', 'allow', 'kustom', 'select folder', 'ok|got it|done|continue|next|skip|accept|agree|yes', 'import|load']
+def through(what, rounds=12):
+    for i in range(rounds):
+        time.sleep(2.5); look(f'{what}{i}'); f = sh('dumpsys window | grep mCurrentFocus')
+        # Its list of wallpapers and its editor are where this is meant to end.
+        if 'LoaderActivity' in f or 'Editor' in f or not any(tap(p) for p in STEPS if p != 'kustom' or 'documentsui' in f): return
 sh(f'monkey -p {K} -c android.intent.category.LAUNCHER 1'); time.sleep(6); through('first')
+tap('import'); time.sleep(3); through('folder'); d.press('back')
 say(sh(f'am start -a android.intent.action.VIEW -t application/octet-stream -d file://{F} -p {K}')); time.sleep(8); through('open')
-tap('save'); time.sleep(3); look('saved'); tap('ok|set|set wallpaper|yes'); time.sleep(3); look('after_saving')
+say(sh(f'find /data/data/{K}/files /sdcard/Kustom | head -60')); tap('save'); time.sleep(3); look('saved'); tap('ok|set|set wallpaper|yes'); time.sleep(3); look('after_saving')
 say(sh(f'am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT {K}/{K}.WpGLService')); time.sleep(5); look('chooser')
 tap('set wallpaper|set|apply|use this wallpaper'); time.sleep(2); look('chooser2'); tap('home screen'); time.sleep(3)
 say('wallpaper', sh('dumpsys wallpaper | grep -i mWallpaperComponent'))
 def colour(i): r, g, b = i.getpixel((W // 2, int(H * .62))); return 'green' if g > 120 and r < 80 else 'red' if r > 120 and g < 80 else f'{r},{g},{b}'
-seen = {}
+seen = {}; sh('setenforce 1')
 for which in ('old', 'new'): # the version before taps were passed on must not work, or this proves nothing
     adb('uninstall', M); say(which, adb('install', '-g', glob.glob(which + '/*.apk')[0])); sh(f'cmd role add-role-holder android.app.role.HOME {M}'); d.press('home'); time.sleep(5)
     for _ in range(12):
