@@ -21,7 +21,7 @@ def tree():
 def box(n): return list(map(int, re.findall(r'-?\d+', n.get('bounds'))))
 def mid(b): return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
 def label(n): return n.get('text') or n.get('content-desc') or ''
-def mine(r): return [n for n in r.iter('node') if n.get('package') not in ('com.android.systemui', 'com.google.android.apps.nexuslauncher', 'com.android.launcher3')] # the last two draw the navigation keys
+def mine(r): return [n for n in r.iter('node') if n.get('package') not in ('com.google.android.inputmethod.latin', 'com.android.systemui', 'com.google.android.apps.nexuslauncher', 'com.android.launcher3')] # the last two draw the navigation keys
 def texts(r): return [label(n) for n in mine(r) if label(n)]
 def find(t, r=None, last=False):
     m = [n for n in mine(r if r is not None else tree()) if re.fullmatch(t, label(n), re.I) and box(n)[2] > box(n)[0]]
@@ -76,6 +76,7 @@ def row_list(r):
     ns = mine(r); T = [(box(n), label(n)) for n in ns if label(n)]; out = []
     for n in ns:
         if n.get('clickable') != 'true' and n.get('checkable') != 'true': continue
+        if 'EditText' in n.get('class', ''): continue # the field that searches the settings has the name of a page
         b = box(n)
         if b[3] - b[1] < 30: continue
         t = [x for bb, x in T if bb[0] >= b[0] and bb[1] >= b[1] and bb[2] <= b[2] and bb[3] <= b[3]]
