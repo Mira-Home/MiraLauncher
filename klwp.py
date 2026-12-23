@@ -35,7 +35,8 @@ def through(what, rounds=12):
     for i in range(rounds):
         time.sleep(2.5); look(f'{what}{i}'); f = sh('dumpsys window | grep mCurrentFocus')
         # Its list of wallpapers and its editor are where this is meant to end.
-        if 'LoaderActivity' in f or 'Editor' in f or not any(tap(p) for p in STEPS if p != 'kustom' or 'documentsui' in f): return
+        if any('use this folder' in name(x) and 'Can' in name(x) for x in nodes()): tap('kustom'); continue # Android shares only a folder of its own, not all of the storage
+        if 'LoaderActivity' in f or 'Editor' in f or not any(tap(p) for p in STEPS if p != 'kustom'): return
 # The phone's own launcher is slow to start and then complains about itself. Anything of Mira's that does not respond stays on screen.
 for _ in range(10):
     if any('Pixel Launcher' in name(x) for x in nodes()): tap('close app')
