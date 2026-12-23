@@ -65,7 +65,7 @@ class Icons(private val app: App) {
         if (stamp.firstOrNull() != name) { val n = next; pack = if (name.isEmpty()) null else if (n?.first == name) n.second else IconPack.load(app, name) }
         next = null
         measure()
-        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph],
+        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.matchFrames], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph],
             night())
         if (now == stamp) return
         stamp = now
@@ -410,7 +410,15 @@ class Icons(private val app: App) {
     }
 
     private fun themed(pack: IconPack, raw: Drawable, seed: Int): Bitmap = draw { c ->
-        pack.back(seed)?.fit(c)
+        pack.back(seed)?.let { b ->
+            val back = draw { x -> b.fit(x) }
+            if (app.prefs[P.matchFrames]) {
+                fun pixels(m: Bitmap) = IntArray(size * size).also { m.getPixels(it, 0, size, 0, 0, size, size) }
+                val px = pixels(back); val tone = Frame.edge(pixels(draw { x -> raw.fit(x) }), size)
+                if (tone != null && Frame.recolour(px, size, tone)) back.setPixels(px, 0, size, 0, 0, size, size)
+            }
+            c.drawBitmap(back, 0f, 0f, null)
+        }
         val layer = createBitmap(size, size)
         Canvas(layer).let { l ->
             raw.fit(l, pack.scale)

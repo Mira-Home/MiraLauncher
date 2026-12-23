@@ -1,0 +1,54 @@
+package app.miralauncher.icons
+
+import android.graphics.Color
+import kotlin.math.abs
+import kotlin.math.sqrt
+
+/**
+ * Icon packs put a frame behind the icons of apps they have none for. Many have frames in several colours and leave it to chance which
+ * app gets which. Here the frame takes on the colour of the icon, so that the two look like one. Pictures are squares of [size] pixels.
+ */
+object Frame {
+    /** The colour along the edge of an icon that has a background of its own. Null for one that has none, or one of many colours. */
+    fun edge(px: IntArray, size: Int): Int? {
+        var l = size; var t = size; var r = -1; var b = -1; var n = 0
+        for (y in 0 until size) for (x in 0 until size) if (Color.alpha(px[y * size + x]) > 200) { n++; l = minOf(l, x); r = maxOf(r, x); t = minOf(t, y); b = maxOf(b, y) }
+        val w = r - l + 1; val h = b - t + 1
+        // A circle covers 79 % of its square.
+        if (n == 0 || w < size / 3 || h < size / 3 || n < .74f * w * h) return null
+        val seen = ArrayList<Int>(); val deep = maxOf(2, size / 40)
+        fun look(x: Int, y: Int) { if (x in 0 until size && y in 0 until size) px[y * size + x].let { if (Color.alpha(it) > 200) seen += it } }
+        for (y in t + h / 5..b - h / 5) { val row = (l..r).filter { Color.alpha(px[y * size + it]) > 200 }; if (row.isNotEmpty()) { look(row.first() + deep, y); look(row.last() - deep, y) } }
+        for (x in l + w / 5..r - w / 5) { val col = (t..b).filter { Color.alpha(px[it * size + x]) > 200 }; if (col.isNotEmpty()) { look(x, col.first() + deep); look(x, col.last() - deep) } }
+        if (seen.isEmpty()) return null
+        val mean = mean(seen)
+        return mean.takeIf { seen.sumOf { c -> far(c, mean).toDouble() } / seen.size < 70 }
+    }
+
+    /** Gives the main colour of a frame to [to]. Its border, shading and the like stay. False if it is not a filled frame. */
+    fun recolour(px: IntArray, size: Int, to: Int): Boolean {
+        // How many pixels there are of each kind of colour, and the sum of those.
+        val count = IntArray(4096); val sum = Array(3) { LongArray(4096) }; var solid = 0
+        for (c in px) if (Color.alpha(c) > 200) {
+            val r = Color.red(c); val g = Color.green(c); val b = Color.blue(c); val k = (r shr 4 shl 8) or (g shr 4 shl 4) or (b shr 4)
+            solid++; count[k]++; sum[0][k] += r.toLong(); sum[1][k] += g.toLong(); sum[2][k] += b.toLong()
+        }
+        if (solid < .5f * size * size) return false
+        fun tone(k: Int) = Color.rgb((sum[0][k] / count[k]).toInt(), (sum[1][k] / count[k]).toInt(), (sum[2][k] / count[k]).toInt())
+        val main = tone(count.indices.maxBy { count[it] })
+        // Between the main colour and the next one, at a border, lie mixtures of both. They change by as much as they have of the main one.
+        val reach = count.indices.filter { count[it] > solid / 100 }.sortedByDescending { count[it] }.map { far(tone(it), main) }.firstOrNull { it > 60 } ?: 200f
+        fun part(c: Int, get: (Int) -> Int, w: Float) = (get(c) + w * (get(to) - get(main))).toInt().coerceIn(0, 255)
+        for (i in px.indices) {
+            val c = px[i]; val w = 1 - far(c, main) / reach
+            if (Color.alpha(c) > 0 && w > 0) px[i] = Color.argb(Color.alpha(c), part(c, Color::red, w), part(c, Color::green, w), part(c, Color::blue, w))
+        }
+        return true
+    }
+
+    private fun mean(l: List<Int>) = Color.rgb(l.sumOf { Color.red(it) } / l.size, l.sumOf { Color.green(it) } / l.size, l.sumOf { Color.blue(it) } / l.size)
+    private fun far(a: Int, b: Int): Float {
+        val r = abs(Color.red(a) - Color.red(b)).toFloat(); val g = abs(Color.green(a) - Color.green(b)).toFloat(); val bl = abs(Color.blue(a) - Color.blue(b)).toFloat()
+        return sqrt(r * r + g * g + bl * bl)
+    }
+}

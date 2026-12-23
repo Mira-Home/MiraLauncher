@@ -12,6 +12,7 @@ import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.apps.Names
+import app.miralauncher.icons.Frame
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.model.P
@@ -48,6 +49,27 @@ class IconTest {
         assertNull("an app with several icons must match exactly", state("t.chat/t.chat.New", false))
         assertEquals("an exact match comes first", lock, state("t.two/t.two.A", true)); assertEquals("the usual one", glass, state("t.two/t.two.New", true))
         assertNull("another app", state("t.cha/t.cha.Old", true))
+    }
+
+    /** A pack's light blue frame around a dark blue icon turns dark blue, and keeps its grey border. */
+    @Test fun aFrameTakesOnTheColourOfItsIcon() {
+        val n = 144; val navy = 0xFF1C2340.toInt(); val sky = 0xFF41BFFF.toInt(); val grey = 0xFF3E4444.toInt()
+        fun pic(f: (Canvas, android.graphics.Paint) -> Unit) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { f(Canvas(it), android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)) }
+        fun Bitmap.px() = IntArray(n * n).also { getPixels(it, 0, n, 0, 0, n, n) }
+        fun near(a: Int, b: Int) = listOf<(Int) -> Int>(android.graphics.Color::red, android.graphics.Color::green, android.graphics.Color::blue).all { kotlin.math.abs(it(a) - it(b)) < 12 }
+        val icon = pic { c, p -> p.color = navy; c.drawRoundRect(0f, 0f, 144f, 144f, 24f, 24f, p); p.color = 0xFFFFE3C7.toInt(); c.drawCircle(90f, 50f, 24f, p) }
+        val frame = pic { c, p -> p.color = grey; c.drawRoundRect(6f, 6f, 138f, 138f, 44f, 44f, p); p.color = sky; c.drawRoundRect(13f, 13f, 131f, 131f, 38f, 38f, p) }
+        val tone = Frame.edge(icon.px(), n)!!; assertTrue(near(navy, tone))
+        val px = frame.px(); assertTrue(Frame.recolour(px, n, tone))
+        assertTrue("inside", near(navy, px[72 * n + 20])); assertTrue("border", near(grey, px[72 * n + 9])); assertEquals("outside", 0, px[0])
+        assertTrue("no light blue left", px.none { android.graphics.Color.alpha(it) > 200 && android.graphics.Color.blue(it) > 120 })
+        System.getenv("PICTURES")?.let { dir ->
+            val after = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888); val all = Bitmap.createBitmap(2 * n + 20, n, Bitmap.Config.ARGB_8888)
+            Canvas(all).run { for ((i, f) in listOf(frame, after).withIndex()) { val x = i * (n + 20f); drawBitmap(f, x, 0f, null); drawBitmap(icon, null, android.graphics.RectF(x + 23, 23f, x + 121, 121f), null) } }
+            java.io.File(dir, "frame.png").outputStream().use { all.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        assertNull("nothing but a sign has no colour to match", Frame.edge(pic { c, p -> p.color = navy; p.strokeWidth = 12f; c.drawLine(20f, 20f, 124f, 124f, p); c.drawLine(20f, 124f, 124f, 20f, p) }.px(), n))
+        assertFalse("nor can a mere outline be filled", Frame.recolour(pic { c, p -> p.color = sky; p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 8f; c.drawCircle(72f, 72f, 60f, p) }.px(), n, navy))
     }
 
     @Test fun iconsAreChosenByLetter() {
