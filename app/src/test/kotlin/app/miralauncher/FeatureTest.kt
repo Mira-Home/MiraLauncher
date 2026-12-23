@@ -206,6 +206,31 @@ class FeatureTest {
         }
     }
 
+    /** Search comes in and goes out little by little, with a window and without, unless animations are off. */
+    @Test fun searchComesAndGoesSmoothly() {
+        phone()
+        launcher { a ->
+            for (window in listOf(true, false)) for (speed in listOf(100, 0)) {
+                p[P.searchWindow] = window; p[P.animSpeed] = speed; val name = "window $window, speed $speed"
+                fun all() = a.window.decorView.all().filterIsInstance<SearchOverlay>()
+                fun pass(ms: Long) = repeat((ms / 16).toInt()) { shadowOf(android.os.Looper.getMainLooper()).idleFor(16, java.util.concurrent.TimeUnit.MILLISECONDS) }
+                org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+                org.robolectric.util.ReflectionHelpers.callStaticMethod<Any?>(android.animation.ValueAnimator::class.java, "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(Float::class.java, 1f))
+                a.openSearch(); val s = all().single(); assertEquals("nothing flashes up first", if (speed > 0) 0f else 1f, s.alpha); pass(80)
+                if (speed > 0) { assertTrue("$name ${s.alpha}", s.alpha > 0f && s.alpha < 1f); a.picture("search-coming-$window") } else assertEquals(name, 1f, s.alpha)
+                pass(700); assertEquals(name, 1f, s.alpha); assertEquals(name, 0f, (s.getChildAt(0)).translationY)
+                a.closeSearch()
+                if (speed > 0) {
+                    pass(60); assertTrue("$name ${s.alpha}", s.alpha > 0f && s.alpha < 1f)
+                    val now = android.os.SystemClock.uptimeMillis(); assertFalse("no longer in the way", s.dispatchTouchEvent(android.view.MotionEvent.obtain(now, now, android.view.MotionEvent.ACTION_DOWN, 50f, 50f, 0)))
+                    a.openSearch(); pass(700); assertEquals("opened again on its way out", 1, all().size); assertNotSame(s, all().single()); a.closeSearch(); pass(700)
+                }
+                assertEquals(name, 0, all().size)
+                a.openSearch(); settle(); a.closeSearch(false); assertEquals("at once for something dragged", 0, all().size)
+            }
+        }
+    }
+
     /** One of an app's own shortcuts is as easy to make out and to hit as the app. */
     @Test fun shortcutsInSearchAreAsLargeAsApps() {
         phone(); install("t.a1" to "One"); val la = shadowOf(app.getSystemService(android.content.pm.LauncherApps::class.java)); la.setHasShortcutHostPermission(true)

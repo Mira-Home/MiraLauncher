@@ -275,7 +275,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun closeAll(): Boolean {
         var any = false
         fun close(open: Boolean, how: () -> Unit) { if (open) { how(); any = true } }
-        close(popup != null, ::closePopup); close(resize != null, ::closeResize); close(folder != null, ::closeFolders); close(search != null, ::closeSearch)
+        close(popup != null, ::closePopup); close(resize != null, ::closeResize); close(folder != null, ::closeFolders); close(search != null) { closeSearch() }
         close(previews != null, ::closePreviews); close(editor != null, ::closeEditor); close(widgetPanel != null, ::closeWidgets)
         close(drawer.isOpen, ::closeDrawer); close(dockOut) { showDock(false) }
         return feed?.close() == true || any
@@ -598,10 +598,12 @@ class LauncherActivity : AppCompatActivity() {
     fun openSearch(text: String? = null) {
         if (search != null) return
         search = SearchOverlay(this).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)); it.field.requestFocus(); showKeyboard(it.field); text?.let { t -> it.field.setText(t); it.field.setSelection(it.field.length()) } }
+        search?.arrive()
         if (app.prefs[P.searchWindow]) applyBars() else fadeHome(false)
     }
 
-    fun closeSearch() { search?.let { search = null; hideKeyboard(); root.removeView(it); fadeHome(!drawer.isOpen) } }
+    /** Without [slowly] it is gone at once, as when something is dragged out of it. */
+    fun closeSearch(slowly: Boolean = true) { search?.let { search = null; hideKeyboard(); if (slowly) it.leave { root.removeView(it) } else root.removeView(it); fadeHome(!drawer.isOpen) } }
 
     fun openPreviews() {
         if (previews != null) return
@@ -1128,7 +1130,7 @@ class LauncherActivity : AppCompatActivity() {
         private fun start(e: MotionEvent) {
             val i = item ?: return; val v = source ?: return
             cancelBelow(e); closePopup(); dragging = true
-            if (isNew) { item = i.copy(id = 0); closeSearch(); closeWidgets(); drawer.close(); fadeHome(true); if (folder?.folder == null) closeFolders() }
+            if (isNew) { item = i.copy(id = 0); closeSearch(false); closeWidgets(); drawer.close(); fadeHome(true); if (folder?.folder == null) closeFolders() }
             val b = createBitmap(maxOf(1, v.width), maxOf(1, v.height)).also { v.draw(Canvas(it)) }
             shadow = ImageView(context).apply { setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat() }.also { addView(it, LayoutParams(b.width, b.height)) }
             v.alpha = if (isNew) .25f else 0f

@@ -97,6 +97,26 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (Event.allowed(l, prefs)) Event.coming(l) { events = it; val q = field.text.toString().trim(); if (it.isNotEmpty() && q.isNotEmpty() && isAttachedToWindow) show(q) }
     }
 
+    private var leaving = false
+
+    /** The window comes down from the edge of the screen. Without a window it rises a little as it fades in. */
+    fun arrive() {
+        val ms = l.look.ms(COMING); if (ms == 0L) return
+        alpha = 0f; panel.translationY = away()
+        animate().alpha(1f).setDuration(ms * 2 / 3).start()
+        panel.animate().translationY(0f).setDuration(ms).setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start()
+    }
+
+    /** The way back, a little quicker. What is on its way out takes no more touches. */
+    fun leave(gone: () -> Unit) {
+        val ms = l.look.ms(GOING); if (ms == 0L) return gone()
+        leaving = true; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        panel.animate().translationY(away()).setDuration(ms).setInterpolator(android.view.animation.AccelerateInterpolator()).start()
+        animate().alpha(0f).setDuration(ms).withEndAction(gone).start()
+    }
+    private fun away() = if (prefs[P.searchWindow]) -dp(56).toFloat() else dp(24).toFloat()
+    override fun dispatchTouchEvent(e: android.view.MotionEvent) = !leaving && super.dispatchTouchEvent(e)
+
     private fun show(q: String) {
         results.removeAllViews()
         end.setImageResource(if (q.isEmpty()) R.drawable.ic_store else R.drawable.ic_remove); end.contentDescription = str(if (q.isEmpty()) R.string.app_store else R.string.clear_search)
@@ -234,5 +254,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         const val ACCENT = 0xFFE08A3C.toInt()
         /** Room at the sides of the tabs and icons. */
         const val SIDE = 12
+        /** Milliseconds at the usual speed of animations. */
+        const val COMING = 240
+        const val GOING = 160
     }
 }

@@ -57,6 +57,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Themes are shown side by side.
 - What a gesture or swipe can do is sorted under headings with icons, and what is set now has a tick.
 - The settings for cards show one line per card. Tap it for everything about that card.
+- Search slides and fades in and out instead of appearing at once. It follows the animation speed.
 - Coming home from an app in landscape no longer draws the home screen anew.
 - "Edit", "Folders and tabs" and all other windows have a new look, which follows your menu colours on the home screen.
 - A page about Android versions, under "About and advanced": what works on your phone, and what each version can and cannot do.
