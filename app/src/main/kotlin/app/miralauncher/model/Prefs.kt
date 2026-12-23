@@ -220,6 +220,7 @@ object P {
     val searchCalendar = pref("search_calendar", false)
     val searchHidden = pref("search_hidden_apps", true)
     val searchShortcuts = pref("search_shortcuts", true)
+    val searchPhone = pref("search_phone_settings", true)
     val searchCalculator = pref("search_calculator", true)
     val searchUnits = pref("search_units", true)
     val searchOneRow = pref("search_one_row", false)

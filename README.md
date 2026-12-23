@@ -144,5 +144,8 @@ downloaded Mira: make a backup in Mira, then uninstall that one first.
 Mira Launcher is free software under the [GNU General Public License](LICENSE), version 3 or later. You may use, study, share
 and change it. If you pass on a changed version, it must stay under the same license, with its source code.
 
+The logos of search engines were drawn by [Simple Icons](https://simpleicons.org/) (CC0). They are trademarks of their owners and only show
+whose search you are using; none of them has anything to do with Mira.
+
 Mira is not affiliated with Nova Launcher. None of its code, icons or artwork come from Nova; the formats of its
 backups and themes were worked out from the files themselves and public notes.

@@ -10,6 +10,8 @@ object Match {
     /** Where a new word begins without a space, as in YouTube. */
     private val HUMP = Regex("(?<=\\p{Ll})(?=\\p{Lu})")
     private const val LOOSE = 20
+    /** What people type for a name that is one word. For YouTube and the like the capitals do. */
+    private val SHORT = mapOf("bt" to "bluetooth", "fb" to "facebook", "ig" to "instagram", "tg" to "telegram", "dc" to "discord", "ff" to "firefox", "msg" to "messages", "pw" to "passwords")
     internal fun fold(s: String) = MARKS.replace(Normalizer.normalize(s, Normalizer.Form.NFD), "").lowercase()
 
     /** Higher is better; 0 is no match. */
@@ -21,13 +23,17 @@ object Match {
             n == q -> 100
             n.startsWith(q) -> 90
             words.any { it.startsWith(q) } -> 80
+            SHORT[q]?.let { it in words } == true -> 72
             words.size > 1 && words.joinToString("") { it.take(1) }.startsWith(q) -> 70
+            q.length > 1 && parts(name).joinToString("") { it.take(1) }.startsWith(q) -> 70 // "yt" is YouTube
             q in n -> 60
             joined(n, q) != null -> 75 // "wifi" is Wi-Fi, and "you tube" is YouTube
-            q.length > 2 && (HUMP.split(name).flatMap { SPLIT.split(fold(it)) }.filter { it.isNotEmpty() }.let { starts(it, q) } || slip(words + words.joinToString(""), q)) -> LOOSE
+            q.length > 2 && (starts(parts(name), q) || slip(words + words.joinToString(""), q)) -> LOOSE
             else -> 0
         }
     }
+
+    private fun parts(name: String) = HUMP.split(name).flatMap { SPLIT.split(fold(it)) }.filter { it.isNotEmpty() }
 
     /** Where [q] begins at a word of [n] when nothing but letters and digits counts in either. */
     private fun joined(n: String, q: String): IntRange? {
@@ -68,7 +74,8 @@ object Match {
         if (q.isEmpty() || n.length != name.length) return emptyList()
         val starts = n.indices.filter { n[it].isLetterOrDigit() && (it == 0 || !n[it - 1].isLetterOrDigit()) }
         starts.firstOrNull { n.startsWith(q, it) }?.let { return listOf(it until it + q.length) }
-        if (starts.size >= q.length && q.indices.all { n[starts[it]] == q[it] }) return q.indices.map { starts[it]..starts[it] }
+        val humps = n.indices.filter { it in starts || it > 0 && name[it].isUpperCase() && name[it - 1].isLowerCase() }
+        for (s in listOf(starts, humps)) if (q.length > 1 && s.size >= q.length && q.indices.all { n[s[it]] == q[it] }) return q.indices.map { s[it]..s[it] }
         return (n.indexOf(q).takeIf { it >= 0 }?.let { it until it + q.length } ?: joined(n, q))?.let(::listOf).orEmpty()
     }
 

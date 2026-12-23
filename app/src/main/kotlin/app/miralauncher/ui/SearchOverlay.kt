@@ -144,6 +144,12 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.original.orEmpty()
             row(Match.bold(t.label, q), from, l.app.icons.of(t)) { l.actions.open(t) }
         }
+        if (prefs[P.searchPhone]) {
+            val there = shortcuts.mapTo(HashSet()) { plain(it.first.shortLabel ?: "") }; val by = l.app.apps.all.firstOrNull { it.component.packageName == Intent(android.provider.Settings.ACTION_SETTINGS).resolveActivity(l.packageManager)?.packageName }
+            PhoneSettings.find(l, q).filter { plain(it.name(l)) !in there }.take(3).forEach { x ->
+                row(Match.bold(x.name(l), q), by?.original.orEmpty(), by?.let(l.app.icons::of), R.drawable.ic_settings) { l.actions.open(Launchable.Launch(x.intent(), "")) }
+            }
+        }
         contacts(q)
         if (q.length > 1) events.filter { Match.score(it.title, q) >= 60 || Match.score(it.place, q) >= 60 }.take(4).forEach { e ->
             row(Match.bold(e.title, q), e.about(l), null, R.drawable.ic_clock) { l.actions.open(Launchable.Launch(e.open(), "")) }
@@ -152,16 +158,21 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         val more = prefs[P.searchMore]; val others = ArrayList<Place>()
         if ("STORE" in more) others += Place(str(R.string.app_store), opener("STORE", l.actions.store("")), R.drawable.ic_store, { l.actions.storeSearch(q, true) }) { l.actions.storeSearch(q) }
         for ((k, name) in here) if (k in more) others += Place(name, l.app.apps.all.firstOrNull { it.component.packageName == Actions.QUICK_APP }?.let(l.app.icons::of)) { l.actions.searchMore(k, q) }
-        for ((k, x) in Actions.MORE) if (k in more) others += Place(x.first, opener(k, Intent(Intent.ACTION_VIEW, Uri.parse(x.second)))) { l.actions.searchMore(k, q) }
+        for ((k, x) in Actions.MORE) if (k in more) others += Place(x.first, opener(k, Intent(Intent.ACTION_VIEW, Uri.parse(x.second))), logo(k)) { l.actions.searchMore(k, q) }
         for (own in prefs[P.searchOwn].sorted()) own.split('\t').takeIf { it.size == 2 }?.let { (name, url) -> others += Place(name, null) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(url.replace("%s", Uri.encode(q)))), "")) } }
         // Those that can be told by their icon are at the end of the line for the web, as long as there is room.
         val short = others.filter { it.icon != null || it.sign != 0 }.take(3)
-        row(if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_query, q), web, null, sign = R.drawable.ic_search, ends = short.map { x -> x.copy(name = str(R.string.search_for, x.name, q)) }) { l.actions.webSearch(q) }
+        row(if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_query, q), web, l.app.apps.all.firstOrNull { by == Actions.QUICK && it.component.packageName == Actions.QUICK_APP }?.let(l.app.icons::of), sign = logo(by).takeIf { it != 0 } ?: R.drawable.ic_search, ends = short.map { x -> x.copy(name = str(R.string.search_for, x.name, q)) }) { l.actions.webSearch(q) }
         (others - short.toSet()).let { if (it.isNotEmpty()) with(it) }
     }
 
     /** Another place to search: the icon of the app that opens it, or a [sign]. [hold] is for a long press. */
     private data class Place(val name: String, val icon: Bitmap?, val sign: Int = 0, val hold: (() -> Unit)? = null, val act: () -> Unit)
+
+    private fun plain(s: CharSequence) = Match.fold(s.toString()).filter(Char::isLetterOrDigit)
+    private fun logo(k: String) = Actions.LOGOS[k]?.first ?: 0
+    /** A logo has its own colour, unless it could not be seen here. */
+    private fun colorOf(sign: Int) = Actions.LOGOS.values.firstOrNull { it.first == sign }?.second?.takeIf { it != 0 && androidx.core.graphics.ColorUtils.calculateContrast(it, bg or 0xFF000000.toInt()) >= 3 } ?: fg
 
     private val openers = HashMap<String, Bitmap?>()
     /** The icon of the app that Android would open [i] with. None if that is the browser, which says nothing about the place, or if Android would ask. */
@@ -244,7 +255,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (icon == null) 54 else 64); setPaddingRelative(dp(20), dp(if (ends.isEmpty()) 6 else 3), dp(if (ends.isEmpty()) 20 else 12), dp(if (ends.isEmpty()) 6 else 3))
         background = back(); setOnClickListener { act() }
         fun picture(b: Bitmap?, s: Int) = android.widget.ImageView(l).apply {
-            if (b != null) setImageBitmap(b) else { setImageResource(s); imageTintList = android.content.res.ColorStateList.valueOf(fg); scaleType = android.widget.ImageView.ScaleType.CENTER }
+            if (b != null) setImageBitmap(b) else { setImageResource(s); imageTintList = android.content.res.ColorStateList.valueOf(colorOf(s)); scaleType = android.widget.ImageView.ScaleType.CENTER }
         }
         // As large as an app, so that both are as easy to make out and to hit.
         if (icon != null || sign != 0) addView(picture(icon, sign), LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(14) })

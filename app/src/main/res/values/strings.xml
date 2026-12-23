@@ -561,6 +561,31 @@
     <string name="tab_plain">Plain</string>
     <!-- Drawer tabs in capitals, with a line under the current one -->
     <string name="tab_classic">Classic, underlined</string>
+    <string name="include_phone">Include phone settings</string>
+    <string name="include_phone_about">For example Bluetooth, which “bt” finds as well</string>
+    <!-- Pages of Android's own settings. Best called what Android calls them in your language. -->
+    <string name="phone_wifi">Wi-Fi</string>
+    <string name="phone_bluetooth">Bluetooth</string>
+    <string name="phone_network">Network and internet</string>
+    <string name="phone_data">Data usage</string>
+    <string name="phone_airplane">Airplane mode</string>
+    <string name="phone_nfc">NFC</string>
+    <string name="phone_cast">Cast</string>
+    <string name="phone_vpn">VPN</string>
+    <string name="phone_display">Display</string>
+    <string name="phone_sound">Sound and vibration</string>
+    <string name="phone_battery">Battery</string>
+    <string name="phone_saver">Battery saver</string>
+    <string name="phone_storage">Storage</string>
+    <string name="phone_apps">Apps</string>
+    <string name="phone_location">Location</string>
+    <string name="phone_security">Security</string>
+    <string name="phone_accessibility">Accessibility</string>
+    <string name="phone_date">Date and time</string>
+    <string name="phone_language">Languages</string>
+    <string name="phone_keyboard">Keyboard</string>
+    <string name="phone_developer">Developer options</string>
+    <string name="phone_about">About phone</string>
     <string name="include_shortcuts">Include app shortcuts</string>
     <!-- A sum is a calculation such as 2+3 -->
     <string name="work_out_sums">Work out sums</string>

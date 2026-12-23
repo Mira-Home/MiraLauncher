@@ -237,6 +237,10 @@ class Actions(private val l: LauncherActivity) {
             "SPOTIFY" to ("Spotify" to "https://open.spotify.com/search/%s"),
         )
 
+        /** Logos of places to search, with their colour. Bing has none that is free to use. */
+        val LOGOS = mapOf("DUCKDUCKGO" to (R.drawable.logo_duckduckgo to 0xFFDE5833.toInt()), "GOOGLE" to (R.drawable.logo_google to 0xFF4285F4.toInt()), "STARTPAGE" to (R.drawable.logo_startpage to 0xFF6563FF.toInt()),
+            "BRAVE" to (R.drawable.logo_brave to 0xFFFB542B.toInt()), "ECOSIA" to (R.drawable.logo_ecosia to 0xFF008009.toInt()), "WIKIPEDIA" to (R.drawable.logo_wikipedia to 0))
+
         val PROVIDERS = linkedMapOf(
             "SYSTEM" to ("" to ""),
             "DUCKDUCKGO" to ("DuckDuckGo" to "https://duckduckgo.com/?q=%s"),

@@ -44,6 +44,9 @@ lines that were added since the one before it, and a release lists all of its se
   edge for the feed.
 - Shortcuts in the search results are as large as apps, with the app they belong to under their name.
 - The search window has room around its icons and tabs.
+- Search finds pages of your phone's settings, such as Bluetooth. You can turn that off in the search settings.
+- Search knows what people type for short: "yt" for YouTube, "wa" for WhatsApp, "bt" for Bluetooth.
+- Search engines are shown with their logo.
 - Search results line up, each with an icon. Searching the web is one line, with the app store and other places as icons at its end. Hold the
   store's icon to choose which store.
 - Search finds "Wi-Fi" when you type "wifi", and "YouTube" when you type "you tube".

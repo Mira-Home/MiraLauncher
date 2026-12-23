@@ -245,6 +245,19 @@ class FeatureTest {
         }
     }
 
+    @Test fun thePhonesSettingsAreFound() {
+        phone(); install("t.a1" to "One", "t.set" to "Settings"); val pm = shadowOf(app.packageManager)
+        val page = android.content.pm.ActivityInfo().apply { packageName = "t.set"; name = "t.set.Main"; exported = true; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "t.set" } }
+        for (x in listOf(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS, android.provider.Settings.ACTION_SETTINGS, android.provider.Settings.ACTION_NFC_SETTINGS)) @Suppress("DEPRECATION") pm.addResolveInfoForIntent(Intent(x), android.content.pm.ResolveInfo().apply { activityInfo = page })
+        pm.setSystemFeature("android.hardware.bluetooth", true); pm.setSystemFeature("android.hardware.nfc", false)
+        launcher { a ->
+            a.openSearch("bt"); settle(); a.picture("search-bt"); a.press("Bluetooth"); assertEquals(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS, shadowOf(a).nextStartedActivity.action)
+            a.closeSearch(); settle(); a.openSearch("nfc"); settle(); assertFalse("the phone has none", "NFC" in a.texts()); a.closeSearch(); settle()
+            a.openSearch("vpn"); settle(); assertFalse("the phone has no such page", "VPN" in a.texts()); a.closeSearch(); settle()
+            p[P.searchPhone] = false; a.openSearch("bt"); settle(); assertFalse("Bluetooth" in a.texts())
+        }
+    }
+
     /** One of an app's own shortcuts is as easy to make out and to hit as the app. */
     @Test fun shortcutsInSearchAreAsLargeAsApps() {
         phone(); install("t.a1" to "One"); val la = shadowOf(app.getSystemService(android.content.pm.LauncherApps::class.java)); la.setHasShortcutHostPermission(true)
