@@ -92,11 +92,16 @@ Mira needs Android 8.0 or newer. There are two ways to install it:
 
 ## Building
 
-You need JDK 17 or newer and the Android SDK (platform 35). The APK is written to `app/build/outputs/apk/debug/`.
+You need JDK 17 or newer and the Android SDK (platform 35).
+Gradle has to know where the SDK is. Android Studio sets that up when you open the project. Without it, set `ANDROID_HOME`, or
+put `sdk.dir=/path/to/Android/Sdk` in a file named `local.properties`, which git ignores.
 
 ```bash
 ./gradlew assembleDebug
 ```
+
+The APK is written to `app/build/outputs/apk/debug/`. It is signed with your own key, so Android will not install it over a
+downloaded Mira: make a backup in Mira, then uninstall that one first.
 
 [Working on Mira](docs/DEVELOPING.md) covers tests, releases and where things are in the code.
 

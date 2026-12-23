@@ -1,9 +1,45 @@
+# Built by Gradle and Kotlin
 build/
 .gradle/
-local.properties
+.kotlin/
+.cxx/
+.externalNativeBuild/
+captures/
 *.apk
+*.aab
+*.ap_
+*.hprof
+hs_err_pid*.log
+
+# Where the Android SDK is on this computer
+local.properties
+
+# Results of .github/device-tests.sh, and the APKs it installs
+/apk/
+/apk-tests/
+/results/
+
+# Android Studio, IntelliJ and other editors
 .idea/
 *.iml
-*.keystore
+.vscode/
+.project
+.classpath
+.settings/
+*.swp
+*~
+
+# macOS and Windows
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Signing keys: never commit these
 *.jks
-.kotlin/
+*.keystore
+*.p12
+keystore.properties
+
+# Backups list the apps someone uses
+*.novabackup
+*.mirabackup
