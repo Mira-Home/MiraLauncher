@@ -140,6 +140,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
 
     /** With nothing typed: apps you are likely to want. */
     private fun idle() {
+        if ("SEARCH" in prefs[P.cardPlaces]) results.addView(CardsView(l, bg))
         val tabs = linkedMapOf("FREQUENT" to str(R.string.tab_frequent), "RECENT" to str(R.string.tab_recent), "NEW" to str(R.string.tab_new))
         if (tab !in tabs) return
         results.addView(LinearLayout(l).apply {

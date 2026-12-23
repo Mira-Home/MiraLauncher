@@ -4,6 +4,7 @@ For Nova's settings one by one, see `NOVA_COMPARISON.md`.
 
 **Tested** means it was seen working on an emulator (Android 11; the home screen, drawer and settings
 also on Android 15). **Built** means the code is there but nobody has watched it work yet. **Missing** means it is not there.
+**Unit tests** means automatic tests cover it, without a real device.
 
 | Feature | State |
 |---|---|
@@ -37,6 +38,10 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Notification badges: number, dot, notification icon | Number tested; dot, notification icon: Built |
 | Search: apps, folders, web, app store | Tested; contacts, app shortcuts: Built; sums: unit tests |
 | Long-press menu with app shortcuts | Tested |
+| Search bar with buttons, a dock that slides in, search in a window, cards | Unit tests |
+| Media controls, own cards, Mira's own feed page, guided setup | Unit tests |
+| Smart folders, frequent shortcuts, parcel numbers, clock hidden, saving an app as a file | Unit tests |
+| Wallpaper colours, wiggling icons, blink and circle animations, notifications in the menu | Built |
 | Landscape | Tested |
 | Right-to-left layout | Tested with the test language Arabic (XB) |
 | Automation (Tasker and similar) | Built |

@@ -1,0 +1,137 @@
+package app.miralauncher.ui
+
+import android.annotation.SuppressLint
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Color
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.BatteryManager
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import app.miralauncher.R
+import app.miralauncher.model.Card
+import app.miralauncher.model.Launchable
+import app.miralauncher.model.P
+import app.miralauncher.service.BadgeService
+import app.miralauncher.settings.PickerActivity
+import app.miralauncher.str
+import java.time.LocalTime
+
+/** Media controls and the user's own cards, on a surface of colour [bg]. Takes no room when there is nothing to show. */
+@SuppressLint("ViewConstructor")
+class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLayout(l) {
+    private val p = l.app.prefs
+    private val fg = Look.textOn(bg)
+    private val sessions = l.getSystemService(MediaSessionManager::class.java)
+    private val listener = MediaSessionManager.OnActiveSessionsChangedListener { follow(it.orEmpty()) }
+    private var players: List<MediaController> = emptyList()
+    private var watching = false
+    private val callback = object : MediaController.Callback() {
+        override fun onPlaybackStateChanged(state: PlaybackState?) = refresh()
+        override fun onMetadataChanged(data: MediaMetadata?) = refresh()
+    }
+
+    init { orientation = VERTICAL; refresh() }
+
+    /** Listens only while it can be seen. */
+    override fun onVisibilityAggregated(visible: Boolean) { super.onVisibilityAggregated(visible); watch(visible); if (visible) refresh() }
+    override fun onDetachedFromWindow() { watch(false); super.onDetachedFromWindow() }
+
+    private fun watch(on: Boolean) {
+        if (on == watching) return
+        if (on) {
+            if (!p[P.cardMedia] || !BadgeService.enabled(l)) return
+            val me = ComponentName(l, BadgeService::class.java)
+            try { sessions.addOnActiveSessionsChangedListener(listener, me); watching = true; follow(sessions.getActiveSessions(me)) } catch (_: SecurityException) { watching = false }
+        } else { sessions.removeOnActiveSessionsChangedListener(listener); follow(emptyList()); watching = false }
+    }
+
+    private fun follow(all: List<MediaController>) {
+        players.forEach { it.unregisterCallback(callback) }
+        players = all.filter { c -> p[P.cardMediaSkip].none { it.startsWith(c.packageName + "/") } }
+        players.forEach { it.registerCallback(callback) }
+        refresh()
+    }
+
+    fun refresh() {
+        removeAllViews()
+        // What plays comes before what is paused.
+        if (p[P.cardMedia]) players.filter { (it.playbackState?.state ?: 0) !in QUIET && it.metadata != null }.minByOrNull { if (it.playbackState?.state == PlaybackState.STATE_PLAYING) 0 else 1 }?.let(::media)
+        val now = LocalTime.now().run { hour * 60 + minute }
+        for (c in Card.read(p[P.cards])) if (c.due(now, headphones(), charging())) own(c)
+    }
+
+    private fun headphones() = l.getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADPHONES }
+    private fun charging() = (l.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+
+    private fun card(fill: LinearLayout.() -> Unit) = addView(LinearLayout(l).apply {
+        orientation = VERTICAL; background = Look.pressable(ColorUtils.blendARGB(ColorUtils.setAlphaComponent(bg, 255), fg, .08f), dp(18).toFloat()); setPadding(dp(12), dp(10), dp(12), dp(10)); fill()
+    }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(4)) })
+
+    private fun words(s: CharSequence, size: Float, faint: Boolean = false) = TextView(l).apply { text = s; textSize = size; setTextColor(fg); alpha = if (faint) .7f else 1f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+
+    private fun LinearLayout.button(icon: Int, name: Int, size: Int, act: () -> Unit) = addView(ImageView(l).apply {
+        setImageResource(icon); setColorFilter(fg); contentDescription = str(name); setPadding(dp(size / 4), dp(size / 4), dp(size / 4), dp(size / 4)); background = Look.pressable(Color.TRANSPARENT, dp(size).toFloat()); setOnClickListener { act() }
+    }, LayoutParams(dp(size), dp(size)))
+
+    private fun media(c: MediaController) = card {
+        val m = c.metadata!!; val small = p[P.cardMediaCompact]
+        val title = (m.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: m.getText(MediaMetadata.METADATA_KEY_TITLE) ?: "").toString()
+        val by = (m.getText(MediaMetadata.METADATA_KEY_ARTIST) ?: m.getText(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: m.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: "").toString()
+        val what = listOf(title, by).filter { it.isNotBlank() }.joinToString(" – ")
+        val playing = c.playbackState?.state == PlaybackState.STATE_PLAYING
+        setOnClickListener { l.app.apps.all.firstOrNull { it.component.packageName == c.packageName }?.let { l.actions.open(it.target) } }
+        val controls: LinearLayout.() -> Unit = {
+            val s = if (small) 40 else 48
+            if ("SHARE" in p[P.cardMediaButtons]) button(R.drawable.ic_share, R.string.share, s) { l.actions.open(Launchable.Launch(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, what), null), "")) }
+            if (!small) button(R.drawable.ic_previous, R.string.previous_track, s) { c.transportControls.skipToPrevious() }
+            button(if (playing) R.drawable.ic_pause else R.drawable.ic_play, if (playing) R.string.pause else R.string.play, s) { c.transportControls.run { if (playing) pause() else play() } }
+            button(R.drawable.ic_next, R.string.next_track, s) { c.transportControls.skipToNext() }
+            if ("SEARCH" in p[P.cardMediaButtons]) button(R.drawable.ic_search, R.string.search, s) { l.actions.webSearch(what) }
+        }
+        addView(LinearLayout(l).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            val art = m.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+                ?: l.app.apps.all.firstOrNull { it.component.packageName == c.packageName }?.let(l.app.icons::of)
+            val side = dp(if (small) 40 else 64)
+            addView(ImageView(l).apply { setImageBitmap(art); scaleType = ImageView.ScaleType.CENTER_CROP; background = Look.rounded(Color.TRANSPARENT, dp(10).toFloat()); clipToOutline = true }, LayoutParams(side, side).apply { marginEnd = dp(12) })
+            addView(LinearLayout(l).apply { orientation = VERTICAL; addView(words(title, 16f)); if (by.isNotBlank()) addView(words(by, 13f, true)) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            if (small) controls()
+        })
+        if (!small) addView(LinearLayout(l).apply { gravity = Gravity.CENTER; controls() })
+    }
+
+    private fun own(c: Card) = card {
+        val name = c.title.ifEmpty { c.main?.let { PickerActivity.describe(l, it) }.orEmpty() }
+        c.main?.let { t -> setOnClickListener { l.actions.open(t) } }
+        addView(LinearLayout(l).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            c.main?.let { addView(ImageView(l).apply { setImageBitmap(l.app.icons.of(it)) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) }) }
+            addView(words(name, 16f), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        })
+        if (c.buttons.isNotEmpty()) addView(LinearLayout(l).apply {
+            setPadding(0, dp(8), 0, 0); weightSum = maxOf(4, c.buttons.size).toFloat()
+            for (t in c.buttons) addView(LinearLayout(l).apply {
+                orientation = VERTICAL; gravity = Gravity.CENTER; val says = PickerActivity.describe(l, t); contentDescription = says
+                background = Look.pressable(Color.TRANSPARENT, dp(12).toFloat()); setOnClickListener { l.actions.open(t) }; setPadding(0, dp(4), 0, dp(4))
+                addView(ImageView(l).apply { setImageBitmap(l.app.icons.of(t)) }, LayoutParams(dp(36), dp(36))); addView(words(says, 11f, true).apply { gravity = Gravity.CENTER })
+            }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        })
+    }
+
+    private companion object {
+        val QUIET = setOf(PlaybackState.STATE_NONE, PlaybackState.STATE_STOPPED, PlaybackState.STATE_ERROR)
+        val HEADPHONES = setOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_USB_HEADSET, 26 /* TYPE_BLE_HEADSET, new in Android 12 */)
+    }
+}

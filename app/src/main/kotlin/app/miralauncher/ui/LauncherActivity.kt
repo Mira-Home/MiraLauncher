@@ -44,6 +44,7 @@ import app.miralauncher.service.Clock
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SetupActivity
 import app.miralauncher.count
 import app.miralauncher.str
 import app.miralauncher.settings.ImportActivity
@@ -69,7 +70,7 @@ class LauncherActivity : AppCompatActivity() {
     private var editor: HomeEditor? = null
     private var widgetPanel: WidgetPanel? = null
     private var resize: ResizeFrame? = null
-    private var feed: Feed? = null
+    private var feed: FeedPage? = null
     private var insets = Rect()
     private var dirty = false
     private var inFront = false
@@ -392,7 +393,8 @@ class LauncherActivity : AppCompatActivity() {
     private fun useFeed(pkg: String) {
         if (pkg != feedApp) {
             feed?.destroy(); feedApp = pkg
-            feed = if (pkg.isEmpty()) null else Feed(this, pkg) { p -> home.translationX = p * root.width * if (root.rtl) -1 else 1 }.also {
+            val slide = { p: Float -> home.translationX = p * root.width * if (root.rtl) -1 else 1 }
+            feed = if (pkg.isEmpty()) null else (if (pkg == OwnFeed.ID) OwnFeed(this, slide) else Feed(this, pkg, slide)).also {
                 if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) it.onStart()
                 if (inFront) it.onResume()
             }
@@ -1010,7 +1012,7 @@ class LauncherActivity : AppCompatActivity() {
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         fun bar(hide: Boolean, type: Int) = if (hide) c.hide(type) else c.show(type)
         bar(p[P.hideStatusBar], WindowInsetsCompat.Type.statusBars()); bar(p[P.hideNavBar], WindowInsetsCompat.Type.navigationBars())
-        val covering = if (search != null && !p[P.searchWindow]) look.search else if (drawer.isOpen || widgetPanel != null) look.drawer else null
+        val covering = if (search != null && !p[P.searchWindow]) look.search else if (drawer.isOpen || widgetPanel != null) look.drawer else if (feed is OwnFeed && feed!!.progress > .5f) look.drawer else null
         val dark = when {
             covering != null && Color.alpha(covering) > 127 -> Look.textOn(covering) != Color.WHITE
             p[P.statusDarkIcons] == "ON" -> true
@@ -1062,10 +1064,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         app.store.save(Item(type = ItemType.SEARCH_BAR, w = app.prefs[P.desktopCols].toFloat()))
         rebuild()
-        AlertDialog.Builder(this).setTitle(str(R.string.welcome_title))
-            .setMessage(str(R.string.welcome_text))
-            .setPositiveButton(str(R.string.import_backup)) { _, _ -> startActivity(Intent(this, ImportActivity::class.java)) }
-            .setNegativeButton(str(R.string.start_fresh), null).show()
+        startActivity(Intent(this, SetupActivity::class.java))
     }
 
     companion object {

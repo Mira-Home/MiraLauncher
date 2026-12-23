@@ -150,6 +150,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             if (prefs[P.drawerCards]) { background = Look.rounded(l.look.drawerCard, dp(12).toFloat()); clipToOutline = true }
             addView(pager)
         }
+        if ("DRAWER" in prefs[P.cardPlaces]) column.addView(CardsView(l, bg))
         val gap = if (prefs[P.drawerCards]) dp(8) else 0
         column.addView(holder, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { setMargins(gap, gap, gap, gap) })
         val strip = if (tabs.size > 1) strip(tabs, bg) else null

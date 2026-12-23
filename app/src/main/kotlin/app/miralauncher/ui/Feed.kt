@@ -18,13 +18,13 @@ import com.google.android.libraries.launcherclient.ILauncherOverlayCallback
  * That app draws a window of its own over the launcher; this class only tells it how far to slide in.
  * Google's app accepts system launchers and debuggable builds only.
  */
-class Feed(private val l: LauncherActivity, private val pkg: String, private val onProgress: (Float) -> Unit) : PagedView.Edge {
+class Feed(private val l: LauncherActivity, private val pkg: String, private val onProgress: (Float) -> Unit) : FeedPage {
     private var overlay: ILauncherOverlay? = null
     private var bound = false
     private var state = 0
     private var version = 1
     private var attached = false
-    var progress = 0f; private set
+    override var progress = 0f; private set
     override var ready = false; private set
 
     private val callback = object : ILauncherOverlayCallback.Stub() {
@@ -59,7 +59,7 @@ class Feed(private val l: LauncherActivity, private val pkg: String, private val
     }
 
     /** Hands over the launcher's window, which the feed's own window is attached to. */
-    fun attach() {
+    override fun attach() {
         if (overlay == null || !l.root.isAttachedToWindow) return
         val params = l.window.attributes
         call {
@@ -77,21 +77,20 @@ class Feed(private val l: LauncherActivity, private val pkg: String, private val
     }
 
     /** Tries again after an update of the feed app: while it is being replaced, Android says it does not exist. */
-    fun retry() { if (state and STARTED != 0) connect() }
+    override fun retry() { if (state and STARTED != 0) connect() }
 
-    fun onStart() { state = state or STARTED; connect(); tellState() }
-    fun onResume() { state = state or RESUMED; tellState() }
-    fun onPause() { state = state and RESUMED.inv(); tellState() }
-    fun onStop() { state = state and STARTED.inv(); tellState() }
-    fun destroy() { if (attached) call { windowDetached(l.isChangingConfigurations) }; disconnect() }
+    override fun onStart() { state = state or STARTED; connect(); tellState() }
+    override fun onResume() { state = state or RESUMED; tellState() }
+    override fun onPause() { state = state and RESUMED.inv(); tellState() }
+    override fun onStop() { state = state and STARTED.inv(); tellState() }
+    override fun destroy() { if (attached) call { windowDetached(l.isChangingConfigurations) }; disconnect() }
 
     override fun start() = call { startScroll() }
     override fun scroll(progress: Float) = call { onScroll(progress) }
     override fun end() = call { endScroll() }
 
-    fun open() = call { openOverlay(1) }
-    /** Returns false if it was not showing. */
-    fun close(): Boolean { if (progress <= 0f) return false; call { closeOverlay(1) }; return true }
+    override fun open() = call { openOverlay(1) }
+    override fun close(): Boolean { if (progress <= 0f) return false; call { closeOverlay(1) }; return true }
 
     companion object {
         private const val STARTED = 1

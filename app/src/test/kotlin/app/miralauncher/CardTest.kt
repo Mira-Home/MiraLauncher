@@ -1,0 +1,128 @@
+package app.miralauncher
+
+import android.content.ComponentName
+import android.content.Intent
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.provider.Settings
+import androidx.preference.Preference
+import androidx.preference.PreferenceGroup
+import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.install
+import app.miralauncher.TestPhone.key
+import app.miralauncher.TestPhone.launcher
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.press
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.shown
+import app.miralauncher.TestPhone.texts
+import app.miralauncher.model.*
+import app.miralauncher.service.BadgeService
+import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SetupActivity
+import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.OwnFeed
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** Cards, Mira's own feed page, and the guided setup. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h720dp-xhdpi")
+class CardTest {
+    private val app get() = TestPhone.app
+    private val p get() = app.prefs
+    private fun target(pkg: String) = Launchable.parse("app:${key(pkg)}")!!
+
+    @Test fun aCardKnowsWhenToShow() {
+        val day = Card(shown = Card.HOURS, from = 8 * 60, to = 17 * 60); val night = day.copy(from = 22 * 60, to = 6 * 60)
+        assertTrue(day.due(8 * 60, false, false)); assertFalse(day.due(17 * 60, false, false))
+        assertTrue(night.due(23 * 60, false, false)); assertTrue("past midnight", night.due(60, false, false)); assertFalse(night.due(12 * 60, false, false))
+        assertTrue(Card(shown = Card.HEADPHONES).due(0, true, false)); assertFalse(Card(shown = Card.HEADPHONES).due(0, false, true)); assertTrue(Card(shown = Card.CHARGING).due(0, false, true)); assertTrue(Card().due(0, false, false))
+    }
+
+    @Test fun cardsAreKept() {
+        val all = listOf(Card("Train, \"home\"", target("t.a"), listOf(target("t.b"), Launchable.Do(Action.APP_DRAWER)), Card.HOURS, 60, 120), Card())
+        assertEquals(all, Card.read(Card.write(all))); assertEquals("", Card.write(emptyList())); assertEquals(emptyList<Card>(), Card.read("nonsense"))
+    }
+
+    private fun phone() {
+        install("t.music" to "Music", "t.pod" to "Podcasts", "t.map" to "Maps")
+        p[P.cards] = Card.write(listOf(Card("On the way", target("t.map"), listOf(target("t.music"), target("t.pod"), Launchable.Do(Action.APP_DRAWER))), Card("Plugged in", target("t.pod"), shown = Card.HEADPHONES)))
+    }
+
+    @Test fun cardsShowInDrawerAndSearch() {
+        phone()
+        launcher { a -> a.openDrawer(); settle(); assertFalse("off until asked for", "On the way" in a.texts()) }
+        p[P.cardPlaces] = setOf("DRAWER", "SEARCH")
+        launcher { a ->
+            a.openDrawer(); settle(); a.picture("cards-drawer"); assertTrue("On the way" in a.texts()); assertFalse("no headphones", "Plugged in" in a.texts())
+            a.press("On the way"); assertEquals("the app was opened", 1, app.store.usage[key("t.map")]?.count)
+            a.closeDrawer(); settle(); a.openSearch(); settle(); assertTrue("On the way" in a.texts())
+        }
+    }
+
+    @Test fun whatIsPlayingShows() {
+        phone(); p[P.cards] = ""; p[P.cardPlaces] = setOf("DRAWER"); p[P.cardMediaButtons] = setOf("SHARE", "SEARCH")
+        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", ComponentName(app, BadgeService::class.java).flattenToString())
+        val c = MediaSession(app, "test").controller
+        shadowOf(c).apply {
+            setPackageName("t.music"); setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
+            setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "A song").putString(MediaMetadata.METADATA_KEY_ARTIST, "A band").build())
+        }
+        shadowOf(app.getSystemService(MediaSessionManager::class.java)).addController(c)
+        fun names(a: android.app.Activity) = a.shown().mapNotNull { it.contentDescription?.toString() }
+        launcher { a -> a.openDrawer(); settle(); a.picture("media"); assertTrue("${a.texts()}", a.texts().containsAll(listOf("A song", "A band"))); assertTrue(names(a).containsAll(listOf(R.string.pause, R.string.next_track, R.string.previous_track, R.string.share).map(a::getString))) }
+        p[P.cardMediaCompact] = true
+        launcher { a -> a.openDrawer(); settle(); a.picture("media-small"); assertFalse(a.getString(R.string.previous_track) in names(a)) }
+        p[P.cardMediaSkip] = setOf(key("t.music"))
+        launcher { a -> a.openDrawer(); settle(); assertFalse("left out", "A song" in a.texts()) }
+    }
+
+    @Test fun theOwnFeedOpensAndCloses() {
+        phone(); p[P.feed] = OwnFeed.ID; app.store.recordLaunch(key("t.music"))
+        launcher { a ->
+            a.openFeed(); settle(); a.picture("feed"); val feed = a.shown().filterIsInstance<OwnFeed>().single()
+            assertEquals(1f, feed.progress); assertTrue("On the way" in a.texts())
+            @Suppress("DEPRECATION") a.onBackPressed(); settle(); assertEquals(0f, feed.progress); assertFalse("On the way" in a.texts())
+            feed.start(); feed.scroll(.6f); feed.end(); settle(); assertEquals("half way is far enough", 1f, feed.progress)
+            feed.scroll(.1f); feed.end(); settle(); assertEquals(0f, feed.progress)
+        }
+    }
+
+    @Test fun cardsAreMadeInSettings() {
+        install("t.a" to "One")
+        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "cards")).use { s -> s.onActivity { a ->
+            settle(); val list = (a.supportFragmentManager.fragments.single() as androidx.preference.PreferenceFragmentCompat)
+            fun find(g: PreferenceGroup, name: String): Preference? = (0 until g.preferenceCount).map(g::getPreference).firstNotNullOfOrNull { if (it is PreferenceGroup) find(it, name) else it.takeIf { it.title == name } }
+            fun tap(name: String) { find(list.preferenceScreen, name)!!.performClick(); settle() }
+            tap(app.getString(R.string.new_card)); assertEquals(1, Card.read(p[P.cards]).size); a.picture("cards-settings")
+            tap(app.getString(R.string.remove_card)); assertEquals("", p[P.cards])
+        } }
+    }
+
+    @Test fun setupStepByStep() {
+        install("t.a" to "One", "t.b" to "Two", "t.c" to "Three")
+        app.store.save(Item(type = ItemType.SEARCH_BAR, w = 5f))
+        ActivityScenario.launch(SetupActivity::class.java).use { s -> s.onActivity { a ->
+            settle(); a.picture("setup-0"); a.press(R.string.start_fresh)
+            for ((i, page) in SetupActivity.PAGES.withIndex()) {
+                assertTrue("$i: ${a.texts()}", a.getString(page.second) in a.texts()); a.picture("setup-${i + 1}")
+                if (i == 1) p[P.searchBar] = "DOCK_BELOW"
+                a.press(if (i == 2) R.string.done else R.string.next)
+            }
+            assertTrue(a.isFinishing); assertTrue("one search bar is enough", app.store.items.none { it.type == ItemType.SEARCH_BAR })
+        } }
+    }
+
+    @Test fun theFirstStartOpensTheSetup() {
+        install("t.a" to "One")
+        ActivityScenario.launch(LauncherActivity::class.java).use { s -> s.onActivity { a -> settle(); assertEquals(SetupActivity::class.java.name, generateSequence { shadowOf(a).nextStartedActivity }.last().component?.className) } }
+        assertTrue(p[P.onboarded])
+    }
+}

@@ -3,4 +3,5 @@
     <item name="settings_search" type="id" />
     <item name="group_list" type="id" />
     <item name="folder_menu" type="id" />
+    <item name="setup_page" type="id" />
 </resources>

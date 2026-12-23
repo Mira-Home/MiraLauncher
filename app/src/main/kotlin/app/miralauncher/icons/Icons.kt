@@ -39,7 +39,7 @@ class Icons(private val app: App) {
     /** Drops everything if a setting that affects icons has changed, or the calendar day has. */
     fun refresh() {
         val p = app.prefs
-        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.iconShadow], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome],
+        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome],
             night(), java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR))
         if (now == stamp) return
         if (stamp.firstOrNull() != now[0]) pack = p[P.iconPack].takeIf { it.isNotEmpty() }?.let { IconPack.load(app, it) }
@@ -69,10 +69,22 @@ class Icons(private val app: App) {
         return draw { c -> c.drawBitmap(shadow, at[0].toFloat(), at[1] + size * .025f, Paint().apply { color = 0x73000000 }); c.drawBitmap(b, 0f, 0f, null) }
     }
 
+    /** The round picture some apps brought for Android 7.1. It is named only in the app's own manifest. */
+    private fun round(e: AppEntry): Drawable? = try {
+        val r = app.packageManager.getResourcesForApplication(e.info.applicationInfo)
+        r.assets.openXmlResourceParser("AndroidManifest.xml").use { x ->
+            var id = 0
+            while (id == 0 && x.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) if (x.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && x.name == "application")
+                { id = x.getAttributeResourceValue("http://schemas.android.com/apk/res/android", "roundIcon", 0); break }
+            // A newer kind of icon fits any shape already.
+            if (id == 0) null else androidx.core.content.res.ResourcesCompat.getDrawable(r, id, null).takeIf { it !is android.graphics.drawable.AdaptiveIconDrawable }
+        }
+    } catch (_: Exception) { null } // Whatever is wrong with another app's files, its usual icon will do.
+
     private fun render(e: AppEntry): Bitmap {
         val pack = pack
         pack?.icon(e.component)?.let { return draw { c -> it.fit(c, normalize(it)) } }
-        val raw = e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
+        val raw = (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
         if (pack != null && pack.hasMask && app.prefs[P.maskUnthemed]) return themed(pack, raw, e.key.hashCode())
         return shape(raw)
     }

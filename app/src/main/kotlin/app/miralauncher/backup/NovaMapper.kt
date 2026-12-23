@@ -403,7 +403,7 @@ object NovaMapper {
                 corners.singleOrNull()?.takeIf { it in Shapes.names }?.let { used += "adaptive_icon_shape"; set(P.iconShape, it) }
             }
             str("adaptive_icon_reshape")?.let { set(P.reshapeLegacy, it != "OFF") }
-            bool("adaptive_icon_anim", P.iconBounce); bool("dock_show_shadow", P.dockShadow)
+            bool("adaptive_icon_anim", P.iconBounce); bool("adaptive_icon_prefer_legacy", P.roundLegacy); bool("drawer_smart_folders", P.drawerSmart); bool("dock_show_shadow", P.dockShadow)
             (src["popup_menu_include_notifications"] as? Boolean)?.let { used += "popup_menu_include_notifications"; set(P.popupItems, if (it) P.popupItems.default else P.popupItems.default - "NOTIFICATIONS") }
             badges()
             choice("screen_orientation", P.orientation, ORIENTATIONS)

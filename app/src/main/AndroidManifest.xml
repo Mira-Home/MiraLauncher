@@ -79,6 +79,7 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".settings.SetupActivity" android:exported="false" android:label="@string/welcome_title" />
         <activity android:name=".settings.PickerActivity" android:exported="false" />
         <activity android:name=".settings.GroupsActivity" android:exported="false" android:label="@string/groups_name" />
 

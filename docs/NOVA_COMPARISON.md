@@ -16,14 +16,15 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Icon size; label size, font, shadow, single line | Yes |
 | Grid, half cells, padding | Yes |
 | Search bar: none, widget, above or below the dock | Yes |
-| Search bar: persistent | No |
+| Search bar: persistent | New |
 | Wallpaper scrolling: on, off, reverse | Yes |
 | Widget corner radius | New |
 | Transition effects, infinite scroll | Yes |
 | Page indicator: none, dot, line / circle | Yes / New |
 | Add new apps, lock layout, widget overlap | Yes |
 | Shadow at the top and bottom | New |
-| Overlap when placing; wallpaper zoom | No |
+| Overlap when placing | Yes, for widgets |
+| Wallpaper zoom | No: Android keeps this for system launchers |
 
 ## Dock
 
@@ -32,8 +33,8 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | On or off, icons, pages, infinite scroll, labels, padding | Yes |
 | Same icon size as the home screen | New |
 | Background colour and radius | Yes |
-| Radius for each corner; draw behind the navigation bar | No |
-| Show as overlay, close after opening an app, remember position | No |
+| Radius for each corner; draw behind the navigation bar, shadow | New |
+| Show as overlay, close after opening an app, remember position | New |
 
 ## App drawer
 
@@ -42,19 +43,19 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Vertical, list, horizontal; grid for each orientation | Yes |
 | Search bar and tab bar position | Yes |
 | Frequently used apps | Yes |
-| Frequently used shortcuts | No |
-| Smart folders: sorts apps into folders by itself, on by default | No |
-| Colours: system palette, fixed, or custom with transparency, each with a sample | Partly: a colour |
-| Transition animation: slide up, zoom, fade | Partly |
+| Frequently used shortcuts | New |
+| Smart folders: sorts apps into folders by itself, on by default | New; off by default |
+| Colours: system palette, fixed, or custom with transparency, each with a sample | New: a colour, or the wallpaper's |
+| Transition animation: slide up, zoom, fade | Yes |
 | Open by swipe or icon, opening animation | Yes |
-| Pull to search | No |
+| Pull to search | New |
 | Keyboard on opening, fast scrollbar | Yes |
 | Hidden apps, tabs and folders, folders first (*Prime*) | Yes |
 | Work apps in their own tab | New |
 | Close after opening an app, remember position | Yes |
 | Cards: weather, map locations | Online |
-| Cards: media controls, with a compact view, search and share buttons, and a list of apps to leave out | No |
-| Own cards: one app, shortcut or widget and up to six actions, shown by time, Wi-Fi network, Bluetooth device or weather | No |
+| Cards: media controls, with a compact view, search and share buttons, and a list of apps to leave out | New |
+| Own cards: one app, shortcut or widget and up to six actions, shown by time, Wi-Fi network, Bluetooth device or weather | Partly, new: an app, shortcut or action, shown by time, headphones or charging. No widgets, and no Wi-Fi names, as those need the location permission |
 
 ## Folders
 
@@ -66,7 +67,7 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Background shape and colour | Yes |
 | Outline | New |
 | Clip to background | Yes, always |
-| Match the window's colour | No |
+| Match the window's colour | New |
 
 ## Search
 
@@ -74,15 +75,15 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 |---|---|
 | Apps, contacts, app shortcuts, sums | Yes |
 | Unit conversion, web addresses | New |
-| Parcel tracking numbers | No |
+| Parcel tracking numbers | New: UPS, FedEx, USPS, DHL and international post |
 | One row of apps, private keyboard | New |
-| More providers | New; adding your own to that list: No |
-| Search in a window; cards for results | No |
+| More providers | New, and your own |
+| Search in a window; cards for results | New |
 | Web suggestions; Spotify, Slack, GitHub and other accounts | Online |
 | Search bar colour and radius | Yes |
-| Search bar outline, shadow, logo | No |
-| Buttons in the search bar: assistant, voice, app store, Google app, drawer, date | No |
-| The search bar opens the Google app instead of Nova's search | No |
+| Search bar outline, shadow, logo | New |
+| Buttons in the search bar: assistant, voice, app store, Google app, drawer, date | New |
+| The search bar opens the Google app instead of Nova's search | New: it can open anything |
 | Weather in the search bar | Online |
 
 ## Look and feel
@@ -90,27 +91,29 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Nova | Mira |
 |---|---|
 | Icon packs, icon shapes, reshape older icons | Yes |
-| Own icon shape, corner by corner | No |
-| Icon shadows; icons wiggle while dragging; prefer Android 7.1 icons | No |
+| Own icon shape, corner by corner | New |
+| Icon shadows; icons wiggle while dragging; prefer Android 7.1 icons | New |
 | Rotation, status bar hidden, dark status bar icons | Yes |
 | Transparent status and navigation bars | New |
 | App animations: system, reveal, slide up, zoom | Yes |
 | App animations: slide left | New |
-| App animations: circle, blink, adaptive icon | No |
+| App animations: circle, blink | New |
+| App animations: adaptive icon | Partly, new: the icon bounces when tapped |
 | Places to drop icons while dragging: remove, uninstall, app info | Yes; without zooming out |
 | Undo bar | New |
 | Disable animations | Yes, by setting the speed to 0 |
-| Hide the clock (needs a permission granted from a computer) | No |
-| Colours from the wallpaper | No |
-| Night mode | Yes |
+| Hide the clock (needs a permission granted from a computer) | New |
+| Colours from the wallpaper | New |
+| Night mode | Yes; a search background of its own at night: New |
 
 ## Long-press menu
 
 | Nova | Mira |
 |---|---|
 | Colours, corner radius, uninstall, hide | Yes |
-| Notifications in the menu; grouped shortcuts | No |
-| App store, close app, relaunch, save APK | No |
+| Notifications in the menu; grouped shortcuts | New |
+| App store, relaunch, save APK | New |
+| Close app | No: Android 14 and later no longer allow it |
 
 ## Gestures, badges and the rest
 
@@ -121,8 +124,8 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Swipe left and right (*Prime*) | New |
 | Notification badges (*Prime*) | Yes |
 | Holding the menu button, on phones that have one | Yes |
-| Feed page | Yes, see `FEATURES.md` for Google Discover; edge swipe: No |
-| Nova Now, a feed page of its own with cards | No |
+| Feed page | Yes, see `FEATURES.md` for Google Discover; edge swipe: New |
+| Nova Now, a feed page of its own with cards | New: time, cards, notifications and frequent apps, without anything from the internet |
 | Sesame shortcuts | No, they come from another app |
 | Backup and restore | Yes |
 
@@ -134,7 +137,7 @@ What makes Nova easy to get along with, apart from the number of its settings. T
 
 | Nova | Mira |
 |---|---|
-| A short setup: icon style, search, app drawer, done. Every step shows a sample that changes at once, and can be skipped | No |
+| A short setup: icon style, search, app drawer, done. Every step shows a sample that changes at once, and can be skipped | New |
 | Restoring a backup is offered on the very first screen | Yes |
 
 ## Home screen
@@ -159,7 +162,7 @@ What makes Nova easy to get along with, apart from the number of its settings. T
 | Nova | Mira |
 |---|---|
 | An open folder grows until everything fits, and has as few columns as make it square (9.0.8) | Yes |
-| Icons behind an open folder lose their colour (9.0.8) | No |
+| Icons behind an open folder lose their colour (9.0.8) | New |
 | The folder's name, with a menu next to it (9.0.8) | Yes, above the icons |
 | Apps from a backup that are not installed stay in their folders, as a shortcut to install them (9.0.8) | Yes |
 | Folders inside a folder appear in its preview as a plain folder sign (9.0.8) | Partly: with their own icons, after the apps |
@@ -170,7 +173,7 @@ What makes Nova easy to get along with, apart from the number of its settings. T
 |---|---|
 | The best match is completed faintly while typing, and the letters that match are bold | Yes |
 | Below the results, a row of icons to search the same words elsewhere | Yes |
-| Holding the search bar offers to paste, or to change the bar | No |
+| Holding the search bar offers to paste, or to change the bar | New |
 
 ## Settings
 

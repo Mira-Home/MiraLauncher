@@ -142,3 +142,6 @@ NOVA_BACKUP=/path/to/file.novabackup ./gradlew testDebugUnitTest
 
 Each is off until you turn it on: accessibility (lock screen, recent apps, screenshot, power menu), notification
 access (badges), contacts (search).
+
+Notification access also shows notifications in the long-press menu and on Mira's own feed page, and what is playing on a
+card. Hiding the clock needs `WRITE_SECURE_SETTINGS`, which can only be granted with a command from a computer.

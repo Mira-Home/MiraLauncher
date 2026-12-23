@@ -29,7 +29,7 @@ class Badge(val count: Int, val icon: Icon?)
 /** One notification, for the long-press menu. */
 class Notice(val key: String, val text: String, val open: android.app.PendingIntent?, val leaves: Boolean)
 
-/** Counts notifications per app. Nothing about them is stored or leaves this process. */
+/** Counts notifications per app and keeps their text for menus while they last. Nothing about them is stored or leaves this process. */
 class BadgeService : NotificationListenerService() {
     override fun onListenerConnected() { instance = this; recount() }
     override fun onListenerDisconnected() { instance = null; notices = emptyMap(); publish(emptyMap()) }

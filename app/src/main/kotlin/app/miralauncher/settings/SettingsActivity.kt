@@ -32,6 +32,7 @@ import app.miralauncher.ui.Feed
 import androidx.core.widget.doAfterTextChanged
 import app.miralauncher.ui.privateKeyboard
 import app.miralauncher.ui.Look
+import app.miralauncher.ui.OwnFeed
 
 /** Pads content clear of the system bars, which apps now draw behind. */
 fun AppCompatActivity.fitSystemBars(v: View) {
@@ -124,15 +125,27 @@ class Page : PreferenceFragmentCompat() {
     }
     private val contacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchContacts] = false; reload() } }
     private var pendingGesture: Pref<String>? = null
+    /** The card, and the place on it, that the picker was opened for: -1 is the card itself. */
+    private var pendingCard: IntArray? = null
     private val pick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val g = pendingGesture
+        pendingCard?.let { (i, slot) ->
+            pendingCard = null
+            val all = Card.read(p[P.cards]); val c = all.getOrNull(i)
+            if (r.resultCode == android.app.Activity.RESULT_OK && c != null) {
+                val t = Launchable.parse(r.data?.getStringExtra(PickerActivity.RESULT_TARGET))
+                save(all, i, if (slot < 0) c.copy(main = t) else c.copy(buttons = c.buttons.toMutableList().apply { if (slot < size) removeAt(slot); t?.let { add(minOf(slot, size), it) } }))
+            }
+            return@registerForActivityResult
+        }
         if (r.resultCode == android.app.Activity.RESULT_OK && g != null) { p[g] = r.data?.getStringExtra(PickerActivity.RESULT_TARGET).orEmpty(); reload() }
     }
 
-    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("gesture", pendingGesture?.key) }
+    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("gesture", pendingGesture?.key); o.putIntArray("card", pendingCard) }
 
     override fun onCreatePreferences(state: Bundle?, root: String?) {
         pendingGesture = @Suppress("UNCHECKED_CAST") (state?.getString("gesture")?.let(P::byKey) as Pref<String>?)
+        pendingCard = state?.getIntArray("card")
         preferenceManager.sharedPreferencesName = Prefs.FILE
         reload()
     }
@@ -151,7 +164,8 @@ class Page : PreferenceFragmentCompat() {
         when (page) {
             null -> menu()
             "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "night" -> night()
-            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "backup" -> backup(); "about" -> about()
+            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards()
+            "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "backup" -> backup(); "about" -> about()
         }
     }
 
@@ -282,7 +296,7 @@ class Page : PreferenceFragmentCompat() {
         if (home != requireContext().packageName) link(str(R.string.set_default), str(R.string.set_default_about)) { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
         page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about))
         page("folders", str(R.string.page_folders_about)); page("look", str(R.string.page_look_about)); page("night", str(R.string.page_night_about))
-        page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("badges", str(R.string.page_badges_about))
+        page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("badges", str(R.string.page_badges_about)); page("cards", str(R.string.page_cards_about))
         page("backup", str(R.string.page_backup_about)); page("about", str(R.string.page_about_about))
     }
 
@@ -297,7 +311,7 @@ class Page : PreferenceFragmentCompat() {
             switch(P.edgeShadow, str(R.string.edge_shadow), str(R.string.edge_shadow_about))
         }
         cell(str(R.string.icons_and_labels), P.desktopCell)
-        section(str(R.string.feed)) { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none)) + Feed.providers(requireContext())); switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)); note(str(R.string.feed_about)) }
+        section(str(R.string.feed)) { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(requireContext())); switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)); note(str(R.string.feed_about)) }
         section(str(R.string.search_bar)) {
             choice(P.searchBar, str(R.string.placement), mapOf("WIDGET" to str(R.string.placement_widget), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below), "NONE" to str(R.string.none)))
             color(P.searchBarColor, str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, 28, "dp")
@@ -373,7 +387,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.iconPack, str(R.string.icon_pack), mapOf("" to str(R.string.none)) + IconPack.installed(requireContext())); switch(P.maskUnthemed, str(R.string.style_uncovered))
             choice(P.iconShape, str(R.string.icon_shape), names(SHAPES)) { reload() }
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
-            switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.normalizeIcons, str(R.string.even_sizes))
+            switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)); switch(P.normalizeIcons, str(R.string.even_sizes))
             if (Support.themedIcons) switch(P.monochrome, str(R.string.themed_icons), str(R.string.themed_icons_about))
         }
         section(str(R.string.screen)) {
@@ -401,7 +415,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun night() {
-        choice(P.nightMode, str(R.string.page_night), mapOf("OFF" to str(R.string.off), "ALWAYS" to str(R.string.always_on)) + (if (Support.systemNight) mapOf("SYSTEM" to str(R.string.follow_system)) else emptyMap()) + mapOf("TIME" to str(R.string.on_schedule)))
+        choice(P.nightMode, str(R.string.page_night), nights())
         fun time(x: Pref<Int>, name: String) = link(name, "%02d:%02d".format(p[x] / 60, p[x] % 60)) {
             android.app.TimePickerDialog(requireContext(), { _, h, m -> p[x] = h * 60 + m; reload() }, p[x] / 60, p[x] % 60, true).show()
         }
@@ -445,6 +459,70 @@ class Page : PreferenceFragmentCompat() {
             }.show()
     }
 
+    private fun save(all: List<Card>, i: Int, c: Card?) { p[P.cards] = Card.write(all.toMutableList().apply { if (c == null) removeAt(i) else this[i] = c }); reload() }
+
+    private fun cards() {
+        many(P.cardPlaces, str(R.string.card_places), mapOf("DRAWER" to str(R.string.action_app_drawer), "SEARCH" to str(R.string.search)))
+        note(str(R.string.cards_note))
+        section(str(R.string.media_controls)) {
+            if (!BadgeService.enabled(requireContext())) link(str(R.string.allow_notifications), str(R.string.media_needs)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            switch(P.cardMedia, str(R.string.media_card), str(R.string.media_card_about)); switch(P.cardMediaCompact, str(R.string.compact))
+            many(P.cardMediaButtons, str(R.string.more_buttons), mapOf("SHARE" to str(R.string.share), "SEARCH" to str(R.string.search)))
+            link(str(R.string.media_skip), app.apps.all.filter { it.key in p[P.cardMediaSkip] }.joinToString { it.label }.ifEmpty { str(R.string.none) }) { Pickers.apps(requireContext(), str(R.string.media_skip), p[P.cardMediaSkip]) { p[P.cardMediaSkip] = it; reload() } }
+        }
+        val all = Card.read(p[P.cards]); val c = requireContext()
+        fun choose(i: Int, slot: Int) { pendingCard = intArrayOf(i, slot); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) }
+        all.forEachIndexed { i, card -> section(card.title.ifEmpty { str(R.string.card_n, i + 1) }) {
+            link(str(R.string.name_hint), card.title.ifEmpty { str(R.string.none) }) {
+                val field = android.widget.EditText(c).apply { setText(card.title); setSingleLine() }
+                AlertDialog.Builder(c).setTitle(str(R.string.name_hint)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok) { _, _ -> save(all, i, card.copy(title = field.text.toString().trim())) }.show()
+            }
+            link(str(R.string.card_opens), PickerActivity.describe(c, card.main)) { choose(i, -1) }
+            card.buttons.forEachIndexed { n, b -> link(str(R.string.button_n, n + 1), PickerActivity.describe(c, b)) { choose(i, n) } }
+            if (card.buttons.size < Card.MAX_BUTTONS) link(str(R.string.add_button)) { choose(i, card.buttons.size) }
+            fun clock(m: Int) = android.text.format.DateFormat.getTimeFormat(c).format(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }.time)
+            val times = linkedMapOf(Card.ALWAYS to str(R.string.card_always), Card.HOURS to str(R.string.card_hours), Card.HEADPHONES to str(R.string.card_headphones), Card.CHARGING to str(R.string.card_charging))
+            link(str(R.string.card_shown), if (card.shown == Card.HOURS) str(R.string.card_between, clock(card.from), clock(card.to)) else times[card.shown]) {
+                AlertDialog.Builder(c).setTitle(str(R.string.card_shown)).setItems(times.values.toTypedArray()) { _, k ->
+                    val kind = times.keys.elementAt(k)
+                    if (kind != Card.HOURS) save(all, i, card.copy(shown = kind)) else {
+                        val h24 = android.text.format.DateFormat.is24HourFormat(c)
+                        fun ask(title: Int, m: Int, then: (Int) -> Unit) = android.app.TimePickerDialog(c, { _, h, min -> then(h * 60 + min) }, m / 60, m % 60, h24).apply { setTitle(str(title)) }.show()
+                        ask(R.string.from, card.from) { a -> ask(R.string.until, card.to) { b -> save(all, i, card.copy(shown = kind, from = a, to = b)) } }
+                    }
+                }.show()
+            }
+            link(str(R.string.remove_card)) { save(all, i, null) }
+        } }
+        section(str(R.string.own_cards)) { link(str(R.string.new_card), str(R.string.new_card_about)) { p[P.cards] = Card.write(all + Card()); reload() } }
+    }
+
+    // The steps of the first setup: the same settings as elsewhere, only fewer.
+
+    private fun nights() = mapOf("OFF" to str(R.string.off), "ALWAYS" to str(R.string.always_on)) + (if (Support.systemNight) mapOf("SYSTEM" to str(R.string.follow_system)) else emptyMap()) + mapOf("TIME" to str(R.string.on_schedule))
+
+    private fun setupIcons() {
+        sample(P.desktopCell)
+        choice(P.iconShape, str(R.string.icon_shape), names(SHAPES - "CUSTOM")); slider(P.desktopCell.iconScale, str(R.string.icon_size), 40, 220, str(R.string.percent), 5)
+        switch(P.desktopCell.label, str(R.string.show_labels)); switch(P.iconShadow, str(R.string.icon_shadow))
+        choice(P.nightMode, str(R.string.page_night), nights())
+    }
+
+    private fun setupSearch() {
+        choice(P.searchBar, str(R.string.search_bar), mapOf("WIDGET" to str(R.string.setup_bar_page), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below)))
+        choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } })
+        switch(P.searchCards, str(R.string.search_cards)); switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
+    }
+
+    private fun setupDrawer() {
+        sample(P.drawerCell, P.drawerColor)
+        choice(P.drawerStyle, str(R.string.style), mapOf("VERTICAL" to str(R.string.style_vertical), "HORIZONTAL" to str(R.string.style_horizontal), "LIST" to str(R.string.style_list)))
+        slider(P.drawerCols, str(R.string.columns), 2, 12); color(P.drawerColor, str(R.string.background))
+        switch(P.drawerSmart, str(R.string.smart_folders), str(R.string.smart_folders_about)) { if (it) toast(count(R.plurals.n_sorted, SmartFolders.fill(app))) }
+        switch(P.drawerFrequent, str(R.string.frequent_row))
+    }
+
     private fun badges() {
         if (!BadgeService.enabled(requireContext())) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         choice(P.badgeStyle, str(R.string.style), mapOf("OFF" to str(R.string.off), "COUNT" to str(R.string.badge_number), "DOT" to str(R.string.badge_dot), "DYNAMIC" to str(R.string.badge_icon)))
@@ -479,11 +557,11 @@ class Page : PreferenceFragmentCompat() {
     companion object {
         val TITLES = mapOf(
             "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "night" to R.string.page_night,
-            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "backup" to R.string.page_backup, "about" to R.string.page_about,
+            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "backup" to R.string.page_backup, "about" to R.string.page_about,
         )
         private val ICONS = mapOf(
             "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "look" to R.drawable.ic_page_look, "night" to R.drawable.ic_page_night,
-            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "backup" to R.drawable.ic_page_backup, "about" to R.drawable.ic_page_about,
+            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "backup" to R.drawable.ic_page_backup, "about" to R.drawable.ic_page_about,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade)).toMap()
         private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom)).toMap()

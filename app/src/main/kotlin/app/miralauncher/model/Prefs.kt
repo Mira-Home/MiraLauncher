@@ -103,6 +103,15 @@ object P {
     val drawerFrequent = pref("drawer_frequent_row", false)
     val drawerShortcuts = pref("drawer_shortcuts_row", false)
     val drawerSmart = pref("drawer_smart_folders", false)
+    /** Where cards show. */
+    val cardPlaces = pref("card_places", emptySet<String>())
+    val cardMedia = pref("card_media", true)
+    val cardMediaCompact = pref("card_media_compact", false)
+    val cardMediaButtons = pref("card_media_buttons", emptySet<String>())
+    /** Apps whose media is left out, by key. */
+    val cardMediaSkip = pref("card_media_skip", emptySet<String>())
+    /** The user's own cards, as [Card] writes them. */
+    val cards = pref("cards", "")
     val drawerPull = pref("drawer_pull_down", "CLOSE")
     val drawerWidgets = pref("drawer_widgets_tab", false)
     val drawerMenu = pref("drawer_menu_buttons", setOf("MENU"))
@@ -144,6 +153,7 @@ object P {
     val iconShape = pref("icon_shape", "DEFAULT")
     val corners = listOf("top_left", "top_right", "bottom_right", "bottom_left").map { pref("icon_corner_$it", "ROUNDED") }
     val iconShadow = pref("icon_shadow", false)
+    val roundLegacy = pref("icon_prefer_round", false)
     val iconBounce = pref("icon_press_animation", false)
     val wiggle = pref("drag_wiggle", false)
     val wallpaperColors = pref("colors_from_wallpaper", false)
