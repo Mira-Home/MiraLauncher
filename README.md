@@ -83,12 +83,24 @@ Links and web searches open in your browser or another app, which uses its own i
 
 ## Download
 
-Mira needs Android 8.0 or newer. There are two ways to install it:
+Mira needs Android 8.0 or newer.
 
-- **With Obtainium**, which also keeps it up to date: open **[Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522app.miralauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FMira-Home%252FMiraLauncher%2522%252C%2522author%2522%253A%2522Mira-Home%2522%252C%2522name%2522%253A%2522Mira%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D)** on your phone. It is already set up
-  for Mira's pre-releases.
-- **By hand:** download the newest APK from [Releases](https://github.com/Mira-Home/MiraLauncher/releases) and open it on your
-  phone. Android may ask you to allow installing apps from your browser. To update, do the same again; your setup stays.
+### Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs Mira and keeps it up to date. With Obtainium on your phone, open
+the link there:
+
+| | Universal |
+|---|---|
+| **Release** | *Not yet* |
+| **Pre-release** | [Download](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522app.miralauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FMira-Home%252FMiraLauncher%2522%252C%2522author%2522%253A%2522Mira-Home%2522%252C%2522name%2522%253A%2522Mira%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D) |
+
+Universal runs on every phone.
+
+### APK
+
+Download the newest APK from [Releases](https://github.com/Mira-Home/MiraLauncher/releases) and open it on your phone. Android
+may ask you to allow installing apps from your browser. To update, do the same again; your setup stays.
 
 ## Building
 
