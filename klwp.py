@@ -46,7 +46,15 @@ tap('import'); time.sleep(3); through('folder'); d.press('back')
 say(sh(f'am start -a android.intent.action.VIEW -t application/octet-stream -d file://{F} -p {K}')); time.sleep(8); through('open', 4)
 if 'Editor' not in sh('dumpsys window | grep mCurrentFocus'):
     sh(f'am force-stop {K}; monkey -p {K} -c android.intent.category.LAUNCHER 1'); time.sleep(6); tap('library'); time.sleep(4); look('library'); tap('button'); time.sleep(8); look('chosen')
-    if 'Editor' not in sh('dumpsys window | grep mCurrentFocus'): tap('edit|load|open|import'); time.sleep(8); look('chosen2')
+    # The free version shows a full-screen advertisement first. It is watched to its end and then closed, as anyone would.
+    for i in range(8):
+        f = sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"'); say(f)
+        if K + '/org.kustom' in f and 'Loader' not in f: break
+        if tap('got it'): continue
+        if 'Loader' in f: tap('edit|load|open') or tap('button'); time.sleep(8)
+        else: time.sleep(20); tap('close|skip.*|x') or d.press('back'); time.sleep(3)
+        look(f'ad{i}')
+    tap('got it'); time.sleep(5); look('chosen2')
 say(sh(f'find /data/data/{K}/files /sdcard/Kustom | head -60')); tap('save'); time.sleep(3); look('saved'); tap('ok|set|set wallpaper|yes'); time.sleep(3); look('after_saving')
 say(sh(f'am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT {K}/{K}.WpGLService')); time.sleep(5); look('chooser')
 tap('set wallpaper|set|apply|use this wallpaper'); time.sleep(2); look('chooser2'); tap('home screen'); time.sleep(3)
