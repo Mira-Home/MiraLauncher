@@ -1,70 +1,5 @@
-import subprocess, time, re, os, sys, traceback, xml.etree.ElementTree as E
-from PIL import Image, ImageChops, ImageDraw
-import uiautomator2 as u2
-PART = sys.argv[1]; os.makedirs('out', exist_ok=True); N = 'com.teslacoilsw.launcher'
-log = open('out/walk.txt', 'w'); T0 = time.time(); LIMIT = 33 * 60; num = 0
-def say(*a):
-    s = ' '.join(map(str, a)); print(s, flush=True); log.write(s + '\n'); log.flush()
-def sh(c):
-    try: return subprocess.run(['adb', 'shell', c], capture_output=True, timeout=40).stdout.decode(errors='replace')
-    except subprocess.TimeoutExpired: return ''
-subprocess.run(['adb', 'install', '-g', 'nova.apk'])
-sh(f'settings put global hide_error_dialogs 1; svc power stayon true; wm dismiss-keyguard; cmd role add-role-holder android.app.role.HOME {N}; cmd package set-home-activity {N}/.NovaLauncher; cmd overlay enable com.android.internal.systemui.navbar.threebutton')
-d = u2.connect(); W, H = d.window_size(); say('screen', W, H)
-def tree():
-    for _ in range(3):
-        try: return E.fromstring(d.dump_hierarchy(compressed=False).encode())
-        except Exception as e: time.sleep(.7)
-    return E.Element('none')
-def box(n): return list(map(int, re.findall(r'-?\d+', n.get('bounds'))))
-def mid(b): return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
-def label(n): return n.get('text') or n.get('content-desc') or ''
-def mine(r): return [n for n in r.iter('node') if n.get('package') != 'com.android.systemui']
-def texts(r): return [label(n) for n in mine(r) if label(n)]
-def find(t, r=None, last=False):
-    m = [n for n in mine(r if r is not None else tree()) if re.fullmatch(t, label(n), re.I) and box(n)[2] > box(n)[0]]
-    return (m[-1] if last else m[0]) if m else None
-def pic(): return d.screenshot().convert('RGB').resize((W // 3, H // 3))
-def focus(): 
-    m = re.search(r'mCurrentFocus=Window\{\S+ \S+ (.*?)\}', sh('dumpsys window | grep mCurrentFocus')); return m.group(1) if m else ''
-def home(): d.press('home'); time.sleep(.8); d.press('home'); time.sleep(.8)
-def drawer(): home(); d.swipe(W // 2, int(H * .72), W // 2, int(H * .25), .15); time.sleep(1.2)
-def record(name, r=None, wait=1.0):
-    """Write down everything on screen, and keep a picture."""
-    global num; time.sleep(wait); num += 1; r = tree()
-    pic().save(f'out/{num:03d}_{re.sub(r"[^A-Za-z0-9]+", "_", name)[:60]}.jpg', quality=70)
-    say(f'\n=== {num:03d} {name}   [{focus()}]')
-    for n in mine(r):
-        flags = ''.join(k[0].upper() for k in ('clickable', 'checkable', 'checked', 'long-clickable') if n.get(k) == 'true')
-        if label(n) or 'C' in flags: say('  ', n.get('class').split('.')[-1], '#' + n.get('resource-id').split('/')[-1], repr(label(n)[:90]), flags, n.get('bounds'))
-    return r
-def step(f):
-    if time.time() - T0 > LIMIT: say('OUT OF TIME before', f.__name__); return
-    try: f()
-    except Exception: say('FAILED', f.__name__, traceback.format_exc()[-600:])
-def tap(t, **k):
-    n = find(t, **k)
-    if n is None: say('  no', t, 'here'); return False
-    d.click(*mid(box(n))); return True
-def hold(t, **k):
-    n = find(t, **k)
-    if n is None: say('  no', t, 'here'); return False
-    d.long_click(*mid(box(n)), .9); return True
-def drag(a, b, pause=.8, shots=None):
-    """Hold, move, and look at the screen before letting go."""
-    d.touch.down(*a); time.sleep(.9)
-    for i in range(1, 13): d.touch.move(a[0] + (b[0]-a[0]) * i // 12, a[1] + (b[1]-a[1]) * i // 12); time.sleep(.04)
-    time.sleep(pause)
-    if shots: record(shots + ' (still held)', wait=0)
-    d.touch.up(*b); time.sleep(1)
-d.press('home'); time.sleep(9)
-r = tree(); say('first screen', texts(r))
-for _ in range(4):
-    b = find('skip setup|skip|get started|next|done|ok|not now|allow') 
-    if b is None: break
-    d.click(*mid(box(b))); time.sleep(4)
-home()
-
+from common import *
+import common
 def touch():
     empty = (W // 2, int(H * .3))
     def first(): record('home at first')
@@ -148,86 +83,187 @@ def touch():
         home(); d.set_orientation('l'); record('home, turned sideways', wait=2); d.swipe(H//2, int(W*.7), H//2, int(W*.2), .12); record('drawer, turned sideways', wait=1.5); d.set_orientation('n'); time.sleep(1.5)
     def badge():
         home(); sh("cmd notification post -S bigtext -t 'Hello' tag 'A test'"); record('after a notification', wait=2)
-    for f in (first, empty_tap, empty_hold, from_hold, widget_open, widget_place, widget_hold, gestures, icons, move_icon, folder, in_drawer, search, previews, rotate, badge): step(f)
-    step(lambda: (home(), d.press('recent'), record('recent apps')))
+    def every_menu():
+        """Hold each app in the drawer, and tap each entry of its menu."""
+        for t in ('Calendar', 'Chrome', 'Gmail', 'Phone', 'Nova Settings'):
+            drawer(); 
+            if not hold(t): continue
+            time.sleep(1); r = tree(); rows = row_list(r); say('\nMENU of', t, [x[1] for x in rows]); record(f'drawer menu of {t}', wait=0)
+            for x in rows[:12]:
+                if re.search('uninstall|disable', x[1], re.I): continue
+                drawer(); hold(t); time.sleep(.9); d.click(*mid(x[2])); record(f'drawer menu of {t}, tap {x[0]}', wait=2); d.press('back')
+    def app_editor():
+        for t in ('Calendar',):
+            drawer(); hold(t); time.sleep(.9)
+            if not tap('edit'): continue
+            r = record('app editor', wait=1.5); rows = row_list(r)
+            for x in rows:
+                if re.fullmatch('(?i)cancel|done|ok|save', x[0]): continue
+                drawer(); hold(t); time.sleep(.9); tap('edit'); time.sleep(1.4); d.click(*mid(x[2])); r = record(f'app editor, tap {x[1][:40]}', wait=2)
+                for k in range(6):
+                    a = texts(r); d.swipe(W//2, int(H*.75), W//2, int(H*.4), .3); time.sleep(.6); r = tree()
+                    if texts(r) == a: break
+                    say('   more', texts(r))
+                for y in row_list(tree())[:4]: say('     could tap', y[1])
+                d.press('back'); d.press('back')
+    def folder_editor():
+        def on():
+            home(); n = next((n for n in mine(tree()) if 'folder' in (n.get('resource-id') + label(n)).lower()), None)
+            if n is None: return False
+            d.long_click(*mid(box(n)), .9); time.sleep(1); return tap('edit')
+        if not on(): say('no folder editor'); return
+        r = record('folder editor', wait=1.5)
+        for x in row_list(r):
+            if on(): time.sleep(1.4); d.click(*mid(x[2])); record(f'folder editor, tap {x[1][:40]}', wait=2); d.press('back'); d.press('back')
+    def first_start():
+        """Each step of the first start, and each choice on it."""
+        def begin(n):
+            sh(f'am force-stop {N}; pm clear {N}'); time.sleep(1); d.press('home'); time.sleep(7)
+            for _ in range(n):
+                b = find('next|get started|continue|done|apply|skip')
+                if b is None: return False
+                d.click(*mid(box(b))); time.sleep(2.5)
+            return True
+        for n in range(7):
+            if not begin(n): break
+            r = record(f'first start, step {n}'); rows = row_list(r)
+            if N not in focus() or len(rows) > 14: break
+            for x in rows:
+                if re.fullmatch('(?i)next|get started|continue|done|apply|skip|skip setup', x[0]) or 'restore' in x[1].lower(): continue
+                d.click(*mid(x[2])); record(f'first start, step {n}, tap {x[1][:40]}', wait=1.5)
+                if texts(tree()) != texts(r): begin(n)
+        back_to_start(); record('home after the first start')
+    def ways_out():
+        """What the keys do in each place."""
+        for name, f in {'drawer': drawer, 'folder': lambda: (home(), [d.click(*mid(box(n))) for n in mine(tree()) if 'folder' in (n.get('resource-id') + label(n)).lower()][:1]), 'menu': lambda: (home(), hold('Phone|Messages|Chrome')), 'previews': lambda: (home(), d(packageName=N, className='android.widget.FrameLayout').pinch_in(80, 20))}.items():
+            for key in ('back', 'home'): f(); time.sleep(1); d.press(key); record(f'{name}, then the {key} key')
+            f(); time.sleep(1); d.click(W // 2, int(H * .1)); record(f'{name}, then a tap near the top')
+    def make_backup():
+        """A backup of a fresh start, as a sample of the format, and what restoring it asks."""
+        if go(['Backup & restore']):
+            r = record('backup page')
+            for x in row_list(r):
+                if go(['Backup & restore', x[1]]): record(f'backup page, tap {x[1][:50]}', wait=2.5); d.press('back')
+    groups = dict(start=[first, first_start], home=[empty_tap, empty_hold, from_hold, gestures, previews, ways_out], icons=[icons, move_icon, folder, folder_editor, badge],
+        drawer=[in_drawer, every_menu, app_editor], search=[search], widgets=[widget_open, widget_place, widget_hold, rotate, make_backup])
+    for f in groups[PART.split('-')[1]]: step(f)
 
-def settings():
-    """Change every free setting, one at a time, and compare what the launcher looks like with how it was."""
-    def go(path):
-        sh(f'am start --activity-clear-task -n {N}/.preferences.SettingsActivity'); time.sleep(1.2)
-        for p in path:
-            for k in range(8):
-                n = find(p)
-                if n is not None and box(n)[3] < H - 60: d.click(*mid(box(n))); time.sleep(.8); break
-                d.swipe(W//2, int(H*.75), W//2, int(H*.4), .3); time.sleep(.4)
-            else: say('  cannot reach', p); return False
-        return True
-    def rows(r):
-        T = [(box(n), label(n)) for n in mine(r) if label(n)]; out = []
-        for n in mine(r):
-            if n.get('clickable') != 'true' and n.get('checkable') != 'true': continue
-            b = box(n)
-            if b[3] - b[1] < 30: continue
-            t = [x for bb, x in T if bb[0] >= b[0] and bb[1] >= b[1] and bb[2] <= b[2] and bb[3] <= b[3]]
-            c = [m.get('checked') for m in mine(r) if m.get('checkable') == 'true' and box(m)[1] >= b[1] and box(m)[3] <= b[3]]
-            if t: out.append((t[0], ' / '.join(t), b, c[0] if c else None))
-        return out
+
+def settings(start):
+    """Every page below start: tap each row, try each choice, and compare what the launcher looks like with how it was."""
+    def folder_at(): return next((mid(box(n)) for n in mine(tree()) if 'folder' in (n.get('resource-id') + label(n)).lower()), None)
     def look():
-        """Home, an open drawer, and the menu of an icon."""
-        out = []
-        home(); out.append(pic())
-        drawer(); out.append(pic())
-        home(); hold('Phone|Messages|Chrome|Gmail'); time.sleep(.9); out.append(pic()); home()
+        """Home, an open drawer, the menu of an icon, and an open folder."""
+        out = []; home(); out.append(pic()); f = folder_at()
+        drawer(); out.append(pic()); home(); hold('Phone|Messages|Chrome|Gmail'); time.sleep(.9); out.append(pic()); home()
+        if f: d.click(*f); time.sleep(1); out.append(pic()); home()
         return out
     def differ(a, b):
-        a = a.crop((0, 30, a.width, a.height)); b = b.crop((0, 30, b.width, b.height)) if b.size[0] else b
+        a = a.crop((0, 30, a.width, a.height)); b = b.crop((0, 30, b.width, b.height))
         if a.size != b.size: return 100.
         h = ImageChops.difference(a, b).convert('L').point(lambda v: 255 if v > 24 else 0).histogram(); return 100. * h[255] / (a.width * a.height)
-    def compare(name, base):
-        global num
-        now = look(); D = [round(differ(x, y), 1) for x, y in zip(base, now)]; say('    ', name, '-> changed %: home, drawer, menu =', D)
-        if max(D) > .3:
-            num += 1; sheet = Image.new('RGB', (base[0].width * 2 * len(base), base[0].height + 20), 'white')
-            for i, (x, y) in enumerate(zip(base, now)): sheet.paste(x, (2 * i * x.width, 20)); sheet.paste(y, ((2 * i + 1) * x.width, 20))
-            ImageDraw.Draw(sheet).text((5, 4), f'{name}   before | after, for home, drawer, menu   {D}', fill='black'); sheet.save(f'out/{num:03d}_{re.sub(r"[^A-Za-z0-9]+", "_", name)[:70]}.jpg', quality=65)
-    base = look(); say('settling', [round(differ(x, y), 1) for x, y in zip(base, look())])
-    SKIP = re.compile(r'(?i)back|search|.*(reset|restore|erase|contact support|thanks|discord|default launcher|hidden apps|navigate up|more options|info).*')
-    PAGES = [['App drawer'], ['Home screen'], ['Home screen', 'Dock'], ['Folders'], ['Look & feel'], ['Look & feel', 'Icon style'], ['Look & feel', 'Popup menu'], ['Folders', 'Folder icon appearance'], ['Search'], ['Gestures & inputs']]
-    for path in PAGES:
-        if time.time() - T0 > LIMIT: say('OUT OF TIME before', path); continue
-        if not go(path): continue
-        say('\n######## PAGE', path); seen = []; last = None
-        for k in range(8):
+    base = []
+    def compare(name):
+        now = look(); D = [round(differ(x, y), 1) for x, y in zip(base, now)]; say('    ', name, '-> changed %: home, drawer, menu, folder =', D)
+        if max(D) > .3 or len(now) != len(base):
+            common.num += 1; k = min(len(base), len(now)); w, h = base[0].size; sheet = Image.new('RGB', (w * 2 * k, h + 20), 'white')
+            for i, (x, y) in enumerate(zip(base, now)): sheet.paste(x, (2 * i * w, 20)); sheet.paste(y, ((2 * i + 1) * w, 20))
+            ImageDraw.Draw(sheet).text((5, 4), f'{name}   before | after, for home, drawer, menu, folder   {D}', fill='black'); sheet.save(f'out/{common.num:03d}_{re.sub(r"[^A-Za-z0-9]+", "_", name)[:80]}.jpg', quality=60)
+            return True
+        return False
+    def undo(changed):
+        """Trust nothing to be as it was: start afresh whenever something could be seen."""
+        if changed: back_to_start()
+    SKIP = re.compile(r'(?i)back|navigate up|more options|clear query|.*(reset|erase|contact support|thanks|discord|default launcher|purchase|upgrade|sign in|rate |share nova|restart).*')
+    def title(T):
+        for k in ('Back', 'Navigate up'):
+            if k in T[:-1]: return T[T.index(k) + 1]
+        return None
+    done = set()
+    def crawl(path):
+        key = path[-1].split(' / ')[0]
+        if tuple(path) in done or len(path) > 5: return
+        done.add(tuple(path))
+        if not go(path): return
+        here = title(texts(tree())); say('\n######## PAGE', ' > '.join(p.split(' / ')[0] for p in path), '| title', here)
+        rows, slides, last = [], [], None
+        for k in range(16):
             r = tree()
-            for x in rows(r):
-                if x[0] not in [s[0] for s in seen]: seen.append(x)
+            for x in row_list(r):
+                if x[1] not in [s[1] for s in rows] and x[2][1] > 60: rows.append(x)
+            for n in r.iter('node'):
+                if 'SeekBar' in n.get('class', ''):
+                    b = box(n); near = [label(m) for m in mine(r) if label(m) and box(m)[3] <= b[3] + 10 and box(m)[1] >= b[1] - 220 and label(m) not in ('Decrease', 'Increase')]
+                    if near and tuple(near[-2:]) not in slides: slides.append(tuple(near[-2:]))
             t = texts(r)
             if t == last: break
-            last = t; d.swipe(W//2, int(H*.75), W//2, int(H*.4), .4); time.sleep(.5)
-        for t, whole, b, ck in seen: say('  row', repr(whole), 'checked' if ck == 'true' else 'off' if ck else '')
-        for t, whole, b, ck in seen:
-            if SKIP.fullmatch(t) or time.time() - T0 > LIMIT: continue
+            if k == 0 or t != last: record('page ' + ' '.join(p.split(' / ')[0] for p in path) + f' screen {k}', r, wait=.2)
+            last = t; d.swipe(W//2, int(H*.75), W//2, int(H*.42), .4); time.sleep(.6)
+        for x in rows: say('  row', repr(x[1]), {'true': 'ON', 'false': 'OFF', None: ''}[x[3]])
+        for x in slides: say('  slider', x)
+        pages = []
+        for t, whole, b, ck in rows:
+            if time.time() - T0 > LIMIT: say('OUT OF TIME before', path, t); continue
+            if SKIP.fullmatch(whole) or t in ('Decrease', 'Increase', 'Settings', 'Style') or whole in path: continue
             try:
-                if not go(path + [re.escape(t)]): continue
+                if not go(path + [whole]): continue
                 r = tree(); T = texts(r); f = focus()
-                if any('Upgrade to Nova Launcher Prime' in x or 'Get Prime' in x for x in T): say('  *', t, '=> LOCKED (Prime)'); continue
-                if N not in f: say('  *', t, '=> OPENS', f); continue
-                now = next((x for x in rows(r) if x[0] == t), None)
-                if now and now[3] is not None and ck is not None and now[3] != ck: 
-                    say('  *', t, '=> SWITCH, now', now[3]); compare(f'{path[-1]} - {t} = {now[3]}', base); go(path + [re.escape(t)]); continue
-                opts = [x for x in rows(r) if x[3] is not None and x[0] != t]
-                if T and T[0] == last_title(path, T): pass
-                same = len(set(T) & set(x[1].split(' / ')[0] for x in seen)) > 3 
-                if same or not opts or len(opts) > 14: say('  *', t, '=> OPENS PAGE OR DIALOG', T[:30]); continue
-                was = next((x[0] for x in opts if x[3] == 'true'), None); say('  *', t, '=> CHOICES', [x[0] for x in opts], 'was', was)
+                if any('Upgrade to Nova Launcher Prime' in x or 'Get Prime' in x for x in T) or title(T) == 'Nova Launcher Prime': say('  *', t, '=> LOCKED (Prime)'); continue
+                if N not in f: say('  *', t, '=> OPENS', f); record(f'{key}, {t}', r, wait=0); d.press('back'); continue
+                now = next((x for x in row_list(r) if x[0] == t), None)
+                if now and now[3] is not None and ck is not None and now[3] != ck:
+                    new = [x for x in T if x not in ' '.join(s[1] for s in rows)]
+                    say('  *', t, '=> SWITCH, now', now[3], 'new on the page', new[:6]); undo(compare(f'{key} - {t} = {now[3]}') or not go(path + [whole])); continue
+                if title(T) and title(T) != here: say('  *', t, '=> PAGE', title(T)); pages.append(path + [whole]); continue
+                known = {s[1] for s in rows}; opts = [x for x in row_list(r) if x[1] not in known and x[3] is not None]
+                if not [x for x in T if x not in ' '.join(known)]: say('  *', t, '=> nothing to see'); continue
+                record(f'{key}, {t}', r, wait=0)
+                if not opts or len(opts) > 24:
+                    say('  *', t, '=> OPENS', [x[1] for x in row_list(r)][:40])
+                    for _ in range(8):
+                        a = texts(tree()); d.swipe(W//2, int(H*.7), W//2, int(H*.45), .3); time.sleep(.6); c = texts(tree())
+                        if c == a: break
+                        say('     more', [x for x in c if x not in a])
+                    # Choices without a mark: tiles, colours and lists. Try each one.
+                    go(path + [whole]); tiles = [x for x in row_list(tree()) if x[1] not in known and not re.fullmatch('(?i)cancel|ok|done|back', x[0])][:14]
+                    for o in tiles:
+                        if time.time() - T0 > LIMIT: break
+                        if go(path + [whole, o[1]]):
+                            q = texts(tree())
+                            if N not in focus(): say('     ', o[1], '=> OPENS', focus()); d.press('back'); continue
+                            for ok in ('OK', 'Done', 'Apply', 'Select'):
+                                if find(ok) is not None: tap(ok); time.sleep(.6)
+                            undo(compare(f'{key} - {t} = {o[1][:40]}'))
+                    continue
+                was = next((x[1] for x in opts if x[3] == 'true'), None); say('  *', t, '=> CHOICES', [x[1] for x in opts], 'was', was)
                 for o in opts:
-                    if o[0] == was or time.time() - T0 > LIMIT: continue
-                    if go(path + [re.escape(t), re.escape(o[0])]): 
-                        for ok in ('OK', 'Done'): 
+                    if o[1] == was or time.time() - T0 > LIMIT: continue
+                    if go(path + [whole, o[1]]):
+                        for ok in ('OK', 'Done'):
                             if find(ok) is not None: tap(ok); time.sleep(.5)
-                        compare(f'{path[-1]} - {t} = {o[0]}', base)
-                if was: go(path + [re.escape(t), re.escape(was)])
-            except Exception: say('FAILED', t, traceback.format_exc()[-400:])
-def last_title(path, T): return path[-1]
-(touch if PART == 'touch' else settings)()
+                        go(path); say('     page now', [x for x in texts(tree()) if x not in ' '.join(known)][:8]); undo(compare(f'{key} - {t} = {o[1]}') or was is None)
+                if was: go(path + [whole, was])
+            except Exception: say('FAILED', t, traceback.format_exc()[-500:])
+        for s in slides:
+            for side in ('least', 'most'):
+                if time.time() - T0 > LIMIT: break
+                try:
+                    if not go(path): break
+                    for _ in range(16):
+                        r = tree(); m = [n for n in r.iter('node') if 'SeekBar' in n.get('class', '')]; hit = None
+                        for n in m:
+                            b = box(n); near = [label(x) for x in mine(r) if label(x) and box(x)[3] <= b[3] + 10 and box(x)[1] >= b[1] - 220]
+                            if s[0] in near or s[-1] in near and len(m) == 1: hit = b; break
+                        if hit: break
+                        d.swipe(W//2, int(H*.75), W//2, int(H*.42), .3); time.sleep(.5)
+                    if not hit: say('  slider lost', s); break
+                    y = mid(hit)[1]; d.swipe(mid(hit)[0], y, hit[0] + 2 if side == 'least' else hit[2] - 2, y, .5); d.click(hit[0] + 4 if side == 'least' else hit[2] - 4, y); time.sleep(.6)
+                    say('  *', s, side, '=>', [x for x in texts(tree()) if re.search(r'\d', x)][:14]); undo(compare(f'{key} - {s[0]} {side}') or True)
+                except Exception: say('FAILED', s, traceback.format_exc()[-400:])
+        for p in pages: crawl(p)
+    back_to_start(); base = look(); say('settling', [round(differ(x, y), 1) for x, y in zip(base, look())])
+    crawl(start)
+back_to_start()
+if PART.startswith('touch'): touch()
+else: settings(PART.split(' > '))
 say('minutes', round((time.time() - T0) / 60, 1))
