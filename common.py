@@ -132,7 +132,8 @@ def see_landscape(): home(.6); up(); d.set_orientation('l'); time.sleep(2.5); p 
 SEE = {k[4:]: v for k, v in list(globals().items()) if k.startswith('see_')}
 
 def page(name, at=0):
-    sh(f'am start -W --activity-clear-task --activity-new-task -n {N}/.settings.SettingsActivity --es app.miralauncher.PAGE {name} --ei app.miralauncher.AT {at}'); time.sleep(.9)
+    o = sh(f'am start -W --activity-clear-task -n {N}/.settings.SettingsActivity --es app.miralauncher.PAGE {name} --ei app.miralauncher.AT {at}'); time.sleep(.9)
+    if 'Error' in o or 'SettingsActivity' not in focus(): say('page', name, 'did not open', o, focus())
 
 def begin():
     names = layout(); adb('push', 'walk.mirabackup', '/data/local/tmp/walk.mirabackup')
@@ -143,6 +144,6 @@ def begin():
         save(shot(), '01 import'); r = tree(); b = find('restore|import|replace|continue|apply|ok|yes|bring.*|allow|create', r) or find('.*(restore|import|replace).*', r)
         say('import', focus(), texts(r)[:20])
         if b is None or find('go home|go to home.*|home', r) is not None: break
-        tap(b); time.sleep(3)
+        x, y = mid(box(b)); say('tap', label(b), x, y, b.get('enabled'), sh(f'input tap {x} {y}')); time.sleep(3); say(adb('logcat', '-d', '-t', '60', '*:W')[-3000:] if _ else '')
     if prefs().get('onboarded') is not True: stop(); inject({'onboarded': True, 'night_mode': 'OFF'})
     d.press('home'); time.sleep(5); save(shot(), '02 home'); say('home', texts(tree())); keep(); crashes()
