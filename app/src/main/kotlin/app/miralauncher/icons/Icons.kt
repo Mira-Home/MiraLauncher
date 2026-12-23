@@ -83,7 +83,7 @@ class Icons(private val app: App) {
 
     private fun render(e: AppEntry): Bitmap {
         val pack = pack
-        pack?.icon(e.component)?.let { return draw { c -> it.fit(c, normalize(it)) } }
+        pack?.icon(e.component, app.apps.all.count { it.component.packageName == e.component.packageName && it.profile == e.profile } == 1)?.let { return draw { c -> it.fit(c, normalize(it)) } }
         val raw = (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
         if (pack != null && pack.hasMask && app.prefs[P.maskUnthemed]) return themed(pack, raw, e.key.hashCode())
         return shape(raw)
@@ -104,7 +104,7 @@ class Icons(private val app: App) {
 
     /** Stands in for an app that is not installed: its icon from the icon pack if that has one, else the first letter of its name. */
     private fun missing(t: Launchable.App, title: String): Bitmap = cache.getOrPut("${t.component.packageName}/missing#$title") {
-        pack?.icon(t.component)?.let { return@getOrPut draw { c -> it.fit(c, normalize(it)) } }
+        pack?.icon(t.component, true)?.let { return@getOrPut draw { c -> it.fit(c, normalize(it)) } }
         val inset = size * MARGIN
         clip(IconShapes.path(app.prefs.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }) { c ->
             c.drawColor(Color.HSVToColor(floatArrayOf(Math.floorMod(t.component.packageName.hashCode(), 360).toFloat(), .45f, .55f)))
@@ -172,7 +172,11 @@ class Icons(private val app: App) {
         if (!p[P.reshapeLegacy] || d is LayerDrawable && p[P.iconShape] == "DEFAULT") return draw { c -> d.fit(c, normalize(d)) }
         val flat = draw { c -> d.fit(c) }
         // One that is a filled square already takes on the whole shape, rather than being framed.
-        filled(flat)?.let { from -> return clip(path) { c -> c.drawColor(backgroundFor(flat)); c.drawBitmap(flat, from, android.graphics.Rect(inset, inset, inset + inner, inset + inner), Paint(Paint.FILTER_BITMAP_FLAG)) } }
+        filled(flat)?.let { from -> 
+            // Larger copies below fill the gaps at its corners with its own colours. Any other colour would show as a rim.
+            val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+            return clip(path) { c -> for (more in listOf(.24f, .16f, .08f, 0f)) { val o = (inner * more).toInt(); c.drawBitmap(flat, from, android.graphics.Rect(inset - o, inset - o, inset + inner + o, inset + inner + o), paint) } }
+        }
         return clip(path) { c ->
             c.drawColor(backgroundFor(flat))
             d.fit(c, .68f * normalize(d))

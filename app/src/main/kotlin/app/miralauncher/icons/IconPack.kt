@@ -16,7 +16,7 @@ import java.util.Calendar
 
 /** An installed icon pack using the common `appfilter.xml` convention. */
 @SuppressLint("DiscouragedApi")
-class IconPack private constructor(val pkg: String, private val res: Resources) {
+class IconPack internal constructor(val pkg: String, private val res: Resources) {
     private val icons = HashMap<String, String>()
     private val calendars = HashMap<String, String>()
     private val backs = ArrayList<String>()
@@ -26,8 +26,8 @@ class IconPack private constructor(val pkg: String, private val res: Resources) 
     val hasMask get() = backs.isNotEmpty() || mask != null || upon != null
     val hasCalendars get() = calendars.isNotEmpty()
 
-    private fun parse() {
-        val p = xml("appfilter") ?: return
+    internal fun parse(p: XmlPullParser? = xml("appfilter")) {
+        p ?: return
         while (p.next() != XmlPullParser.END_DOCUMENT) {
             if (p.eventType != XmlPullParser.START_TAG) continue
             fun a(n: String): String? = p.getAttributeValue(null, n)
@@ -53,10 +53,22 @@ class IconPack private constructor(val pkg: String, private val res: Resources) 
         } catch (_: IOException) { null }
     }
 
-    fun icon(c: ComponentName): Drawable? {
-        val k = c.flattenToString()
+    /**
+     * Packs name each app by its start screen, and apps rename that now and then. With [alone], an app that has just one icon,
+     * whatever the pack has for its package will do.
+     */
+    fun icon(c: ComponentName, alone: Boolean): Drawable? {
+        val exact = c.flattenToString()
+        val k = if (!alone || exact in icons || exact in calendars) exact else renamed(c.packageName) ?: return null
         calendars[k]?.let { prefix -> drawable(prefix + Calendar.getInstance().get(Calendar.DAY_OF_MONTH))?.let { return it } }
         return icons[k]?.let(::drawable)
+    }
+
+    private fun renamed(pkg: String): String? {
+        val start = "$pkg/"
+        return calendars.keys.filter { it.startsWith(start) }.minOrNull()
+            // Mostly all entries of an app show the same icon. If not, the one named most often is the app itself.
+            ?: icons.keys.filter { it.startsWith(start) }.groupBy(icons::get).values.minWithOrNull(compareBy({ -it.size }, { it.min() }))?.min()
     }
 
     fun drawable(name: String): Drawable? {
