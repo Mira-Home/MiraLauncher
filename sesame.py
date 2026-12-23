@@ -40,6 +40,9 @@ for i in range(45):
     if Z not in f and not any(x in ('Cancel', 'Allow') for x in T): sh(f'monkey -p {Z} -c android.intent.category.LAUNCHER 1'); time.sleep(5); continue
     if any('Add account' in x for x in T): tap('cancel'); continue
     if any(tap(p) for p in ['.*i understand.*', 'while using the app|only this time', 'allow', 'next', 'done|finish.*', 'skip.*|not now|no thanks|later|maybe later', 'got it.*|ok|continue|let.s go.*']): idle = 0; continue
+    if any(re.match('open .* launcher', x, re.I) for x in T):
+        sh('logcat -c'); tap('open .* launcher'); time.sleep(5); look('opened_by_sesame')
+        say('what its button opened:', sh('logcat -d | grep -E "START u0|SSME" | cut -c1-400 | tail -20')); break
     idle += 1; time.sleep(4)
     if idle == 6: d.press('back')
     if idle > 10: break
@@ -66,11 +69,15 @@ home(); time.sleep(4); say('bound:', sh(f'dumpsys activity services {Z} | grep -
 # What Sesame lets its user decide, and what it offers every launcher.
 sh(f'am start -a ninja.sesame.app.action.OPEN_SETTINGS -p {Z}'); time.sleep(4); look('sesame_settings')
 for i in range(3): d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), .3); time.sleep(1); look(f'sesame_settings_{i}')
-d.swipe(W // 2, int(H * .3), W // 2, int(H * .9), .1); d.swipe(W // 2, int(H * .3), W // 2, int(H * .9), .1); time.sleep(1)
-for _ in range(5):
-    if tap('.*(integration|launcher).*'): time.sleep(3); look('sesame_integrations'); break
-    d.swipe(W // 2, int(H * .75), W // 2, int(H * .4), .3); time.sleep(1)
-if tap('.*other launcher.*'): time.sleep(3); look('sesame_other_launchers')
+def explore(what):
+    for k in range(6):
+        T = look(f'{what}_{k}'); d.swipe(W // 2, int(H * .75), W // 2, int(H * .35), .4); time.sleep(1.5)
+        if [name(x) for x in nodes()] == T: break
+for t in ('Setup', 'Settings'):
+    sh(f'am start -a {Z.rsplit(".", 1)[0]}.action.OPEN_SETTINGS -p {Z}'); time.sleep(4)
+    if tap(t): time.sleep(2); explore('tab_' + t)
+    for w in ('.*integrat.*', '.*launcher.*'):
+        if tap(w): time.sleep(4); explore('tab_' + t + '_launcher'); say('front', sh('dumpsys activity activities | grep -m1 -iE "topResumedActivity|mResumedActivity"')); d.press('back'); time.sleep(2)
 turn_on(); say('asked Sesame after its setup:', sh(f'content query --uri "content://ninja.sesame.app.provider.config/integration?package={M}"'))
 sh(f'am start -a ninja.sesame.app.action.OPEN_SEARCH -p {Z} --es query set'); time.sleep(4); look('sesame_search'); home()
 say('for any launcher:', sh('cmd package query-activities --brief -a android.intent.action.CREATE_SHORTCUT | grep -i sesame'))
