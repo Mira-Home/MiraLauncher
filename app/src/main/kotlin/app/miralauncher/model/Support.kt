@@ -1,6 +1,8 @@
 package app.miralauncher.model
 
 import android.os.Build
+import androidx.annotation.StringRes
+import app.miralauncher.R
 
 /**
  * What only some of the supported Android versions can do. Settings and pickers leave out what this device cannot do.
@@ -24,4 +26,30 @@ object Support {
 
     /** The actions to offer in a list. */
     val actions get() = Action.entries.filter { it.works }
+
+    /** Something that works on some versions only: from [since], and up to [until]. [without] says what there is instead. */
+    class Limit(@StringRes val name: Int, val since: Int = OLDEST, val until: Int = Int.MAX_VALUE, @StringRes val without: Int = 0) {
+        fun works(sdk: Int = Build.VERSION.SDK_INT) = sdk in since..until
+    }
+
+    /** Every one of them, for the page about Android versions. docs/ANDROID_VERSIONS.md says the same; SupportTest compares the two. */
+    val limits = listOf(
+        Limit(R.string.wallpaper_colors, since = 27),
+        Limit(R.string.action_lock_screen, since = ACCESSIBILITY_LOCK), Limit(R.string.action_screenshot, since = ACCESSIBILITY_LOCK),
+        Limit(R.string.limit_night, since = 29, without = R.string.limit_night_without),
+        Limit(R.string.limit_ended, since = 30),
+        Limit(R.string.limit_status_icons, since = 31, without = R.string.limit_status_icons_without),
+        Limit(R.string.limit_widgets, since = 31, without = R.string.limit_widgets_without),
+        Limit(R.string.limit_blur, since = 31, without = R.string.limit_blur_without),
+        Limit(R.string.themed_icons, since = 33), Limit(R.string.limit_language, since = 33, without = R.string.limit_language_without),
+        Limit(R.string.limit_archived, since = 35), Limit(R.string.limit_private, since = 35),
+        Limit(R.string.close_app, until = 33),
+        Limit(R.string.limit_long_screenshot, since = 36, without = R.string.limit_long_screenshot_without),
+    )
+
+    /** The oldest version Mira runs on. */
+    const val OLDEST = 26
+    /** Android's versions by the names people know, newest first. */
+    val versions = linkedMapOf(37 to "17", 36 to "16", 35 to "15", 34 to "14", 33 to "13", 32 to "12L", 31 to "12", 30 to "11", 29 to "10", 28 to "9", 27 to "8.1", 26 to "8.0")
+    fun version(sdk: Int) = versions[sdk] ?: Build.VERSION.RELEASE
 }

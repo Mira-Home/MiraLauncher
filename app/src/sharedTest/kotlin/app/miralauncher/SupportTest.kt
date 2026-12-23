@@ -63,4 +63,15 @@ class SupportTest {
     @Test fun defaultsAreAlwaysAmongTheChoices() {
         for ((id, p) in listOf("look" to P.statusDarkIcons, "night" to P.nightMode, "look" to P.iconShape, "look" to P.orientation)) assertTrue(p.key, p.default in choices(id, p))
     }
+
+    /** The page says what the settings themselves offer, and marks this phone's version, once. */
+    @Test fun thePageAboutVersions() = page("versions") {
+        val all = (0 until preferenceScreen.preferenceCount).map { preferenceScreen.getPreference(it) as androidx.preference.PreferenceGroup }.map { g -> (0 until g.preferenceCount).map(g::getPreference) }
+        fun line(name: Int) = all[0].single { it.title == ctx.getString(name) }.summary.toString()
+        val works = ctx.getString(R.string.works_here)
+        assertEquals(sdk >= 33, line(R.string.themed_icons) == works); assertEquals(sdk <= 33, line(R.string.close_app) == works); assertEquals(sdk >= 28, line(R.string.action_lock_screen) == works)
+        assertEquals(1, all[1].count { it.title == ctx.getString(R.string.android_n_here, Support.version(sdk)) })
+        assertEquals("every version once", all[1].size, all[1].map { it.title }.distinct().size)
+        assertTrue(all[1].size >= 12)
+    }
 }

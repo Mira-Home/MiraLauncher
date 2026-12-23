@@ -101,6 +101,19 @@ private class LongText(c: android.content.Context) : Preference(c) {
     override fun onBindViewHolder(h: PreferenceViewHolder) { super.onBindViewHolder(h); (h.findViewById(android.R.id.summary) as? android.widget.TextView)?.run { maxLines = Int.MAX_VALUE; setTextIsSelectable(true) } }
 }
 
+/** A line to read, not to tap. The one of this phone's version stands out. */
+private class VersionLine(c: android.content.Context, private val here: Boolean) : Preference(c) {
+    init { isSelectable = false; isIconSpaceReserved = false }
+    override fun onBindViewHolder(h: PreferenceViewHolder) {
+        super.onBindViewHolder(h)
+        val accent = context.getColor(R.color.card_accent)
+        (h.findViewById(android.R.id.icon) as? android.widget.ImageView)?.run { imageTintList = if (summary == context.str(R.string.works_here)) android.content.res.ColorStateList.valueOf(accent) else (h.findViewById(android.R.id.summary) as android.widget.TextView).textColors }
+        h.itemView.background = if (here) android.graphics.drawable.InsetDrawable(Look.rounded(accent and 0x26FFFFFF, context.dp(16).toFloat()), context.dp(8), 0, context.dp(8), 0) else null
+        (h.findViewById(android.R.id.title) as? android.widget.TextView)?.run { typeface = if (here) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT; isSingleLine = false }
+        (h.findViewById(android.R.id.summary) as? android.widget.TextView)?.maxLines = Int.MAX_VALUE
+    }
+}
+
 /** Shows its value with the unit behind it, and has buttons for a single step, which a finger on a slider rarely hits. */
 private class Slider(c: android.content.Context, private val unit: String) : SeekBarPreference(c) {
     override fun onBindViewHolder(h: PreferenceViewHolder) {
@@ -210,7 +223,7 @@ class Page : PreferenceFragmentCompat() {
             null -> menu()
             "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "themes" -> themes(); "night" -> night()
             "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "packs" -> packs()
-            "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "backup" -> backup(); "report" -> report(); "about" -> about()
+            "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
     }
 
@@ -682,8 +695,32 @@ class Page : PreferenceFragmentCompat() {
 
     private fun about() {
         link(str(R.string.version, ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()), str(R.string.about_text)) {}
+        link(str(R.string.page_versions), str(R.string.page_versions_about)) { go("versions") }
         switch(P.automation, str(R.string.allow_automation), str(R.string.allow_automation_about, "app.miralauncher.ACTION"))
         link(str(R.string.action_restart)) { app.icons.forgetAll(); app.apps.reload(); app.changed(); toast(str(R.string.restarted)) }
+    }
+
+    /** What depends on the Android version: first on this phone, then version by version. */
+    private fun versions() {
+        val here = android.os.Build.VERSION.SDK_INT; val all = Support.limits
+        section(str(R.string.android_n_here, Support.version(here))) {
+            note(str(R.string.versions_count, all.count { it.works() }.toString(), all.size.toString()))
+            for (x in all.sortedBy { it.works() }) {
+                val limit = if (here < x.since) str(R.string.needs_android, Support.version(x.since)) else str(R.string.up_to_android, Support.version(x.until))
+                VersionLine(ctx, false).add(str(x.name), if (x.works()) str(R.string.works_here) else listOfNotNull(limit, x.without.takeIf { it != 0 }?.let { str(it) }).joinToString(" ")) {
+                    setIcon(if (x.works()) R.drawable.ic_tick else R.drawable.ic_none); isIconSpaceReserved = true
+                }
+            }
+            note(str(R.string.version_makers))
+        }
+        section(str(R.string.every_version)) {
+            for (v in (Support.versions.keys + here).sortedDescending()) {
+                fun names(l: List<Support.Limit>) = l.joinToString(" · ") { str(it.name) }
+                val new = all.filter { it.since == v && v > Support.OLDEST }; val gone = all.filter { it.until == v - 1 }
+                val lines = listOfNotNull(str(R.string.version_oldest).takeIf { v == Support.OLDEST }, new.takeIf { it.isNotEmpty() }?.let { str(R.string.version_new, names(it)) }, gone.takeIf { it.isNotEmpty() }?.let { str(R.string.version_gone, names(it)) })
+                VersionLine(ctx, v == here).add(str(if (v == here) R.string.android_n_here else R.string.android_n, Support.version(v)), lines.joinToString("\n").ifEmpty { str(R.string.version_same) }) {}
+            }
+        }
     }
 
     companion object {
@@ -693,11 +730,11 @@ class Page : PreferenceFragmentCompat() {
         val SHOWN = setOf("home", "dock", "drawer", "folders", "look", "packs", "themes", "night", "gestures", "search", "badges", "cards")
         val TITLES = mapOf(
             "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "themes" to R.string.page_themes, "night" to R.string.page_night,
-            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "packs" to R.string.icon_pack, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about,
+            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "packs" to R.string.icon_pack, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about, "versions" to R.string.page_versions,
         )
         private val ICONS = mapOf("packs" to R.drawable.ic_page_look, 
             "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "look" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "night" to R.drawable.ic_page_night,
-            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about,
+            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade)).toMap()
         private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom, R.string.shape_pack)).toMap()
