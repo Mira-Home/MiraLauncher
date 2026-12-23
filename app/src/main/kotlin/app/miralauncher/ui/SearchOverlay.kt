@@ -55,7 +55,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         }
     }.apply {
         hint = str(R.string.search); setSingleLine(); textSize = 18f; setTextColor(fg); setHintTextColor(fg and 0x80FFFFFF.toInt())
-        background = Look.rounded(fg and 0x14FFFFFF, dp(26).toFloat()); setPadding(dp(22), 0, dp(22), 0)
+        background = if (prefs[P.searchWindow]) null else Look.rounded(fg and 0x14FFFFFF, dp(26).toFloat()); setPaddingRelative(dp(22), 0, dp(56), 0)
         imeOptions = EditorInfo.IME_ACTION_SEARCH or privateKeyboard(prefs)
     }
 
@@ -63,17 +63,24 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private val cards = prefs[P.searchCards]
     /** With cards, every result has one of its own, a shade away from what is behind it. */
     private val cardColor = androidx.core.graphics.ColorUtils.blendARGB(bg, fg, .07f)
-    private fun back() = if (cards) Look.pressable(cardColor, dp(16).toFloat()) else Look.pressable(bg, 0f)
+    /** Without a colour of its own, as the window behind it may be of glass. */
+    private fun clear(radius: Int = 0) = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(fg and 0x33FFFFFF), null, Look.rounded(android.graphics.Color.WHITE, dp(radius).toFloat()))
+    private fun back() = if (cards) Look.pressable(cardColor, dp(16).toFloat()) else clear()
+    /** Empties the field, or opens the app store while there is nothing to empty. */
+    private val end = android.widget.ImageView(l).apply { id = R.id.search_end; scaleType = android.widget.ImageView.ScaleType.CENTER; background = clear(24); imageTintList = android.content.res.ColorStateList.valueOf(fg) }
     private fun room() = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (cards) setMargins(dp(12), dp(4), dp(12), dp(4)) }
 
     init {
         orientation = VERTICAL; isClickable = true
         if (prefs[P.searchWindow]) {
-            setBackgroundColor(0x66000000); setOnClickListener { l.closeSearch() }
+            setOnClickListener { l.closeSearch() }
             panel.background = l.look.panel(bg, dp(24).toFloat()); panel.elevation = dp(8).toFloat(); panel.isClickable = true; panel.clipToOutline = true
-            super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(12), dp(12), dp(12)) })
+            super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
         } else { setBackgroundColor(bg); super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
-        panel.addView(field, LayoutParams(LayoutParams.MATCH_PARENT, dp(52)).apply { setMargins(dp(12), dp(10), dp(12), dp(6)) })
+        panel.addView(android.widget.FrameLayout(l).apply {
+            addView(field, android.widget.FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            addView(end, android.widget.FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(4) })
+        }, LayoutParams(LayoutParams.MATCH_PARENT, dp(52)).apply { if (prefs[P.searchWindow]) setMargins(0, dp(4), 0, dp(2)) else setMargins(dp(12), dp(10), dp(12), dp(6)) })
         panel.addView(ScrollView(l).apply { addView(results) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         field.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
@@ -91,6 +98,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
 
     private fun show(q: String) {
         results.removeAllViews()
+        end.setImageResource(if (q.isEmpty()) R.drawable.ic_store else R.drawable.ic_remove); end.contentDescription = str(if (q.isEmpty()) R.string.app_store else R.string.clear_search)
+        end.setOnClickListener { if (field.text.isEmpty()) l.actions.openStore() else field.setText("") }
         val found = if (q.isEmpty()) emptyList() else Match.apps(l.app.apps.searchable(), q)
         val typed = field.text.toString()
         rest = found.firstOrNull()?.let { listOf(it.original, it.label) }?.firstOrNull { it.startsWith(typed, true) }?.drop(typed.length).orEmpty(); field.invalidate()
@@ -98,7 +107,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (prefs[P.searchCalculator]) Calculator.eval(q)?.let { v -> answer("= ", Calculator.format(v)) }
         if (prefs[P.searchUnits]) Units.convert(q)?.let { answer("$q = ", it) }
         if (prefs[P.searchParcels]) Parcels.find(q)?.let { (who, url) -> row(str(R.string.track_parcel, who), q, null) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "")) } }
-        grid(found.take(prefs[P.drawerCols] * if (prefs[P.searchOneRow]) 1 else 2))
+        chips = emptyList(); found.firstOrNull()?.let(::best)
+        grid(found.drop(1).take(prefs[P.drawerCols] * if (prefs[P.searchOneRow]) 1 else 2))
         if (android.util.Patterns.WEB_URL.matcher(q).matches()) row(str(R.string.open_address, q), "", null) {
             l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(if (q.startsWith("http://", true) || q.startsWith("https://", true)) q else "https://$q")), ""))
         }
@@ -107,7 +117,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             // A link, so that dragging it out of the results shows the same folder in one more place.
             .map { (f, _) -> Item(type = ItemType.FOLDER, title = f.title, container = 0, link = f.id) }
         icons((home + l.drawerFolders(q)).take(prefs[P.drawerCols]))
-        shortcuts.map { it to Match.score((it.first.shortLabel ?: "").toString(), q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.take(4).forEach { (s, _) ->
+        val shown = found.firstOrNull()?.component?.packageName
+        shortcuts.filter { it.first.`package` != shown || it !in chips }.map { it to Match.score((it.first.shortLabel ?: "").toString(), q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.take(4).forEach { (s, _) ->
             val t = Launchable.Shortcut(s.first.`package`, s.first.id, s.second, s.first.shortLabel.toString())
             val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.original.orEmpty()
             row(Match.bold(t.label, q), from, l.app.icons.of(t)) { l.actions.open(t) }
@@ -125,17 +136,39 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (others.isNotEmpty()) with(others)
     }
 
+    /** The shortcuts of the app that fits best, which are shown along with it. */
+    private var chips = emptyList<Pair<android.content.pm.ShortcutInfo, Long>>()
+    /** What fits best has a place of its own, with what else can be done with it. */
+    private fun best(e: AppEntry) {
+        chips = shortcuts.filter { it.first.`package` == e.component.packageName && it.second == e.profile }.sortedBy { it.first.rank }.take(4)
+        val i = Item(target = e.target, title = e.label, container = 0, profile = e.profile)
+        results.addView(LinearLayout(l).apply {
+            id = R.id.search_best; orientation = VERTICAL; background = Look.rounded(fg and 0x1AFFFFFF, dp(20).toFloat()); setPadding(dp(4), dp(8), dp(4), dp(8))
+            addView(LinearLayout(l).apply {
+                addView(l.iconFor(i, CellStyle(l, prefs, P.drawerCell, bg, big = true), true).apply { label = e.original.ifEmpty { e.label } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                addView(android.widget.ImageView(l).apply {
+                    setImageResource(R.drawable.ic_info); imageTintList = android.content.res.ColorStateList.valueOf(fg); scaleType = android.widget.ImageView.ScaleType.CENTER; background = clear(24)
+                    contentDescription = str(R.string.menu_app_info); setOnClickListener { l.actions.appInfo(e.target) }
+                }, LayoutParams(dp(48), dp(48)))
+            })
+            if (chips.isNotEmpty()) addView(side(chips.map { (s, p) -> Launchable.Shortcut(s.`package`, s.id, p, (s.shortLabel ?: s.id).toString()).let { t -> Triple(t.label, l.app.icons.of(t)) { l.actions.open(t) } } }, 4))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(8)) })
+    }
+
     /** Other places to search, side by side. */
     private fun with(places: List<Pair<String, () -> Unit>>) {
         results.addView(TextView(l).apply { text = str(R.string.search_with); textSize = 13f; setTextColor(fg); alpha = .7f; setPadding(dp(20), dp(12), dp(20), dp(6)) })
-        results.addView(android.widget.HorizontalScrollView(l).apply {
-            isHorizontalScrollBarEnabled = false; clipToPadding = false; setPadding(dp(16), 0, dp(16), dp(16))
-            addView(LinearLayout(l).apply {
-                for ((name, act) in places) addView(TextView(l).apply {
-                    text = name; textSize = 15f; setTextColor(fg); gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0)
-                    background = Look.pressable(fg and 0x14FFFFFF, dp(20).toFloat()); setOnClickListener { act() }
-                }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(44)).apply { marginEnd = dp(8) })
-            })
+        results.addView(side(places.map { (name, act) -> Triple(name, null, act) }, 16))
+    }
+
+    private fun side(all: List<Triple<String, Bitmap?, () -> Unit>>, below: Int) = android.widget.HorizontalScrollView(l).apply {
+        isHorizontalScrollBarEnabled = false; clipToPadding = false; setPadding(dp(if (below < 16) 8 else 16), 0, dp(16), dp(below))
+        addView(LinearLayout(l).apply {
+            for ((name, icon, act) in all) addView(TextView(l).apply {
+                text = name; textSize = 15f; setTextColor(fg); gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0); compoundDrawablePadding = dp(8)
+                icon?.let { setCompoundDrawablesRelative(BitmapDrawable(resources, it).apply { setBounds(0, 0, dp(24), dp(24)) }, null, null, null) }
+                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(fg and 0x33FFFFFF), Look.rounded(fg and 0x14FFFFFF, dp(20).toFloat()), Look.rounded(android.graphics.Color.WHITE, dp(20).toFloat())); setOnClickListener { act() }
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(44)).apply { marginEnd = dp(8) })
         })
     }
 
@@ -151,7 +184,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         results.addView(LinearLayout(l).apply {
             for ((k, name) in tabs) addView(TextView(l).apply {
                 text = name; textSize = 14f; gravity = Gravity.CENTER; setTextColor(fg); alpha = if (k == tab) 1f else .55f; paint.isFakeBoldText = k == tab
-                background = Look.pressable(bg, 0f); setOnClickListener { tab = k; show("") }
+                background = if (k == tab) android.graphics.drawable.LayerDrawable(arrayOf(clear(), Look.rounded(ACCENT, 0f))).apply { setLayerGravity(1, Gravity.BOTTOM or Gravity.FILL_HORIZONTAL); setLayerHeight(1, dp(3)) } else clear()
+                isSelected = k == tab; setOnClickListener { tab = k; show("") }
             }, LayoutParams(0, dp(44), 1f))
         })
         val n = prefs[P.drawerCols] * 3
@@ -192,4 +226,6 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             }
         }
     }
+
+    private companion object { const val ACCENT = 0xFFE08A3C.toInt() }
 }

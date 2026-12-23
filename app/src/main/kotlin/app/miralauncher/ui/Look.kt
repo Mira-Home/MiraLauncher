@@ -23,12 +23,12 @@ fun View.dp(v: Number): Int = context.dp(v)
 val View.rtl: Boolean get() = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
 
 /** Resolved label and icon settings for one surface. */
-class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null) {
-    val iconSize = context.dp(48 * p[if (p[c.matchDesktop]) P.desktopCell.iconScale else c.iconScale] / 100f)
-    val label = p[c.label]
+class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null, /** For one that stands out from the rest, and always has its name. */ big: Boolean = false) {
+    val iconSize = context.dp((if (big) 60 else 48) * p[if (p[c.matchDesktop]) P.desktopCell.iconScale else c.iconScale] / 100f)
+    val label = big || p[c.label]
     /** How fast things move, in percent. 0 is not at all. */
     val speed = p[P.animSpeed]
-    val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, p[c.labelSize].toFloat(), context.resources.displayMetrics)
+    val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, p[c.labelSize] * if (big) 1.4f else 1f, context.resources.displayMetrics)
     val shadow = p[c.labelShadow]
     val singleLine = p[c.singleLine]
     val font: Typeface = Typeface.create(p[c.labelFont], Typeface.NORMAL)

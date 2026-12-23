@@ -426,6 +426,7 @@ object NovaMapper {
                 val dark = targets.filterKeys { src[it] == true }.values.toSet()
                 if (dark.isNotEmpty()) set(P.nightTargets, dark + "POPUP" + "SEARCH") // A bright search page in dark mode helps nobody.
             }
+            set(P.searchWindow, true) // Nova knows no other way.
             set(P.searchColor, int("appsearch_background")); searchProviders(); bool("branch_search_contacts", P.searchContacts)
             choice("appsearch_default_tab", P.searchTab, mapOf("FREQUENT" to "FREQUENT", "RECENT" to "RECENT", "NEW_UPDATED" to "NEW", "NONE" to "NONE"))
 

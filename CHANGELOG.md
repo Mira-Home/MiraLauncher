@@ -29,6 +29,9 @@ lines that were added since the one before it, and a release lists all of its se
 - The first setup ends with a page about permissions: what each one is for, whether it is on, and a tap to change it. It also helps when
   Android says "Restricted setting". You can find it in the settings later, under "Permissions".
 - "Run the setup again" in "About and advanced".
+- Taps reach live wallpapers that have buttons, such as those made with KLWP.
+- The app that fits a search best has a card of its own, with its shortcuts and its app info.
+- Clear a search with one tap, or open the app store from there while nothing is typed.
 - Clock icons show the time, and calendar icons the date, if the app or your icon pack has such icons.
 - Give any app a calendar or clock icon that moves: hold it, tap "Edit", then its icon, then "Moving icons".
 - "Try it on your home screen" shows a theme on your own home screen before you use it, with buttons to go back or keep it.
@@ -48,6 +51,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- "Search in a window" looked broken with the glass effect. It also no longer darkens the wallpaper, and a layout from Nova turns it on, as Nova
+  always searches in a window.
 - Calendar icons from an icon pack could go on showing yesterday's date.
 - Your wallpaper vanished from the previews in the settings while a page was scrolled past its end, on Android 12 and newer.
 - The settings for cards and themes were drawn twice when opened, which made them jump. Pages also stay where you scrolled to.

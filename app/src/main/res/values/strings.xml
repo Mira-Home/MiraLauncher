@@ -888,6 +888,7 @@
     <string name="search_background">Search background</string>
     <string name="background_night">Background at night</string>
     <string name="background_night_about">Used while night mode is on and applies to search</string>
+    <string name="clear_search">Clear search</string>
     <string name="search_window">Search in a window</string>
     <string name="search_cards">Results on cards</string>
     <string name="parcels">Track parcels</string>

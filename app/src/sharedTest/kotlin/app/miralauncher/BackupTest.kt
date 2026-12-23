@@ -242,6 +242,7 @@ class BackupTest {
             <boolean name="branch_search_contacts" value="true" /><boolean name="show_drop_targets" value="true" /><int name="color_palette_mode" value="0" /><string name="notification_bar_hide_clock">DISABLED</string>
             <string name="weather_units">CELSIUS</string><string name="qsb_date_format">MMMMd</string><string name="feed_page">SOMETHING</string></map>""".toByteArray())
         assertEquals("DUCKDUCKGO", r[P.searchProvider]); assertEquals(setOf("STORE"), r[P.searchMore]); assertEquals(0xFF121212.toInt(), r[P.searchColor]); assertEquals(true, r[P.searchContacts])
+        assertEquals("Nova searches in a window", true, r[P.searchWindow])
         assertEquals(setOf("feed_page"), r.unmapped.keys)
         val odd = import("<?xml version='1.0'?><map><string name=\"drawer_search_providers\">[[&quot;DDG&quot;],[&quot;ODD&quot;]]</string></map>".toByteArray())
         assertEquals("what is unknown is reported", setOf("drawer_search_providers"), odd.unmapped.keys)

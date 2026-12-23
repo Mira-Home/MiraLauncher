@@ -34,6 +34,7 @@ import app.miralauncher.ui.HomeEditor
 import app.miralauncher.service.BadgeService
 import app.miralauncher.ui.Parcels
 import app.miralauncher.ui.SearchBar
+import app.miralauncher.ui.SearchOverlay
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -171,6 +172,31 @@ class FeatureTest {
             val bar = a.shown().filterIsInstance<SearchBar>().single(); a.picture("search-bar")
             bar.performLongClick(); settle(); assertTrue(a.getString(R.string.paste) in a.texts()); a.closePopup()
             p[P.searchBarAction] = "action:APP_DRAWER"; bar.performClick(); settle(); assertTrue("${a.texts()}", "One" in a.shown().filterIsInstance<IconView>().map { it.label })
+        }
+    }
+
+    /** With glass switched on, whatever is painted over the window in its own colour would show as a block. */
+    @Test fun searchInAWindowOfGlass() {
+        phone(); p[P.searchWindow] = true; p[P.glass] = true; p[P.nightMode] = "ALWAYS"; p[P.searchNightColor] = 0xFF000000.toInt(); p[P.searchTab] = "FREQUENT"
+        repeat(3) { i -> app.store.recordLaunch(key("t.a$i")) }
+        launcher { a ->
+            a.openSearch(); settle(); a.picture("search-glass"); val end = a.findViewById<View>(R.id.search_end)
+            assertEquals(a.getString(R.string.app_store), end.contentDescription); assertNull(a.findViewById(R.id.search_best))
+            val field = a.shown().filterIsInstance<EditText>().first(); field.setText("one"); settle(); a.picture("search-glass-typed")
+            val best = a.findViewById<View>(R.id.search_best); val icon = best.all().filterIsInstance<IconView>().single(); assertEquals("One", icon.label)
+            assertEquals("found once", 1, a.shown().filterIsInstance<IconView>().count { it.label == "One" && it.isShown && generateSequence(it.parent) { x -> x.parent }.any { x -> x is SearchOverlay } }.coerceAtMost(9))
+            end.performClick(); settle(); assertEquals("", field.text.toString()); assertNull(a.findViewById(R.id.search_best))
+        }
+    }
+
+    /** Live wallpapers with buttons learn of a tap only from the launcher. */
+    @Test fun aTapOnNothingReachesTheWallpaper() {
+        phone(); launcher { a ->
+            settle(); val home = a.window.decorView.all().filterIsInstance<GestureLayer>().first(); var taps = 0
+            val tell = home.onTap!!; home.onTap = { taps++; tell(it) }
+            fun touch(what: Int, y: Float) = android.view.MotionEvent.obtain(100, 110, what, home.width / 2f, y, 0).let { home.dispatchTouchEvent(it); it.recycle() }
+            touch(0, home.height * .75f); touch(1, home.height * .75f); assertEquals(1, taps)
+            touch(0, home.height * .75f); touch(2, home.height * .75f - 300); touch(1, home.height * .75f - 300); assertEquals("a swipe is none", 1, taps)
         }
     }
 

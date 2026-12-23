@@ -119,6 +119,7 @@ internal object NovaJson {
 
             choice("search.desktop_bar.placement", P.searchBar, NovaMapper.PLACEMENTS); num("search.desktop_bar.corner_radius", P.searchBarRadius, 0..28)
             choice("search.drawer_bar.position", P.drawerSearch, "TOP", "BOTTOM", "NONE")
+            out[P.searchWindow.key] = true // Nova knows no other way.
             bool("search.results.apps_one_row", P.searchOneRow); bool("misc.search.app_shortcuts", P.searchShortcuts)
 
             for ((k, cell) in mapOf("desktop" to P.desktopCell, "dock" to P.dockCell, "drawer" to P.drawerCell, "folder" to P.folderCell)) {

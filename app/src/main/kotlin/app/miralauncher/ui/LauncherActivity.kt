@@ -117,6 +117,8 @@ class LauncherActivity : AppCompatActivity() {
         home.onGesture = { if (it == Gesture.SWIPE_UP && dockWaits) showDock(true) else if (it == Gesture.SWIPE_DOWN && dockOut) showDock(false) else gesture(it) }
         home.atEdge = { forward -> !workspace.infinite && if (forward) workspace.page == workspace.childCount - 1 else workspace.page == 0 && feed == null }
         home.onLongPress = ::homeMenu
+        // Live wallpapers with buttons, such as those made with KLWP, learn of a tap only from the launcher.
+        home.onTap = { e -> root.windowToken?.let { WallpaperManager.getInstance(this).sendWallpaperCommand(it, WallpaperManager.COMMAND_TAP, e.rawX.toInt(), e.rawY.toInt(), 0, null) } }
         home.follower = object : GestureLayer.Follower {
             override fun begin(): Boolean {
                 if (dockWaits || !drawer.follows || Launchable.parse(app.prefs[P.gestures.getValue(Gesture.SWIPE_UP)]) != Launchable.Do(Action.APP_DRAWER)) return false
