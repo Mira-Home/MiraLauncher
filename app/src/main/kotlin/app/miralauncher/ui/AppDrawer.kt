@@ -298,7 +298,15 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     }
 
     /** Builds the drawer ahead of time, so that opening it does not stutter. */
-    fun prepare() { if (!built) { l.app.icons.refresh(); build() } }
+    fun prepare() {
+        if (built) return
+        l.app.icons.refresh(); build()
+        // Fill the first rows too, once their icons are drawn.
+        val w = l.root.width; val h = l.root.height
+        if (w > 0 && h > 0 && visibility == GONE) {
+            measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); layout(0, 0, w, h)
+        }
+    }
 
     private fun ready() {
         l.app.icons.refresh()

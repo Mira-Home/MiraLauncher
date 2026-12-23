@@ -30,7 +30,6 @@ class SetupActivity : AppCompatActivity() {
     }
 
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("step", step) }
-    override fun onStop() { App.of(this).changed(); super.onStop() }
 
     private fun words(s: Int, size: Float) = TextView(this).apply { text = str(s); textSize = size; setPadding(dp(24), dp(if (size > 20) 28 else 8), dp(24), dp(4)) }
 

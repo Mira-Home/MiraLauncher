@@ -2,20 +2,35 @@ package app.miralauncher
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import app.miralauncher.apps.AppRepo
 import app.miralauncher.icons.Icons
+import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
 import app.miralauncher.model.Store
 
 class App : Application() {
     val prefs by lazy { Prefs(this) }
-    val store by lazy { Store(this) }
+    val store by lazy { Store(this).also { it.onEdit = ::edited } }
     val apps by lazy { AppRepo(this) }
     val icons by lazy { Icons(this) }
 
     /** Called when settings or layout were changed outside the launcher screen. */
     val listeners = LinkedHashSet<() -> Unit>()
     fun changed() = listeners.toList().forEach { it() }
+
+    /** Called as soon as a setting or the layout changes, wherever that happens. */
+    val editListeners = LinkedHashSet<() -> Unit>()
+    private fun edited() = editListeners.toList().forEach { it() }
+
+    /** Kept here because Android itself holds on to it only loosely. */
+    private val onSetting = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == P.iconPack.key) icons.changePack() else if (key == P.packShape.key) Unit // found out by the icons themselves
+        else if (key == null || key.startsWith("icon_") || key.startsWith("night_") || key == P.folderIconShape.key) icons.refresh()
+        if (key != P.clockHidden.key) edited() // that one notes what is, not what the user wants
+    }
+
+    override fun onCreate() { super.onCreate(); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
 
     companion object {
         fun of(c: Context) = c.applicationContext as App

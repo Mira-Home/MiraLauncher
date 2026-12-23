@@ -130,6 +130,27 @@ class DrawerTest {
         }
     }
 
+    @Test fun theHomeScreenGetsReadyBehindSettings() {
+        install("t.a" to "Aa", "t.b" to "Bb")
+        app.prefs[P.onboarded] = true
+        fun waitFor(what: String, f: () -> Boolean) { var n = 0; while (!f() && n++ < 200) { Thread.sleep(10); settle() }; assertTrue(what, f()) }
+        androidx.test.core.app.ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            var home: Any? = null; lateinit var l: LauncherActivity
+            s.onActivity { a -> l = a; settle(); home = a.workspace }
+            waitFor("drawn ahead at the start") { app.icons.ready }
+            s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); settle()
+            assertSame("nothing changed, so nothing is built again", home, l.workspace)
+            val before = app.icons.of(app.apps.all.first())
+            app.prefs[P.iconShape] = "HEXAGON"; assertFalse(app.icons.ready)
+            waitFor("drawn while settings are open") { app.icons.ready }; waitFor("built while settings are open") { l.workspace !== home }
+            assertNotSame(before, app.icons.of(app.apps.all.first())); home = l.workspace
+            s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); settle(); assertSame("ready on coming home", home, l.workspace)
+            s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); settle()
+            app.prefs[P.iconPack] = "a.pack"; assertFalse("the pack is read first", app.icons.ready)
+            waitFor("a pack is read while settings are open") { app.icons.ready }; waitFor("and shown") { l.workspace !== home }
+        }
+    }
+
     @Test fun iconsCanBeSearched() {
         install("t.a" to "Apple", "t.b" to "Banana", "t.c" to "Cherry")
         val i = android.content.Intent(app, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)

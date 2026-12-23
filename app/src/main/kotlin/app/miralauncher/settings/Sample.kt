@@ -25,12 +25,10 @@ class Sample(c: Context, private val cell: P.Cell, private val back: Pref<Int>?)
 
     init { layoutResource = R.layout.sample; isSelectable = false }
 
-    override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this) }
-    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); super.onDetached() }
-    override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
-        if (key == null || key.startsWith("icon_")) { app.icons.refresh(); app.icons.forgetAll() }
-        notifyChanged()
-    }
+    override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); app.icons.watchers += again }
+    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); app.icons.watchers -= again; super.onDetached() }
+    private val again: () -> Unit = { notifyChanged() }
+    override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = notifyChanged()
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
         super.onBindViewHolder(h)

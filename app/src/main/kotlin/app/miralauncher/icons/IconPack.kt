@@ -64,11 +64,13 @@ class IconPack internal constructor(val pkg: String, private val res: Resources)
         return icons[k]?.let(::drawable)
     }
 
+    /** Packs name thousands of start screens, too many to go through for every app. */
+    private val byPackage by lazy { icons.keys.groupBy { it.substringBefore('/') } }
+
     private fun renamed(pkg: String): String? {
-        val start = "$pkg/"
-        return calendars.keys.filter { it.startsWith(start) }.minOrNull()
+        return calendars.keys.filter { it.startsWith("$pkg/") }.minOrNull()
             // Mostly all entries of an app show the same icon. If not, the one named most often is the app itself.
-            ?: icons.keys.filter { it.startsWith(start) }.groupBy(icons::get).values.minWithOrNull(compareBy({ -it.size }, { it.min() }))?.min()
+            ?: byPackage[pkg].orEmpty().groupBy(icons::get).values.minWithOrNull(compareBy({ -it.size }, { it.min() }))?.min()
     }
 
     fun drawable(name: String): Drawable? {

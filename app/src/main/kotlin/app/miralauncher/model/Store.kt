@@ -32,7 +32,10 @@ class Store(context: Context, name: String? = "mira.db") {
     val items = ArrayList<Item>()
     val groups = ArrayList<Group>()
     val hidden = HashSet<String>()
-    val overrides = HashMap<String, AppOverride>()
+    /** Also read while icons are drawn, away from the main thread. */
+    val overrides = java.util.concurrent.ConcurrentHashMap<String, AppOverride>()
+    /** Called after every change to the layout. */
+    var onEdit: () -> Unit = {}
     val usage = HashMap<String, Usage>()
 
     init { load() }
@@ -83,6 +86,7 @@ class Store(context: Context, name: String? = "mira.db") {
         if (item.id == 0L) item.id = (items.maxOfOrNull { it.id } ?: 0) + 1
         if (items.none { it === item }) items += item
         db.insertWithOnConflict("items", null, values(item), SQLiteDatabase.CONFLICT_REPLACE)
+        onEdit()
     }
 
     fun delete(item: Item) {
@@ -103,6 +107,7 @@ class Store(context: Context, name: String? = "mira.db") {
         }
         items.removeAll { it === item }
         db.delete("items", "id=?", arrayOf(item.id.toString()))
+        onEdit()
     }
 
     /** Puts [item] on the first page from [from] onwards that has room, adding a page if they are all full. */
@@ -155,6 +160,7 @@ class Store(context: Context, name: String? = "mira.db") {
         if (groups.none { it === group }) groups += group
         groups.sortBy { it.order }
         db.insertWithOnConflict("groups", null, values(group), SQLiteDatabase.CONFLICT_REPLACE)
+        onEdit()
     }
 
     fun delete(group: Group) {
@@ -162,6 +168,7 @@ class Store(context: Context, name: String? = "mira.db") {
         items.filter { it.link == -group.id }.forEach(::delete)
         groups.filter { group.ref in it.apps }.forEach { it.apps = it.apps - group.ref; save(it) }
         db.delete("groups", "id=?", arrayOf(group.id.toString()))
+        onEdit()
     }
 
     fun setHidden(app: String, hide: Boolean) {
@@ -172,6 +179,7 @@ class Store(context: Context, name: String? = "mira.db") {
             hidden -= app
             db.delete("hidden", "app=?", arrayOf(app))
         }
+        onEdit()
     }
 
     /** What to call an app that is not installed: its name in the backup it came from, or the best guess. */
@@ -185,6 +193,7 @@ class Store(context: Context, name: String? = "mira.db") {
             overrides[o.key] = o
             db.insertWithOnConflict("overrides", null, values(o), SQLiteDatabase.CONFLICT_REPLACE)
         }
+        onEdit()
     }
 
     fun recordLaunch(app: String) {
@@ -225,6 +234,7 @@ class Store(context: Context, name: String? = "mira.db") {
         val chosen = if (settings) s.prefs else if (layout) s.prefs.filterKeys { it in LAYOUT_KEYS } else emptyMap()
         prefs.putAll(chosen, clearFirst = settings)
         prefs[P.onboarded] = true
+        onEdit()
     }
 
     fun close() = helper.close()

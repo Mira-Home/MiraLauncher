@@ -11,6 +11,8 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
@@ -23,29 +25,82 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.ui.Look
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
-/** Produces the final square bitmap for anything with an icon, and caches it. Main thread only. */
+/**
+ * Produces the final square bitmap for anything with an icon, and caches it. For use on the main thread. After a change, the icons
+ * of apps are drawn ahead of time on others, so that they are there when they are needed.
+ */
 class Icons(private val app: App) {
     companion object {
         /** The margin left on each side of an icon, as a part of its size. It is what other launchers leave, so an icon scale means the same here. */
         const val MARGIN = 1 / 15f
+        /** So many icons at most are drawn ahead, to go easy on memory. */
+        private const val MOST = 400
+        private val WORKERS = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(1, 3)
+        private val workers = Executors.newFixedThreadPool(WORKERS) { r -> Thread({ android.os.Process.setThreadPriority(5); r.run() }, "icons").apply { isDaemon = true } }
     }
 
     val size = (app.resources.displayMetrics.density * 72).toInt()
-    private val cache = HashMap<String, Bitmap>()
-    private var pack: IconPack? = null
+    /** Replaced rather than emptied, so that whatever is still being drawn the old way ends up in the old one. */
+    @Volatile private var cache = ConcurrentHashMap<String, Bitmap>()
+    @Volatile private var pack: IconPack? = null
+    /** A pack read ahead of time, by its name. */
+    private var next: Pair<String, IconPack?>? = null
+    /** Told when icons look different from before. */
+    val watchers = LinkedHashSet<() -> Unit>()
     private var stamp: List<Any> = emptyList()
 
     /** Drops everything if a setting that affects icons has changed, or the calendar day has. */
     fun refresh() {
         val p = app.prefs
-        if (stamp.firstOrNull() != p[P.iconPack]) pack = p[P.iconPack].takeIf { it.isNotEmpty() }?.let { IconPack.load(app, it) }
+        val name = p[P.iconPack]
+        if (stamp.firstOrNull() != name) { val n = next; pack = if (name.isEmpty()) null else if (n?.first == name) n.second else IconPack.load(app, name) }
+        next = null
         measure()
         val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome],
             night(), java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR))
         if (now == stamp) return
         stamp = now
-        cache.clear()
+        forgetAll()
+        watchers.toList().forEach { it() }
+    }
+
+    /** Reads the chosen pack without holding anything up, and then goes over to it. Large ones take a while. */
+    fun changePack() {
+        val name = app.prefs[P.iconPack]
+        reading = true
+        workers.execute {
+            val read = name.takeIf { it.isNotEmpty() }?.let { IconPack.load(app, it) }
+            main.post { if (app.prefs[P.iconPack] == name) { reading = false; next = name to read; refresh() } }
+        }
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val begin = Runnable(::ahead)
+    /** Those for which all icons have been drawn ahead. */
+    private var done: Any? = null
+    /** Whether the icons of all apps in sight are there. */
+    val ready get() = done === cache && !reading
+    private var reading = false
+
+    /** Draws the icons of all apps that can be seen: first those on the home screen, then the drawer's. */
+    private fun ahead() {
+        val into = cache
+        val s = app.store; val a = app.apps
+        val apps = (s.items.mapNotNull { (it.target as? Launchable.App)?.let(a::find) } + a.visible() + s.groups.flatMap { it.apps }.mapNotNull(a::find)).distinctBy { it.key }.take(if (app.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice) MOST / 5 else MOST)
+        val at = AtomicInteger(); val left = AtomicInteger(WORKERS)
+        repeat(WORKERS) {
+            workers.execute {
+                while (cache === into) {
+                    val e = apps.getOrNull(at.getAndIncrement()) ?: break
+                    if (!into.containsKey(e.key)) try { val b = make(e); if (cache === into) into.putIfAbsent(e.key, b) } catch (_: RuntimeException) { } catch (_: OutOfMemoryError) { break } // It is tried again when needed.
+                }
+                if (left.decrementAndGet() == 0) main.post { done = into }
+            }
+        }
     }
 
     /** Finds the outline of the pack's icons, if something is to match it, once for each version of a pack. */
@@ -59,14 +114,18 @@ class Icons(private val app: App) {
 
     private fun night() = "DRAWER_ICON" in app.prefs[P.nightTargets] && Look(app, app.prefs).night
 
-    fun forget(pkg: String?) { if (pkg == null) cache.clear() else cache.keys.removeAll { it.startsWith("$pkg/") } }
-    fun forgetAll() = cache.clear()
+    fun forget(pkg: String?) = start(if (pkg == null) emptyMap() else cache.filterKeys { !it.startsWith("$pkg/") })
+    fun forgetAll() = start(emptyMap())
+    /** Waits a moment, as changes often come one after another. */
+    private fun start(with: Map<String, Bitmap>) { cache = ConcurrentHashMap(with); main.removeCallbacks(begin); main.postDelayed(begin, 150) }
 
-    fun of(e: AppEntry): Bitmap = cache.getOrPut(e.key) {
+    fun of(e: AppEntry): Bitmap = cache.getOrPut(e.key) { make(e) }
+
+    private fun make(e: AppEntry): Bitmap {
         val custom = app.store.overrides[e.key]?.icon?.let(::stored)
         val base = shaded(custom ?: render(e))
         // Work-profile marking is the system's job, so it looks the same as everywhere else on the device.
-        if (e.profile <= 0) base else draw { c ->
+        return if (e.profile <= 0) base else draw { c ->
             app.packageManager.getUserBadgedIcon(android.graphics.drawable.BitmapDrawable(app.resources, base), e.info.user).run { setBounds(0, 0, size, size); draw(c) }
         }
     }
@@ -93,7 +152,7 @@ class Icons(private val app: App) {
 
     private fun render(e: AppEntry): Bitmap {
         val pack = pack
-        pack?.icon(e.component, app.apps.all.count { it.component.packageName == e.component.packageName && it.profile == e.profile } == 1)?.let { return draw { c -> it.fit(c, normalize(it)) } }
+        pack?.icon(e.component, app.apps.alone(e))?.let { return draw { c -> it.fit(c, normalize(it)) } }
         val raw = (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
         if (pack != null && pack.hasMask && app.prefs[P.maskUnthemed]) return themed(pack, raw, e.key.hashCode())
         return shape(raw)
@@ -140,7 +199,8 @@ class Icons(private val app: App) {
     fun of(d: Drawable?): Bitmap = shape(d ?: app.packageManager.defaultActivityIcon)
 
     /** A stored icon, made to match the others. One that fills its whole square is cut to the icon shape. */
-    private fun stored(b: ByteArray): Bitmap? = cache["stored#${b.contentHashCode()}"] ?: decode(b)?.let { raw ->
+    private fun stored(b: ByteArray): Bitmap? = stored(b, cache)
+    private fun stored(b: ByteArray, into: ConcurrentHashMap<String, Bitmap>): Bitmap? = into["stored#${b.contentHashCode()}"] ?: decode(b)?.let { raw ->
         val d = android.graphics.drawable.BitmapDrawable(app.resources, raw)
         val e = 1 + minOf(raw.width, raw.height) / 100
         val full = listOf(e to e, raw.width - 1 - e to e, e to raw.height - 1 - e, raw.width - 1 - e to raw.height - 1 - e)
@@ -148,7 +208,7 @@ class Icons(private val app: App) {
         if (full) { val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset
             clip(IconShapes.path(app.prefs.shape(P.iconShape), inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }) { c -> d.fit(c, inner / size.toFloat()) }
         } else draw { c -> d.fit(c, normalize(d)) }
-    }?.also { cache["stored#${b.contentHashCode()}"] = it }
+    }?.also { into["stored#${b.contentHashCode()}"] = it }
 
     private fun decode(b: ByteArray): Bitmap? = BitmapFactory.decodeByteArray(b, 0, b.size)
 
@@ -216,8 +276,9 @@ class Icons(private val app: App) {
     /** Pale tint of the icon's average colour, so a reshaped legacy icon still reads clearly. */
     private fun backgroundFor(b: Bitmap): Int {
         var r = 0L; var g = 0L; var bl = 0L; var n = 0
+        val all = IntArray(size * size).also { b.getPixels(it, 0, size, 0, 0, size, size) }
         for (y in 0 until size step 6) for (x in 0 until size step 6) {
-            val px = b.getPixel(x, y)
+            val px = all[y * size + x]
             if (Color.alpha(px) > 128) { r += Color.red(px); g += Color.green(px); bl += Color.blue(px); n++ }
         }
         if (n == 0) return Color.WHITE
@@ -229,7 +290,8 @@ class Icons(private val app: App) {
         if (!app.prefs[P.normalizeIcons]) return 1f
         val b = draw { c -> d.fit(c) }
         var min = size; var max = 0
-        for (y in 0 until size step 3) for (x in 0 until size step 3) if (Color.alpha(b.getPixel(x, y)) > 40) {
+        val all = IntArray(size * size).also { b.getPixels(it, 0, size, 0, 0, size, size) }
+        for (y in 0 until size step 3) for (x in 0 until size step 3) if (Color.alpha(all[y * size + x]) > 40) {
             min = minOf(min, x, y); max = maxOf(max, x, y)
         }
         val used = (max - min).toFloat() / size

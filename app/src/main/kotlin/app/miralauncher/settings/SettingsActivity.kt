@@ -54,7 +54,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun onResume() { super.onResume(); retitle() }
-    override fun onStop() { App.of(this).changed(); super.onStop() }
 
     companion object { const val EXTRA_PAGE = "app.miralauncher.PAGE" }
 
@@ -386,7 +385,7 @@ class Page : PreferenceFragmentCompat() {
     private fun look() {
         sample(P.desktopCell)
         section(str(R.string.icons)) {
-            choice(P.iconPack, str(R.string.icon_pack), mapOf("" to str(R.string.none)) + IconPack.installed(requireContext())) { app.icons.refresh(); reload() }; switch(P.maskUnthemed, str(R.string.style_uncovered))
+            choice(P.iconPack, str(R.string.icon_pack), mapOf("" to str(R.string.none)) + IconPack.installed(requireContext())) { reload() }; switch(P.maskUnthemed, str(R.string.style_uncovered))
             choice(P.iconShape, str(R.string.icon_shape), shapes()) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
             dial(P.iconShape, P.iconDials)
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }

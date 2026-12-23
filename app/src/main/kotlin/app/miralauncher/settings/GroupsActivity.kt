@@ -27,7 +27,6 @@ class GroupsActivity : AppCompatActivity() {
         if (state == null) supportFragmentManager.beginTransaction().replace(android.R.id.content, GroupList()).commit()
     }
 
-    override fun onStop() { App.of(this).changed(); super.onStop() }
 
     companion object { const val EXTRA_GROUP = "group" }
 }

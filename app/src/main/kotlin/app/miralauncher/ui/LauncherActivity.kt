@@ -74,6 +74,18 @@ class LauncherActivity : AppCompatActivity() {
     private var dirty = false
     private var inFront = false
     private val iconViews = ArrayList<Pair<Item, IconView>>()
+    /** Something was changed on another screen, such as in settings: get ready behind it, so that coming home takes no time. */
+    private val onEdit: () -> Unit = { if (!inFront) { dirty = true; root.removeCallbacks(behind); root.postDelayed(behind, 500) } }
+    private val behind: Runnable = Runnable {
+        if (!dirty || inFront || isDestroyed || lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return@Runnable
+        // Another feed app is connected to only when the home screen is there to show it.
+        if (!app.icons.ready) root.postDelayed(this.behind, 200) else if (app.prefs[P.feed] == feedApp) rebuild()
+    }
+    /** The drawer comes last: once its icons are drawn, and when there is nothing else to do. */
+    private val prepare: Runnable = Runnable {
+        if (isDestroyed) return@Runnable
+        if (!app.icons.ready) root.postDelayed(this.prepare, 100) else android.os.Looper.myQueue().addIdleHandler { if (!isDestroyed) drawer.prepare(); false }
+    }
     private val onAppChanged: () -> Unit = { if (inFront && !root.touched) rebuild() else dirty = true }
 
     override fun onCreate(state: Bundle?) {
@@ -112,7 +124,7 @@ class LauncherActivity : AppCompatActivity() {
             i
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { closeTop() } })
-        app.listeners += onAppChanged
+        app.listeners += onAppChanged; app.editListeners += onEdit
         app.apps.onInstalled = ::newApp
         BadgeService.onChange = { runOnUiThread { bindBadges() } }
         rebuild()
@@ -150,7 +162,7 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         feed?.destroy()
-        app.listeners -= onAppChanged
+        app.listeners -= onAppChanged; app.editListeners -= onEdit; root.removeCallbacks(behind); root.removeCallbacks(prepare)
         app.apps.onInstalled = null
         BadgeService.onChange = null
         super.onDestroy()
@@ -254,7 +266,7 @@ class LauncherActivity : AppCompatActivity() {
         drawer.invalidateContent()
         folders.forEach(root::removeView); folders.clear(); greyBehind()
         applyBars(); shade()
-        android.os.Looper.myQueue().addIdleHandler { if (!isDestroyed) drawer.prepare(); false }
+        root.removeCallbacks(prepare); root.post(prepare)
     }
 
     private fun viewFor(item: Item): View = when (item.type) {

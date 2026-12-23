@@ -71,6 +71,8 @@ class AppRepo(private val app: App) {
     }
 
     operator fun get(key: String) = now.byKey[key]
+    /** Whether an app has only this one start screen. */
+    fun alone(e: AppEntry) = now.byPackage["${e.component.packageName}#${e.profile}"]?.size == 1
     /** The activity may have been renamed since a backup was made; one launcher activity is unambiguous. */
     fun find(t: Launchable.App): AppEntry? = now.find("${t.component.flattenToString()}#${t.profile}")
     /** The same for a key as groups store them. */
