@@ -561,6 +561,8 @@
     <string name="tab_plain">Plain</string>
     <!-- Drawer tabs in capitals, with a line under the current one -->
     <string name="tab_classic">Classic, underlined</string>
+    <string name="search_original">Show original app names</string>
+    <string name="search_original_about">Turn this off to see the names you gave to apps. Search finds them by both names either way.</string>
     <string name="include_phone">Include phone settings</string>
     <string name="include_phone_about">For example Bluetooth, which “bt” finds as well</string>
     <!-- Pages of Android's own settings. Best called what Android calls them in your language. -->

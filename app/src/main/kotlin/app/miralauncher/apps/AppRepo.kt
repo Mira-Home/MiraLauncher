@@ -19,6 +19,8 @@ import java.text.Collator
 /** [label] is what the user calls the app, [original] what it calls itself. */
 class AppEntry(val info: LauncherActivityInfo, val profile: Long, val label: String, val original: String = label) {
     val component: ComponentName get() = info.componentName
+    /** What search calls it: the name it came with, or the one that the user gave it. */
+    fun inSearch(prefs: app.miralauncher.model.Prefs) = if (prefs[P.searchOriginal]) original.ifEmpty { label } else label
     val key = "${component.flattenToString()}#$profile"
     val target get() = Launchable.App(component, profile)
     val installed: Long get() = info.firstInstallTime
@@ -88,13 +90,30 @@ class AppRepo(private val app: App) {
         val own = i.label.toString()
         return AppEntry(i, profile, app.store.overrides["${i.componentName.flattenToString()}#$profile"]?.title ?: own, own)
     }
+    /**
+     * An app changes its own icon, for a holiday or to get attention, by switching to another start screen. What the user chose for the
+     * app stays with it: its icon and name, whether it is hidden, and how often it is used.
+     */
+    private fun follow(read: List<Pair<LauncherActivityInfo, Long>>) {
+        fun owner(key: String) = "${key.substringBefore('/')}#${key.substringAfterLast('#')}"
+        val s = app.store; val lists = listOf(P.drawerKeep, P.cardMediaSkip)
+        val kept = (s.overrides.keys + s.hidden + s.usage.keys + lists.flatMap { app.prefs[it] }).filter { '/' in it && '#' in it }.groupBy(::owner).ifEmpty { return }
+        for ((who, there) in read.map { (i, p) -> "${i.componentName.flattenToString()}#$p" }.groupBy(::owner)) {
+            val old = now.byPackage[who].orEmpty().mapTo(HashSet()) { it.key }
+            for ((to, from) in moved(kept[who]?.toSet() ?: continue, old, there.toSet()).entries.groupBy({ it.value }, { it.key })) {
+                s.move(from, to)
+                for (l in lists) app.prefs[l].let { if (from.any(it::contains)) app.prefs[l] = it - from.toSet() + to }
+            }
+        }
+    }
     private fun show(l: List<AppEntry>) { now = Listing(l.sortedWith { a, b -> collator.compare(a.label, b.label) }) }
 
     /** Reads every app and its name, which takes a while with many of them. */
     fun reload() {
         val began = android.os.SystemClock.uptimeMillis()
         offered.clear()
-        show(launcherApps.profiles.flatMap { u -> val p = profileOf(u); launcherApps.getActivityList(null, u).map { entry(it, p) } })
+        val read = launcherApps.profiles.flatMap { u -> val p = profileOf(u); launcherApps.getActivityList(null, u).map { it to p } }
+        follow(read); show(read.map { (i, p) -> entry(i, p) })
         Report.took("Reading all apps", began)
     }
 
@@ -106,8 +125,9 @@ class AppRepo(private val app: App) {
         val began = android.os.SystemClock.uptimeMillis()
         val p = profileOf(u)
         offered.keys.removeAll { it.substringBefore('/') in pkgs }
-        val read = if (u in launcherApps.profiles) pkgs.flatMap { launcherApps.getActivityList(it, u) }.map { entry(it, p) } else emptyList()
-        show(all.filterNot { it.profile == p && it.component.packageName in pkgs } + read)
+        val read = if (u in launcherApps.profiles) pkgs.flatMap { launcherApps.getActivityList(it, u) }.map { it to p } else emptyList()
+        follow(read)
+        show(all.filterNot { it.profile == p && it.component.packageName in pkgs } + read.map { (i, q) -> entry(i, q) })
         Report.took("Reading an app that changed", began)
     }
 
@@ -130,6 +150,16 @@ class AppRepo(private val app: App) {
         val now = app.prefs[P.drawerDismissed]
         if (gone != pkg in now) app.prefs[P.drawerDismissed] = if (gone) now + pkg else now - pkg
         offered.clear()
+    }
+
+    companion object {
+        /** Which start screens of an app went where, of those that something is [kept] for. Left alone if that is not certain. */
+        fun moved(kept: Set<String>, before: Set<String>, now: Set<String>): Map<String, String> {
+            val lost = kept - now
+            if (now.size == 1) return lost.associateWith { now.single() }
+            val from = (before - now).singleOrNull(); val to = (now - before).singleOrNull()
+            return if (from != null && to != null && from in lost) mapOf(from to to) else emptyMap()
+        }
     }
 
     enum class Missing { NOT_INSTALLED, ARCHIVED, DISABLED, NO_ICON }

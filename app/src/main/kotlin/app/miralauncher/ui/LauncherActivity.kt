@@ -538,8 +538,8 @@ class LauncherActivity : AppCompatActivity() {
     private fun offered(item: Item) = item.container == 0L && (item.target as? Launchable.App)?.let { app.apps.find(it) == null && app.apps.offers(keyOf(it)) } == true
     private fun keyOf(t: Launchable.App) = "${t.component.flattenToString()}#${t.profile}"
 
-    /** What an app calls itself, which search shows even if the user has renamed it. */
-    fun originalName(item: Item) = (item.target as? Launchable.App)?.let(app.apps::find)?.original
+    /** What search calls an app. */
+    fun nameInSearch(item: Item) = (item.target as? Launchable.App)?.let(app.apps::find)?.inSearch(app.prefs)
 
     /** Folder previews show apps first, then folders, then what is not installed. */
     private fun previewRank(item: Item) = if (item.type == ItemType.FOLDER) 1 else if (offered(item)) 2 else 0

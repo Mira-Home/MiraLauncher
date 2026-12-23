@@ -123,7 +123,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         end.setOnClickListener { if (field.text.isEmpty()) l.actions.openStore() else field.setText("") }
         val found = if (q.isEmpty()) emptyList() else Match.apps(l.app.apps.searchable(), q)
         val typed = field.text.toString()
-        rest = found.firstOrNull()?.let { listOf(it.original, it.label) }?.firstOrNull { it.startsWith(typed, true) }?.drop(typed.length).orEmpty(); field.invalidate()
+        rest = found.firstOrNull()?.let { listOf(it.inSearch(prefs), it.original, it.label) }?.firstOrNull { it.startsWith(typed, true) }?.drop(typed.length).orEmpty(); field.invalidate()
         if (q.isEmpty()) return idle()
         if (prefs[P.searchCalculator]) Calculator.eval(q)?.let { v -> answer("= ", Calculator.format(v)) }
         if (prefs[P.searchUnits]) Units.convert(q)?.let { answer("$q = ", it) }
@@ -141,13 +141,13 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         val shown = found.firstOrNull()?.component?.packageName
         shortcuts.filter { it.first.`package` != shown || it !in chips }.map { it to Match.score((it.first.shortLabel ?: "").toString(), q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.take(4).forEach { (s, _) ->
             val t = Launchable.Shortcut(s.first.`package`, s.first.id, s.second, s.first.shortLabel.toString())
-            val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.original.orEmpty()
+            val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.inSearch(prefs).orEmpty()
             row(Match.bold(t.label, q), from, l.app.icons.of(t)) { l.actions.open(t) }
         }
         if (prefs[P.searchPhone]) {
             val there = shortcuts.mapTo(HashSet()) { plain(it.first.shortLabel ?: "") }; val by = l.app.apps.all.firstOrNull { it.component.packageName == Intent(android.provider.Settings.ACTION_SETTINGS).resolveActivity(l.packageManager)?.packageName }
             PhoneSettings.find(l, q).filter { plain(it.name(l)) !in there }.take(3).forEach { x ->
-                row(Match.bold(x.name(l), q), by?.original.orEmpty(), by?.let(l.app.icons::of), R.drawable.ic_settings) { l.actions.open(Launchable.Launch(x.intent(), "")) }
+                row(Match.bold(x.name(l), q), by?.inSearch(prefs).orEmpty(), by?.let(l.app.icons::of), R.drawable.ic_settings) { l.actions.open(Launchable.Launch(x.intent(), "")) }
             }
         }
         contacts(q)
@@ -190,7 +190,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         results.addView(LinearLayout(l).apply {
             id = R.id.search_best; orientation = VERTICAL; background = Look.rounded(fg and 0x1AFFFFFF, dp(20).toFloat()); setPadding(dp(4), dp(8), dp(4), dp(8))
             addView(LinearLayout(l).apply {
-                addView(l.iconFor(i, CellStyle(l, prefs, P.drawerCell, bg, big = true), true).apply { label = e.original.ifEmpty { e.label } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                addView(l.iconFor(i, CellStyle(l, prefs, P.drawerCell, bg, big = true), true).apply { label = e.inSearch(prefs) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
                 addView(android.widget.ImageView(l).apply {
                     setImageResource(R.drawable.ic_info); imageTintList = android.content.res.ColorStateList.valueOf(fg); scaleType = android.widget.ImageView.ScaleType.CENTER; background = clear(24)
                     contentDescription = str(R.string.menu_app_info); setOnClickListener { l.actions.appInfo(e.target) }
@@ -246,7 +246,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         val style = CellStyle(l, prefs, P.drawerCell, bg)
         for (line in items.chunked(cols)) results.addView(LinearLayout(l).apply {
             weightSum = cols.toFloat(); if (cards) background = Look.rounded(cardColor, dp(16).toFloat())
-            line.forEach { addView(l.iconFor(it, style).apply { l.originalName(it)?.let { n -> label = n } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
+            line.forEach { addView(l.iconFor(it, style).apply { l.nameInSearch(it)?.let { n -> label = n } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
         }, room().apply { if (!cards) setMargins(dp(SIDE), 0, dp(SIDE), 0) })
     }
 
@@ -257,8 +257,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         fun picture(b: Bitmap?, s: Int) = android.widget.ImageView(l).apply {
             if (b != null) setImageBitmap(b) else { setImageResource(s); imageTintList = android.content.res.ColorStateList.valueOf(colorOf(s)); scaleType = android.widget.ImageView.ScaleType.CENTER }
         }
-        // As large as an app, so that both are as easy to make out and to hit.
-        if (icon != null || sign != 0) addView(picture(icon, sign), LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(14) })
+        // An icon is as large as an app, so that both are as easy to make out and to hit. A sign or a logo is small, and has no empty space around it.
+        if (icon != null || sign != 0) addView(picture(icon, sign), dp(if (icon != null) 46 else 24).let { LayoutParams(it, it) }.apply { marginEnd = dp(14) })
         addView(LinearLayout(l).apply {
             orientation = VERTICAL
             addView(TextView(l).apply { text = title; textSize = 17f; setTextColor(fg); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
