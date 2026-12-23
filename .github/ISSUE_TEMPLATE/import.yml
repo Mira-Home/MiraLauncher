@@ -21,8 +21,11 @@ body:
   - type: input
     id: version
     attributes:
-      label: Which version of that launcher?
-      placeholder: Nova 8.0.18
+      label: Launcher and version
+      description: If you chose "Another launcher", say which one it is.
+      placeholder: Nova 8.0.18, or Smart Launcher 6.5
+    validations:
+      required: true
   - type: textarea
     id: wrong
     attributes:
