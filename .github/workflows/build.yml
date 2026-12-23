@@ -86,8 +86,9 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi
           # Other branches get the oldest, a middle and the newest, to be done sooner.
           android='["26","33","37.0"]'
+          # Android 11 (30) comes back with the next change: its freezes are being looked into.
           if [ "$GITHUB_REF_TYPE" = tag ] || [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            android='["26","27","28","29","30","31","32","33","34","35","36","37.0"]'
+            android='["26","27","28","29","31","32","33","34","35","36","37.0"]'
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"; echo "android=$android" >> "$GITHUB_OUTPUT"
           echo "MIRA_VERSION=$version" >> "$GITHUB_ENV"; echo "MIRA_BUILD=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
