@@ -7,7 +7,7 @@ their options, and trying the home screen, app drawer and search by hand. Only w
 Not walked through in 8.1.1: the Style tab, notification badges, and backup and restore.
 
 **Yes**: Mira has it. **New**: built, not yet watched on a device. **Partly**: something close. **No**: missing.
-**Online**: needs internet access, which Mira does not ask for.
+**Online**: needs internet access, which Mira does not have yet.
 
 ## Home screen
 
@@ -53,7 +53,7 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Hidden apps, tabs and folders, folders first (*Prime*) | Yes |
 | Work apps in their own tab | New |
 | Close after opening an app, remember position | Yes |
-| Cards: weather, map locations | Online |
+| Cards: weather, map locations | Online: planned |
 | Cards: media controls, with a compact view, search and share buttons, and a list of apps to leave out | New |
 | Own cards: one app, shortcut or widget and up to six actions, shown by time, Wi-Fi network, Bluetooth device or weather | Partly, new: an app, shortcut or action, shown by time, headphones or charging. No widgets, and no Wi-Fi names, as those need the location permission |
 

@@ -9,7 +9,7 @@
 [![Build](https://github.com/Mira-Home/MiraLauncher/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Mira-Home/MiraLauncher/actions/workflows/build.yml)
 [![Latest pre-release](https://img.shields.io/github/v/release/Mira-Home/MiraLauncher?include_prereleases&label=pre-release&color=E08A3C)](https://github.com/Mira-Home/MiraLauncher/releases)
 [![Downloads](https://img.shields.io/github/downloads/Mira-Home/MiraLauncher/total?color=1B2340)](https://github.com/Mira-Home/MiraLauncher/releases)
-[![Android 8.0 or newer](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#get-it)
+[![Android 8.0 or newer](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#download)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](#license)
 
 **The home screen you had made your own, back in your hands.**
@@ -17,8 +17,8 @@
 </div>
 
 Mira is a free, open-source Android launcher for people who loved Nova Launcher. Bring your Nova backup and keep your home
-screen, dock, drawer, folders and most of your settings. The features Nova kept for Prime cost nothing here, and Mira cannot
-phone home: it does not even ask for internet access.
+screen, dock, drawer, folders and most of your settings. The features Nova kept for Prime cost nothing here, and there
+are no ads, accounts or tracking.
 
 > [!WARNING]
 > **Mira is pre-alpha.** Expect bugs, rough edges and settings that change between builds. Many features have only been
@@ -42,16 +42,9 @@ phone home: it does not even ask for internet access.
 - **Gestures for everything.** Swipes, double taps, pinches and turns, plus a swipe of its own for every icon.
 - **Search that knows your apps.** Finds an app by the name you gave it or its original one, along with shortcuts and
   contacts. It also does sums and converts units.
-- **Private by design.** No internet permission, no ads, no accounts, no tracking.
+- **Private by design.** No ads, no accounts, no tracking, and a [plain list](#internet-access) of what Mira goes online for.
 
 Coming from Nova? See [how the two compare, setting by setting](docs/NOVA_COMPARISON.md).
-
-## Get it
-
-**[Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522app.miralauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FMira-Home%252FMiraLauncher%2522%252C%2522author%2522%253A%2522Mira-Home%2522%252C%2522name%2522%253A%2522Mira%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D)** to install Mira and keep it up to date. Open the link on your phone. It is already set up for
-pre-releases.
-
-Or download the newest APK from [Releases](https://github.com/Mira-Home/MiraLauncher/releases). Mira needs Android 8.0 or newer.
 
 ## Moving from Nova
 
@@ -73,7 +66,39 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
   - Contacts: finding people in search.
   - Hiding the status bar clock needs a command from a computer. Mira shows you which.
 - **Google Discover** only accepts launchers that are part of the system, or debug builds. Today's Mira builds are debug
-  builds, but this has not been tested. Mira also has a feed page of its own, without anything from the internet.
+  builds, but this has not been tested. Mira also has a feed page of its own.
+
+## Internet access
+
+**Current builds do not go online at all**, and do not have Android's internet permission. That will change when online cards
+arrive. This is everything the permission will be used for:
+
+| Used for | What it does | State |
+|---|---|---|
+| Weather card | Gets the forecast for a place you choose | Planned |
+| Map card | Shows a place you choose | Planned |
+
+Cards that go online will be off until you turn them on. Anything new that needs the internet will be added to this list.
+Links and web searches open in your browser or another app, which uses its own internet access.
+
+## Download
+
+Mira needs Android 8.0 or newer. There are two ways to install it:
+
+- **With Obtainium**, which also keeps it up to date: open **[Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522app.miralauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FMira-Home%252FMiraLauncher%2522%252C%2522author%2522%253A%2522Mira-Home%2522%252C%2522name%2522%253A%2522Mira%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D)** on your phone. It is already set up
+  for Mira's pre-releases.
+- **By hand:** download the newest APK from [Releases](https://github.com/Mira-Home/MiraLauncher/releases) and open it on your
+  phone. Android may ask you to allow installing apps from your browser. To update, do the same again; your setup stays.
+
+## Building
+
+You need JDK 17 or newer and the Android SDK (platform 35). The APK is written to `app/build/outputs/apk/debug/`.
+
+```bash
+./gradlew assembleDebug
+```
+
+[Working on Mira](docs/DEVELOPING.md) covers tests, releases and where things are in the code.
 
 ## Help out
 
@@ -83,7 +108,7 @@ Bugs, feature requests, questions and ideas are all welcome as [issues](https://
   list of your apps, so do not attach one to a public issue.
 - **Missing a feature?** Describe what it should do. If Nova has it, say where to find it there.
 - **Speak another language?** Mira is ready to be translated: see [Translating](docs/TRANSLATING.md).
-- **Write code?** [Working on Mira](docs/DEVELOPING.md) covers building, tests and where things are.
+- **Write code?** [Working on Mira](docs/DEVELOPING.md) has what you need to get started.
 
 ## License
 

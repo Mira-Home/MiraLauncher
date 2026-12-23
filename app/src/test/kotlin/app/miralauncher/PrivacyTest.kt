@@ -7,7 +7,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
-/** The README promises no internet access. A library could add the permission unnoticed, so look at the finished app. */
+/** The README lists what Mira goes online for: nothing, so far. A library could add the permission unnoticed, so look at the finished app. */
 @RunWith(RobolectricTestRunner::class)
 class PrivacyTest {
     @Test fun noInternet() {
