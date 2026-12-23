@@ -10,9 +10,20 @@ adb shell settings put global hide_error_dialogs 1
 adb install -r -g apk/*.apk && adb install -r -g apk-tests/*.apk || exit 1
 failed=0
 # One press of the home button must do. It may take a while, as Android is still busy starting.
-adb shell cmd package set-home-activity $PKG/.ui.LauncherActivity > /dev/null; adb shell input keyevent HOME
-for i in $(seq 60); do adb shell dumpsys window | grep mCurrentFocus | grep -q "$PKG/" && break; sleep 1; done
-if [ "$i" = 60 ]; then
+# In its first moments Android itself can ignore the button: it did so in 102 of 104 starts without Mira installed. Then it asks no home
+# app to open, and only then may the button be pressed again. If Android did ask, it is up to Mira.
+adb shell cmd package set-home-activity $PKG/.ui.LauncherActivity > /dev/null
+came=
+for press in 1 2 3; do
+  adb shell input keyevent HOME
+  for i in $(seq 60); do
+    adb shell dumpsys window | grep mCurrentFocus | grep -q "$PKG/" && { came=1; break 2; }
+    [ $i = 15 ] && ! adb logcat -b all -d | grep -q "START u0.*category.HOME.*$PKG/" && { echo "::notice::Android ignored press $press of the home button"; continue 2; }
+    sleep 1
+  done
+  break
+done
+if [ -z "$came" ]; then
   echo "::error::Pressing home did not bring up the home screen"; failed=1
   adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'; adb logcat -b all -d > results/home-log.txt
 fi
