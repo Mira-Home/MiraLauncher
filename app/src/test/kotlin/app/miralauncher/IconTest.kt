@@ -70,6 +70,12 @@ class IconTest {
         }
         assertNull("nothing but a sign has no colour to match", Frame.edge(pic { c, p -> p.color = navy; p.strokeWidth = 12f; c.drawLine(20f, 20f, 124f, 124f, p); c.drawLine(20f, 124f, 124f, 20f, p) }.px(), n))
         assertNull("nor can a mere outline be filled", Frame.read(pic { c, p -> p.color = sky; p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 8f; c.drawCircle(72f, 72f, 60f, p) }.px(), n))
+        // A star with a border, filled with one colour: all of the first colour goes, and the border stays, in its notches too.
+        val points = android.graphics.Path().apply { for (i in 0 until 10) { val q = if (i % 2 == 0) 62.0 else 35.0; val a = Math.PI * (i / 5.0 - .5); val x = (72 + q * Math.cos(a)).toFloat(); val y = (72 + q * Math.sin(a)).toFloat(); if (i == 0) moveTo(x, y) else lineTo(x, y) }; close() }
+        val star = pic { c, p -> p.color = grey; p.style = Paint.Style.FILL_AND_STROKE; p.strokeWidth = 10f; c.drawPath(points, p); p.style = Paint.Style.FILL; p.color = sky; c.drawPath(points, p) }.px()
+        val filled = Frame.read(star, n)!!.fill(IntArray(n * n) { navy })
+        assertTrue("no light blue left", filled.none { Color.alpha(it) > 200 && near(sky, it) }); assertTrue(near(navy, filled[72 * n + 72]))
+        val border = star.indices.filter { near(grey, star[it]) && Color.alpha(star[it]) == 255 }; assertTrue("${border.count { !near(grey, filled[it]) }} of ${border.size}", border.all { near(grey, filled[it]) })
         // Filled by an icon of two halves, on a frame that is lighter at the top.
         val lit = Frame.read(pic { c, p -> c.drawBitmap(frame, 0f, 0f, null); p.color = 0xFF55C8FF.toInt(); c.drawRect(40f, 20f, 104f, 40f, p) }.px(), n)!!
         val red = 0xFFB02020.toInt(); val done = lit.fill(IntArray(n * n) { if (it % n < 72) navy else red })

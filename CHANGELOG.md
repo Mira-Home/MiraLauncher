@@ -62,7 +62,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
-- Older icons that are full squares fill the frames of icon packs too. They are enlarged and cut to the shape of the frame.
+- Older icons that are full squares fill the frames of icon packs too. They are enlarged and cut to the shape of the frame, even a star or a heart.
 - "Hidden" now means that an app is in no folder or tab. Search always finds the others, even if "Find hidden apps" is off, and they can
   show up under Frequent, Recent and New.
 - The picture of a theme shows icons you chose yourself, and follows "Restyle icons I chose myself" and the wallpaper choice at once.

@@ -34,7 +34,9 @@ object Frame {
             val r = Color.red(c); val g = Color.green(c); val b = Color.blue(c); val k = (r shr 4 shl 8) or (g shr 4 shl 4) or (b shr 4)
             solid++; count[k]++; sum[0][k] += r.toLong(); sum[1][k] += g.toLong(); sum[2][k] += b.toLong()
         }
-        if (solid < .5f * size * size) return null
+        // A star covers less than half of its square, but unlike an outline it is filled in the middle.
+        val middle = size * 3 / 8 until size * 5 / 8
+        if (solid < .2f * size * size || middle.sumOf { y -> middle.count { x -> Color.alpha(px[y * size + x]) > 200 } } < .9f * middle.count() * middle.count()) return null
         fun tone(k: Int) = Color.rgb((sum[0][k] / count[k]).toInt(), (sum[1][k] / count[k]).toInt(), (sum[2][k] / count[k]).toInt())
         val main = tone(count.indices.maxBy { count[it] })
         // Between the main colour and the next one, at a border, lie mixtures of both. They change by as much as they have of the main one.
