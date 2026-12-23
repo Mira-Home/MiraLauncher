@@ -69,6 +69,9 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     }
     private var target = 1f
 
+    /** Draws it as it is when nothing touches it, even if it still springs back from a finger. */
+    fun drawAtRest(c: Canvas) { val p = press; val n = nudge; press = 1f; nudge = 0f; draw(c); press = p; nudge = n }
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).also {
         it.textSize = style.textPx; it.color = style.color; it.typeface = style.font

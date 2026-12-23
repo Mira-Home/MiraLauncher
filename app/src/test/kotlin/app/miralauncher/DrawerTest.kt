@@ -500,4 +500,23 @@ class DrawerTest {
         assertEquals("Train Planner", app.store.nameOf("jp.co.trains.nrkj")); assertNotNull(app.store.overrides[memory]!!.icon)
         assertNull(app.store.overrides[AppOverride.memory("a.stranger")]); assertEquals(cols, app.prefs[P.desktopCols]); assertTrue(app.store.groups.any { it.title == "Japan" })
     }
+
+    @Test fun aDraggedIconIsNoSmallerThanOnTheHomeScreen() {
+        TestPhone.install("t.a" to "Aa"); app.prefs[P.iconBounce] = true; app.prefs[P.drawerCell.iconScale] = 60; app.prefs[P.desktopCell.iconScale] = 120
+        app.store.save(Item(target = app.apps.all.first { it.label == "Aa" }.target, title = "Aa", x = 1f, y = 2f))
+        TestPhone.launcher { a ->
+            fun touch(what: Int, x: Float, y: Float) { val t = android.os.SystemClock.uptimeMillis(); val e = android.view.MotionEvent.obtain(t, t, what, x, y, 0); a.root.dispatchTouchEvent(e); e.recycle() }
+            fun dragged(v: app.miralauncher.ui.IconView): Float {
+                val at = IntArray(2).also(v::getLocationInWindow); val x = at[0] + v.width / 2f; val y = at[1] + v.height / 2f
+                touch(android.view.MotionEvent.ACTION_DOWN, x, y); v.isPressed = true; settle(); assertTrue(v.performLongClick())
+                touch(android.view.MotionEvent.ACTION_MOVE, x, y - 200); assertTrue(a.root.dragging)
+                val s = (0 until a.root.childCount).map(a.root::getChildAt).filterIsInstance<android.widget.ImageView>().single(); val b = (s.drawable as android.graphics.drawable.BitmapDrawable).bitmap
+                // How wide what can be seen is, along the middle of the icon.
+                val row = v.iconBounds().centerY().toInt(); val seen = (0 until b.width).filter { android.graphics.Color.alpha(b.getPixel(it, row)) > 128 }
+                touch(android.view.MotionEvent.ACTION_CANCEL, x, y); settle(); return (seen.last() - seen.first()) * s.scaleX
+            }
+            val home = a.icon("Aa"); val want = home.iconBounds().width() * .9f; val fromHome = dragged(home); assertTrue("from home $fromHome, on it $want", fromHome > want)
+            a.openDrawer(); settle(); val fromDrawer = dragged(a.icon("Aa")); assertTrue("from the drawer $fromDrawer, on it $want", fromDrawer > want)
+        }
+    }
 }

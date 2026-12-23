@@ -1135,8 +1135,12 @@ class LauncherActivity : AppCompatActivity() {
             val i = item ?: return; val v = source ?: return
             cancelBelow(e); closePopup(); dragging = true
             if (isNew) { item = i.copy(id = 0); closeSearch(false); closeWidgets(); drawer.close(); fadeHome(true); if (folder?.folder == null) closeFolders() }
-            val b = createBitmap(maxOf(1, v.width), maxOf(1, v.height)).also { v.draw(Canvas(it)) }
-            shadow = ImageView(context).apply { setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat() }.also { addView(it, LayoutParams(b.width, b.height)) }
+            val b = createBitmap(maxOf(1, v.width), maxOf(1, v.height)).also { Canvas(it).let { c -> if (v is IconView) v.drawAtRest(c) else v.draw(c) } }
+            shadow = ImageView(context).apply {
+                setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat()
+                // As large as it will be on the home screen, and lifted a little towards the finger.
+                if (v is IconView) { val s = LIFT * if (isNew) look.desktop(context).iconSize / v.iconBounds().width() else 1f; scaleX = s; scaleY = s }
+            }.also { addView(it, LayoutParams(b.width, b.height)) }
             v.alpha = if (isNew) .25f else 0f
             if (app.prefs[P.wiggle] && look.ms(100) > 0) wiggle = android.animation.ValueAnimator.ofFloat(-1f, 1f).apply {
                 duration = 130; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.REVERSE
@@ -1263,6 +1267,8 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** How much larger an icon is while it is dragged. */
+        const val LIFT = 1.1f
         /** Whether this process has shown a home screen yet. */
         private var started = false
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
