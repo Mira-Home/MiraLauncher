@@ -1,0 +1,67 @@
+package app.miralauncher.ui
+
+import android.annotation.SuppressLint
+import android.graphics.Color
+import android.text.format.DateFormat
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextClock
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import app.miralauncher.R
+import app.miralauncher.model.Action
+import app.miralauncher.model.Launchable
+import app.miralauncher.model.P
+import app.miralauncher.str
+
+/** The search bar on the home screen: a logo, the words, and buttons. */
+@SuppressLint("ViewConstructor")
+class SearchBar(private val l: LauncherActivity) : LinearLayout(l) {
+    private val p = l.app.prefs
+    private val bg = l.look.searchBar
+    private val ink = Look.textOn(bg)
+
+    init {
+        gravity = Gravity.CENTER_VERTICAL; isClickable = true; alpha = .95f; contentDescription = str(R.string.search)
+        val radius = dp(p[P.searchBarRadius]).toFloat()
+        background = Look.pressable(bg, radius)
+        if (p[P.searchBarOutline]) foreground = Look.rounded(Color.TRANSPARENT, radius).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 110)) }
+        if (p[P.searchBarShadow]) { elevation = dp(4).toFloat(); outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, minOf(radius, v.height / 2f)) } }
+        setOnClickListener { l.actions.open(Launchable.parse(p[P.searchBarAction]) ?: Launchable.Do(Action.APP_SEARCH)) }
+        val logo = when (p[P.searchBarLogo]) { "SEARCH" -> R.drawable.ic_search; "MIRA" -> R.drawable.ic_fg; else -> 0 }
+        if (logo != 0) addView(ImageView(l).apply { setImageResource(logo); if (logo == R.drawable.ic_search) setColorFilter(ink) }, LayoutParams(dp(24), dp(24)).apply { marginStart = dp(16) })
+        val on = p[P.searchBarButtons]
+        val date = "DATE" in on
+        addView(TextView(l).apply { text = str(R.string.search); textSize = 16f; setTextColor(ink); setPaddingRelative(dp(if (logo == 0) 20 else 12), 0, dp(8), 0); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        if (date) addView(TextClock(l).apply {
+            val pattern = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEMMMd")
+            format12Hour = pattern; format24Hour = pattern; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setPaddingRelative(0, 0, dp(12), 0)
+            setOnClickListener { l.actions.calendar() }
+        })
+        fun button(key: String, icon: Int, name: Int, act: () -> Unit) { if (key in on) add(ImageView(l).apply { setImageResource(icon); setColorFilter(ink) }, str(name), act) }
+        button("VOICE", R.drawable.ic_mic, R.string.action_voice_search) { l.actions.run(Launchable.Do(Action.VOICE_SEARCH)) }
+        button("ASSISTANT", R.drawable.ic_assistant, R.string.action_assistant) { l.actions.run(Launchable.Do(Action.ASSISTANT)) }
+        if ("GOOGLE" in on) l.app.apps.all.firstOrNull { it.component.packageName == GOOGLE }?.let { g -> add(ImageView(l).apply { setImageBitmap(l.app.icons.of(g)) }, g.label) { l.actions.open(g.target) } }
+        button("STORE", R.drawable.ic_store, R.string.app_store) { l.actions.openStore() }
+        button("DRAWER", R.drawable.ic_page_drawer, R.string.action_app_drawer) { l.openDrawer() }
+        if (on.any { it != "DATE" }) setPaddingRelative(0, 0, dp(6), 0)
+    }
+
+    private fun add(v: ImageView, name: String, act: () -> Unit) {
+        v.setPadding(dp(9), dp(9), dp(9), dp(9)); v.contentDescription = name; v.background = Look.pressable(Color.TRANSPARENT, dp(21).toFloat()); v.setOnClickListener { act() }
+        // Holding a button does what holding the bar does.
+        v.setOnLongClickListener { performLongClick() }
+        addView(v, LayoutParams(dp(42), dp(42)))
+    }
+
+    override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) GestureLayer.of(this)?.onItem = true
+        return false
+    }
+
+    private companion object { const val GOOGLE = "com.google.android.googlequicksearchbox" }
+}

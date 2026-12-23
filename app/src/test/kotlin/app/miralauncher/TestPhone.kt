@@ -32,13 +32,13 @@ object TestPhone {
     fun key(pkg: String) = "$pkg/$pkg.Main#-1"
 
     /** Installs apps, each a package and its name. Only for the newest Android, whose way of describing an app this copies. */
-    fun install(vararg apps: Pair<String, String>) {
+    fun install(vararg apps: Pair<String, String>, category: Int = ApplicationInfo.CATEGORY_UNDEFINED) {
         org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
         val shadow = org.robolectric.shadow.api.Shadow.extract<ShadowLauncherApps>(app.getSystemService(LauncherApps::class.java))
         for ((pkg, name) in apps) {
             val i = ActivityInfo().apply {
                 packageName = pkg; this.name = "$pkg.Main"; nonLocalizedLabel = name; exported = true
-                applicationInfo = ApplicationInfo().apply { packageName = pkg; flags = ApplicationInfo.FLAG_INSTALLED; enabled = true }
+                applicationInfo = ApplicationInfo().apply { packageName = pkg; flags = ApplicationInfo.FLAG_INSTALLED; enabled = true; this.category = category }
             }
             shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = pkg; applicationInfo = i.applicationInfo; activities = arrayOf(i) })
             val inner = Class.forName("android.content.pm.LauncherActivityInfoInternal")

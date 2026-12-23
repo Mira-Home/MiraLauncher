@@ -43,7 +43,8 @@ import app.miralauncher.str
 class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     private sealed class Entry { class A(val app: AppEntry) : Entry(); class F(val group: Group) : Entry()
         /** Not installed: offers to install it. */
-        class M(val key: String) : Entry() }
+        class M(val key: String) : Entry()
+        class S(val shortcut: Launchable.Shortcut) : Entry() }
     private class Tab(val title: String, val entries: List<Entry>, val group: Group? = null, val widgets: Boolean = false)
 
     private val prefs = l.app.prefs
@@ -75,19 +76,20 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val id = Group.refId(k)
         if (id != null) tree[id]?.takeIf { f -> tree.appsIn(f.id).any(::here) }?.let { Entry.F(it) }
         else l.app.apps.find(k)?.let(Entry::A) ?: if (l.app.apps.offers(k)) Entry.M(k) else null
-    }.distinctBy { when (it) { is Entry.A -> it.app.key; is Entry.M -> it.key.substringBefore('/'); is Entry.F -> it } }
+    }.distinctBy { when (it) { is Entry.A -> it.app.key; is Entry.M -> it.key.substringBefore('/'); is Entry.F, is Entry.S -> it } }
 
     /** Hiding an app takes it out of the main list. In folders and tabs it was put on purpose, so there it stays. */
     private fun here(key: String) = l.app.apps.find(key) != null || l.app.apps.offers(key)
 
     /** The same contents as items, for a folder window. */
     fun itemsIn(g: Group): List<Item> = contents(g, GroupTree(l.app.store.groups)).map { e ->
-        when (e) { is Entry.A -> appItem(e.app); is Entry.F -> groupItem(e.group); is Entry.M -> missingItem(e.key) }
+        when (e) { is Entry.A -> appItem(e.app); is Entry.F -> groupItem(e.group); is Entry.M -> missingItem(e.key); is Entry.S -> shortcutItem(e.shortcut) }
     }
 
     fun groupItem(g: Group) = Item(type = ItemType.FOLDER, title = g.title, container = 0, link = -g.id)
     private fun missingItem(key: String) = Launchable.App(android.content.ComponentName.unflattenFromString(key.substringBefore('#'))!!, -1).let { t -> Item(target = t, title = missingName(key), container = 0) }
     private fun missingName(key: String) = l.app.store.overrides[key]?.title ?: app.miralauncher.apps.Names.guess(key.substringBefore('/'))
+    private fun shortcutItem(s: Launchable.Shortcut) = Item(target = s, title = s.label, customTitle = true, container = 0)
     private fun appItem(a: AppEntry) = Item(target = a.target, title = a.label, container = 0, profile = a.profile)
 
     private fun tabs(): List<Tab> {
@@ -115,7 +117,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         return (main0 + tabs + workTab + widgets).let { if (prefs[P.drawerTabs]) it else listOf(Tab(str(R.string.apps), all)) }
     }
 
-    private fun name(e: Entry) = when (e) { is Entry.A -> e.app.label; is Entry.F -> e.group.title; is Entry.M -> missingName(e.key) }
+    private fun name(e: Entry) = when (e) { is Entry.A -> e.app.label; is Entry.F -> e.group.title; is Entry.M -> missingName(e.key); is Entry.S -> e.shortcut.label }
 
     private fun build() {
         built = true
@@ -259,6 +261,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         is Entry.A -> l.iconFor(appItem(e.app), style, horizontal)
         is Entry.F -> l.groupIcon(e.group, style, horizontal)
         is Entry.M -> l.iconFor(missingItem(e.key), style, horizontal)
+        is Entry.S -> l.iconFor(shortcutItem(e.shortcut), style, horizontal)
     }
 
     private class Holder(val box: FrameLayout) : RecyclerView.ViewHolder(box)
@@ -266,15 +269,18 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     private fun scroller(entries: List<Entry>, cols: Int, style: CellStyle, pad: Int, bg: Int, main: Boolean, searching: Boolean = false): RecyclerView {
         val list = prefs[P.drawerStyle] == "LIST"
         val frequent = if (main && prefs[P.drawerFrequent]) l.app.apps.frequent(if (list) 5 else cols).map { Entry.A(it) } else emptyList()
-        val data: List<Entry> = frequent + entries
+        val shortcuts = if (main && prefs[P.drawerShortcuts]) l.app.apps.frequentShortcuts(if (list) 5 else cols).map { Entry.S(it) } else emptyList()
+        val data: List<Entry> = frequent + shortcuts + entries
+        // The last entry of each row of its own, and how many are in that row.
+        val ends = HashMap<Int, Int>().apply { if (frequent.isNotEmpty()) put(frequent.size - 1, frequent.size); if (shortcuts.isNotEmpty()) put(frequent.size + shortcuts.size - 1, shortcuts.size) }
         val n = if (list) 1 else cols
-        val rows = if (list) data.size else (if (frequent.isEmpty()) 0 else 1) + (entries.size + n - 1) / n
+        val rows = if (list) data.size else ends.size + (entries.size + n - 1) / n
         return AppList(l, rows, IconView(l, style, list).run { measure(0, 0); measuredHeight }, if (list) 0 else dp(8)).apply {
             setPadding(pad, dp(4), pad, dp(24)); clipToPadding = false; isVerticalScrollBarEnabled = false
             layoutManager = GridLayoutManager(l, n).apply {
-                // Keep the frequently used row on a line of its own.
+                // Keep the frequently used ones on lines of their own.
                 spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                    override fun getSpanSize(i: Int) = if (!list && frequent.isNotEmpty() && i == frequent.size - 1) n - (frequent.size - 1) % n else 1
+                    override fun getSpanSize(i: Int) = if (list) 1 else ends[i]?.let { n - (it - 1) % n } ?: 1
                 }
             }
             adapter = object : RecyclerView.Adapter<Holder>() {
@@ -282,7 +288,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                 override fun onCreateViewHolder(p: ViewGroup, t: Int) = Holder(AppList.Row(this@apply).apply { layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT) })
                 override fun onBindViewHolder(h: Holder, i: Int) {
                     h.box.removeAllViews()
-                    val single = !list && frequent.isNotEmpty() && i == frequent.size - 1
+                    val single = !list && i in ends
                     h.box.addView(view(data[i], style, list).apply { if (searching) (data[i] as? Entry.A)?.let { label = it.app.original } }, LayoutParams(if (single) (this@apply.width - 2 * pad) / n else LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
                 }
             }
@@ -393,13 +399,20 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                 atTop = page == null || !page.canScrollVertically(-1)
                 if ((if (rtl) width - e.x else e.x) > width - dp(28) && prefs[P.drawerFastScroll]) atTop = false
             }
-            MotionEvent.ACTION_MOVE -> if (!taken && atTop && dy > (if (follows) slop * 2 else dp(70)) && dy > 2 * abs(dx) && !l.isDragging) {
+            MotionEvent.ACTION_MOVE -> if (!taken && atTop && prefs[P.drawerPull] == "SEARCH") {
+                if (dy > dp(64) && dy > 2 * abs(dx) && !l.isDragging) {
+                    taken = true; closing = false
+                    val c = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
+                    super.dispatchTouchEvent(c); c.recycle()
+                    search?.let { it.requestFocus(); l.showKeyboard(it) } ?: l.openSearch()
+                }
+            } else if (!taken && atTop && dy > (if (follows) slop * 2 else dp(70)) && dy > 2 * abs(dx) && !l.isDragging) {
                 taken = true
                 val c = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
                 super.dispatchTouchEvent(c); c.recycle()
                 if (follows) { settling?.cancel(); opening = false; y0 = e.rawY } else l.closeDrawer()
             } else if (taken && follows && !closing) reveal(1 - dy / travel)
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (taken && follows && !closing) {
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (taken && follows && !closing && prefs[P.drawerPull] != "SEARCH") {
                 track(e)
                 if (e.actionMasked == MotionEvent.ACTION_UP) reveal(1 - dy / travel)
                 val v = speed?.run { computeCurrentVelocity(1000); -yVelocity } ?: 0f

@@ -55,15 +55,21 @@ class Look(private val c: Context, private val p: Prefs) {
         else -> false
     }
 
-    private fun surface(color: Int, target: String) =
-        if (night && target in p[P.nightTargets]) ColorUtils.setAlphaComponent(p[P.nightColor], Color.alpha(color)) else color
+    /** The wallpaper's main colour, if surfaces are to take it on. */
+    private val tint: Int? = if (p[P.wallpaperColors]) wallpaperTint(c) else null
+
+    private fun surface(color: Int, target: String, nightly: Int = ColorUtils.setAlphaComponent(p[P.nightColor], Color.alpha(color))): Int {
+        val base = if (night && target in p[P.nightTargets]) nightly else color
+        val dark = textOn(base) == Color.WHITE
+        return if (tint == null) base else ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tint, if (dark) 0xFF0E0F12.toInt() else Color.WHITE, if (dark) .8f else .84f), Color.alpha(base))
+    }
 
     val drawer = surface(p[P.drawerColor], "DRAWER")
     val drawerCard = surface(p[P.drawerCardColor], "DRAWER").let { if (night && "DRAWER" in p[P.nightTargets]) ColorUtils.blendARGB(it, Color.WHITE, .08f) else it }
     val folder = surface(p[P.folderBackground], "FOLDER")
     val popup = surface(p[P.popupColor], "POPUP")
     val searchBar = surface(p[P.searchBarColor], "SEARCH_BAR")
-    val search = surface(p[P.searchColor], "SEARCH")
+    val search = surface(p[P.searchColor], "SEARCH", p[P.searchNightColor])
 
     fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
     fun dock(c: Context) = CellStyle(c, p, P.dockCell)
@@ -74,6 +80,12 @@ class Look(private val c: Context, private val p: Prefs) {
     fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)
 
     companion object {
+        private fun wallpaperTint(c: Context): Int? = when {
+            android.os.Build.VERSION.SDK_INT >= 31 -> c.getColor(android.R.color.system_accent1_500)
+            android.os.Build.VERSION.SDK_INT >= 27 -> android.app.WallpaperManager.getInstance(c).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)?.primaryColor?.toArgb()
+            else -> null
+        }
+
         fun textOn(bg: Int): Int = if (ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(bg, 255)) > .35) 0xFF202124.toInt() else Color.WHITE
 
         fun rounded(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = radius }

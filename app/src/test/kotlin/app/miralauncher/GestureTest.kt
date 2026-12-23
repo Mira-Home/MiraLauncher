@@ -207,4 +207,13 @@ class GestureTest {
         swipe(200f, 900f, 900f, 900f); assertEquals(2, pager.page)
         swipe(900f, 900f, 200f, 900f); assertEquals(0, pager.page)
     }
+
+    @Test fun theFeedCanBePulledInFromAnyPage() {
+        var pulled = 0f; var ended = 0
+        pager.edge = object : PagedView.Edge { override val ready = true; override fun start() = Unit; override fun scroll(progress: Float) { pulled = progress }; override fun end() { ended++ } }
+        pager.jumpTo(1); swipe(10f, 900f, 700f, 900f); assertEquals("an ordinary swipe turns the page", 0, pager.page); assertEquals(0, ended)
+        pager.edgeAnywhere = true; pager.jumpTo(1); swipe(10f, 900f, 700f, 900f)
+        assertEquals("the page stays", 1, pager.page); assertEquals(1, ended); assertTrue("$pulled", pulled > .5f)
+        swipe(300f, 900f, 900f, 900f); assertEquals("from the middle it still turns the page", 0, pager.page)
+    }
 }

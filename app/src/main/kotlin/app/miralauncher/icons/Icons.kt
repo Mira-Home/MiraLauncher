@@ -39,7 +39,7 @@ class Icons(private val app: App) {
     /** Drops everything if a setting that affects icons has changed, or the calendar day has. */
     fun refresh() {
         val p = app.prefs
-        val now = listOf<Any>(p[P.iconPack], p[P.iconShape], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome],
+        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.iconShadow], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome],
             night(), java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR))
         if (now == stamp) return
         if (stamp.firstOrNull() != now[0]) pack = p[P.iconPack].takeIf { it.isNotEmpty() }?.let { IconPack.load(app, it) }
@@ -54,11 +54,19 @@ class Icons(private val app: App) {
 
     fun of(e: AppEntry): Bitmap = cache.getOrPut(e.key) {
         val custom = app.store.overrides[e.key]?.icon?.let(::stored)
-        val base = custom ?: render(e)
+        val base = shaded(custom ?: render(e))
         // Work-profile marking is the system's job, so it looks the same as everywhere else on the device.
         if (e.profile <= 0) base else draw { c ->
             app.packageManager.getUserBadgedIcon(android.graphics.drawable.BitmapDrawable(app.resources, base), e.info.user).run { setBounds(0, 0, size, size); draw(c) }
         }
+    }
+
+    /** The icon over a soft shadow of itself, if wanted. */
+    private fun shaded(b: Bitmap): Bitmap {
+        if (!app.prefs[P.iconShadow]) return b
+        val at = IntArray(2)
+        val shadow = b.extractAlpha(Paint().apply { maskFilter = android.graphics.BlurMaskFilter(size * .035f, android.graphics.BlurMaskFilter.Blur.NORMAL) }, at)
+        return draw { c -> c.drawBitmap(shadow, at[0].toFloat(), at[1] + size * .025f, Paint().apply { color = 0x73000000 }); c.drawBitmap(b, 0f, 0f, null) }
     }
 
     private fun render(e: AppEntry): Bitmap {
@@ -86,7 +94,7 @@ class Icons(private val app: App) {
     private fun missing(t: Launchable.App, title: String): Bitmap = cache.getOrPut("${t.component.packageName}/missing#$title") {
         pack?.icon(t.component)?.let { return@getOrPut draw { c -> it.fit(c, normalize(it)) } }
         val inset = size * MARGIN
-        clip(IconShapes.path(app.prefs[P.iconShape], size - 2 * inset).apply { offset(inset, inset) }) { c ->
+        clip(IconShapes.path(app.prefs.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }) { c ->
             c.drawColor(Color.HSVToColor(floatArrayOf(Math.floorMod(t.component.packageName.hashCode(), 360).toFloat(), .45f, .55f)))
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = size * .46f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
             val name = title.ifBlank { Names.guess(t.component.packageName) }
@@ -99,7 +107,7 @@ class Icons(private val app: App) {
         is Launchable.Shortcut -> cache.getOrPut("${t.pkg}/${t.id}#s${t.profile}") {
             val s = app.apps.shortcuts(t.pkg, t.profile, listOf(t.id)).firstOrNull()
             val d = s?.let { app.apps.launcherApps.getShortcutIconDrawable(it, 0) }
-            if (d != null) shape(d) else return app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.let(::of)
+            if (d != null) shaded(shape(d)) else return app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.let(::of)
         }
         is Launchable.Do -> shape(ContextCompat.getDrawable(app, if (t.action == Action.APP_DRAWER) (if (night()) R.drawable.ic_drawer_night else R.drawable.ic_drawer) else R.mipmap.ic_launcher)!!)
         is Launchable.Launch -> t.intent.resolveActivityInfo(app.packageManager, 0)?.loadIcon(app.packageManager)?.let(::shape)
@@ -115,7 +123,7 @@ class Icons(private val app: App) {
         val full = listOf(e to e, raw.width - 1 - e to e, e to raw.height - 1 - e, raw.width - 1 - e to raw.height - 1 - e)
             .all { (x, y) -> x in 0 until raw.width && y in 0 until raw.height && Color.alpha(raw.getPixel(x, y)) > 250 }
         if (full) { val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset
-            clip(IconShapes.path(app.prefs[P.iconShape], inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }) { c -> d.fit(c, inner / size.toFloat()) }
+            clip(IconShapes.path(app.prefs.shape(P.iconShape), inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }) { c -> d.fit(c, inner / size.toFloat()) }
         } else draw { c -> d.fit(c, normalize(d)) }
     }?.also { cache["stored#${b.contentHashCode()}"] = it }
 
@@ -135,7 +143,7 @@ class Icons(private val app: App) {
         val p = app.prefs
         val inset = (size * MARGIN).toInt()
         val inner = size - 2 * inset
-        val path = IconShapes.path(p[P.iconShape], inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
+        val path = IconShapes.path(p.shape(P.iconShape), inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
         if (d is AdaptiveIconDrawable) {
             val mono = if (p[P.monochrome] && Build.VERSION.SDK_INT >= 33) d.monochrome else null
             return clip(path) { c ->

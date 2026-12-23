@@ -115,6 +115,9 @@ class AppRepo(private val app: App) {
     /** What typing in a search box looks through. Hiding an app tidies the drawer; it should still be possible to find it. */
     fun searchable() = if (app.prefs[P.searchHidden]) all else visible()
     fun frequent(n: Int) = visible().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.count }.take(n)
+    /** Shortcuts of apps, opened from anywhere in Mira, that are used the most. */
+    fun frequentShortcuts(n: Int): List<Launchable.Shortcut> = app.store.usage.entries.filter { it.key.startsWith("shortcut:") }.sortedByDescending { it.value.count }
+        .mapNotNull { Launchable.parse(it.key) as? Launchable.Shortcut }.filter { s -> all.any { it.component.packageName == s.pkg && it.profile == s.profile } }.distinctBy { it.pkg to it.id }.take(n)
     fun recent(n: Int) = visible().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.last }.take(n)
     fun newest(n: Int) = visible().sortedByDescending { it.installed }.take(n)
 

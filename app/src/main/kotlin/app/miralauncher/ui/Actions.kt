@@ -23,6 +23,9 @@ import app.miralauncher.model.P
 import app.miralauncher.service.ActionService
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.str
+import java.io.File
+import java.io.IOException
+import kotlin.concurrent.thread
 
 /** Runs launcher actions and opens apps, shortcuts and intents. */
 class Actions(private val l: LauncherActivity) {
@@ -41,7 +44,7 @@ class Actions(private val l: LauncherActivity) {
             }
             is Launchable.Shortcut -> guard {
                 if (!l.app.apps.launcherApps.hasShortcutHostPermission()) return toast(l.str(R.string.shortcuts_need_default))
-                try { l.app.apps.launcherApps.startShortcut(t.pkg, t.id, null, options(from), l.app.apps.user(t.profile)) }
+                try { l.app.apps.launcherApps.startShortcut(t.pkg, t.id, null, options(from), l.app.apps.user(t.profile)); l.app.store.recordLaunch(t.serialize()) }
                 catch (_: ActivityNotFoundException) { insteadOf(t, from) }
             }
             is Launchable.Launch -> guard {
@@ -90,6 +93,8 @@ class Actions(private val l: LauncherActivity) {
         "SLIDE_UP" -> ActivityOptions.makeCustomAnimation(l, R.anim.slide_up, R.anim.stay)
         "FADE" -> ActivityOptions.makeCustomAnimation(l, android.R.anim.fade_in, android.R.anim.fade_out)
         "REVEAL" -> v?.let { ActivityOptions.makeClipRevealAnimation(it, 0, 0, it.width, it.height) }
+        "CIRCLE" -> v?.let { ActivityOptions.makeClipRevealAnimation(it, it.width / 2, it.height / 2, 0, 0) }
+        "BLINK" -> ActivityOptions.makeCustomAnimation(l, R.anim.blink, R.anim.blink_away)
         "SCALE" -> v?.let { ActivityOptions.makeScaleUpAnimation(it, 0, 0, it.width, it.height) }
         else -> null
     }?.toBundle()
@@ -162,12 +167,49 @@ class Actions(private val l: LauncherActivity) {
 
     fun openStore() = guard { l.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MARKET).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
+    fun calendar() = guard { l.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+    fun notificationSettings(pkg: String) = guard { l.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+    fun openNotice(n: app.miralauncher.service.Notice) {
+        val o = ActivityOptions.makeBasic()
+        if (Build.VERSION.SDK_INT >= 34) o.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+        try { n.open?.send(l, 0, null, null, null, null, o.toBundle()) } catch (_: android.app.PendingIntent.CanceledException) { return toast(l.str(R.string.no_app_opens)) }
+        if (n.leaves) app.miralauncher.service.BadgeService.instance?.cancelNotification(n.key)
+    }
+
+    /** Opens an app at its first screen, whatever it was showing before. */
+    fun relaunch(t: Launchable.App) = guard { l.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(t.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }
+
+    /** Saves the app's own file, or all of them together if it is made of several. */
+    fun saveApk(t: Launchable.App) {
+        val e = l.app.apps.find(t) ?: return
+        val i = e.info.applicationInfo
+        val files = (listOf(i.sourceDir) + i.splitSourceDirs.orEmpty()).map(::File)
+        val version = try { l.packageManager.getPackageInfo(i.packageName, 0).versionName.orEmpty() } catch (_: PackageManager.NameNotFoundException) { "" }
+        val name = "${e.original}-$version".replace(Regex("[^\\p{L}\\p{N}._ -]"), "") + if (files.size == 1) ".apk" else ".apks"
+        val ask = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, name).setType(if (files.size == 1) "application/vnd.android.package-archive" else "application/octet-stream")
+        guard { l.startForResult(ask) { code, d ->
+            val to = d?.data
+            if (code == android.app.Activity.RESULT_OK && to != null) thread {
+                val said = try { l.contentResolver.openOutputStream(to, "wt")!!.use { copyApk(files, it) }; R.string.apk_saved } catch (_: IOException) { R.string.apk_failed }
+                l.runOnUiThread { toast(l.str(said)) }
+            }
+        } }
+    }
+
     fun appInfo(t: Launchable.App) = guard { l.app.apps.launcherApps.startAppDetailsActivity(t.component, l.app.apps.user(t.profile), null, null) }
     fun uninstall(t: Launchable.App) = guard {
         l.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", t.component.packageName, null)).putExtra(Intent.EXTRA_USER, l.app.apps.user(t.profile)))
     }
 
     companion object {
+        /** One file as it is; several as a zip, which is what an .apks file is. */
+        internal fun copyApk(files: List<File>, out: java.io.OutputStream) {
+            if (files.size == 1) { files[0].inputStream().use { it.copyTo(out) }; return }
+            java.util.zip.ZipOutputStream(out).use { z -> for (f in files) { z.putNextEntry(java.util.zip.ZipEntry(f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry() } }
+        }
+
         /** Further places to search. Each opens the matching app if there is one, else the browser. */
         val MORE = linkedMapOf(
             "GOOGLE" to ("Google" to "https://www.google.com/search?q=%s"),

@@ -16,6 +16,9 @@ object Support {
     /** Apps bring a one-colour icon: Android 13. */
     val themedIcons get() = Build.VERSION.SDK_INT >= 33
 
+    /** The wallpaper tells its main colours: Android 8.1. */
+    val wallpaperColors get() = Build.VERSION.SDK_INT >= 27
+
     /** The actions to offer in a list. */
     val actions get() = Action.entries.filter { it.works }
 }

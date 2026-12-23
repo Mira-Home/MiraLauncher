@@ -1,0 +1,147 @@
+package app.miralauncher
+
+import android.Manifest
+import android.content.pm.ApplicationInfo
+import android.graphics.Color
+import android.graphics.Path
+import android.graphics.RectF
+import android.provider.Settings
+import android.view.View
+import android.widget.EditText
+import app.miralauncher.TestPhone.all
+import app.miralauncher.TestPhone.install
+import app.miralauncher.TestPhone.key
+import app.miralauncher.TestPhone.launcher
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.press
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.shown
+import app.miralauncher.TestPhone.texts
+import app.miralauncher.apps.SmartFolders
+import app.miralauncher.icons.IconShapes
+import app.miralauncher.model.*
+import app.miralauncher.service.Clock
+import app.miralauncher.ui.Actions
+import app.miralauncher.ui.GestureLayer
+import app.miralauncher.ui.IconView
+import app.miralauncher.ui.Look
+import app.miralauncher.ui.Parcels
+import app.miralauncher.ui.SearchBar
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipInputStream
+
+/** Smaller features that Nova has too. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h720dp-xhdpi")
+class FeatureTest {
+    private val app get() = TestPhone.app
+    private val p get() = app.prefs
+    private fun app(n: Int, box: Long = Box.DESKTOP) = app.store.save(Item(title = "App $n", customTitle = true, target = Launchable.App(android.content.ComponentName("t.a$n", "t.a$n.Main"), -1), container = box, x = n.toFloat(), y = if (box == Box.DESKTOP) 2f else 0f))
+    private fun phone() { install("t.a0" to "Zero", "t.a1" to "One", "t.a2" to "Two", "t.a3" to "Three"); for (i in 0..3) { app(i); app(i, Box.DOCK) } }
+
+    @Test fun parcelNumbers() {
+        for ((n, who) in listOf("1Z999AA10123456784" to "UPS", "1Z 999 AA1 01 2345 6784" to "UPS", "RA123456785GB" to "17TRACK", "986578788855" to "FedEx", "9205590164917312751089" to "USPS")) assertEquals(n, who, Parcels.find(n)?.first)
+        for (n in listOf("1Z999AA10123456785", "RA123456789GB", "123456789013", "0412345678", "1234567890123456", "firefox", "")) assertNull(n, Parcels.find(n))
+    }
+
+    @Test fun everyCornerCanDiffer() {
+        val r = RectF()
+        fun path(s: String) = IconShapes.path(s, 100f)
+        path("CORNERS:CIRCLE,SQUARE,CUT,SQUIRCLE").computeBounds(r, true)
+        assertEquals(0f, r.left, 1f); assertEquals(0f, r.top, 1f); assertEquals(100f, r.right, 1f); assertEquals(100f, r.bottom, 1f)
+        fun covers(x: Float, y: Float) = Path().apply { addRect(x, y, x + 1, y + 1, Path.Direction.CW); op(path("CORNERS:CIRCLE,SQUARE,CUT,SQUARE"), Path.Op.INTERSECT) }.isEmpty.not()
+        assertFalse("round at the top left", covers(6f, 6f)); assertTrue("square at the top right", covers(93f, 6f)); assertFalse("cut at the bottom right", covers(93f, 93f)); assertTrue("square at the bottom left", covers(6f, 93f))
+        p[P.iconShape] = "CUSTOM"; p[P.corners[1]] = "CUT"
+        assertEquals("CORNERS:ROUNDED,CUT,ROUNDED,ROUNDED", p.shape(P.iconShape))
+    }
+
+    @Test fun searchHasAColourOfItsOwnAtNight() {
+        p[P.searchColor] = 0xFFFFEEDD.toInt()
+        assertEquals(0xFFFFEEDD.toInt(), Look(app, p).search)
+        p[P.nightMode] = "ALWAYS"; assertEquals(P.searchNightColor.default, Look(app, p).search); assertEquals(Color.WHITE, Look.textOn(P.searchNightColor.default))
+        p[P.searchNightColor] = 0xFF102030.toInt(); assertEquals(0xFF102030.toInt(), Look(app, p).search)
+        p[P.nightTargets] = p[P.nightTargets] - "SEARCH"; assertEquals(0xFFFFEEDD.toInt(), Look(app, p).search)
+    }
+
+    @Test fun aDockThatSlidesIn() {
+        phone(); p[P.dockOverlay] = true; p[P.dockColor] = 0xCC203040.toInt(); p[P.dockRadius] = 24; p[P.dockCorners] = setOf("TOP_LEFT", "TOP_RIGHT")
+        launcher { a ->
+            val home = a.window.decorView.all().filterIsInstance<GestureLayer>().first()
+            fun icons() = a.shown().filterIsInstance<IconView>().size
+            assertEquals("only the page", 4, icons())
+            assertTrue(home.isAssigned(Gesture.SWIPE_UP)); home.onGesture!!(Gesture.SWIPE_UP); settle(); a.picture("dock-overlay")
+            assertEquals("the dock too", 8, icons())
+            @Suppress("DEPRECATION") a.onBackPressed(); settle(); assertEquals(4, icons())
+        }
+    }
+
+    @Test fun theSearchBarHasButtons() {
+        phone(); p[P.searchBar] = "TOP"; p[P.searchBarLogo] = "SEARCH"; p[P.searchBarOutline] = true; p[P.searchBarShadow] = true; p[P.searchBarButtons] = setOf("DATE", "VOICE", "ASSISTANT", "STORE", "DRAWER"); p[P.iconShadow] = true; p[P.dockColor] = 0x66FFFFFF
+        launcher { a ->
+            val bar = a.shown().filterIsInstance<SearchBar>().single(); a.picture("search-bar")
+            bar.performLongClick(); settle(); assertTrue(a.getString(R.string.paste) in a.texts()); a.closePopup()
+            p[P.searchBarAction] = "action:APP_DRAWER"; bar.performClick(); settle(); assertTrue("${a.texts()}", "One" in a.shown().filterIsInstance<IconView>().map { it.label })
+        }
+    }
+
+    @Test fun searchInAWindowWithCards() {
+        phone(); p[P.searchWindow] = true; p[P.searchCards] = true; p[P.nightMode] = "ALWAYS"; p[P.searchOwn] = setOf("My wiki\thttps://wiki.example/?s=%s")
+        launcher { a ->
+            a.openSearch("one"); settle(); a.picture("search-window")
+            assertTrue("${a.texts()}", "My wiki" in a.texts()); a.press("My wiki")
+            assertEquals("https://wiki.example/?s=one", generateSequence { shadowOf(a).nextStartedActivity }.last().dataString)
+            a.shown().filterIsInstance<EditText>().first().setText("1Z999AA10123456784"); settle(); assertTrue(a.getString(R.string.track_parcel, "UPS") in a.texts())
+        }
+    }
+
+    @Test fun anOpenFolderTakesColourFromWhatIsBehind() {
+        phone(); app.store.save(Group(1, "Folder", GroupType.FOLDER, 1, apps = listOf(key("t.a0"), key("t.a1"))))
+        launcher { a ->
+            val home = a.window.decorView.all().filterIsInstance<GestureLayer>().first()
+            assertEquals(View.LAYER_TYPE_NONE, home.layerType)
+            a.openGroup(app.store.groups.first(), null); settle(); assertEquals(View.LAYER_TYPE_HARDWARE, home.layerType)
+            a.closeFolder(); settle(); assertEquals(View.LAYER_TYPE_NONE, home.layerType)
+        }
+    }
+
+    @Test fun appsSortThemselves() {
+        install("t.g1" to "Chess", "t.g2" to "Go", category = ApplicationInfo.CATEGORY_GAME); install("t.n" to "Paper", category = ApplicationInfo.CATEGORY_NEWS); install("t.x" to "Other")
+        assertEquals(2, SmartFolders.fill(app))
+        val games = app.store.groups.single(); assertEquals(setOf(key("t.g1"), key("t.g2")), games.apps.toSet()); assertEquals("nothing left to do", 0, SmartFolders.fill(app))
+        install("t.g3" to "Draughts", category = ApplicationInfo.CATEGORY_GAME); SmartFolders.file(app, app.apps[key("t.g3")]!!)
+        assertTrue(key("t.g3") in app.store.groups.single().apps)
+    }
+
+    @Test fun savedApps() {
+        val dir = File(app.cacheDir, "apk").apply { mkdirs() }
+        val a = File(dir, "base.apk").apply { writeText("base") }; val b = File(dir, "split.apk").apply { writeText("split") }
+        fun saved(vararg f: File) = ByteArrayOutputStream().also { Actions.copyApk(f.toList(), it) }.toByteArray()
+        assertEquals("base", String(saved(a)))
+        ZipInputStream(ByteArrayInputStream(saved(a, b))).use { z -> assertEquals(listOf("base.apk", "split.apk"), generateSequence { z.nextEntry }.map { it.name }.toList()) }
+    }
+
+    @Test fun theClockGoesAndComesBack() {
+        fun list() = Settings.Secure.getString(app.contentResolver, "icon_blacklist").orEmpty()
+        Settings.Secure.putString(app.contentResolver, "icon_blacklist", "nfc"); p[P.hideClock] = "HOME"
+        Clock.update(app, true); assertEquals("not allowed yet", "nfc", list())
+        shadowOf(app).grantPermissions(Manifest.permission.WRITE_SECURE_SETTINGS)
+        Clock.update(app, true); assertEquals("nfc,clock", list()); Clock.update(app, false); assertEquals("nfc", list())
+        p[P.hideClock] = "ALWAYS"; Clock.update(app, false); assertEquals("nfc,clock", list()); p[P.hideClock] = "SHOW"; Clock.update(app, true); assertEquals("nfc", list())
+    }
+
+    @Test fun shortcutsUsedOften() {
+        install("t.chat" to "Chat")
+        val s = Launchable.Shortcut("t.chat", "ann", -1, "Ann"); app.store.recordLaunch(s.serialize()); app.store.recordLaunch(Launchable.Shortcut("t.gone", "x", -1, "X").serialize()); app.store.recordLaunch(key("t.chat"))
+        assertEquals(listOf(s), app.apps.frequentShortcuts(5)); assertEquals(listOf("Chat"), app.apps.frequent(5).map { it.label })
+        p[P.drawerShortcuts] = true; p[P.drawerFrequent] = true
+        launcher { a -> a.openDrawer(); settle(); a.picture("frequent"); assertEquals(1, a.shown().filterIsInstance<IconView>().count { it.label == "Ann" }) }
+    }
+}

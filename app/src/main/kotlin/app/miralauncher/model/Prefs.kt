@@ -55,9 +55,16 @@ object P {
     val searchBar = pref("search_bar_placement", "WIDGET")
     val searchBarColor = pref("search_bar_color", 0xF2FFFFFF.toInt())
     val searchBarRadius = pref("search_bar_radius", 28)
+    val searchBarOutline = pref("search_bar_outline", false)
+    val searchBarShadow = pref("search_bar_shadow", false)
+    val searchBarLogo = pref("search_bar_logo", "NONE")
+    val searchBarButtons = pref("search_bar_buttons", emptySet<String>())
+    /** What tapping the bar opens, as a serialized [Launchable]. */
+    val searchBarAction = pref("search_bar_action", "action:APP_SEARCH")
 
     /** Package of the app that draws the page before the first one, or empty for none. */
     val feed = pref("feed_provider", "")
+    val feedAnywhere = pref("feed_edge_swipe", false)
 
     // Dock
     val dockEnabled = pref("dock_enabled", true)
@@ -67,6 +74,12 @@ object P {
     val dockInfinite = pref("dock_infinite_scroll", false)
     val dockColor = pref("dock_background", 0x00000000)
     val dockRadius = pref("dock_corner_radius", 0)
+    val dockCorners = pref("dock_rounded_corners", setOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT"))
+    val dockBehindBar = pref("dock_behind_nav_bar", false)
+    val dockShadow = pref("dock_shadow", false)
+    val dockOverlay = pref("dock_overlay", false)
+    val dockAutoClose = pref("dock_close_on_launch", true)
+    val dockKeepPage = pref("dock_remember_page", true)
     val dockPadW = pref("dock_padding_width", 8)
     val dockPadH = pref("dock_padding_height", 4)
 
@@ -88,6 +101,9 @@ object P {
     val drawerTabPosition = pref("drawer_tab_position", "TOP")
     val drawerFastScroll = pref("drawer_fast_scroll", true)
     val drawerFrequent = pref("drawer_frequent_row", false)
+    val drawerShortcuts = pref("drawer_shortcuts_row", false)
+    val drawerSmart = pref("drawer_smart_folders", false)
+    val drawerPull = pref("drawer_pull_down", "CLOSE")
     val drawerWidgets = pref("drawer_widgets_tab", false)
     val drawerMenu = pref("drawer_menu_buttons", setOf("MENU"))
     val drawerFollow = pref("drawer_follow_finger", true)
@@ -110,6 +126,8 @@ object P {
     val folderPreview = pref("folder_preview", "GRID")
     val folderIconShape = pref("folder_icon_shape", "CIRCLE")
     val folderIconColor = pref("folder_icon_color", 0xCCFFFFFF.toInt())
+    val folderMatch = pref("folder_icon_match_window", false)
+    val folderGrey = pref("folder_grey_behind", true)
     val folderIconOutline = pref("folder_icon_outline", false)
     val folderCell = Cell("folder", true, 0xFF202124.toInt(), false)
     val folderCols = pref("folder_cols", 4)
@@ -124,6 +142,14 @@ object P {
     // Look and feel
     val iconPack = pref("icon_pack", "")
     val iconShape = pref("icon_shape", "DEFAULT")
+    val corners = listOf("top_left", "top_right", "bottom_right", "bottom_left").map { pref("icon_corner_$it", "ROUNDED") }
+    val iconShadow = pref("icon_shadow", false)
+    val iconBounce = pref("icon_press_animation", false)
+    val wiggle = pref("drag_wiggle", false)
+    val wallpaperColors = pref("colors_from_wallpaper", false)
+    val hideClock = pref("status_bar_clock", "SHOW")
+    /** Whether Mira is what took the clock away, so that it only puts back what it removed. */
+    val clockHidden = pref("status_bar_clock_hidden", false)
     val reshapeLegacy = pref("icon_reshape_legacy", true)
     val maskUnthemed = pref("icon_mask_unthemed", true)
     val normalizeIcons = pref("icon_normalize", true)
@@ -139,7 +165,9 @@ object P {
     val orientation = pref("orientation", "NOSENSOR")
     val popupRadius = pref("popup_radius", 16)
     val popupColor = pref("popup_background", 0xFFFFFFFF.toInt())
-    val popupItems = pref("popup_items", setOf("SHORTCUTS", "WIDGETS", "EDIT", "REMOVE", "INFO", "UNINSTALL"))
+    val popupItems = pref("popup_items", setOf("NOTIFICATIONS", "SHORTCUTS", "WIDGETS", "EDIT", "REMOVE", "INFO", "UNINSTALL"))
+
+    val popupGroup = pref("popup_group_shortcuts", false)
 
     // Night mode
     val nightMode = pref("night_mode", "OFF")
@@ -160,6 +188,13 @@ object P {
     val searchPrivate = pref("search_private_keyboard", false)
     val searchMore = pref("search_more_providers", setOf("STORE"))
     val searchColor = pref("search_background", 0xFFF6F6F8.toInt())
+    /** The same at night. A little lighter than black, so that cards and shadows still show. */
+    val searchNightColor = pref("search_background_night", 0xFF16181D.toInt())
+    val searchWindow = pref("search_window", false)
+    val searchCards = pref("search_cards", false)
+    val searchParcels = pref("search_parcels", true)
+    /** Places to search the user added, each a name and an address with %s, with a tab between. */
+    val searchOwn = pref("search_own_providers", emptySet<String>())
     val searchTab = pref("search_default_tab", "FREQUENT")
 
     // Badges
@@ -208,6 +243,9 @@ class Prefs(context: Context) {
     operator fun <T : Any> set(p: Pref<T>, value: T) {
         val e = sp.edit(); put(e, p.key, value); e.apply()
     }
+
+    /** An icon shape by name. One made corner by corner carries its corners in the name. */
+    fun shape(p: Pref<String>): String = this[p].let { if (it == "CUSTOM") "CORNERS:" + P.corners.joinToString(",") { c -> this[c] } else it }
 
     /** Only known keys whose type matches are accepted; returns how many were stored. */
     fun putAll(values: Map<String, Any>, clearFirst: Boolean): Int {

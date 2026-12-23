@@ -58,10 +58,22 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         imeOptions = EditorInfo.IME_ACTION_SEARCH or privateKeyboard(prefs)
     }
 
+    private val panel = LinearLayout(l).apply { orientation = VERTICAL }
+    private val cards = prefs[P.searchCards]
+    /** With cards, every result has one of its own, a shade away from what is behind it. */
+    private val cardColor = androidx.core.graphics.ColorUtils.blendARGB(bg, fg, .07f)
+    private fun back() = if (cards) Look.pressable(cardColor, dp(16).toFloat()) else Look.pressable(bg, 0f)
+    private fun room() = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (cards) setMargins(dp(12), dp(4), dp(12), dp(4)) }
+
     init {
-        orientation = VERTICAL; setBackgroundColor(bg); isClickable = true
-        addView(field, LayoutParams(LayoutParams.MATCH_PARENT, dp(52)).apply { setMargins(dp(12), dp(10), dp(12), dp(6)) })
-        addView(ScrollView(l).apply { addView(results) }, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        orientation = VERTICAL; isClickable = true
+        if (prefs[P.searchWindow]) {
+            setBackgroundColor(0x66000000); setOnClickListener { l.closeSearch() }
+            panel.background = Look.rounded(bg, dp(24).toFloat()); panel.elevation = dp(8).toFloat(); panel.isClickable = true; panel.clipToOutline = true
+            super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(12), dp(12), dp(12)) })
+        } else { setBackgroundColor(bg); super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
+        panel.addView(field, LayoutParams(LayoutParams.MATCH_PARENT, dp(52)).apply { setMargins(dp(12), dp(10), dp(12), dp(6)) })
+        panel.addView(ScrollView(l).apply { addView(results) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         field.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
@@ -83,6 +95,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (q.isEmpty()) return idle()
         if (prefs[P.searchCalculator]) Calculator.eval(q)?.let { v -> answer("= ", Calculator.format(v)) }
         if (prefs[P.searchUnits]) Units.convert(q)?.let { answer("$q = ", it) }
+        if (prefs[P.searchParcels]) Parcels.find(q)?.let { (who, url) -> row(str(R.string.track_parcel, who), q, null) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "")) } }
         grid(found.take(prefs[P.drawerCols] * if (prefs[P.searchOneRow]) 1 else 2))
         if (android.util.Patterns.WEB_URL.matcher(q).matches()) row(str(R.string.open_address, q), "", null) {
             l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(if (q.startsWith("http://", true) || q.startsWith("https://", true)) q else "https://$q")), ""))
@@ -103,6 +116,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         val more = prefs[P.searchMore]
         val others = Actions.MORE.filterKeys { it in more }.map { (k, m) -> m.first to { l.actions.searchMore(k, q) } }.toMutableList()
         if ("STORE" in more) others.add(0, str(R.string.app_store) to { l.actions.storeSearch(q) })
+        for (own in prefs[P.searchOwn].sorted()) own.split('\t').takeIf { it.size == 2 }?.let { (name, url) -> others += name to { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(url.replace("%s", Uri.encode(q)))), "")) } }
         if (others.isNotEmpty()) with(others)
     }
 
@@ -146,20 +160,20 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         val cols = prefs[P.drawerCols]
         val style = CellStyle(l, prefs, P.drawerCell, bg)
         for (line in items.chunked(cols)) results.addView(LinearLayout(l).apply {
-            weightSum = cols.toFloat()
+            weightSum = cols.toFloat(); if (cards) background = Look.rounded(cardColor, dp(16).toFloat())
             line.forEach { addView(l.iconFor(it, style).apply { l.originalName(it)?.let { n -> label = n } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }, room())
     }
 
     private fun row(title: CharSequence, sub: String, icon: Bitmap?, act: () -> Unit) = results.addView(LinearLayout(l).apply {
         orientation = VERTICAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(54); setPadding(dp(20), dp(6), dp(20), dp(6))
-        background = Look.pressable(bg, 0f); setOnClickListener { act() }
+        background = back(); setOnClickListener { act() }
         addView(TextView(l).apply {
             text = title; textSize = 16f; setTextColor(fg); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; compoundDrawablePadding = dp(12)
             icon?.let { setCompoundDrawablesRelative(BitmapDrawable(resources, it).apply { setBounds(0, 0, dp(26), dp(26)) }, null, null, null) }
         })
         if (sub.isNotEmpty()) addView(TextView(l).apply { text = sub; textSize = 12f; setTextColor(fg); alpha = .65f })
-    }, ViewGroup.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    }, room())
 
     private fun contacts(q: String) {
         if (!prefs[P.searchContacts] || q.length < 2 || l.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return

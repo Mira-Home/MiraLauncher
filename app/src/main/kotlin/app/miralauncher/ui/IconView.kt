@@ -43,6 +43,24 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     var badgeLook: BadgeLook? = null
     var onSwipeUp: (() -> Unit)? = null
     var onSwipeDown: (() -> Unit)? = null
+    /** Springs back after a tap, rather than only shrinking while held. */
+    var bounces = false
+    private var press = 1f
+    private var pressing: android.animation.ValueAnimator? = null
+
+    override fun drawableStateChanged() {
+        super.drawableStateChanged()
+        val to = if (isPressed) (if (bounces) .84f else .92f) else 1f
+        if (!bounces) { press = to; invalidate(); return }
+        if (pressing?.isRunning == true && target == to || press == to) return
+        target = to; pressing?.cancel()
+        pressing = android.animation.ValueAnimator.ofFloat(press, to).apply {
+            duration = if (isPressed) 110 else 360
+            interpolator = if (isPressed) android.view.animation.DecelerateInterpolator() else android.view.animation.OvershootInterpolator(3.2f)
+            addUpdateListener { press = it.animatedValue as Float; invalidate() }; start()
+        }
+    }
+    private var target = 1f
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).also {
@@ -86,7 +104,6 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
 
     override fun onDraw(c: Canvas) {
         val b = iconBounds()
-        val press = if (isPressed) .92f else 1f
         c.save(); c.scale(press, press, b.centerX(), b.centerY())
         paint.alpha = if (faded) 110 else 255
         val f = folder
@@ -176,8 +193,6 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         }
         paint.color = Color.BLACK
     }
-
-    override fun drawableStateChanged() { super.drawableStateChanged(); invalidate() }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {

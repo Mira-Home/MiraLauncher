@@ -11,7 +11,7 @@ import kotlin.math.sin
 
 /** Icon outlines, for a square of the given size. */
 object IconShapes {
-    fun path(name: String, size: Float): Path = Path().apply {
+    fun path(name: String, size: Float): Path = if (name.startsWith("CORNERS:")) corners(name.substringAfter(':').split(','), size) else Path().apply {
         val r = size / 2
         when (name) {
             "CIRCLE" -> addCircle(r, r, r, Path.Direction.CW)
@@ -54,6 +54,29 @@ object IconShapes {
                 AdaptiveIconDrawable(null, null).iconMask.transform(m, this)
             }
         }
+    }
+
+    /** Each corner its own way: top left, top right, bottom right, bottom left. */
+    private fun corners(kinds: List<String>, size: Float) = Path().apply {
+        val r = size / 2; var first = true
+        // From the middle of the right side, clockwise.
+        for ((quarter, corner) in listOf(2, 3, 0, 1).withIndex()) for (i in 0..24) {
+            val a = i / 24.0 * PI / 2
+            fun round(k: Double) = 1 - k + k * cos(a) to 1 - k + k * sin(a)
+            val (x, y) = when (kinds.getOrNull(corner)) {
+                "CIRCLE" -> round(1.0)
+                "SQUIRCLE" -> cos(a).coerceAtLeast(0.0).pow(.5) to sin(a).coerceAtLeast(0.0).pow(.5)
+                "SQUARE" -> round(.1)
+                "CUT" -> (1 - .4 * i / 24) to (.6 + .4 * i / 24)
+                else -> round(.44)
+            }
+            // A quarter turn for each corner after the first.
+            val (tx, ty) = when (quarter) { 0 -> x to y; 1 -> -y to x; 2 -> -x to -y; else -> y to -x }
+            val px = (r + r * tx).toFloat(); val py = (r + r * ty).toFloat()
+            if (first) moveTo(px, py) else lineTo(px, py)
+            first = false
+        }
+        close()
     }
 
     /** Android defines icon masks on a 100 x 100 grid. */

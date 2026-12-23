@@ -30,7 +30,7 @@ object NovaMapper {
     internal val PREVIEWS = mapOf("GRID" to "GRID", "GRID_PLATFORM" to "GRID", "GRID_9" to "GRID_9", "RADIAL_5" to "RADIAL_5", "RADIAL_9" to "RADIAL_9", "LINE" to "LINE",
         "STACK" to "STACK", "FAN" to "FAN", "FAN_PLATFORM" to "FAN", "FIRST_ITEM_ICON" to "FIRST", "DISABLED" to "NONE")
     internal val ORIENTATIONS = mapOf("NOSENSOR" to "NOSENSOR", "SENSOR" to "SENSOR", "PORTRAIT" to "PORTRAIT", "LANDSCAPE" to "LANDSCAPE", "AUTO" to "SENSOR", "UNSPECIFIED" to "NOSENSOR")
-    internal val ANIMATIONS = mapOf("DEFAULT" to "SYSTEM", "SYSTEM" to "SYSTEM", "NONE" to "NONE", "PSEUDO_PIE" to "SLIDE_UP", "CIRCLE" to "REVEAL", "REVEAL" to "REVEAL")
+    internal val ANIMATIONS = mapOf("DEFAULT" to "SYSTEM", "SYSTEM" to "SYSTEM", "NONE" to "NONE", "PSEUDO_PIE" to "CIRCLE", "CIRCLE" to "CIRCLE", "BLINK" to "BLINK", "SLIDE_UP" to "SLIDE_UP", "ZOOM" to "SCALE", "REVEAL" to "REVEAL")
     internal val BADGES = mapOf("NUMERIC" to "DOT", "DOTS" to "DOT", "DOT" to "DOT", "DYNAMIC" to "DYNAMIC")
     internal fun nights() = (if (Support.systemNight) "SYSTEM" else "TIME").let { mapOf("AUTO" to "TIME", "CUSTOM" to "TIME", "SCHEDULE" to "TIME", "DEFAULT" to it, "SYSTEM" to it, "ALWAYS" to "ALWAYS", "ON" to "ALWAYS", "NEVER" to "OFF", "OFF" to "OFF") }
 
@@ -398,9 +398,13 @@ object NovaMapper {
             // Newer versions: {SHAPE:{4:SQUIRCLE}:{4:SQUIRCLE}:…}, one for each corner.
             src["adaptive_icon_shape"]?.toString()?.let { v ->
                 val corners = Regex("\\{\\d+:([A-Z_]+)\\}").findAll(v).map { it.groupValues[1].let { s -> if (s == "ROUNDED_SQUARE") "ROUNDED" else s } }.toSet()
+                val each = Regex("\\{\\d+:([A-Z_]+)\\}").findAll(v).map { it.groupValues[1].let { s -> if (s == "ROUNDED_SQUARE") "ROUNDED" else s } }.toList()
+                if (corners.size > 1 && each.size == 4 && each.all { it in Shapes.corners }) { used += "adaptive_icon_shape"; set(P.iconShape, "CUSTOM"); each.forEachIndexed { i, s -> set(P.corners[i], s) } }
                 corners.singleOrNull()?.takeIf { it in Shapes.names }?.let { used += "adaptive_icon_shape"; set(P.iconShape, it) }
             }
             str("adaptive_icon_reshape")?.let { set(P.reshapeLegacy, it != "OFF") }
+            bool("adaptive_icon_anim", P.iconBounce); bool("dock_show_shadow", P.dockShadow)
+            (src["popup_menu_include_notifications"] as? Boolean)?.let { used += "popup_menu_include_notifications"; set(P.popupItems, if (it) P.popupItems.default else P.popupItems.default - "NOTIFICATIONS") }
             badges()
             choice("screen_orientation", P.orientation, ORIENTATIONS)
             choice("notification_bar_dark_icons", P.statusDarkIcons, mapOf("AUTO" to if (Support.wallpaperContrast) "AUTO" else "OFF", "ON" to "ON", "OFF" to "OFF"))

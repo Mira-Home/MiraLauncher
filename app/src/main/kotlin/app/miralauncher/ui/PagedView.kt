@@ -25,6 +25,10 @@ class PagedView(context: Context) : ViewGroup(context) {
     /** What lies before the first page, if anything. */
     var edge: Edge? = null
 
+    /** The same from the very side of the screen on any page. */
+    var edgeAnywhere = false
+    private var rim = false
+
     /** Something outside this view that a swipe past the first page pulls in. */
     interface Edge { val ready: Boolean; fun start(); fun scroll(progress: Float); fun end() }
 
@@ -121,6 +125,7 @@ class PagedView(context: Context) : ViewGroup(context) {
                 downX = e.rawX; downY = e.rawY; dragging = false; refused = locked || childCount < 2 && edge?.ready != true
                 if (anim?.isRunning == true && !refused) { anim?.cancel(); dragging = true }
                 startPos = position
+                rim = edgeAnywhere && edge?.ready == true && (if (rtl) width - e.x else e.x) < resources.displayMetrics.density * 24
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = e.rawX - downX; val dy = e.rawY - downY
@@ -142,10 +147,11 @@ class PagedView(context: Context) : ViewGroup(context) {
     private fun follow(x: Float) {
         var p = startPos - dir * (x - downX) / width
         val e = edge
-        if (!infinite && e != null && (onEdge || p < 0 && e.ready)) {
+        val pulled = if (rim) startPos - p else -p
+        if ((rim || !infinite) && e != null && (onEdge || pulled > 0 && e.ready)) {
             if (!onEdge) { onEdge = true; e.start() }
-            e.scroll((-p).coerceIn(0f, 1f))
-            p = maxOf(0f, p)
+            e.scroll(pulled.coerceIn(0f, 1f))
+            p = if (rim) startPos else maxOf(0f, p)
         }
         if (!infinite) { // resist past either end
             val max = childCount - 1f

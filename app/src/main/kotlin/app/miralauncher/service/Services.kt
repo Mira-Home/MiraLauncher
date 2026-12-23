@@ -26,10 +26,13 @@ class ActionService : AccessibilityService() {
 
 class Badge(val count: Int, val icon: Icon?)
 
+/** One notification, for the long-press menu. */
+class Notice(val key: String, val text: String, val open: android.app.PendingIntent?, val leaves: Boolean)
+
 /** Counts notifications per app. Nothing about them is stored or leaves this process. */
 class BadgeService : NotificationListenerService() {
-    override fun onListenerConnected() = recount()
-    override fun onListenerDisconnected() = publish(emptyMap())
+    override fun onListenerConnected() { instance = this; recount() }
+    override fun onListenerDisconnected() { instance = null; notices = emptyMap(); publish(emptyMap()) }
     override fun onNotificationPosted(n: StatusBarNotification?) = recount()
     override fun onNotificationRemoved(n: StatusBarNotification?) = recount()
 
@@ -37,6 +40,11 @@ class BadgeService : NotificationListenerService() {
         val app = App.of(this)
         val ongoing = app.prefs[P.badgeOngoing]
         val active = try { activeNotifications.orEmpty() } catch (_: SecurityException) { return }
+        notices = active.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }.sortedByDescending { it.postTime }.mapNotNull { n ->
+            val x = n.notification.extras
+            val text = listOfNotNull(x.getCharSequence(Notification.EXTRA_TITLE), x.getCharSequence(Notification.EXTRA_TEXT)).filter { it.isNotBlank() }.joinToString(": ")
+            if (text.isEmpty()) null else "${n.packageName}#${app.apps.profileOf(n.user)}" to Notice(n.key, text, n.notification.contentIntent, n.notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
+        }.groupBy({ it.first }, { it.second })
         val ranking = currentRanking
         publish(active.filter { n ->
             val r = Ranking()
@@ -52,6 +60,8 @@ class BadgeService : NotificationListenerService() {
 
     companion object {
         var badges: Map<String, Badge> = emptyMap(); private set
+        var notices: Map<String, List<Notice>> = emptyMap(); private set
+        var instance: BadgeService? = null; private set
         var onChange: (() -> Unit)? = null
 
         fun enabled(c: Context) = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners").orEmpty()
