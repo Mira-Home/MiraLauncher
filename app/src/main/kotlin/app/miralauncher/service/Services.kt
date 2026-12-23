@@ -21,6 +21,8 @@ class ActionService : AccessibilityService() {
 
     companion object {
         var instance: ActionService? = null; private set
+        fun enabled(c: Context) = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            .split(':').any { ComponentName.unflattenFromString(it)?.packageName == c.packageName }
     }
 }
 

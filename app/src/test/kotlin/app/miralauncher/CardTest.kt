@@ -170,7 +170,7 @@ class CardTest {
             for ((i, page) in SetupActivity.PAGES.withIndex()) {
                 assertTrue("$i: ${a.texts()}", a.getString(page.second) in a.texts()); a.picture("setup-${i + 1}")
                 if (i == 1) p[P.searchBar] = "DOCK_BELOW"
-                a.press(if (i == 2) R.string.done else R.string.next)
+                a.press(if (i == SetupActivity.PAGES.lastIndex) R.string.done else R.string.next)
             }
             assertTrue(a.isFinishing); assertTrue("one search bar is enough", app.store.items.none { it.type == ItemType.SEARCH_BAR })
         } }

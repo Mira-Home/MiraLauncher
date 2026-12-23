@@ -214,20 +214,25 @@ class Page : PreferenceFragmentCompat() {
     private fun reload() {
         if (!isAdded) return // closed meanwhile
         if (query.isNotEmpty()) return results(query)
+        // A new list starts at the top, but the user is where they were.
+        val at = if (view == null || found) null else (listView.layoutManager as androidx.recyclerview.widget.LinearLayoutManager).let { m -> m.findFirstVisibleItemPosition().takeIf { it >= 0 }?.let { n -> Triple(m, n, m.findViewByPosition(n)!!.top - listView.paddingTop) } }
+        found = false
         val screen = preferenceManager.createPreferenceScreen(ctx)
         preferenceScreen = screen
         target = screen
-        build(arguments?.getString("page"))
+        build(arguments?.getString("page")); builtWith = shows()
+        at?.let { (m, n, top) -> listView.post { if (view != null) m.scrollToPositionWithOffset(n, top) } }
     }
+    /** Whether the list holds results of a search. */
+    private var found = false
 
     private fun build(page: String?) {
-        builtFor = p[P.iconPack]
         if (page?.startsWith(CARD) == true) return card(page.removePrefix(CARD).toInt())
         when (page) {
             null -> menu()
             "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "themes" -> themes(); "night" -> night()
             "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "packs" -> packs()
-            "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
+            "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions", "setup_permissions" -> permissions(); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
     }
 
@@ -330,7 +335,7 @@ class Page : PreferenceFragmentCompat() {
             return if (words.any { it !in all }) null else if (name.startsWith(q.lowercase())) 0 else if (words.all { it in name }) 1 else 2
         }
         val hits = everything.mapNotNull { f -> score(f)?.let { it to f } }.sortedBy { it.first }.map { it.second }
-        target = preferenceManager.createPreferenceScreen(ctx).also { preferenceScreen = it }
+        found = true; target = preferenceManager.createPreferenceScreen(ctx).also { preferenceScreen = it }
         for (f in hits.take(40)) link(f.name, listOfNotNull(str(TITLES.getValue(f.page)), f.section).joinToString(" › ")) { go(f.page, f.name) }.apply { setIcon(ICONS.getValue(f.page)); isIconSpaceReserved = true }
         if (hits.isEmpty()) note(str(R.string.no_settings_found))
     }
@@ -363,7 +368,7 @@ class Page : PreferenceFragmentCompat() {
         page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about))
         page("folders", str(R.string.page_folders_about)); page("look", str(R.string.page_look_about)); page("themes", str(R.string.page_themes_about)); page("night", str(R.string.page_night_about))
         page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("badges", str(R.string.page_badges_about)); page("cards", str(R.string.page_cards_about))
-        page("backup", str(R.string.page_backup_about)); page("report", str(R.string.page_report_about)); page("about", str(R.string.page_about_about))
+        page("permissions", str(R.string.page_permissions_about)); page("backup", str(R.string.page_backup_about)); page("report", str(R.string.page_report_about)); page("about", str(R.string.page_about_about))
     }
 
     private fun home() {
@@ -472,9 +477,7 @@ class Page : PreferenceFragmentCompat() {
             switch(P.hideStatusBar, str(R.string.hide_status_bar)); choice(P.statusDarkIcons, str(R.string.dark_status_icons), (if (Support.wallpaperContrast) mapOf("AUTO" to str(R.string.automatic)) else emptyMap()) + mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off))); switch(P.hideNavBar, str(R.string.hide_nav_bar))
             choice(P.hideClock, str(R.string.clock), mapOf("SHOW" to str(R.string.clock_show), "HOME" to str(R.string.clock_home), "ALWAYS" to str(R.string.clock_hide))) {
                 Clock.update(ctx, false)
-                if (p[P.hideClock] != "SHOW" && !Clock.allowed(ctx)) AlertDialog.Builder(ctx).setTitle(str(R.string.clock)).setMessage(str(R.string.clock_permission, Clock.command(ctx)))
-                    .setNeutralButton(str(R.string.copy_text)) { _, _ -> ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("adb", Clock.command(ctx))) }
-                    .setPositiveButton(android.R.string.ok, null).show()
+                if (p[P.hideClock] != "SHOW" && !Clock.allowed(ctx)) clockCommand()
             }
             choice(P.orientation, str(R.string.orientation), mapOf("NOSENSOR" to str(R.string.device_default), "SENSOR" to str(R.string.auto_rotate), "PORTRAIT" to str(R.string.portrait), "LANDSCAPE" to str(R.string.landscape)))
         }
@@ -515,10 +518,15 @@ class Page : PreferenceFragmentCompat() {
         shelf(R.string.themes_ready, all.ready().mapIndexed { i, t -> Triple(t, ImportActivity.EXTRA_READY, i.toString()) })
     }
 
-    /** Coming back from putting on, adding or deleting a theme, or from the page of a card. */
-    override fun onResume() { super.onResume(); val on = arguments?.getString("page"); if (on == "themes" || on == "cards" || on == "look" && builtFor != p[P.iconPack]) reload() }
-    /** The icon pack at the time this page was built. */
-    private var builtFor = ""
+    /** What this page was built from, as far as that can change elsewhere: in Android's settings, or on a page that was opened from here. */
+    private fun shows(): List<Any?> = Access.state(ctx) + when (arguments?.getString("page")) {
+        "look" -> listOf(p[P.iconPack])
+        "cards" -> listOf(p[P.cards], p[P.cardMediaSkip])
+        "themes" -> listOf(p.snapshot(), Themes(app).run { listOf(worn, kept()) })
+        else -> emptyList()
+    }
+    private var builtWith = emptyList<Any?>()
+    override fun onResume() { super.onResume(); if (builtWith != shows()) reload() }
 
     private fun night() {
         choice(P.nightMode, str(R.string.page_night), nights())
@@ -585,7 +593,7 @@ class Page : PreferenceFragmentCompat() {
             link(str(R.string.new_card), str(R.string.new_card_about)) { p[P.cards] = Card.write(all + Card()); go("$CARD${all.size}") }
         }
         section(str(R.string.media_controls)) {
-            if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.media_needs)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.media_needs)) { ask(Access.NOTIFICATIONS) }
             switch(P.cardMedia, str(R.string.media_card), str(R.string.media_card_about)); switch(P.cardMediaCompact, str(R.string.compact))
             many(P.cardMediaButtons, str(R.string.more_buttons), mapOf("SHARE" to str(R.string.share), "SEARCH" to str(R.string.search)))
             link(str(R.string.media_skip), app.apps.all.filter { it.key in p[P.cardMediaSkip] }.joinToString { it.label }.ifEmpty { str(R.string.none) }) { Pickers.apps(ctx, str(R.string.media_skip), p[P.cardMediaSkip]) { p[P.cardMediaSkip] = it; reload() } }
@@ -656,9 +664,54 @@ class Page : PreferenceFragmentCompat() {
         switch(P.drawerFrequent, str(R.string.frequent_row))
     }
 
+    // ---- Permissions ----------------------------------------------------------------------------------------------
+
+    /** Each permission with what it is for, and whether Mira has it. */
+    private fun permissions() {
+        note(str(R.string.permissions_about))
+        for (a in Access.entries) {
+            val on = a.allowed(ctx)
+            link(str(a.label), str(if (on) R.string.access_on else R.string.access_off, str(a.why))) { ask(a) }.apply { setIcon(if (on) R.drawable.ic_check_on else R.drawable.ic_check_off); isIconSpaceReserved = true }
+            // Without a style, there is nothing to see on the icons.
+            if (a == Access.NOTIFICATIONS && on) badgeStyle(str(R.string.page_badges)).isIconSpaceReserved = true
+        }
+        // Since Android 13, apps installed from a file are refused these two at first.
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !(BadgeService.enabled(ctx) && ActionService.enabled(ctx))) link(str(R.string.restricted), str(R.string.restricted_about)) { settings(Access.appInfo(ctx)) }.isIconSpaceReserved = true
+        section(str(R.string.access_given)) { val has = ctx.packageManager.getPackageInfo(ctx.packageName, android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty(); for ((p, why) in Access.GIVEN) if (p.any { it in has }) note(str(why)) }
+        section(str(R.string.access_never)) { note(str(R.string.access_never_about)) }
+    }
+
+    /** Opens the first of these that this phone has. */
+    private fun settings(vararg pages: Intent) { for (i in pages) try { return startActivity(i) } catch (_: android.content.ActivityNotFoundException) { } catch (_: SecurityException) { } }
+
+    private var asked: Access? = null
+    private var explained = false
+    private val answer = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val a = asked ?: return@registerForActivityResult
+        if (ok) a.turnsOn?.let { p[it] = true }
+        // After two refusals, Android answers by itself, without showing a question.
+        else if (!explained && !shouldShowRequestPermissionRationale(a.permission!!)) AlertDialog.Builder(ctx).setTitle(str(a.label)).setMessage(str(R.string.access_refused))
+            .setPositiveButton(str(R.string.open_settings)) { _, _ -> if (isAdded) settings(Access.appInfo(ctx)) }.setNegativeButton(android.R.string.cancel, null).show()
+        reload()
+    }
+    private fun ask(a: Access) = when {
+        a == Access.HOME -> settings(Intent(Settings.ACTION_HOME_SETTINGS))
+        a == Access.NOTIFICATIONS -> settings(*Access.notifications(ctx).toTypedArray())
+        a == Access.ACTIONS -> settings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        a == Access.CLOCK -> clockCommand()
+        a.allowed(ctx) -> settings(Access.appInfo(ctx))
+        else -> { asked = a; explained = shouldShowRequestPermissionRationale(a.permission!!); answer.launch(a.permission) }
+    }
+
+    private fun clockCommand() = AlertDialog.Builder(ctx).setTitle(str(R.string.clock)).setMessage(str(R.string.clock_permission, Clock.command(ctx)))
+        .setNeutralButton(str(R.string.copy_text)) { _, _ -> ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("adb", Clock.command(ctx))) }
+        .setPositiveButton(android.R.string.ok, null).show()
+
+    private fun badgeStyle(name: String) = choice(P.badgeStyle, name, mapOf("OFF" to str(R.string.off), "COUNT" to str(R.string.badge_number), "DOT" to str(R.string.badge_dot), "DYNAMIC" to str(R.string.badge_icon)))
+
     private fun badges() {
-        if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-        choice(P.badgeStyle, str(R.string.style), mapOf("OFF" to str(R.string.off), "COUNT" to str(R.string.badge_number), "DOT" to str(R.string.badge_dot), "DYNAMIC" to str(R.string.badge_icon)))
+        if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
+        badgeStyle(str(R.string.style))
         choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)))
         slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
     }
@@ -701,6 +754,7 @@ class Page : PreferenceFragmentCompat() {
     private fun about() {
         link(str(R.string.version, ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()), str(R.string.about_text)) {}
         link(str(R.string.page_versions), str(R.string.page_versions_about)) { go("versions") }
+        link(str(R.string.setup_again), str(R.string.setup_again_about)) { startActivity(Intent(ctx, SetupActivity::class.java)) }
         switch(P.automation, str(R.string.allow_automation), str(R.string.allow_automation_about, "app.miralauncher.ACTION"))
         link(str(R.string.action_restart)) { app.icons.forgetAll(); app.apps.reload(); app.changed(); toast(str(R.string.restarted)) }
     }
@@ -735,11 +789,11 @@ class Page : PreferenceFragmentCompat() {
         val SHOWN = setOf("home", "dock", "drawer", "folders", "look", "packs", "themes", "night", "gestures", "search", "badges", "cards")
         val TITLES = mapOf(
             "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "themes" to R.string.page_themes, "night" to R.string.page_night,
-            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "packs" to R.string.icon_pack, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about, "versions" to R.string.page_versions,
+            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "packs" to R.string.icon_pack, "permissions" to R.string.page_permissions, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about, "versions" to R.string.page_versions,
         )
         private val ICONS = mapOf("packs" to R.drawable.ic_page_look, 
             "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "look" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "night" to R.drawable.ic_page_night,
-            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
+            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade)).toMap()
         private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom, R.string.shape_pack)).toMap()

@@ -583,7 +583,7 @@
     <string name="page_themes">Themes</string>
     <string name="page_themes_about">Save, switch and share your look</string>
     <string name="save_look">Save this look</string>
-    <string name="save_look_about">Keeps the colours, shapes, icons and labels you have now. Apps and folders stay out of it, and so does the wallpaper, which Android does not let apps read.</string>
+    <string name="save_look_about">Keeps the colours, shapes, icons and labels you have now. Apps and folders stay out of it, and so does the wallpaper, which Android does not let apps read. You can add a picture to the theme afterwards.</string>
     <string name="theme_name">Name</string>
     <string name="save">Save</string>
     <!-- %1$s is a date -->
@@ -600,6 +600,11 @@
     <string name="theme_by">By %1$s</string>
     <string name="theme_preview">Preview of the theme</string>
     <string name="theme_changes">Changes colours, shapes and icons. Your apps, folders and layout stay as they are.</string>
+    <string name="theme_try">Try it on your home screen</string>
+    <string name="theme_add_wallpaper">Add a wallpaper</string>
+    <string name="theme_change_wallpaper">Change the wallpaper</string>
+    <string name="theme_remove_wallpaper">Remove the wallpaper</string>
+    <string name="access_home">Home app</string>
     <string name="theme_wallpaper">Set the wallpaper too</string>
     <string name="theme_wallpaper_about">Undo cannot bring your present wallpaper back. The lock screen keeps its own.</string>
     <string name="theme_own_icon_shape">Keep my icon shape</string>
@@ -927,6 +932,41 @@
     <string name="next_track">Next</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
+    <string name="page_permissions">Permissions</string>
+    <string name="page_permissions_about">What Mira may do, and what for</string>
+    <string name="permissions_about">All of these are optional. Tap one to allow it, or to take it back. Nothing Mira reads leaves your phone.</string>
+    <!-- %1$s says what the permission is for -->
+    <string name="access_on">Allowed. %1$s</string>
+    <!-- %1$s says what the permission is for -->
+    <string name="access_off">Not allowed. %1$s</string>
+    <string name="why_home">Opens Mira when you press the home button.</string>
+    <string name="access_notifications">Notification access</string>
+    <string name="access_actions">Accessibility</string>
+    <string name="why_actions">Needed only to lock the screen, open recent apps, take a screenshot or open the power menu with a gesture. Mira cannot see what is on your screen.</string>
+    <string name="access_contacts">Contacts</string>
+    <string name="why_contacts">Finds people when you search.</string>
+    <string name="access_calendar">Calendar</string>
+    <string name="why_calendar">Finds your upcoming events when you search. Mira never changes your calendar.</string>
+    <string name="access_phone">Phone</string>
+    <string name="why_phone">Calls someone straight from a shortcut on your home screen.</string>
+    <string name="access_clock">Hiding the clock</string>
+    <string name="why_clock">Takes the clock off the status bar. This one needs a command from a computer.</string>
+    <!-- "Restricted setting" and "Allow restricted settings" are Android's own words: use those of Android in your language -->
+    <string name="restricted">Does Android say “Restricted setting”?</string>
+    <string name="restricted_about">It does that for notification access and accessibility if you installed Mira from a file. Tap here to open Mira\'s app info, tap the three dots at the top, then “Allow restricted settings”. That choice only shows up after Android has refused once.</string>
+    <string name="access_refused">Android no longer asks you about this one. You can allow it on Mira\'s page in Android\'s settings, under Permissions.</string>
+    <string name="access_given">Given by Android without a question</string>
+    <string name="why_all_apps">See your installed apps: to show them in the app drawer.</string>
+    <string name="why_uninstall">Ask to uninstall an app: when you choose “Uninstall”. Android always asks you first.</string>
+    <string name="why_status_bar">Open the notification shade: when you use a gesture for it.</string>
+    <string name="why_wallpaper">Change the wallpaper: when a theme you use comes with one.</string>
+    <string name="why_vibrate">Vibrate: when you hold an icon.</string>
+    <string name="why_close">Close apps: when you choose “Close app”.</string>
+    <string name="why_launchers">Read the layout of other launchers: when you import from one.</string>
+    <string name="access_never">Not used</string>
+    <string name="access_never_about">Internet, location, camera, microphone, your files, and showing things over other apps.</string>
+    <string name="setup_again">Run the setup again</string>
+    <string name="setup_again_about">Goes through the first steps once more. Nothing changes unless you change it</string>
     <string name="setup_icons">Icons</string>
     <string name="setup_later">All of this, and much more, is in the settings later.</string>
     <string name="setup_bar_page">On the first page</string>

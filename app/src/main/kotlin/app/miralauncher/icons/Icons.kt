@@ -205,15 +205,18 @@ class Icons(private val app: App) {
 
     /** A stored icon, made to match the others. One that fills its whole square is cut to the icon shape. */
     private fun stored(b: ByteArray): Bitmap? = stored(b, cache)
-    private fun stored(b: ByteArray, into: ConcurrentHashMap<String, Bitmap>): Bitmap? = into["stored#${b.contentHashCode()}"] ?: decode(b)?.let { raw ->
+    private fun stored(b: ByteArray, into: ConcurrentHashMap<String, Bitmap>): Bitmap? = into["stored#${b.contentHashCode()}"] ?: unstyled(b, app.prefs.shape(P.iconShape))?.let { if (app.prefs[P.styleOwnIcons]) styled(it) else it }?.also { into["stored#${b.contentHashCode()}"] = it }
+
+    /** The same in any shape, before it takes on a style. */
+    fun unstyled(b: ByteArray, shape: String): Bitmap? = decode(b)?.let { raw ->
         val d = android.graphics.drawable.BitmapDrawable(app.resources, raw)
         val e = 1 + minOf(raw.width, raw.height) / 100
         val full = listOf(e to e, raw.width - 1 - e to e, e to raw.height - 1 - e, raw.width - 1 - e to raw.height - 1 - e)
             .all { (x, y) -> x in 0 until raw.width && y in 0 until raw.height && Color.alpha(raw.getPixel(x, y)) > 250 }
         if (full) { val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset
-            clip(IconShapes.path(app.prefs.shape(P.iconShape), inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }) { c -> d.fit(c, inner / size.toFloat()) }
+            clip(IconShapes.path(shape, inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }) { c -> d.fit(c, inner / size.toFloat()) }
         } else draw { c -> d.fit(c, normalize(d)) }
-    }?.let { if (app.prefs[P.styleOwnIcons]) styled(it) else it }?.also { into["stored#${b.contentHashCode()}"] = it }
+    }
 
     /** How an icon that was just picked is going to look. */
     fun picked(b: ByteArray): Bitmap? = stored(b)

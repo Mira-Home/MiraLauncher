@@ -1,6 +1,7 @@
 package app.miralauncher
 
 import android.content.pm.PackageManager
+import app.miralauncher.settings.Access
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,6 +17,8 @@ class PermissionTest {
         val explained = mapOf("Contacts" to "READ_CONTACTS", "Calendar" to "READ_CALENDAR", "Phone" to "CALL_PHONE")
         val readme = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.map { java.io.File(it, "README.md") }.first { it.exists() }.readText()
         for ((name, p) in explained) { assertTrue(p, "android.permission.$p" in asked); assertTrue(name, "  - $name: " in readme) }
+        val own = "${RuntimeEnvironment.getApplication().packageName}."
+        assertEquals("the page about permissions names them all", asked.filterNot { it.startsWith(own) }.toSet(), Access.entries.mapNotNull { it.permission }.toSet() + Access.GIVEN.keys.flatten().filter { it in asked || "KILL_BACKGROUND" !in it })
         val sensitive = listOf("CONTACTS", "CALENDAR", "PHONE", "CALL_LOG", "SMS", "CAMERA", "STORAGE", "MEDIA", "SENSORS", "BLUETOOTH", "NOTIFICATIONS", "ACTIVITY_RECOGNITION", "NEARBY")
         assertEquals(explained.values.map { "android.permission.$it" }.toSet(), asked.filter { p -> sensitive.any { it in p } }.toSet())
     }

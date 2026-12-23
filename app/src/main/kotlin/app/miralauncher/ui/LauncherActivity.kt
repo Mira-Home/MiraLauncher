@@ -44,10 +44,13 @@ import app.miralauncher.service.Clock
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.backup.Choice
+import app.miralauncher.backup.Themes
+import app.miralauncher.backup.Wallpapers
+import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.count
 import app.miralauncher.str
-import app.miralauncher.settings.ImportActivity
 
 class LauncherActivity : AppCompatActivity() {
     @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
@@ -698,14 +701,43 @@ class LauncherActivity : AppCompatActivity() {
             "dock" -> showDock(true)
         }
         // Where it is least in the way.
-        val below = page in listOf("drawer", "folders")
-        wayBack = TextView(this).apply {
-            id = R.id.way_back; text = str(R.string.back_to_settings); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(22), 0, dp(22), 0); elevation = dp(24).toFloat()
-            background = Look.pressable(0xF0232D4D.toInt(), dp(24).toFloat())
-            setOnClickListener { endPreview(); startActivity(Intent(this@LauncherActivity, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page).putExtra(SettingsActivity.EXTRA_AT, at)) }
-        }.also { root.addView(it, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, dp(48), Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(20) }) }
+        val below = page in listOf("drawer", "folders"); val tried = Themes.trying.takeIf { page == TRIAL }
+        fun pill(words: Int, name: Int, color: Int, act: () -> Unit) = TextView(this).apply {
+            id = name; text = str(words); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(22), 0, dp(22), 0); elevation = dp(24).toFloat()
+            background = Look.pressable(color, dp(24).toFloat()); setOnClickListener { act() }
+        }
+        val back = pill(R.string.back_to_settings, R.id.way_back, 0xF0232D4D.toInt()) {
+            endPreview()
+            val to = Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, if (page == TRIAL) "themes" else page).putExtra(SettingsActivity.EXTRA_AT, at)
+            if (tried == null) startActivity(to) else startActivities(arrayOf(to.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_TRIED, true)))
+        }
+        wayBack = back
+        wayBox = if (tried == null) back else LinearLayout(this).apply {
+            clipChildren = false; clipToPadding = false
+            addView(back, LinearLayout.LayoutParams(-2, dp(48)))
+            addView(pill(R.string.theme_apply, R.id.way_on, 0xF0C06A2B.toInt()) { endPreview(); wear(tried) }, LinearLayout.LayoutParams(-2, dp(48)).apply { marginStart = dp(8) })
+        }
+        if (tried?.wallpaper == true) backdrop = android.widget.ImageView(this).apply {
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            val t = tried.theme; setImageBitmap(t.painted?.let { Wallpapers.paint(it, root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)) } ?: t.wallpaper?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) })
+        }.also { root.addView(it, 0, FrameLayout.LayoutParams(MATCH, MATCH)) }
+        root.addView(wayBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, dp(48), Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(12) })
     }
-    private fun endPreview() { wayBack?.let(root::removeView); wayBack = null }
+    /** Holds the buttons shown during a preview. */
+    private var wayBox: View? = null
+    /** Stands in for the wallpaper of a theme that is being tried on: apps cannot bring the real one back. */
+    private var backdrop: View? = null
+    private fun wear(c: Choice) {
+        val themes = Themes(app)
+        try { themes.use(c) } catch (e: java.io.IOException) { return toast(str(R.string.import_stopped, e.message.orEmpty())) }
+        toast(str(R.string.theme_applied)); Themes.trying = null
+        if (c.wallpaper) kotlin.concurrent.thread { if (!themes.hang(c.theme)) root.post { toast(str(R.string.theme_wallpaper_failed)) } }
+    }
+    private fun endPreview() {
+        if (wayBack == null) return
+        root.removeView(wayBox); backdrop?.let(root::removeView); wayBack = null; wayBox = null; backdrop = null
+        Themes(app).endTrial()
+    }
 
     private var undoBar: View? = null
     private var afterUndo: (() -> Unit)? = null
@@ -1214,6 +1246,8 @@ class LauncherActivity : AppCompatActivity() {
         private var started = false
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val EXTRA_TARGET = "app.miralauncher.TARGET"
+        /** The "page" to preview while a theme is being tried on. */
+        const val TRIAL = "trial"
         const val EXTRA_PREVIEW = "app.miralauncher.PREVIEW"
         const val EXTRA_AT = "app.miralauncher.AT"
     }

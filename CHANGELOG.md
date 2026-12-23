@@ -21,15 +21,20 @@ lines that were added since the one before it, and a release lists all of its se
 - When you open a backup, you can take only the names and icons of missing apps from it. Use this if missing apps show odd names
   such as "Nrkj": a layout you imported before stays as it is now.
 - "Close app" can be added to the long-press menu, on Android 13 and older. Newer versions of Android do not allow it.
-
 - Folders in the app drawer can have an icon of their own, just like apps and folders on the home screen: hold one, tap "Edit", then its
   icon. Those chosen in Nova come along with a backup.
 - Reports list when coming home was slow, and what Mira was doing then.
 - Search can find what is coming up in your calendar. It is off until you turn it on in the search settings, and asks for permission to
   read the calendar. Mira never changes your calendar, and nothing leaves your phone.
+- The first setup ends with a page about permissions: what each one is for, whether it is on, and a tap to change it. It also helps when
+  Android says "Restricted setting". You can find it in the settings later, under "Permissions".
+- "Run the setup again" in "About and advanced".
+- "Try it on your home screen" shows a theme on your own home screen before you use it, with buttons to go back or keep it.
+- Mira's own themes bring a wallpaper, and you can give one to a theme you saved. You choose each time whether to set it.
 
 ### Changed
 
+- The picture of a theme shows icons you chose yourself, and follows "Restyle icons I chose myself" and the wallpaper choice at once.
 - "Folders" is gone from the long-press menu. It is in "Edit", as "Folders and tabs".
 - Holding an empty spot: the frame around the page and the buttons grow and shrink together with the page.
 - Themes are shown side by side.
@@ -41,6 +46,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Your wallpaper vanished from the previews in the settings while a page was scrolled past its end, on Android 12 and newer.
+- The settings for cards and themes were drawn twice when opened, which made them jump. Pages also stay where you scrolled to.
 - Whenever any app reported a change, Mira read the names of all apps again, which could hold up the Home button. Now it reads only that
   app.
 - Counting badges could get in the way of the Home button, as notifications may change every second. It now happens on the side.
