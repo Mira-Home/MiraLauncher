@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="128" height="128" role="img" aria-label="Mira Launcher">
+  <rect x="6" y="6" width="96" height="96" rx="24" fill="#1B2340"/>
+  <path fill="#FFB27A" fill-opacity=".35" d="M54.1 33.1 29 79 74.9 53.9A14.7 14.7 0 0 0 54.1 33.1z"/>
+  <path fill="#FFB27A" fill-opacity=".7" d="M56.2 35.2 40 68 72.8 51.8A11.8 11.8 0 0 0 56.2 35.2z"/>
+  <circle cx="64.5" cy="43.5" r="11.5" fill="#FFE3C7"/>
+</svg>

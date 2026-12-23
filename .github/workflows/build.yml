@@ -2,7 +2,7 @@
 # The same APK is then tried on real Android systems, from the oldest supported version to the newest.
 # When all of that passes, a push to main publishes a pre-release and a tag such as v0.2.0 publishes a release
 # (v0.2.0-beta.1: a pre-release).
-# See "Building on GitHub" and "Tests" in README.md.
+# See docs/DEVELOPING.md.
 name: Build
 
 on:
@@ -75,7 +75,7 @@ jobs:
             } >> "$GITHUB_ENV"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::No signing key is set up, so this APK can only be updated by uninstalling it first, and nothing is published from main. See README.md."
+            echo "::notice::No signing key is set up, so this APK can only be updated by uninstalling it first, and nothing is published from main. See docs/DEVELOPING.md."
           fi
 
       - name: Choose the version and the Android systems to test on
@@ -84,9 +84,9 @@ jobs:
           version=$(sed -n 's/.*?: "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)
           test -n "$version"
           if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi
-          # Private repositories have a monthly limit on minutes, so other branches get the oldest, a middle and the newest.
+          # Other branches get the oldest, a middle and the newest, to be done sooner.
           android='["26","33","37.0"]'
-          # Android 11 (30) is left out for now: its emulator stalls by itself, with other apps too. See "Tests" in README.md.
+          # Android 11 (30) is left out for now: its emulator stalls by itself, with other apps too. See "Tests" in docs/DEVELOPING.md.
           if [ "$GITHUB_REF_TYPE" = tag ] || [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             android='["26","27","28","29","31","32","33","34","35","36","37.0"]'
           fi
