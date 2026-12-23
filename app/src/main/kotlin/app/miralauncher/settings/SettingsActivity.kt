@@ -232,7 +232,7 @@ class Page : PreferenceFragmentCompat() {
         when (page) {
             null -> menu()
             "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "themes" -> themes(); "night" -> night()
-            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "packs" -> packs()
+            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "packs" -> packs(); "fill" -> fill()
             "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions", "setup_permissions" -> permissions(); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
     }
@@ -461,7 +461,8 @@ class Page : PreferenceFragmentCompat() {
     private fun look() {
         sample(P.desktopCell)
         section(str(R.string.icons)) {
-            link(str(R.string.icon_pack), IconPack.installed(ctx)[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; switch(P.maskUnthemed, str(R.string.style_uncovered)); if (p[P.iconPack].isNotEmpty() && p[P.maskUnthemed]) choice(P.iconFrames, str(R.string.icon_frames), mapOf("FILL" to str(R.string.frame_fill), "MATCH" to str(R.string.frame_match), "NONE" to str(R.string.frame_none), "PACK" to str(R.string.frame_pack)))
+            link(str(R.string.icon_pack), IconPack.installed(ctx)[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; switch(P.maskUnthemed, str(R.string.style_uncovered)); if (p[P.iconPack].isNotEmpty() && p[P.maskUnthemed]) choice(P.iconFrames, str(R.string.icon_frames), mapOf("FILL" to str(R.string.frame_fill), "CONTINUE" to str(R.string.fill_experimental), "MATCH" to str(R.string.frame_match), "NONE" to str(R.string.frame_none), "PACK" to str(R.string.frame_pack))) { reload() }
+            if (p[P.iconPack].isNotEmpty() && p[P.maskUnthemed] && p[P.iconFrames] == "CONTINUE") link(str(R.string.fill_tune), str(R.string.fill_tune_about)) { go("fill") }
             choice(P.iconShape, str(R.string.icon_shape), shapes()) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
             dial(P.iconShape, P.iconDials)
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
@@ -492,6 +493,18 @@ class Page : PreferenceFragmentCompat() {
             switch(P.popupGroup, str(R.string.group_shortcuts))
             color(P.popupColor, str(R.string.background)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp")
         }
+    }
+
+    /** How icons are continued past their edges, with some of the user's own to look at. */
+    private fun fill() {
+        note(str(R.string.fill_about)); target.addPreference(FillRow(ctx))
+        slider(P.fillSize, str(R.string.fill_size), 75, 100, str(R.string.percent))
+        choice(P.fillBorder, str(R.string.fill_border), mapOf("KEEP" to str(R.string.fill_border_keep), "REMOVE" to str(R.string.fill_border_remove), "CONTINUE" to str(R.string.fill_border_continue)))
+        choice(P.fillGrain, str(R.string.fill_grain), mapOf("NONE" to str(R.string.off), "LIGHT" to str(R.string.fill_grain_light), "FULL" to str(R.string.fill_grain_full)))
+        choice(P.fillPaper, str(R.string.fill_paper), mapOf("PALE" to str(R.string.fill_paper_pale), "PACK" to str(R.string.fill_paper_pack), "COLOR" to str(R.string.fill_paper_color))) { reload() }
+        if (p[P.fillPaper] == "COLOR") color(P.fillColor, str(R.string.background_color))
+        link(str(R.string.reset)) { p[P.fillSize] = P.fillSize.default; for (x in listOf(P.fillBorder, P.fillGrain, P.fillPaper)) p[x] = x.default; p[P.fillColor] = P.fillColor.default; reload() }
+        note(str(R.string.fill_each_app))
     }
 
     private fun packs() = (mapOf("" to str(R.string.none)) + IconPack.installed(ctx)).forEach { (pkg, name) ->
@@ -802,12 +815,12 @@ class Page : PreferenceFragmentCompat() {
         /** Followed by its number: the page of one card. */
         const val CARD = "card:"
         /** Pages about something that can be seen on the home screen or in the drawer. */
-        val SHOWN = setOf("home", "dock", "drawer", "folders", "look", "packs", "themes", "night", "gestures", "search", "badges", "cards")
+        val SHOWN = setOf("home", "dock", "drawer", "folders", "look", "packs", "fill", "themes", "night", "gestures", "search", "badges", "cards")
         val TITLES = mapOf(
             "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "themes" to R.string.page_themes, "night" to R.string.page_night,
-            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "packs" to R.string.icon_pack, "permissions" to R.string.page_permissions, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about, "versions" to R.string.page_versions,
+            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "packs" to R.string.icon_pack, "fill" to R.string.fill, "permissions" to R.string.page_permissions, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about, "versions" to R.string.page_versions,
         )
-        private val ICONS = mapOf("packs" to R.drawable.ic_page_look, 
+        private val ICONS = mapOf("packs" to R.drawable.ic_page_look, "fill" to R.drawable.ic_page_look,
             "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "look" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "night" to R.drawable.ic_page_night,
             "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
         )

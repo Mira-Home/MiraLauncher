@@ -97,6 +97,7 @@ that showed about the names in a backup is in `NOVA_FORMAT.md`.
 | Calendar and clock icons that show the date and time, from the app or an icon pack | Yes |
 | Such an icon for any app, even without an icon pack | New |
 | Adjusting a shape, such as how round a squircle is; taking the shape from the icon pack | New: only in Mira, as far as seen |
+| Continuing an older icon past its edges, so that it fills the frame of an icon pack (experimental) | New: only in Mira, as far as seen |
 | Icon shadows; icons wiggle while dragging; prefer Android 7.1 icons | New |
 | Rotation, status bar hidden, dark status bar icons | Yes |
 | Transparent status and navigation bars | New |

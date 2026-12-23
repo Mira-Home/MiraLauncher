@@ -35,8 +35,9 @@ class Sample(c: Context, private val cell: P.Cell) : Preference(c), SharedPrefer
 
     init { layoutResource = R.layout.sample; isSelectable = false }
 
-    override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); app.icons.watchers += again }
-    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); app.icons.watchers -= again; hole = null; super.onDetached() }
+    override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); app.icons.watchers += again; app.icons.movers += moved }
+    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); app.icons.watchers -= again; app.icons.movers -= moved; hole = null; super.onDetached() }
+    private val moved: (Set<android.graphics.Bitmap>) -> Unit = { app.icons.late += it; again() }
     private val again: () -> Unit = { hole?.let(::fill) }
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = again()
 

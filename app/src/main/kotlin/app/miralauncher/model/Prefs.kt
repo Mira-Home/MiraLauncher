@@ -178,8 +178,16 @@ object P {
     val clockHidden = pref("status_bar_clock_hidden", false)
     val reshapeLegacy = pref("icon_reshape_legacy", true)
     val maskUnthemed = pref("icon_mask_unthemed", true)
-    /** FILL, NONE or PACK: what becomes of the frames that an icon pack has for the icons of other apps. */
+    /** FILL, CONTINUE, MATCH, NONE or PACK: what becomes of the frames that an icon pack has for the icons of other apps. */
     val iconFrames = pref("icon_frames", "FILL")
+    /** How an icon is continued past its edges: how large it stays, of 100, then what becomes of a border of its own, how much grain is added and what is behind an icon that has no background. */
+    val fillSize = pref("icon_fill_size", 90)
+    val fillBorder = pref("icon_fill_border", "KEEP")
+    val fillGrain = pref("icon_fill_grain", "FULL")
+    val fillPaper = pref("icon_fill_paper", "PALE")
+    val fillColor = pref("icon_fill_color", 0xFFFFFFFF.toInt())
+    /** The apps whose icons are not. */
+    val fillNot = pref("icon_fill_not", emptySet<String>())
     val normalizeIcons = pref("icon_normalize", true)
     val monochrome = pref("icon_monochrome", false)
     /** NORMAL, GLYPH (one colour on a plain tile), LIQUID (white on clear glass), GLASS (white on smoky glass) or GLASS_COLOR. */

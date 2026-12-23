@@ -51,6 +51,9 @@ lines that were added since the one before it, and a release lists all of its se
 - Hold the store button in an empty search to choose which store, too.
 - Apps your icon pack does not cover now fill its frame, or give it their color if their icon is too old for that, instead of sitting
   on a frame in a color picked at random. You can also leave out the frame, or keep it as it was.
+- Experimental: "Content-aware fill" continues the picture of an older icon past its edges, so that it fills the frame of your icon pack
+  without being cut. A border of its own follows the frame. Find it under "Look and feel", "Frames around those icons", with a page to
+  fine-tune it, and turn it off for single apps in their "Edit" window. It runs on your phone, without AI, once for each icon.
 - If you renamed an app, choose whether search shows its original name or yours. It finds the app by both.
 - With cards, search results of the same kind share one card.
 - Search results line up, each with an icon. Searching the web is one line, with the app store as an icon at its end. Hold that icon to

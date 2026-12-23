@@ -14,6 +14,7 @@
     <item name="theme_save_first" type="id" />
     <item name="sample_dock" type="id" />
     <item name="theme_card" type="id" />
+    <item name="fill_time" type="id" />
     <item name="way_back" type="id" />
     <item name="way_on" type="id" />
     <item name="search_end" type="id" />

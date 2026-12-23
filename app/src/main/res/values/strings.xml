@@ -478,6 +478,31 @@
     <string name="frame_none">None, except around older icons</string>
     <string name="frame_match">Around the icon, in its colour</string>
     <string name="frame_pack">As the icon pack has them</string>
+    <!-- Continues the picture of an icon past its edges, so that it fills a frame of another shape -->
+    <string name="fill">Content-aware fill</string>
+    <string name="fill_experimental">Content-aware fill (experimental)</string>
+    <string name="fill_tune">Fine-tune content-aware fill</string>
+    <string name="fill_tune_about">Experimental. Size, borders, grain and background</string>
+    <string name="fill_about">Experimental. Older icons are single pictures that rarely fit a frame. Mira works out what could lie beyond their edges and paints it, on your phone and without AI. Busy icons may look odd.</string>
+    <string name="fill_size">Icon size</string>
+    <!-- A border that is part of the icon\'s own picture -->
+    <string name="fill_border">An icon\'s own border</string>
+    <string name="fill_border_keep">Keep, along the frame</string>
+    <string name="fill_border_remove">Remove</string>
+    <string name="fill_border_continue">Widen to the frame</string>
+    <!-- Fine texture, as in a photo -->
+    <string name="fill_grain">Fine grain</string>
+    <string name="fill_grain_light">Light</string>
+    <string name="fill_grain_full">Full</string>
+    <string name="fill_paper">Behind icons without a background</string>
+    <string name="fill_paper_pale">A pale tint of the icon</string>
+    <string name="fill_paper_pack">The icon pack\'s frame</string>
+    <string name="fill_paper_color">A color you choose</string>
+    <string name="fill_each_app">One icon looks wrong? Hold it in the app drawer, tap "Edit" and turn the fill off for that app.</string>
+    <!-- %1$s is a number of seconds, such as 0.35 -->
+    <string name="fill_time">About %1$s s for each icon on this phone. It happens once, in the background.</string>
+    <string name="fill_kept">These icons were worked out before, so they are there at once.</string>
+    <string name="fill_no_icons">None of your apps need this: your icon pack covers them, or their icons can fill a frame already.</string>
     <string name="style_uncovered">Style icons the pack does not cover</string>
     <string name="icon_shape">Icon shape</string>
     <string name="reshape_older">Reshape older icons</string>

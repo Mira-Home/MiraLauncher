@@ -166,7 +166,7 @@ class LauncherActivity : AppCompatActivity() {
         super.onStart(); widgets.start(); feed?.onStart()
         // Only Android itself can send any of these.
         registerReceiver(time, android.content.IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_DATE_CHANGED) })
-        app.icons.movers += onMoved; app.icons.tick()
+        app.icons.movers += onMoved; app.icons.tick(); if (app.icons.late.isNotEmpty()) { onMoved(app.icons.late); app.icons.late.clear() }
         root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); 
                 // It is there once it is drawn, which takes longest after a while away.
@@ -872,12 +872,15 @@ class LauncherActivity : AppCompatActivity() {
         val e = app.apps.find(t); val key = e?.key ?: keyOf(t)
         var title = app.store.overrides[key]?.title; var icon = app.store.overrides[key]?.icon
         val own = e?.original ?: app.store.nameOf(t.component.packageName)
-        editor(e?.label ?: item.title, false, null, app.icons.of(item), name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own) {
+        val wentOn = key !in app.prefs[P.fillNot]; var goesOn = wentOn
+        val more: ((EditCard) -> Unit)? = if (e != null && app.icons.continues(e)) { c -> c.switch(str(R.string.fill), wentOn) { goesOn = it } } else null
+        editor(e?.label ?: item.title, false, null, app.icons.of(item), name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own, more = more) {
+            if (goesOn != wentOn) app.prefs[P.fillNot] = app.prefs[P.fillNot].let { if (goesOn) it - key else it + key }
             app.store.setOverride(AppOverride(key, title, icon)); app.icons.forget(t.component.packageName); app.apps.reload(); rebuild()
         }
     }
 
-    private fun editor(title: String, isFolder: Boolean, item: Item?, bmp: Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, bare: Bitmap? = null, inside: (() -> Unit)? = null, save: () -> Unit) {
+    private fun editor(title: String, isFolder: Boolean, item: Item?, bmp: Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, bare: Bitmap? = null, inside: (() -> Unit)? = null, more: ((EditCard) -> Unit)? = null, save: () -> Unit) {
         val card = Card(this); val e = EditCard(card)
         fun changeIcon() = startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) { c, d ->
             if (c == RESULT_OK) { val b = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(b); e.picture?.setImageBitmap(b?.let(app.icons::picked) ?: bare ?: bmp) }
@@ -889,6 +892,7 @@ class LauncherActivity : AppCompatActivity() {
         // That page changes the same folder, so what was entered here is kept first.
         inside?.let { open -> e.row(R.drawable.ic_page_drawer, str(R.string.folder_contents)) { (dialog as? android.app.AlertDialog)?.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.performClick(); open() } }
         pkg?.let { n -> e.row(R.drawable.ic_bell, str(R.string.notification_settings)) { actions.notificationSettings(n) } }
+        more?.invoke(e)
         var up = item?.swipeUp; var down = item?.swipeDown; var toOpen = item?.swipeToOpen ?: false
         if (item != null) {
             fun pick(title: Int, now: Launchable?, set: (Launchable?) -> Unit, value: TextView) =

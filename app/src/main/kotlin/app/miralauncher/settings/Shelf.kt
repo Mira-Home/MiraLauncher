@@ -88,3 +88,49 @@ class PackRow(c: Context, private val pack: String, name: String, private val ch
         apps.forEachIndexed { i, e -> to.addView(IconView(context, s).apply { label = e.label; icon = icons?.getOrNull(i) }, LinearLayout.LayoutParams(0, -2, 1f)) }
     }
 }
+
+/** Some of the user's older icons, continued with what is set now, and how long that takes on this phone. */
+class FillRow(c: Context) : Preference(c), android.content.SharedPreferences.OnSharedPreferenceChangeListener {
+    private val app = App.of(c)
+    private val apps = app.apps.visible().let { all -> (app.apps.frequent(8) + all).distinctBy { it.key } }
+    private val icons = LinkedHashMap<app.miralauncher.apps.AppEntry, Bitmap>(); private val times = ArrayList<Long>(); private var ended = false; private var drawn = false
+    private var hole: Hole? = null; private var line: TextView? = null
+
+    init { layoutResource = R.layout.shelf; isSelectable = false }
+    override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); work() }
+    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); hole?.removeCallbacks(start); app.icons.tryOut(emptyList(), 0) { _, _, _ -> }; hole = null; line = null; super.onDetached() }
+    // A slider says so with every step.
+    override fun onSharedPreferenceChanged(sp: android.content.SharedPreferences?, key: String?) { if (key?.startsWith("icon_fill_") == true) hole?.let { it.removeCallbacks(start); it.postDelayed(start, 250) } }
+    private val start = Runnable { work() }
+
+    private fun work() {
+        ended = false; var n = 0; times.clear()
+        // Those from before stay until their turn comes, so that nothing flickers.
+        app.icons.tryOut(if (icons.isEmpty()) apps else icons.keys.toList(), SHOWN) { e, b, ms -> if (e == null || b == null) ended = true else { icons[e] = b; n++; if (ms >= 0) times += ms }; fill() }
+        fill()
+    }
+
+    override fun onBindViewHolder(h: PreferenceViewHolder) {
+        super.onBindViewHolder(h)
+        val box = h.itemView as ViewGroup; box.removeAllViews()
+        box.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(0, context.dp(6), 0, context.dp(8))
+            addView(Hole(context).apply { hole = this; gravity = Gravity.CENTER; minimumHeight = context.dp(96); setPadding(context.dp(8), context.dp(8), context.dp(8), context.dp(8)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }, LinearLayout.LayoutParams(-1, -2))
+            addView(TextView(context).apply { line = this; id = R.id.fill_time; textSize = 13f; setTextColor(context.colorOf(android.R.attr.textColorSecondary)); setPadding(context.dp(2), context.dp(8), context.dp(2), 0) })
+        })
+        drawn = true; fill()
+    }
+
+    private fun fill() {
+        if (!drawn) return; val to = hole ?: return; val s = Look(context, app.prefs).desktop(context); to.removeAllViews()
+        // As many places as there may be icons, so that they do not move about.
+        val all = icons.entries.toList()
+        for (i in 0 until if (ended) maxOf(1, all.size) else SHOWN) to.addView(IconView(context, s).apply { label = all.getOrNull(i)?.key?.label.orEmpty(); icon = all.getOrNull(i)?.value }, LinearLayout.LayoutParams(0, -2, 1f))
+        line?.text = when {
+            ended && all.isEmpty() -> context.str(R.string.fill_no_icons)
+            times.isNotEmpty() -> context.str(R.string.fill_time, java.text.NumberFormat.getInstance().apply { maximumFractionDigits = 2; minimumFractionDigits = 2 }.format(times.average() / 1000))
+            else -> context.str(R.string.fill_kept).takeIf { ended }.orEmpty()
+        }
+    }
+    private companion object { const val SHOWN = 5 }
+}
