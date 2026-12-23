@@ -7,7 +7,7 @@ their options, and trying the home screen, app drawer and search by hand. Only w
 Not walked through in 8.1.1: the Style tab, notification badges, and backup and restore.
 
 **Yes**: Mira has it. **New**: built, not yet watched on a device. **Partly**: something close. **No**: missing.
-**Online**: needs internet access, which Mira does not have yet.
+**Online**: needs internet access, which Mira does not have yet. **Won't do**: left out on purpose.
 
 ## Home screen
 
@@ -19,7 +19,8 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Search bar: persistent | New |
 | Wallpaper scrolling: on, off, reverse | Yes |
 | Widget corner radius | New |
-| Transition effects, infinite scroll | Yes |
+| Transition effects | Yes, except "Flip vertical" and "In and out" |
+| Infinite scroll | Yes |
 | Page indicator: none, dot, line / circle | Yes / New |
 | Add new apps, lock layout, widget overlap | Yes |
 | Shadow at the top and bottom | New |
@@ -129,6 +130,19 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Nova Now, a feed page of its own with cards | New: time, cards, notifications and frequent apps, without anything from the internet |
 | Sesame shortcuts | No, they come from another app |
 | Backup and restore | Yes |
+| Share a backup in one step | No |
+| Export only the layout, or only the settings (9.0.8) | No; Mira imports both |
+| Button that posts a test notification, to see its badge | No |
+| Going through the first setup again | No |
+| Upcoming calendar events in search | No: needs the calendar permission |
+
+## AI features (9.0.8)
+
+| Nova | Mira |
+|---|---|
+| Nova Agents: AI that changes themes, widgets and the home screen, and a list to undo what it changed | Won't do |
+| Widgets made by AI from a description | Won't do |
+| "Cloud computer for your AI agents", offered in the app drawer settings | Won't do |
 
 # How Nova feels to use
 
