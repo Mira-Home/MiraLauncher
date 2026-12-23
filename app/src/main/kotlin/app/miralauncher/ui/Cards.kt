@@ -123,7 +123,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     private fun weather() {
         if (!Online.WEATHER.allowed(l)) return
         val at = Place.read(p[P.weatherPlace]) ?: return
-        val w = Net.kept(l, Online.WEATHER, Weather.url(at, p[P.weatherFahrenheit]), HOUR, seen, ::refresh)?.let(Weather::parse)
+        val w = Net.kept(l, Online.WEATHER, Weather.url(at, p[P.weatherFahrenheit]), HOUR, seen, 6 * HOUR, ::refresh)?.let(Weather::parse)
         card {
             val sky = w?.let { str(SKY.getValue(it.sky)) } ?: str(R.string.weather_waiting)
             addView(LinearLayout(l).apply {
@@ -138,7 +138,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
                 for (d in days) addView(LinearLayout(l).apply {
                     orientation = VERTICAL; gravity = Gravity.CENTER; val name = d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
                     val range = str(R.string.low_high, d.high, d.low); contentDescription = "$name, ${str(SKY.getValue(d.sky))}, $range"
-                    addView(words(name, 12f, true)); addView(ImageView(l).apply { setImageResource(sign(d.sky, true)); setColorFilter(fg) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f))
+                    addView(words(name, 12f, true).apply { gravity = Gravity.CENTER }); addView(ImageView(l).apply { setImageResource(sign(d.sky, true)); setColorFilter(fg) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f).apply { gravity = Gravity.CENTER })
                 }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
             source(R.string.weather_source, "https://open-meteo.com/")

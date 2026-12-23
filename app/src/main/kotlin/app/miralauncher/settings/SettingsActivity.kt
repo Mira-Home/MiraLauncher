@@ -26,6 +26,7 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.count
 import app.miralauncher.icons.IconPack
 import app.miralauncher.model.*
+import app.miralauncher.online.Net
 import app.miralauncher.online.Online
 import app.miralauncher.online.Place
 import app.miralauncher.apps.SmartFolders
@@ -628,7 +629,7 @@ class Page : PreferenceFragmentCompat() {
             if (name.length > 1) Place.find(c, what, name) { all ->
                 if (!isAdded || isStateSaved) Unit
                 else if (all.isNullOrEmpty()) toast(str(if (all == null) R.string.no_answer else R.string.no_place))
-                else AlertDialog.Builder(ctx).setTitle(str(R.string.place_source)).setItems(all.map { it.name }.toTypedArray()) { _, k -> p[x] = all[k].write(); reload() }.show()
+                else AlertDialog.Builder(ctx).setTitle(str(R.string.place_source)).setItems(all.map { it.name }.toTypedArray()) { _, k -> Net.forget(c, what); p[x] = all[k].write(); reload() }.show()
             }
         }.show()
     }

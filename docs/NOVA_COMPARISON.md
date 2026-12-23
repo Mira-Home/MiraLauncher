@@ -8,7 +8,7 @@ Later in December 2026 a script went through Nova 8 and 9 on an emulator, change
 that showed about the names in a backup is in `NOVA_FORMAT.md`.
 
 **Yes**: Mira has it. **New**: built, not yet watched on a device. **Partly**: something close. **No**: missing.
-**Online**: needs internet access, which Mira does not have yet. **Won't do**: left out on purpose.
+**Online**: needs internet access, which Mira uses only for what its README lists. **Won't do**: left out on purpose.
 
 ## Home screen
 
@@ -55,7 +55,7 @@ that showed about the names in a backup is in `NOVA_FORMAT.md`.
 | Hidden apps, tabs and folders, folders first (*Prime*) | Yes |
 | Work apps in their own tab | New |
 | Close after opening an app, remember position | Yes |
-| Cards: weather, map locations | Online: planned |
+| Cards: weather, map locations | New: each asks before it goes online |
 | Cards: media controls, with a compact view, search and share buttons, and a list of apps to leave out | New |
 | Own cards: one app, shortcut or widget and up to six actions, shown by time, Wi-Fi network, Bluetooth device or weather | Partly, new: an app, shortcut or action, shown by time, headphones or charging. No widgets, and no Wi-Fi names, as those need the location permission |
 
@@ -130,7 +130,7 @@ that showed about the names in a backup is in `NOVA_FORMAT.md`.
 | Notification badges (*Prime*) | Yes |
 | Holding the menu button, on phones that have one | Yes |
 | Feed page | Yes, see `FEATURES.md` for Google Discover; edge swipe: New |
-| Nova Now, a feed page of its own with cards | New: time, cards, notifications and frequent apps, without anything from the internet |
+| Nova Now, a feed page of its own with cards | New: time, cards, notifications and frequent apps, and weather and a map if you turn them on |
 | Sesame shortcuts | No: Sesame turns down launchers that are not on its own list, see `FEATURES.md` |
 | Backup and restore | Yes |
 | Share a backup in one step | No |

@@ -46,24 +46,24 @@ object Net {
         val app = "MiraLauncher/${c.packageManager.getPackageInfo(c.packageName, 0).versionName} (+https://miralauncher.app)"
         worker.execute {
             var fine = true
-            val r = try { fetch(url, app, since) } catch (_: IOException) { fine = false; null }
+            val r = try { fetch(url, app, since) } catch (_: IOException) { fine = false; null } catch (_: SecurityException) { fine = false; null } // Some phones let their user take the permission away.
             ui.post { if (fine && r == null) same() else then(r) }
         }
     }
 
     /**
      * What was fetched before, if anything. Fetches it anew if it is older than [age] and somebody is [looking], and then calls [changed].
-     * After a failure it waits a while before trying again.
+     * After a failure it waits a while before trying again. What is older than [last] is not worth showing any more.
      */
-    fun kept(c: Context, what: Online, url: String, age: Long, looking: Boolean, changed: () -> Unit): ByteArray? {
+    fun kept(c: Context, what: Online, url: String, age: Long, looking: Boolean, last: Long = Long.MAX_VALUE, changed: () -> Unit): ByteArray? {
         if (!what.allowed(c)) return null
-        val f = File(folder(c, what), Integer.toHexString(url.hashCode()) + "-" + url.length); val now = System.currentTimeMillis()
+        val f = File(folder(c, what), java.util.UUID.nameUUIDFromBytes(url.toByteArray()).toString()); val now = System.currentTimeMillis()
         val old = !f.exists() || now - f.lastModified() !in 0..age
         if (looking && old && now - (asked[url] ?: 0) > AGAIN) {
             asked[url] = now
             get(c, what, url, if (f.exists()) f.lastModified() else 0, { f.setLastModified(System.currentTimeMillis()); asked -= url }) { r -> if (r != null && what.allowed(c)) try { f.parentFile?.mkdirs(); f.writeBytes(r); asked -= url; changed() } catch (_: IOException) {} }
         }
-        return try { if (f.exists()) f.readBytes() else null } catch (_: IOException) { null }
+        return try { if (f.exists() && now - f.lastModified() in -age..last) f.readBytes() else null } catch (_: IOException) { null }
     }
 
     fun forget(c: Context, what: Online) { folder(c, what).deleteRecursively(); asked.clear() }

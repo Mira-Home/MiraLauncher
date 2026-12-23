@@ -7,6 +7,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### New
 
+- Weather and map cards. They need the internet, so each is off until you turn it on under "Cards" and agree to what is sent. You type the
+  place yourself; Mira never asks your phone where you are. The README lists everything Mira goes online for.
 - Pre-releases now say what has changed, both on GitHub and in Obtainium.
 - Before you use a theme, choose whether to keep your own icon and folder shapes, whether to restyle icons you picked yourself, and
   whether to save the look you have now.
