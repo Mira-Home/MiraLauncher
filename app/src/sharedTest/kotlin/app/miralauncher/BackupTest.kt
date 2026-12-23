@@ -243,6 +243,12 @@ class BackupTest {
         for (p in listOf(P.desktopLock, P.autoAddApps, P.feedAnywhere, P.overlapWidgets)) assertEquals(p.key, true, r[p]); assertEquals(9, r[P.widgetRadius]); assertEquals(emptySet<String>(), r.unmapped.keys)
     }
 
+    @Test fun searchHabitsCarryOver() {
+        val r = import("""<?xml version='1.0'?><map><boolean name="search_limit_apps_to_one_row" value="true" /><boolean name="enable_card_view" value="true" />
+            <boolean name="drawer_search_keyboard_incognito" value="true" /><boolean name="notification_bar_transparency" value="false" /></map>""".toByteArray())
+        for (p in listOf(P.searchOneRow, P.searchCards, P.searchPrivate)) assertEquals(p.key, true, r[p]); assertEquals(false, r[P.statusBarClear]); assertEquals(emptySet<String>(), r.unmapped.keys)
+    }
+
     @Test fun barsAndMenuCarryOver() {
         val r = import("""<?xml version='1.0'?><map><boolean name="show_notification_bar" value="false" /><boolean name="navigation_bar_transparency" value="false" /><boolean name="show_undo_bar" value="false" />
             <boolean name="disable_animations" value="true" /><string name="popup_menu_style_config">false:true:7:#ff202020:#40302</string></map>""".toByteArray())

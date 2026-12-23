@@ -42,6 +42,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Hiding the status bar, a see-through navigation bar, the undo bar, animations that are off, and the look of the long-press menu now
   come along from Nova. So do a locked layout, new apps on the home screen, the corners and overlap of widgets, and the swipe from the
   edge for the feed.
+- One row of apps in search, search cards, the private keyboard and a black notification bar come along from Nova too.
 
 ### Changed
 

@@ -420,6 +420,7 @@ object NovaMapper {
             bool("desktop_lock", P.desktopLock); bool("auto_add_shortcuts", P.autoAddApps); bool("google_now_bezel_swipe", P.feedAnywhere); set(P.widgetRadius, int("widget_corner_radius")?.coerceIn(0, 32))
             // Nova tells apart placing and resizing, Mira does not.
             listOf("widget_overlap", "widget_overlap_when_placing").filter { src[it] is Boolean }.takeIf { it.isNotEmpty() }?.let { k -> used += k; set(P.overlapWidgets, k.any { src[it] == true }) }
+            bool("search_limit_apps_to_one_row", P.searchOneRow); bool("enable_card_view", P.searchCards); bool("drawer_search_keyboard_incognito", P.searchPrivate); bool("notification_bar_transparency", P.statusBarClear)
             bool("navigation_bar_transparency", P.navBarClear); bool("show_undo_bar", P.undoBar)
             (src["disable_animations"] as? Boolean)?.let { used += "disable_animations"; if (it) set(P.animSpeed, 0) }
             // Cards, grouping, corners, background and the colour of the signs: false:true:8:#ffffffff:#40302. Mira picks that last one by itself.
