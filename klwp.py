@@ -44,6 +44,8 @@ for _ in range(10):
 sh(f'monkey -p {K} -c android.intent.category.LAUNCHER 1'); time.sleep(6); through('first')
 tap('import'); time.sleep(3); through('folder'); d.press('back')
 say(sh(f'am start -a android.intent.action.VIEW -t application/octet-stream -d file://{F} -p {K}')); time.sleep(8); through('open', 4)
+# The test advertisement of the free version never offers a way to close it, so the phone is offline from here on.
+sh('svc wifi disable; svc data disable; cmd connectivity airplane-mode enable'); time.sleep(4); say('online:', sh('ping -c1 -W2 8.8.8.8 | tail -2'))
 if 'Editor' not in sh('dumpsys window | grep mCurrentFocus'):
     sh(f'am force-stop {K}; monkey -p {K} -c android.intent.category.LAUNCHER 1'); time.sleep(6); tap('library'); time.sleep(4); look('library'); tap('button'); time.sleep(8); look('chosen')
     # The free version shows a full-screen advertisement first. It is watched to its end and then closed, as anyone would.
