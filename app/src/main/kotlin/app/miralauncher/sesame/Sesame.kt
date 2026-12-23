@@ -48,7 +48,7 @@ class Sesame(private val app: App) {
     val connected get() = wanted && service?.isBinderAlive == true
 
     private val line = object : ServiceConnection {
-        override fun onServiceConnected(n: ComponentName, b: IBinder) { service = b; worker.execute { lookUp(); tell(null) } }
+        override fun onServiceConnected(n: ComponentName, b: IBinder) { service = b; worker.execute { lookUp(); note("connected, takes new shortcuts for ${makes.size} apps"); tell(null) } }
         // Android restores the connection by itself in this case, but not in the two below.
         override fun onServiceDisconnected(n: ComponentName) { service = null }
         override fun onBindingDied(n: ComponentName) = stop()
@@ -134,7 +134,7 @@ class Sesame(private val app: App) {
 
     // ---- How it is said -------------------------------------------------------------------------------------------
 
-    private fun list(code: Int, say: Parcel.() -> Unit) = ask(code, say) { val n = readInt(); if (n < 0) emptyList() else (0 until n).mapNotNull { if (readInt() == 0) null else shortcut() } }
+    private fun list(code: Int, say: Parcel.() -> Unit) = ask(code, say) { val n = readInt(); note("answers request $code with $n"); if (n < 0) emptyList() else (0 until n).mapNotNull { if (readInt() == 0) null else shortcut() } }
 
     /** Null if Sesame is gone or did not understand. */
     private fun <T> ask(code: Int, say: Parcel.() -> Unit, hear: Parcel.() -> T): T? {
@@ -142,10 +142,13 @@ class Sesame(private val app: App) {
         val out = Parcel.obtain(); val back = Parcel.obtain()
         return try {
             out.writeInterfaceToken(NAME); out.say()
-            if (!to.transact(code, out, back, 0)) return null
+            if (!to.transact(code, out, back, 0)) { note("does not know request $code"); return null }
             back.readException(); back.hear()
-        } catch (_: android.os.RemoteException) { null } catch (_: RuntimeException) { null } finally { out.recycle(); back.recycle() }
+        } catch (e: android.os.RemoteException) { note("is gone, at request $code: $e"); null } catch (e: RuntimeException) { note("turned down request $code: $e"); null } finally { out.recycle(); back.recycle() }
     }
+
+    /** Into Android's log. Says nothing of what was typed or found. */
+    private fun note(what: String) = android.util.Log.w("Sesame", what)
 
     companion object {
         const val PACKAGE = "ninja.sesame.app.edge"
