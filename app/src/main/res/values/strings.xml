@@ -979,6 +979,36 @@
     <string name="why_wallpaper">Change the wallpaper: when a theme you use comes with one.</string>
     <string name="why_vibrate">Vibrate: when you hold an icon.</string>
     <string name="why_close">Close apps: when you choose “Close app”.</string>
+    <string name="why_internet">Go online: only for the online cards you turn on yourself, such as the weather.</string>
+    <string name="online_cards">Online cards</string>
+    <string name="online_about">These are the only parts of Mira that go online. Each is off until you agree to it, and gets something new only while you look at it.</string>
+    <string name="weather">Weather</string>
+    <string name="weather_tells">Mira will go online for this.\n\nIt gets the forecast from Open-Meteo, a free service. Open-Meteo is told the name you search for and the place you choose, to about a kilometre, and sees your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
+    <string name="map">Map</string>
+    <string name="map_tells">Mira will go online for this.\n\nIt gets the pictures of the map from OpenStreetMap, which learns what area you look at. The place is looked up by name with Open-Meteo. Both see your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
+    <string name="go_online">Go online</string>
+    <string name="stay_offline">Turn off</string>
+    <string name="choose_place">Choose a place</string>
+    <string name="place_hint">Town or postcode</string>
+    <!-- Above the list of places found. GeoNames asks to be named. -->
+    <string name="place_source">Places from GeoNames</string>
+    <string name="no_answer">No answer. Are you online?</string>
+    <string name="no_place">No such place found</string>
+    <string name="fahrenheit">Fahrenheit</string>
+    <!-- A temperature, such as 21° -->
+    <string name="degrees">%1$d°</string>
+    <!-- The highest and the lowest temperature of a day, such as 21° / 12° -->
+    <string name="low_high">%1$d° / %2$d°</string>
+    <string name="weather_waiting">No forecast yet</string>
+    <string name="weather_source">Weather data by Open-Meteo.com</string>
+    <string name="map_source">© OpenStreetMap contributors</string>
+    <string name="map_of">Map of %1$s</string>
+    <string name="sky_clear">Clear</string>
+    <string name="sky_clouds">Cloudy</string>
+    <string name="sky_fog">Fog</string>
+    <string name="sky_rain">Rain</string>
+    <string name="sky_snow">Snow</string>
+    <string name="sky_storm">Thunderstorm</string>
     <string name="why_launchers">Read the layout of other launchers: when you import from one.</string>
     <string name="access_never">Not used</string>
     <string name="access_never_about">Internet, location, camera, microphone, your files, and showing things over other apps.</string>

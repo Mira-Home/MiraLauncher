@@ -27,6 +27,8 @@ import app.miralauncher.count
 import app.miralauncher.icons.IconPack
 import app.miralauncher.sesame.Sesame
 import app.miralauncher.model.*
+import app.miralauncher.online.Online
+import app.miralauncher.online.Place
 import app.miralauncher.apps.SmartFolders
 import app.miralauncher.service.ActionService
 import app.miralauncher.service.Clock
@@ -602,6 +604,7 @@ class Page : PreferenceFragmentCompat() {
             } }
             link(str(R.string.new_card), str(R.string.new_card_about)) { p[P.cards] = Card.write(all + Card()); go("$CARD${all.size}") }
         }
+        online()
         section(str(R.string.media_controls)) {
             if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.media_needs)) { ask(Access.NOTIFICATIONS) }
             switch(P.cardMedia, str(R.string.media_card), str(R.string.media_card_about)); switch(P.cardMediaCompact, str(R.string.compact))
@@ -611,6 +614,35 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun clock(m: Int): String = android.text.format.DateFormat.getTimeFormat(ctx).format(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }.time)
+    /** What Mira goes online for. Nothing leaves the phone before the user has read what that would be and said yes. */
+    private fun online() = section(str(R.string.online_cards)) {
+        note(str(R.string.online_about))
+        fun one(what: Online, name: Int, tells: Int, x: Pref<String>) {
+            val at = Place.read(p[x]); val on = what.allowed(ctx)
+            link(str(name), if (on) at?.name ?: str(R.string.choose_place) else str(R.string.off)) {
+                if (!on) AlertDialog.Builder(ctx).setTitle(str(name)).setMessage(str(tells)).setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(str(R.string.go_online)) { _, _ -> what.allow(ctx, true); reload(); if (at == null) place(what, x) }.show()
+                else AlertDialog.Builder(ctx).setTitle(str(name)).setItems(arrayOf(str(R.string.choose_place), str(R.string.stay_offline))) { _, k -> if (k == 0) place(what, x) else { what.allow(ctx, false); p[x] = ""; reload() } }.show()
+            }
+        }
+        one(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace)
+        if (Online.WEATHER.allowed(ctx)) switch(P.weatherFahrenheit, str(R.string.fahrenheit))
+        one(Online.MAP, R.string.map, R.string.map_tells, P.mapPlace)
+    }
+
+    /** Asks for a place by name, and which of those found is meant. */
+    private fun place(what: Online, x: Pref<String>) {
+        val field = android.widget.EditText(ctx).apply { hint = str(R.string.place_hint); setSingleLine() }
+        AlertDialog.Builder(ctx).setTitle(str(R.string.choose_place)).setView(field).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.search)) { _, _ ->
+            val name = field.text.toString().trim(); val c = ctx.applicationContext
+            if (name.length > 1) Place.find(c, what, name) { all ->
+                if (!isAdded || isStateSaved) Unit
+                else if (all.isNullOrEmpty()) toast(str(if (all == null) R.string.no_answer else R.string.no_place))
+                else AlertDialog.Builder(ctx).setTitle(str(R.string.place_source)).setItems(all.map { it.name }.toTypedArray()) { _, k -> p[x] = all[k].write(); reload() }.show()
+            }
+        }.show()
+    }
+
     private val cardTimes by lazy { linkedMapOf(Card.ALWAYS to str(R.string.card_always), Card.HOURS to str(R.string.card_hours), Card.HEADPHONES to str(R.string.card_headphones), Card.CHARGING to str(R.string.card_charging)) }
     private fun whenShown(x: Card) = if (x.shown == Card.HOURS) str(R.string.card_between, clock(x.from), clock(x.to)) else cardTimes[x.shown].orEmpty()
 
