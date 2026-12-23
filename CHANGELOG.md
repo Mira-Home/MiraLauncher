@@ -62,6 +62,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- Frames of icon packs can also stay around the icon, in the color of its edge. Icons that cannot fill a frame get such a color as well,
+  even if their edge has several.
 - Older icons that are full squares fill the frames of icon packs too. They are enlarged and cut to the shape of the frame, even a star or a heart.
 - "Hidden" now means that an app is in no folder or tab. Search always finds the others, even if "Find hidden apps" is off, and they can
   show up under Frequent, Recent and New.

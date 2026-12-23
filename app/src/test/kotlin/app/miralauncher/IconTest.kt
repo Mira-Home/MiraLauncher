@@ -68,6 +68,8 @@ class IconTest {
             Canvas(all).run { for ((i, f) in listOf(frame, after).withIndex()) { val x = i * (n + 20f); drawBitmap(f, x, 0f, null); drawBitmap(icon, null, android.graphics.RectF(x + 23, 23f, x + 121, 121f), null) } }
             java.io.File(dir, "frame.png").outputStream().use { all.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        val several = pic { c, p -> p.color = 0xFFF08010.toInt(); c.drawRect(0f, 0f, 144f, 90f, p); p.color = Color.BLACK; c.drawRect(0f, 90f, 144f, 144f, p); p.color = Color.WHITE; c.drawCircle(72f, 72f, 50f, p) }
+        assertTrue("one of its colours, not the muddy mean of them", near(0xFFF08010.toInt(), Frame.edge(several.px(), n)!!))
         assertNull("nothing but a sign has no colour to match", Frame.edge(pic { c, p -> p.color = navy; p.strokeWidth = 12f; c.drawLine(20f, 20f, 124f, 124f, p); c.drawLine(20f, 124f, 124f, 20f, p) }.px(), n))
         assertNull("nor can a mere outline be filled", Frame.read(pic { c, p -> p.color = sky; p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 8f; c.drawCircle(72f, 72f, 60f, p) }.px(), n))
         // A star with a border, filled with one colour: all of the first colour goes, and the border stays, in its notches too.
@@ -98,9 +100,8 @@ class IconTest {
             paint.shader = android.graphics.LinearGradient(0f, 0f, 192f, 192f, intArrayOf(0xFF101850.toInt(), 0xFFC01010.toInt(), 0xFFF0E020.toInt()), null, android.graphics.Shader.TileMode.CLAMP); Canvas(b).drawRoundRect(0f, 0f, 192f, 192f, round, round, paint)
             paint.shader = null; paint.color = Color.WHITE; Canvas(b).drawCircle(96f, 96f, 50f, paint)
             icon = BitmapDrawable(app.resources, b)
-            assertNull("no single colour", IntArray(192 * 192).also { b.getPixels(it, 0, 192, 0, 0, 192, 192) }.let { Frame.edge(it, 192) })
             val kind = if (round == 0f) "sharp" else "round"
-            assertEquals(kind, 0, blue("FILL", kind)); assertEquals(kind, 0, blue("NONE", kind)); assertTrue(kind, blue("PACK", kind) > 5)
+            assertEquals(kind, 0, blue("FILL", kind)); assertEquals(kind, 0, blue("NONE", kind)); assertEquals(kind, 0, blue("MATCH", kind)); assertTrue(kind, blue("PACK", kind) > 5)
         }
     }
 

@@ -476,6 +476,7 @@
     <string name="frame_fill">Filled by the icon</string>
     <!-- Older icons cannot fill a shape, and keep their frame -->
     <string name="frame_none">None, except around older icons</string>
+    <string name="frame_match">Around the icon, in its colour</string>
     <string name="frame_pack">As the icon pack has them</string>
     <string name="style_uncovered">Style icons the pack does not cover</string>
     <string name="icon_shape">Icon shape</string>

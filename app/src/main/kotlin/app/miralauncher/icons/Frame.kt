@@ -10,7 +10,7 @@ import kotlin.math.sqrt
  * app gets which. Here the icon fills the frame, or if it cannot, the frame takes on its colour, so that the two look like one. Pictures are squares of [size] pixels.
  */
 object Frame {
-    /** The colour along the edge of an icon that has a background of its own. Null for one that has none, or one of many colours. */
+    /** The colour along the edge of an icon that has a background of its own, or the most common one there if it has many. Null for one without a background. */
     fun edge(px: IntArray, size: Int): Int? {
         var l = size; var t = size; var r = -1; var b = -1; var n = 0
         for (y in 0 until size) for (x in 0 until size) if (Color.alpha(px[y * size + x]) > 200) { n++; l = minOf(l, x); r = maxOf(r, x); t = minOf(t, y); b = maxOf(b, y) }
@@ -23,7 +23,11 @@ object Frame {
         for (x in l + w / 5..r - w / 5) { val col = (t..b).filter { Color.alpha(px[it * size + x]) > 200 }; if (col.isNotEmpty()) { look(x, col.first() + deep); look(x, col.last() - deep) } }
         if (seen.isEmpty()) return null
         val mean = mean(seen)
-        return mean.takeIf { seen.sumOf { c -> far(c, mean).toDouble() } / seen.size < 70 }
+        if (seen.sumOf { c -> far(c, mean).toDouble() } / seen.size < 40) return mean
+        // Of many colours, the one with the most others like it. A lively one counts for more than black, white or grey, which are often text or shade.
+        val some = seen.filterIndexed { i, _ -> i % maxOf(1, seen.size / 200) == 0 }; fun like(c: Int) = some.filter { far(it, c) < 60 }
+        fun lively(c: Int) = maxOf(Color.red(c), Color.green(c), Color.blue(c)).let { m -> if (m == 0) 0f else (m - minOf(Color.red(c), Color.green(c), Color.blue(c))) / 255f }
+        return mean(like(some.maxBy { c -> like(c).size * (1 + lively(c)) }))
     }
 
     /** A frame that is filled with a colour. Null for a mere outline. */
