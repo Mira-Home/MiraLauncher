@@ -81,11 +81,21 @@ class IconTest {
     /** With a pack that has nothing but a frame, on Mira's own icon. */
     @Test fun framesAreFilledUnlessTheUserWantsOthers() {
         TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!
-        val icon = app.getDrawable(R.mipmap.ic_launcher)!!; assertTrue(icon is android.graphics.drawable.AdaptiveIconDrawable)
+        var icon: Drawable = app.getDrawable(R.mipmap.ic_launcher)!!; assertTrue(icon is android.graphics.drawable.AdaptiveIconDrawable)
         val p = object : IconPack(app.packageName, app.resources) { override fun back(seed: Int): Drawable = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF41BFFF.toInt()); cornerRadius = 22f; setStroke(4, 0xFF3E4444.toInt()); setSize(144, 144) } }.apply { parse(XmlPullParserFactory.newInstance().newPullParser().apply { setInput("<resources><iconback img1=\"x\"/><scale factor=\"0.7\"/></resources>".reader()) }) }
-        fun blue(kind: String): Int { app.prefs[P.iconFrames] = kind; val b = app.icons.framed(p, icon, e); System.getenv("PICTURES")?.let { d -> java.io.File(d, "frame-$kind.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        fun blue(kind: String, what: String = ""): Int { app.prefs[P.iconFrames] = kind; val b = app.icons.framed(p, icon, e); System.getenv("PICTURES")?.let { d -> java.io.File(d, "frame-$kind$what.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }; return px.count { android.graphics.Color.blue(it) > 200 && android.graphics.Color.red(it) < 120 } * 100 / px.size }
         assertEquals(0, blue("FILL")); assertEquals(0, blue("NONE")); assertTrue("as the pack has it", blue("PACK") > 5)
+        // Older icons, which are pictures: full squares of many colours, with sharp and with round corners.
+        for (round in listOf(0f, 30f)) {
+            val b = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888); val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            paint.shader = android.graphics.LinearGradient(0f, 0f, 192f, 192f, intArrayOf(0xFF101850.toInt(), 0xFFC01010.toInt(), 0xFFF0E020.toInt()), null, android.graphics.Shader.TileMode.CLAMP); Canvas(b).drawRoundRect(0f, 0f, 192f, 192f, round, round, paint)
+            paint.shader = null; paint.color = Color.WHITE; Canvas(b).drawCircle(96f, 96f, 50f, paint)
+            icon = BitmapDrawable(app.resources, b)
+            assertNull("no single colour", IntArray(192 * 192).also { b.getPixels(it, 0, 192, 0, 0, 192, 192) }.let { Frame.edge(it, 192) })
+            val kind = if (round == 0f) "sharp" else "round"
+            assertEquals(kind, 0, blue("FILL", kind)); assertEquals(kind, 0, blue("NONE", kind)); assertTrue(kind, blue("PACK", kind) > 5)
+        }
     }
 
     @Test fun iconsAreChosenByLetter() {

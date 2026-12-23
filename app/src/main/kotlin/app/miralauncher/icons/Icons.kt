@@ -216,7 +216,7 @@ class Icons(private val app: App) {
 
     /** The icon of an app that the pack has none for. */
     internal fun framed(pack: IconPack?, raw: Drawable, e: AppEntry): Bitmap {
-        if (pack == null || !pack.hasMask || !app.prefs[P.maskUnthemed] || app.prefs[P.iconFrames] == "NONE" && raw is AdaptiveIconDrawable) return shape(raw)
+        if (pack == null || !pack.hasMask || !app.prefs[P.maskUnthemed] || app.prefs[P.iconFrames] == "NONE" && (raw is AdaptiveIconDrawable || app.prefs[P.reshapeLegacy] && filled(draw { c -> raw.fit(c) }) != null)) return shape(raw)
         return styled(themed(pack, raw, e.key.hashCode()))
     }
 
@@ -359,11 +359,7 @@ class Icons(private val app: App) {
         if (!p[P.reshapeLegacy] || d is LayerDrawable && p[P.iconShape] == "DEFAULT") return draw { c -> d.fit(c, normalize(d)) }
         val flat = draw { c -> d.fit(c) }
         // One that is a filled square already takes on the whole shape, rather than being framed.
-        filled(flat)?.let { from -> 
-            // Larger copies below fill the gaps at its corners with its own colours. Any other colour would show as a rim.
-            val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-            return clip(path) { c -> for (more in listOf(.24f, .16f, .08f, 0f)) { val o = (inner * more).toInt(); c.drawBitmap(flat, from, android.graphics.Rect(inset - o, inset - o, inset + inner + o, inset + inner + o), paint) } }
-        }
+        filled(flat)?.let { from -> return clip(path) { c -> c.spread(flat, from, android.graphics.Rect(inset, inset, inset + inner, inset + inner)) } }
         return clip(path) { c ->
             c.drawColor(backgroundFor(flat))
             d.fit(c, .68f * normalize(d))
@@ -377,6 +373,12 @@ class Icons(private val app: App) {
         c.drawPath(path, paint)
         paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
         c.drawBitmap(layer, 0f, 0f, paint)
+    }
+
+    /** Draws the part [from] of a picture all over [to]. Larger copies below fill the gaps at its corners with its own colours. Any other colour would show as a rim. */
+    private fun Canvas.spread(b: Bitmap, from: android.graphics.Rect, to: android.graphics.Rect) {
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        for (more in listOf(.24f, .16f, .08f, 0f)) { val x = (to.width() * more).toInt(); val y = (to.height() * more).toInt(); drawBitmap(b, from, android.graphics.Rect(to.left - x, to.top - y, to.right + x, to.bottom + y), paint) }
     }
 
     /** Where the picture is, if it is a square, with or without rounded corners, that has hardly any gaps. */
@@ -420,7 +422,12 @@ class Icons(private val app: App) {
         val back = pack.back(seed)?.let { b -> draw { x -> b.fit(x) } }
         val frame = if (back == null || app.prefs[P.iconFrames] == "PACK") null else Frame.read(pixels(back), size)
         val ground = (raw as? AdaptiveIconDrawable)?.background
-        if (frame != null && ground != null && app.prefs[P.iconFrames] == "FILL") {
+        val fill = frame != null && app.prefs[P.iconFrames] == "FILL"
+        val flat = if (fill && ground == null) draw { x -> raw.fit(x) } else null; val whole = flat?.let(::filled)
+        if (frame != null && flat != null && whole != null) {
+            // An older icon that is a full square is enlarged until it covers the frame, which then cuts its corners.
+            c.drawBitmap(picture(frame.fill(pixels(draw { x -> x.spread(flat, whole, frame.inside) }))), 0f, 0f, null)
+        } else if (frame != null && ground != null && fill) {
             // An icon in layers is larger than what is seen of it, so it can fill the frame to its border.
             val r = frame.inside; val w = r.width() / 4; val h = r.height() / 4
             fun layer(d: Drawable) = draw { x -> d.setBounds(r.left - w, r.top - h, r.right + w, r.bottom + h); d.draw(x) }
