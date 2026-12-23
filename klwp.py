@@ -26,7 +26,7 @@ def look(what):
     for x in nodes(): say('    ', name(x)[:200], x.get('clickable'), x.get('bounds'))
     return i
 def tap(pattern):
-    for x in nodes():
+    for x in reversed(nodes()): # a button comes after the title that has the same words
         if re.fullmatch(pattern, name(x), re.I):
             b = list(map(int, re.findall(r'\d+', x.get('bounds')))); d.click((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); say('   tapped', name(x)); time.sleep(2); return True
     return False
@@ -42,7 +42,10 @@ for _ in range(10):
     time.sleep(3)
 sh(f'monkey -p {K} -c android.intent.category.LAUNCHER 1'); time.sleep(6); through('first')
 tap('import'); time.sleep(3); through('folder'); d.press('back')
-say(sh(f'am start -a android.intent.action.VIEW -t application/octet-stream -d file://{F} -p {K}')); time.sleep(8); through('open')
+say(sh(f'am start -a android.intent.action.VIEW -t application/octet-stream -d file://{F} -p {K}')); time.sleep(8); through('open', 4)
+if 'Editor' not in sh('dumpsys window | grep mCurrentFocus'):
+    sh(f'am force-stop {K}; monkey -p {K} -c android.intent.category.LAUNCHER 1'); time.sleep(6); tap('library'); time.sleep(4); look('library'); tap('button'); time.sleep(8); look('chosen')
+    if 'Editor' not in sh('dumpsys window | grep mCurrentFocus'): tap('edit|load|open|import'); time.sleep(8); look('chosen2')
 say(sh(f'find /data/data/{K}/files /sdcard/Kustom | head -60')); tap('save'); time.sleep(3); look('saved'); tap('ok|set|set wallpaper|yes'); time.sleep(3); look('after_saving')
 say(sh(f'am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT {K}/{K}.WpGLService')); time.sleep(5); look('chooser')
 tap('set wallpaper|set|apply|use this wallpaper'); time.sleep(2); look('chooser2'); tap('home screen'); time.sleep(3)
