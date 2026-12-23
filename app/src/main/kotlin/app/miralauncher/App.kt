@@ -30,7 +30,11 @@ class App : Application() {
         if (key != P.clockHidden.key) edited() // that one notes what is, not what the user wants
     }
 
-    override fun onCreate() { super.onCreate(); Report.watch(this); LongScreenshots.refuse(this); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
+    override fun onCreate() { super.onCreate(); Report.watch(this); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
+
+    // Every window is made with one of these.
+    override fun createConfigurationContext(o: android.content.res.Configuration) = LongScreenshots.guard(super.createConfigurationContext(o))
+    override fun createDisplayContext(d: android.view.Display) = LongScreenshots.guard(super.createDisplayContext(d))
 
     companion object {
         fun of(c: Context) = c.applicationContext as App

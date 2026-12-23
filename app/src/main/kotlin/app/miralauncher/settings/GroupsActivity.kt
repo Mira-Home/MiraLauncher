@@ -1,6 +1,7 @@
 package app.miralauncher.settings
 
 import android.content.Context
+import app.miralauncher.LongScreenshots
 import android.os.Bundle
 import android.widget.CheckBox
 import android.widget.EditText
@@ -24,6 +25,8 @@ import app.miralauncher.ui.dp
 
 /** Editor for drawer tabs and drawer folders. */
 class GroupsActivity : AppCompatActivity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         fitSystemBars(findViewById(android.R.id.content))

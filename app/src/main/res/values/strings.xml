@@ -332,8 +332,6 @@
     <string name="limit_language_without">Before that: Mira uses the phone\'s language.</string>
     <string name="limit_archived">Telling archived apps from uninstalled ones</string>
     <string name="limit_private">Keeping the private space and second copies of apps out of the Work tab</string>
-    <string name="limit_long_screenshot">Long screenshots of Mira itself</string>
-    <string name="limit_long_screenshot_without">Before Android 12 there are none. On 12 to 15 a fault in Android could crash Mira, so it leaves them out. Ordinary screenshots always work.</string>
     <string name="set_default">Set as default home app</string>
     <string name="set_default_about">Mira is not your home app yet</string>
 

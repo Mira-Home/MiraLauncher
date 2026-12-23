@@ -1,6 +1,7 @@
 package app.miralauncher.settings
 
 import android.Manifest
+import app.miralauncher.LongScreenshots
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -49,6 +50,8 @@ fun AppCompatActivity.fitSystemBars(v: View) {
 }
 
 class SettingsActivity : AppCompatActivity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); showWallpaper()
         fitSystemBars(findViewById(android.R.id.content))

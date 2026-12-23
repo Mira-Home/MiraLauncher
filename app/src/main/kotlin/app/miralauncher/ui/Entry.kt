@@ -1,6 +1,7 @@
 package app.miralauncher.ui
 
 import android.app.Activity
+import app.miralauncher.LongScreenshots
 import android.app.AlertDialog
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
@@ -15,6 +16,8 @@ import app.miralauncher.str
 
 /** Lets other apps ask to pin a shortcut or a widget. The user confirms, and it lands on the first free space. */
 class PinActivity : Activity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
     private val app by lazy { App.of(this) }
     private var request: LauncherApps.PinItemRequest? = null
     private var widgetId = -1
@@ -77,6 +80,8 @@ class PinActivity : Activity() {
  * Off by default, as any installed app can send this. Only built-in actions are accepted.
  */
 class AutomationActivity : Activity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         val a = Action.entries.find { it.name == intent.getStringExtra("action") }

@@ -52,19 +52,34 @@ class ChangesTest {
         }
     }
 
-    /** Android 12 to 15 can crash an app while they take a long screenshot of it, so nothing in Mira may be offered for one there. */
-    @Test fun longScreenshotsOnlyWhereTheyAreSafe() {
+    /** Android 12 to 15 run a long screenshot's next step even if it was cancelled meanwhile, and crash the app on it. */
+    @Test fun cancelledLongScreenshotsDoNotCrash() {
         if (Build.VERSION.SDK_INT < 31) return
         app.prefs[P.onboarded] = true
-        val want = if (Build.VERSION.SDK_INT < 36) View.SCROLL_CAPTURE_HINT_EXCLUDE or View.SCROLL_CAPTURE_HINT_EXCLUDE_DESCENDANTS else View.SCROLL_CAPTURE_HINT_AUTO
-        fun check(what: String, root: View) = assertEquals(what, want, root.scrollCaptureHint)
-        for (c in listOf(LauncherActivity::class.java, SettingsActivity::class.java, PickerActivity::class.java, GroupsActivity::class.java, SetupActivity::class.java))
-            ActivityScenario.launch<Activity>(Intent(app, c)).use { s -> s.onActivity { a ->
-                TestPhone.settle(); check(c.simpleName, a.window.decorView)
-                val asked = (if (a is LauncherActivity) Card(a).setItems(arrayOf("one"), null).show().window else androidx.appcompat.app.AlertDialog.Builder(a).setItems(arrayOf("one"), null).show().window)!!.decorView
-                a.window.decorView.viewTreeObserver.run { ReflectionHelpers.callInstanceMethod<Unit>(this, "dispatchOnWindowFocusChange", from(Boolean::class.java, false)) }
-                check("a question in ${c.simpleName}", asked)
-            } }
+        val screens = app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_ACTIVITIES).activities!!.map { it.name }.filter { it.startsWith("app.miralauncher.") }
+        assertTrue(screens.size > 4)
+        for (n in screens) Class.forName(n).getDeclaredMethod("getMainExecutor") // questions on top of a screen use its own
+        val connection = Class.forName("android.view.ScrollCaptureConnection"); val remote = Class.forName("android.view.IScrollCaptureCallbacks")
+        for (c in listOf(LauncherActivity::class.java, SettingsActivity::class.java, PickerActivity::class.java)) ActivityScenario.launch<Activity>(Intent(app, c)).use { s -> s.onActivity { a ->
+            TestPhone.settle()
+            val question = AlertDialog.Builder(a).setTitle("one").show()
+            for (root in listOf(a.window.decorView, question.window!!.decorView)) {
+                assertEquals("offered", View.SCROLL_CAPTURE_HINT_AUTO, root.scrollCaptureHint)
+                for (cancelled in listOf(true, false)) {
+                    val seen = mutableListOf<String>()
+                    val callback = java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(android.view.ScrollCaptureCallback::class.java)) { _, m, _ -> seen += m.name; null } as android.view.ScrollCaptureCallback
+                    val target = android.view.ScrollCaptureTarget(root, android.graphics.Rect(0, 0, 9, 9), android.graphics.Point(), callback).apply { scrollBounds = android.graphics.Rect(0, 0, 9, 9) }
+                    val x = connection.getConstructor(java.util.concurrent.Executor::class.java, android.view.ScrollCaptureTarget::class.java).newInstance(root.context.mainExecutor, target)
+                    val listener = java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(remote)) { _, m, _ -> if (m.name == "asBinder") android.os.Binder() else null }
+                    connection.getMethod("startCapture", android.view.Surface::class.java, remote).invoke(x, object : android.view.Surface(android.graphics.SurfaceTexture(0)) { override fun isValid() = true }, listener)
+                    if (cancelled) connection.getMethod("close").invoke(x)
+                    TestPhone.settle()
+                    assertEquals(if (cancelled) emptyList<String>() else listOf("onScrollCaptureStart"), seen)
+                }
+                assertThrows("other faults still show", NullPointerException::class.java) { root.context.mainExecutor.execute { throw NullPointerException("Mira's own") }; TestPhone.settle() }
+            }
+            question.dismiss()
+        } }
     }
 
     /** A tap can still arrive when the page it was meant for has just closed. */

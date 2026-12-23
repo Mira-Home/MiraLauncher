@@ -19,7 +19,6 @@ Mira shows the same list, with your own version marked, in its settings under **
 | Changing Mira's language on its own | Android 13. Before that: Mira uses the phone's language |
 | Telling archived apps from uninstalled ones | Android 15 |
 | Keeping a second copy of an app, or the private space, out of the Work tab | Android 15 |
-| Long screenshots of Mira itself | Android 16. On 12 to 15 a fault in Android could crash Mira, so it leaves them out |
 
 Newer versions of Android have also taken something away. It is offered only where it still works:
 

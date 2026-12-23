@@ -33,8 +33,8 @@ The emulators run every version from Android 8 to 17, for `main` and tags. Other
 Android 8, 13 and 17, to be done sooner. **Run workflow** on the Actions tab runs them all.
 
 **A failure is a fault in Mira until proven otherwise**, however fast or unlikely the input was that led to it. Find the cause and fix
-it in Mira. Do not add a pause, a second try or an exception to a test to get past it. Where Android itself is at fault, Mira
-keeps out of its way (see `LongScreenshots.kt`), and the source of Android is what shows whose fault it is.
+it in Mira. Do not add a pause, a second try or an exception to a test to get past it. Where Android itself is at fault, its source
+is what shows it, and Mira should get past the fault without losing the feature (see `LongScreenshots.kt`).
 
 To run the emulator tests yourself, put the two APKs in `apk/` and `apk-tests/` and run `.github/device-tests.sh`. It
 replaces Mira's layout on that device.

@@ -1,38 +1,38 @@
 package app.miralauncher
 
-import android.app.Activity
-import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.Configuration
 import android.os.Build
-import android.os.Bundle
-import android.view.View
-import android.view.inspector.WindowInspector
-import androidx.annotation.RequiresApi
+import android.util.Log
+import android.view.Display
+import java.util.concurrent.Executor
 
 /**
- * From Android 12 to 15, Android itself can crash an app while it takes a long screenshot of it: ScrollCaptureConnection, which runs
- * within the app, clears what a request that is still waiting is about to use. Android 16 checks for that. Until then, no window of
- * Mira is offered for a long screenshot. Ordinary ones are not affected.
+ * A long screenshot is taken in steps that Android runs within the app. From Android 12 to 15 it runs a step even if the screenshot was
+ * cancelled while the step was waiting: what the step needs is gone by then, and the app crashes (ScrollCaptureConnection, which checks
+ * for that since Android 16). Such a step is left out here. It would have had nothing to do any more.
+ *
+ * Android runs the steps with the main executor of the context that a window is made with. For a screen that comes from [App], and for a
+ * question or a list on top of it from the activity.
  */
 object LongScreenshots {
-    fun refuse(app: Application) { if (Build.VERSION.SDK_INT in 31..35) app.registerActivityLifecycleCallbacks(Watch) }
+    private val here get() = Build.VERSION.SDK_INT in 31..35
 
-    /** Dialogs and menus are windows of their own. One that opens takes the focus from the one before it. */
-    @RequiresApi(31)
-    private fun mark(root: View) {
-        if (root.scrollCaptureHint == NONE) return
-        root.scrollCaptureHint = NONE
-        root.viewTreeObserver.addOnWindowFocusChangeListener { focused -> if (!focused) WindowInspector.getGlobalWindowViews().forEach(::mark) }
+    fun guard(c: Context): Context = if (!here) c else object : ContextWrapper(c) {
+        private val guarded = guard(c.mainExecutor)
+        override fun getMainExecutor() = guarded
+        override fun createConfigurationContext(o: Configuration) = guard(super.createConfigurationContext(o))
+        override fun createDisplayContext(d: Display) = guard(super.createDisplayContext(d))
     }
-    @RequiresApi(31) private const val NONE = View.SCROLL_CAPTURE_HINT_EXCLUDE or View.SCROLL_CAPTURE_HINT_EXCLUDE_DESCENDANTS
 
-    @RequiresApi(31)
-    private object Watch : Application.ActivityLifecycleCallbacks {
-        override fun onActivityCreated(a: Activity, state: Bundle?) = mark(a.window.decorView)
-        override fun onActivityStarted(a: Activity) {}
-        override fun onActivityResumed(a: Activity) {}
-        override fun onActivityPaused(a: Activity) {}
-        override fun onActivityStopped(a: Activity) {}
-        override fun onActivitySaveInstanceState(a: Activity, state: Bundle) {}
-        override fun onActivityDestroyed(a: Activity) {}
+    fun guard(main: Executor): Executor = if (!here) main else Executor { step -> main.execute { run(step) } }
+
+    private fun run(step: Runnable) {
+        try { step.run() } catch (e: NullPointerException) {
+            val above = e.stackTrace.map { it.className }.let { all -> all.indexOf("android.view.ScrollCaptureConnection").let { if (it < 0) throw e else all.take(it) } }
+            if (above.any { it.startsWith("app.miralauncher") }) throw e // Mira's own fault, which must not be hidden
+            Log.i("Mira", "A long screenshot was cancelled", e)
+        }
     }
 }

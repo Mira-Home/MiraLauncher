@@ -1,6 +1,7 @@
 package app.miralauncher.ui
 
 import android.annotation.SuppressLint
+import app.miralauncher.LongScreenshots
 import android.app.WallpaperManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -49,6 +50,8 @@ import app.miralauncher.str
 import app.miralauncher.settings.ImportActivity
 
 class LauncherActivity : AppCompatActivity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
     val app by lazy { App.of(this) }
     val actions by lazy { Actions(this) }
     val widgets by lazy { Widgets(this) }

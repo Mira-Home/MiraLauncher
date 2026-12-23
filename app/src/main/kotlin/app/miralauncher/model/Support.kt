@@ -44,7 +44,6 @@ object Support {
         Limit(R.string.themed_icons, since = 33), Limit(R.string.limit_language, since = 33, without = R.string.limit_language_without),
         Limit(R.string.limit_archived, since = 35), Limit(R.string.limit_private, since = 35),
         Limit(R.string.close_app, until = 33),
-        Limit(R.string.limit_long_screenshot, since = 36, without = R.string.limit_long_screenshot_without),
     )
 
     /** The oldest version Mira runs on. */
