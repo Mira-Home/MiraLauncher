@@ -171,9 +171,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
           name: mira-launcher-apk
+          path: apk
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -181,4 +185,9 @@ jobs:
         run: |
           kind=--prerelease
           case "$GITHUB_REF_TYPE:$VERSION" in tag:*-*) ;; tag:*) kind=--latest ;; esac
-          gh release create "v$VERSION" ./*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes $kind
+          # The lines of CHANGELOG.md that the last release did not have yet. GitHub adds its link to all changes below them.
+          before=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq '[.[]|select(.draft|not)][0].tag_name // empty')
+          { [ -n "$before" ] && git show "$before:CHANGELOG.md"; } > "$RUNNER_TEMP/before.md" 2>/dev/null || true
+          python3 .github/notes.py "$VERSION" "$RUNNER_TEMP/before.md" | tee "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" apk/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" \
+            --notes "$(cat "$RUNNER_TEMP/notes.md")" --generate-notes ${before:+--notes-start-tag "$before"} $kind
