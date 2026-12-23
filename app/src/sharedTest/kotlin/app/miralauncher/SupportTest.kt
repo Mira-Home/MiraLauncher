@@ -24,12 +24,8 @@ class SupportTest {
 
     private fun offered(what: String, since: Int, shown: Boolean) = assertEquals("$what on API $sdk (needs $since)", sdk >= since, shown)
 
-    /**
-     * Opens a screen, looks at it and closes it. ActivityScenario.close() is avoided: it first opens an empty screen in the test library's
-     * own process, where Android 10 gets stuck now and then, and which Android 12 can crash.
-     */
     private fun <A : android.app.Activity> look(i: Intent, read: (A) -> Unit) {
-        ActivityScenario.launch<A>(i).onActivity { a -> try { read(a) } finally { a.finish() } }
+        ActivityScenario.launch<A>(i).use { s -> s.onActivity { read(it) } }
     }
 
     private fun <T> page(id: String, read: PreferenceFragmentCompat.() -> T): T {

@@ -18,7 +18,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import app.miralauncher.model.*
 import app.miralauncher.settings.Page
+import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Widgets
 
 /** Drives the real app on a device or emulator. This replaces the app's layout and settings, so do not run it on your own phone. */
@@ -63,11 +65,7 @@ class LauncherTest {
         device.takeScreenshot(java.io.File(dir, "failed-${System.currentTimeMillis()}.png"))
         return device.findObjects(By.pkg("app.miralauncher")).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.joinToString(" | ", "on screen: ")
     }
-    /** Finds and uses a view. If the home screen redraws in between, the view is a new one: look again. Nothing else is retried. */
-    private fun <T> on(s: BySelector, use: (UiObject2) -> T): T {
-        repeat(4) { try { return use(see(s)) } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(300) } }
-        return use(see(s))
-    }
+    private fun <T> on(s: BySelector, use: (UiObject2) -> T): T = use(see(s))
     private fun tap(s: BySelector) = on(s) { it.click() }
     private fun tap(name: String) = tap(By.desc(name))
     private fun centre(name: String): Point = on(By.desc(name)) { it.visibleCenter }
@@ -82,11 +80,25 @@ class LauncherTest {
             assertTrue("touch not accepted", ins.uiAutomation.injectInputEvent(e, true)); e.recycle()
         }
         touch(android.view.MotionEvent.ACTION_DOWN, from.x.toFloat(), from.y.toFloat())
-        // Moving before the app has noticed the long press is a swipe, not a drag, and right after starting the app can be late.
-        Thread.sleep(android.view.ViewConfiguration.getLongPressTimeout() + 300L); ins.waitForIdleSync()
+        // Moving before the long press is over is a swipe, not a drag. Whoever waits that long must be able to drag at once.
+        Thread.sleep(android.view.ViewConfiguration.getLongPressTimeout() + 50L)
         for (i in 1..60) { touch(android.view.MotionEvent.ACTION_MOVE, from.x + (to.x - from.x) * i / 60f, from.y + (to.y - from.y) * i / 60f); Thread.sleep(5) }
         touch(android.view.MotionEvent.ACTION_UP, to.x.toFloat(), to.y.toFloat())
         device.waitForIdle(); Thread.sleep(700)
+    }
+
+    /** Whatever tries to close the home screen: it stays, and other screens can come and go on top of it, however fast. */
+    @Test fun theHomeScreenCannotBeClosed() {
+        device.executeShellCommand("am force-stop com.android.launcher3") // Mira is the only launcher that runs
+        val seen = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+        fun home() = seen.getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<LauncherActivity>()
+        onMain { home().forEach { it.finish() } }
+        repeat(30) { i ->
+            val c = if (i % 2 == 0) SettingsActivity::class.java else GroupsActivity::class.java
+            androidx.test.core.app.ActivityScenario.launch<android.app.Activity>(Intent(ins.targetContext, c)).onActivity { it.finish() }
+        }
+        assertTrue(device.wait(Until.hasObject(By.pkg("app.miralauncher").depth(0)), LONG)); device.waitForIdle()
+        onMain { assertEquals(1, home().size) }
     }
 
     @Test fun drawerOpensAndCloses() {

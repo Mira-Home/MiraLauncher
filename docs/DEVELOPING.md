@@ -29,12 +29,12 @@ GitHub runs all of these; nothing needs a phone.
 | Pictures of the main screens, light and dark, to compare by eye | Emulators; attached to each run |
 | Android's own checks (lint) | On every push |
 
-The emulators run every version from Android 8 to 17, except 11, for `main` and tags. Other branches and pull requests use
+The emulators run every version from Android 8 to 17, for `main` and tags. Other branches and pull requests use
 Android 8, 13 and 17, to be done sooner. **Run workflow** on the Actions tab runs them all.
 
-**Android 11 is not tested on an emulator for now.** That emulator stalls under the random taps, in Android's own Contacts app
-as well as in Mira, so a failure there says little. Mira still supports Android 11, its unit tests still run as Android 11, and
-the last full run on its emulator (`v0.3.0-dev.26`) passed. To bring it back, add `"30"` to the list in `build.yml`.
+**A failure is a fault in Mira until proven otherwise**, however fast or unlikely the input was that led to it. Find the cause and fix
+it in Mira. Do not add a pause, a second try or an exception to a test to get past it. Where Android itself is at fault, Mira
+keeps out of its way (see `LongScreenshots.kt`), and the source of Android is what shows whose fault it is.
 
 To run the emulator tests yourself, put the two APKs in `apk/` and `apk-tests/` and run `.github/device-tests.sh`. It
 replaces Mira's layout on that device.

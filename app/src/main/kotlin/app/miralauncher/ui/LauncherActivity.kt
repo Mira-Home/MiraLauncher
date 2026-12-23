@@ -134,6 +134,12 @@ class LauncherActivity : AppCompatActivity() {
         if (!app.prefs[P.onboarded]) firstRun() else if (state == null) intent.getStringExtra(EXTRA_PREVIEW)?.let { page -> root.post { preview(page, intent.getIntExtra(EXTRA_AT, 0)) } }
     }
 
+    /**
+     * The home screen is what everything else lies on, so nothing may close it. Without one, Android 12 and 13 lose track of what is on top
+     * once the settings close too, and crash Mira when the next screen opens.
+     */
+    override fun finish() {}
+
     private fun shade() {
         val p = app.prefs
         home.background = if (p[P.statusBarClear] && p[P.navBarClear] && !p[P.edgeShadow]) null
