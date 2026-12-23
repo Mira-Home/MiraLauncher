@@ -11,7 +11,7 @@ def sh(c, t=60): return adb('shell', c, t=t)
 
 def install():
     say(adb('install', '-r', '-g', 'mira.apk', t=180))
-    for f in sorted(os.listdir('packs')): adb('install', f'packs/{f}', t=180)
+    for f in sorted(os.listdir('packs')): say(f, adb('install', f'packs/{f}', t=180).strip())
     say(adb('root')); time.sleep(4); adb('wait-for-device')
     sh('settings put global hide_error_dialogs 1; svc power stayon true; wm dismiss-keyguard; cmd overlay enable com.android.internal.systemui.navbar.threebutton')
     sh(f'cmd role add-role-holder android.app.role.HOME {N}; cmd package set-home-activity {N}/.ui.LauncherActivity; cmd notification allow_listener {N}/.service.BadgeService; appwidget grantbind --package {N}')
@@ -42,7 +42,7 @@ def layout():
     for i, c in enumerate(L[:4]): item(target=c, x=1 + i, y=3, title=names[c])
     for i, c in enumerate(L[:4]): item(target=c, container=-101, x=i, title=names[c])
     for i, c in enumerate(L[4:9]): item(target=c, screen=1, x=i % 5, y=1, title=names[c])
-    for i, c in enumerate([c for c in L if any(p in c for p in ('mbestyle', 'circo', 'acrylic'))]): item(target=c, x=i, y=4, title=names[c])
+    for i, c in enumerate([c for c in L if 'walk.old' in c]): item(target=c, x=i, y=4, title=names[c])
     groups = [dict(id=1, title='Google', type='TAB', order=1, hideFromAll=False, apps=[c + '#-1' for c in L[2:8]], icon=None), dict(id=2, title='Tools', type='FOLDER', order=2, hideFromAll=False, apps=[c + '#-1' for c in L[3:7]], icon=None)]
     with zipfile.ZipFile('walk.mirabackup', 'w') as z: z.writestr('mira.json', json.dumps(dict(version=1, items=items, groups=groups, hidden=[], overrides=[], settings=dict(onboarded=True, night_mode='OFF'))))
     return names
@@ -141,9 +141,9 @@ def begin():
     d.press('home'); time.sleep(4); save(shot(), '00 first start')
     sh(f'am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/walk.mirabackup -t application/octet-stream'); time.sleep(3)
     for _ in range(6):
-        save(shot(), '01 import'); r = tree(); b = find('restore|import|replace|continue|apply|ok|yes|bring.*|allow|create', r) or find('.*(restore|import|replace).*', r)
+        save(shot(), '01 import'); r = tree(); b = find('import|continue|ok|yes|allow|create', r)
         say('import', focus(), texts(r)[:20])
         if b is None or find('go home|go to home.*|home', r) is not None: break
-        x, y = mid(box(b)); say('tap', label(b), x, y, b.get('enabled'), sh(f'input tap {x} {y}')); time.sleep(3); say(adb('logcat', '-d', '-t', '60', '*:W')[-3000:] if _ else '')
+        tap(b); time.sleep(3)
     if prefs().get('onboarded') is not True: stop(); inject({'onboarded': True, 'night_mode': 'OFF'})
     d.press('home'); time.sleep(5); save(shot(), '02 home'); say('home', texts(tree())); keep(); crashes()

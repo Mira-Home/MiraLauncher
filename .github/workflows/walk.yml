@@ -3,21 +3,35 @@ on: { push: { branches: [claude/mira-walkthrough] } }
 permissions: { contents: read }
 concurrency: { group: mira-walk, cancel-in-progress: true }
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: claude/nova-rest, fetch-depth: 0 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk mira.apk && git rev-parse HEAD > built.txt && cat built.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: app, path: mira.apk, retention-days: 3 }
   walk:
+    needs: build
     strategy:
       fail-fast: false
       max-parallel: 14
       matrix:
-        part: [preview, dock]
+        part: [preview, dock, small, looks, does gestures, does actions, does going, does searching, does editing, does keeping]
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: app }
       - env: { GH_TOKEN: "${{ github.token }}", PART: "${{ matrix.part }}" }
         run: |
-          gh release download "$(cat version.txt)" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' -O mira.apk
           mkdir packs; while read -r sum file; do curl -fsSL --retry 3 -o "packs/$file" "https://f-droid.org/repo/$file"; echo "$sum  packs/$file" | sha256sum -c; done < packs.txt
           pip install -q uiautomator2 pillow
+          python3 old.py; rm packs/*.idsig; ls packs
           echo "NAME=$(echo "$PART" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
           case "$PART" in preview) echo "SCRIPT=preview.py";; does*) echo "SCRIPT=does.py";; looks) echo "SCRIPT=looks.py";; *) echo "SCRIPT=walk.py";; esac >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
