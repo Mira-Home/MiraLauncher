@@ -34,6 +34,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 - On Android 12 and 13, Mira could crash when settings were opened and closed after something had closed the home screen. Nothing can close
   the home screen any more.
+- Mira could crash when a choice was tapped just as its settings page closed.
 - Widgets could go on showing something old after Android failed to deliver many changes at once.
 - An icon pack that was updated went on showing its old icons.
 - Taking a long screenshot of Mira could crash it on Android 12 to 15, because of a fault in those versions. Mira no longer offers

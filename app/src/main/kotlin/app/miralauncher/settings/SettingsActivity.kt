@@ -145,19 +145,24 @@ private class Slider(c: android.content.Context, private val unit: String) : See
 
 /** One settings screen. Keys and defaults come from [P], so a screen only has to say how each setting is presented. */
 class Page : PreferenceFragmentCompat() {
-    private val app get() = App.of(requireContext())
+    /** Kept for good: an answer to a question can arrive just after this page has closed, and still has to be written down. */
+    private lateinit var ctx: android.content.Context
+    override fun onAttach(c: android.content.Context) { ctx = c; super.onAttach(c) }
+    private fun str(@androidx.annotation.StringRes id: Int, vararg a: Any) = ctx.str(id, *a)
+    private fun count(@androidx.annotation.PluralsRes id: Int, n: Int) = ctx.count(id, n)
+    private val app get() = App.of(ctx)
     private val p get() = app.prefs
     private lateinit var target: PreferenceGroup
 
     private val save = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) try {
-            requireContext().contentResolver.openOutputStream(uri, "wt")!!.use { MiraBackup.write(app.store.snapshot(p), it) }
+            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { MiraBackup.write(app.store.snapshot(p), it) }
             toast(str(R.string.backup_saved))
         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
     private val saveReport = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) try {
-            requireContext().contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Report.write(app, reportPack).toByteArray()) }; toast(str(R.string.report_saved))
+            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Report.write(app, reportPack).toByteArray()) }; toast(str(R.string.report_saved))
         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
     private val contacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchContacts] = false; reload() } }
@@ -187,11 +192,12 @@ class Page : PreferenceFragmentCompat() {
         reload()
     }
 
-    private fun toast(s: String) = Toast.makeText(requireContext(), s, Toast.LENGTH_LONG).show()
+    private fun toast(s: String) = Toast.makeText(ctx, s, Toast.LENGTH_LONG).show()
 
     private fun reload() {
+        if (!isAdded) return // closed meanwhile
         if (query.isNotEmpty()) return results(query)
-        val screen = preferenceManager.createPreferenceScreen(requireContext())
+        val screen = preferenceManager.createPreferenceScreen(ctx)
         preferenceScreen = screen
         target = screen
         build(arguments?.getString("page"))
@@ -217,47 +223,47 @@ class Page : PreferenceFragmentCompat() {
 
     private fun section(name: String, body: () -> Unit) {
         val before = target
-        val c = PreferenceCategory(requireContext()).add(name)
+        val c = PreferenceCategory(ctx).add(name)
         target = c; body(); target = before
     }
 
-    private fun link(name: String, about: String? = null, f: () -> Unit) = Preference(requireContext()).add(name, about) { setOnPreferenceClickListener { f(); true } }
+    private fun link(name: String, about: String? = null, f: () -> Unit) = Preference(ctx).add(name, about) { setOnPreferenceClickListener { if (isAdded && !isStateSaved) f(); true } }
     private fun switch(x: Pref<Boolean>, name: String, about: String? = null, f: ((Boolean) -> Unit)? = null) =
-        SwitchPreferenceCompat(requireContext()).add(name, about) { key = x.key; setDefaultValue(x.default); if (f != null) setOnPreferenceChangeListener { _, v -> f(v as Boolean); true } }
+        SwitchPreferenceCompat(ctx).add(name, about) { key = x.key; setDefaultValue(x.default); if (f != null) setOnPreferenceChangeListener { _, v -> f(v as Boolean); true } }
 
-    private fun slider(x: Pref<Int>, name: String, lo: Int, hi: Int, unit: String = "", step: Int = 1) = Slider(requireContext(), unit).add(name) {
+    private fun slider(x: Pref<Int>, name: String, lo: Int, hi: Int, unit: String = "", step: Int = 1) = Slider(ctx, unit).add(name) {
         key = x.key; setDefaultValue(x.default); min = lo; max = hi; seekBarIncrement = step; showSeekBarValue = true; updatesContinuously = true
     }
 
-    private fun choice(x: Pref<String>, name: String, options: Map<String, String>, f: (() -> Unit)? = null) = ListPreference(requireContext()).add(name) {
+    private fun choice(x: Pref<String>, name: String, options: Map<String, String>, f: (() -> Unit)? = null) = ListPreference(ctx).add(name) {
         // A backup from a newer device can hold a choice that this one does not have.
         if (p[x] !in options && x.default in options) p[x] = x.default
         key = x.key; setDefaultValue(x.default); dialogTitle = name
         entryValues = options.keys.toTypedArray(); entries = options.values.toTypedArray(); summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
-        if (f != null) setOnPreferenceChangeListener { _, _ -> view?.post { f() }; true }
+        if (f != null) setOnPreferenceChangeListener { _, _ -> view?.post { if (isAdded) f() }; true }
     }
 
     private fun names(m: Map<String, Int>) = m.mapValues { str(it.value) }
 
-    private fun many(x: Pref<Set<String>>, name: String, options: Map<String, String>) = MultiSelectListPreference(requireContext()).add(name) {
+    private fun many(x: Pref<Set<String>>, name: String, options: Map<String, String>) = MultiSelectListPreference(ctx).add(name) {
         key = x.key; setDefaultValue(x.default); dialogTitle = name; entryValues = options.keys.toTypedArray(); entries = options.values.toTypedArray()
         summaryProvider = Preference.SummaryProvider<MultiSelectListPreference> { m -> options.filterKeys { it in m.values }.values.joinToString().ifEmpty { str(R.string.none) } }
     }
 
-    private fun color(x: Pref<Int>, name: String) = Preference(requireContext()).add(name, "#%08X".format(p[x])) {
-        icon = Pickers.swatch(requireContext(), p[x]); isIconSpaceReserved = true
-        setOnPreferenceClickListener { Pickers.color(requireContext(), name, p[x]) { c -> p[x] = c; summary = "#%08X".format(c); icon = Pickers.swatch(requireContext(), c) }; true }
+    private fun color(x: Pref<Int>, name: String) = Preference(ctx).add(name, "#%08X".format(p[x])) {
+        icon = Pickers.swatch(ctx, p[x]); isIconSpaceReserved = true
+        setOnPreferenceClickListener { Pickers.color(ctx, name, p[x]) { c -> p[x] = c; summary = "#%08X".format(c); icon = Pickers.swatch(ctx, c) }; true }
     }
 
     /** For a colour that need not be set: says so, rather than showing one that cannot be seen. */
     private fun Preference.clear(x: Pref<Int>) { if (p[x] == 0) summary = str(R.string.color_automatic) }
 
     /** Something to open: an action, an app or a shortcut. */
-    private fun open(x: Pref<String>, name: String) = link(name, PickerActivity.describe(requireContext(), Launchable.parse(p[x]))) {
-        pendingGesture = x; pick.launch(PickerActivity.target(requireContext(), name, p[x]))
+    private fun open(x: Pref<String>, name: String) = link(name, PickerActivity.describe(ctx, Launchable.parse(p[x]))) {
+        pendingGesture = x; pick.launch(PickerActivity.target(ctx, name, p[x]))
     }
 
-    private fun note(text: String) = Preference(requireContext()).add("") { title = null; summary = text; isSelectable = false }
+    private fun note(text: String) = Preference(ctx).add("") { title = null; summary = text; isSelectable = false }
 
     private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about) { go(id) }.apply { setIcon(ICONS.getValue(id)); isIconSpaceReserved = true }
     private fun go(id: String, find: String? = null) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find) } }).addToBackStack(id).commit()
@@ -270,7 +276,7 @@ class Page : PreferenceFragmentCompat() {
     private val everything by lazy {
         val before = target
         TITLES.keys.flatMap { id ->
-            val screen = preferenceManager.createPreferenceScreen(requireContext())
+            val screen = preferenceManager.createPreferenceScreen(ctx)
             target = screen; build(id)
             fun walk(g: PreferenceGroup, section: String?): List<Found> = (0 until g.preferenceCount).map(g::getPreference).flatMap { x ->
                 if (x is PreferenceGroup) walk(x, x.title?.toString()) else listOfNotNull(x.title?.toString()?.takeIf { it.isNotBlank() }?.let { Found(id, section, it, x.takeIf { it.summaryProvider == null }?.summary?.toString()) })
@@ -285,7 +291,7 @@ class Page : PreferenceFragmentCompat() {
     override fun onCreateView(inflater: android.view.LayoutInflater, box: android.view.ViewGroup?, state: Bundle?): View {
         val list = super.onCreateView(inflater, box, state)
         if (arguments?.getString("page") != null) return list
-        val c = requireContext()
+        val c = ctx
         return android.widget.LinearLayout(c).apply {
             orientation = android.widget.LinearLayout.VERTICAL; isFocusableInTouchMode = true // so that the keyboard stays away until it is wanted
             addView(android.widget.EditText(c).apply {
@@ -307,7 +313,7 @@ class Page : PreferenceFragmentCompat() {
             return if (words.any { it !in all }) null else if (name.startsWith(q.lowercase())) 0 else if (words.all { it in name }) 1 else 2
         }
         val hits = everything.mapNotNull { f -> score(f)?.let { it to f } }.sortedBy { it.first }.map { it.second }
-        target = preferenceManager.createPreferenceScreen(requireContext()).also { preferenceScreen = it }
+        target = preferenceManager.createPreferenceScreen(ctx).also { preferenceScreen = it }
         for (f in hits.take(40)) link(f.name, listOfNotNull(str(TITLES.getValue(f.page)), f.section).joinToString(" › ")) { go(f.page, f.name) }.apply { setIcon(ICONS.getValue(f.page)); isIconSpaceReserved = true }
         if (hits.isEmpty()) note(str(R.string.no_settings_found))
     }
@@ -322,7 +328,7 @@ class Page : PreferenceFragmentCompat() {
         find(preferenceScreen)?.let(::scrollToPreference)
     }
 
-    private fun sample(c: P.Cell) { Sample(requireContext(), c).also { target.addPreference(it) } }
+    private fun sample(c: P.Cell) { Sample(ctx, c).also { target.addPreference(it) } }
 
     private fun cell(title: String, c: P.Cell) = section(title) {
         if (c !== P.desktopCell) switch(c.matchDesktop, str(R.string.match_home_size))
@@ -335,8 +341,8 @@ class Page : PreferenceFragmentCompat() {
     // ---- Screens --------------------------------------------------------------------------------------------------
 
     private fun menu() {
-        val home = requireContext().packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
-        if (home != requireContext().packageName) link(str(R.string.set_default), str(R.string.set_default_about)) { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+        val home = ctx.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+        if (home != ctx.packageName) link(str(R.string.set_default), str(R.string.set_default_about)) { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
         page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about))
         page("folders", str(R.string.page_folders_about)); page("look", str(R.string.page_look_about)); page("themes", str(R.string.page_themes_about)); page("night", str(R.string.page_night_about))
         page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("badges", str(R.string.page_badges_about)); page("cards", str(R.string.page_cards_about))
@@ -354,7 +360,7 @@ class Page : PreferenceFragmentCompat() {
             switch(P.edgeShadow, str(R.string.edge_shadow), str(R.string.edge_shadow_about))
         }
         cell(str(R.string.icons_and_labels), P.desktopCell)
-        section(str(R.string.feed)) { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(requireContext())); switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)); note(str(R.string.feed_about)) }
+        section(str(R.string.feed)) { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(ctx)); switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)); note(str(R.string.feed_about)) }
         section(str(R.string.search_bar)) {
             choice(P.searchBar, str(R.string.placement), mapOf("WIDGET" to str(R.string.placement_widget), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below), "NONE" to str(R.string.none)))
             color(P.searchBarColor, str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, 28, "dp")
@@ -381,9 +387,9 @@ class Page : PreferenceFragmentCompat() {
     private fun drawer() {
         sample(P.drawerCell)
         section(str(R.string.apps)) {
-            link(str(R.string.tabs_and_folders), str(R.string.tabs_and_folders_about)) { startActivity(Intent(requireContext(), GroupsActivity::class.java)) }
+            link(str(R.string.tabs_and_folders), str(R.string.tabs_and_folders_about)) { startActivity(Intent(ctx, GroupsActivity::class.java)) }
             link(str(R.string.hidden_apps), count(R.plurals.n_hidden, app.store.hidden.size)) {
-                Pickers.apps(requireContext(), str(R.string.hide_apps), app.store.hidden, original = true) { chosen -> app.apps.all.forEach { app.store.setHidden(it.key, it.key in chosen) }; reload() }
+                Pickers.apps(ctx, str(R.string.hide_apps), app.store.hidden, original = true) { chosen -> app.apps.all.forEach { app.store.setHidden(it.key, it.key in chosen) }; reload() }
             }
             switch(P.drawerTabs, str(R.string.show_tabs)); switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about)); choice(P.drawerTabStyle, str(R.string.tab_style), mapOf("PLAIN" to str(R.string.tab_plain), "CLASSIC" to str(R.string.tab_classic))); choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
             switch(P.drawerMissing, str(R.string.missing_apps), str(R.string.missing_apps_about))
@@ -432,7 +438,7 @@ class Page : PreferenceFragmentCompat() {
     private fun look() {
         sample(P.desktopCell)
         section(str(R.string.icons)) {
-            link(str(R.string.icon_pack), IconPack.installed(requireContext())[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; switch(P.maskUnthemed, str(R.string.style_uncovered))
+            link(str(R.string.icon_pack), IconPack.installed(ctx)[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; switch(P.maskUnthemed, str(R.string.style_uncovered))
             choice(P.iconShape, str(R.string.icon_shape), shapes()) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
             dial(P.iconShape, P.iconDials)
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
@@ -448,9 +454,9 @@ class Page : PreferenceFragmentCompat() {
             switch(P.statusBarClear, str(R.string.clear_status_bar), str(R.string.clear_bar_about)); switch(P.navBarClear, str(R.string.clear_nav_bar), str(R.string.clear_bar_about))
             switch(P.hideStatusBar, str(R.string.hide_status_bar)); choice(P.statusDarkIcons, str(R.string.dark_status_icons), (if (Support.wallpaperContrast) mapOf("AUTO" to str(R.string.automatic)) else emptyMap()) + mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off))); switch(P.hideNavBar, str(R.string.hide_nav_bar))
             choice(P.hideClock, str(R.string.clock), mapOf("SHOW" to str(R.string.clock_show), "HOME" to str(R.string.clock_home), "ALWAYS" to str(R.string.clock_hide))) {
-                Clock.update(requireContext(), false)
-                if (p[P.hideClock] != "SHOW" && !Clock.allowed(requireContext())) AlertDialog.Builder(requireContext()).setTitle(str(R.string.clock)).setMessage(str(R.string.clock_permission, Clock.command(requireContext())))
-                    .setNeutralButton(str(R.string.copy_text)) { _, _ -> requireContext().getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("adb", Clock.command(requireContext()))) }
+                Clock.update(ctx, false)
+                if (p[P.hideClock] != "SHOW" && !Clock.allowed(ctx)) AlertDialog.Builder(ctx).setTitle(str(R.string.clock)).setMessage(str(R.string.clock_permission, Clock.command(ctx)))
+                    .setNeutralButton(str(R.string.copy_text)) { _, _ -> ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("adb", Clock.command(ctx))) }
                     .setPositiveButton(android.R.string.ok, null).show()
             }
             choice(P.orientation, str(R.string.orientation), mapOf("NOSENSOR" to str(R.string.device_default), "SENSOR" to str(R.string.auto_rotate), "PORTRAIT" to str(R.string.portrait), "LANDSCAPE" to str(R.string.landscape)))
@@ -467,13 +473,13 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
-    private fun packs() = (mapOf("" to str(R.string.none)) + IconPack.installed(requireContext())).forEach { (pkg, name) ->
-        target.addPreference(PackRow(requireContext(), pkg, name, pkg == p[P.iconPack]) { p[P.iconPack] = pkg; reload() })
+    private fun packs() = (mapOf("" to str(R.string.none)) + IconPack.installed(ctx)).forEach { (pkg, name) ->
+        target.addPreference(PackRow(ctx, pkg, name, pkg == p[P.iconPack]) { p[P.iconPack] = pkg; reload() })
     }
 
     /** Everything about themes is on this page. */
     private fun themes() {
-        val all = Themes(app); val worn = all.worn; val c = requireContext()
+        val all = Themes(app); val worn = all.worn; val c = ctx
         fun shelf(title: Int, list: List<Triple<Theme, String, String>>) = section(str(title)) {
             target.addPreference(ThemeShelf(c, list.map { (t, extra, value) -> ThemeShelf.Entry(t, t.name == worn) { startActivity(Intent(c, ImportActivity::class.java).putExtra(extra, value)) } }))
         }
@@ -500,7 +506,7 @@ class Page : PreferenceFragmentCompat() {
     private fun night() {
         choice(P.nightMode, str(R.string.page_night), nights())
         fun time(x: Pref<Int>, name: String) = link(name, "%02d:%02d".format(p[x] / 60, p[x] % 60)) {
-            android.app.TimePickerDialog(requireContext(), { _, h, m -> p[x] = h * 60 + m; reload() }, p[x] / 60, p[x] % 60, true).show()
+            android.app.TimePickerDialog(ctx, { _, h, m -> p[x] = h * 60 + m; reload() }, p[x] / 60, p[x] % 60, true).show()
         }
         time(P.nightStart, str(R.string.starts)); time(P.nightEnd, str(R.string.ends)); color(P.nightColor, str(R.string.background_color)); color(P.searchNightColor, str(R.string.search_background))
         many(P.nightTargets, str(R.string.applies_to), mapOf("SEARCH_BAR" to str(R.string.search_bar), "DRAWER" to str(R.string.action_app_drawer), "DRAWER_ICON" to str(R.string.drawer_icon), "FOLDER" to str(R.string.folders), "SEARCH" to str(R.string.search), "POPUP" to str(R.string.menus)))
@@ -520,7 +526,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun search() {
         choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
-        if (p[P.searchProvider] == "CUSTOM") EditTextPreference(requireContext()).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
+        if (p[P.searchProvider] == "CUSTOM") EditTextPreference(ctx).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
             setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } }
         switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
         switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
@@ -534,7 +540,7 @@ class Page : PreferenceFragmentCompat() {
 
     /** Places to search that the user added: tap one to remove it. */
     private fun ownProviders() {
-        val c = requireContext(); val all = p[P.searchOwn].sorted()
+        val c = ctx; val all = p[P.searchOwn].sorted()
         AlertDialog.Builder(c).setTitle(str(R.string.own_providers)).setItems(all.map { c.str(R.string.remove_name, it.substringBefore('\t')) }.toTypedArray()) { _, i -> p[P.searchOwn] = p[P.searchOwn] - all[i]; reload() }
             .setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.add)) { _, _ ->
                 val name = android.widget.EditText(c).apply { hint = str(R.string.name_hint); setSingleLine() }
@@ -553,7 +559,7 @@ class Page : PreferenceFragmentCompat() {
         many(P.cardPlaces, str(R.string.card_places), mapOf("DRAWER" to str(R.string.action_app_drawer), "SEARCH" to str(R.string.search)))
         note(str(R.string.cards_note))
         section(str(R.string.own_cards)) {
-            val all = Card.read(p[P.cards]); val c = requireContext()
+            val all = Card.read(p[P.cards]); val c = ctx
             // A line for each. What it consists of is on its own page.
             all.forEachIndexed { i, x -> link(x.title.ifEmpty { str(R.string.card_n, i + 1) }, if (x.main == null) whenShown(x) else str(R.string.card_line, PickerActivity.describe(c, x.main), whenShown(x))) { go("$CARD$i") }.apply {
                 x.main?.let(app.icons::of).let { if (it == null) setIcon(R.drawable.ic_page_cards) else icon = android.graphics.drawable.BitmapDrawable(resources, it) }; isIconSpaceReserved = true
@@ -561,20 +567,20 @@ class Page : PreferenceFragmentCompat() {
             link(str(R.string.new_card), str(R.string.new_card_about)) { p[P.cards] = Card.write(all + Card()); go("$CARD${all.size}") }
         }
         section(str(R.string.media_controls)) {
-            if (!BadgeService.enabled(requireContext())) link(str(R.string.allow_notifications), str(R.string.media_needs)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.media_needs)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
             switch(P.cardMedia, str(R.string.media_card), str(R.string.media_card_about)); switch(P.cardMediaCompact, str(R.string.compact))
             many(P.cardMediaButtons, str(R.string.more_buttons), mapOf("SHARE" to str(R.string.share), "SEARCH" to str(R.string.search)))
-            link(str(R.string.media_skip), app.apps.all.filter { it.key in p[P.cardMediaSkip] }.joinToString { it.label }.ifEmpty { str(R.string.none) }) { Pickers.apps(requireContext(), str(R.string.media_skip), p[P.cardMediaSkip]) { p[P.cardMediaSkip] = it; reload() } }
+            link(str(R.string.media_skip), app.apps.all.filter { it.key in p[P.cardMediaSkip] }.joinToString { it.label }.ifEmpty { str(R.string.none) }) { Pickers.apps(ctx, str(R.string.media_skip), p[P.cardMediaSkip]) { p[P.cardMediaSkip] = it; reload() } }
         }
     }
 
-    private fun clock(m: Int): String = android.text.format.DateFormat.getTimeFormat(requireContext()).format(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }.time)
+    private fun clock(m: Int): String = android.text.format.DateFormat.getTimeFormat(ctx).format(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }.time)
     private val cardTimes by lazy { linkedMapOf(Card.ALWAYS to str(R.string.card_always), Card.HOURS to str(R.string.card_hours), Card.HEADPHONES to str(R.string.card_headphones), Card.CHARGING to str(R.string.card_charging)) }
     private fun whenShown(x: Card) = if (x.shown == Card.HOURS) str(R.string.card_between, clock(x.from), clock(x.to)) else cardTimes[x.shown].orEmpty()
 
     /** One card, on a page of its own. */
     private fun card(i: Int) {
-        val all = Card.read(p[P.cards]); val card = all.getOrNull(i) ?: return; val c = requireContext()
+        val all = Card.read(p[P.cards]); val card = all.getOrNull(i) ?: return; val c = ctx
         fun choose(slot: Int) { pendingCard = intArrayOf(i, slot); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) }
         link(str(R.string.name_hint), card.title.ifEmpty { str(R.string.none) }) {
             val field = android.widget.EditText(c).apply { setText(card.title); setSingleLine() }
@@ -586,7 +592,7 @@ class Page : PreferenceFragmentCompat() {
                 val kind = cardTimes.keys.elementAt(k)
                 if (kind != Card.HOURS) save(all, i, card.copy(shown = kind)) else {
                     val h24 = android.text.format.DateFormat.is24HourFormat(c)
-                    fun ask(title: Int, m: Int, then: (Int) -> Unit) = android.app.TimePickerDialog(c, { _, h, min -> then(h * 60 + min) }, m / 60, m % 60, h24).apply { setTitle(str(title)) }.show()
+                    fun ask(title: Int, m: Int, then: (Int) -> Unit) = if (!isAdded) Unit else android.app.TimePickerDialog(c, { _, h, min -> then(h * 60 + min) }, m / 60, m % 60, h24).apply { setTitle(str(title)) }.show()
                     ask(R.string.from, card.from) { a -> ask(R.string.until, card.to) { b -> save(all, i, card.copy(shown = kind, from = a, to = b)) } }
                 }
             }.show()
@@ -633,7 +639,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun badges() {
-        if (!BadgeService.enabled(requireContext())) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         choice(P.badgeStyle, str(R.string.style), mapOf("OFF" to str(R.string.off), "COUNT" to str(R.string.badge_number), "DOT" to str(R.string.badge_dot), "DYNAMIC" to str(R.string.badge_icon)))
         choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)))
         slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
@@ -641,17 +647,17 @@ class Page : PreferenceFragmentCompat() {
 
     private fun backup() {
         link(str(R.string.back_up), str(R.string.back_up_about)) { save.launch("mira-${LocalDate.now()}.mirabackup") }
-        link(str(R.string.restore), str(R.string.restore_about)) { startActivity(Intent(requireContext(), ImportActivity::class.java)) }
-        link(str(R.string.import_launcher), str(R.string.import_launcher_about)) { startActivity(Intent(requireContext(), ImportActivity::class.java).putExtra(ImportActivity.EXTRA_LAUNCHERS, true)) }
-        if (ImportActivity.canUndo(requireContext())) link(str(R.string.undo_import), str(R.string.undo_import_about)) { startActivity(Intent(requireContext(), ImportActivity::class.java).putExtra(ImportActivity.EXTRA_UNDO, true)) }
+        link(str(R.string.restore), str(R.string.restore_about)) { startActivity(Intent(ctx, ImportActivity::class.java)) }
+        link(str(R.string.import_launcher), str(R.string.import_launcher_about)) { startActivity(Intent(ctx, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_LAUNCHERS, true)) }
+        if (ImportActivity.canUndo(ctx)) link(str(R.string.undo_import), str(R.string.undo_import_about)) { startActivity(Intent(ctx, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_UNDO, true)) }
         val left = p[P.unmapped]
-        if (left.isNotEmpty()) link(str(R.string.not_carried), count(R.plurals.n_from_last_import, left.lines().size)) { AlertDialog.Builder(requireContext()).setTitle(str(R.string.not_carried_title)).setMessage(left)
+        if (left.isNotEmpty()) link(str(R.string.not_carried), count(R.plurals.n_from_last_import, left.lines().size)) { AlertDialog.Builder(ctx).setTitle(str(R.string.not_carried_title)).setMessage(left)
             .setNeutralButton(str(R.string.copy_text)) { _, _ ->
-                requireContext().getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.not_carried), left))
+                ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.not_carried), left))
                 if (android.os.Build.VERSION.SDK_INT < 33) toast(str(R.string.copied)) // newer versions say so themselves
             }.setPositiveButton(android.R.string.ok, null).show() }
         link(str(R.string.reset_settings), str(R.string.reset_settings_about)) {
-            AlertDialog.Builder(requireContext()).setMessage(str(R.string.reset_question))
+            AlertDialog.Builder(ctx).setMessage(str(R.string.reset_question))
                 .setPositiveButton(str(R.string.reset)) { _, _ -> val keep = p.snapshot().filterKeys { it in Store.LAYOUT_KEYS }; p.putAll(keep + (P.onboarded.key to true), clearFirst = true); toast(str(R.string.settings_reset)) }
                 .setNegativeButton(android.R.string.cancel, null).show()
         }
@@ -660,7 +666,7 @@ class Page : PreferenceFragmentCompat() {
     private var reportPack = false
     /** Shows all of it before any of it goes anywhere. */
     private fun report() {
-        val c = requireContext(); val text = Report.write(app, reportPack)
+        val c = ctx; val text = Report.write(app, reportPack)
         fun copy() = c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.page_report), text))
         link(str(R.string.report_open), str(R.string.report_open_about)) {
             copy()
@@ -675,7 +681,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun about() {
-        link(str(R.string.version, requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName.orEmpty()), str(R.string.about_text)) {}
+        link(str(R.string.version, ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()), str(R.string.about_text)) {}
         switch(P.automation, str(R.string.allow_automation), str(R.string.allow_automation_about, "app.miralauncher.ACTION"))
         link(str(R.string.action_restart)) { app.icons.forgetAll(); app.apps.reload(); app.changed(); toast(str(R.string.restarted)) }
     }
