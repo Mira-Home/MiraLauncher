@@ -57,7 +57,11 @@ if 'Editor' not in sh('dumpsys window | grep mCurrentFocus'):
         else: time.sleep(20); tap('close|skip.*|x') or d.press('back'); time.sleep(3)
         look(f'ad{i}')
     tap('got it'); time.sleep(5); look('chosen2')
-say(sh(f'find /data/data/{K}/files /sdcard/Kustom | head -60')); tap('save'); time.sleep(3); look('saved'); tap('ok|set|set wallpaper|yes'); time.sleep(3); look('after_saving')
+say(sh(f'find /data/data/{K}/files /sdcard/Kustom | head -60'))
+for _ in range(4): # its welcome, and that the wallpaper has been loaded
+    if not tap('ok'): break
+if any(name(x) == 'Load Preset' for x in nodes()): d.click(int(W * .95), int(H * .6)); time.sleep(2) # beside the drawer closes it
+look('editor'); tap('save.*') or d.click(int(W * .7), int(H * .079)); time.sleep(6); look('saved'); tap('ok|set|set wallpaper|yes'); time.sleep(3); look('after_saving')
 say(sh(f'am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT {K}/{K}.WpGLService')); time.sleep(5); look('chooser')
 tap('set wallpaper|set|apply|use this wallpaper'); time.sleep(2); look('chooser2'); tap('home screen'); time.sleep(3)
 say('wallpaper', sh('dumpsys wallpaper | grep -i mWallpaperComponent'))
