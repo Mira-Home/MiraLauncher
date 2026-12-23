@@ -23,7 +23,11 @@ phone home: it does not even ask for internet access.
 > [!WARNING]
 > **Mira is pre-alpha.** Expect bugs, rough edges and settings that change between builds. Many features have only been
 > tested automatically or on an emulator, not on real phones. Keep your current launcher installed and your Nova backup
-> safe. [What works, and what is untested](docs/FEATURES.md)
+> safe.
+>
+> **Not every Nova feature is supported yet.** See [what works and what is untested](docs/FEATURES.md), and
+> [what is still missing](docs/NOVA_COMPARISON.md). Is something you rely on not there?
+> [Ask for it](https://github.com/Mira-Home/MiraLauncher/issues).
 
 ## Why Mira
 
@@ -73,8 +77,11 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
 
 ## Help out
 
-- **Found a bug?** [Open an issue](https://github.com/Mira-Home/MiraLauncher/issues) with your phone, Android version and Mira version. Backups hold a list of
-  your apps, so do not attach one to a public issue.
+Bugs, feature requests, questions and ideas are all welcome as [issues](https://github.com/Mira-Home/MiraLauncher/issues).
+
+- **Found a bug?** Say what you did, what happened, and which phone, Android version and Mira version you have. Backups hold a
+  list of your apps, so do not attach one to a public issue.
+- **Missing a feature?** Describe what it should do. If Nova has it, say where to find it there.
 - **Speak another language?** Mira is ready to be translated: see [Translating](docs/TRANSLATING.md).
 - **Write code?** [Working on Mira](docs/DEVELOPING.md) covers building, tests and where things are.
 
