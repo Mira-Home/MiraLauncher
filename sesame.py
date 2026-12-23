@@ -30,9 +30,16 @@ for _ in range(8):
 sh(f'cmd role add-role-holder android.app.role.HOME {M}; cmd package set-home-activity {M}/.ui.LauncherActivity')
 sh(f'appops set {Z} GET_USAGE_STATS allow; appops set {Z} SYSTEM_ALERT_WINDOW allow; appops set {Z} MANAGE_EXTERNAL_STORAGE allow')
 sh(f'monkey -p {Z} -c android.intent.category.LAUNCHER 1'); time.sleep(6)
-for i in range(24):
-    before = look(f'welcome{i}')
-    if not any(tap(p) for p in ['.*i understand.*', 'grant.*|give access|turn on|enable', 'while using the app|only this time', 'skip.*', 'next', 'continue', 'get started', 'start', 'accept|agree|i agree', 'allow', 'ok', 'got it.*', 'done|finish', 'not now|no thanks|later|maybe later', 'let.s go.*']): break
+sh(f'dumpsys package {Z} | grep -i NotificationWatch'); sh(f'cmd notification allow_listener {Z}/ninja.sesame.app.edge.behavior.NotificationWatchService')
+idle = 0
+for i in range(45):
+    T = look(f'welcome{i}')
+    if 'FtuxActivity' not in sh('dumpsys activity activities | grep -m1 -iE "topResumedActivity|mResumedActivity"') and i > 3 and not any(x in ('Cancel', 'Allow') for x in T): break
+    if any('Add account' in x for x in T): tap('cancel'); continue
+    if any(tap(p) for p in ['.*i understand.*', 'while using the app|only this time', 'allow', 'next', 'done|finish.*', 'skip.*|not now|no thanks|later|maybe later', 'got it.*|ok|continue|let.s go.*']): idle = 0; continue
+    idle += 1; time.sleep(4)
+    if idle == 6: d.press('back')
+    if idle > 10: break
 home(); look('mira'); tap('start fresh'); home()
 for _ in range(6):
     look('mira_setup')
@@ -56,7 +63,12 @@ home(); time.sleep(4); say('bound:', sh(f'dumpsys activity services {Z} | grep -
 # What Sesame lets its user decide, and what it offers every launcher.
 sh(f'am start -a ninja.sesame.app.action.OPEN_SETTINGS -p {Z}'); time.sleep(4); look('sesame_settings')
 for i in range(3): d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), .3); time.sleep(1); look(f'sesame_settings_{i}')
-if tap('.*(integration|launcher).*'): time.sleep(2); look('sesame_integrations'); d.press('back')
+d.swipe(W // 2, int(H * .3), W // 2, int(H * .9), .1); d.swipe(W // 2, int(H * .3), W // 2, int(H * .9), .1); time.sleep(1)
+for _ in range(5):
+    if tap('.*(integration|launcher).*'): time.sleep(3); look('sesame_integrations'); break
+    d.swipe(W // 2, int(H * .75), W // 2, int(H * .4), .3); time.sleep(1)
+if tap('.*other launcher.*'): time.sleep(3); look('sesame_other_launchers')
+turn_on(); say('asked Sesame after its setup:', sh(f'content query --uri "content://ninja.sesame.app.provider.config/integration?package={M}"'))
 sh(f'am start -a ninja.sesame.app.action.OPEN_SEARCH -p {Z} --es query set'); time.sleep(4); look('sesame_search'); home()
 say('for any launcher:', sh('cmd package query-activities --brief -a android.intent.action.CREATE_SHORTCUT | grep -i sesame'))
 found = {}
