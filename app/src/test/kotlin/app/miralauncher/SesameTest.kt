@@ -9,10 +9,12 @@ import android.os.Parcel
 import android.view.View
 import android.widget.EditText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.app
 import app.miralauncher.TestPhone.install
 import app.miralauncher.TestPhone.key
 import app.miralauncher.TestPhone.launcher
+import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
@@ -75,6 +77,8 @@ class SesameTest {
         val f = connect(one("Family chat"))
         launcher { a ->
             a.openSearch(); settle(); a.shown().filterIsInstance<EditText>().first().setText("fam"); wait { "Family chat" in a.texts() }
+            a.picture("search-shortcut"); val r = a.shown().filterIsInstance<android.widget.ImageView>().first { it.width == it.height && it.parent.let { p -> (p as View).all().any { v -> (v as? android.widget.TextView)?.text?.toString() == "Family chat" } } }
+            assertTrue("as large as an app", r.width >= 46 * a.resources.displayMetrics.density - 1)
             a.shown().first { (it as? android.widget.TextView)?.text?.toString() == "Family chat" }.let { v -> generateSequence(v) { it.parent as? View }.first { it.isClickable }.performClick() }; settle()
             assertEquals("a.b.CHAT", generateSequence { shadowOf(a).nextStartedActivity }.last().action); wait { "opened chat" in f.asked }
             assertTrue("search fam 8" in f.asked)

@@ -33,6 +33,8 @@ class SearchTest {
         assertEquals(listOf(0..1), Match.marks("Calendar: New event", "ca")); assertEquals(listOf(7..10), Match.marks("Google Maps", "maps"))
         assertEquals(listOf(0..0, 7..7, 12..12), Match.marks("Google Play Store", "gps")); assertEquals(listOf(0..3), Match.marks("Café au lait", "cafe"))
         assertEquals(emptyList<IntRange>(), Match.marks("Clock", "maps"))
+        for ((name, q) in listOf("Wi\u2011Fi" to "wifi", "Wifi" to "wi-fi", "YouTube" to "you tube", "My Wi-Fi tool" to "wifi")) assertTrue(name, Match.score(name, q) >= 60)
+        assertEquals(listOf(0..4), Match.marks("Wi\u2011Fi", "wifi")); assertTrue("not from the middle of a word", Match.score("Kiwi fi", "wifi") < 60)
     }
 
     @Test fun freeCells() {

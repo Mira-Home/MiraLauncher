@@ -182,6 +182,11 @@ class FeatureTest {
         launcher { a ->
             a.openSearch(); settle(); a.picture("search-glass"); val end = a.findViewById<View>(R.id.search_end)
             assertEquals(a.getString(R.string.app_store), end.contentDescription); assertNull(a.findViewById(R.id.search_best))
+            // Nothing touches the edges or the round corners of the window.
+            val d = a.resources.displayMetrics.density; val glass = a.window.decorView.all().filterIsInstance<SearchOverlay>().single().getChildAt(0)
+            fun at(v: View) = IntArray(2).also { v.getLocationInWindow(it) }
+            val icons = glass.all().filterIsInstance<IconView>().toList(); assertTrue(icons.isNotEmpty())
+            for (i in icons) { assertTrue("side", at(i)[0] - at(glass)[0] >= 12 * d - 1); assertTrue("bottom", at(glass)[1] + glass.height - at(i)[1] - i.height >= 14 * d - 1) }
             val field = a.shown().filterIsInstance<EditText>().first(); field.setText("one"); settle(); a.picture("search-glass-typed")
             val best = a.findViewById<View>(R.id.search_best); val icon = best.all().filterIsInstance<IconView>().single(); assertEquals("One", icon.label)
             assertEquals("found once", 1, a.shown().filterIsInstance<IconView>().count { it.label == "One" && it.isShown && generateSequence(it.parent) { x -> x.parent }.any { x -> x is SearchOverlay } }.coerceAtMost(9))

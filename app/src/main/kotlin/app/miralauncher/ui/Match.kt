@@ -20,9 +20,17 @@ object Match {
             words.any { it.startsWith(q) } -> 80
             words.size > 1 && words.joinToString("") { it.take(1) }.startsWith(q) -> 70
             q in n -> 60
+            joined(n, q) != null -> 75 // "wifi" is Wi-Fi, and "you tube" is YouTube
             q.length > 2 && inOrder(n, q) -> 20
             else -> 0
         }
+    }
+
+    /** Where [q] begins at a word of [n] when nothing but letters and digits counts in either. */
+    private fun joined(n: String, q: String): IntRange? {
+        val want = q.filter(Char::isLetterOrDigit); if (want.length < 3) return null
+        val at = n.indices.filter { n[it].isLetterOrDigit() }; val i = at.map { n[it] }.joinToString("").indexOf(want)
+        return if (i < 0 || at[i] > 0 && n[at[i] - 1].isLetterOrDigit()) null else at[i]..at[i + want.length - 1]
     }
 
     private fun inOrder(n: String, q: String): Boolean {
@@ -38,7 +46,7 @@ object Match {
         val starts = n.indices.filter { n[it].isLetterOrDigit() && (it == 0 || !n[it - 1].isLetterOrDigit()) }
         starts.firstOrNull { n.startsWith(q, it) }?.let { return listOf(it until it + q.length) }
         if (starts.size >= q.length && q.indices.all { n[starts[it]] == q[it] }) return q.indices.map { starts[it]..starts[it] }
-        return n.indexOf(q).takeIf { it >= 0 }?.let { listOf(it until it + q.length) }.orEmpty()
+        return (n.indexOf(q).takeIf { it >= 0 }?.let { it until it + q.length } ?: joined(n, q))?.let(::listOf).orEmpty()
     }
 
     fun bold(name: String, query: String): CharSequence = android.text.SpannableString(name).apply {

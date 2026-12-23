@@ -35,7 +35,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private val prefs = l.app.prefs
     private val bg = l.look.search
     private val fg = Look.textOn(bg)
-    private val results = LinearLayout(l).apply { orientation = VERTICAL }
+    /** What is found ends well before the round corners of the window. */
+    private val results = LinearLayout(l).apply { orientation = VERTICAL; setPadding(0, 0, 0, dp(14)) }
     private var tab = prefs[P.searchTab]
     private val shortcuts by lazy {
         if (!prefs[P.searchShortcuts]) emptyList() else l.app.apps.launcherApps.profiles.flatMap { u -> l.app.apps.profileOf(u).let { p -> l.app.apps.shortcuts(null, p).map { it to p } } }
@@ -55,7 +56,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         }
     }.apply {
         hint = str(R.string.search); setSingleLine(); textSize = 18f; setTextColor(fg); setHintTextColor(fg and 0x80FFFFFF.toInt())
-        background = if (prefs[P.searchWindow]) null else Look.rounded(fg and 0x14FFFFFF, dp(26).toFloat()); setPaddingRelative(dp(22), 0, dp(56), 0)
+        background = if (prefs[P.searchWindow]) null else Look.rounded(fg and 0x14FFFFFF, dp(26).toFloat()); setPaddingRelative(dp(20), 0, dp(56), 0)
         imeOptions = EditorInfo.IME_ACTION_SEARCH or privateKeyboard(prefs)
     }
 
@@ -195,7 +196,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
                 background = if (k == tab) android.graphics.drawable.LayerDrawable(arrayOf(clear(), Look.rounded(ACCENT, 0f))).apply { setLayerGravity(1, Gravity.BOTTOM or Gravity.FILL_HORIZONTAL); setLayerHeight(1, dp(3)) } else clear()
                 isSelected = k == tab; setOnClickListener { tab = k; show("") }
             }, LayoutParams(0, dp(44), 1f))
-        })
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(SIDE), 0, dp(SIDE), dp(8)) })
         val n = prefs[P.drawerCols] * 3
         val apps = when (tab) { "RECENT" -> l.app.apps.recent(n); "NEW" -> l.app.apps.newest(n); else -> l.app.apps.frequent(n) }
         if (apps.isEmpty()) results.addView(TextView(l).apply { text = str(R.string.nothing_opened); setTextColor(fg); alpha = .7f; gravity = Gravity.CENTER; setPadding(dp(24), dp(32), dp(24), 0) })
@@ -210,17 +211,19 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         for (line in items.chunked(cols)) results.addView(LinearLayout(l).apply {
             weightSum = cols.toFloat(); if (cards) background = Look.rounded(cardColor, dp(16).toFloat())
             line.forEach { addView(l.iconFor(it, style).apply { l.originalName(it)?.let { n -> label = n } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
-        }, room())
+        }, room().apply { if (!cards) setMargins(dp(SIDE), 0, dp(SIDE), 0) })
     }
 
     private fun row(title: CharSequence, sub: String, icon: Bitmap?, to: LinearLayout = results, act: () -> Unit) = to.addView(LinearLayout(l).apply {
-        orientation = VERTICAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(54); setPadding(dp(20), dp(6), dp(20), dp(6))
+        gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (icon == null) 54 else 64); setPadding(dp(20), dp(6), dp(20), dp(6))
         background = back(); setOnClickListener { act() }
-        addView(TextView(l).apply {
-            text = title; textSize = 16f; setTextColor(fg); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; compoundDrawablePadding = dp(12)
-            icon?.let { setCompoundDrawablesRelative(BitmapDrawable(resources, it).apply { setBounds(0, 0, dp(26), dp(26)) }, null, null, null) }
-        })
-        if (sub.isNotEmpty()) addView(TextView(l).apply { text = sub; textSize = 12f; setTextColor(fg); alpha = .65f })
+        // As large as an app, so that both are as easy to make out and to hit.
+        icon?.let { addView(android.widget.ImageView(l).apply { setImageBitmap(it) }, LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(14) }) }
+        addView(LinearLayout(l).apply {
+            orientation = VERTICAL
+            addView(TextView(l).apply { text = title; textSize = 17f; setTextColor(fg); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+            if (sub.isNotEmpty()) addView(TextView(l).apply { text = sub; textSize = 14f; setTextColor(fg); alpha = .7f })
+        }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
     }, room())
 
     private fun contacts(q: String) {
@@ -235,5 +238,9 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         }
     }
 
-    private companion object { const val ACCENT = 0xFFE08A3C.toInt() }
+    private companion object {
+        const val ACCENT = 0xFFE08A3C.toInt()
+        /** Room at the sides of the tabs and icons. */
+        const val SIDE = 12
+    }
 }
