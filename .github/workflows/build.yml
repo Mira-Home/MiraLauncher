@@ -190,4 +190,4 @@ jobs:
           { [ -n "$before" ] && git show "$before:CHANGELOG.md"; } > "$RUNNER_TEMP/before.md" 2>/dev/null || true
           python3 .github/notes.py "$VERSION" "$RUNNER_TEMP/before.md" | tee "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" apk/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" \
-            --notes "$(cat "$RUNNER_TEMP/notes.md")" --generate-notes ${before:+--notes-start-tag "$before"} $kind
+            --notes "$(cat "$RUNNER_TEMP/notes.md")"$'\n\n' --generate-notes ${before:+--notes-start-tag "$before"} $kind
