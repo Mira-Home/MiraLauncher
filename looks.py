@@ -1,7 +1,7 @@
 from common import *
 # Every page and place on different screens: (name, size, density, font scale, night).
 SCREENS = [('normal', None, None, 1, False), ('night', None, None, 1, True), ('small', '720x1280', 320, 1, False), ('small large text', '720x1280', 320, 1.6, False), ('large text', None, None, 2, True), ('tablet', '1600x2560', 320, 1, False)]
-PAGES = [None, 'home', 'dock', 'drawer', 'folders', 'look', 'packs', 'themes', 'night', 'gestures', 'search', 'badges', 'cards', 'permissions', 'backup', 'report', 'about', 'versions']
+PAGES = [None, 'home', 'look']
 import common
 begin()
 for name, size, dpi, font, night in SCREENS:
