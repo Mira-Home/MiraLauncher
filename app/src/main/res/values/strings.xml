@@ -94,6 +94,8 @@
     <!-- %1$s is a search engine, %2$s what the user typed -->
     <string name="search_for">Search %1$s for “%2$s”</string>
     <!-- %1$s is what the user typed -->
+    <!-- What was typed. The name of the search engine is below it. -->
+    <string name="search_query">Search “%1$s”</string>
     <string name="search_web_for">Search the web for “%1$s”</string>
     <!-- %1$s is what the user typed -->
     <!-- Short tab title: apps used often -->

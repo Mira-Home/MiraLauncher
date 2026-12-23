@@ -132,7 +132,9 @@ class SettingsTest {
                 App.of(a).prefs.let { it[P.onboarded] = true; it[P.searchMore] = setOf("STORE") + app.miralauncher.ui.Actions.MORE.keys.take(2) }; settle()
                 a.openSearch(); settle()
                 a.window.decorView.all().filterIsInstance<android.widget.EditText>().first { it.isShown }.setText("mi"); settle(); a.picture("search")
-                assertTrue("${a.texts()}", a.getString(R.string.search_with) in a.texts() && a.getString(R.string.app_store) in a.texts())
+                assertTrue("${a.texts()}", a.getString(R.string.search_with) in a.texts() && "Wikipedia" in a.texts())
+                val store = a.window.decorView.all().single { it.contentDescription == a.getString(R.string.search_for, a.getString(R.string.app_store), "mi") }
+                assertTrue("at the end of the line for the web", (store.parent as ViewGroup).all().any { (it as? TextView)?.text?.toString() == "DuckDuckGo" })
             }
         }
     }

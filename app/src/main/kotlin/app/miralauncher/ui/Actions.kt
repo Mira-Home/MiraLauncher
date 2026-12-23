@@ -160,7 +160,9 @@ class Actions(private val l: LauncherActivity) {
         }
     }
 
-    fun storeSearch(q: String) = guard { l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(q))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    /** With [ask] Android asks which store, even if one is set to open always. */
+    fun storeSearch(q: String, ask: Boolean = false) = guard { l.startActivity(store(q).let { if (ask) Intent.createChooser(it, null) else it }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    fun store(q: String) = Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(q)))
 
     /** Quick Search is an app of its own, which takes what was typed and shows what it finds itself. */
     private fun quickSearch(q: String) = guard { l.startActivity(Intent(if (q.isEmpty()) "$QUICK_APP.action.OPEN_OVERLAY" else Intent.ACTION_SEARCH).setPackage(QUICK_APP).apply { if (q.isNotEmpty()) putExtra(SearchManager.QUERY, q) }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

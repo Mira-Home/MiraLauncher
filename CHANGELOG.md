@@ -44,6 +44,8 @@ lines that were added since the one before it, and a release lists all of its se
   edge for the feed.
 - Shortcuts in the search results are as large as apps, with the app they belong to under their name.
 - The search window has room around its icons and tabs.
+- Search results line up, each with an icon. Searching the web is one line, with the app store and other places as icons at its end. Hold the
+  store's icon to choose which store.
 - Search finds "Wi-Fi" when you type "wifi", and "YouTube" when you type "you tube".
 - More is carried over from Nova: the rows of frequent apps and shortcuts in the drawer, its keyboard on opening, whether it stays where
   you left it, swiping left and right, and gestures that jump to a page.
@@ -57,6 +59,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Themes are shown side by side.
 - What a gesture or swipe can do is sorted under headings with icons, and what is set now has a tick.
 - The settings for cards show one line per card. Tap it for everything about that card.
+- Search no longer finds apps that only have your letters scattered over their name. It forgives a typing slip instead, such as "frefox", and
+  shows such guesses only when nothing fits better.
 - Search slides and fades in and out instead of appearing at once. It follows the animation speed.
 - Coming home from an app in landscape no longer draws the home screen anew.
 - "Edit", "Folders and tabs" and all other windows have a new look, which follows your menu colours on the home screen.

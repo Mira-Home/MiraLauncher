@@ -29,6 +29,13 @@ class SearchTest {
         assertTrue(Match.score("Google Play Store", "gps") > 0); assertTrue(Match.score("Café", "cafe") > 0); assertEquals(0, Match.score("Clock", "maps"))
     }
 
+    /** Letters scattered over a name are no match: "nemo" once found a music player. */
+    @Test fun looseButNotGenerous() {
+        for ((n, q) in listOf("GoneMAD Music Player Unlocker" to "nemo", "Tauon Music Remote" to "nemo", "Neon" to "nemo", "Calendar" to "car", "Messages" to "maps", "Photos" to "pots")) assertEquals("$q is not $n", 0, Match.score(n, q))
+        for ((n, q) in listOf("Google Maps" to "gomaps", "Play Store" to "plst", "YouTube Music" to "ytm", "Firefox" to "frefox", "Firefox" to "fierfox", "Spotify" to "spotfy", "WhatsApp" to "whtsapp", "Calculator" to "calculatro", "Play Store" to "playstroe")) assertTrue("$q is $n", Match.score(n, q) in 1..59)
+        assertTrue("a slip while still typing", Match.score("Calculator", "caluc") > 0)
+    }
+
     @Test fun matchedLettersAreMarked() {
         assertEquals(listOf(0..1), Match.marks("Calendar: New event", "ca")); assertEquals(listOf(7..10), Match.marks("Google Maps", "maps"))
         assertEquals(listOf(0..0, 7..7, 12..12), Match.marks("Google Play Store", "gps")); assertEquals(listOf(0..3), Match.marks("Café au lait", "cafe"))

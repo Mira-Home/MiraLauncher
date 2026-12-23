@@ -31,7 +31,7 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
     val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, p[c.labelSize] * if (big) 1.4f else 1f, context.resources.displayMetrics)
     val shadow = p[c.labelShadow]
     val singleLine = p[c.singleLine]
-    val font: Typeface = Typeface.create(p[c.labelFont], Typeface.NORMAL)
+    val font: Typeface = if (big) Typeface.DEFAULT else Typeface.create(p[c.labelFont], Typeface.NORMAL)
     /** On a night-mode surface the chosen colour may be unreadable; then black or white is used instead. */
     val color = p[c.labelColor].let { chosen ->
         if (onBackground == null) chosen

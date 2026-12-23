@@ -231,6 +231,20 @@ class FeatureTest {
         }
     }
 
+    /** Enter opens what is shown first, so a far-fetched match must not get in the way of the web. */
+    @Test fun nothingFarFetched() {
+        install("t.a0" to "GoneMAD Music Player Unlocker", "t.a1" to "Tauon Music Remote", "t.a2" to "Firefox"); p[P.searchWindow] = true; p[P.nightMode] = "ALWAYS"; p[P.searchNightColor] = 0xFF000000.toInt()
+        launcher { a ->
+            a.openSearch("Nemo"); settle(); a.picture("search-nemo"); assertNull(a.findViewById(R.id.search_best))
+            val store = a.shown().single { it.contentDescription?.startsWith("Search App store") == true }
+            store.performClick(); shadowOf(a).nextStartedActivity.let { assertEquals(Intent.ACTION_VIEW, it.action); assertEquals("market://search?q=Nemo", it.dataString) }
+            store.performLongClick(); shadowOf(a).nextStartedActivity.let { assertEquals("asks which store", Intent.ACTION_CHOOSER, it.action); assertEquals("market://search?q=Nemo", @Suppress("DEPRECATION") it.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.dataString) }
+            val field = a.shown().filterIsInstance<EditText>().first(); field.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH); assertEquals("duckduckgo.com", shadowOf(a).nextStartedActivity.data!!.host)
+            field.setText("frefox"); settle(); a.picture("search-slip"); assertNotNull(a.findViewById(R.id.search_best))
+            field.setText("70F"); settle(); a.picture("search-answer")
+        }
+    }
+
     /** One of an app's own shortcuts is as easy to make out and to hit as the app. */
     @Test fun shortcutsInSearchAreAsLargeAsApps() {
         phone(); install("t.a1" to "One"); val la = shadowOf(app.getSystemService(android.content.pm.LauncherApps::class.java)); la.setHasShortcutHostPermission(true)
