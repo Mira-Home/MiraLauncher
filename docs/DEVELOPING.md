@@ -32,6 +32,9 @@ GitHub runs all of these; nothing needs a phone.
 The emulators run every version from Android 8 to 17, for `main` and tags. Other branches and pull requests use
 Android 8, 13 and 17, to be done sooner. **Run workflow** on the Actions tab runs them all.
 
+A commit meant to be published has `[release]` in its message. Its branch then runs every version straight away, and once that
+commit is on `main` (fast-forwarded, not squashed), the APK that was tested is published as it is, without a second round.
+
 **A failure is a fault in Mira until proven otherwise**, however fast or unlikely the input was that led to it. Find the cause and fix
 it in Mira. Do not add a pause, a second try or an exception to a test to get past it. Where Android itself is at fault, its source
 is what shows it, and Mira should get past the fault without losing the feature (see `LongScreenshots.kt`).

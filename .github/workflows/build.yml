@@ -1,5 +1,7 @@
 # Tests, checks and builds the app on every push and pull request. The APK is attached to the run.
 # The same APK is then tried on real Android systems, from the oldest supported version to the newest.
+# A commit with [release] in its message is tried on all of them right on its branch. Once it is on main, that same APK is published,
+# without testing it a second time.
 # When all of that passes, a push to main publishes a pre-release and a tag such as v0.2.0 publishes a release
 # (v0.2.0-beta.1: a pre-release).
 # See docs/DEVELOPING.md.
@@ -21,7 +23,27 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' && github.ref != 'refs/heads/main' }}
 
 jobs:
+  tested:
+    name: What is left to test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      android: ${{ steps.look.outputs.android }}
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: bash .github/tested.sh | tee -a "$GITHUB_OUTPUT"
+
   unit:
+    needs: tested
+    if: needs.tested.outputs.run == ''
     name: Unit tests, API ${{ matrix.api }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -45,12 +67,13 @@ jobs:
           retention-days: 3
 
   build:
+    needs: tested
+    if: needs.tested.outputs.run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
       version: ${{ steps.version.outputs.version }}
       signed: ${{ steps.key.outputs.signed }}
-      android: ${{ steps.version.outputs.android }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -78,19 +101,13 @@ jobs:
             echo "::notice::No signing key is set up, so this APK can only be updated by uninstalling it first, and nothing is published from main. See docs/DEVELOPING.md."
           fi
 
-      - name: Choose the version and the Android systems to test on
+      - name: Choose the version
         id: version
         run: |
           version=$(sed -n 's/.*?: "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)
           test -n "$version"
           if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi
-          # Other branches get the oldest, a middle and the newest, to be done sooner.
-          android='["26","33","37.0"]'
-          # Android 11 (30) comes back with the next change: its freezes are being looked into.
-          if [ "$GITHUB_REF_TYPE" = tag ] || [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            android='["26","27","28","29","31","32","33","34","35","36","37.0"]'
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"; echo "android=$android" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "MIRA_VERSION=$version" >> "$GITHUB_ENV"; echo "MIRA_BUILD=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
       - name: Check and build
@@ -126,13 +143,13 @@ jobs:
 
   device:
     name: Android API ${{ matrix.api }}
-    needs: build
+    needs: [tested, build]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        api: ${{ fromJSON(needs.build.outputs.android) }}
+        api: ${{ fromJSON(needs.tested.outputs.android) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -165,11 +182,15 @@ jobs:
 
   release:
     # From main only with a signing key: without one, the published builds could not update each other.
-    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.build.outputs.signed == 'true')
-    needs: [unit, build, device]
+    # Where the commit has been tested before, the other jobs are left out, which must not leave this one out too.
+    if: >-
+      !cancelled() && !failure() && needs.tested.result == 'success' && (github.ref_type == 'tag' ||
+      (github.ref == 'refs/heads/main' && github.event_name == 'push' && (needs.tested.outputs.run != '' || needs.build.outputs.signed == 'true')))
+    needs: [tested, unit, build, device]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -178,11 +199,16 @@ jobs:
         with:
           name: mira-launcher-apk
           path: apk
+          run-id: ${{ needs.tested.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.build.outputs.version }}
         run: |
+          # mira-launcher-0.3.0-dev.65-universal.apk
+          VERSION=$(basename apk/*.apk .apk); VERSION=${VERSION#mira-launcher-}; VERSION=${VERSION%-*}
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | tail -1); "${tools}apksigner" verify --print-certs apk/*.apk > "$RUNNER_TEMP/signer.txt"
+          if grep -q "CN=Android Debug" "$RUNNER_TEMP/signer.txt"; then echo "::error::This APK is not signed with the project's key"; exit 1; fi
           kind=--prerelease
           case "$GITHUB_REF_TYPE:$VERSION" in tag:*-*) ;; tag:*) kind=--latest ;; esac
           # The lines of CHANGELOG.md that the last release did not have yet. GitHub adds its link to all changes below them.
