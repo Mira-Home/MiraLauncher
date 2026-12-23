@@ -174,4 +174,12 @@ class ContentFillTest {
         fun wait(what: String, ok: () -> Boolean) { val end = System.currentTimeMillis() + 15_000; while (!ok()) { assertTrue(what, System.currentTimeMillis() < end); Thread.sleep(30); settle() } }
         wait("something is shown") { now() != null }; val first = now()!!; app.prefs[P.fillSize] = 75; wait("it follows") { now()?.contentEquals(first) == false }; wait("and says why") { a.getString(R.string.fill_no_icons) in a.texts() }; c.destroy()
     }
+
+    @Test fun aPackWithoutFramesUsesTheIconShape() {
+        TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!; app.prefs[P.iconShape] = "CIRCLE"; val none = IconPack(app.packageName, app.resources); val px = { app.icons.framed(none, raw(), e).px() }
+        app.prefs[P.iconFrames] = "CONTINUE"; px(); val dir = File(app.cacheDir, "fill")
+        fun wait(files: Int) { val end = System.currentTimeMillis() + 20_000; while (dir.list().orEmpty().count { !it.endsWith(".new") } < files) { assertTrue("in time", System.currentTimeMillis() < end); Thread.sleep(20) }; settle() }
+        wait(1); val large = px(); app.prefs[P.fillSize] = 75; px(); wait(2); assertFalse("follows the size", px().contentEquals(large))
+        val n = kotlin.math.sqrt(large.size.toFloat()).toInt(); assertEquals("a circle has no corners", 0, Color.alpha(large[n / 12 * n + n / 12])); assertTrue("filled to its edge", near(orange, large[n / 2 + n * (n / 14)]))
+    }
 }
