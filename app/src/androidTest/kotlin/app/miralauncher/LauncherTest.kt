@@ -115,31 +115,28 @@ class LauncherTest {
     @Test fun previewsShowTheWallpaper() {
         val green = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF10B040.toInt()) }
         android.app.WallpaperManager.getInstance(ins.targetContext).setBitmap(green)
+        // Mira's own themes bring a wallpaper; the one saved here has none, and lies above them.
         onMain { app.prefs[P.dockColor] = 0; Themes(app).run { all().keys.forEach(::drop); keep(ThemeFile.current(app, "Mine")) } }
         val dir = java.io.File(ins.targetContext.filesDir, "pictures").apply { mkdirs() }
         for (page in listOf("dock", "themes")) {
             ins.targetContext.startActivity(Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             see(By.text(text(Page.TITLES.getValue(page)))); device.waitForIdle()
-            if (page == "dock") {
-                val hole = on(By.res(ins.targetContext.packageName, "sample")) { it.visibleBounds }
-                var seen = 0
-                // A new wallpaper fades in.
-                for (i in 1..20) { seen = ins.uiAutomation.takeScreenshot()?.getPixel(hole.centerX(), hole.top + hole.height() / 8) ?: 0; if (green(seen)) break; Thread.sleep(500) }
-                device.takeScreenshot(java.io.File(dir, "wallpaper-$page.png"))
-                assertTrue("instead of the wallpaper there is ${Integer.toHexString(seen)}", green(seen))
-            } else {
-                // Past the end of the list, which Android 12 and newer stretch then, drawing it on its own. The finger stays down.
-                for (i in 1..3) device.swipe(w / 2, h * 8 / 10, w / 2, h * 2 / 10, 10)
-                device.waitForIdle()
-                fun shot() = ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-                fun share(b: android.graphics.Bitmap) = (0 until b.width step 8).sumOf { x -> (0 until b.height step 8).count { y -> green(b.getPixel(x, y)) } } * 64f / (b.width * b.height)
-                // Mira's own themes bring a wallpaper; the one saved here has none.
-                val still = shot(); device.takeScreenshot(java.io.File(dir, "wallpaper-$page.png")); assertTrue("at rest: ${share(still)}", share(still) > .01f)
-                val at = android.os.SystemClock.uptimeMillis(); fun touch(what: Int, y: Int) = ins.uiAutomation.injectInputEvent(android.view.MotionEvent.obtain(at, android.os.SystemClock.uptimeMillis(), what, w / 2f, y.toFloat(), 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }, true)
-                touch(android.view.MotionEvent.ACTION_DOWN, h * 8 / 10); for (i in 1..20) { touch(android.view.MotionEvent.ACTION_MOVE, h * 8 / 10 - h * i / 40); Thread.sleep(16) }
-                try { shot().let { b -> java.io.File(dir, "wallpaper-$page-stretched.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }; assertTrue("stretched: ${share(b)}", share(b) > .01f) } }
-                finally { touch(android.view.MotionEvent.ACTION_UP, h * 3 / 10) }
+            val hole = on(if (page == "dock") By.res(ins.targetContext.packageName, "sample") else By.res(ins.targetContext.packageName, "theme_card").hasDescendant(By.text("Mine"))) { it.visibleBounds }
+            fun share(name: String): Float {
+                val b = ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                java.io.File(dir, "wallpaper-$name.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                val all = (hole.left until hole.right step 4).flatMap { x -> (hole.top until hole.bottom step 4).map { y -> b.getPixel(x, y) } }
+                return all.count(::green) / all.size.toFloat()
             }
+            var still = 0f
+            // A new wallpaper fades in.
+            for (i in 1..20) { still = share(page); if (still > .15f) break; Thread.sleep(500) }
+            assertTrue("$page at rest shows $still of the wallpaper", still > .15f)
+            // Pulled down past the start of the list, which Android 12 and newer stretch then, drawing it on its own. The finger stays down.
+            val at = android.os.SystemClock.uptimeMillis(); fun touch(what: Int, y: Int) = ins.uiAutomation.injectInputEvent(android.view.MotionEvent.obtain(at, android.os.SystemClock.uptimeMillis(), what, w / 2f, y.toFloat(), 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }, true)
+            val from = h * 45 / 100
+            touch(android.view.MotionEvent.ACTION_DOWN, from); for (i in 1..20) { touch(android.view.MotionEvent.ACTION_MOVE, from + h * i / 50); Thread.sleep(16) }
+            try { val now = share("$page-stretched"); assertTrue("$page while stretched shows $now of the wallpaper", now > .1f) } finally { touch(android.view.MotionEvent.ACTION_UP, from + h * 2 / 5) }
         }
     }
     private fun green(c: Int) = android.graphics.Color.green(c).let { g -> g > 60 && g > 2 * android.graphics.Color.red(c) && g > 1.5 * android.graphics.Color.blue(c) }
