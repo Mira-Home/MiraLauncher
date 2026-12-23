@@ -36,6 +36,10 @@ def through(what, rounds=12):
         time.sleep(2.5); look(f'{what}{i}'); f = sh('dumpsys window | grep mCurrentFocus')
         # Its list of wallpapers and its editor are where this is meant to end.
         if 'LoaderActivity' in f or 'Editor' in f or not any(tap(p) for p in STEPS if p != 'kustom' or 'documentsui' in f): return
+# The phone's own launcher is slow to start and then complains about itself. Anything of Mira's that does not respond stays on screen.
+for _ in range(10):
+    if any('Pixel Launcher' in name(x) for x in nodes()): tap('close app')
+    time.sleep(3)
 sh(f'monkey -p {K} -c android.intent.category.LAUNCHER 1'); time.sleep(6); through('first')
 tap('import'); time.sleep(3); through('folder'); d.press('back')
 say(sh(f'am start -a android.intent.action.VIEW -t application/octet-stream -d file://{F} -p {K}')); time.sleep(8); through('open')
