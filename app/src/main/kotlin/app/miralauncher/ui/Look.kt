@@ -119,3 +119,19 @@ class Look(private val c: Context, private val p: Prefs) {
             RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(textOn(color), 40)), rounded(color, radius), rounded(Color.WHITE, radius))
     }
 }
+
+/** A name below a symbol. If the user's text size is so large that a word would not fit, the text gets smaller rather than being cut or broken within the word. */
+@android.annotation.SuppressLint("ViewConstructor", "AppCompatCustomView")
+class NameText(c: Context, private val sp: Float) : android.widget.TextView(c) {
+    init { textSize = sp; gravity = android.view.Gravity.CENTER }
+    override fun onMeasure(w: Int, h: Int) {
+        if (MeasureSpec.getMode(w) != MeasureSpec.UNSPECIFIED) {
+            val room = MeasureSpec.getSize(w) - paddingLeft - paddingRight; val full = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
+            val p = android.text.TextPaint(paint).apply { textSize = full }; val parts = if (maxLines == 1) listOf(text.toString()) else text.split(' ')
+            val widest = parts.maxOf { p.measureText(it) } + 1
+            val fits = if (widest > room && room > 0) maxOf(full * room / widest, dp(8).toFloat()) else full
+            if (fits != textSize) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits)
+        }
+        super.onMeasure(w, h)
+    }
+}

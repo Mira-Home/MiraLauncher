@@ -1,5 +1,6 @@
 package app.miralauncher
 
+import app.miralauncher.ui.NameText
 import android.content.Intent
 import android.Manifest
 import android.content.pm.ApplicationInfo
@@ -367,5 +368,12 @@ class FeatureTest {
     @Test fun theDocsListTheSameVersionLimitsAsMira() {
         val rows = java.io.File("../docs/ANDROID_VERSIONS.md").readLines().filter { it.startsWith("| ") && "| Android " in it }.map { it.substringAfterLast("| Android ").substringBefore(' ').trimEnd('.') }
         assertEquals(Support.limits.map { if (it.since > Support.OLDEST) Support.version(it.since) else Support.version(it.until) }.sorted(), rows.sorted())
+    }
+
+    @Test fun namesBelowSymbolsShrinkRatherThanBreak() {
+        val c = org.robolectric.RuntimeEnvironment.getApplication()
+        fun shown(name: String, lines: Int, room: Int) = NameText(c, 40f).apply { text = name; maxLines = lines; measure(android.view.View.MeasureSpec.makeMeasureSpec(room, android.view.View.MeasureSpec.AT_MOST), 0); layout(0, 0, measuredWidth, measuredHeight) }
+        val one = shown("Wallpaper", 2, 90); assertEquals("whole", 1, one.lineCount); val two = shown("Lock desktop", 2, 90); assertEquals("broken between words", listOf(0, 5), (0 until two.lineCount).map { two.layout.getLineStart(it) })
+        assertEquals("not cut", 0, shown("Uninstall", 1, 90).layout.getEllipsisCount(0)); assertEquals("no smaller than need be", shown("Edit", 1, 900).textSize, shown("Info", 2, 900).textSize, 0f)
     }
 }

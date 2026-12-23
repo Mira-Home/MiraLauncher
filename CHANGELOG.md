@@ -89,6 +89,7 @@ lines that were added since the one before it, and a release lists all of its se
 ### Fixed
 
 - An icon you drag is no longer smaller than it will be on the home screen, and its name no longer covers other names.
+- With large text, names in the long-press menu and the home screen editor are no longer cut or broken within a word.
 - Back from the preview of a settings page, it is where you left it.
 - A folder without a name is level with the icons beside it, and screen readers say what is in it.
 - Editing an app on the home screen starts with the name it shows.

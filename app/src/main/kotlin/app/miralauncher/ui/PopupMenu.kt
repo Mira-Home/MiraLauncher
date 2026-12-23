@@ -55,7 +55,7 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
             for (row in strip) addView(LinearLayout(l).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = Look.pressable(stripColor, dp(8).toFloat())
                 addView(ImageView(l).apply { setImageResource(row.symbol); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(dp(22), dp(22)))
-                addView(TextView(l).apply { text = row.label; textSize = 11f; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setPadding(dp(1), dp(3), dp(1), 0) }, LinearLayout.LayoutParams(-1, -2))
+                addView(NameText(l, 11f).apply { text = row.label; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(3), dp(1), 0) }, LinearLayout.LayoutParams(-1, -2))
                 setOnClickListener { l.closePopup(); row.act() }
             }, LinearLayout.LayoutParams(0, dp(62), 1f))
         }, LinearLayout.LayoutParams(width, -2))

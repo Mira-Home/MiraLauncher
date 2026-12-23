@@ -66,7 +66,7 @@ class HomeEditor(private val l: LauncherActivity, private val home: View, from: 
     private fun button(icon: Int, label: String, act: () -> Unit) = LinearLayout(l).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = Look.pressable(Color.TRANSPARENT, dp(16).toFloat()); setPadding(dp(4), dp(12), dp(4), 0)
         addView(ImageView(l).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(Color.WHITE) }, LinearLayout.LayoutParams(dp(26), dp(26)))
-        addView(TextView(l).apply { text = label; textSize = 12f; setTextColor(Color.WHITE); maxLines = 2; gravity = Gravity.CENTER; setPadding(0, dp(5), 0, 0) }, LinearLayout.LayoutParams(-2, -2))
+        addView(NameText(l, 12f).apply { text = label; setTextColor(Color.WHITE); maxLines = 2; setPadding(0, dp(5), 0, 0) }, LinearLayout.LayoutParams(-2, -2))
         setOnClickListener { act() }
     }
 
