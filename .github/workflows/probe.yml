@@ -9,14 +9,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   probe:
-    name: ${{ matrix.version }} on ${{ matrix.api }}
+    name: ${{ matrix.case }} on ${{ matrix.api }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        api: ["31", "33"]
-        version: [now, before]
+        api: ["31"]
+        case: [homeGoneSettings, homeGoneGroups, homeKeptSettings, forgetful, suite]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,11 +28,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build
         run: |
-          if [ "${{ matrix.version }}" = before ]; then
-            cp app/src/androidTest/kotlin/app/miralauncher/ProbeTest.kt .github/probe.sh "$RUNNER_TEMP/"
-            git checkout -q e7a2a3ec6281838c110e268f7c76a764e78e7517
-            cp "$RUNNER_TEMP/ProbeTest.kt" app/src/androidTest/kotlin/app/miralauncher/; cp "$RUNNER_TEMP/probe.sh" .github/
-          fi
           ./gradlew assembleDebug assembleDebugAndroidTest
       - name: Allow fast emulation
         run: |
@@ -46,10 +41,10 @@ jobs:
           ram-size: 3072M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/probe.sh
+          script: bash .github/probe.sh ${{ matrix.case }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: probe-${{ matrix.api }}-${{ matrix.version }}
+          name: probe-${{ matrix.api }}-${{ matrix.case }}
           path: results/
           retention-days: 3

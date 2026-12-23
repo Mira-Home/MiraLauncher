@@ -64,6 +64,22 @@ class ProbeTest {
     @Test fun fromHomeSettings() = fromHome(SettingsActivity::class.java)
     @Test fun fromHomeGroups() = fromHome(GroupsActivity::class.java)
 
+    /** The home screen was closed, so nothing is below the settings when they close and open again. */
+    private fun homeGone(c: Class<out Activity>, close: (LauncherActivity) -> Unit) {
+        val end = SystemClock.uptimeMillis() + 150_000; var l: LauncherActivity? = null
+        val w = object : Watch() { override fun onActivityResumed(a: Activity) { if (a is LauncherActivity) l = a }; override fun onActivityDestroyed(a: Activity) { if (l === a) l = null } }
+        app.registerActivityLifecycleCallbacks(w); var i = 0
+        while (i < 60 && SystemClock.uptimeMillis() < end) {
+            UiDevice.getInstance(ins).pressHome(); var n = 0; while (l == null && n++ < 100) Thread.sleep(50)
+            Thread.sleep(400); round(i++); ins.runOnMainSync { l?.let(close) }; Thread.sleep(200)
+            repeat(4) { ActivityScenario.launch<Activity>(Intent(app, c)).onActivity { it.finish() } }
+        }
+        app.unregisterActivityLifecycleCallbacks(w); Log.i("PROBE", "ended after $i")
+    }
+    @Test fun homeGoneSettings() = homeGone(SettingsActivity::class.java) { it.finish() }
+    @Test fun homeGoneGroups() = homeGone(GroupsActivity::class.java) { it.finish() }
+    @Test fun homeKeptSettings() = homeGone(SettingsActivity::class.java) { }
+
     private fun View.all(): Sequence<View> = sequence { yield(this@all); if (this@all is ViewGroup) for (i in 0 until childCount) yieldAll(getChildAt(i).all()) }
 
     /** The eye in the settings, and "Back to settings" on the home screen, as soon as each can be tapped. */
