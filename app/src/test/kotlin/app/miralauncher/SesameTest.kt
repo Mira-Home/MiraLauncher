@@ -26,6 +26,7 @@ import app.miralauncher.ui.Actions
 import app.miralauncher.sesame.Sesame.Companion.shortcut
 import app.miralauncher.sesame.Sesame.Companion.write
 import app.miralauncher.sesame.SesameActivity
+import app.miralauncher.sesame.SesameConsent
 import app.miralauncher.sesame.SesameProvider
 import app.miralauncher.sesame.SesameShortcut
 import org.junit.Assert.*
@@ -128,6 +129,15 @@ class SesameTest {
         ask(Sesame.PACKAGE, "setIntegrationEnabled", Bundle().apply { putBoolean(Sesame.ANSWER, false) }); assertFalse(app.prefs[P.sesame])
         ask(Sesame.PACKAGE, "setIntegrationEnabled", Bundle().apply { putBoolean(Sesame.ANSWER, true) }); assertFalse("only the user can turn it on", app.prefs[P.sesame])
         assertFalse(ask(Sesame.PACKAGE, "getShortcutInfos")!!.getBoolean("success"))
+    }
+
+    @Test fun sesamesSetupAsksTheUser() {
+        fun open(from: String) = Robolectric.buildActivity(SesameConsent::class.java, Intent("ninja.sesame.app.action.CONFIG_INTEGRATION")).also { shadowOf(it.get()).setCallingPackage(from); it.setup(); settle() }.get()
+        assertTrue(open("some.app").isFinishing); assertFalse(app.prefs[P.sesame])
+        val a = open(Sesame.PACKAGE); assertFalse("nothing without an answer", app.prefs[P.sesame])
+        val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog; d.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle()
+        assertTrue(app.prefs[P.sesame]); assertTrue(shadowOf(a).resultIntent.getBooleanExtra(Sesame.ANSWER, false)); assertTrue(a.isFinishing)
+        val i = Intent("ninja.sesame.app.action.CONFIG_INTEGRATION").setPackage(app.packageName); assertEquals(SesameConsent::class.java.name, app.packageManager.resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)!!.activityInfo.name)
     }
 
     @Test fun strangersCannotUseTheActivity() {

@@ -1,6 +1,9 @@
 package app.miralauncher.sesame
 
 import android.app.Activity
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import app.miralauncher.R
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -21,6 +24,7 @@ import app.miralauncher.LongScreenshots
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.str
 import java.io.FileNotFoundException
 import java.io.IOException
 
@@ -113,5 +117,22 @@ class SesameActivity : Activity() {
     companion object {
         private const val CONFIRM = "ninja.sesame.lib.bridge.v1.action.CONFIRM_INTEGRATION"
         fun settings(c: Context) = c.startActivity(Intent(c, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "search").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/** Asks whether Mira may show what Sesame has. Sesame's setup leads here, and learns of the answer. */
+class SesameConsent : AppCompatActivity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b); val app = App.of(this)
+        if (callingPackage != Sesame.PACKAGE) { finish(); return }
+        fun answer(on: Boolean) {
+            app.prefs[P.sesame] = on; if (on) app.sesame.start() else app.sesame.stop()
+            setResult(RESULT_OK, Intent().putExtra("package", packageName).putExtra(Sesame.ANSWER, on)); finish()
+        }
+        if (app.prefs[P.sesame]) return answer(true)
+        AlertDialog.Builder(this).setTitle(str(R.string.sesame)).setMessage(str(R.string.sesame_ask))
+            .setPositiveButton(str(R.string.sesame_allow)) { _, _ -> answer(true) }.setNegativeButton(android.R.string.cancel) { _, _ -> answer(false) }
+            .setOnCancelListener { answer(false) }.show()
     }
 }
