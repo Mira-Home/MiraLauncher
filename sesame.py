@@ -33,8 +33,11 @@ sh(f'monkey -p {Z} -c android.intent.category.LAUNCHER 1'); time.sleep(6)
 sh(f'dumpsys package {Z} | grep -i NotificationWatch'); sh(f'cmd notification allow_listener {Z}/ninja.sesame.app.edge.behavior.NotificationWatchService')
 idle = 0
 for i in range(45):
-    T = look(f'welcome{i}')
-    if 'FtuxActivity' not in sh('dumpsys activity activities | grep -m1 -iE "topResumedActivity|mResumedActivity"') and i > 3 and not any(x in ('Cancel', 'Allow') for x in T): break
+    T = look(f'welcome{i}'); f = sh('dumpsys activity activities | grep -m1 -iE "topResumedActivity|mResumedActivity"'); say('front', f)
+    # Signing in to Google is not needed for this. Whatever covers Sesame is left with the back button, and Sesame is opened again.
+    if 'google.android.gms' in f: d.press('back'); time.sleep(3); continue
+    if i > 3 and Z in f and 'Ftux' not in f: break
+    if Z not in f and not any(x in ('Cancel', 'Allow') for x in T): sh(f'monkey -p {Z} -c android.intent.category.LAUNCHER 1'); time.sleep(5); continue
     if any('Add account' in x for x in T): tap('cancel'); continue
     if any(tap(p) for p in ['.*i understand.*', 'while using the app|only this time', 'allow', 'next', 'done|finish.*', 'skip.*|not now|no thanks|later|maybe later', 'got it.*|ok|continue|let.s go.*']): idle = 0; continue
     idle += 1; time.sleep(4)
