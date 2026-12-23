@@ -131,8 +131,9 @@ class LauncherActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, i ->
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = i.getInsets(WindowInsetsCompat.Type.ime())
-            insets = Rect(b.left, b.top, b.right, b.bottom)
-            home.setPadding(b.left, b.top, b.right, b.bottom); dockBackground()
+            val bottom = b.bottom + raisedButtons(i)
+            insets = Rect(b.left, b.top, b.right, bottom)
+            home.setPadding(b.left, b.top, b.right, bottom); dockBackground()
             shade()
             (listOfNotNull(drawer, search, previews, widgetPanel, editor) + folders).forEach { inset(it, ime.bottom) }
             i

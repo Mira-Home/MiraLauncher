@@ -128,10 +128,21 @@ class NameText(c: Context, private val sp: Float) : android.widget.TextView(c) {
         if (MeasureSpec.getMode(w) != MeasureSpec.UNSPECIFIED) {
             val room = MeasureSpec.getSize(w) - paddingLeft - paddingRight; val full = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
             val p = android.text.TextPaint(paint).apply { textSize = full }; val parts = if (maxLines == 1) listOf(text.toString()) else text.split(' ')
-            val widest = parts.maxOf { p.measureText(it) } + 1
+            // A little to spare, as widths do not grow evenly with the size.
+            val widest = parts.maxOf { p.measureText(it) } * 1.05f + 1
             val fits = if (widest > room && room > 0) maxOf(full * room / widest, dp(8).toFloat()) else full
             if (fits != textSize) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits)
         }
         super.onMeasure(w, h)
     }
+}
+
+/**
+ * How far the navigation buttons stick out above the room that Android says they take. Over a home app, the taskbar of large screens
+ * (since Android 12L) lifts them by 36 dp to be level with the dock of Android's own launcher, but still reports the lower place.
+ * It is told by its height of 56 dp: the plain bar has 48. Without buttons nothing at the bottom can be tapped, so nothing is in the way.
+ */
+fun Context.raisedButtons(i: androidx.core.view.WindowInsetsCompat): Int {
+    val bar = i.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom; val taps = i.getInsets(androidx.core.view.WindowInsetsCompat.Type.tappableElement()).bottom
+    return if (android.os.Build.VERSION.SDK_INT >= 32 && resources.configuration.smallestScreenWidthDp >= 600 && taps > 0 && bar >= dp(56)) dp(36) else 0
 }

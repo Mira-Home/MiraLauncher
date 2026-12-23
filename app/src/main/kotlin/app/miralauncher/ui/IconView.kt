@@ -100,6 +100,9 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         setMeasuredDimension(getDefaultSize(suggestedMinimumWidth, w), resolveSize(want, h))
     }
 
+    /** Whether there is room for the name. Where the icon would be tiny because of it, as with large text on a low screen, the icon alone says more. */
+    private fun named() = style.label && (horizontal || minOf(style.iconSize, width - dp(2)).let { full -> height - layoutText(maxOf(1, width - dp(4))).height - dp(6) >= full * .5f })
+
     /** Where the icon is drawn; used to anchor popups and launch animations. */
     fun iconBounds(): RectF {
         if (horizontal) {
@@ -108,7 +111,7 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
             return box.apply { set(x, (height - s) / 2, x + s, (height + s) / 2) }
         }
         // An icon without a name leaves room for one, to be level with those beside it.
-        val th = if (style.label) layoutText(maxOf(1, width - dp(4))).height + dp(4) else 0
+        val th = if (named()) layoutText(maxOf(1, width - dp(4))).height + dp(4) else 0
         val s = minOf(style.iconSize, width - dp(2), height - th - dp(2)).coerceAtLeast(1).toFloat()
         val top = (height - th - s) / 2
         return box.apply { set((width - s) / 2, top, (width + s) / 2, top + s) }
@@ -123,7 +126,7 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         if (f != null) drawFolder(c, b, f) else icon?.let { c.drawBitmap(it, null, b, paint) }
         c.restore()
         drawBadge(c, b); c.restore()
-        if (style.label && label.isNotEmpty() && !unnamed) {
+        if (named() && label.isNotEmpty() && !unnamed) {
             c.save()
             if (horizontal) {
                 val l = layoutText(maxOf(1, (width - b.width() - dp(40)).toInt()))

@@ -1,6 +1,7 @@
 package app.miralauncher
 
 import app.miralauncher.ui.NameText
+import app.miralauncher.ui.raisedButtons
 import android.content.Intent
 import android.Manifest
 import android.content.pm.ApplicationInfo
@@ -375,5 +376,26 @@ class FeatureTest {
         fun shown(name: String, lines: Int, room: Int) = NameText(c, 40f).apply { text = name; maxLines = lines; measure(android.view.View.MeasureSpec.makeMeasureSpec(room, android.view.View.MeasureSpec.AT_MOST), 0); layout(0, 0, measuredWidth, measuredHeight) }
         val one = shown("Wallpaper", 2, 90); assertEquals("whole", 1, one.lineCount); val two = shown("Lock desktop", 2, 90); assertEquals("broken between words", listOf(0, 5), (0 until two.lineCount).map { two.layout.getLineStart(it) })
         assertEquals("not cut", 0, shown("Uninstall", 1, 90).layout.getEllipsisCount(0)); assertEquals("no smaller than need be", shown("Edit", 1, 900).textSize, shown("Info", 2, 900).textSize, 0f)
+    }
+
+    @Test fun aLowCellKeepsTheIconRatherThanTheName() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as App
+        val style = CellStyle(app, app.prefs, P.desktopCell); assertTrue("names are on", style.label)
+        fun icon(h: Int) = IconView(app, style).apply { label = "Chrome"; layout(0, 0, 400, h) }.iconBounds().height().toFloat()
+        val full = icon(600); assertEquals("room for all", style.iconSize.toFloat(), full, 2f)
+        for (h in style.iconSize / 2 + 4..600) assertTrue("tiny at $h: ${icon(h)}", icon(h) >= full * .45f)
+    }
+
+    @Test fun theDockStaysClearOfRaisedButtons() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 32)
+        val app = org.robolectric.RuntimeEnvironment.getApplication(); val d = app.resources.displayMetrics.density
+        fun lift(bar: Int, taps: Int): Int {
+            val t = androidx.core.view.WindowInsetsCompat.Type::class.java; fun of(n: String) = t.getMethod(n).invoke(null) as Int
+            fun low(v: Int) = androidx.core.graphics.Insets.of(0, 0, 0, Math.round(v * d))
+            return Math.round(app.raisedButtons(androidx.core.view.WindowInsetsCompat.Builder().setInsets(of("navigationBars"), low(bar)).setInsets(of("tappableElement"), low(taps)).build()) / d)
+        }
+        assertEquals("phone", 0, lift(56, 56))
+        org.robolectric.RuntimeEnvironment.setQualifiers("+sw800dp")
+        assertEquals("tablet", 36, lift(56, 56)); assertEquals("gestures", 0, lift(56, 0)); assertEquals("plain bar", 0, lift(48, 48))
     }
 }
