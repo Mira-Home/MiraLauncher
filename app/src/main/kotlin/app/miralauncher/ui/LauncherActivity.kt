@@ -90,6 +90,7 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        val made = android.os.SystemClock.uptimeMillis(); if (started) window.decorView.post { Report.took("Making the home screen anew", made) }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         look = Look(this, app.prefs)
         root = DragRoot()
@@ -125,6 +126,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (wayBack != null) wayBack!!.performClick() else closeTop() } })
         app.listeners += onAppChanged; app.editListeners += onEdit
+        if (android.os.Build.VERSION.SDK_INT >= 31) WallpaperManager.getInstance(this).addOnColorsChangedListener(onWallpaper!!, android.os.Handler(mainLooper))
         app.apps.onInstalled = ::newApp
         BadgeService.onChange = { runOnUiThread { bindBadges() } }
         rebuild()
@@ -140,7 +142,28 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun inset(v: View, ime: Int = 0) = v.setPadding(insets.left, insets.top, insets.right, maxOf(insets.bottom, ime))
 
-    override fun onStart() { super.onStart(); widgets.start(); feed?.onStart() }
+    override fun onStart() {
+        val began = android.os.SystemClock.uptimeMillis()
+        super.onStart(); widgets.start(); feed?.onStart()
+        root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); Report.took("Coming home, once Android says so", began); return true }
+        })
+    }
+
+    /** The width, height and density that everything was last laid out for. */
+    private var builtFor = Triple(0, 0, 0)
+    private fun sizes() = resources.configuration.run { Triple(screenWidthDp, screenHeightDp, densityDpi) }
+    private val resized = Runnable { if (!isDestroyed && sizes() != builtFor) { endPreview(); dropBehind(); while (closeTop()) Unit; rebuild() } }
+
+    /** Coming from an app on its side, the screen may turn twice before it rests. Only where it ends up counts, which often is where it was. */
+    override fun onConfigurationChanged(c: android.content.res.Configuration) {
+        super.onConfigurationChanged(c)
+        root.removeCallbacks(resized); root.postDelayed(resized, 120)
+    }
+
+    /** Whether dark text reads well on the wallpaper. Android can be slow to answer, so it is asked only when the wallpaper changes. */
+    private var brightWallpaper: Boolean? = null
+    private val onWallpaper = if (android.os.Build.VERSION.SDK_INT < 31) null else WallpaperManager.OnColorsChangedListener { _, which -> if (which and WallpaperManager.FLAG_SYSTEM != 0) { brightWallpaper = null; if (inFront) applyBars() } }
     override fun onStop() { endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); feed?.onStop(); super.onStop() }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); feed?.attach() }
     override fun onResume() {
@@ -162,6 +185,8 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         feed?.destroy()
+        if (android.os.Build.VERSION.SDK_INT >= 31) WallpaperManager.getInstance(this).removeOnColorsChangedListener(onWallpaper!!)
+        root.removeCallbacks(resized)
         app.listeners -= onAppChanged; app.editListeners -= onEdit; root.removeCallbacks(behind); root.removeCallbacks(prepare)
         app.apps.onInstalled = null
         BadgeService.onChange = null
@@ -214,7 +239,7 @@ class LauncherActivity : AppCompatActivity() {
 
     fun rebuild() {
         val began = android.os.SystemClock.uptimeMillis()
-        dirty = false
+        dirty = false; builtFor = sizes()
         val p = app.prefs
         app.icons.refresh()
         look = Look(this, p)
@@ -1072,7 +1097,7 @@ class LauncherActivity : AppCompatActivity() {
             covering != null && Color.alpha(covering) > 127 -> Look.textOn(covering) != Color.WHITE
             p[P.statusDarkIcons] == "ON" -> true
             p[P.statusDarkIcons] == "OFF" || android.os.Build.VERSION.SDK_INT < 31 -> false
-            else -> (WallpaperManager.getInstance(this).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.colorHints ?: 0) and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
+            else -> brightWallpaper ?: ((WallpaperManager.getInstance(this).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.colorHints ?: 0) and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0).also { brightWallpaper = it }
         }
         // Android would otherwise put a grey strip behind the three buttons.
         if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false

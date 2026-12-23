@@ -329,4 +329,15 @@ class DrawerTest {
             assertTrue(app.store.items.first { it.id == f.id }.swipeToOpen)
         }
     }
+
+    @Test fun turningTheScreenAndBackChangesNothing() {
+        install("t.a" to "Aa"); app.store.save(Item(target = Launchable.App(android.content.ComponentName("t.a", "t.a.Main"), -1), title = "Aa", x = 1f, y = 1f))
+        launcher { a ->
+            val was = a.icon("Aa"); val own = android.content.res.Configuration(a.resources.configuration)
+            val side = android.content.res.Configuration(own).apply { screenWidthDp = own.screenHeightDp; screenHeightDp = own.screenWidthDp; orientation = 2 }
+            fun turn(c: android.content.res.Configuration) { @Suppress("DEPRECATION") a.resources.updateConfiguration(c, a.resources.displayMetrics); a.onConfigurationChanged(c) }
+            turn(side); turn(own); settle(); assertSame("nothing was drawn anew", was, a.icon("Aa"))
+            turn(side); settle(); assertNotSame("laid out for the new size", was, a.icon("Aa")); turn(own); settle()
+        }
+    }
 }

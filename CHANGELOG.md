@@ -21,6 +21,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 - Themes are shown side by side.
 - The settings for cards show one line per card. Tap it for everything about that card.
+- Coming home from an app in landscape no longer draws the home screen anew.
 - "Edit", "Folders and tabs" and all other windows have a new look, which follows your menu colours on the home screen.
 
 ## 0.3.0-dev.70 and before
