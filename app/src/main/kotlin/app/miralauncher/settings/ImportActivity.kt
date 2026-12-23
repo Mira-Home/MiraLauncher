@@ -1,6 +1,7 @@
 package app.miralauncher.settings
 
 import android.content.Intent
+import app.miralauncher.LongScreenshots
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -30,6 +31,8 @@ import app.miralauncher.ui.dp
 
 /** Shows what a backup contains and applies only the parts the user keeps ticked. */
 class ImportActivity : AppCompatActivity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
     private val open = registerForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) load(it) else if (!shown) finish() }
     private lateinit var box: LinearLayout
     private var shown = false

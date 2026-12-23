@@ -144,4 +144,9 @@ class FeatureTest {
         p[P.drawerShortcuts] = true; p[P.drawerFrequent] = true
         launcher { a -> a.openDrawer(); settle(); a.picture("frequent"); assertEquals(1, a.shown().filterIsInstance<IconView>().count { it.label == "Ann" }) }
     }
+
+    @Test fun theDocsListTheSameVersionLimitsAsMira() {
+        val rows = java.io.File("../docs/ANDROID_VERSIONS.md").readLines().filter { it.startsWith("| ") && "| Android " in it }.map { it.substringAfterLast("| Android ").substringBefore(' ').trimEnd('.') }
+        assertEquals(Support.limits.map { if (it.since > Support.OLDEST) Support.version(it.since) else Support.version(it.until) }.sorted(), rows.sorted())
+    }
 }

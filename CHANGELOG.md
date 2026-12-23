@@ -29,15 +29,17 @@ lines that were added since the one before it, and a release lists all of its se
 - The settings for cards show one line per card. Tap it for everything about that card.
 - Coming home from an app in landscape no longer draws the home screen anew.
 - "Edit", "Folders and tabs" and all other windows have a new look, which follows your menu colours on the home screen.
+- A page about Android versions, under "About and advanced": what works on your phone, and what each version can and cannot do.
 
 ### Fixed
 
 - On Android 12 and 13, Mira could crash when settings were opened and closed after something had closed the home screen. Nothing can close
   the home screen any more.
+- Mira could crash when a choice was tapped just as its settings page closed.
 - Widgets could go on showing something old after Android failed to deliver many changes at once.
 - An icon pack that was updated went on showing its old icons.
-- Taking a long screenshot of Mira could crash it on Android 12 to 15, because of a fault in those versions. Mira no longer offers
-  long screenshots of itself there. Ordinary screenshots work as before.
+- Taking a long screenshot of Mira could crash it on Android 12 to 15, if it was cancelled at the wrong moment. The fault is in
+  those versions of Android, but Mira now gets past it, so long screenshots of it keep working.
 - The home screen was drawn anew whenever any app changed in a way that cannot be seen, which could get in the way of what you were
   doing, above all just after the phone had started.
 

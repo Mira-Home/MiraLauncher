@@ -1,9 +1,13 @@
 package app.miralauncher.settings
 
+import android.content.Context
+import app.miralauncher.LongScreenshots
 import android.os.Bundle
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.Preference
@@ -21,6 +25,8 @@ import app.miralauncher.ui.dp
 
 /** Editor for drawer tabs and drawer folders. */
 class GroupsActivity : AppCompatActivity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         fitSystemBars(findViewById(android.R.id.content))
@@ -32,7 +38,12 @@ class GroupsActivity : AppCompatActivity() {
 }
 
 class GroupList : PreferenceFragmentCompat() {
-    private val store get() = App.of(requireContext()).store
+    /** Kept for good, as in [Page]. */
+    private lateinit var ctx: Context
+    override fun onAttach(c: Context) { ctx = c; super.onAttach(c) }
+    private fun str(@StringRes id: Int, vararg a: Any) = ctx.str(id, *a)
+    private fun count(@PluralsRes id: Int, n: Int) = ctx.count(id, n)
+    private val store get() = App.of(ctx).store
 
     override fun onCreatePreferences(state: Bundle?, root: String?) {
         reload()
@@ -41,9 +52,10 @@ class GroupList : PreferenceFragmentCompat() {
     }
 
     private fun reload() {
-        val c = requireContext()
+        if (!isAdded) return
+        val c = ctx
         val s = preferenceManager.createPreferenceScreen(c); preferenceScreen = s
-        fun row(to: androidx.preference.PreferenceGroup, name: String, about: String?, picture: Int, f: () -> Unit) = to.addPreference(Preference(c).apply { title = name; summary = about; setIcon(picture); isIconSpaceReserved = true; setOnPreferenceClickListener { f(); true } })
+        fun row(to: androidx.preference.PreferenceGroup, name: String, about: String?, picture: Int, f: () -> Unit) = to.addPreference(Preference(c).apply { title = name; summary = about; setIcon(picture); isIconSpaceReserved = true; setOnPreferenceClickListener { if (this@GroupList.isAdded) f(); true } })
         for ((type, name) in listOf(GroupType.TAB to str(R.string.tabs), GroupType.FOLDER to str(R.string.folders))) {
             val cat = PreferenceCategory(c).apply { title = name; isIconSpaceReserved = false }; s.addPreference(cat)
             store.groups.filter { it.type == type || type == GroupType.TAB && it.type == GroupType.ALL_APPS }.forEach { g ->
@@ -58,7 +70,7 @@ class GroupList : PreferenceFragmentCompat() {
     }
 
     private fun edit(g: Group) {
-        val c = requireContext()
+        val c = ctx
         val name = EditText(c).apply { setText(g.title); hint = str(R.string.name_hint); setSingleLine() }
         val hide = CheckBox(c).apply { text = str(R.string.hide_from_main); isChecked = g.hideFromAll }
         var apps = g.apps

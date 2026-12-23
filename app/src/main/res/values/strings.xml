@@ -300,7 +300,38 @@
     <string name="report_all">Everything in the report</string>
     <string name="report_none_of">No names of apps, folders or people, no searches and no web addresses</string>
     <string name="no_browser">No browser found</string>
-    <string name="page_about_about">Licence and automation</string>
+    <string name="page_about_about">Licence, automation and Android versions</string>
+    <string name="page_versions">Android versions</string>
+    <string name="page_versions_about">What works on this phone, and what other versions of Android can and cannot do</string>
+    <!-- %1$s is a version, such as 13 -->
+    <string name="android_n">Android %1$s</string>
+    <string name="android_n_here">Android %1$s, on this phone</string>
+    <!-- %1$s and %2$s are numbers, such as 11 of 14 -->
+    <string name="versions_count">%1$s of %2$s things that depend on the version work here. Everything else in Mira works on every version.</string>
+    <string name="works_here">Works here</string>
+    <string name="needs_android">Needs Android %1$s or newer.</string>
+    <string name="up_to_android">Android allows this up to version %1$s.</string>
+    <string name="every_version">Every version</string>
+    <!-- %1$s is a list of features -->
+    <string name="version_new">New: %1$s</string>
+    <string name="version_gone">No longer possible: %1$s</string>
+    <string name="version_oldest">The oldest version Mira runs on</string>
+    <string name="version_same">Nothing changes for Mira</string>
+    <string name="version_makers">Some phone makers change or remove parts of Android, so something can be missing even though its version has it.</string>
+    <!-- Features on the page about Android versions, also shown in a list with dots between -->
+    <string name="limit_night">Night mode that follows the phone</string>
+    <string name="limit_night_without">Before that: always on, or at set hours.</string>
+    <string name="limit_ended">Why Mira ended, in the problem report</string>
+    <string name="limit_status_icons">Dark status bar icons that suit the wallpaper</string>
+    <string name="limit_status_icons_without">Before that: on or off.</string>
+    <string name="limit_widgets">Live previews in the widget list</string>
+    <string name="limit_widgets_without">Before that: the picture or icon the app provides.</string>
+    <string name="limit_blur">Blur behind open folders in glass themes</string>
+    <string name="limit_blur_without">Before that: glass without blur.</string>
+    <string name="limit_language">A language of its own for Mira</string>
+    <string name="limit_language_without">Before that: Mira uses the phone\'s language.</string>
+    <string name="limit_archived">Telling archived apps from uninstalled ones</string>
+    <string name="limit_private">Keeping the private space and second copies of apps out of the Work tab</string>
     <string name="set_default">Set as default home app</string>
     <string name="set_default_about">Mira is not your home app yet</string>
 

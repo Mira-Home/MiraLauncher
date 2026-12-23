@@ -1,6 +1,7 @@
 package app.miralauncher.settings
 
 import android.content.Intent
+import app.miralauncher.LongScreenshots
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -18,6 +19,8 @@ import app.miralauncher.ui.dp
 
 /** The first minutes with Mira: bring a backup, or choose the few things that change the most. Each step can be skipped. */
 class SetupActivity : AppCompatActivity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
     private var step = 0
 
     override fun onCreate(state: Bundle?) {

@@ -1,6 +1,7 @@
 package app.miralauncher.settings
 
 import android.app.Activity
+import app.miralauncher.LongScreenshots
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -29,6 +30,8 @@ import app.miralauncher.ui.privateKeyboard
 
 /** Chooses either something to open (action, app or shortcut) or an icon. */
 class PickerActivity : AppCompatActivity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
     private val app by lazy { App.of(this) }
 
     private val image = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
