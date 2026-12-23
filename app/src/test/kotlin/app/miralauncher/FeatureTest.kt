@@ -24,7 +24,9 @@ import app.miralauncher.service.Clock
 import app.miralauncher.ui.Actions
 import app.miralauncher.ui.GestureLayer
 import app.miralauncher.ui.IconView
+import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
+import app.miralauncher.ui.OwnFeed
 import app.miralauncher.ui.Parcels
 import app.miralauncher.ui.SearchBar
 import org.junit.Assert.*
@@ -80,6 +82,25 @@ class FeatureTest {
             assertTrue(home.isAssigned(Gesture.SWIPE_UP)); home.onGesture!!(Gesture.SWIPE_UP); settle(); a.picture("dock-overlay")
             assertEquals("the dock too", 8, icons())
             @Suppress("DEPRECATION") a.onBackPressed(); settle(); assertEquals(4, icons())
+        }
+    }
+
+    /** Things that slide away are not gone at once. Home and a preview must not wait for them: nothing moves until they are done. */
+    @Test fun homeClosesWhatSlidesAway() {
+        phone(); p[P.dockOverlay] = true; p[P.feed] = OwnFeed.ID
+        launcher { a ->
+            fun come(i: android.content.Intent) { android.app.Instrumentation().callActivityOnNewIntent(a, i) }
+            val homeKey = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+            fun preview(page: String) = android.content.Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, page)
+            fun icons() = a.shown().filterIsInstance<IconView>().size
+            val home = a.window.decorView.all().filterIsInstance<GestureLayer>().first(); val feed = a.window.decorView.all().filterIsInstance<OwnFeed>().single()
+            home.onGesture!!(Gesture.SWIPE_UP); settle(); assertEquals("the dock is out", 8, icons())
+            come(homeKey); settle(); assertEquals("and away", 4, icons())
+            home.onGesture!!(Gesture.SWIPE_UP); come(preview("dock")); settle(); assertEquals("put away and shown again at once", 8, icons())
+            come(homeKey); settle(); assertEquals(4, icons())
+            feed.open(); settle(); assertEquals(1f, feed.progress)
+            come(homeKey); settle(); assertEquals("the feed is gone", 0f, feed.progress)
+            feed.open(); settle(); come(preview("home")); settle(); assertEquals(0f, feed.progress)
         }
     }
 

@@ -3,7 +3,7 @@
 set -u
 PKG=app.miralauncher; mkdir -p results; N=$1
 adb wait-for-device; adb root > /dev/null; sleep 3; adb wait-for-device; adb logcat -G 16M
-adb install -r -g app/build/outputs/apk/debug/app-debug.apk || exit 1
+adb install -r -g app-debug.apk || exit 1
 adb shell settings put global hide_error_dialogs 1
 adb shell cmd package set-home-activity $PKG/.ui.LauncherActivity > /dev/null; adb shell input keyevent HOME; sleep 5
 round() { # name package at-once trackball seed
@@ -15,6 +15,6 @@ round() { # name package at-once trackball seed
   echo "$1 $5: crashes $(grep -c '^// CRASH' $d/monkey.txt), $(tail -1 $d/monkey.txt | cut -c1-40), lost: $(grep 'am_anr' $d/log.txt | sed -E 's/.*am_anr *: \[[0-9]+,[0-9]+,([^,]+),.*(source=0x[0-9a-f]+).*(action=[A-Z_]+).*/\1 \2 \3/' | cut -c1-90 | sort | uniq -c | tr '\n' ';')" | tee -a results/summary.txt
   gzip $d/log.txt
 }
-for s in $N $((N + 10)); do
-  round batches $PKG 0 50 $s; round atonce $PKG 1 50 $s; round contacts com.android.contacts 0 50 $s; round touch $PKG 0 0 $s
+for i in 0 1 2 3 4; do
+  s=$((N + 100 * i)); round batches $PKG 0 50 $s; round atonce $PKG 1 50 $s
 done
