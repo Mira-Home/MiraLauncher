@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: ["31", "33"]
+        api: ["29", "31", "33"]
         case: [aloneSettings, aloneGroups, aloneKept, busy]
     steps:
       - uses: actions/checkout@v7

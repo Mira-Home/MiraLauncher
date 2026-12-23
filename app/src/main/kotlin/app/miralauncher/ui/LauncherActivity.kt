@@ -134,6 +134,8 @@ class LauncherActivity : AppCompatActivity() {
         if (!app.prefs[P.onboarded]) firstRun() else if (state == null) intent.getStringExtra(EXTRA_PREVIEW)?.let { page -> root.post { preview(page, intent.getIntExtra(EXTRA_AT, 0)) } }
     }
 
+    override fun finish() {}
+
     private fun shade() {
         val p = app.prefs
         home.background = if (p[P.statusBarClear] && p[P.navBarClear] && !p[P.edgeShadow]) null

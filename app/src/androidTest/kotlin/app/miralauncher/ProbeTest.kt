@@ -107,7 +107,8 @@ class ProbeTest {
         repeat(4) { i ->
             Log.i("BUSY", "== start $i"); app.startActivity(Intent(app, LauncherActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             repeat(12) { n -> val at = SystemClock.uptimeMillis(); var took = 0L; ins.runOnMainSync { took = SystemClock.uptimeMillis() - at }; Log.i("BUSY", "answer $n after $took ms"); Thread.sleep(150) }
-            app.changed(); Thread.sleep(2500)
+            ins.runOnMainSync { app.changed() }
+            repeat(12) { n -> val at = SystemClock.uptimeMillis(); var took = 0L; ins.runOnMainSync { took = SystemClock.uptimeMillis() - at }; Log.i("BUSY", "after change: answer $n after $took ms"); Thread.sleep(150) }
         }
         watch.interrupt(); Looper.getMainLooper().setMessageLogging(null)
     }
