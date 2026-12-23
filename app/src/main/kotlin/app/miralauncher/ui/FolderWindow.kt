@@ -1,5 +1,6 @@
 package app.miralauncher.ui
 
+import androidx.core.animation.doOnEnd
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.graphics.Rect
@@ -117,32 +118,71 @@ class FolderWindow(
         panel.x = x.toFloat(); panel.y = y.toFloat()
     }
 
+    /** 0 is closed, 1 is open. */
+    private var open = 1f
+    private var moving: android.animation.Animator? = null
+    /** Where the window grows from and goes back to, and the size of the icon there, in this view. */
+    private var from: Rect? = null
+    private var rest = 0f
+
     private fun animateIn(anchor: View?) {
-        val ms = look.ms(220)
-        val style = prefs[P.folderAnimation]
-        if (ms == 0L || style == "NONE") return
+        if (style == "NONE" || look.ms(1) == 0L) return
         alpha = 0f
         post {
-            if (style == "CIRCLE" && isAttachedToWindow) {
-                alpha = 1f
-                val a = anchor?.takeIf { it.isAttachedToWindow }?.let(l::boundsInRoot)
-                val target = if (immersive) this else panel
-                val cx = (a?.centerX() ?: (width / 2)) - if (immersive) 0 else panel.x.toInt()
-                val cy = (a?.centerY() ?: (height / 2)) - if (immersive) 0 else panel.y.toInt()
-                android.view.ViewAnimationUtils.createCircularReveal(target, cx, cy, 0f, Math.hypot(width.toDouble(), height.toDouble()).toFloat()).setDuration(ms * 3 / 2).start()
-            } else {
-                animate().alpha(1f).setDuration(ms).start()
-                if (style == "ZOOM") { panel.scaleX = .7f; panel.scaleY = .7f; panel.animate().scaleX(1f).scaleY(1f).setDuration(ms).start() }
-            }
+            if (!isAttachedToWindow || closing) return@post
+            from = anchor?.takeIf { it.isAttachedToWindow }?.let(l::boundsInRoot); rest = panel.translationY
+            pose(0f); run(1f, prefs[P.folderAnimationMs]) {}
         }
+    }
+
+    private val style get() = prefs[P.folderAnimation]
+
+    /** Puts the window at a point between closed and open. */
+    private fun pose(t: Float) {
+        open = t
+        if (style == "CIRCLE") invalidate()
+        val shut = 1 - t
+        alpha = if (style == "FADE" || style == "SLIDE") t.coerceIn(0f, 1f) else (t * 3).coerceIn(0f, 1f)
+        val px = (from?.centerX()?.toFloat() ?: (width / 2f)) - panel.x; val py = (from?.centerY()?.toFloat() ?: (height / 2f)) - panel.y
+        when (style) {
+            "ZOOM" -> {
+                val small = ((from?.width() ?: 0) / panel.width.coerceAtLeast(1).toFloat()).coerceIn(.2f, .6f)
+                panel.pivotX = px.coerceIn(0f, panel.width.toFloat()); panel.pivotY = py.coerceIn(0f, panel.height.toFloat())
+                panel.scaleX = 1 - shut * (1 - small); panel.scaleY = panel.scaleX
+            }
+            "POP" -> { panel.pivotX = panel.width / 2f; panel.pivotY = panel.height / 2f; panel.scaleX = 1 - shut * .45f; panel.scaleY = panel.scaleX }
+            "SLIDE" -> panel.translationY = rest + shut * dp(120)
+            "UNFOLD" -> { panel.pivotX = panel.width / 2f; panel.pivotY = py.coerceIn(0f, panel.height.toFloat()); panel.scaleY = t.coerceAtLeast(0f) }
+            "FLIP" -> { panel.cameraDistance = 9000 * resources.displayMetrics.density; panel.pivotX = panel.width / 2f; panel.pivotY = panel.height / 2f; panel.rotationY = shut * 90 }
+        }
+    }
+
+    /** The circle of the window that shows while it opens from the icon. */
+    override fun draw(c: android.graphics.Canvas) {
+        if (style != "CIRCLE" || open >= 1f) { super.draw(c); return }
+        val r = if (immersive) Rect(0, 0, width, height) else Rect(panel.x.toInt(), panel.y.toInt(), panel.x.toInt() + panel.width, panel.y.toInt() + panel.height)
+        val cx = from?.exactCenterX() ?: r.exactCenterX(); val cy = from?.exactCenterY() ?: r.exactCenterY()
+        // To the farthest corner and no farther, or most of the time would pass with nothing to see.
+        val far = Math.hypot(maxOf(cx - r.left, r.right - cx).toDouble(), maxOf(cy - r.top, r.bottom - cy).toDouble()).toFloat()
+        c.save(); c.clipPath(android.graphics.Path().apply { addCircle(cx, cy, far * open.coerceAtLeast(0f), android.graphics.Path.Direction.CW) }); super.draw(c); c.restore()
+    }
+
+    private fun run(to: Float, ms: Int, done: () -> Unit) {
+        moving?.let { it.removeAllListeners(); it.cancel() }
+        val time = look.ms(ms)
+        val a = android.animation.ValueAnimator.ofFloat(open, to).apply { addUpdateListener { pose(it.animatedValue as Float) } }
+        a.duration = time
+        a.interpolator = when { to == 0f -> android.view.animation.AccelerateInterpolator(1.3f); style == "POP" -> android.view.animation.OvershootInterpolator(2.2f); else -> android.view.animation.DecelerateInterpolator(1.8f) }
+        a.doOnEnd { if (moving === a) moving = null; if (to == 0f) alpha = 0f; done() }
+        moving = a; a.start()
     }
 
     fun dismiss(done: () -> Unit) {
         if (closing) return
         closing = true
         panel.requestFocus() // commits a pending rename
-        val ms = if (prefs[P.folderAnimation] == "NONE") 0 else look.ms(140)
-        if (ms == 0L) done() else animate().alpha(0f).setDuration(ms).withEndAction(done).start()
+        if (style == "NONE" || look.ms(1) == 0L || !isAttachedToWindow) done()
+        else { if (moving == null) rest = panel.translationY; run(0f, prefs[P.folderAnimationMs] * 3 / 4, done) }
     }
 
     /** What is under the middle of an icon at root coordinates, if anything. */

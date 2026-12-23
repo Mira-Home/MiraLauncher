@@ -116,11 +116,11 @@ class ThemeTest {
 
     @Test fun iconsTakeOnTheStyle() {
         val n = 216; val shape = IconShapes.path("SQUIRCLE", n * 13 / 15f).apply { offset(n / 15f, n / 15f) }; val tile = 0xFFF0EEE8.toInt(); val ink = 0xFF202020.toInt()
-        val glyph = icons(n).map { IconStyle.glyph(it, null, null, shape, tile, ink) }; val glass = icons(n).map { IconStyle.glass(it, null, null, shape, true) }; val clear = icons(n).map { IconStyle.glass(it, null, null, shape, false) }
+        val glyph = icons(n).map { IconStyle.glyph(it, null, null, shape, tile, ink) }; val glass = icons(n).map { IconStyle.glass(it, null, null, shape, "GLASS_COLOR") }; val liquid = icons(n).map { IconStyle.glass(it, null, null, shape, "LIQUID") }; val clear = icons(n).map { IconStyle.glass(it, null, null, shape, "GLASS") }
         System.getenv("PICTURES")?.let { d ->
-            val b = Bitmap.createBitmap(n * 4, n * 4, Bitmap.Config.ARGB_8888); val c = Canvas(b)
+            val b = Bitmap.createBitmap(n * 4, n * 5, Bitmap.Config.ARGB_8888); val c = Canvas(b)
             c.drawPaint(Paint().apply { shader = android.graphics.LinearGradient(0f, 0f, n * 4f, n * 4f, intArrayOf(0xFF3355CC.toInt(), 0xFF22998F.toInt(), 0xFFCC5577.toInt()), null, android.graphics.Shader.TileMode.CLAMP) })
-            listOf(icons(n), glyph, glass, clear).forEachIndexed { y, r -> r.forEachIndexed { x, i -> c.drawBitmap(i, x * n.toFloat(), y * n.toFloat(), null) } }
+            listOf(icons(n), glyph, liquid, glass, clear).forEachIndexed { y, r -> r.forEachIndexed { x, i -> c.drawBitmap(i, x * n.toFloat(), y * n.toFloat(), null) } }
             File(d, "icon-styles.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         val mid = n / 2; val side = n * 3 / 20
@@ -131,7 +131,8 @@ class ThemeTest {
         assertTrue("the picture is solid", Color.alpha(glass[0].getPixel(mid, mid)) > 250); assertTrue(Color.alpha(glass[1].getPixel(n * 2 / 5, mid)) > 250)
         for (i in listOf(0, 1)) { val a = clear[i].getPixel(side + 6, mid); assertTrue("smoky, whatever the tile was", Color.alpha(a) in 90..225 && abs(Color.red(a) - Color.blue(a)) < 24) }
         assertTrue("white, as was the coloured picture", Color.red(clear[1].getPixel(n * 2 / 5, mid)) > 215 && Color.blue(clear[1].getPixel(n * 2 / 5, mid)) > 215)
-        for (i in glyph + glass + clear) assertEquals("nothing outside the shape", 0, i.getPixel(1, 1))
+        assertTrue("see-through, with a white picture", Color.alpha(liquid[0].getPixel(side + 12, mid)) < 150 && Color.red(liquid[0].getPixel(mid, mid)) > 215)
+        for (i in glyph + liquid + glass + clear) assertEquals("nothing outside the shape", 0, i.getPixel(1, 1))
     }
 
     @Test fun everythingIsInSettings() {

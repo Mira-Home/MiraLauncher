@@ -153,6 +153,8 @@ object P {
     val folderTitleAt = pref("folder_title_position", "BOTTOM")
     val folderScroll = pref("folder_scroll", "VERTICAL")
     val folderAnimation = pref("folder_animation", "ZOOM")
+    /** How long a folder takes to open, in milliseconds. It closes a little faster. */
+    val folderAnimationMs = pref("folder_animation_ms", 340)
 
     // Look and feel
     val iconPack = pref("icon_pack", "")
@@ -178,7 +180,7 @@ object P {
     val maskUnthemed = pref("icon_mask_unthemed", true)
     val normalizeIcons = pref("icon_normalize", true)
     val monochrome = pref("icon_monochrome", false)
-    /** NORMAL, GLYPH (one colour on a plain tile), GLASS (white on smoky glass) or GLASS_COLOR. */
+    /** NORMAL, GLYPH (one colour on a plain tile), LIQUID (white on clear glass), GLASS (white on smoky glass) or GLASS_COLOR. */
     val iconStyle = pref("icon_style", "NORMAL")
     val iconTile = pref("icon_tile_color", 0xFFF4F2EC.toInt())
     val iconGlyph = pref("icon_glyph_color", 0xFF202124.toInt())

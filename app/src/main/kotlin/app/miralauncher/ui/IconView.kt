@@ -1,5 +1,6 @@
 package app.miralauncher.ui
 
+import androidx.core.animation.doOnEnd
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -45,6 +46,8 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     var onSwipeDown: (() -> Unit)? = null
     /** Springs back after a tap, rather than only shrinking while held. */
     var bounces = false
+    /** How far the icon has moved in the direction of a swipe on it. */
+    private var nudge = 0f
     private var press = 1f
     private var pressing: android.animation.ValueAnimator? = null
 
@@ -104,12 +107,13 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
 
     override fun onDraw(c: Canvas) {
         val b = iconBounds()
+        c.save(); c.translate(0f, nudge)
         c.save(); c.scale(press, press, b.centerX(), b.centerY())
         paint.alpha = if (faded) 110 else 255
         val f = folder
         if (f != null) drawFolder(c, b, f) else icon?.let { c.drawBitmap(it, null, b, paint) }
         c.restore()
-        drawBadge(c, b)
+        drawBadge(c, b); c.restore()
         if (style.label && label.isNotEmpty()) {
             c.save()
             if (horizontal) {
@@ -138,7 +142,7 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
             paint.color = Color.BLACK
             paint.shader = android.graphics.BitmapShader(art, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP).apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(b.left, b.top) }) }
             c.drawPath(path, paint); paint.shader = null
-            if (look.glass) app.miralauncher.icons.IconStyle.rim(c, path, b)
+            if (look.glass) app.miralauncher.icons.IconStyle.edge(c, path, b, s)
             if (look.outline) {
                 paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1).toFloat(); paint.color = 0x80FFFFFF.toInt()
                 c.drawPath(path, paint); paint.style = Paint.Style.FILL
@@ -195,6 +199,24 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         paint.color = Color.BLACK
     }
 
+    /** The icon goes along with the swipe and springs back. What it does starts as it turns round. */
+    private fun hop(way: Int, act: () -> Unit) {
+        if (style.speed <= 0) { act(); return }
+        fun ms(base: Long) = base * 100 / style.speed
+        android.animation.ValueAnimator.ofFloat(0f, way * style.iconSize * .24f).apply {
+            duration = ms(110); interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { nudge = it.animatedValue as Float; invalidate() }
+            doOnEnd {
+                android.animation.ValueAnimator.ofFloat(nudge, 0f).apply {
+                    duration = ms(320); interpolator = android.view.animation.OvershootInterpolator(2.4f)
+                    addUpdateListener { nudge = it.animatedValue as Float; invalidate() }; start()
+                }
+                act()
+            }
+            start()
+        }
+    }
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -205,7 +227,7 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
                 val dy = e.y - downY
                 val act = if (dy < 0) onSwipeUp else onSwipeDown
                 if (!swiped && act != null && abs(dy) > slop && abs(dy) > abs(e.x - downX)) {
-                    swiped = true; cancelLongPress(); isPressed = false; act()
+                    swiped = true; cancelLongPress(); isPressed = false; hop(if (dy < 0) -1 else 1, act)
                 }
             }
         }

@@ -19,6 +19,7 @@ import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.Pickers
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.ui.CellStyle
 import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
@@ -71,6 +72,34 @@ class DrawerTest {
                 a.closeFolders(); settle()
             }
         }
+    }
+
+    @Test fun foldersOpenAndCloseInEveryWay() {
+        install("t.a" to "Aa")
+        app.store.save(Group(1, "Bits", GroupType.FOLDER, 1, apps = listOf(key("t.a"))))
+        launcher { a ->
+            fun open() = a.shown().filterIsInstance<FolderWindow>()
+            for (kind in listOf("ZOOM", "POP", "CIRCLE", "FADE", "SLIDE", "UNFOLD", "FLIP", "NONE")) {
+                app.prefs[P.folderAnimation] = kind; a.openDrawer(); settle(); a.icon("Bits").performClick(); settle()
+                val w = open().single(); val panel = (w.all().filterIsInstance<IconView>().single().parent.parent.parent as View)
+                assertEquals(kind, listOf(1f, 1f, 1f, 0f), listOf(w.alpha, panel.scaleX, panel.scaleY, panel.rotationY))
+                a.closeFolders(); settle(); assertEquals("$kind is gone", 0, open().size)
+                // Closed while it is still opening.
+                a.icon("Bits").performClick(); a.closeFolders(); settle(); assertEquals("$kind, cut short", 0, open().size)
+            }
+        }
+    }
+
+    @Test fun iconsHopTheWayTheyAreSwiped() {
+        for (speed in listOf(100, 0)) {
+            app.prefs[P.animSpeed] = speed
+            var done = 0
+            val v = IconView(app, CellStyle(app, app.prefs, P.desktopCell)).apply { onSwipeUp = { done++ }; layout(0, 0, 200, 260) }
+            fun touch(what: Int, y: Float) = android.view.MotionEvent.obtain(0, 0, what, 100f, y, 0).let { v.dispatchTouchEvent(it); it.recycle() }
+            touch(android.view.MotionEvent.ACTION_DOWN, 200f); touch(android.view.MotionEvent.ACTION_MOVE, 60f); touch(android.view.MotionEvent.ACTION_MOVE, 20f); touch(android.view.MotionEvent.ACTION_UP, 20f)
+            settle(); assertEquals("once, at speed $speed", 1, done)
+        }
+        app.prefs[P.animSpeed] = P.animSpeed.default
     }
 
     @Test fun aLongNameDoesNotWidenAFolder() {

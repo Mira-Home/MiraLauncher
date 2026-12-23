@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.util.TypedValue
@@ -27,6 +26,8 @@ val View.rtl: Boolean get() = resources.configuration.layoutDirection == View.LA
 class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null) {
     val iconSize = context.dp(48 * p[if (p[c.matchDesktop]) P.desktopCell.iconScale else c.iconScale] / 100f)
     val label = p[c.label]
+    /** How fast things move, in percent. 0 is not at all. */
+    val speed = p[P.animSpeed]
     val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, p[c.labelSize].toFloat(), context.resources.displayMetrics)
     val shadow = p[c.labelShadow]
     val singleLine = p[c.singleLine]
@@ -68,7 +69,7 @@ class Look(private val c: Context, private val p: Prefs) {
 
     private fun own(target: String) = P.nightOwn[target]?.let { p[it] }?.takeIf { it != 0 }
 
-    private val glass = p[P.glass]
+    val glass = p[P.glass]
     val drawer = surface(p[P.drawerColor], "DRAWER")
     val drawerCard = surface(p[P.drawerCardColor], "DRAWER").let { if (night && "DRAWER" in p[P.nightTargets]) ColorUtils.blendARGB(it, Color.WHITE, .08f) else it }
     val folder = surface(p[P.folderBackground], "FOLDER")
@@ -82,10 +83,8 @@ class Look(private val c: Context, private val p: Prefs) {
 
     /** The background of a panel, with these corners as [GradientDrawable.setCornerRadii] takes them. */
     fun panel(color: Int, radii: FloatArray): Drawable {
-        val fill = GradientDrawable().apply { setColor(color); cornerRadii = radii }
-        if (!glass || Color.alpha(color) == 0) return fill
-        val sheen = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0x38FFFFFF, 0x08FFFFFF, 0x00FFFFFF, 0x1CFFFFFF)).apply { cornerRadii = radii; setStroke(c.dp(1), 0x73FFFFFF) }
-        return LayerDrawable(arrayOf(fill, sheen))
+        if (!glass || Color.alpha(color) == 0) return GradientDrawable().apply { setColor(color); cornerRadii = radii }
+        return app.miralauncher.icons.IconStyle.Panel(color, radii, c.dp(54).toFloat())
     }
     fun panel(color: Int, radius: Float) = panel(color, FloatArray(8) { radius })
 

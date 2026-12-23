@@ -384,7 +384,9 @@ class Page : PreferenceFragmentCompat() {
             if (p[P.folderTitle]) choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
             slider(P.folderCols, str(R.string.columns), 2, 9); slider(P.folderRows, str(R.string.rows_at_least), 1, 9)
             choice(P.folderScroll, str(R.string.scrolling), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal)))
-            choice(P.folderAnimation, str(R.string.opening_animation), mapOf("ZOOM" to str(R.string.anim_zoom), "CIRCLE" to str(R.string.anim_circle), "FADE" to str(R.string.anim_fade), "NONE" to str(R.string.none)))
+            choice(P.folderAnimation, str(R.string.folder_animation), mapOf("ZOOM" to str(R.string.anim_grow), "POP" to str(R.string.anim_pop), "CIRCLE" to str(R.string.anim_circle), "FADE" to str(R.string.anim_fade), "SLIDE" to str(R.string.anim_slide_up),
+                "UNFOLD" to str(R.string.anim_unfold), "FLIP" to str(R.string.anim_flip), "NONE" to str(R.string.none))) { view?.post(::reload) }
+            if (p[P.folderAnimation] != "NONE") slider(P.folderAnimationMs, str(R.string.folder_animation_ms), 100, 1000, "ms", 20)
         }
         cell(str(R.string.icons_and_labels), P.folderCell)
     }
@@ -397,7 +399,7 @@ class Page : PreferenceFragmentCompat() {
             dial(P.iconShape, P.iconDials)
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
             switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)); switch(P.normalizeIcons, str(R.string.even_sizes))
-            choice(P.iconStyle, str(R.string.icon_style), mapOf("NORMAL" to str(R.string.icon_style_normal), "GLYPH" to str(R.string.icon_style_glyph), "GLASS" to str(R.string.icon_style_glass), "GLASS_COLOR" to str(R.string.icon_style_glass_color))) { reload() }
+            choice(P.iconStyle, str(R.string.icon_style), mapOf("NORMAL" to str(R.string.icon_style_normal), "GLYPH" to str(R.string.icon_style_glyph), "LIQUID" to str(R.string.icon_style_liquid), "GLASS_COLOR" to str(R.string.icon_style_glass_color), "GLASS" to str(R.string.icon_style_glass))) { reload() }
             if (p[P.iconStyle] == "GLYPH") { color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph)) }
             if (Support.themedIcons && p[P.iconStyle] == "NORMAL") switch(P.monochrome, str(R.string.themed_icons), str(R.string.themed_icons_about))
         }

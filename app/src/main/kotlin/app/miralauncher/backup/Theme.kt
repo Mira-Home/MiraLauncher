@@ -154,16 +154,16 @@ class Themes(private val app: App) {
     /** Mira's own. */
     fun ready(): List<Theme> {
         fun night(vararg c: Pair<String, Int>) = c.associate { (k, v) -> P.nightOwn.getValue(k).key to v }
-        val glass = mapOf(P.iconStyle.key to "GLASS_COLOR", P.glass.key to true, P.iconShape.key to "SQUIRCLE", P.folderIconShape.key to "SQUIRCLE", P.wallpaperColors.key to false,
-            P.dockColor.key to 0x38FFFFFF, P.dockRadius.key to 28, P.dockCorners.key to P.dockCorners.default, P.searchBarColor.key to 0x47FFFFFF, P.drawerColor.key to 0xC9EFF2F8.toInt(), P.drawerSearchColor.key to 0x59FFFFFF,
-            P.folderIconColor.key to 0x47FFFFFF, P.folderBackground.key to 0xC9EFF2F8.toInt(), P.popupColor.key to 0xE0F4F6FA.toInt(), P.searchColor.key to 0xE0EFF2F8.toInt(), P.searchNightColor.key to 0xE614171E.toInt()) +
-            night("DOCK" to 0x52141820, "SEARCH_BAR" to 0x5C141820, "DRAWER" to 0xCC14171E.toInt(), "DRAWER_SEARCH" to 0x33FFFFFF, "FOLDER_ICON" to 0x52141820, "FOLDER" to 0xCC1B1F28.toInt(), "POPUP" to 0xE61B1F28.toInt())
+        val glass = mapOf(P.iconStyle.key to "LIQUID", P.glass.key to true, P.iconShape.key to "SQUIRCLE", P.folderIconShape.key to "SQUIRCLE", P.wallpaperColors.key to false,
+            P.dockColor.key to 0x24FFFFFF, P.dockRadius.key to 28, P.dockCorners.key to P.dockCorners.default, P.searchBarColor.key to 0x2EFFFFFF, P.drawerColor.key to 0xC9EFF2F8.toInt(), P.drawerSearchColor.key to 0x59FFFFFF,
+            P.folderIconColor.key to 0x2EFFFFFF, P.folderBackground.key to 0x9EF4F6FA.toInt(), P.popupColor.key to 0xE0F4F6FA.toInt(), P.searchColor.key to 0xE0EFF2F8.toInt(), P.searchNightColor.key to 0xE614171E.toInt()) +
+            night("DOCK" to 0x3D141820, "SEARCH_BAR" to 0x47141820, "DRAWER" to 0xCC14171E.toInt(), "DRAWER_SEARCH" to 0x33FFFFFF, "FOLDER_ICON" to 0x3D141820, "FOLDER" to 0x991B1F28.toInt(), "POPUP" to 0xE61B1F28.toInt())
         fun plain(mode: String, paper: Int, card: Int, ink: Int, dim: Int) = mapOf(P.nightMode.key to mode, P.iconStyle.key to "GLYPH", P.iconTile.key to card, P.iconGlyph.key to ink, P.glass.key to false, P.wallpaperColors.key to false,
             P.dockColor.key to 0, P.searchBarColor.key to card, P.drawerColor.key to paper, P.drawerSearchColor.key to dim, P.drawerCell.labelColor.key to ink, P.folderCell.labelColor.key to ink,
             P.folderIconColor.key to card, P.folderBackground.key to card, P.popupColor.key to card, P.searchColor.key to paper, P.searchNightColor.key to paper, P.nightColor.key to paper, P.badgeColor.key to ink, P.badgeAutoColor.key to false) +
             P.nightOwn.values.associate { it.key to 0 } + if (mode == "ALWAYS") night("SEARCH_BAR" to card, "FOLDER" to card, "POPUP" to card, "DRAWER_SEARCH" to dim) else emptyMap()
         return listOf(
-            Theme(app.str(R.string.theme_frost), "", glass),
+            Theme(app.str(R.string.theme_glass), "", glass),
             Theme(app.str(R.string.theme_ink), "", plain("ALWAYS", 0xFF0B0C0F.toInt(), 0xFF1A1C21.toInt(), 0xFFE9E6DF.toInt(), 0xFF24272E.toInt())),
             Theme(app.str(R.string.theme_chalk), "", plain("OFF", 0xFFF3F1EC.toInt(), 0xFFFFFFFF.toInt(), 0xFF2A2A2E.toInt(), 0xFFE4E1DA.toInt())),
         )

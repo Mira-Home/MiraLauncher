@@ -252,7 +252,7 @@ class Icons(private val app: App) {
         if (style == "NORMAL") return b
         val inset = size * MARGIN
         val path = at ?: IconShapes.path(p.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }
-        return if (style != "GLYPH") IconStyle.glass(b, back, glyph, path, style == "GLASS_COLOR") else IconStyle.glyph(b, back, glyph, path, p[P.iconTile], p[P.iconGlyph])
+        return if (style != "GLYPH") IconStyle.glass(b, back, glyph, path, style) else IconStyle.glyph(b, back, glyph, path, p[P.iconTile], p[P.iconGlyph])
     }
 
     private fun shape(d: Drawable): Bitmap {

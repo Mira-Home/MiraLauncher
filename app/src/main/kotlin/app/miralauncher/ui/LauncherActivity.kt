@@ -389,7 +389,7 @@ class LauncherActivity : AppCompatActivity() {
     /** The home screen is hidden behind an open drawer or search, so a translucent background shows only the wallpaper. */
     private fun fadeHome(show: Boolean) {
         home.animate().alpha(if (show || !drawer.isOpen && search == null && previews == null && widgetPanel == null) 1f else 0f).setDuration(look.ms(180)).start()
-        applyBars()
+        applyBars(); blurBehind()
     }
 
     /** Used while the drawer follows a finger: the home screen fades out as it comes in. */
@@ -485,7 +485,16 @@ class LauncherActivity : AppCompatActivity() {
     private fun showFolder(f: FolderWindow) { folders += f; inset(f); root.addView(f, FrameLayout.LayoutParams(MATCH, MATCH)); showInnermost() }
 
     /** Only the innermost folder shows. Going back brings the one it is in into view again. */
-    private fun showInnermost() { folders.forEachIndexed { i, f -> f.visibility = if (i == folders.lastIndex) View.VISIBLE else View.INVISIBLE }; greyBehind() }
+    private fun showInnermost() { folders.forEachIndexed { i, f -> f.visibility = if (i == folders.lastIndex) View.VISIBLE else View.INVISIBLE }; greyBehind(); blurBehind() }
+
+    /** Behind glass, things are out of focus. Android has offered this since version 12. */
+    private fun blurBehind() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return
+        val on = look.glass && folders.isNotEmpty()
+        val r = dp(14).toFloat()
+        for (v in listOf(home, drawer)) v.setRenderEffect(if (on) android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.DECAL) else null)
+        window.setBackgroundBlurRadius(if (on || look.glass && (drawer.isOpen || search != null)) dp(28) else 0)
+    }
 
     /** What lies behind an open folder loses its colours, so that the folder stands out. */
     private fun greyBehind() {

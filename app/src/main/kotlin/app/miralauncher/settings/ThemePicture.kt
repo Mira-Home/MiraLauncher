@@ -38,7 +38,7 @@ object ThemePicture {
         }
         fun panel(r: RectF, color: Int, radius: Float) {
             paint.color = color; v.drawRoundRect(r, radius, radius, paint)
-            if (glass && Color.alpha(color) > 0) IconStyle.rim(v, Path().apply { addRoundRect(r, radius, radius, Path.Direction.CW) }, RectF(r.left, r.top, r.left + r.width(), r.top + r.height()).apply { if (width() > 30 * u) right = left + 30 * u })
+            if (glass && Color.alpha(color) > 0) IconStyle.edge(v, Path().apply { addRoundRect(r, radius, radius, Path.Direction.CW) }, r, 17 * u)
         }
         val size = (17 * u).toInt().coerceAtLeast(8)
         fun icon(i: Int, x: Float, y: Float, s: Int = size) {
@@ -49,7 +49,7 @@ object ThemePicture {
                 p.color = if (tile == Color.WHITE) 0xFFE4572E.toInt() else Color.WHITE; val f = s / 100f
                 when (i % 3) { 0 -> drawCircle(50 * f, 50 * f, 19 * f, p); 1 -> drawRoundRect(31 * f, 34 * f, 69 * f, 66 * f, 8 * f, 8 * f, p); else -> drawPath(Path().apply { moveTo(40 * f, 30 * f); lineTo(70 * f, 50 * f); lineTo(40 * f, 70 * f); close() }, p) }
             }
-            val done = when (style) { "GLASS", "GLASS_COLOR" -> IconStyle.glass(b, null, null, path, style == "GLASS_COLOR"); "GLYPH" -> IconStyle.glyph(b, null, null, path, get(P.iconTile), get(P.iconGlyph)); else -> b }
+            val done = when (style) { "LIQUID", "GLASS", "GLASS_COLOR" -> IconStyle.glass(b, null, null, path, style); "GLYPH" -> IconStyle.glyph(b, null, null, path, get(P.iconTile), get(P.iconGlyph)); else -> b }
             v.drawBitmap(done, x, y, null)
         }
         val gap = (w - 4 * size - 12 * u) / 3
@@ -63,7 +63,7 @@ object ThemePicture {
         val m = size * Icons.MARGIN
         if (shape(P.folderIconShape) != "NONE") {
             val path = IconShapes.path(shape(P.folderIconShape), size - 2 * m).apply { offset(x(3) + m, y + m) }
-            paint.color = color(P.folderIconColor, "FOLDER_ICON"); v.drawPath(path, paint); if (glass) IconStyle.rim(v, path, RectF(x(3), y, x(3) + size, y + size))
+            paint.color = color(P.folderIconColor, "FOLDER_ICON"); v.drawPath(path, paint); if (glass) IconStyle.edge(v, path, RectF(x(3), y, x(3) + size, y + size), size.toFloat())
         }
         val small = size * 3 / 10
         for (i in 0..3) icon(i + 3, x(3) + size * (if (i % 2 == 0) .19f else .51f), y + size * (if (i < 2) .19f else .51f), small.coerceAtLeast(4))

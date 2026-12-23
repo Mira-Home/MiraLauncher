@@ -375,6 +375,12 @@
     <string name="open_keyboard">Open keyboard straight away</string>
     <string name="fast_scrollbar">Fast scrollbar</string>
     <string name="opening_animation">Opening animation</string>
+    <string name="folder_animation">Opening and closing animation</string>
+    <string name="folder_animation_ms">Length of the animation</string>
+    <string name="anim_grow">Grow from the icon</string>
+    <string name="anim_pop">Pop</string>
+    <string name="anim_unfold">Unfold</string>
+    <string name="anim_flip">Flip</string>
     <!-- The app drawer moves along with a swipe -->
     <string name="drawer_follow">Follow the finger</string>
     <string name="drawer_follow_about">The drawer moves with your swipe. Works with the Slide, Fade and Zoom animations.</string>
@@ -552,7 +558,7 @@
     <string name="error_theme_damaged">This theme is damaged.</string>
     <string name="error_newer_nova_theme">This theme was made by a newer version of Nova than Mira knows.</string>
     <!-- Names of the themes that come with Mira -->
-    <string name="theme_frost">Frost</string>
+    <string name="theme_glass">Glass</string>
     <string name="theme_ink">Ink</string>
     <string name="theme_chalk">Chalk</string>
     <string name="missing_shape">Shape of apps that are not installed</string>
@@ -560,7 +566,8 @@
     <string name="icon_style">Icon style</string>
     <string name="icon_style_normal">As the apps have them</string>
     <string name="icon_style_glyph">One colour</string>
-    <string name="icon_style_glass">Glass</string>
+    <string name="icon_style_liquid">Liquid glass</string>
+    <string name="icon_style_glass">Smoky glass</string>
     <string name="icon_style_glass_color">Coloured glass</string>
     <string name="icon_tile">Behind icons</string>
     <string name="icon_glyph">Icon colour</string>

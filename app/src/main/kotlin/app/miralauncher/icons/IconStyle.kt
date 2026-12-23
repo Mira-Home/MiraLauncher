@@ -71,9 +71,13 @@ object IconStyle {
 
     private fun light(c: Int) = (.3f * Color.red(c) + .59f * Color.green(c) + .11f * Color.blue(c)) / 255f
 
-    /** The picture on see-through glass: white on smoky glass, or [colored], in its own colours on glass tinted like the tile it had. */
-    fun glass(icon: Bitmap, back: Bitmap?, mono: Bitmap?, shape: Path, colored: Boolean): Bitmap {
+    /**
+     * The picture on see-through glass. LIQUID: white on clear glass that catches the light at its edge.
+     * GLASS_COLOR: in its own colours on glass tinted like the tile it had. GLASS: white on smoky glass.
+     */
+    fun glass(icon: Bitmap, back: Bitmap?, mono: Bitmap?, shape: Path, kind: String): Bitmap {
         val w = icon.width; val h = icon.height; val px = pixels(icon)
+        val colored = kind == "GLASS_COLOR"; val smoky = kind == "GLASS"
         val brought = if (colored) null else mono?.let(::pixels)
         val x = if (brought != null) Parts(FloatArray(px.size) { Color.alpha(brought[it]) / 255f }, 0, false) else parts(px, back?.let(::pixels), w)
         val front = createBitmap(w, h)
@@ -81,32 +85,70 @@ object IconStyle {
             if (colored) ColorUtils.setAlphaComponent(px[i], ((if (x.photo) .82f else 1f) * 255 * x.part[i]).toInt())
             else ColorUtils.setAlphaComponent(ColorUtils.blendARGB(Color.WHITE, 0xFFDCDDE1.toInt(), i / w / h.toFloat()), (255 * x.part[i] * if (x.photo) light(px[i]) else 1f).toInt())
         }, 0, w, 0, 0, w, h)
-        val tint = if (colored) x.tile ?: Color.WHITE else 0xFF6E7076.toInt()
+        val tint = if (colored) x.tile ?: Color.WHITE else Color.WHITE
         val out = within(icon, shape) { c ->
             val p = Paint()
             val pale = colored && ColorUtils.calculateLuminance(tint) > .6
-            if (!colored) p.shader = LinearGradient(0f, 0f, w * .3f, h.toFloat(), 0xB0707278.toInt(), 0x90585A60.toInt(), Shader.TileMode.CLAMP)
-            // Thinner towards the bottom right. A coloured one is denser, or what is white on it would be hard to see.
-            else p.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), ColorUtils.setAlphaComponent(tint, if (pale) 0x9E else 0xC4), ColorUtils.setAlphaComponent(tint, if (pale) 0x5C else 0x8C), Shader.TileMode.CLAMP)
-            if (!colored || !x.photo) c.drawPaint(p)
-            p.shader = LinearGradient(0f, 0f, 0f, h * .55f, if (colored) 0x3DFFFFFF else 0x1FFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP); c.drawPaint(p)
+            fun wash(x1: Float, y1: Float, a: Int, b: Int) { p.shader = LinearGradient(0f, 0f, x1, y1, a, b, Shader.TileMode.CLAMP); c.drawPaint(p) }
+            when {
+                smoky -> { wash(w * .3f, h.toFloat(), 0xB0707278.toInt(), 0x90585A60.toInt()); wash(0f, h * .55f, 0x1FFFFFFF, 0x00FFFFFF) }
+                // A breath of grey first, so that white on it can be read over a bright wallpaper too.
+                !colored -> { c.drawColor(0x291A1E28); wash(w * .5f, h.toFloat(), 0x40FFFFFF, 0x0FFFFFFF) }
+                // Thinner towards the bottom right. A coloured one is denser, or what is white on it would be hard to see.
+                !x.photo -> wash(w.toFloat(), h.toFloat(), ColorUtils.setAlphaComponent(tint, if (pale) 0x9E else 0xC4), ColorUtils.setAlphaComponent(tint, if (pale) 0x5C else 0x8C))
+            }
             settle(c, x) {
-                if (!colored) { // lifts it off the glass
-                    val at = IntArray(2); val shade = front.extractAlpha(Paint().apply { maskFilter = android.graphics.BlurMaskFilter(w * .02f, android.graphics.BlurMaskFilter.Blur.NORMAL) }, at)
-                    c.drawBitmap(shade, at[0].toFloat(), at[1] + w * .012f, Paint().apply { color = 0x4D000000 })
-                }
+                // A soft shadow lifts it off the glass.
+                val at = IntArray(2); val shade = front.extractAlpha(Paint().apply { maskFilter = android.graphics.BlurMaskFilter(w * .02f, android.graphics.BlurMaskFilter.Blur.NORMAL) }, at)
+                c.drawBitmap(shade, at[0].toFloat(), at[1] + w * .012f, Paint().apply { color = if (colored) 0x26000000 else 0x4D000000 })
                 c.drawBitmap(front, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
             }
+            if (!smoky) edge(c, shape, RectF(0f, 0f, w.toFloat(), h.toFloat()), w.toFloat())
         }
-        rim(Canvas(out), shape, RectF(0f, 0f, w.toFloat(), h.toFloat()))
+        if (smoky) rim(Canvas(out), shape, RectF(0f, 0f, w.toFloat(), h.toFloat()))
         return out
     }
 
-    /** The bright edge of a piece of glass, with light from the top left. */
-    fun rim(c: Canvas, shape: Path, b: RectF) {
+    /** The bright edge of a piece of smoky glass, with light from the top left. */
+    private fun rim(c: Canvas, shape: Path, b: RectF) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = b.width() * .016f }
         p.shader = LinearGradient(b.left, b.top, b.right, b.bottom, intArrayOf(0xC4FFFFFF.toInt(), 0x47FFFFFF, 0x47FFFFFF, 0x8AFFFFFF.toInt()), floatArrayOf(.1f, .42f, .6f, .92f), Shader.TileMode.CLAMP)
         c.drawPath(shape, p)
+    }
+
+    /**
+     * What makes a flat shape look like a thick, rounded piece of glass: light gathers along the inside of its edge, a faint dark line
+     * gives the edge its depth, and two highlights lie across from each other. [size] is that of an icon with an edge as thick as wanted.
+     */
+    fun edge(c: Canvas, shape: Path, b: RectF, size: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        c.save(); c.clipPath(shape)
+        // Half of each line falls outside and is cut off. Several on top of each other fade inwards.
+        for (k in 16 downTo 1) { p.color = 0x07FFFFFF; p.strokeWidth = size * (.03f + .16f * (k / 16f) * (k / 16f)); c.drawPath(shape, p) }
+        for (k in 3 downTo 1) { p.color = 0x09000000; p.strokeWidth = size * (.036f + .012f * k); c.drawPath(shape, p) }
+        // Clockwise from the right: brightest at the top left, then at the bottom right.
+        p.color = Color.BLACK; p.strokeWidth = size * .036f
+        p.shader = android.graphics.SweepGradient(b.centerX(), b.centerY(), intArrayOf(0x4DFFFFFF, 0xD9FFFFFF.toInt(), 0x38FFFFFF, 0x4DFFFFFF, 0xFFFFFFFF.toInt(), 0x66FFFFFF, 0x4DFFFFFF), floatArrayOf(0f, .125f, .27f, .5f, .625f, .77f, 1f))
+        c.drawPath(shape, p)
+        c.restore()
+    }
+
+    /** A panel of glass. */
+    class Panel(private val color: Int, private val radii: FloatArray, private val size: Float) : android.graphics.drawable.Drawable() {
+        private val path = Path(); private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = this@Panel.color }; private val sheen = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onBoundsChange(b: android.graphics.Rect) {
+            path.reset(); path.addRoundRect(RectF(b), radii, Path.Direction.CW)
+            sheen.shader = LinearGradient(b.left.toFloat(), b.top.toFloat(), b.left + b.width() * .4f, b.bottom.toFloat(), 0x30FFFFFF, 0x05FFFFFF, Shader.TileMode.CLAMP)
+        }
+        override fun draw(c: Canvas) { c.drawPath(path, fill); c.drawPath(path, sheen); edge(c, path, RectF(bounds), size) }
+        /** Lets the panel cast a shadow in its own shape. */
+        override fun getOutline(o: android.graphics.Outline) {
+            val r = radii.max(); if (radii.all { it == r }) o.setRoundRect(bounds, r) else o.setRect(bounds)
+            o.alpha = 0f // what is behind shows through, so no hard shadow under it
+        }
+        override fun setAlpha(a: Int) { fill.alpha = Color.alpha(color) * a / 255; sheen.alpha = a; invalidateSelf() }
+        override fun setColorFilter(f: android.graphics.ColorFilter?) { fill.colorFilter = f }
+        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
     private fun within(like: Bitmap, shape: Path, content: (Canvas) -> Unit): Bitmap {
