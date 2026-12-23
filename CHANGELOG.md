@@ -29,6 +29,8 @@ lines that were added since the one before it, and a release lists all of its se
 - The first setup ends with a page about permissions: what each one is for, whether it is on, and a tap to change it. It also helps when
   Android says "Restricted setting". You can find it in the settings later, under "Permissions".
 - "Run the setup again" in "About and advanced".
+- Clock icons show the time, and calendar icons the date, if the app or your icon pack has such icons.
+- Give any app a calendar or clock icon that moves: hold it, tap "Edit", then its icon, then "Moving icons".
 - "Try it on your home screen" shows a theme on your own home screen before you use it, with buttons to go back or keep it.
 - Mira's own themes bring a wallpaper, and you can give one to a theme you saved. You choose each time whether to set it.
 
@@ -46,6 +48,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Calendar icons from an icon pack could go on showing yesterday's date.
 - Your wallpaper vanished from the previews in the settings while a page was scrolled past its end, on Android 12 and newer.
 - The settings for cards and themes were drawn twice when opened, which made them jump. Pages also stay where you scrolled to.
 - Whenever any app reported a change, Mira read the names of all apps again, which could hold up the Home button. Now it reads only that

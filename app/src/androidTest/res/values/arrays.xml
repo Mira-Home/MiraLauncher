@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="test_days">
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+        <item>@android:drawable/ic_input_add</item>
+        <item>@android:drawable/ic_delete</item>
+    </array>
+</resources>

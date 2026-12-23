@@ -18,6 +18,7 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import app.miralauncher.icons.Moving
 import app.miralauncher.R
 import app.miralauncher.str
 import app.miralauncher.ui.FastScroller
@@ -28,7 +29,7 @@ import java.text.Collator
 import java.util.concurrent.Executors
 
 /** An icon to choose. It is found by its [name] and by [words]. */
-class IconChoice(val name: String, val words: List<String> = emptyList(), val load: () -> Bitmap?) {
+class IconChoice(val name: String, val words: List<String> = emptyList(), /** Says so if it is an icon that shows the date or the time. */ val moving: (() -> Moving?)? = null, val load: () -> Bitmap?) {
     /** The letter it is listed under. Digits and signs share one place. */
     val section: String = Match.fold(name.trim()).take(1).uppercase().takeIf { it.isNotEmpty() && it[0].isLetter() } ?: OTHER
     companion object { const val OTHER = "#" }

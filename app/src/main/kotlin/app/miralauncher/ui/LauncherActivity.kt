@@ -162,6 +162,9 @@ class LauncherActivity : AppCompatActivity() {
     override fun onStart() {
         val began = android.os.SystemClock.uptimeMillis()
         super.onStart(); widgets.start(); feed?.onStart()
+        // Only Android itself can send any of these.
+        registerReceiver(time, android.content.IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_DATE_CHANGED) })
+        app.icons.movers += onMoved; app.icons.tick()
         root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); 
                 // It is there once it is drawn, which takes longest after a while away.
@@ -185,7 +188,17 @@ class LauncherActivity : AppCompatActivity() {
     /** Whether dark text reads well on the wallpaper. Android can be slow to answer, so it is asked only when the wallpaper changes. */
     private var brightWallpaper: Boolean? = null
     private val onWallpaper = if (android.os.Build.VERSION.SDK_INT < 31) null else WallpaperManager.OnColorsChangedListener { _, which -> if (which and WallpaperManager.FLAG_SYSTEM != 0) { brightWallpaper = null; if (inFront) applyBars() } }
-    override fun onStop() { endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); feed?.onStop(); super.onStop() }
+    /** Once a minute, and only while the home screen is there to be seen. */
+    private val time = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context, i: Intent) = app.icons.tick() }
+    private val onMoved: (Set<Bitmap>) -> Unit = { which ->
+        fun look(v: View) {
+            if (v is IconView) v.moved(which)
+            else if (v is android.widget.ImageView) { if ((v.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap in which) v.invalidate() }
+            else if (v is ViewGroup) for (i in 0 until v.childCount) look(v.getChildAt(i))
+        }
+        look(root)
+    }
+    override fun onStop() { unregisterReceiver(time); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); feed?.onStop(); super.onStop() }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); feed?.attach() }
     override fun onResume() {
         super.onResume()
@@ -390,7 +403,7 @@ class LauncherActivity : AppCompatActivity() {
         val group = groupOf(item); val owner = app.store.owner(item)
         v.label = group?.title ?: if (owner !== item) owner.title else if (item.customTitle) item.title else entry?.label ?: item.title
         if (item.type == ItemType.FOLDER) {
-            v.folder = FolderShape.pick(contentsOf(item), FolderShape.room(p[P.folderPreview]), ::previewRank).map(::miniature)
+            v.refill = { FolderShape.pick(contentsOf(item), FolderShape.room(p[P.folderPreview]), ::previewRank).map(::miniature) }; v.folder = v.refill!!()
             v.folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), p[P.folderIconOutline], p[P.glass])
             v.icon = ownIcon(item)
             v.setOnClickListener {

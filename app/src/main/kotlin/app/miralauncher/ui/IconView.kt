@@ -36,6 +36,10 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     var faded = false
     /** When set, this is a folder and these are its first icons. */
     var folder: List<Bitmap>? = null; set(v) { field = v; art = null; invalidate() }
+    /** Fetches [folder] anew, as folders inside of it are drawn once for all. */
+    var refill: (() -> List<Bitmap>)? = null
+    /** Some pictures show something else now, such as a later time. */
+    fun moved(which: Set<Bitmap>) { if (icon in which) invalidate() else if (icon == null) refill?.let { folder = it() } }
     var folderLook: FolderLook? = null; set(v) { field = v; art = null; invalidate() }
     /** The arranged icons of a folder, before they are cut to its shape. */
     private var art: Bitmap? = null

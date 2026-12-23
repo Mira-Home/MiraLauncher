@@ -25,6 +25,9 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.ui.Look
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.Temporal
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -53,7 +56,7 @@ class Icons(private val app: App) {
     val watchers = LinkedHashSet<() -> Unit>()
     private var stamp: List<Any> = emptyList()
 
-    /** Drops everything if a setting that affects icons has changed, or the calendar day has. */
+    /** Drops everything if a setting that affects icons has changed. */
     fun refresh() {
         val p = app.prefs
         val name = p[P.iconPack]
@@ -61,12 +64,47 @@ class Icons(private val app: App) {
         next = null
         measure()
         val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph],
-            night(), java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR))
+            night())
         if (now == stamp) return
         stamp = now
         forgetAll()
         watchers.toList().forEach { it() }
     }
+
+    // ---- Icons that show the date or the time ----
+
+    private class Alive(val moving: Moving, val at: Temporal, val make: (LocalDateTime) -> Bitmap)
+    /** By the name that each has in the cache. */
+    private val alive = ConcurrentHashMap<String, Alive>()
+    /** Told which pictures show something else now. They are the same objects as before. */
+    val movers = LinkedHashSet<(Set<Bitmap>) -> Unit>()
+    private var day = LocalDate.now()
+
+    private fun follow(key: String, m: Moving, make: (LocalDateTime) -> Bitmap): Bitmap {
+        val t = LocalDateTime.now(); alive[key] = Alive(m, m.moment(t), make)
+        return make(t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }
+    }
+
+    /** Has clocks and calendars show what they should [now]. Nothing else is touched, and drawing is done elsewhere. */
+    fun tick(now: LocalDateTime = LocalDateTime.now()) {
+        // An app that is not installed may show a date as well.
+        if (day != now.toLocalDate()) { day = now.toLocalDate(); cache.keys.removeAll { "/missing#" in it } }
+        val into = cache; val due = alive.filter { (k, a) -> into.containsKey(k) && a.at != a.moving.moment(now) }
+        if (due.isEmpty()) return
+        for ((k, a) in due) alive[k] = Alive(a.moving, a.moving.moment(now), a.make)
+        workers.execute {
+            val drawn = due.mapNotNull { (k, a) -> try { k to a.make(now) } catch (_: RuntimeException) { null } } // Whatever is wrong with another app's files.
+            main.post {
+                if (cache !== into) { for ((k, a) in due) alive.computeIfPresent(k) { _, x -> if (x.make === a.make) a else x }; return@post tick() }
+                val moved = HashSet<Bitmap>()
+                for ((k, b) in drawn) into[k]?.let { old -> Canvas(old).run { drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR); drawBitmap(b, 0f, 0f, null) }; moved += old }
+                movers.toList().forEach { it(moved) }
+            }
+        }
+    }
+
+    /** One of these in the look of the others. [style] is off for those that stay as the user picked them. */
+    private fun picture(m: Moving, t: LocalDateTime, style: Boolean, cut: String = app.prefs.shape(P.iconShape)): Bitmap? = m.draw(t)?.let { d -> if (m.packed) draw { c -> d.fit(c, normalize(d)) }.let { if (style) styled(it) else it } else if (style) shape(d) else plain(d, cut) }
 
     /** Reads the chosen pack without holding anything up, and then goes over to it. Large ones take a while. */
     fun changePack(updated: Boolean = false) {
@@ -122,8 +160,18 @@ class Icons(private val app: App) {
     fun of(e: AppEntry): Bitmap = cache.getOrPut(e.key) { make(e) }
 
     private fun make(e: AppEntry): Bitmap {
-        val custom = app.store.overrides[e.key]?.icon?.let(::stored)
-        val base = shaded(custom ?: render(e))
+        val own = app.store.overrides[e.key]?.icon
+        val chosen = own?.let { Moving.read(app, it) }
+        if (chosen != null) return follow(e.key, chosen) { t -> finish(e, picture(chosen, t, app.prefs[P.styleOwnIcons]) ?: render(e)) }
+        own?.let(::stored)?.let { return finish(e, it) }
+        val m = moving(e, pack) ?: return finish(e, render(e))
+        return follow(e.key, m) { t -> finish(e, render(e, m = m, t = t)) }
+    }
+
+    private fun moving(e: AppEntry, pack: IconPack?): Moving? = app.apps.alone(e).let { alone -> pack?.moving(e.component, alone) ?: if (pack?.has(e.component, alone) == true) null else Moving.ofApp(app, e.component) }
+
+    private fun finish(e: AppEntry, icon: Bitmap): Bitmap {
+        val base = shaded(icon)
         // Work-profile marking is the system's job, so it looks the same as everywhere else on the device.
         return if (e.profile <= 0) base else draw { c ->
             app.packageManager.getUserBadgedIcon(android.graphics.drawable.BitmapDrawable(app.resources, base), e.info.user).run { setBounds(0, 0, size, size); draw(c) }
@@ -157,9 +205,10 @@ class Icons(private val app: App) {
         main.post { done(all) }
     }
 
-    private fun render(e: AppEntry, pack: IconPack? = this.pack): Bitmap {
+    private fun render(e: AppEntry, pack: IconPack? = this.pack, m: Moving? = moving(e, pack), t: LocalDateTime = LocalDateTime.now()): Bitmap {
+        if (m?.packed == true) picture(m, t, true)?.let { return it }
         pack?.icon(e.component, app.apps.alone(e))?.let { return styled(draw { c -> it.fit(c, normalize(it)) }) }
-        val raw = (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
+        val raw = m?.takeIf { !it.packed }?.draw?.invoke(t) ?: (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
         if (pack != null && pack.hasMask && app.prefs[P.maskUnthemed]) return styled(themed(pack, raw, e.key.hashCode()))
         return shape(raw)
     }
@@ -205,10 +254,15 @@ class Icons(private val app: App) {
 
     /** A stored icon, made to match the others. One that fills its whole square is cut to the icon shape. */
     private fun stored(b: ByteArray): Bitmap? = stored(b, cache)
-    private fun stored(b: ByteArray, into: ConcurrentHashMap<String, Bitmap>): Bitmap? = into["stored#${b.contentHashCode()}"] ?: unstyled(b, app.prefs.shape(P.iconShape))?.let { if (app.prefs[P.styleOwnIcons]) styled(it) else it }?.also { into["stored#${b.contentHashCode()}"] = it }
+    private fun stored(b: ByteArray, into: ConcurrentHashMap<String, Bitmap>): Bitmap? = into["stored#${b.contentHashCode()}"] ?: (if (Moving.isOne(b)) stand(b) else unstyled(b, app.prefs.shape(P.iconShape))?.let { if (app.prefs[P.styleOwnIcons]) styled(it) else it })?.also { into["stored#${b.contentHashCode()}"] = it }
+
+    private fun stand(b: ByteArray): Bitmap? = Moving.read(app, b)?.let { m ->
+        if (picture(m, LocalDateTime.now(), false) == null) return null
+        follow("stored#${b.contentHashCode()}", m) { t -> picture(m, t, app.prefs[P.styleOwnIcons]) ?: throw IllegalStateException(m.name) }
+    }
 
     /** The same in any shape, before it takes on a style. */
-    fun unstyled(b: ByteArray, shape: String): Bitmap? = decode(b)?.let { raw ->
+    fun unstyled(b: ByteArray, shape: String): Bitmap? = Moving.read(app, b)?.let { picture(it, LocalDateTime.now(), false, shape) } ?: decode(b)?.let { raw ->
         val d = android.graphics.drawable.BitmapDrawable(app.resources, raw)
         val e = 1 + minOf(raw.width, raw.height) / 100
         val full = listOf(e to e, raw.width - 1 - e to e, e to raw.height - 1 - e, raw.width - 1 - e to raw.height - 1 - e)
@@ -277,11 +331,11 @@ class Icons(private val app: App) {
     }
 
     /** Cut to the shape, as the app has it. */
-    private fun plain(d: Drawable): Bitmap {
+    private fun plain(d: Drawable, cut: String = app.prefs.shape(P.iconShape)): Bitmap {
         val p = app.prefs
         val inset = (size * MARGIN).toInt()
         val inner = size - 2 * inset
-        val path = IconShapes.path(p.shape(P.iconShape), inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
+        val path = IconShapes.path(cut, inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
         if (d is AdaptiveIconDrawable) {
             val mono = if (p[P.monochrome] && p[P.iconStyle] == "NORMAL" && Build.VERSION.SDK_INT >= 33) d.monochrome else null
             return clip(path) { c ->

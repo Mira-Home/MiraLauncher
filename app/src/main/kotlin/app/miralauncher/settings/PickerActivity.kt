@@ -19,8 +19,10 @@ import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.apps.Names
 import app.miralauncher.icons.IconPack
+import app.miralauncher.icons.Moving
 import app.miralauncher.model.Action
 import app.miralauncher.model.Launchable
+import app.miralauncher.model.P
 import app.miralauncher.model.Support
 import app.miralauncher.str
 import app.miralauncher.ui.Choice
@@ -126,9 +128,22 @@ class PickerActivity : AppCompatActivity() {
             Choice(str(R.string.default_icon), sign = R.drawable.ic_restart) { setResult(RESULT_OK, Intent()); finish() },
             Choice(str(R.string.image_from_device), sign = R.drawable.ic_picture) { image.launch("image/*") },
             Choice(str(R.string.icon_of_app), sign = R.drawable.ic_page_drawer, opens = true) {
-                before += ::iconSources; title = str(R.string.icon_of_app); grid(app.apps.all.map { a -> IconChoice(a.label, listOf(a.original)) { app.icons.of(a) } }, false)
+                before += ::iconSources; title = str(R.string.icon_of_app); grid(app.apps.all.map { a -> IconChoice(a.label, listOf(a.original), { Moving.ofApp(this, a.component) }) { app.icons.of(a) } }, false)
             },
+            Choice(str(R.string.moving_icons), sign = R.drawable.ic_clock, about = str(R.string.moving_icons_about), opens = true) { before += ::iconSources; moving(packs.map { it.toPair() }) },
         ) + packs.map { (pkg, name) -> Choice(name, str(R.string.icon_packs), opens = true, picture = { app.icons.of(packageManager.getApplicationIcon(pkg)) }) { before += ::iconSources; pack(pkg, name) } })
+    }
+
+    /** Calendars and clocks, for any app. */
+    private fun moving(packs: List<Pair<String, String>>) {
+        title = str(R.string.moving_icons)
+        fun choice(name: String, section: String, m: Moving) = Choice(name, section, picture = { m.bytes().let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) { finishIcon(m) }
+        val own = Moving.OWN.map { (k, n) -> choice(str(n), "", Moving.own(k)) }; val list = list(own)
+        // Icon packs can be large.
+        IconGrid.loader.execute {
+            val more = packs.flatMap { (pkg, name) -> IconPack.load(this, pkg)?.allMoving().orEmpty().map { (n, m) -> choice(Names.ofIcon(n) ?: n.trim('_'), name, m) } }
+            IconGrid.main.post { if (!isDestroyed) list.more(more) }
+        }
     }
 
     private fun pack(pkg: String, name: String) {
@@ -150,7 +165,7 @@ class PickerActivity : AppCompatActivity() {
     private var icons: IconGrid? = null
 
     private fun grid(choices: List<IconChoice>, slow: Boolean) {
-        icons = IconGrid(this, choices, slow) { c -> c.load()?.let(::finishIcon) }
+        icons = IconGrid(this, choices, slow) { c -> c.moving?.invoke()?.let(::finishIcon) ?: c.load()?.let(::finishIcon) }
         shown = null; setContentView(icons); invalidateOptionsMenu()
     }
 
@@ -187,6 +202,7 @@ class PickerActivity : AppCompatActivity() {
     }
 
     /** Kept small, as it is passed between activities and stored in the layout database. */
+    private fun finishIcon(m: Moving) { setResult(Activity.RESULT_OK, Intent().putExtra(RESULT_ICON, m.bytes())); finish() }
     private fun finishIcon(b: Bitmap) {
         val s = minOf(192f / maxOf(b.width, b.height), 1f)
         val small = Bitmap.createScaledBitmap(b, maxOf(1, (b.width * s).toInt()), maxOf(1, (b.height * s).toInt()), true)

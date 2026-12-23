@@ -604,6 +604,13 @@
     <string name="theme_add_wallpaper">Add a wallpaper</string>
     <string name="theme_change_wallpaper">Change the wallpaper</string>
     <string name="theme_remove_wallpaper">Remove the wallpaper</string>
+    <string name="moving_icons">Moving icons</string>
+    <string name="moving_icons_about">Show the date or the time</string>
+    <string name="calendar_light">Calendar, light</string>
+    <string name="calendar_dark">Calendar, dark</string>
+    <string name="calendar_blue">Calendar, blue</string>
+    <string name="clock_light">Clock, light</string>
+    <string name="clock_dark">Clock, dark</string>
     <string name="access_home">Home app</string>
     <string name="theme_wallpaper">Set the wallpaper too</string>
     <string name="theme_wallpaper_about">Undo cannot bring your present wallpaper back. The lock screen keeps its own.</string>

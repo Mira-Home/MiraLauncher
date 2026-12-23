@@ -76,7 +76,7 @@ class ChoiceList(c: Context, private var all: List<Choice>, hint: String, privat
     }
 
     /** More that took a while to find. */
-    fun more(found: List<Choice>) { all = all + found; if (query.isNotEmpty()) fill() }
+    fun more(found: List<Choice>) { all = all + found; if (query.isNotEmpty() || found.any { !it.deep }) fill() }
     /** Ends a search. False if there was none. */
     fun clear(): Boolean = query.isNotEmpty().also { if (it) field?.setText("") }
 
