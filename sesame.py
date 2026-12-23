@@ -30,9 +30,9 @@ for _ in range(8):
 sh(f'cmd role add-role-holder android.app.role.HOME {M}; cmd package set-home-activity {M}/.ui.LauncherActivity')
 sh(f'appops set {Z} GET_USAGE_STATS allow; appops set {Z} SYSTEM_ALERT_WINDOW allow; appops set {Z} MANAGE_EXTERNAL_STORAGE allow')
 sh(f'monkey -p {Z} -c android.intent.category.LAUNCHER 1'); time.sleep(6)
-for i in range(14):
+for i in range(24):
     before = look(f'welcome{i}')
-    if not any(tap(p) for p in ['skip.*', 'next', 'continue', 'get started', 'start', 'accept|agree|i agree', 'allow', 'ok', 'got it.*', 'done|finish', 'not now|no thanks|later|maybe later', 'let.s go.*']): break
+    if not any(tap(p) for p in ['.*i understand.*', 'grant.*|give access|turn on|enable', 'while using the app|only this time', 'skip.*', 'next', 'continue', 'get started', 'start', 'accept|agree|i agree', 'allow', 'ok', 'got it.*', 'done|finish', 'not now|no thanks|later|maybe later', 'let.s go.*']): break
 home(); look('mira'); tap('start fresh'); home()
 for _ in range(6):
     look('mira_setup')
@@ -53,6 +53,12 @@ turn_on()
 say('asked Sesame:', sh(f'content query --uri "content://ninja.sesame.app.provider.config/integration?package={M}"'))
 say('stored by Mira:', sh(f"grep -r '\"sesame\"' /data/data/{M}/shared_prefs"))
 home(); time.sleep(4); say('bound:', sh(f'dumpsys activity services {Z} | grep -E "ServiceRecord|ConnectionRecord|{M}" | head -20'))
+# What Sesame lets its user decide, and what it offers every launcher.
+sh(f'am start -a ninja.sesame.app.action.OPEN_SETTINGS -p {Z}'); time.sleep(4); look('sesame_settings')
+for i in range(3): d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), .3); time.sleep(1); look(f'sesame_settings_{i}')
+if tap('.*(integration|launcher).*'): time.sleep(2); look('sesame_integrations'); d.press('back')
+sh(f'am start -a ninja.sesame.app.action.OPEN_SEARCH -p {Z} --es query set'); time.sleep(4); look('sesame_search'); home()
+say('for any launcher:', sh('cmd package query-activities --brief -a android.intent.action.CREATE_SHORTCUT | grep -i sesame'))
 found = {}
 for q in ('set', 'wifi', 'chr', 'batt'):
     home(); tap('search'); time.sleep(1); d.send_keys(q, clear=True) if q else None; time.sleep(3); found[q] = look('search_' + q); d.press('back'); d.press('back')
