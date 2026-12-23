@@ -35,7 +35,7 @@ class ImportActivity : AppCompatActivity() {
     private var shown = false
 
     override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+        super.onCreate(state); showWallpaper()
         box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(16), dp(20), dp(16)) }
         setContentView(ScrollView(this).apply { addView(box) })
         fitSystemBars(findViewById(android.R.id.content))
@@ -94,10 +94,8 @@ class ImportActivity : AppCompatActivity() {
         val themes = Themes(App.of(this))
         box.removeAllViews()
         text(t.name.ifEmpty { str(R.string.unnamed_theme) }, 22f); if (t.author.isNotEmpty()) text(str(R.string.theme_by, t.author), 14f)
-        val picture = android.widget.ImageView(this).apply { id = R.id.theme_picture; contentDescription = str(R.string.theme_preview)
-            clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(20).toFloat()) }
-        }
-        box.addView(picture, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
+        val picture = android.widget.ImageView(this).apply { id = R.id.theme_picture; contentDescription = str(R.string.theme_preview) }
+        box.addView(Hole(this).apply { addView(picture, LinearLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
         text(str(R.string.theme_changes), 14f)
         // A look that the user keeps is put on as it is, unless they say otherwise. One from elsewhere leaves their shapes alone.
         val mine = themes.takes(t).associateWith { p -> CheckBox(this).apply {
@@ -105,7 +103,7 @@ class ImportActivity : AppCompatActivity() {
             text = str(if (p === P.iconShape) R.string.theme_own_icon_shape else R.string.theme_own_folder_shape); isChecked = file == null; box.addView(this)
         } }
         fun fitted() = themes.with(t, mine.filterValues { it.isChecked }.keys.toList())
-        fun draw() = picture.setImageBitmap(ThemePicture.draw(this, fitted(), dp(200), dp(360)))
+        fun draw() = picture.setImageBitmap(ThemePicture.draw(this, fitted(), dp(200), dp(360), clear = true))
         mine.values.forEach { it.setOnCheckedChangeListener { _, _ -> draw() } }; draw()
         val app = App.of(this)
         val picked = app.store.items.any { it.customIcon } || app.store.overrides.any { (k, o) -> o.icon != null && '/' in k }

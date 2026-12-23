@@ -21,7 +21,7 @@ class SetupActivity : AppCompatActivity() {
     private var step = 0
 
     override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+        super.onCreate(state); showWallpaper()
         supportActionBar?.hide()
         fitSystemBars(findViewById(android.R.id.content))
         step = state?.getInt("step") ?: 0

@@ -88,6 +88,12 @@ class Look(private val c: Context, private val p: Prefs) {
     }
     fun panel(color: Int, radius: Float) = panel(color, FloatArray(8) { radius })
 
+    /** The dock's background. */
+    fun dockPanel(): Drawable {
+        val r = c.dp(p[P.dockRadius]).toFloat(); val on = p[P.dockCorners]
+        return panel(dock, listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT").flatMap { k -> List(2) { if (k in on) r else 0f } }.toFloatArray())
+    }
+
     /** Black or white, whichever reads better on this colour. If the wallpaper shows through, that counts too. */
     fun inkOn(color: Int): Int = if (Color.alpha(color) > 170) textOn(color) else textOn(ColorUtils.compositeColors(color, wallpaperTint(c)?.let { ColorUtils.setAlphaComponent(it, 255) } ?: 0xFF3A4668.toInt()))
 

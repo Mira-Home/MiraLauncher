@@ -150,8 +150,14 @@ class Icons(private val app: App) {
         }
     } catch (_: Exception) { null } // Whatever is wrong with another app's files, its usual icon will do.
 
-    private fun render(e: AppEntry): Bitmap {
-        val pack = pack
+    /** What [name], or no pack if that is empty, makes of these apps. Comes to [done] on the main thread. */
+    fun sample(name: String, apps: List<AppEntry>, done: (List<Bitmap>) -> Unit) = workers.execute {
+        val read = if (name.isEmpty()) null else pack?.takeIf { it.pkg == name } ?: IconPack.load(app, name)
+        val all = apps.map { try { shaded(render(it, read)) } catch (_: RuntimeException) { of(it) } } // Whatever is wrong with a pack, it can still be left alone.
+        main.post { done(all) }
+    }
+
+    private fun render(e: AppEntry, pack: IconPack? = this.pack): Bitmap {
         pack?.icon(e.component, app.apps.alone(e))?.let { return styled(draw { c -> it.fit(c, normalize(it)) }) }
         val raw = (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
         if (pack != null && pack.hasMask && app.prefs[P.maskUnthemed]) return styled(themed(pack, raw, e.key.hashCode()))

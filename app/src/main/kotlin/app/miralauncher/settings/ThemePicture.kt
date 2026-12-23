@@ -17,7 +17,7 @@ object ThemePicture {
     private val APPS = intArrayOf(0xFFE4572E.toInt(), 0xFF2E86AB.toInt(), 0xFFF2B134.toInt(), 0xFF4CB963.toInt(), 0xFF8E5BD0.toInt(), 0xFFFFFFFF.toInt(), 0xFF22577A.toInt())
 
     @Suppress("UNCHECKED_CAST")
-    fun draw(c: Context, t: Theme, w: Int, h: Int): Bitmap {
+    fun draw(c: Context, t: Theme, w: Int, h: Int, /** Without a wallpaper of its own, leaves the background open. */ clear: Boolean = false): Bitmap {
         val now = app.miralauncher.App.of(c).prefs
         fun <T : Any> get(p: Pref<T>): T = (t.settings[p.key] ?: now[p]) as T
         fun shape(p: Pref<String>): String = get(p).let { if (it == "PACK" || it == "CUSTOM") "DEFAULT" else it }
@@ -33,7 +33,7 @@ object ThemePicture {
         if (picture != null) {
             val s = maxOf(w / picture.width.toFloat(), h / picture.height.toFloat()); val pw = picture.width * s; val ph = picture.height * s
             v.drawBitmap(picture, null, RectF((w - pw) / 2, (h - ph) / 2, (w + pw) / 2, (h + ph) / 2), paint)
-        } else {
+        } else if (!clear) {
             paint.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), intArrayOf(0xFF31456F.toInt(), 0xFF6B6FA8.toInt(), 0xFFC98B8B.toInt()), null, Shader.TileMode.CLAMP); v.drawPaint(paint); paint.shader = null
         }
         fun panel(r: RectF, color: Int, radius: Float) {

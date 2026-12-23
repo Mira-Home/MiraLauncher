@@ -123,13 +123,13 @@ class LauncherActivity : AppCompatActivity() {
             (listOfNotNull(drawer, search, previews, widgetPanel, editor) + folders).forEach { inset(it, ime.bottom) }
             i
         }
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { closeTop() } })
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (wayBack != null) wayBack!!.performClick() else closeTop() } })
         app.listeners += onAppChanged; app.editListeners += onEdit
         app.apps.onInstalled = ::newApp
         BadgeService.onChange = { runOnUiThread { bindBadges() } }
         rebuild()
         workspace.jumpTo(app.prefs[P.defaultPage])
-        if (!app.prefs[P.onboarded]) firstRun()
+        if (!app.prefs[P.onboarded]) firstRun() else if (state == null) intent.getStringExtra(EXTRA_PREVIEW)?.let { page -> root.post { preview(page, intent.getIntExtra(EXTRA_AT, 0)) } }
     }
 
     private fun shade() {
@@ -141,7 +141,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun inset(v: View, ime: Int = 0) = v.setPadding(insets.left, insets.top, insets.right, maxOf(insets.bottom, ime))
 
     override fun onStart() { super.onStart(); widgets.start(); feed?.onStart() }
-    override fun onStop() { endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); feed?.onStop(); super.onStop() }
+    override fun onStop() { endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); feed?.onStop(); super.onStop() }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); feed?.attach() }
     override fun onResume() {
         super.onResume()
@@ -171,7 +171,9 @@ class LauncherActivity : AppCompatActivity() {
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
         i.getStringExtra(EXTRA_TARGET)?.let { actions.open(Launchable.parse(it)); return }
+        i.getStringExtra(EXTRA_PREVIEW)?.let { page -> return preview(page, i.getIntExtra(EXTRA_AT, 0)) }
         if (i.action != Intent.ACTION_MAIN) return
+        endPreview()
         val wasFront = inFront || hasWindowFocus()
         var closed = false
         dropBehind()
@@ -312,8 +314,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun dockBackground() {
         if (!::dock.isInitialized) return
-        val p = app.prefs; val r = dp(p[P.dockRadius]).toFloat(); val on = p[P.dockCorners]
-        val back = look.panel(look.dock, listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT").flatMap { c -> List(2) { if (c in on) r else 0f } }.toFloatArray())
+        val p = app.prefs; val back = look.dockPanel()
         // The dock ends above the navigation bar, its background need not.
         val further = if (p[P.dockBehindBar] && p[P.searchBar] != "DOCK_BELOW") insets.bottom else 0
         dock.background = if (further > 0) android.graphics.drawable.InsetDrawable(back, 0, 0, 0, -further) else back
@@ -620,6 +621,29 @@ class LauncherActivity : AppCompatActivity() {
         val forget = { if (item.type == ItemType.WIDGET && app.store.items.none { it.widgetId == item.widgetId }) widgets.delete(item) }
         if (app.prefs[P.undoBar]) offerUndo(before, forget) else forget()
     }
+
+    /** While the settings show what they have changed: the button that leads back to them. */
+    private var wayBack: View? = null
+
+    /** Shows what the settings page [page] is about. [at] is how far that page was scrolled. */
+    private fun preview(page: String, at: Int) {
+        endPreview(); dropBehind(); while (closeTop()) Unit
+        if (dirty) rebuild()
+        when (page) {
+            "drawer" -> openDrawer()
+            "folders" -> app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.container == Box.DESKTOP || it.type == ItemType.FOLDER && it.container == Box.DOCK }?.let { openFolder(it, null) } ?: openDrawer()
+            "search" -> openSearch()
+            "dock" -> showDock(true)
+        }
+        // Where it is least in the way.
+        val below = page in listOf("drawer", "folders")
+        wayBack = TextView(this).apply {
+            id = R.id.way_back; text = str(R.string.back_to_settings); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(22), 0, dp(22), 0); elevation = dp(24).toFloat()
+            background = Look.pressable(0xF0232D4D.toInt(), dp(24).toFloat())
+            setOnClickListener { endPreview(); startActivity(Intent(this@LauncherActivity, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page).putExtra(SettingsActivity.EXTRA_AT, at)) }
+        }.also { root.addView(it, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, dp(48), Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(20) }) }
+    }
+    private fun endPreview() { wayBack?.let(root::removeView); wayBack = null }
 
     private var undoBar: View? = null
     private var afterUndo: (() -> Unit)? = null
@@ -1103,6 +1127,8 @@ class LauncherActivity : AppCompatActivity() {
         private var started = false
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val EXTRA_TARGET = "app.miralauncher.TARGET"
+        const val EXTRA_PREVIEW = "app.miralauncher.PREVIEW"
+        const val EXTRA_AT = "app.miralauncher.AT"
     }
 }
 

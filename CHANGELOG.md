@@ -10,12 +10,16 @@ lines that were added since the one before it, and a release lists all of its se
 - Pre-releases now say what has changed, both on GitHub and in Obtainium.
 - Before you use a theme, choose whether to keep your own icon and folder shapes, whether to restyle icons you picked yourself, and
   whether to save the look you have now.
+- Previews in the settings show your own wallpaper, icons, dock and folders, and follow every change at once.
+- Tap the eye at the top of a settings page to see the whole home screen or app drawer, and "Back to settings" to return.
+- Icon packs are shown with some of your own apps, so you can compare them before you choose.
 - The preview in the folder settings shows a folder.
 - Tap the icon in an app's "Edit" window to change it.
 - Clear an app's label to be offered its original name.
 
 ### Changed
 
+- Themes are shown side by side.
 - The settings for cards show one line per card. Tap it for everything about that card.
 - "Edit", "Folders and tabs" and all other windows have a new look, which follows your menu colours on the home screen.
 

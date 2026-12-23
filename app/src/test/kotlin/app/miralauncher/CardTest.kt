@@ -22,6 +22,7 @@ import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.settings.SetupActivity
+import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.OwnFeed
@@ -121,6 +122,43 @@ class CardTest {
             assertEquals(4, folder().folder!!.size); assertTrue(folder().isShown && folder().width > 0)
             p[P.folderIconShape] = "HEXAGON"; settle(); assertEquals("follows the settings", "HEXAGON", folder().folderLook!!.shape)
             p[P.folderIconShape] = "NONE"; settle(); a.picture("page-folders-none")
+        } }
+    }
+
+    @Test fun theRealThingIsOneTapAway() {
+        install("t.a" to "One")
+        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer")).use { s -> s.onActivity { a ->
+            settle(); a.press(R.string.full_preview)
+            val i = shadowOf(a).nextStartedActivity; assertEquals("drawer", i.getStringExtra(LauncherActivity.EXTRA_PREVIEW)); assertTrue(a.isFinishing)
+        } }
+        p[P.onboarded] = true
+        for (page in listOf("drawer", "home")) ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, page).putExtra(LauncherActivity.EXTRA_AT, 3)).use { s -> s.onActivity { a ->
+            settle(); a.picture("preview-$page"); assertEquals(page == "drawer", a.shown().any { it is AppDrawer })
+            if (page == "home") a.press(R.string.back_to_settings) else a.onBackPressedDispatcher.onBackPressed(); settle()
+            val i = shadowOf(a).nextStartedActivity; assertEquals(page, i.getStringExtra(SettingsActivity.EXTRA_PAGE)); assertEquals(3, i.getIntExtra(SettingsActivity.EXTRA_AT, 0))
+            assertNull("the button is gone", a.findViewById(R.id.way_back))
+        } }
+        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "dock").putExtra(SettingsActivity.EXTRA_AT, 3)).use { s -> s.onActivity { a ->
+            settle(); assertEquals(app.getString(R.string.page_dock), a.title); a.onBackPressedDispatcher.onBackPressed(); settle(); assertEquals("the list of pages is behind it", app.getString(R.string.settings_name), a.title)
+        } }
+    }
+
+    @Test fun previewsShowTheUsersOwn() {
+        install("t.a" to "One", "t.b" to "Two", "t.c" to "Three")
+        app.store.save(Item(container = Box.DOCK, x = 1f, title = "Phone", customTitle = true, target = target("t.b")))
+        p[P.dockColor] = 0x66FF0000; p[P.dockRadius] = 20
+        for (page in listOf("dock", "drawer", "home", "packs")) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { a ->
+            settle(); a.picture("sample-$page")
+            fun icons() = a.shown().filterIsInstance<IconView>().map { it.label }
+            when (page) {
+                "dock" -> {
+                    assertEquals(listOf("Phone"), icons())
+                    fun height() = a.findViewById<android.view.View>(R.id.sample_dock).height
+                    val was = height(); p[P.dockCell.iconScale] = 200; p[P.dockCell.matchDesktop] = false; settle(); assertTrue("at once", height() > was)
+                }
+                "packs" -> assertEquals(listOf("One", "Three", "Two"), icons().sorted())
+                else -> assertTrue("$page: ${icons()}", "One" in icons())
+            }
         } }
     }
 

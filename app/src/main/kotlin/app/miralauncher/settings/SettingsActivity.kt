@@ -50,18 +50,41 @@ fun AppCompatActivity.fitSystemBars(v: View) {
 
 class SettingsActivity : AppCompatActivity() {
     override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+        super.onCreate(state); showWallpaper()
         fitSystemBars(findViewById(android.R.id.content))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        if (state == null) supportFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", intent.getStringExtra(EXTRA_PAGE)?.takeIf { it in Page.TITLES }) } }).commit()
+        if (state == null) {
+            val id = intent.getStringExtra(EXTRA_PAGE)?.takeIf { it in Page.TITLES }; val at = intent.getIntExtra(EXTRA_AT, -1)
+            fun page(id: String?) = Page().apply { arguments = Bundle().apply { putString("page", id); putInt("at", at) } }
+            // Back from a preview, the way out is through the list of pages again.
+            supportFragmentManager.beginTransaction().replace(android.R.id.content, page(if (at < 0) id else null)).commit()
+            if (at >= 0 && id != null) supportFragmentManager.beginTransaction().replace(android.R.id.content, page(id)).addToBackStack(id).commit()
+        }
         supportFragmentManager.addOnBackStackChangedListener { retitle() }
+    }
+
+    private val page get() = supportFragmentManager.findFragmentById(android.R.id.content) as? Page
+
+    override fun onCreateOptionsMenu(m: android.view.Menu): Boolean {
+        val id = page?.arguments?.getString("page")
+        if (id != null && id in Page.SHOWN) m.add(R.string.full_preview).setIcon(R.drawable.ic_eye).setIconTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
+            .setOnMenuItemClickListener {
+                val at = (page?.listView?.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.findFirstVisibleItemPosition() ?: 0
+                startActivity(Intent(this, app.miralauncher.ui.LauncherActivity::class.java).putExtra(app.miralauncher.ui.LauncherActivity.EXTRA_PREVIEW, id).putExtra(app.miralauncher.ui.LauncherActivity.EXTRA_AT, at).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish(); true
+            }
+        return true
     }
 
     override fun onResume() { super.onResume(); retitle() }
 
-    companion object { const val EXTRA_PAGE = "app.miralauncher.PAGE" }
+    companion object {
+        const val EXTRA_PAGE = "app.miralauncher.PAGE"
+        /** Coming back from a preview: how far the page was scrolled. */
+        const val EXTRA_AT = "app.miralauncher.AT"
+    }
 
     fun retitle() {
+        invalidateOptionsMenu()
         val s = supportFragmentManager.findFragmentById(android.R.id.content)?.arguments?.getString("page")
         val i = s?.takeIf { it.startsWith(Page.CARD) }?.removePrefix(Page.CARD)?.toInt()
         title = if (i != null) Card.read(App.of(this).prefs[P.cards]).getOrNull(i)?.title?.ifEmpty { null } ?: str(R.string.card_n, i + 1) else getString(Page.TITLES[s] ?: R.string.settings_name)
@@ -175,11 +198,12 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun build(page: String?) {
+        builtFor = p[P.iconPack]
         if (page?.startsWith(CARD) == true) return card(page.removePrefix(CARD).toInt())
         when (page) {
             null -> menu()
             "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "themes" -> themes(); "night" -> night()
-            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards()
+            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "packs" -> packs()
             "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "backup" -> backup(); "report" -> report(); "about" -> about()
         }
     }
@@ -291,13 +315,14 @@ class Page : PreferenceFragmentCompat() {
     /** Coming from a search: brings the setting into view. */
     override fun onViewCreated(view: View, state: Bundle?) {
         super.onViewCreated(view, state)
-        val name = arguments?.getString("find") ?: return
         if (state != null) return
+        arguments?.getInt("at")?.takeIf { it > 0 }?.let { n -> view.post { if (this.view != null) listView.scrollToPosition(n) } }
+        val name = arguments?.getString("find") ?: return
         fun find(g: PreferenceGroup): Preference? = (0 until g.preferenceCount).map(g::getPreference).firstNotNullOfOrNull { if (it is PreferenceGroup) find(it) else it.takeIf { it.title?.toString() == name } }
         find(preferenceScreen)?.let(::scrollToPreference)
     }
 
-    private fun sample(c: P.Cell, back: Pref<Int>? = null) { Sample(requireContext(), c, back).also { target.addPreference(it) } }
+    private fun sample(c: P.Cell) { Sample(requireContext(), c).also { target.addPreference(it) } }
 
     private fun cell(title: String, c: P.Cell) = section(title) {
         if (c !== P.desktopCell) switch(c.matchDesktop, str(R.string.match_home_size))
@@ -346,7 +371,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun dock() {
-        sample(P.dockCell, P.dockColor)
+        sample(P.dockCell)
         switch(P.dockEnabled, str(R.string.show_dock)); slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll))
         switch(P.dockOverlay, str(R.string.dock_overlay), str(R.string.dock_overlay_about)); switch(P.dockAutoClose, str(R.string.dock_auto_close)); switch(P.dockKeepPage, str(R.string.remember_position))
         section(str(R.string.background)) { color(P.dockColor, str(R.string.colour)); slider(P.dockRadius, str(R.string.corner_radius), 0, 48, "dp"); many(P.dockCorners, str(R.string.rounded_corners), names(CORNERS)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); switch(P.dockShadow, str(R.string.shadow)); slider(P.dockPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.dockPadH, str(R.string.vertical_padding), 0, 32, "dp") }
@@ -354,7 +379,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun drawer() {
-        sample(P.drawerCell, P.drawerColor)
+        sample(P.drawerCell)
         section(str(R.string.apps)) {
             link(str(R.string.tabs_and_folders), str(R.string.tabs_and_folders_about)) { startActivity(Intent(requireContext(), GroupsActivity::class.java)) }
             link(str(R.string.hidden_apps), count(R.plurals.n_hidden, app.store.hidden.size)) {
@@ -386,7 +411,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun folders() {
-        sample(P.folderCell, P.folderBackground)
+        sample(P.folderCell)
         section(str(R.string.icon)) {
             choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing)))
             choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + shapes()) { app.icons.refresh(); reload() }; dial(P.folderIconShape, P.folderDials); switch(P.folderMatch, str(R.string.match_window)); color(P.folderIconColor, str(R.string.background_color)); switch(P.folderIconOutline, str(R.string.outline))
@@ -407,7 +432,7 @@ class Page : PreferenceFragmentCompat() {
     private fun look() {
         sample(P.desktopCell)
         section(str(R.string.icons)) {
-            choice(P.iconPack, str(R.string.icon_pack), mapOf("" to str(R.string.none)) + IconPack.installed(requireContext())) { reload() }; switch(P.maskUnthemed, str(R.string.style_uncovered))
+            link(str(R.string.icon_pack), IconPack.installed(requireContext())[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; switch(P.maskUnthemed, str(R.string.style_uncovered))
             choice(P.iconShape, str(R.string.icon_shape), shapes()) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
             dial(P.iconShape, P.iconDials)
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
@@ -442,12 +467,16 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
+    private fun packs() = (mapOf("" to str(R.string.none)) + IconPack.installed(requireContext())).forEach { (pkg, name) ->
+        target.addPreference(PackRow(requireContext(), pkg, name, pkg == p[P.iconPack]) { p[P.iconPack] = pkg; reload() })
+    }
+
     /** Everything about themes is on this page. */
     private fun themes() {
         val all = Themes(app); val worn = all.worn; val c = requireContext()
-        fun row(t: Theme, extra: String, value: String) = link(t.name.ifEmpty { str(R.string.unnamed_theme) }, if (t.name == worn) str(R.string.theme_in_use) else t.author.takeIf { it.isNotEmpty() }?.let { str(R.string.theme_by, it) }) {
-            startActivity(Intent(c, ImportActivity::class.java).putExtra(extra, value))
-        }.apply { layoutResource = R.layout.theme_row; icon = android.graphics.drawable.BitmapDrawable(resources, ThemePicture.draw(c, t, c.dp(56), c.dp(100))); isIconSpaceReserved = true }
+        fun shelf(title: Int, list: List<Triple<Theme, String, String>>) = section(str(title)) {
+            target.addPreference(ThemeShelf(c, list.map { (t, extra, value) -> ThemeShelf.Entry(t, t.name == worn) { startActivity(Intent(c, ImportActivity::class.java).putExtra(extra, value)) } }))
+        }
         if (all.canUndo) link(str(R.string.undo_theme), str(R.string.undo_theme_about)) { all.undo(); reload() }
         link(str(R.string.save_look), str(R.string.save_look_about)) {
             val field = android.widget.EditText(c).apply { id = R.id.theme_name; setSingleLine(); hint = str(R.string.theme_name) }
@@ -459,12 +488,14 @@ class Page : PreferenceFragmentCompat() {
         }
         link(str(R.string.import_theme), str(R.string.import_theme_about)) { startActivity(Intent(c, ImportActivity::class.java)) }
         val mine = all.all()
-        if (mine.isNotEmpty()) section(str(R.string.themes_mine)) { mine.forEach { (file, t) -> row(t, ImportActivity.EXTRA_THEME, file) } }
-        section(str(R.string.themes_ready)) { all.ready().forEachIndexed { i, t -> row(t, ImportActivity.EXTRA_READY, i.toString()) } }
+        if (mine.isNotEmpty()) shelf(R.string.themes_mine, mine.map { (file, t) -> Triple(t, ImportActivity.EXTRA_THEME, file) })
+        shelf(R.string.themes_ready, all.ready().mapIndexed { i, t -> Triple(t, ImportActivity.EXTRA_READY, i.toString()) })
     }
 
     /** Coming back from putting on, adding or deleting a theme, or from the page of a card. */
-    override fun onResume() { super.onResume(); if (arguments?.getString("page") in listOf("themes", "cards")) reload() }
+    override fun onResume() { super.onResume(); val on = arguments?.getString("page"); if (on == "themes" || on == "cards" || on == "look" && builtFor != p[P.iconPack]) reload() }
+    /** The icon pack at the time this page was built. */
+    private var builtFor = ""
 
     private fun night() {
         choice(P.nightMode, str(R.string.page_night), nights())
@@ -594,7 +625,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun setupDrawer() {
-        sample(P.drawerCell, P.drawerColor)
+        sample(P.drawerCell)
         choice(P.drawerStyle, str(R.string.style), mapOf("VERTICAL" to str(R.string.style_vertical), "HORIZONTAL" to str(R.string.style_horizontal), "LIST" to str(R.string.style_list)))
         slider(P.drawerCols, str(R.string.columns), 2, 12); color(P.drawerColor, str(R.string.background))
         switch(P.drawerSmart, str(R.string.smart_folders), str(R.string.smart_folders_about)) { if (it) toast(count(R.plurals.n_sorted, SmartFolders.fill(app))) }
@@ -652,11 +683,13 @@ class Page : PreferenceFragmentCompat() {
     companion object {
         /** Followed by its number: the page of one card. */
         const val CARD = "card:"
+        /** Pages about something that can be seen on the home screen or in the drawer. */
+        val SHOWN = setOf("home", "dock", "drawer", "folders", "look", "packs", "themes", "night", "gestures", "search", "badges", "cards")
         val TITLES = mapOf(
             "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "themes" to R.string.page_themes, "night" to R.string.page_night,
-            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about,
+            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "packs" to R.string.icon_pack, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about,
         )
-        private val ICONS = mapOf(
+        private val ICONS = mapOf("packs" to R.drawable.ic_page_look, 
             "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "look" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "night" to R.drawable.ic_page_night,
             "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about,
         )

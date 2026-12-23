@@ -559,6 +559,9 @@
     <string name="theme_wallpaper_about">Undo cannot bring your present wallpaper back. The lock screen keeps its own.</string>
     <string name="theme_own_icon_shape">Keep my icon shape</string>
     <string name="theme_own_folder_shape">Keep my folder shape</string>
+    <!-- A button in the settings that shows the real home screen or app drawer -->
+    <string name="full_preview">Preview</string>
+    <string name="back_to_settings">Back to settings</string>
     <string name="save_look_first">Save the look I have now first</string>
     <!-- Names a look that is saved before a theme is put on. %1$s is that theme, %2$s the date and time -->
     <string name="look_before">Before %1$s, %2$s</string>

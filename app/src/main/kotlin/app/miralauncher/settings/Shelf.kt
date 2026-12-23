@@ -1,0 +1,90 @@
+package app.miralauncher.settings
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.preference.Preference
+import androidx.preference.PreferenceViewHolder
+import app.miralauncher.App
+import app.miralauncher.R
+import app.miralauncher.backup.Theme
+import app.miralauncher.model.P
+import app.miralauncher.str
+import app.miralauncher.ui.IconView
+import app.miralauncher.ui.Look
+import app.miralauncher.ui.dp
+
+private fun Context.colorOf(attr: Int) = android.util.TypedValue().let { v -> theme.resolveAttribute(attr, v, true); if (v.resourceId != 0) getColor(v.resourceId) else v.data }
+
+/** Themes side by side, each a small home screen with its name below. */
+class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
+    class Entry(val theme: Theme, val worn: Boolean, val open: () -> Unit)
+    init { layoutResource = R.layout.shelf; isSelectable = false }
+
+    override fun onBindViewHolder(h: PreferenceViewHolder) {
+        super.onBindViewHolder(h)
+        val box = h.itemView as ViewGroup; box.removeAllViews()
+        val room = context.resources.configuration.screenWidthDp - 32; val n = (room / 108).coerceIn(2, 6); val gap = 12
+        val w = context.dp((room - gap * (n - 1)) / n.toFloat()); val tall = w * 16 / 9
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }; box.addView(column)
+        for (row in all.chunked(n)) column.addView(LinearLayout(context).apply {
+            row.forEachIndexed { i, e -> addView(card(e, w, tall), LinearLayout.LayoutParams(w, -2).apply { if (i > 0) marginStart = context.dp(gap) }) }
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = context.dp(14) })
+    }
+
+    private fun card(e: Entry, w: Int, tall: Int) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = R.id.theme_card
+        val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent); val name = e.theme.name.ifEmpty { context.str(R.string.unnamed_theme) }
+        addView(Hole(context).apply {
+            addView(ImageView(context).apply { setImageBitmap(ThemePicture.draw(context, e.theme, w, tall, clear = true)) }, LinearLayout.LayoutParams(-1, -1))
+            foreground = GradientDrawable().apply { cornerRadius = radius; if (e.worn) setStroke(context.dp(3), accent) else setStroke(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF) }
+        }, LinearLayout.LayoutParams(w, tall))
+        fun line(s: String, size: Float, color: Int) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
+        line(name, 14f, context.colorOf(android.R.attr.textColorPrimary))
+        if (e.worn) line(context.str(R.string.theme_in_use), 12f, accent) else if (e.theme.author.isNotEmpty()) line(context.str(R.string.theme_by, e.theme.author), 12f, context.colorOf(android.R.attr.textColorSecondary))
+        isClickable = true; setOnClickListener { e.open() }
+    }
+}
+
+/** An icon pack to choose, with what it makes of some of the user's own apps, over their wallpaper. */
+class PackRow(c: Context, private val pack: String, name: String, private val chosen: Boolean, choose: () -> Unit) : Preference(c) {
+    private val app = App.of(c)
+    private val apps = app.apps.visible().let { all -> (app.apps.frequent(5) + all).distinctBy { it.key }.take(5) }
+    private var icons: List<Bitmap>? = null
+    private var asked = false
+    private var hole: Hole? = null
+
+    init { layoutResource = R.layout.shelf; title = name; setOnPreferenceClickListener { choose(); true } }
+
+    override fun onBindViewHolder(h: PreferenceViewHolder) {
+        super.onBindViewHolder(h)
+        val box = h.itemView as ViewGroup; box.removeAllViews()
+        val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
+        box.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(0, context.dp(6), 0, context.dp(8))
+            addView(TextView(context).apply {
+                text = title; textSize = 16f; setTextColor(if (chosen) accent else context.colorOf(android.R.attr.textColorPrimary)); setPadding(context.dp(2), 0, 0, context.dp(6))
+                if (chosen) contentDescription = "$title, ${context.str(R.string.theme_in_use)}"
+            })
+            addView(Hole(context).apply {
+                hole = this; gravity = Gravity.CENTER; setPadding(context.dp(8), context.dp(8), context.dp(8), context.dp(8)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                if (chosen) foreground = GradientDrawable().apply { cornerRadius = radius; setStroke(context.dp(3), accent) }
+            }, LinearLayout.LayoutParams(-1, -2))
+        })
+        fill()
+        // Large packs take a while to read, so only those that are looked at are, and not while the page waits.
+        if (!asked) { asked = true; app.icons.sample(pack, apps) { icons = it; fill() } }
+    }
+
+    private fun fill() {
+        val to = hole ?: return; val s = Look(context, app.prefs).desktop(context); to.removeAllViews()
+        apps.forEachIndexed { i, e -> to.addView(IconView(context, s).apply { label = e.label; icon = icons?.getOrNull(i) }, LinearLayout.LayoutParams(0, -2, 1f)) }
+    }
+}
