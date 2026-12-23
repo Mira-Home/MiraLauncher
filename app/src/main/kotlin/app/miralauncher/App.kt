@@ -30,7 +30,7 @@ class App : Application() {
         if (key != P.clockHidden.key) edited() // that one notes what is, not what the user wants
     }
 
-    override fun onCreate() { super.onCreate(); Report.watch(this); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
+    override fun onCreate() { super.onCreate(); Report.watch(this); if (android.os.Build.VERSION.SDK_INT >= 30) Trackballs.start(this); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
 
     // Every window is made with one of these.
     override fun createConfigurationContext(o: android.content.res.Configuration) = LongScreenshots.guard(super.createConfigurationContext(o))
