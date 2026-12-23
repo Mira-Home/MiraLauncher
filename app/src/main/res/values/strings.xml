@@ -258,6 +258,7 @@
     <string name="page_gestures">Gestures and inputs</string>
     <string name="page_badges">Notification badges</string>
     <string name="page_backup">Backup and import</string>
+    <string name="page_report">Report a problem</string>
     <string name="page_about">About and advanced</string>
     <!-- Buttons beside a slider; %1$s is its name, such as Icon size -->
     <string name="less">%1$s: less</string>
@@ -278,6 +279,17 @@
     <string name="page_search_about">Web, contacts, sums</string>
     <string name="page_badges_about">Notification counts on icons</string>
     <string name="page_backup_about">Save, restore, import from Nova</string>
+    <string name="page_report_about">A summary for bug reports, without private details</string>
+    <string name="report_open">Copy and open the bug form</string>
+    <string name="report_open_about">Opens GitHub in your browser with the version and phone filled in. Paste the report there. What you post is public.</string>
+    <string name="report_copy">Copy</string>
+    <string name="report_save">Save as a text file</string>
+    <string name="report_saved">Report saved</string>
+    <string name="report_pack">Name the icon pack</string>
+    <string name="report_pack_about">Helps with problems with icons</string>
+    <string name="report_all">Everything in the report</string>
+    <string name="report_none_of">No names of apps, folders or people, no searches and no web addresses</string>
+    <string name="no_browser">No browser found</string>
     <string name="page_about_about">Licence and automation</string>
     <string name="set_default">Set as default home app</string>
     <string name="set_default_about">Mira is not your home app yet</string>

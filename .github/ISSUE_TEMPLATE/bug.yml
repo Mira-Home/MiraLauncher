@@ -1,0 +1,44 @@
+name: Something is broken
+description: Mira crashes, looks wrong or does not do what it should
+labels: [bug]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you see, and what did you expect? A screenshot or a short recording helps. Check first that it shows nothing private.
+    validations:
+      required: true
+  - type: input
+    id: mira
+    attributes:
+      label: Mira version
+      description: In Mira's settings, under "About and advanced"
+      placeholder: 0.3.0-dev.65
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: "16"
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone
+      placeholder: Google Pixel 9
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from Mira
+      description: Optional, but it helps a lot. In Mira's settings, open "Report a problem" and copy it. It leaves out the names of your apps and folders. Newer versions only.
+      render: text
+  - type: input
+    id: access
+    attributes:
+      label: Do you use TalkBack or another accessibility service?
+      description: Optional

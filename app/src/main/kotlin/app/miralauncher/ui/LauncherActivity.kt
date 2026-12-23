@@ -35,6 +35,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import app.miralauncher.App
 import app.miralauncher.R
+import app.miralauncher.Report
 import app.miralauncher.apps.AppEntry
 import app.miralauncher.apps.SmartFolders
 import app.miralauncher.model.*
@@ -211,6 +212,7 @@ class LauncherActivity : AppCompatActivity() {
     // ---- Building -------------------------------------------------------------------------------------------------
 
     fun rebuild() {
+        val began = android.os.SystemClock.uptimeMillis()
         dirty = false
         val p = app.prefs
         app.icons.refresh()
@@ -267,6 +269,8 @@ class LauncherActivity : AppCompatActivity() {
         folders.forEach(root::removeView); folders.clear(); greyBehind()
         applyBars(); shade()
         root.removeCallbacks(prepare); root.post(prepare)
+        Report.took("Building the home screen", began)
+        if (!started) { started = true; root.post { Report.took("Starting, until something shows", android.os.Process.getStartUptimeMillis()) } }
     }
 
     private fun viewFor(item: Item): View = when (item.type) {
@@ -1100,6 +1104,8 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** Whether this process has shown a home screen yet. */
+        private var started = false
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val EXTRA_TARGET = "app.miralauncher.TARGET"
     }

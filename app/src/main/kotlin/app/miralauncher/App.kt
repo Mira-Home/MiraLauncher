@@ -30,7 +30,7 @@ class App : Application() {
         if (key != P.clockHidden.key) edited() // that one notes what is, not what the user wants
     }
 
-    override fun onCreate() { super.onCreate(); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
+    override fun onCreate() { super.onCreate(); Report.watch(this); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
 
     companion object {
         fun of(c: Context) = c.applicationContext as App

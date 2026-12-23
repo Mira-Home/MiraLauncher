@@ -51,6 +51,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Liquid glass: clear icons and panels with lit edges, blur behind open folders (Android 12 and newer) | Pictures in unit tests; the blur is untested |
 | Icons bounce in the direction of a swipe on them | Unit tests |
 | Folder animations: grow, pop, circle, fade, slide, unfold, flip, with an adjustable length | Unit tests |
+| Report a problem: a summary for bug reports without private details | Unit tests |
 | Apps that are not installed have a shape of their own (hexagon, or your choice) | Unit tests |
 | Lawnchair import (`.lawnchairbackup`): layout, folders, names, hidden apps, settings | Unit tests with a made-up backup; not tried with a real one |
 | Import straight from another launcher | Tested with a stand-in launcher, and with one that refuses |

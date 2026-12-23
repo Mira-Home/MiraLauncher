@@ -1,0 +1,43 @@
+name: Import problem
+description: Something went wrong or is missing after bringing over a backup or a theme
+labels: [bug, import]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please do not attach your backup.** It lists your apps and can hold contacts, and everything here is public.
+  - type: dropdown
+    id: from
+    attributes:
+      label: Where does the file come from?
+      options:
+        - Nova Launcher, backup
+        - Nova Launcher, theme
+        - Lawnchair
+        - Mira
+        - Another launcher, without a file
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version of that launcher?
+      placeholder: Nova 8.0.18
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong or missing?
+      description: What did it look like before, and what does it look like in Mira? If Mira showed an error, what did it say?
+    validations:
+      required: true
+  - type: input
+    id: mira
+    attributes:
+      label: Mira version
+      description: In Mira's settings, under "About and advanced"
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version

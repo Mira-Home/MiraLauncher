@@ -17,6 +17,7 @@ import java.io.IOException
 import java.time.LocalDate
 import app.miralauncher.App
 import app.miralauncher.R
+import app.miralauncher.Report
 import app.miralauncher.backup.MiraBackup
 import app.miralauncher.backup.Theme
 import app.miralauncher.backup.ThemeFile
@@ -69,6 +70,11 @@ class SettingsActivity : AppCompatActivity() {
         if (i.itemId == android.R.id.home) { onBackPressedDispatcher.onBackPressed(); return true }
         return super.onOptionsItemSelected(i)
     }
+}
+
+/** Android otherwise cuts a text off after ten lines. */
+private class LongText(c: android.content.Context) : Preference(c) {
+    override fun onBindViewHolder(h: PreferenceViewHolder) { super.onBindViewHolder(h); (h.findViewById(android.R.id.summary) as? android.widget.TextView)?.run { maxLines = Int.MAX_VALUE; setTextIsSelectable(true) } }
 }
 
 /** Shows its value with the unit behind it, and has buttons for a single step, which a finger on a slider rarely hits. */
@@ -125,6 +131,11 @@ class Page : PreferenceFragmentCompat() {
             toast(str(R.string.backup_saved))
         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
+    private val saveReport = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) try {
+            requireContext().contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Report.write(app, reportPack).toByteArray()) }; toast(str(R.string.report_saved))
+        } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
+    }
     private val contacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchContacts] = false; reload() } }
     private var pendingGesture: Pref<String>? = null
     /** The card, and the place on it, that the picker was opened for: -1 is the card itself. */
@@ -167,7 +178,7 @@ class Page : PreferenceFragmentCompat() {
             null -> menu()
             "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "themes" -> themes(); "night" -> night()
             "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards()
-            "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "backup" -> backup(); "about" -> about()
+            "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "backup" -> backup(); "report" -> report(); "about" -> about()
         }
     }
 
@@ -302,7 +313,7 @@ class Page : PreferenceFragmentCompat() {
         page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about))
         page("folders", str(R.string.page_folders_about)); page("look", str(R.string.page_look_about)); page("themes", str(R.string.page_themes_about)); page("night", str(R.string.page_night_about))
         page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("badges", str(R.string.page_badges_about)); page("cards", str(R.string.page_cards_about))
-        page("backup", str(R.string.page_backup_about)); page("about", str(R.string.page_about_about))
+        page("backup", str(R.string.page_backup_about)); page("report", str(R.string.page_report_about)); page("about", str(R.string.page_about_about))
     }
 
     private fun home() {
@@ -599,6 +610,23 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
+    private var reportPack = false
+    /** Shows all of it before any of it goes anywhere. */
+    private fun report() {
+        val c = requireContext(); val text = Report.write(app, reportPack)
+        fun copy() = c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.page_report), text))
+        link(str(R.string.report_open), str(R.string.report_open_about)) {
+            copy()
+            try { startActivity(Intent(Intent.ACTION_VIEW, Report.form(c))) } catch (_: android.content.ActivityNotFoundException) { toast(str(R.string.no_browser)) }
+        }
+        link(str(R.string.report_copy)) { copy(); toast(str(R.string.copied)) }
+        link(str(R.string.report_save)) { saveReport.launch("Mira report.txt") }
+        if (p[P.iconPack].isNotEmpty()) SwitchPreferenceCompat(c).add(str(R.string.report_pack), str(R.string.report_pack_about)) {
+            isPersistent = false; isChecked = reportPack; setOnPreferenceChangeListener { _, v -> reportPack = v as Boolean; view?.post(::reload); true }
+        }
+        section(str(R.string.report_all)) { LongText(c).add(str(R.string.report_none_of), text) { isSelectable = false } }
+    }
+
     private fun about() {
         link(str(R.string.version, requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName.orEmpty()), str(R.string.about_text)) {}
         switch(P.automation, str(R.string.allow_automation), str(R.string.allow_automation_about, "app.miralauncher.ACTION"))
@@ -608,11 +636,11 @@ class Page : PreferenceFragmentCompat() {
     companion object {
         val TITLES = mapOf(
             "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "themes" to R.string.page_themes, "night" to R.string.page_night,
-            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "backup" to R.string.page_backup, "about" to R.string.page_about,
+            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about,
         )
         private val ICONS = mapOf(
             "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "look" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "night" to R.drawable.ic_page_night,
-            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "backup" to R.drawable.ic_page_backup, "about" to R.drawable.ic_page_about,
+            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade)).toMap()
         private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom, R.string.shape_pack)).toMap()

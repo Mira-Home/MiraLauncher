@@ -122,11 +122,13 @@ downloaded Mira: make a backup in Mira, then uninstall that one first.
 
 ## Help out
 
-Bugs, feature requests, questions and ideas are all welcome as [issues](https://github.com/Mira-Home/MiraLauncher/issues).
-
-- **Found a bug?** Say what you did, what happened, and which phone, Android version and Mira version you have. Backups hold a
-  list of your apps, so do not attach one to a public issue.
-- **Missing a feature?** Describe what it should do. If Nova has it, say where to find it there.
+- **Questions, ideas or a home screen to show off?** Come to
+  [Discussions](https://github.com/Mira-Home/MiraLauncher/discussions).
+- **Found a bug?** [Report it](https://github.com/Mira-Home/MiraLauncher/issues/new/choose). In Mira's settings, "Report a problem"
+  puts together a summary for you: versions, settings and recent crashes, but no names of apps, folders or people. You see all
+  of it before you share it, and Mira itself sends nothing. Backups hold a list of your apps, so do not attach one.
+- **Missing a feature?** [Ask for it](https://github.com/Mira-Home/MiraLauncher/issues/new/choose). If Nova has it, say where to
+  find it there.
 - **Speak another language?** Mira is ready to be translated: see [Translating](docs/TRANSLATING.md).
 - **Write code?** [Working on Mira](docs/DEVELOPING.md) has what you need to get started.
 

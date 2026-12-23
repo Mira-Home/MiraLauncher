@@ -1,0 +1,85 @@
+package app.miralauncher
+
+import android.content.ComponentName
+import app.miralauncher.TestPhone.app
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.model.*
+import app.miralauncher.settings.SettingsActivity
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Fills Mira with made-up private things and looks for them in the report. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ReportTest {
+    /** Written so that it passes for one of Mira's own words, too. */
+    private val secret = "ZEBRA"
+
+    @Suppress("UNCHECKED_CAST")
+    private fun fill() {
+        for (x in P.all) when (x.default) { is String -> app.prefs[x as Pref<String>] = secret; is Set<*> -> app.prefs[x as Pref<Set<String>>] = setOf(secret) }
+        // Settings with fixed words can only hold those.
+        app.prefs[P.iconShape] = "SQUIRCLE"
+        val c = ComponentName("zebra.app", "zebra.app.Main"); val t = Launchable.App(c, -1)
+        val f = Item(type = ItemType.FOLDER, title = secret, x = 1f); app.store.save(f)
+        app.store.save(Item(target = t, title = secret, swipeUp = t, container = f.id)); app.store.save(Item(type = ItemType.WIDGET, provider = c, y = 2f))
+        app.store.save(Group(1, secret, GroupType.FOLDER, 1, apps = listOf("zebra.app/zebra.app.Main#-1", Group.ref(2)))); app.store.save(Group(2, secret, GroupType.FOLDER, 2, apps = listOf(Group.ref(3)))); app.store.save(Group(3, secret, GroupType.FOLDER, 3))
+        app.store.hidden += "zebra.app/zebra.app.Main#-1"
+    }
+
+    @Test fun nothingPrivateGetsIn() {
+        fill(); File(app.filesDir, "crashes.txt").delete()
+        Report.keep(app, IllegalStateException("could not open $secret at https://zebra.example", java.io.IOException("/sdcard/$secret.txt")))
+        // Text in settings that are not known to hold fixed words must not show. Neither must names anywhere else.
+        val r = Report.write(app); val words = r.lines().filter { it.trim().endsWith(": $secret") || it.trim().endsWith(": [$secret]") }
+        val known = Regex("effect|scroll|indicator|placement|logo|buttons|action|corners|style|bar|position|places|sort|animation|preview|shape|clock|orientation|night|items|provider|tab|badge|corner|gesture|pull|mode")
+        assertTrue("$words", words.all { l -> known.containsMatchIn(l) })
+        assertFalse(r, secret.lowercase() in (r.lines() - words.toSet()).joinToString("\n").lowercase())
+        for (x in listOf(P.cards, P.iconPack, P.searchProviderUrl, P.searchOwn, P.feed, P.unmapped, P.drawerKeep, P.drawerAway, P.drawerDismissed, P.cardMediaSkip, P.packShape, P.desktopCell.labelFont)) {
+            assertTrue(x.key, r.lines().none { it.trim().startsWith("${x.key}: ") && !it.endsWith(": set") })
+        }
+        // An app in place of an action of Mira's own.
+        app.prefs[P.gestures.getValue(Gesture.HOME)] = Launchable.App(ComponentName("zebra.app", "zebra.app.Main"), -1).toString(); app.prefs[P.searchBarAction] = "zebra.app/zebra.app.Main"
+        assertTrue("gesture_home: set" in Report.write(app)); assertTrue("search_bar_action: set" in Report.write(app))
+        assertTrue("named when asked", "Icon pack: $secret" in Report.write(app, iconPack = true)); assertTrue("Icon pack: yes" in r)
+    }
+
+    @Test fun whatHelpsIsThere() {
+        fill(); File(app.filesDir, "crashes.txt").delete()
+        app.prefs[P.desktopCols] = 7; app.prefs[P.dockColor] = 0x33ABCDEF
+        repeat(7) { Report.keep(app, IllegalStateException("x", java.io.IOException("y"))) }
+        val r = Report.write(app)
+        for (s in listOf("desktop_cols: 7", "dock_background: #33ABCDEF", "icon_shape: SQUIRCLE", "Levels of folders: 3", "Widgets: 1", "Hidden apps: 1", "caused by java.io.IOException", "app.miralauncher.ReportTest.whatHelpsIsThere:")) assertTrue("$s in $r", s in r)
+        assertEquals("only the last few", 5, Regex("^  \\d{4}-", RegexOption.MULTILINE).findAll(r).count())
+        assertFalse("settings as they came are left out", "desktop_rows" in r)
+    }
+
+    @Test fun thePageShowsAllOfIt() {
+        app.prefs[P.desktopCols] = 7
+        val i = android.content.Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "report")
+        androidx.test.core.app.ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a ->
+            shadowOf(android.os.Looper.getMainLooper()).idle(); a.picture("page-report")
+            val f = a.supportFragmentManager.findFragmentById(android.R.id.content) as androidx.preference.PreferenceFragmentCompat; val screen = f.preferenceScreen
+            val all = (0 until screen.preferenceCount).map(screen::getPreference); val text = (all.last() as androidx.preference.PreferenceGroup).getPreference(0).summary.toString()
+            assertTrue(text, "desktop_cols: 7" in text)
+            fun all(v: android.view.View): List<android.view.View> = listOf(v) + if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
+            val shown = all(a.window.decorView).filterIsInstance<android.widget.TextView>().single { it.text.toString() == text }
+            assertEquals("not cut off", shown.lineCount, shown.maxLines.coerceAtMost(shown.lineCount))
+            while (shadowOf(a).nextStartedActivity != null) Unit
+            all.first().performClick()
+            val u = shadowOf(a).nextStartedActivity.data!!; assertEquals("bug.yml", u.getQueryParameter("template")); assertFalse("the report stays here", "desktop_cols" in u.toString())
+            assertEquals(text, a.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString())
+        } }
+    }
+
+    /** The form is opened with answers by the names of its fields. */
+    @Test fun theFormHasTheFields() {
+        val form = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, ".github/ISSUE_TEMPLATE/bug.yml") }.first { it.exists() }.readText()
+        for (q in Report.form(app).queryParameterNames - "template") assertTrue(q, "id: $q\n" in form)
+    }
+}
