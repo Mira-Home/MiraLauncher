@@ -1,0 +1,90 @@
+package app.miralauncher
+
+import android.app.Activity
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.os.Process
+import android.os.UserHandle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import app.miralauncher.model.P
+import app.miralauncher.ui.LauncherActivity
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowLauncherApps
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter.from
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/** The simulated phone has no apps of its own, so tests put made-up ones on it. */
+object TestPhone {
+    val app get() = App.of(ApplicationProvider.getApplicationContext())
+
+    fun key(pkg: String) = "$pkg/$pkg.Main#-1"
+
+    /** Installs apps, each a package and its name. Only for the newest Android, whose way of describing an app this copies. */
+    fun install(vararg apps: Pair<String, String>) {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        val shadow = org.robolectric.shadow.api.Shadow.extract<ShadowLauncherApps>(app.getSystemService(LauncherApps::class.java))
+        for ((pkg, name) in apps) {
+            val i = ActivityInfo().apply {
+                packageName = pkg; this.name = "$pkg.Main"; nonLocalizedLabel = name; exported = true
+                applicationInfo = ApplicationInfo().apply { packageName = pkg; flags = ApplicationInfo.FLAG_INSTALLED; enabled = true }
+            }
+            shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = pkg; applicationInfo = i.applicationInfo; activities = arrayOf(i) })
+            val inner = Class.forName("android.content.pm.LauncherActivityInfoInternal")
+            // Its arguments differ from one Android to the next: fill in those that matter by their type.
+            val make = inner.declaredConstructors.first { c -> ActivityInfo::class.java in c.parameterTypes }.apply { isAccessible = true }
+            val told = make.newInstance(*make.parameterTypes.map { t ->
+                when (t) {
+                    ActivityInfo::class.java -> i
+                    UserHandle::class.java -> Process.myUserHandle()
+                    Boolean::class.java -> true
+                    Class.forName("android.content.pm.IncrementalStatesInfo") -> ReflectionHelpers.callConstructor(t, from(Boolean::class.java, false), from(Float::class.java, 1f), from(Long::class.java, 0L))
+                    else -> null
+                }
+            }.toTypedArray())
+            val made = LauncherActivityInfo::class.java.getDeclaredConstructor(Context::class.java, inner).apply { isAccessible = true }.newInstance(app, told)
+            shadow.addActivity(Process.myUserHandle(), made as LauncherActivityInfo)
+        }
+        app.apps.reload()
+    }
+
+    fun settle() = shadowOf(Looper.getMainLooper()).idleFor(700, TimeUnit.MILLISECONDS)
+
+    /** Opens the launcher as on a phone already set up. */
+    fun launcher(test: (LauncherActivity) -> Unit) {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        app.prefs[P.onboarded] = true
+        ActivityScenario.launch(LauncherActivity::class.java).use { s -> s.onActivity { settle(); test(it) } }
+    }
+
+    fun View.all(): List<View> = listOf(this) + if (this is ViewGroup) (0 until childCount).flatMap { getChildAt(it).all() } else emptyList()
+    fun Activity.shown() = window.decorView.all().filter { it.isShown }
+    fun Activity.texts() = shown().mapNotNull { (it as? TextView)?.text?.toString()?.takeIf(String::isNotBlank) }
+
+    /** Taps whatever carries these words. */
+    fun Activity.press(words: Int) = press(getString(words))
+    fun Activity.press(words: String) {
+        val v = shown().last { it.contentDescription == words || (it as? TextView)?.text?.toString() == words }
+        generateSequence(v) { it.parent as? View }.first { it.isClickable }.performClick(); settle()
+    }
+
+    /** Pictures to look at, only when asked for: PICTURES=/some/folder ./gradlew test */
+    fun Activity.picture(name: String) = window.decorView.picture(name)
+    fun View.picture(name: String) {
+        val dir = System.getenv("PICTURES") ?: return
+        val b = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        Canvas(b).run { drawColor(0xFF3A4668.toInt()); draw(this) }
+        File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

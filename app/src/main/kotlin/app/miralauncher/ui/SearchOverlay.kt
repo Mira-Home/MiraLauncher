@@ -79,7 +79,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         results.removeAllViews()
         val found = if (q.isEmpty()) emptyList() else Match.apps(l.app.apps.searchable(), q)
         val typed = field.text.toString()
-        rest = found.firstOrNull()?.label?.takeIf { it.startsWith(typed, true) }?.drop(typed.length).orEmpty(); field.invalidate()
+        rest = found.firstOrNull()?.let { listOf(it.original, it.label) }?.firstOrNull { it.startsWith(typed, true) }?.drop(typed.length).orEmpty(); field.invalidate()
         if (q.isEmpty()) return idle()
         if (prefs[P.searchCalculator]) Calculator.eval(q)?.let { v -> answer("= ", Calculator.format(v)) }
         if (prefs[P.searchUnits]) Units.convert(q)?.let { answer("$q = ", it) }
@@ -94,7 +94,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         icons((home + l.drawerFolders(q)).take(prefs[P.drawerCols]))
         shortcuts.map { it to Match.score((it.first.shortLabel ?: "").toString(), q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.take(4).forEach { (s, _) ->
             val t = Launchable.Shortcut(s.first.`package`, s.first.id, s.second, s.first.shortLabel.toString())
-            val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.label.orEmpty()
+            val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.original.orEmpty()
             row(Match.bold(t.label, q), from, l.app.icons.of(t)) { l.actions.open(t) }
         }
         contacts(q)
@@ -147,7 +147,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         val style = CellStyle(l, prefs, P.drawerCell, bg)
         for (line in items.chunked(cols)) results.addView(LinearLayout(l).apply {
             weightSum = cols.toFloat()
-            line.forEach { addView(l.iconFor(it, style), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
+            line.forEach { addView(l.iconFor(it, style).apply { l.originalName(it)?.let { n -> label = n } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 

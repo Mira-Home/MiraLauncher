@@ -241,7 +241,7 @@ class SettingsTest {
 
     @Test fun previewsPreferAppsToFolders() {
         val shape = app.miralauncher.ui.FolderShape
-        fun pick(s: String, n: Int) = shape.pick(s.toList(), n) { it.isUpperCase() }.joinToString("")
+        fun pick(s: String, n: Int) = shape.pick(s.toList(), n) { if (it.isUpperCase()) 1 else 0 }.joinToString("")
         assertEquals("abcd", pick("XaYbcd", 4)); assertEquals("folders fill what is left, in their places", "Xabc", pick("XaYbcZ", 4)); assertEquals("XaY", pick("XaY", 9))
     }
 

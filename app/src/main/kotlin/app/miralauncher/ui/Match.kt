@@ -45,7 +45,7 @@ object Match {
         for (r in marks(name, query)) setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), r.first, r.last + 1, 0)
     }
 
-    fun apps(all: List<AppEntry>, q: String) = all.map { it to score(it.label, q) }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
+    fun apps(all: List<AppEntry>, q: String) = all.map { it to maxOf(score(it.label, q), score(it.original, q)) }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
 }
 
 /** Arithmetic for the search box: + - * / ^ % and brackets. Returns null unless [s] is a complete sum. */

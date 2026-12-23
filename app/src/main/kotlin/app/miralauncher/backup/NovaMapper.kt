@@ -356,7 +356,7 @@ object NovaMapper {
             }
 
             bool("dock_enable", P.dockEnabled); bool("dock_infinite_scroll", P.dockInfinite)
-            bool("desktop_infinite_scroll", P.infiniteScroll); bool("drawer_swipe_from_dock", P.dockSwipeDrawer)
+            bool("desktop_infinite_scroll", P.infiniteScroll);
             bool("drawer_infinite_scroll", P.drawerInfinite)
             choice("wallpaper_scrolling", P.wallpaperScroll, "ON", "OFF", "REVERSE")
             choice("desktop_scroll_indicator", P.indicator, INDICATORS)
@@ -437,7 +437,7 @@ object NovaMapper {
         /** Bookkeeping that is not a user preference. */
         private fun isInternal(k: String) = k.all(Char::isDigit) || k.startsWith("google_now_") || k.endsWith("_version") || k.endsWith("_update_time") ||
             k in setOf("system_build_prop_md5", "system_dpi", "did_quickstart", "nova_prime", "allapps_locale", "backup_location", "preset_dock_add_allapps",
-                "analytics_enabled", "first_install_version", "launcher_default_state", "launcher_default_retry_count", "smart_folder_submission_setting", "weather_fixed_location", "weather_units", "qsb_date_format", "nova_search_inline_providers", "color_scheme_day", "color_scheme_night") ||
+                "analytics_enabled", "first_install_version", "launcher_default_state", "launcher_default_retry_count", "smart_folder_submission_setting", "weather_fixed_location", "weather_units", "qsb_date_format", "nova_search_inline_providers", "drawer_swipe_from_dock", "color_scheme_day", "color_scheme_night") ||
             Regex("^(last|win_back|user_tier_status|themes_home_icon|nova_agents|agent_os|nova_now|integrations|launcher_last|default_launcher)_.*|.*(_did_initial_load|_eligibility_checked|_icon_added)$").matches(k)
 
         /** The combined string is `ROWSxCOLS[ subgrid]`. It wins, because the separate ints can be stale. */

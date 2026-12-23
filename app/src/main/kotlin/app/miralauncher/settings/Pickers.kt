@@ -48,11 +48,13 @@ object Pickers {
         AlertDialog.Builder(c).setTitle(title).setView(box).setPositiveButton(android.R.string.ok) { _, _ -> done(color) }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    /** Checklist of every installed app; [done] receives the ticked keys. */
-    fun apps(c: Context, title: String, on: Collection<String>, done: (Set<String>) -> Unit) {
-        val all = App.of(c).apps.all
+    /** Checklist of every installed app; [done] receives the ticked keys. [original] lists apps by their own names. */
+    fun apps(c: Context, title: String, on: Collection<String>, original: Boolean = false, done: (Set<String>) -> Unit) {
+        val order = java.text.Collator.getInstance()
+        fun name(e: app.miralauncher.apps.AppEntry) = if (original) e.original else e.label
+        val all = App.of(c).apps.all.let { l -> if (original) l.sortedWith { a, b -> order.compare(a.original, b.original) } else l }
         val ticked = BooleanArray(all.size) { all[it].key in on }
-        AlertDialog.Builder(c).setTitle(title).setMultiChoiceItems(all.map { if (it.profile > 0) c.str(R.string.work_suffix, it.label) else it.label }.toTypedArray(), ticked) { _, i, v -> ticked[i] = v }
+        AlertDialog.Builder(c).setTitle(title).setMultiChoiceItems(all.map { if (it.profile > 0) c.str(R.string.work_suffix, name(it)) else name(it) }.toTypedArray(), ticked) { _, i, v -> ticked[i] = v }
             .setPositiveButton(android.R.string.ok) { _, _ -> done(all.indices.filter { ticked[it] }.map { all[it].key }.toSet()) }.setNegativeButton(android.R.string.cancel, null).show()
     }
 }

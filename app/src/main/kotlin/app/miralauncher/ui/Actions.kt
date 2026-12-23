@@ -75,9 +75,12 @@ class Actions(private val l: LauncherActivity) {
 
     private fun missing(pkg: String) {
         AlertDialog.Builder(l).setTitle(l.str(R.string.not_installed_title)).setMessage(l.str(R.string.not_installed_text, pkg))
-            .setPositiveButton(l.str(R.string.find_in_store)) { _, _ -> guard { l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            .setPositiveButton(l.str(R.string.find_in_store)) { _, _ -> install(pkg) }
             .setNegativeButton(android.R.string.cancel, null).show()
     }
+
+    /** The app's page in whatever app store is installed. */
+    fun install(pkg: String) = guard { l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     private fun toast(s: String) = Toast.makeText(l, s, Toast.LENGTH_SHORT).show()
 

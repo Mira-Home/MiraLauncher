@@ -305,7 +305,6 @@ class Page : PreferenceFragmentCompat() {
     private fun dock() {
         sample(P.dockCell, P.dockColor)
         switch(P.dockEnabled, str(R.string.show_dock)); slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll))
-        switch(P.dockSwipeDrawer, str(R.string.dock_gestures), str(R.string.dock_gestures_about))
         section(str(R.string.background)) { color(P.dockColor, str(R.string.colour)); slider(P.dockRadius, str(R.string.corner_radius), 0, 48, "dp"); slider(P.dockPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.dockPadH, str(R.string.vertical_padding), 0, 32, "dp") }
         cell(str(R.string.icons_and_labels), P.dockCell)
     }
@@ -315,9 +314,10 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.apps)) {
             link(str(R.string.tabs_and_folders), str(R.string.tabs_and_folders_about)) { startActivity(Intent(requireContext(), GroupsActivity::class.java)) }
             link(str(R.string.hidden_apps), count(R.plurals.n_hidden, app.store.hidden.size)) {
-                Pickers.apps(requireContext(), str(R.string.hide_apps), app.store.hidden) { chosen -> app.apps.all.forEach { app.store.setHidden(it.key, it.key in chosen) }; reload() }
+                Pickers.apps(requireContext(), str(R.string.hide_apps), app.store.hidden, original = true) { chosen -> app.apps.all.forEach { app.store.setHidden(it.key, it.key in chosen) }; reload() }
             }
             switch(P.drawerTabs, str(R.string.show_tabs)); switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about)); choice(P.drawerTabStyle, str(R.string.tab_style), mapOf("PLAIN" to str(R.string.tab_plain), "CLASSIC" to str(R.string.tab_classic))); choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
+            switch(P.drawerMissing, str(R.string.missing_apps), str(R.string.missing_apps_about))
             switch(P.drawerFrequent, str(R.string.frequent_row)); switch(P.drawerFoldersFirst, str(R.string.folders_first))
             choice(P.drawerSort, str(R.string.order), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest)))
         }

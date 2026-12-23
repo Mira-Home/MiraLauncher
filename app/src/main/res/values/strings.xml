@@ -16,6 +16,10 @@
     <string name="done">Done</string>
     <string name="edit">Edit</string>
     <string name="remove">Remove</string>
+    <string name="install">Install</string>
+    <string name="edit_folder">Edit folder</string>
+    <string name="show_in_folders">Show in other folders</string>
+    <string name="folder_settings">Folder settings</string>
     <string name="reset">Reset</string>
     <string name="save">Save</string>
     <string name="delete">Delete</string>
@@ -328,8 +332,6 @@
     <string name="show_dock">Show dock</string>
     <string name="icons_per_page">Icons per page</string>
     <string name="pages">Pages</string>
-    <string name="dock_gestures">Home gestures work on the dock</string>
-    <string name="dock_gestures_about">Lets a swipe up from the dock open the app drawer</string>
     <!-- Settings heading. The page that a swipe past the first home page opens, such as Google Discover -->
     <string name="feed">Page before the first</string>
     <!-- A choice between installed apps that can fill this page -->
@@ -344,6 +346,8 @@
     <string name="tabs_and_folders">Tabs and folders</string>
     <string name="tabs_and_folders_about">Create groups and choose their apps</string>
     <string name="hidden_apps">Hidden apps</string>
+    <string name="missing_apps">Apps that are not installed</string>
+    <string name="missing_apps_about">Folders and tabs show them faded. Tap one to install it.</string>
     <string name="hide_apps">Hide apps</string>
     <string name="show_tabs">Show tabs</string>
     <!-- A tab in the app drawer that lists widgets -->

@@ -19,7 +19,7 @@ import app.miralauncher.str
 /** An open folder, from the home screen or the drawer. */
 @SuppressLint("ViewConstructor")
 class FolderWindow(
-    private val l: LauncherActivity, title: String, items: List<Item>, val folder: Item?, anchor: View?, private val onRename: ((String) -> Unit)?, private val was: FolderWindow? = null,
+    private val l: LauncherActivity, title: String, items: List<Item>, val folder: Item?, anchor: View?, private val onRename: ((String) -> Unit)?, private val more: (View) -> Unit, private val was: FolderWindow? = null,
 ) : FrameLayout(l) {
     private val prefs = l.app.prefs
     private val look = l.look
@@ -32,7 +32,7 @@ class FolderWindow(
 
     init {
         isClickable = true
-        setOnClickListener { l.closeFolder() }
+        setOnClickListener { l.closeFolders() }
         val cols = prefs[P.folderCols]
         val w = resources.displayMetrics.widthPixels; val h = resources.displayMetrics.heightPixels
         val cell = look.folderCell(l)
@@ -64,13 +64,27 @@ class FolderWindow(
         panel.isClickable = true
         panel.setPadding(dp(12), dp(12), dp(12), dp(12))
         if (immersive) setBackgroundColor(look.folder) else { panel.background = Look.rounded(look.folder, dp(prefs[P.folderRadius]).toFloat()); if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
-        if (prefs[P.folderTitle]) panel.addView(EditText(l).apply {
+        if (prefs[P.folderTitle]) {
+        val name = EditText(l).apply {
             setText(title); hint = str(R.string.unnamed_folder); setSingleLine(); gravity = Gravity.CENTER; background = null; textSize = 17f
             setTextColor(Look.textOn(look.folder)); setHintTextColor(Look.textOn(look.folder) and 0x80FFFFFF.toInt())
             isEnabled = onRename != null; imeOptions = EditorInfo.IME_ACTION_DONE
             setOnFocusChangeListener { _, f -> if (!f && text.toString() != title) onRename?.invoke(text.toString()) }
             setOnEditorActionListener { v, _, _ -> v.clearFocus(); l.hideKeyboard(); true }
-        }, LinearLayout.LayoutParams(gridW, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+            // As wide as the icons, or wider if a long name needs it. The same room on both sides keeps the name in the middle.
+            val side = dp(40)
+            val wide = (name.paint.measureText(title).toInt() + name.paddingLeft + name.paddingRight + 2 * side).coerceIn(gridW, maxOf(gridW, w - dp(40)))
+            panel.addView(LinearLayout(l).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(View(l), LinearLayout.LayoutParams(side, 1))
+                addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(android.widget.ImageView(l).apply {
+                    id = R.id.folder_menu; setImageResource(R.drawable.ic_more); setColorFilter(Look.textOn(look.folder)); scaleType = android.widget.ImageView.ScaleType.CENTER
+                    contentDescription = str(R.string.more); background = Look.pressable(Color.TRANSPARENT, dp(20).toFloat()); setOnClickListener { more(it) }
+                }, LinearLayout.LayoutParams(side, dp(44)))
+            }, LinearLayout.LayoutParams(wide, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
         panel.addView(body)
         (body as? PagedView)?.let { p ->
             val dots = PageIndicator(l, "DOTS", Look.textOn(look.folder), p); p.onScroll = { dots.invalidate() }

@@ -23,8 +23,11 @@ object GroupPicker {
 
     fun icon(g: Group) = if (g.type == GroupType.FOLDER) R.drawable.ic_folder else R.drawable.ic_tab
 
-    /** The list for a dialog, and what tells which groups are ticked in it. */
-    fun list(c: Context, groups: List<Group>, ticked: (Group) -> Boolean): Pair<ListView, () -> List<Pair<Group, Boolean>>> {
+    /**
+     * The list for a dialog, and what tells which groups are ticked in it. After a tap, [then] gets the group, whether it is ticked now,
+     * and a way to tick others along with it.
+     */
+    fun list(c: Context, groups: List<Group>, then: ((Group, Boolean, List<Group>, (Group, Boolean) -> Unit) -> Unit)? = null, ticked: (Group) -> Boolean): Pair<ListView, () -> List<Pair<Group, Boolean>>> {
         val all = sorted(groups)
         val on = BooleanArray(all.size) { ticked(all[it]) }
         val list = ListView(c).apply {
@@ -40,7 +43,10 @@ object GroupPicker {
                 }
             }
             all.indices.forEach { setItemChecked(it, on[it]) }
-            setOnItemClickListener { _, _, i, _ -> on[i] = isItemChecked(i) }
+            setOnItemClickListener { _, _, i, _ ->
+                on[i] = isItemChecked(i)
+                then?.invoke(all[i], on[i], all.filterIndexed { n, _ -> on[n] }) { g, v -> all.indexOf(g).let { n -> on[n] = v; setItemChecked(n, v) } }
+            }
         }
         return list to { all.mapIndexed { i, g -> g to on[i] } }
     }

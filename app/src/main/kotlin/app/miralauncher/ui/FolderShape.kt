@@ -8,9 +8,9 @@ object FolderShape {
     /** How many icons a preview style shows. */
     fun room(preview: String) = when (preview) { "GRID" -> 4; "RADIAL_5" -> 5; "LINE", "STACK", "FAN" -> 3; "FIRST" -> 1; "NONE" -> 0; else -> 9 }
 
-    /** The [n] items to show: folders only where apps leave room. Those chosen stay in the order they have in the folder. */
-    fun <T> pick(items: List<T>, n: Int, isFolder: (T) -> Boolean): List<T> {
-        val chosen = items.indices.sortedBy { isFolder(items[it]) }.take(n)
+    /** The [n] items to show, those with the lowest [rank] first. Those chosen stay in the order they have in the folder. */
+    fun <T> pick(items: List<T>, n: Int, rank: (T) -> Int): List<T> {
+        val chosen = items.indices.sortedBy { rank(items[it]) }.take(n)
         return chosen.sorted().map { items[it] }
     }
 

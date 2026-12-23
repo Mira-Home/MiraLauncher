@@ -103,7 +103,7 @@ internal object NovaJson {
             choice("drawer.style", P.drawerStyle, "VERTICAL", "HORIZONTAL", "LIST"); choice("drawer.animation", P.drawerAnimation, "SLIDE", "FADE", "CIRCLE", "ZOOM", "NONE")
             num("drawer.grid.portrait.rows", P.drawerRows, 1..20); num("drawer.grid.portrait.columns", P.drawerCols, 1..20)
             num("drawer.grid.landscape.rows", P.drawerRowsLand, 1..20); num("drawer.grid.landscape.columns", P.drawerColsLand, 1..20)
-            bool("drawer.suggested_apps", P.drawerFrequent); bool("drawer.open.swipe", P.dockSwipeDrawer); bool("drawer.show_keyboard", P.drawerPersistentSearch)
+            bool("drawer.suggested_apps", P.drawerFrequent); bool("drawer.show_keyboard", P.drawerPersistentSearch)
             bool("drawer.fast_scroll", P.drawerFastScroll); bool("drawer.folders_first", P.drawerFoldersFirst); bool("drawer.work_tab", P.drawerWorkTab)
             bool("drawer.infinite_scroll", P.drawerInfinite); bool("drawer.close_after_launch", P.drawerCloseOnLaunch); bool("drawer.remember_position", P.drawerKeepPosition)
             choice("drawer.tabs.position", P.drawerTabPosition, "TOP", "BOTTOM")

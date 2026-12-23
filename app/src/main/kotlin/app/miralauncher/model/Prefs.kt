@@ -69,7 +69,6 @@ object P {
     val dockRadius = pref("dock_corner_radius", 0)
     val dockPadW = pref("dock_padding_width", 8)
     val dockPadH = pref("dock_padding_height", 4)
-    val dockSwipeDrawer = pref("dock_swipe_opens_drawer", true)
 
     // Drawer
     val drawerStyle = pref("drawer_style", "VERTICAL")
@@ -92,6 +91,11 @@ object P {
     val drawerWidgets = pref("drawer_widgets_tab", false)
     val drawerMenu = pref("drawer_menu_buttons", setOf("MENU"))
     val drawerFollow = pref("drawer_follow_finger", true)
+    /** Shows apps from a backup that are not installed as shortcuts to install them. */
+    val drawerMissing = pref("drawer_missing_apps", true)
+    val drawerDismissed = pref("drawer_dismissed_apps", emptySet<String>())
+    /** Apps that stay in the main list although a folder or tab that hides its apps holds them. */
+    val drawerKeep = pref("drawer_keep_in_main", emptySet<String>())
     val drawerWorkTab = pref("drawer_work_tab", true)
     val drawerFoldersFirst = pref("drawer_folders_first", true)
     val drawerSort = pref("drawer_sort", "NAME")

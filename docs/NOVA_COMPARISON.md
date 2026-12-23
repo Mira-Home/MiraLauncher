@@ -159,7 +159,9 @@ What makes Nova easy to get along with, apart from the number of its settings. T
 | Nova | Mira |
 |---|---|
 | An open folder grows until everything fits, and has as few columns as make it square (9.0.8) | Yes |
-| Icons behind an open folder lose their colour; the name is below, with a menu next to it (9.0.8) | No |
+| Icons behind an open folder lose their colour (9.0.8) | No |
+| The folder's name, with a menu next to it (9.0.8) | Yes, above the icons |
+| Apps from a backup that are not installed stay in their folders, as a shortcut to install them (9.0.8) | Yes |
 | Folders inside a folder appear in its preview as a plain folder sign (9.0.8) | Partly: with their own icons, after the apps |
 
 ## Search

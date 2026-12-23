@@ -15,7 +15,8 @@ import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import java.text.Collator
 
-class AppEntry(val info: LauncherActivityInfo, val profile: Long, val label: String) {
+/** [label] is what the user calls the app, [original] what it calls itself. */
+class AppEntry(val info: LauncherActivityInfo, val profile: Long, val label: String, val original: String = label) {
     val component: ComponentName get() = info.componentName
     val key = "${component.flattenToString()}#$profile"
     val target get() = Launchable.App(component, profile)
@@ -36,12 +37,13 @@ class AppRepo(private val app: App) {
     }
     @Volatile private var now = Listing(emptyList())
     val all get() = now.all
+    private val offered = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
     init {
         reload()
         launcherApps.registerCallback(object : LauncherApps.Callback() {
-            override fun onPackageRemoved(p: String, u: UserHandle) = refresh(p)
-            override fun onPackageAdded(p: String, u: UserHandle) { refresh(p); all.filter { it.component.packageName == p && user(it.profile) == u }.forEach { a -> onInstalled?.invoke(a) } }
+            override fun onPackageRemoved(p: String, u: UserHandle) { if (profileOf(u) == -1L) dismiss(p, true); refresh(p) }
+            override fun onPackageAdded(p: String, u: UserHandle) { dismiss(p, false); refresh(p); all.filter { it.component.packageName == p && user(it.profile) == u }.forEach { a -> onInstalled?.invoke(a) } }
             override fun onPackageChanged(p: String, u: UserHandle) = refresh(p)
             override fun onPackagesAvailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refresh(null)
             override fun onPackagesUnavailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refresh(null)
@@ -57,11 +59,13 @@ class AppRepo(private val app: App) {
     fun user(profile: Long): UserHandle = if (profile <= 0) Process.myUserHandle() else users.getUserForSerialNumber(profile) ?: Process.myUserHandle()
 
     fun reload() {
+        offered.clear()
         now = Listing(launcherApps.profiles.flatMap { u ->
             val p = profileOf(u)
             launcherApps.getActivityList(null, u).map { i ->
                 val key = "${i.componentName.flattenToString()}#$p"
-                AppEntry(i, p, app.store.overrides[key]?.title ?: i.label.toString())
+                val own = i.label.toString()
+                AppEntry(i, p, app.store.overrides[key]?.title ?: own, own)
             }
         }.sortedWith { a, b -> collator.compare(a.label, b.label) })
     }
@@ -71,6 +75,19 @@ class AppRepo(private val app: App) {
     fun find(t: Launchable.App): AppEntry? = now.find("${t.component.flattenToString()}#${t.profile}")
     /** The same for a key as groups store them. */
     fun find(key: String): AppEntry? = now.find(key)
+
+    /** Whether a drawer folder or tab offers to install this app: it came with a backup, is not here, and the user has not turned it down. */
+    fun offers(key: String): Boolean = app.prefs[P.drawerMissing] && find(key) == null && offered.getOrPut(key) {
+        val pkg = key.substringBefore('/')
+        key.endsWith("#-1") && android.content.ComponentName.unflattenFromString(key.substringBefore('#')) != null &&
+            pkg !in app.prefs[P.drawerDismissed] && whyMissing(pkg).let { it == Missing.NOT_INSTALLED || it == Missing.ARCHIVED }
+    }
+    /** An app the user uninstalled or turned down is not offered again, until it has been installed once more. */
+    fun dismiss(pkg: String, gone: Boolean) {
+        val now = app.prefs[P.drawerDismissed]
+        if (gone != pkg in now) app.prefs[P.drawerDismissed] = if (gone) now + pkg else now - pkg
+        offered.clear()
+    }
 
     enum class Missing { NOT_INSTALLED, ARCHIVED, DISABLED, NO_ICON }
 
