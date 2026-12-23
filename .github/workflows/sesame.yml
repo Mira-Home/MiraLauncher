@@ -1,0 +1,35 @@
+name: Sesame
+on: { push: { branches: [claude/sesame-test] } }
+permissions: { contents: write } # only so that it can see the draft release that holds Sesame; nothing here writes
+concurrency: { group: sesame, cancel-in-progress: true }
+jobs:
+  sesame:
+    strategy: { fail-fast: false, matrix: { api: [30, 34] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          # Sesame waits in a draft release, which only the maintainers can see. It is not kept or passed on.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|select(.draft)|.assets[]|select(.name|test("sesame";"i"))][0].id')
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$RUNNER_TEMP/sesame.apk"
+          echo "d8b76d266d715abef978ca28729cd3b03a7ea53380fb0d4ea70549e63929555c  $RUNNER_TEMP/sesame.apk" | sha256sum -c
+          gh release download "$(cat tag.txt)" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' -O mira.apk
+          pip install -q uiautomator2 pillow
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 sesame.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "sesame-${{ matrix.api }}", path: out/, retention-days: 7 }
