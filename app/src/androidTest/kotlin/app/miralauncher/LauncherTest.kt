@@ -97,6 +97,35 @@ class LauncherTest {
         assertTrue("drawer did not close", device.wait(Until.gone(By.text(text(R.string.search_apps))), LONG))
     }
 
+    /** The previews in the settings have a hole in them, for the real wallpaper to be seen through. Only a real screen can tell. */
+    @Test fun previewsShowTheWallpaper() {
+        val green = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF10B040.toInt()) }
+        android.app.WallpaperManager.getInstance(ins.targetContext).setBitmap(green)
+        onMain { app.prefs[P.dockColor] = 0 }
+        val dir = java.io.File(ins.targetContext.filesDir, "pictures").apply { mkdirs() }
+        for (page in listOf("dock", "themes")) {
+            ins.targetContext.startActivity(Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            see(By.text(text(Page.TITLES.getValue(page)))); device.waitForIdle()
+            if (page == "dock") {
+                val hole = on(By.res(ins.targetContext.packageName, "sample")) { it.visibleBounds }
+                var seen = 0
+                // A new wallpaper fades in.
+                for (i in 1..20) { seen = ins.uiAutomation.takeScreenshot()?.getPixel(hole.centerX(), hole.top + hole.height() / 8) ?: 0; if (green(seen)) break; Thread.sleep(500) }
+                device.takeScreenshot(java.io.File(dir, "wallpaper-$page.png"))
+                assertTrue("instead of the wallpaper there is ${Integer.toHexString(seen)}", green(seen))
+            } else device.takeScreenshot(java.io.File(dir, "wallpaper-$page.png"))
+        }
+    }
+    private fun green(c: Int) = android.graphics.Color.green(c).let { g -> g > 60 && g > 2 * android.graphics.Color.red(c) && g > 1.5 * android.graphics.Color.blue(c) }
+
+    @Test fun fromSettingsToTheRealThingAndBack() {
+        ins.targetContext.startActivity(Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        see(By.text(text(Page.TITLES.getValue("drawer"))))
+        tap(By.desc(text(R.string.full_preview))); see(By.text(text(R.string.search_apps)))
+        tap(By.text(text(R.string.back_to_settings))); see(By.text(text(Page.TITLES.getValue("drawer"))))
+        device.pressHome(); assertTrue("the button stayed", device.wait(Until.gone(By.text(text(R.string.back_to_settings))), LONG))
+    }
+
     @Test fun drawerHasATabForWidgets() {
         onMain { app.prefs[P.drawerWidgets] = true; app.changed() }
         device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15)
