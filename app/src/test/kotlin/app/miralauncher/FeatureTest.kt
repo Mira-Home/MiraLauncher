@@ -31,6 +31,7 @@ import app.miralauncher.ui.BadgeLook
 import app.miralauncher.ui.CellStyle
 import app.miralauncher.ui.FolderLook
 import app.miralauncher.ui.HomeEditor
+import app.miralauncher.service.BadgeService
 import app.miralauncher.ui.Parcels
 import app.miralauncher.ui.SearchBar
 import org.junit.Assert.*
@@ -121,6 +122,20 @@ class FeatureTest {
             for (x in 0 until size) for (y in 0 until size) if (b.getPixel(x, y) == dot) { all++; if (Color.alpha(bare.getPixel(x, y)) > 128) on++ }
             assertTrue("$shape $at: $on of $all", all > 300 && on > all * .3)
         }
+    }
+
+    /** Whatever notifications do, the thread that answers the Home button only hears of it when a badge changes. */
+    @Test fun notificationsAreCountedElsewhere() {
+        org.junit.Assume.assumeTrue("the simulated Android 8 has no ranking to ask", android.os.Build.VERSION.SDK_INT >= 28)
+        val s = org.robolectric.Robolectric.setupService(BadgeService::class.java); val shadow = shadowOf(s)
+        fun post(id: Int, text: String) = shadow.addActiveNotification("t.a", id, android.app.Notification.Builder(app, "c").setSmallIcon(R.drawable.ic_bell).setContentTitle(text).build())
+        var heard = 0; BadgeService.onChange = { assertSame(android.os.Looper.getMainLooper(), android.os.Looper.myLooper()); heard++ }
+        val worker = org.robolectric.util.ReflectionHelpers.callInstanceMethod<android.os.Handler>(BadgeService.Companion, "getWorker")
+        fun count() { s.onNotificationPosted(null); assertEquals("not at once, and not here", true, worker.looper != android.os.Looper.getMainLooper()); shadowOf(worker.looper).idleFor(java.time.Duration.ofMillis(200)); settle() }
+        s.onListenerConnected(); post(1, "One"); count(); assertEquals(1, BadgeService.badges["t.a#-1"]?.count); val n = heard
+        count(); count(); assertEquals("nothing new", n, heard)
+        post(2, "Two"); count(); assertEquals(2, BadgeService.badges["t.a#-1"]?.count); assertEquals(n + 1, heard); assertEquals(listOf("One", "Two"), BadgeService.notices["t.a#-1"]!!.map { it.text }.sorted())
+        s.onListenerDisconnected(); assertTrue(BadgeService.badges.isEmpty()); BadgeService.onChange = null
     }
 
     /** The frame around the page grows and shrinks together with the page. */

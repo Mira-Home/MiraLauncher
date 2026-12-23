@@ -11,6 +11,7 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import app.miralauncher.App
+import app.miralauncher.Report
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import java.text.Collator
@@ -42,8 +43,8 @@ class AppRepo(private val app: App) {
     init {
         reload()
         launcherApps.registerCallback(object : LauncherApps.Callback() {
-            override fun onPackageRemoved(p: String, u: UserHandle) { if (profileOf(u) == -1L) dismiss(p, true); refresh(p) }
-            override fun onPackageAdded(p: String, u: UserHandle) { dismiss(p, false); refresh(p); all.filter { it.component.packageName == p && user(it.profile) == u }.forEach { a -> onInstalled?.invoke(a) } }
+            override fun onPackageRemoved(p: String, u: UserHandle) { if (profileOf(u) == -1L) dismiss(p, true); refresh(p, u) }
+            override fun onPackageAdded(p: String, u: UserHandle) { dismiss(p, false); refresh(p, u); all.filter { it.component.packageName == p && user(it.profile) == u }.forEach { a -> onInstalled?.invoke(a) } }
             override fun onPackageChanged(p: String, u: UserHandle) = refreshIfSeen(listOf(p), u)
             override fun onPackagesAvailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refreshIfSeen(ps.toList(), u)
             override fun onPackagesUnavailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refreshIfSeen(ps.toList(), u)
@@ -52,7 +53,7 @@ class AppRepo(private val app: App) {
 
     var onInstalled: ((AppEntry) -> Unit)? = null
 
-    private fun refresh(pkg: String) { app.icons.forget(pkg); reload(); app.changed() }
+    private fun refresh(pkg: String, u: UserHandle) { app.icons.forget(pkg); reload(listOf(pkg), u); app.changed() }
 
     /** Everything about an app that can be seen in Mira. An updated app lies in a new folder. */
     private fun looks(pkg: String, profile: Long) = now.byPackage["$pkg#$profile"].orEmpty().map { listOf(it.component, it.original, it.info.applicationInfo.sourceDir, it.info.applicationInfo.enabled) }
@@ -63,27 +64,51 @@ class AppRepo(private val app: App) {
      */
     private fun refreshIfSeen(pkgs: List<String>, u: UserHandle) {
         val p = profileOf(u); val before = pkgs.map { looks(it, p) }
-        reload()
-        val seen = pkgs.filterIndexed { i, pkg -> looks(pkg, p) != before[i] || app.store.items.any { it.provider?.packageName == pkg } }
+        reload(pkgs, u)
+        val seen = pkgs.filterIndexed { i, pkg -> val w = widgetsChanged(pkg); looks(pkg, p) != before[i] || w }
         val pack = app.prefs[P.iconPack].let { it.isNotEmpty() && it in pkgs }
         if (pack) app.icons.changePack(updated = true) else seen.forEach(app.icons::forget)
         if (pack || seen.isNotEmpty()) app.changed()
+    }
+
+    /** What the widgets in use looked like to Android when their app last reported a change. */
+    private val widgets = HashMap<String, List<Any?>>()
+    /** Whether something happened to the widgets of an app that are on the home screen: it was updated, or they were switched on or off. */
+    private fun widgetsChanged(pkg: String): Boolean {
+        val used = app.store.items.mapNotNull { it.provider }.filter { it.packageName == pkg }.distinct().ifEmpty { return false }
+        val now = used.map { c -> try { app.packageManager.getReceiverInfo(c, 0).applicationInfo.sourceDir } catch (_: PackageManager.NameNotFoundException) { null } }
+        return widgets.put(pkg, listOf(used, now)) != listOf(used, now)
     }
 
     /** Main user is -1, as in backups. Other profiles use their stable serial number. */
     fun profileOf(u: UserHandle): Long = if (u == Process.myUserHandle()) -1 else users.getSerialNumberForUser(u)
     fun user(profile: Long): UserHandle = if (profile <= 0) Process.myUserHandle() else users.getUserForSerialNumber(profile) ?: Process.myUserHandle()
 
+    private fun entry(i: LauncherActivityInfo, profile: Long): AppEntry {
+        val own = i.label.toString()
+        return AppEntry(i, profile, app.store.overrides["${i.componentName.flattenToString()}#$profile"]?.title ?: own, own)
+    }
+    private fun show(l: List<AppEntry>) { now = Listing(l.sortedWith { a, b -> collator.compare(a.label, b.label) }) }
+
+    /** Reads every app and its name, which takes a while with many of them. */
     fun reload() {
+        val began = android.os.SystemClock.uptimeMillis()
         offered.clear()
-        now = Listing(launcherApps.profiles.flatMap { u ->
-            val p = profileOf(u)
-            launcherApps.getActivityList(null, u).map { i ->
-                val key = "${i.componentName.flattenToString()}#$p"
-                val own = i.label.toString()
-                AppEntry(i, p, app.store.overrides[key]?.title ?: own, own)
-            }
-        }.sortedWith { a, b -> collator.compare(a.label, b.label) })
+        show(launcherApps.profiles.flatMap { u -> val p = profileOf(u); launcherApps.getActivityList(null, u).map { entry(it, p) } })
+        Report.took("Reading all apps", began)
+    }
+
+    /**
+     * Reads only these apps again. Android reports changes at any time and in great number, whatever app is in use, and the thread this
+     * runs on is the one that answers the Home button.
+     */
+    private fun reload(pkgs: List<String>, u: UserHandle) {
+        val began = android.os.SystemClock.uptimeMillis()
+        val p = profileOf(u)
+        offered.keys.removeAll { it.substringBefore('/') in pkgs }
+        val read = if (u in launcherApps.profiles) pkgs.flatMap { launcherApps.getActivityList(it, u) }.map { entry(it, p) } else emptyList()
+        show(all.filterNot { it.profile == p && it.component.packageName in pkgs } + read)
+        Report.took("Reading an app that changed", began)
     }
 
     operator fun get(key: String) = now.byKey[key]

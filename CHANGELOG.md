@@ -39,6 +39,9 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Whenever any app reported a change, Mira read the names of all apps again, which could hold up the Home button. Now it reads only that
+  app.
+- Counting badges could get in the way of the Home button, as notifications may change every second. It now happens on the side.
 - Coming home had to wait for the home screen to be drawn anew if an app had been updated a moment before. Now it shows at once.
 - The badge of a round folder floated beside it instead of sitting on its edge.
 - Pressing Home froze Mira for good while a dock that slides in was out, or while the page before the first one was open. So did opening

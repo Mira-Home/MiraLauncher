@@ -160,7 +160,11 @@ class LauncherActivity : AppCompatActivity() {
         val began = android.os.SystemClock.uptimeMillis()
         super.onStart(); widgets.start(); feed?.onStart()
         root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); Report.cameHome(began); return true }
+            override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); 
+                // It is there once it is drawn, which takes longest after a while away.
+                if (android.os.Build.VERSION.SDK_INT >= 29 && root.isHardwareAccelerated) root.viewTreeObserver.registerFrameCommitCallback { root.post { Report.cameHome(began) } } else Report.cameHome(began)
+                return true
+            }
         })
     }
 

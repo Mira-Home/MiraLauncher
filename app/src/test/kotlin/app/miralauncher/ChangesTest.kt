@@ -9,6 +9,8 @@ import android.util.Pair
 import android.view.View
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.TestPhone.app
+import app.miralauncher.model.Item
+import app.miralauncher.model.ItemType
 import app.miralauncher.model.Card as ModelCard
 import app.miralauncher.model.P
 import app.miralauncher.settings.GroupsActivity
@@ -49,6 +51,19 @@ class ChangesTest {
             TestPhone.install("a.mail" to "Mail"); app.apps.all.size.let { n -> assertTrue(n >= 2) }
             app.changed(); TestPhone.settle()
             assertNotSame(before, page())
+        }
+    }
+
+    /** Reading the names of all apps takes long, and changes are reported at any time, such as when the Home button is pressed. */
+    @Test fun aChangeToOneAppLeavesTheOthersAlone() {
+        TestPhone.install("a.clock" to "Clock", "a.mail" to "Mail", "a.maps" to "Maps")
+        app.store.save(Item(type = ItemType.WIDGET, provider = android.content.ComponentName("a.widget", "a.widget.W"), y = 3f))
+        TestPhone.launcher { l ->
+            val names = app.apps.all.map { it.label }; val clock = app.apps[TestPhone.key("a.clock")]; val mail = app.apps[TestPhone.key("a.mail")]
+            changed("a.clock"); TestPhone.settle()
+            assertNotSame("read again", clock, app.apps[TestPhone.key("a.clock")]); assertSame("not touched", mail, app.apps[TestPhone.key("a.mail")]); assertEquals("still in order", names, app.apps.all.map { it.label })
+            changed("a.widget"); TestPhone.settle(); val page = l.workspace.getChildAt(0)
+            changed("a.widget"); TestPhone.settle(); assertSame("its widget is as it was", page, l.workspace.getChildAt(0))
         }
     }
 

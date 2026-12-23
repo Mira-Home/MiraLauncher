@@ -105,7 +105,7 @@ object Report {
         fun part(name: String, lines: List<String>) { append(name).append('\n'); lines.forEach { append("  ").append(it.replace("\n", "\n  ")).append('\n') }; append('\n') }
         val home = app.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName == app.packageName
         part("Mira ${version(app)}", listOf("Android ${android()}", phone(), "Screen ${m.widthPixels} x ${m.heightPixels}, density ${m.densityDpi}, font size ${r.configuration.fontScale}",
-            "Language ${r.configuration.locales[0].toLanguageTag()}", "Default launcher: ${if (home) "yes" else "no"}"))
+            "Language ${r.configuration.locales[0].toLanguageTag()}", "Default launcher: ${if (home) "yes" else "no"}", "In the background: ${background(app)}"))
 
         val folders = s.items.filter { it.type == ItemType.FOLDER }; val n = { b: Boolean, w: String -> if (b) listOf(w) else emptyList() }
         part("Layout", listOf(
@@ -121,6 +121,13 @@ object Report {
         if (Build.VERSION.SDK_INT >= 30) part("Why Mira ended", ended(app).ifEmpty { listOf("nothing noted") })
         part("Crashes", crashes(app).ifEmpty { listOf("none") })
     }.trimEnd() + "\n"
+
+    /** Phones that save power by holding up what is not on the screen can make coming home slow. */
+    private fun background(app: App): String = when {
+        app.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(app.packageName) -> "unrestricted"
+        Build.VERSION.SDK_INT >= 28 && app.getSystemService(ActivityManager::class.java).isBackgroundRestricted -> "restricted"
+        else -> "up to Android"
+    }
 
     @androidx.annotation.RequiresApi(30)
     private fun ended(app: App): List<String> = app.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(app.packageName, 0, 20).groupingBy {

@@ -214,7 +214,8 @@ class BackupTest {
     }
 
     @Test fun renamedAppsKeepTheirNamesEvenIfNovaDidNotMarkThem() {
-        val app = App.of(ctx).apps.all.firstOrNull() ?: return // the simulated phone has no apps; real ones do
+        // The simulated phone has no apps; real ones do. Others can go at any time: Android's keyboard switches its setup screen off soon after the first start.
+        val app = App.of(ctx).apps.all.also { assertTrue(it.isEmpty() || it.any { a -> a.component.packageName == ctx.packageName }) }.firstOrNull { it.component.packageName == ctx.packageName } ?: return
         val c = app.component.flattenToString(); val real = app.info.label.toString()
         fun names(home: String, drawer: String): Pair<Boolean, String?> {
             val r = import(zip("nova.db" to db { d ->
@@ -224,7 +225,7 @@ class BackupTest {
             return r.item(60).customTitle to r.snapshot.overrides.firstOrNull { it.key == app.key }?.title
         }
         assertEquals("not renamed", false to null, names(real, real))
-        assertEquals("${app.key} renamed in the drawer, which home follows; listed now: ${App.of(ctx).apps.all.map { it.key }}", false to "Mine", names("Mine", "Mine"))
+        assertEquals("renamed in the drawer, which home follows", false to "Mine", names("Mine", "Mine"))
         assertEquals("renamed on the home screen alone", true to null, names("Mine", real))
     }
 
