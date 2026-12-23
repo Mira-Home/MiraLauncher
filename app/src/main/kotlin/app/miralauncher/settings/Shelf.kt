@@ -89,16 +89,17 @@ class PackRow(c: Context, private val pack: String, name: String, private val ch
     }
 }
 
-/** Some of the user's older icons, continued with what is set now, and how long that takes on this phone. */
+/** Some of the user's icons, continued with what is set now, and how long that takes on this phone. Those that need it most come first: older ones, then others that the pack does not cover, then any. */
 class FillRow(c: Context) : Preference(c), android.content.SharedPreferences.OnSharedPreferenceChangeListener {
     private val app = App.of(c)
     private val apps = app.apps.visible().let { all -> (app.apps.frequent(8) + all).distinctBy { it.key } }
+    private var chosen: List<app.miralauncher.apps.AppEntry>? = null; private var older = 0; private var here = false
     private val icons = LinkedHashMap<app.miralauncher.apps.AppEntry, Bitmap>(); private val times = ArrayList<Long>(); private var ended = false; private var drawn = false
     private var hole: Hole? = null; private var line: TextView? = null
 
     init { layoutResource = R.layout.shelf; isSelectable = false }
-    override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); work() }
-    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); later.removeCallbacks(start); app.icons.tryOut(emptyList(), 0) { _, _, _ -> }; hole = null; line = null; super.onDetached() }
+    override fun onAttached() { super.onAttached(); here = true; app.prefs.sp.registerOnSharedPreferenceChangeListener(this); work() }
+    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); later.removeCallbacks(start); app.icons.tryOut(emptyList()) { _, _, _ -> }; here = false; hole = null; line = null; super.onDetached() }
     // A slider says so with every step.
     override fun onSharedPreferenceChanged(sp: android.content.SharedPreferences?, key: String?) { if (key?.startsWith("icon_fill_") == true) { later.removeCallbacks(start); later.postDelayed(start, 250) } }
     // Not with the view, which may be out of sight or be made anew meanwhile.
@@ -106,9 +107,10 @@ class FillRow(c: Context) : Preference(c), android.content.SharedPreferences.OnS
     private val start = Runnable { work() }
 
     private fun work() {
-        ended = false; var n = 0; times.clear()
+        val apps = chosen ?: return app.icons.uncovered(apps, SHOWN) { l, n -> chosen = (l + (this.apps - l.toSet())).take(SHOWN); older = n; if (here) work() }
+        ended = false; times.clear()
         // Those from before stay until their turn comes, so that nothing flickers.
-        app.icons.tryOut(if (icons.isEmpty()) apps else icons.keys.toList(), SHOWN) { e, b, ms -> if (e == null || b == null) ended = true else { icons[e] = b; n++; if (ms >= 0) times += ms }; fill() }
+        app.icons.tryOut(apps) { e, b, ms -> if (e == null || b == null) ended = true else { icons[e] = b; if (ms >= 0) times += ms }; fill() }
         fill()
     }
 
@@ -129,7 +131,7 @@ class FillRow(c: Context) : Preference(c), android.content.SharedPreferences.OnS
         val all = icons.entries.toList()
         for (i in 0 until if (ended) maxOf(1, all.size) else SHOWN) to.addView(IconView(context, s).apply { label = all.getOrNull(i)?.key?.label.orEmpty(); icon = all.getOrNull(i)?.value }, LinearLayout.LayoutParams(0, -2, 1f))
         line?.text = when {
-            ended && all.isEmpty() -> context.str(R.string.fill_no_icons)
+            ended && older == 0 -> context.str(R.string.fill_no_icons)
             times.isNotEmpty() -> context.str(R.string.fill_time, java.text.NumberFormat.getInstance().apply { maximumFractionDigits = 2; minimumFractionDigits = 2 }.format(times.average() / 1000))
             else -> context.str(R.string.fill_kept).takeIf { ended }.orEmpty()
         }

@@ -41,7 +41,7 @@ class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = f
     private val again: () -> Unit = { hole?.let(::fill) }
     private fun seek() {
         val pack = app.prefs[P.iconPack]; if (!look || pack == barePack) return
-        barePack = pack; bare = emptyList(); if (pack.isNotEmpty()) app.icons.uncovered((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, 2) { if (barePack == pack) { bare = it; again() } }
+        barePack = pack; bare = emptyList(); if (pack.isNotEmpty()) app.icons.uncovered((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, 2) { l, _ -> if (barePack == pack) { bare = l; again() } }
     }
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = again()
 

@@ -115,7 +115,7 @@ class ContentFillTest {
         TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); app.prefs[P.iconFrames] = "CONTINUE"
         val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "fill")).setup(); val a = c.get(); settle()
         assertTrue("${a.texts()}", a.texts().any { it.startsWith("Experimental") })
-        assertTrue("without a pack there is nothing to do", a.texts().any { it == a.getString(R.string.fill_no_icons) } || run { Thread.sleep(500); settle(); a.getString(R.string.fill_no_icons) in a.texts() })
+        assertTrue("no older icons", a.texts().any { it == a.getString(R.string.fill_no_icons) } || run { Thread.sleep(500); settle(); a.getString(R.string.fill_no_icons) in a.texts() })
         app.prefs[P.fillSize] = 80; app.prefs[P.fillGrain] = "NONE"
         a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first().let { it.scrollToPosition(it.adapter!!.itemCount - 1) }; settle()
         a.press(R.string.reset); assertEquals(90, app.prefs[P.fillSize]); assertEquals("FULL", app.prefs[P.fillGrain]); c.destroy()
@@ -164,5 +164,14 @@ class ContentFillTest {
         wait("an older icon is shown") { sample().any { it.label == old } }; assertEquals(4, sample().size)
         val before = sample().first { it.label == old }.icon!!.px(); app.prefs[P.iconFrames] = "CONTINUE"
         wait("it follows") { !sample().first { it.label == old }.icon!!.px().contentEquals(before) }; c.destroy()
+    }
+
+    @Test fun iconsInLayersStandInForOlderOnes() {
+        TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); app.prefs[P.iconPack] = app.packageName; app.prefs[P.iconFrames] = "CONTINUE"; app.icons.refresh(); ReflectionHelpers.setField(app.icons, "pack", pack())
+        for (x in app.apps.all) { x.info.activityInfo.icon = 78; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 78, android.graphics.drawable.AdaptiveIconDrawable(android.graphics.drawable.ColorDrawable(blue), GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(red); setSize(20, 20) }.let { android.graphics.drawable.InsetDrawable(it, 40) })) }
+        val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "fill")).setup(); val a = c.get()
+        fun now() = a.shown().filterIsInstance<app.miralauncher.ui.IconView>().firstOrNull { it.icon != null }?.icon?.px()
+        fun wait(what: String, ok: () -> Boolean) { val end = System.currentTimeMillis() + 15_000; while (!ok()) { assertTrue(what, System.currentTimeMillis() < end); Thread.sleep(30); settle() } }
+        wait("something is shown") { now() != null }; val first = now()!!; app.prefs[P.fillSize] = 75; wait("it follows") { now()?.contentEquals(first) == false }; wait("and says why") { a.getString(R.string.fill_no_icons) in a.texts() }; c.destroy()
     }
 }

@@ -502,7 +502,7 @@
     <!-- %1$s is a number of seconds, such as 0.35 -->
     <string name="fill_time">About %1$s s for each icon on this phone. It happens once, in the background.</string>
     <string name="fill_kept">These icons were worked out before, so they are there at once.</string>
-    <string name="fill_no_icons">None of your apps need this: your icon pack covers them, or their icons can fill a frame already.</string>
+    <string name="fill_no_icons">None of your apps has an older icon that your pack does not cover. These have layers, so only the icon size changes them.</string>
     <string name="style_uncovered">Style icons the pack does not cover</string>
     <string name="icon_shape">Icon shape</string>
     <string name="reshape_older">Reshape older icons</string>

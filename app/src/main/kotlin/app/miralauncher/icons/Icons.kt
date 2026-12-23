@@ -134,24 +134,24 @@ class Icons(private val app: App) {
     private fun older(e: AppEntry) = pack?.icon(e.component, app.apps.alone(e)) == null && moving(e, pack) == null && e.info.getIcon(0).let { it != null && it !is AdaptiveIconDrawable }
 
     /** Up to [most] of [apps] that the icon pack has none for, those with an older icon first: their icons show what is done with such. Found in the background. */
-    fun uncovered(apps: List<AppEntry>, most: Int, show: (List<AppEntry>) -> Unit) = trier.execute {
-        val pack = pack ?: return@execute; val old = ArrayList<AppEntry>(); val others = ArrayList<AppEntry>()
+    fun uncovered(apps: List<AppEntry>, most: Int, show: (List<AppEntry>, Int) -> Unit) = trier.execute {
+        val pack = pack; val old = ArrayList<AppEntry>(); val others = ArrayList<AppEntry>()
         for (e in apps) try {
             if (old.size == most) break
-            if (app.store.overrides[e.key]?.icon == null && pack.icon(e.component, app.apps.alone(e)) == null && moving(e, pack) == null) (if (older(e)) old else others) += e
+            if (app.store.overrides[e.key]?.icon == null && pack?.icon(e.component, app.apps.alone(e)) == null && moving(e, pack) == null) (if (older(e)) old else others) += e
         } catch (_: RuntimeException) { } catch (_: OutOfMemoryError) { break }
-        val found = (old + others).take(most); main.post { show(found) }
+        val found = (old + others).take(most); main.post { show(found, old.size) }
     }
 
     private val asked = AtomicInteger()
-    /** Continues the icons of up to [most] apps with what is set now, one after the other. Each comes to [show] on the main thread, with how many milliseconds it took if it was worked out, and in the end null. */
-    fun tryOut(apps: List<AppEntry>, most: Int, show: (AppEntry?, Bitmap?, Long) -> Unit) {
+    /** Draws the own icons of [apps] in the frame of the pack with what is set now, one after the other. Each comes to [show] on the main thread, with how many milliseconds it took if it was worked out, and in the end null. */
+    fun tryOut(apps: List<AppEntry>, show: (AppEntry?, Bitmap?, Long) -> Unit) {
         val turn = asked.incrementAndGet()
         trier.execute {
-            var n = 0; val pack = pack
+            val pack = pack
             for (e in apps) {
-                if (turn != asked.get() || n == most) break
-                try { if (pack == null || !older(e)) continue; n++; var ms = -1L
+                if (turn != asked.get()) break
+                try { if (pack == null) continue; var ms = -1L
                     val b = shaded(styled(themed(pack, e.info.getIcon(0)!!, e.key.hashCode(), e.key) { ms = it })); main.post { if (turn == asked.get()) show(e, b, ms) }
                 } catch (_: RuntimeException) { } catch (_: OutOfMemoryError) { break }
             }
