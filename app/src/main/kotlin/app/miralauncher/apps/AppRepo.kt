@@ -12,6 +12,9 @@ import android.os.UserHandle
 import android.os.UserManager
 import app.miralauncher.App
 import app.miralauncher.Report
+import app.miralauncher.model.GroupTree
+import app.miralauncher.model.GroupType
+import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import java.text.Collator
@@ -184,15 +187,25 @@ class AppRepo(private val app: App) {
     fun isWork(profile: Long): Boolean = profile > 0 && (android.os.Build.VERSION.SDK_INT < 35 ||
         launcherApps.getLauncherUserInfo(user(profile))?.userType.let { it == null || it == UserManager.USER_TYPE_PROFILE_MANAGED })
 
+    /** The apps of the main list. */
     fun visible() = all.filter { it.key !in app.store.hidden }
+    /** All but the apps that are really hidden: taken off the main list, and in no folder or tab either. Those in one were only put away. */
+    fun known(): List<AppEntry> {
+        val s = app.store; val p = app.prefs; if (s.hidden.isEmpty()) return all
+        val tree = GroupTree(s.groups); val tabs = if (p[P.drawerTabs]) s.groups.filter { it.type != GroupType.FOLDER } else emptyList()
+        val put = (tree.top(p[P.drawerKeep], p[P.drawerAway]) + tabs).flatMap { tree.appsIn(it.id) }.mapNotNullTo(HashSet()) { find(it)?.key }
+        val home = s.items.filter { it.type == ItemType.FOLDER }.mapTo(HashSet()) { it.id }
+        s.items.filter { it.container in home }.mapNotNullTo(put) { (it.target as? Launchable.App)?.let(::find)?.key }
+        return all.filter { it.key !in s.hidden || it.key in put }
+    }
     /** What typing in a search box looks through. Hiding an app tidies the drawer; it should still be possible to find it. */
-    fun searchable() = if (app.prefs[P.searchHidden]) all else visible()
-    fun frequent(n: Int) = visible().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.count }.take(n)
+    fun searchable() = if (app.prefs[P.searchHidden]) all else known()
+    fun frequent(n: Int) = known().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.count }.take(n)
     /** Shortcuts of apps, opened from anywhere in Mira, that are used the most. */
     fun frequentShortcuts(n: Int): List<Launchable.Shortcut> = app.store.usage.entries.filter { it.key.startsWith("shortcut:") }.sortedByDescending { it.value.count }
         .mapNotNull { Launchable.parse(it.key) as? Launchable.Shortcut }.filter { s -> all.any { it.component.packageName == s.pkg && it.profile == s.profile } }.distinctBy { it.pkg to it.id }.take(n)
-    fun recent(n: Int) = visible().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.last }.take(n)
-    fun newest(n: Int) = visible().sortedByDescending { it.installed }.take(n)
+    fun recent(n: Int) = known().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.last }.take(n)
+    fun newest(n: Int) = known().sortedByDescending { it.installed }.take(n)
 
     fun shortcuts(pkg: String?, profile: Long, ids: List<String>? = null): List<ShortcutInfo> {
         if (!launcherApps.hasShortcutHostPermission()) return emptyList()

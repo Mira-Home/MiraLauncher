@@ -62,6 +62,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- "Hidden" now means that an app is in no folder or tab. Search always finds the others, even if "Find hidden apps" is off, and they can
+  show up under Frequent, Recent and New.
 - The picture of a theme shows icons you chose yourself, and follows "Restyle icons I chose myself" and the wallpaper choice at once.
 - "Folders" is gone from the long-press menu. It is in "Edit", as "Folders and tabs".
 - Holding an empty spot: the frame around the page and the buttons grow and shrink together with the page.

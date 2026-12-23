@@ -562,7 +562,7 @@
     <string name="include_calendar">Include calendar events</string>
     <string name="include_calendar_about">What is coming up within a year. Read on this device only</string>
     <string name="search_hidden">Find hidden apps</string>
-    <string name="search_hidden_about">Apps hidden from the drawer still turn up when you search for them</string>
+    <string name="search_hidden_about">Search also finds apps you hid that are in no folder or tab. It always finds those that are in one</string>
     <string name="tab_style">Tab style</string>
     <string name="tab_plain">Plain</string>
     <!-- Drawer tabs in capitals, with a line under the current one -->

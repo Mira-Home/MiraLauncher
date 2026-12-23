@@ -1,5 +1,6 @@
 package app.miralauncher
 
+import app.miralauncher.apps.AppEntry
 import app.miralauncher.apps.AppRepo
 import app.miralauncher.model.Store
 import android.view.View
@@ -369,6 +370,25 @@ class DrawerTest {
     @Test fun namesFromPackages() {
         for ((p, n) in listOf("com.udemy.android" to "Udemy", "com.duolingo" to "Duolingo", "org.mozilla.fire_fox" to "Fire fox", "au.com.bank.mobile" to "Bank", "com.android" to "Android", "x" to "X"))
             assertEquals(p, n, Names.guess(p))
+    }
+
+    /** An app that is in a folder or a tab is only put away. */
+    @Test fun hiddenMeansInNoFolderOrTab() {
+        install("t.a" to "App lone", "t.b" to "App folder", "t.c" to "App tab", "t.d" to "App deep", "t.e" to "App home", "t.f" to "App seen"); app.apps.reload()
+        for (x in "abcde") app.store.setHidden(key("t.$x"), true)
+        app.apps.all.forEach { app.store.recordLaunch(it.key) }
+        val inner = Group(0, "In", GroupType.FOLDER, 0, apps = listOf(key("t.d"))).also(app.store::save)
+        app.store.save(Group(0, "Out", GroupType.FOLDER, 1, apps = listOf(key("t.b"), inner.ref)))
+        app.store.save(Group(0, "Tab", GroupType.TAB, 2, apps = listOf(key("t.c"))))
+        val home = Item(type = ItemType.FOLDER, title = "Home", container = 1).also(app.store::save)
+        app.store.save(Item(target = app.apps[key("t.e")]!!.target, title = "App home", container = home.id))
+        fun names(l: List<AppEntry>) = l.map { it.label.removePrefix("App ") }.toSet()
+        val put = setOf("folder", "tab", "deep", "home", "seen")
+        assertEquals("the setting is on", put + "lone", names(app.apps.searchable()))
+        app.prefs[P.searchHidden] = false
+        assertEquals(put, names(app.apps.searchable())); for (l in listOf(app.apps.frequent(9), app.apps.recent(9), app.apps.newest(9))) assertEquals(put, names(l))
+        assertEquals("the main list stays as it was", setOf("seen"), names(app.apps.visible()))
+        app.prefs[P.drawerTabs] = false; assertEquals("no tabs, so it cannot be seen there", put - "tab", names(app.apps.searchable()))
     }
 
     @Test fun hiddenAppsAreListedByTheirOwnNames() {
