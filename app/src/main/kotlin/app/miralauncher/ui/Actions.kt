@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.view.View
 import android.widget.Toast
 import app.miralauncher.R
+import app.miralauncher.model.Engine
 import app.miralauncher.model.Action
 import app.miralauncher.apps.AppRepo
 import app.miralauncher.icons.Icons
@@ -149,7 +150,7 @@ class Actions(private val l: LauncherActivity) {
 
     fun webSearch(q: String) {
         if (prefs[P.searchProvider] == QUICK) { if (quick(l)) return quickSearch(q) else if (q.isEmpty()) return l.openSearch() }
-        val url = if (prefs[P.searchProvider] == QUICK) PROVIDERS.getValue(P.searchProvider.default).second else PROVIDERS[prefs[P.searchProvider]]?.second ?: prefs[P.searchProviderUrl]
+        val url = if (prefs[P.searchProvider] == QUICK) PROVIDERS.getValue(P.searchProvider.default).second else PROVIDERS[prefs[P.searchProvider]]?.second ?: Engine.of(prefs, prefs[P.searchProvider])?.url ?: prefs[P.searchProviderUrl]
         if (q.isEmpty() && prefs[P.searchProvider] == "SYSTEM") return guard { l.startActivity(Intent(SearchManager.INTENT_ACTION_GLOBAL_SEARCH).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         if (q.isEmpty()) return l.openSearch()
         guard {
@@ -239,7 +240,8 @@ class Actions(private val l: LauncherActivity) {
 
         /** Logos of places to search, with their colour. Bing has none that is free to use. */
         val LOGOS = mapOf("DUCKDUCKGO" to (R.drawable.logo_duckduckgo to 0xFFDE5833.toInt()), "GOOGLE" to (R.drawable.logo_google to 0xFF4285F4.toInt()), "STARTPAGE" to (R.drawable.logo_startpage to 0xFF6563FF.toInt()),
-            "BRAVE" to (R.drawable.logo_brave to 0xFFFB542B.toInt()), "ECOSIA" to (R.drawable.logo_ecosia to 0xFF008009.toInt()), "WIKIPEDIA" to (R.drawable.logo_wikipedia to 0))
+            "BRAVE" to (R.drawable.logo_brave to 0xFFFB542B.toInt()), "ECOSIA" to (R.drawable.logo_ecosia to 0xFF008009.toInt()), "WIKIPEDIA" to (R.drawable.logo_wikipedia to 0),
+            "MAPS" to (R.drawable.logo_googlemaps to 0xFF4285F4.toInt()), "YOUTUBE" to (R.drawable.logo_youtube to 0xFFFF0000.toInt()), "SPOTIFY" to (R.drawable.logo_spotify to 0xFF1ED760.toInt()))
 
         val PROVIDERS = linkedMapOf(
             "SYSTEM" to ("" to ""),

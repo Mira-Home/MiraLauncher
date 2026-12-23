@@ -211,7 +211,8 @@ jobs:
           kind=--prerelease
           case "$GITHUB_REF_TYPE:$VERSION" in tag:*-*) ;; tag:*) kind=--latest ;; esac
           # The lines of CHANGELOG.md that the last release did not have yet. GitHub adds its link to all changes below them.
-          before=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq '[.[]|select(.draft|not)][0].tag_name // empty')
+          # From the tags, as GitHub's list of releases can be out of date by an hour and more.
+          before=$(git tag -l 'v*' --sort=-creatordate | grep -vx "v$VERSION" | head -1 || true)
           [ -z "$before" ] || bash .github/same-key.sh "$before"
           { [ -n "$before" ] && git show "$before:CHANGELOG.md"; } > "$RUNNER_TEMP/before.md" 2>/dev/null || true
           python3 .github/notes.py "$VERSION" "$RUNNER_TEMP/before.md" | tee "$RUNNER_TEMP/notes.md"

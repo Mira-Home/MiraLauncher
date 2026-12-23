@@ -47,11 +47,14 @@ lines that were added since the one before it, and a release lists all of its se
 - Search finds pages of your phone's settings, such as Bluetooth. You can turn that off in the search settings.
 - Search knows what people type for short: "yt" for YouTube, "wa" for WhatsApp, "bt" for Bluetooth.
 - Search engines are shown with their logo.
+- Your own search engines can have an icon, can be changed later, and one of them can be the one for searching the web.
+- Hold the store button in an empty search to choose which store, too.
 - Apps your icon pack does not cover now fill its frame, or give it their color if their icon is too old for that, instead of sitting
   on a frame in a color picked at random. You can also leave out the frame, or keep it as it was.
 - If you renamed an app, choose whether search shows its original name or yours. It finds the app by both.
-- Search results line up, each with an icon. Searching the web is one line, with the app store and other places as icons at its end. Hold the
-  store's icon to choose which store.
+- With cards, search results of the same kind share one card.
+- Search results line up, each with an icon. Searching the web is one line, with the app store as an icon at its end. Hold that icon to
+  choose which store. All other places to search are below, each with its icon.
 - Search finds "Wi-Fi" when you type "wifi", and "YouTube" when you type "you tube".
 - More is carried over from Nova: the rows of frequent apps and shortcuts in the drawer, its keyboard on opening, whether it stays where
   you left it, swiping left and right, and gestures that jump to a page.

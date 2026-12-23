@@ -280,6 +280,37 @@ class FeatureTest {
         }
     }
 
+    /** Results of one kind share a card, and all words begin at the same place. */
+    @Test fun searchResultsAreInLine() {
+        phone(); p[P.searchWindow] = true; p[P.searchCards] = true; p[P.nightMode] = "ALWAYS"; install("t.set" to "Settings"); val pm = shadowOf(app.packageManager)
+        val page = android.content.pm.ActivityInfo().apply { packageName = "t.set"; name = "t.set.Main"; exported = true; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "t.set" } }
+        for (x in listOf(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY, android.provider.Settings.ACTION_SETTINGS)) @Suppress("DEPRECATION") pm.addResolveInfoForIntent(Intent(x), android.content.pm.ResolveInfo().apply { activityInfo = page })
+        launcher { a ->
+            a.openSearch("batt"); settle(); a.picture("search-cards")
+            fun word(s: String) = a.shown().filterIsInstance<android.widget.TextView>().first { it.text.toString() == s }
+            fun left(v: View) = IntArray(2).also(v::getLocationOnScreen)[0]
+            val two = listOf("Battery", "Battery saver").map(::word); val web = word("Search “batt”")
+            assertEquals("in line", setOf(left(two[0])), (two + web).map(::left).toSet())
+            fun card(v: View) = generateSequence(v) { it.parent as? View }.first { it.clipToOutline }
+            assertSame("one card for one kind", card(two[0]), card(two[1])); assertNotSame(card(two[0]), card(web))
+            a.shown().filterIsInstance<EditText>().first().setText(""); settle(); a.picture("search-idle")
+            assertTrue("ask which store", a.findViewById<View>(R.id.search_end).performLongClick()); assertEquals(Intent.ACTION_CHOOSER, shadowOf(a).nextStartedActivity.action)
+        }
+    }
+
+    @Test fun ownSearchEngines() {
+        val red = ByteArrayOutputStream().also { o -> android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) }.toByteArray()
+        phone(); p[P.searchOwn] = setOf("Old one\thttps://old.example/?q=%s"); val old = Engine.all(p).single(); assertNull("as they were kept so far", old.icon)
+        val new = Engine("Kagi", "https://kagi.example/search?q=%s", red); p[P.searchProvider] = old.key; Engine.change(p, old, new)
+        assertEquals("still the one for the web", new.key, p[P.searchProvider]); assertArrayEquals(red, Engine.all(p).single().icon)
+        Engine.change(p, null, Engine("My wiki", "https://wiki.example/?s=%s"))
+        launcher { a ->
+            a.openSearch("a b"); settle(); a.picture("search-own"); assertTrue("Kagi" in a.texts() && "My wiki" in a.texts()); a.press("Search “a b”")
+            assertEquals("https://kagi.example/search?q=a%20b", generateSequence { shadowOf(a).nextStartedActivity }.last().dataString)
+        }
+        Engine.change(p, new, null); assertEquals("gone, so back to the usual", P.searchProvider.default, p[P.searchProvider])
+    }
+
     @Test fun searchInAWindowWithCards() {
         phone(); p[P.searchWindow] = true; p[P.searchCards] = true; p[P.nightMode] = "ALWAYS"; p[P.searchOwn] = setOf("My wiki\thttps://wiki.example/?s=%s")
         launcher { a ->

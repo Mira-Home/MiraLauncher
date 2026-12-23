@@ -929,10 +929,10 @@
     <string name="parcels">Track parcels</string>
     <string name="parcels_about">Recognises tracking numbers of UPS, FedEx, USPS, DHL and international post</string>
     <string name="track_parcel">Track with %1$s</string>
-    <string name="own_providers">Your own places to search</string>
-    <string name="own_providers_about">Offered below the results, next to the others</string>
-    <string name="own_provider_help">Type the name of the place and the address it searches with, with %1$s where the words go.</string>
-    <string name="remove_name">Remove %1$s</string>
+    <string name="own_providers">Your own search engines</string>
+    <string name="own_providers_about">Offered below the results. You can also choose one for “Web search” above</string>
+    <string name="own_provider_help">Type its name and the address it searches with, with %1$s where the words go. Tap the picture to choose an icon.</string>
+    <string name="new_engine">New search engine</string>
     <string name="paste">Paste and search</string>
     <string name="search_bar_settings">Search bar settings</string>
     <string name="notification_settings">Notification settings</string>
