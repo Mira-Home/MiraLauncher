@@ -19,7 +19,7 @@ def tree():
 def box(n): return list(map(int, re.findall(r'-?\d+', n.get('bounds'))))
 def mid(b): return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
 def label(n): return n.get('text') or n.get('content-desc') or ''
-def mine(r): return [n for n in r.iter('node') if n.get('package') != 'com.android.systemui']
+def mine(r): return [n for n in r.iter('node') if n.get('package') not in ('com.android.systemui', 'com.google.android.apps.nexuslauncher', 'com.android.launcher3')] # the last two draw the navigation keys
 def texts(r): return [label(n) for n in mine(r) if label(n)]
 def find(t, r=None, last=False):
     m = [n for n in mine(r if r is not None else tree()) if re.fullmatch(t, label(n), re.I) and box(n)[2] > box(n)[0]]
@@ -59,11 +59,15 @@ def drag(a, b, pause=.8, shots=None):
     d.touch.up(*b); time.sleep(1)
 def back_to_start():
     """Nova as it is right after installing, past its first questions."""
-    sh(f'am force-stop {N}; pm clear {N}'); time.sleep(1); d.press('home'); time.sleep(7)
-    for _ in range(5):
-        b = find('skip setup|skip|get started|next|done|ok|not now|allow|continue|apply')
-        if b is None: break
-        d.click(*mid(box(b))); time.sleep(3)
+    sh(f'am force-stop {N}; pm clear {N}'); time.sleep(1); d.press('home'); calm = 0
+    for _ in range(45):
+        time.sleep(1.5); r = tree(); f = focus(); b = find('skip setup|skip', r) or find('get started|next|done|ok|not now|allow|continue|apply', r)
+        if b is not None and (N in f or 'permission' in f): d.click(*mid(box(b))); calm = 0; continue
+        if N in f and 'onboarding' not in f and len(texts(r)) > 2:
+            calm += 1
+            if calm == 3: break
+        elif N not in f: d.press('home')
+    else: say('NOT AT HOME', focus(), texts(tree()))
     home()
 def row_list(r):
     """Everything on a settings page that can be tapped: (label, all its text, place, checked)."""

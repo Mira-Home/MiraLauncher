@@ -118,7 +118,7 @@ def touch():
     def first_start():
         """Each step of the first start, and each choice on it."""
         def begin(n):
-            sh(f'am force-stop {N}; pm clear {N}'); time.sleep(1); d.press('home'); time.sleep(7)
+            sh(f'am force-stop {N}; pm clear {N}'); time.sleep(1); d.press('home'); time.sleep(14)
             for _ in range(n):
                 b = find('next|get started|continue|done|apply|skip')
                 if b is None: return False
@@ -264,6 +264,7 @@ def settings(start):
     back_to_start(); base = look(); say('settling', [round(differ(x, y), 1) for x, y in zip(base, look())])
     crawl(start)
 back_to_start()
+if 'onboarding' in focus(): sys.exit('Nova would not get past its first questions')
 if PART.startswith('touch'): touch()
 else: settings(PART.split(' > '))
 say('minutes', round((time.time() - T0) / 60, 1))
