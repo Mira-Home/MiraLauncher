@@ -351,7 +351,7 @@ class Page : PreferenceFragmentCompat() {
         find(preferenceScreen)?.let(::scrollToPreference)
     }
 
-    private fun sample(c: P.Cell) { Sample(ctx, c).also { target.addPreference(it) } }
+    private fun sample(c: P.Cell, look: Boolean = false) { Sample(ctx, c, look).also { target.addPreference(it) } }
 
     private fun cell(title: String, c: P.Cell) = section(title) {
         if (c !== P.desktopCell) switch(c.matchDesktop, str(R.string.match_home_size))
@@ -459,7 +459,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun look() {
-        sample(P.desktopCell)
+        sample(P.desktopCell, look = true)
         section(str(R.string.icons)) {
             link(str(R.string.icon_pack), IconPack.installed(ctx)[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; switch(P.maskUnthemed, str(R.string.style_uncovered)); if (p[P.iconPack].isNotEmpty() && p[P.maskUnthemed]) choice(P.iconFrames, str(R.string.icon_frames), mapOf("FILL" to str(R.string.frame_fill), "CONTINUE" to str(R.string.fill_experimental), "MATCH" to str(R.string.frame_match), "NONE" to str(R.string.frame_none), "PACK" to str(R.string.frame_pack))) { reload() }
             if (p[P.iconPack].isNotEmpty() && p[P.maskUnthemed] && p[P.iconFrames] == "CONTINUE") link(str(R.string.fill_tune), str(R.string.fill_tune_about)) { go("fill") }

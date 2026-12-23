@@ -138,4 +138,31 @@ class ContentFillTest {
             s.performClick(); (dialog() as android.app.AlertDialog).getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle(); assertEquals(setOf(e.key), app.prefs[P.fillNot])
         }
     }
+
+    @Test fun thePreviewFollowsEverySetting() {
+        TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); app.prefs[P.iconPack] = app.packageName; app.prefs[P.iconFrames] = "CONTINUE"; app.icons.refresh(); ReflectionHelpers.setField(app.icons, "pack", pack())
+        val old = BitmapDrawable(app.resources, icon(blue) { c, p -> p.color = red; c.drawRect(0f, 0f, 144f, 5f, p); c.drawRect(0f, 139f, 144f, 144f, p); c.drawRect(0f, 0f, 5f, 144f, p); c.drawRect(139f, 0f, 144f, 144f, p); val r = java.util.Random(3); for (x in 8..135) for (y in 8..135) { p.color = Color.rgb(30 + r.nextInt(60), 80, 190); c.drawPoint(x.toFloat(), y.toFloat(), p) } })
+        for (x in app.apps.all) { x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, old) }
+        val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "fill")).setup(); val a = c.get(); val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
+        fun now(): IntArray? = a.shown().filterIsInstance<app.miralauncher.ui.IconView>().firstOrNull { it.icon != null }?.icon?.px()
+        fun wait(what: String, ok: (IntArray?) -> Boolean): IntArray { val end = System.currentTimeMillis() + 15_000; while (!ok(now())) { assertTrue("the preview never followed: $what", System.currentTimeMillis() < end); Thread.sleep(30); settle() }; return now()!! }
+        var last = wait("first") { it != null }
+        fun change(what: String, f: () -> Unit) { val b = last; f(); last = wait(what) { it != null && !it.contentEquals(b) } }
+        change("size") { app.prefs[P.fillSize] = 76 }; change("border") { app.prefs[P.fillBorder] = "REMOVE" }; change("grain") { app.prefs[P.fillGrain] = "NONE" }
+        // Changed further down the page, while the preview is out of sight.
+        change("size, from below") { list.scrollToPosition(list.adapter!!.itemCount - 1); settle(); app.prefs[P.fillSize] = 98; settle(); repeat(3) { list.adapter!!.notifyItemChanged(0) }; list.scrollToPosition(0); settle() }
+        c.destroy()
+    }
+
+    @Test fun lookAndFeelShowsIconsThePackDoesNotCover() {
+        TestPhone.install(*(1..8).map { "t.a$it" to "App $it" }.toTypedArray()); app.prefs[P.iconPack] = app.packageName; app.icons.refresh(); ReflectionHelpers.setField(app.icons, "pack", pack())
+        // Only the last one is of the old kind.
+        app.apps.all.last().let { x -> x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, raw()) }; val old = app.apps.all.last().label
+        val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "look")).setup(); val a = c.get()
+        fun sample() = a.shown().filterIsInstance<app.miralauncher.ui.IconView>()
+        fun wait(what: String, ok: () -> Boolean) { val end = System.currentTimeMillis() + 15_000; while (!ok()) { assertTrue("$what: ${sample().map { it.label }}", System.currentTimeMillis() < end); Thread.sleep(30); settle() } }
+        wait("an older icon is shown") { sample().any { it.label == old } }; assertEquals(4, sample().size)
+        val before = sample().first { it.label == old }.icon!!.px(); app.prefs[P.iconFrames] = "CONTINUE"
+        wait("it follows") { !sample().first { it.label == old }.icon!!.px().contentEquals(before) }; c.destroy()
+    }
 }

@@ -65,6 +65,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- With an icon pack, the preview in "Look and feel" shows icons that the pack does not cover too, so that you see what happens to them.
 - Frames of icon packs can also stay around the icon, in the color of its edge. Icons that cannot fill a frame get such a color as well,
   even if their edge has several.
 - Older icons that are full squares fill the frames of icon packs too. They are enlarged and cut to the shape of the frame, even a star or a heart.

@@ -98,9 +98,11 @@ class FillRow(c: Context) : Preference(c), android.content.SharedPreferences.OnS
 
     init { layoutResource = R.layout.shelf; isSelectable = false }
     override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); work() }
-    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); hole?.removeCallbacks(start); app.icons.tryOut(emptyList(), 0) { _, _, _ -> }; hole = null; line = null; super.onDetached() }
+    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); later.removeCallbacks(start); app.icons.tryOut(emptyList(), 0) { _, _, _ -> }; hole = null; line = null; super.onDetached() }
     // A slider says so with every step.
-    override fun onSharedPreferenceChanged(sp: android.content.SharedPreferences?, key: String?) { if (key?.startsWith("icon_fill_") == true) hole?.let { it.removeCallbacks(start); it.postDelayed(start, 250) } }
+    override fun onSharedPreferenceChanged(sp: android.content.SharedPreferences?, key: String?) { if (key?.startsWith("icon_fill_") == true) { later.removeCallbacks(start); later.postDelayed(start, 250) } }
+    // Not with the view, which may be out of sight or be made anew meanwhile.
+    private val later = android.os.Handler(android.os.Looper.getMainLooper())
     private val start = Runnable { work() }
 
     private fun work() {
