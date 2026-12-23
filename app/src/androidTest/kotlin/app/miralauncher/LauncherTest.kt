@@ -168,10 +168,10 @@ class LauncherTest {
             val all = manager.installedProviders.filter { it.configure == null }.distinctBy { it.provider.packageName }.take(6)
             assertTrue("this device has no widgets to try", all.isNotEmpty())
             for (p in all) {
-                // Android 8 fails any look at the screen, such as UiAutomator's, between the next two calls: let it finish looking first.
-                device.waitForIdle()
-                val id = host.allocateAppWidgetId()
-                assertTrue(manager.bindAppWidgetIdIfAllowed(id, p.profile, p.provider, null))
+                // Android 8 to 10 fail any look at Mira while it has a number without a widget. UiAutomator looks from the main thread whenever
+                // the screen changes, so both calls are made there in one go, as Mira does.
+                var id = -1
+                onMain { id = host.allocateAppWidgetId(); assertTrue(manager.bindAppWidgetIdIfAllowed(id, p.profile, p.provider, null)) }
                 layout(Item(type = ItemType.WIDGET, w = 4f, h = 3f, widgetId = id, provider = p.provider), icon("Below", 0, 4))
                 see("Below"); Thread.sleep(1500)
                 assertFalse("${p.provider} cannot be drawn", device.hasObject(By.text(error)))

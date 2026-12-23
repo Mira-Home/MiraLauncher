@@ -126,8 +126,13 @@ class FeatureTest {
 
     /** Whatever notifications do, the thread that answers the Home button only hears of it when a badge changes. */
     @Test fun notificationsAreCountedElsewhere() {
-        org.junit.Assume.assumeTrue("the simulated Android 8 has no ranking to ask", android.os.Build.VERSION.SDK_INT >= 28)
         val s = org.robolectric.Robolectric.setupService(BadgeService::class.java); val shadow = shadowOf(s)
+        // Android hands over the order of the notifications before anything else; the simulated Android 8 and 9 leave it out.
+        if (android.os.Build.VERSION.SDK_INT <= 28) {
+            val c = Class.forName("android.service.notification.NotificationRankingUpdate"); val made = c.constructors.first { it.parameterCount > 1 }
+            val none = made.parameterTypes.map { t -> when (t) { android.os.Bundle::class.java -> android.os.Bundle(); IntArray::class.java -> IntArray(0); else -> emptyArray<String>() } }
+            org.robolectric.util.ReflectionHelpers.setField(s.currentRanking, "mRankingUpdate", made.newInstance(*none.toTypedArray()))
+        }
         fun post(id: Int, text: String) = shadow.addActiveNotification("t.a", id, android.app.Notification.Builder(app, "c").setSmallIcon(R.drawable.ic_bell).setContentTitle(text).build())
         var heard = 0; BadgeService.onChange = { assertSame(android.os.Looper.getMainLooper(), android.os.Looper.myLooper()); heard++ }
         val worker = org.robolectric.util.ReflectionHelpers.callInstanceMethod<android.os.Handler>(BadgeService.Companion, "getWorker")
