@@ -18,6 +18,9 @@ import java.time.LocalDate
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.backup.MiraBackup
+import app.miralauncher.backup.Theme
+import app.miralauncher.backup.ThemeFile
+import app.miralauncher.backup.Themes
 import app.miralauncher.count
 import app.miralauncher.icons.IconPack
 import app.miralauncher.model.*
@@ -162,7 +165,7 @@ class Page : PreferenceFragmentCompat() {
     private fun build(page: String?) {
         when (page) {
             null -> menu()
-            "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "night" -> night()
+            "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "themes" -> themes(); "night" -> night()
             "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards()
             "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "backup" -> backup(); "about" -> about()
         }
@@ -208,6 +211,9 @@ class Page : PreferenceFragmentCompat() {
         icon = Pickers.swatch(requireContext(), p[x]); isIconSpaceReserved = true
         setOnPreferenceClickListener { Pickers.color(requireContext(), name, p[x]) { c -> p[x] = c; summary = "#%08X".format(c); icon = Pickers.swatch(requireContext(), c) }; true }
     }
+
+    /** For a colour that need not be set: says so, rather than showing one that cannot be seen. */
+    private fun Preference.clear(x: Pref<Int>) { if (p[x] == 0) summary = str(R.string.color_automatic) }
 
     /** Something to open: an action, an app or a shortcut. */
     private fun open(x: Pref<String>, name: String) = link(name, PickerActivity.describe(requireContext(), Launchable.parse(p[x]))) {
@@ -294,7 +300,7 @@ class Page : PreferenceFragmentCompat() {
         val home = requireContext().packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
         if (home != requireContext().packageName) link(str(R.string.set_default), str(R.string.set_default_about)) { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
         page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about))
-        page("folders", str(R.string.page_folders_about)); page("look", str(R.string.page_look_about)); page("night", str(R.string.page_night_about))
+        page("folders", str(R.string.page_folders_about)); page("look", str(R.string.page_look_about)); page("themes", str(R.string.page_themes_about)); page("night", str(R.string.page_night_about))
         page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("badges", str(R.string.page_badges_about)); page("cards", str(R.string.page_cards_about))
         page("backup", str(R.string.page_backup_about)); page("about", str(R.string.page_about_about))
     }
@@ -343,6 +349,7 @@ class Page : PreferenceFragmentCompat() {
             }
             switch(P.drawerTabs, str(R.string.show_tabs)); switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about)); choice(P.drawerTabStyle, str(R.string.tab_style), mapOf("PLAIN" to str(R.string.tab_plain), "CLASSIC" to str(R.string.tab_classic))); choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
             switch(P.drawerMissing, str(R.string.missing_apps), str(R.string.missing_apps_about))
+            choice(P.missingShape, str(R.string.missing_shape), mapOf("SAME" to str(R.string.missing_shape_same)) + shapes())
             switch(P.drawerSmart, str(R.string.smart_folders), str(R.string.smart_folders_about)) { if (it) toast(count(R.plurals.n_sorted, SmartFolders.fill(app))) }
             switch(P.drawerFrequent, str(R.string.frequent_row)); switch(P.drawerShortcuts, str(R.string.shortcuts_row)); switch(P.drawerFoldersFirst, str(R.string.folders_first))
             choice(P.drawerSort, str(R.string.order), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest)))
@@ -351,7 +358,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.drawerStyle, str(R.string.style), mapOf("VERTICAL" to str(R.string.style_vertical), "HORIZONTAL" to str(R.string.style_horizontal), "LIST" to str(R.string.style_list)))
             slider(P.drawerCols, str(R.string.columns), 2, 12); slider(P.drawerRows, str(R.string.rows_horizontal), 2, 14)
             slider(P.drawerColsLand, str(R.string.columns_landscape), 2, 16); slider(P.drawerRowsLand, str(R.string.rows_landscape), 1, 10)
-            slider(P.drawerPadW, str(R.string.side_padding), 0, 48, "dp"); color(P.drawerColor, str(R.string.background)); switch(P.drawerCards, str(R.string.card_background)); color(P.drawerCardColor, str(R.string.card_color))
+            slider(P.drawerPadW, str(R.string.side_padding), 0, 48, "dp"); color(P.drawerColor, str(R.string.background)); color(P.drawerSearchColor, str(R.string.search_field)).clear(P.drawerSearchColor); switch(P.drawerCards, str(R.string.card_background)); color(P.drawerCardColor, str(R.string.card_color))
         }
         section(str(R.string.search_and_scrolling)) {
             choice(P.drawerSearch, str(R.string.search_bar), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))); switch(P.drawerPersistentSearch, str(R.string.open_keyboard))
@@ -390,9 +397,12 @@ class Page : PreferenceFragmentCompat() {
             dial(P.iconShape, P.iconDials)
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
             switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)); switch(P.normalizeIcons, str(R.string.even_sizes))
-            if (Support.themedIcons) switch(P.monochrome, str(R.string.themed_icons), str(R.string.themed_icons_about))
+            choice(P.iconStyle, str(R.string.icon_style), mapOf("NORMAL" to str(R.string.icon_style_normal), "GLYPH" to str(R.string.icon_style_glyph), "GLASS" to str(R.string.icon_style_glass), "GLASS_COLOR" to str(R.string.icon_style_glass_color))) { reload() }
+            if (p[P.iconStyle] == "GLYPH") { color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph)) }
+            if (Support.themedIcons && p[P.iconStyle] == "NORMAL") switch(P.monochrome, str(R.string.themed_icons), str(R.string.themed_icons_about))
         }
         section(str(R.string.screen)) {
+            switch(P.glass, str(R.string.glass), str(R.string.glass_about))
             if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colors), str(R.string.wallpaper_colors_about))
             switch(P.statusBarClear, str(R.string.clear_status_bar), str(R.string.clear_bar_about)); switch(P.navBarClear, str(R.string.clear_nav_bar), str(R.string.clear_bar_about))
             switch(P.hideStatusBar, str(R.string.hide_status_bar)); choice(P.statusDarkIcons, str(R.string.dark_status_icons), (if (Support.wallpaperContrast) mapOf("AUTO" to str(R.string.automatic)) else emptyMap()) + mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off))); switch(P.hideNavBar, str(R.string.hide_nav_bar))
@@ -416,6 +426,30 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
+    /** Everything about themes is on this page. */
+    private fun themes() {
+        val all = Themes(app); val worn = all.worn; val c = requireContext()
+        fun row(t: Theme, extra: String, value: String) = link(t.name.ifEmpty { str(R.string.unnamed_theme) }, if (t.name == worn) str(R.string.theme_in_use) else t.author.takeIf { it.isNotEmpty() }?.let { str(R.string.theme_by, it) }) {
+            startActivity(Intent(c, ImportActivity::class.java).putExtra(extra, value))
+        }.apply { layoutResource = R.layout.theme_row; icon = android.graphics.drawable.BitmapDrawable(resources, ThemePicture.draw(c, t, c.dp(56), c.dp(100))); isIconSpaceReserved = true }
+        link(str(R.string.save_look), str(R.string.save_look_about)) {
+            val field = android.widget.EditText(c).apply { id = R.id.theme_name; setSingleLine(); hint = str(R.string.theme_name) }
+            val box = android.widget.FrameLayout(c).apply { setPadding(c.dp(24), c.dp(8), c.dp(24), 0); addView(field) }
+            AlertDialog.Builder(c).setTitle(str(R.string.save_look)).setView(box).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(str(R.string.save)) { _, _ ->
+                    try { all.keep(ThemeFile.current(app, field.text.toString().trim().ifEmpty { str(R.string.my_theme, LocalDate.now().toString()) })); reload() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
+                }.show()
+        }
+        link(str(R.string.import_theme), str(R.string.import_theme_about)) { startActivity(Intent(c, ImportActivity::class.java)) }
+        if (all.canUndo) link(str(R.string.undo_theme), str(R.string.undo_theme_about)) { all.undo(); reload() }
+        val mine = all.all()
+        if (mine.isNotEmpty()) section(str(R.string.themes_mine)) { mine.forEach { (file, t) -> row(t, ImportActivity.EXTRA_THEME, file) } }
+        section(str(R.string.themes_ready)) { all.ready().forEachIndexed { i, t -> row(t, ImportActivity.EXTRA_READY, i.toString()) } }
+    }
+
+    /** Coming back from putting on, adding or deleting a theme. */
+    override fun onResume() { super.onResume(); if (arguments?.getString("page") == "themes") reload() }
+
     private fun night() {
         choice(P.nightMode, str(R.string.page_night), nights())
         fun time(x: Pref<Int>, name: String) = link(name, "%02d:%02d".format(p[x] / 60, p[x] % 60)) {
@@ -423,6 +457,11 @@ class Page : PreferenceFragmentCompat() {
         }
         time(P.nightStart, str(R.string.starts)); time(P.nightEnd, str(R.string.ends)); color(P.nightColor, str(R.string.background_color)); color(P.searchNightColor, str(R.string.search_background))
         many(P.nightTargets, str(R.string.applies_to), mapOf("SEARCH_BAR" to str(R.string.search_bar), "DRAWER" to str(R.string.action_app_drawer), "DRAWER_ICON" to str(R.string.drawer_icon), "FOLDER" to str(R.string.folders), "SEARCH" to str(R.string.search), "POPUP" to str(R.string.menus)))
+        section(str(R.string.night_colors)) {
+            note(str(R.string.night_colors_about))
+            val names = mapOf("DOCK" to R.string.page_dock, "SEARCH_BAR" to R.string.search_bar, "DRAWER" to R.string.action_app_drawer, "DRAWER_SEARCH" to R.string.drawer_search_field, "FOLDER_ICON" to R.string.folder_icons, "FOLDER" to R.string.folders, "POPUP" to R.string.long_press_menu)
+            P.nightOwn.forEach { (k, x) -> color(x, str(names.getValue(k))).clear(x) }
+        }
     }
 
     private fun gestures() {
@@ -566,11 +605,11 @@ class Page : PreferenceFragmentCompat() {
 
     companion object {
         val TITLES = mapOf(
-            "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "night" to R.string.page_night,
+            "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "themes" to R.string.page_themes, "night" to R.string.page_night,
             "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "backup" to R.string.page_backup, "about" to R.string.page_about,
         )
         private val ICONS = mapOf(
-            "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "look" to R.drawable.ic_page_look, "night" to R.drawable.ic_page_night,
+            "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "look" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "night" to R.drawable.ic_page_night,
             "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "backup" to R.drawable.ic_page_backup, "about" to R.drawable.ic_page_about,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade)).toMap()

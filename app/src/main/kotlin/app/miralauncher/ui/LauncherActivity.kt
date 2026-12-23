@@ -86,7 +86,7 @@ class LauncherActivity : AppCompatActivity() {
         if (isDestroyed) return@Runnable
         if (!app.icons.ready) root.postDelayed(this.prepare, 100) else android.os.Looper.myQueue().addIdleHandler { if (!isDestroyed) drawer.prepare(); false }
     }
-    private val onAppChanged: () -> Unit = { if (inFront && !root.touched) rebuild() else dirty = true }
+    private val onAppChanged: () -> Unit = { if (inFront && !root.touched) rebuild() else { dirty = true; if (!inFront) onEdit() } } // apps are often updated while another is in use
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -310,7 +310,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun dockBackground() {
         if (!::dock.isInitialized) return
         val p = app.prefs; val r = dp(p[P.dockRadius]).toFloat(); val on = p[P.dockCorners]
-        val back = Look.rounded(p[P.dockColor], 0f).apply { cornerRadii = listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT").flatMap { c -> List(2) { if (c in on) r else 0f } }.toFloatArray() }
+        val back = look.panel(look.dock, listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT").flatMap { c -> List(2) { if (c in on) r else 0f } }.toFloatArray())
         // The dock ends above the navigation bar, its background need not.
         val further = if (p[P.dockBehindBar] && p[P.searchBar] != "DOCK_BELOW") insets.bottom else 0
         dock.background = if (further > 0) android.graphics.drawable.InsetDrawable(back, 0, 0, 0, -further) else back
@@ -328,7 +328,7 @@ class LauncherActivity : AppCompatActivity() {
         v.label = group?.title ?: if (owner !== item) owner.title else if (item.customTitle) item.title else entry?.label ?: item.title
         if (item.type == ItemType.FOLDER) {
             v.folder = FolderShape.pick(contentsOf(item), FolderShape.room(p[P.folderPreview]), ::previewRank).map(::miniature)
-            v.folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else p[P.folderIconColor]), p[P.folderIconOutline])
+            v.folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), p[P.folderIconOutline], p[P.glass])
             if (owner.customIcon) v.icon = app.icons.of(owner)
             v.setOnClickListener {
                 val first = contentsOf(item).firstOrNull { it.type == ItemType.ITEM }

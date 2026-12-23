@@ -63,7 +63,7 @@ class FolderWindow(
         panel.gravity = Gravity.CENTER_HORIZONTAL
         panel.isClickable = true
         panel.setPadding(dp(12), dp(12), dp(12), dp(12))
-        if (immersive) setBackgroundColor(look.folder) else { panel.background = Look.rounded(look.folder, dp(prefs[P.folderRadius]).toFloat()); if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
+        if (immersive) setBackgroundColor(look.folder) else { panel.background = look.panel(look.folder, dp(prefs[P.folderRadius]).toFloat()); if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
         var heading: View? = null; var headingSize: LinearLayout.LayoutParams? = null
         if (prefs[P.folderTitle]) {
         val name = EditText(l).apply {
@@ -73,12 +73,16 @@ class FolderWindow(
             setOnFocusChangeListener { _, f -> if (!f && text.toString() != title) onRename?.invoke(text.toString()) }
             setOnEditorActionListener { v, _, _ -> v.clearFocus(); l.hideKeyboard(); true }
         }
-            // As wide as the icons, or wider if a long name needs it. The same room on both sides keeps the name in the middle.
+            // The icons decide how wide the window is. A long name moves to the side and gets smaller first, and only then makes it wider.
             val side = dp(40)
-            val wide = (name.paint.measureText(title).toInt() + name.paddingLeft + name.paddingRight + 2 * side).coerceIn(gridW, maxOf(gridW, w - dp(40)))
+            name.setPadding(0, name.paddingTop, 0, name.paddingBottom)
+            fun needs() = name.paint.measureText(title).toInt() + dp(4)
+            val middle = needs() + 2 * side <= gridW
+            if (!middle) for (size in listOf(16f, 15f, 14f, 13f)) if (needs() + side + dp(8) > gridW) name.textSize = size
+            val wide = if (middle) gridW else (needs() + side + dp(8)).coerceIn(gridW, maxOf(gridW, w - dp(40)))
             heading = LinearLayout(l).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(View(l), LinearLayout.LayoutParams(side, 1))
+                addView(View(l), LinearLayout.LayoutParams(if (middle) side else dp(8), 1))
                 addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(android.widget.ImageView(l).apply {
                     id = R.id.folder_menu; setImageResource(R.drawable.ic_more); setColorFilter(Look.textOn(look.folder)); scaleType = android.widget.ImageView.ScaleType.CENTER

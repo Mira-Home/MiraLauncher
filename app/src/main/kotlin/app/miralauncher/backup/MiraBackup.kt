@@ -56,6 +56,7 @@ object MiraBackup {
                 return ImportResult(s, hasLayout = true, hasSettings = true, notes = emptyList(), unmapped = emptyMap())
             }
         }
+        LawnchairBackup.read(context, bytes)?.let { return it }
         if (NovaJson.looksLike(bytes)) return NovaJson.read(context, bytes)
         return NovaMapper.map(context, NovaReader.read(context, bytes.inputStream()))
     }

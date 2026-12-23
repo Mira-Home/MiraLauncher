@@ -5,4 +5,7 @@
     <item name="folder_menu" type="id" />
     <item name="setup_page" type="id" />
     <item name="icon_letter" type="id" />
+    <item name="theme_name" type="id" />
+    <item name="theme_picture" type="id" />
+    <item name="theme_wallpaper" type="id" />
 </resources>

@@ -51,7 +51,7 @@ object NovaReader {
     }
 
     fun isZip(b: ByteArray) = b.size > 4 && b[0] == 'P'.code.toByte() && b[1] == 'K'.code.toByte()
-    private fun isSqlite(b: ByteArray) = b.size > 16 && String(b, 0, 15, Charsets.US_ASCII) == "SQLite format 3"
+    internal fun isSqlite(b: ByteArray) = b.size > 16 && String(b, 0, 15, Charsets.US_ASCII) == "SQLite format 3"
     private fun looksLikeXml(b: ByteArray) = String(b, 0, minOf(b.size, 200), Charsets.UTF_8).trimStart('\uFEFF', ' ', '\n', '\r', '\t').startsWith("<")
 
     private fun readZip(context: Context, bytes: ByteArray): NovaRaw {
@@ -79,7 +79,7 @@ object NovaReader {
         return NovaRaw(tables.orEmpty(), prefs.orEmpty())
     }
 
-    private fun readDb(context: Context, bytes: ByteArray): Map<String, List<Row>> {
+    internal fun readDb(context: Context, bytes: ByteArray, tables: List<String> = TABLES, needs: String = "favorites"): Map<String, List<Row>> {
         val file = File.createTempFile("import", ".db", context.cacheDir)
         try {
             file.writeBytes(bytes)
@@ -87,8 +87,8 @@ object NovaReader {
                 val present = db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null).use { c ->
                     buildSet { while (c.moveToNext()) add(c.getString(0).lowercase()) }
                 }
-                if ("favorites" !in present) throw BackupException(context.str(R.string.error_no_layout))
-                return TABLES.filter { it.lowercase() in present }.associate { it.lowercase() to readTable(db, it) }
+                if (needs !in present) throw BackupException(context.str(R.string.error_no_layout))
+                return tables.filter { it.lowercase() in present }.associate { it.lowercase() to readTable(db, it) }
             }
         } catch (e: SQLiteException) {
             throw BackupException(context.str(R.string.error_db_damaged), e)

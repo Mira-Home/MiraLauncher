@@ -16,7 +16,7 @@ import com.google.android.libraries.launcherclient.ILauncherOverlayCallback
 /**
  * The page before the first home page, drawn by another app: Google Discover, or any app offering the same service.
  * That app draws a window of its own over the launcher; this class only tells it how far to slide in.
- * Google's app accepts system launchers and debuggable builds only.
+ * Google's app accepts system launchers and debuggable builds only, and is not offered to others.
  */
 class Feed(private val l: LauncherActivity, private val pkg: String, private val onProgress: (Float) -> Unit) : FeedPage {
     private var overlay: ILauncherOverlay? = null
@@ -93,6 +93,8 @@ class Feed(private val l: LauncherActivity, private val pkg: String, private val
     override fun close(): Boolean { if (progress <= 0f) return false; call { closeOverlay(1) }; return true }
 
     companion object {
+        private const val GOOGLE = "com.google.android.googlequicksearchbox"
+        private const val TRUSTED = android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
         private const val STARTED = 1
         private const val RESUMED = 2
 
@@ -101,6 +103,7 @@ class Feed(private val l: LauncherActivity, private val pkg: String, private val
 
         /** Installed apps that offer such a page: package to name. */
         fun providers(c: Context): Map<String, String> = c.packageManager.queryIntentServices(intent(c), 0)
+            .filter { it.serviceInfo.packageName != GOOGLE || c.applicationInfo.flags and TRUSTED != 0 }
             .associate { it.serviceInfo.packageName to it.serviceInfo.applicationInfo.loadLabel(c.packageManager).toString() }
     }
 }

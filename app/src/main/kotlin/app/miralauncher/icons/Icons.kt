@@ -60,7 +60,7 @@ class Icons(private val app: App) {
         if (stamp.firstOrNull() != name) { val n = next; pack = if (name.isEmpty()) null else if (n?.first == name) n.second else IconPack.load(app, name) }
         next = null
         measure()
-        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome],
+        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.iconTile], p[P.iconGlyph],
             night(), java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR))
         if (now == stamp) return
         stamp = now
@@ -152,9 +152,9 @@ class Icons(private val app: App) {
 
     private fun render(e: AppEntry): Bitmap {
         val pack = pack
-        pack?.icon(e.component, app.apps.alone(e))?.let { return draw { c -> it.fit(c, normalize(it)) } }
+        pack?.icon(e.component, app.apps.alone(e))?.let { return styled(draw { c -> it.fit(c, normalize(it)) }) }
         val raw = (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
-        if (pack != null && pack.hasMask && app.prefs[P.maskUnthemed]) return themed(pack, raw, e.key.hashCode())
+        if (pack != null && pack.hasMask && app.prefs[P.maskUnthemed]) return styled(themed(pack, raw, e.key.hashCode()))
         return shape(raw)
     }
 
@@ -164,8 +164,8 @@ class Icons(private val app: App) {
         if (t is Launchable.App) {
             app.apps.find(t)?.let { return of(it) }
             // Not installed: show the icon remembered in the backup, so the slot stays recognisable.
-            item.icon?.let(::decode)?.let { return it }
-            app.store.overrides["${t.component.flattenToString()}#${t.profile}"]?.icon?.let(::decode)?.let { return it }
+            item.icon?.let(::remembered)?.let { return it }
+            app.store.overrides["${t.component.flattenToString()}#${t.profile}"]?.icon?.let(::remembered)?.let { return it }
             return missing(t, item.title)
         }
         return of(t) ?: item.icon?.let(::decode) ?: shape(app.packageManager.defaultActivityIcon)
@@ -173,15 +173,14 @@ class Icons(private val app: App) {
 
     /** Stands in for an app that is not installed: its icon from the icon pack, or from the backup it came with, or the first letter of its name. */
     private fun missing(t: Launchable.App, title: String): Bitmap = cache.getOrPut("${t.component.packageName}/missing#$title") {
-        pack?.icon(t.component, true)?.let { return@getOrPut draw { c -> it.fit(c, normalize(it)) } }
-        app.store.overrides[AppOverride.memory(t.component.packageName)]?.icon?.let(::decode)?.let { return@getOrPut it }
-        val inset = size * MARGIN
-        clip(IconShapes.path(app.prefs.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }) { c ->
+        pack?.icon(t.component, true)?.let { return@getOrPut standIn(draw { c -> it.fit(c, normalize(it)) }) }
+        app.store.overrides[AppOverride.memory(t.component.packageName)]?.icon?.let(::remembered)?.let { return@getOrPut it }
+        styled(clip(missingShape()) { c ->
             c.drawColor(Color.HSVToColor(floatArrayOf(Math.floorMod(t.component.packageName.hashCode(), 360).toFloat(), .45f, .55f)))
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = size * .46f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
             val name = title.ifBlank { app.store.nameOf(t.component.packageName) }
             c.drawText(name.substring(0, name.offsetByCodePoints(0, 1)).uppercase(), size / 2f, (size - p.ascent() - p.descent()) / 2, p)
-        }
+        }, at = missingShape())
     }
 
     fun of(t: Launchable?): Bitmap? = when (t) {
@@ -208,7 +207,31 @@ class Icons(private val app: App) {
         if (full) { val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset
             clip(IconShapes.path(app.prefs.shape(P.iconShape), inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }) { c -> d.fit(c, inner / size.toFloat()) }
         } else draw { c -> d.fit(c, normalize(d)) }
-    }?.also { into["stored#${b.contentHashCode()}"] = it }
+    }?.let { styled(it) }?.also { into["stored#${b.contentHashCode()}"] = it }
+
+    /** The icon that a backup holds for an app that is not here. */
+    private fun remembered(b: ByteArray): Bitmap? = cache["remembered#${b.contentHashCode()}"] ?: decode(b)?.let { raw ->
+        val d = android.graphics.drawable.BitmapDrawable(app.resources, raw); standIn(draw { c -> d.fit(c, normalize(d)) })
+    }?.also { cache["remembered#${b.contentHashCode()}"] = it }
+
+    /** A shape that tells apps that are not installed from the rest. */
+    private fun missingShape(): android.graphics.Path {
+        val p = app.prefs; val inset = size * MARGIN; val usual = p.shape(P.iconShape)
+        val name = p.shape(P.missingShape).let { if (it == usual && p[P.missingShape] != "SAME" && it == P.missingShape.default) "OCTAGON" else it }
+        return IconShapes.path(name, size - 2 * inset).apply { offset(inset, inset) }
+    }
+
+    /** The icon of an app that is not installed, whatever its outline, in the shape for those. */
+    private fun standIn(b: Bitmap): Bitmap {
+        if (app.prefs[P.missingShape] == "SAME") return styled(b)
+        val px = IntArray(size * size).also { b.getPixels(it, 0, size, 0, 0, size, size) }
+        val shape = missingShape(); val all = android.graphics.Rect(0, 0, size, size); val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        return styled(clip(shape) { c ->
+            // One with a tile of its own fills the shape: larger copies below cover what its own outline leaves open.
+            if (px.count { Color.alpha(it) > 200 } > .5f * px.size) for (more in listOf(.3f, .2f, .1f, 0f)) { val o = (size * more).toInt(); c.drawBitmap(b, all, android.graphics.Rect(-o, -o, size + o, size + o), paint) }
+            else { c.drawColor(backgroundFor(b)); val o = size * 17 / 100; c.drawBitmap(b, all, android.graphics.Rect(o, o, size - o, size - o), paint) }
+        }, at = shape)
+    }
 
     private fun decode(b: ByteArray): Bitmap? = BitmapFactory.decodeByteArray(b, 0, b.size)
 
@@ -222,13 +245,33 @@ class Icons(private val app: App) {
         setBounds(x, y, x + w, y + h); draw(c)
     }
 
+    /** The icon in the chosen style. [back] is its background alone, if that is known. */
+    private fun styled(b: Bitmap, back: Bitmap? = null, glyph: Bitmap? = null, at: android.graphics.Path? = null): Bitmap {
+        val p = app.prefs
+        val style = p[P.iconStyle]
+        if (style == "NORMAL") return b
+        val inset = size * MARGIN
+        val path = at ?: IconShapes.path(p.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }
+        return if (style != "GLYPH") IconStyle.glass(b, back, glyph, path, style == "GLASS_COLOR") else IconStyle.glyph(b, back, glyph, path, p[P.iconTile], p[P.iconGlyph])
+    }
+
     private fun shape(d: Drawable): Bitmap {
+        if (app.prefs[P.iconStyle] == "NORMAL" || d !is AdaptiveIconDrawable) return styled(plain(d))
+        val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset; val bleed = inner / 4
+        // Layers are 108 units wide of which the middle 72 are visible.
+        fun layer(x: Drawable) = draw { c -> x.setBounds(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed); x.draw(c) }
+        val glyph = if (Build.VERSION.SDK_INT >= 33 && app.prefs[P.iconStyle] != "GLASS_COLOR") d.monochrome?.let { layer(it.mutate()) } else null
+        return styled(plain(d), d.background?.let(::layer), glyph)
+    }
+
+    /** Cut to the shape, as the app has it. */
+    private fun plain(d: Drawable): Bitmap {
         val p = app.prefs
         val inset = (size * MARGIN).toInt()
         val inner = size - 2 * inset
         val path = IconShapes.path(p.shape(P.iconShape), inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
         if (d is AdaptiveIconDrawable) {
-            val mono = if (p[P.monochrome] && Build.VERSION.SDK_INT >= 33) d.monochrome else null
+            val mono = if (p[P.monochrome] && p[P.iconStyle] == "NORMAL" && Build.VERSION.SDK_INT >= 33) d.monochrome else null
             return clip(path) { c ->
                 // Layers are 108 units wide of which the middle 72 are visible.
                 val bleed = inner / 4

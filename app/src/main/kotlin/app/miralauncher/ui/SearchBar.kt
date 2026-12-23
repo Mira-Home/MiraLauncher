@@ -23,12 +23,12 @@ import app.miralauncher.str
 class SearchBar(private val l: LauncherActivity) : LinearLayout(l) {
     private val p = l.app.prefs
     private val bg = l.look.searchBar
-    private val ink = Look.textOn(bg)
+    private val ink = l.look.inkOn(bg)
 
     init {
         gravity = Gravity.CENTER_VERTICAL; isClickable = true; alpha = .95f; contentDescription = str(R.string.search)
         val radius = dp(p[P.searchBarRadius]).toFloat()
-        background = Look.pressable(bg, radius)
+        background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 40)), l.look.panel(bg, radius), Look.rounded(Color.WHITE, radius))
         if (p[P.searchBarOutline]) foreground = Look.rounded(Color.TRANSPARENT, radius).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 110)) }
         if (p[P.searchBarShadow]) { elevation = dp(4).toFloat(); outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, minOf(radius, v.height / 2f)) } }
         setOnClickListener { l.actions.open(Launchable.parse(p[P.searchBarAction]) ?: Launchable.Do(Action.APP_SEARCH)) }

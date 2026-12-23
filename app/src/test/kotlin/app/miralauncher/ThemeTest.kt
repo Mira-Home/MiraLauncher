@@ -1,0 +1,157 @@
+package app.miralauncher
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.widget.CheckBox
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.all
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.backup.BackupException
+import app.miralauncher.backup.Theme
+import app.miralauncher.backup.ThemeFile
+import app.miralauncher.backup.Themes
+import app.miralauncher.icons.IconShapes
+import app.miralauncher.icons.IconStyle
+import app.miralauncher.model.P
+import app.miralauncher.settings.ImportActivity
+import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.ui.Look
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.math.abs
+
+/** All themes in here are made up. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ThemeTest {
+    private val app get() = App.of(RuntimeEnvironment.getApplication())
+    private val p get() = app.prefs
+
+    private fun png(color: Int) = ByteArrayOutputStream().also { o -> Bitmap.createBitmap(40, 90, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(Bitmap.CompressFormat.PNG, 100, o) }.toByteArray()
+    private fun nova(json: String, picture: ByteArray? = png(0xFF203050.toInt())) = ByteArrayOutputStream().also { o -> ZipOutputStream(o).use { z ->
+        z.putNextEntry(ZipEntry("theme.json")); z.write(json.toByteArray()); z.closeEntry()
+        if (picture != null) { z.putNextEntry(ZipEntry("w.png")); z.write(picture); z.closeEntry() }
+    } }.toByteArray()
+
+    private val icy = """{"formatVersion":1,"id":"x","name":"Icy","author":"Tester","color":{"seed":"#3366CC","surfaces":{"dock":{"bg":"#22FFFFFF"},"drawer":{"bg":"#B0EEEEFF","fg":"#101820"},"drawerSearchBar":{"bg":"#30FFFFFF"},
+        "desktopFolderIcon":{"bg":"#44FFFFFF"},"numericBadge":{"bg":"#112233","fg":"#FFFFFF"},"novaSettings":{"bg":"#FFFFFF"}},"darkSurfaces":{"dock":{"bg":"#55101010"},"drawer":{"bg":"#C0101418"}}},
+        "icons":{"type":"glass"},"shape":"squircle","surfaceStyle":"glass","wallpaper":{"file":"w.png"}}"""
+    private val coal = """{"formatVersion":1,"name":"Coal","mode":"dark","color":{"surfaces":{"drawer":{"bg":"#050505","fg":"#EEEEEE"},"popupMenu":{"bg":"#131313"},"searchWindow":{"bg":"#060606"}}},"icons":{"type":"glyph","tile":"#050505","glyph":"#EEEEEE"},"font":"serif","shape":"blob"}"""
+
+    @Test fun aNovaThemeIsRead() {
+        val t = ThemeFile.read(app, nova(icy))
+        assertEquals("Icy", t.name); assertEquals("Tester", t.author); assertNotNull(t.wallpaper)
+        assertEquals("what Mira does not have is listed", listOf("color.novaSettings"), t.unknown)
+        Themes(app).apply(t)
+        assertEquals("GLASS", p[P.iconStyle]); assertTrue(p[P.glass]); assertEquals("SQUIRCLE", p[P.iconShape])
+        assertEquals(0x22FFFFFF, p[P.dockColor]); assertEquals(0xB0EEEEFF.toInt(), p[P.drawerColor]); assertEquals(0xFF101820.toInt(), p[P.drawerCell.labelColor]); assertEquals(0x30FFFFFF, p[P.drawerSearchColor])
+        assertEquals(0xFF112233.toInt(), p[P.badgeColor]); assertFalse(p[P.badgeAutoColor])
+        assertEquals("a theme for both leaves the user's choice", P.nightMode.default, p[P.nightMode])
+        p[P.nightMode] = "OFF"; Look(app, p).run { assertEquals(0xB0EEEEFF.toInt(), drawer); assertEquals(0x22FFFFFF, dock); assertEquals(0x30FFFFFF, drawerSearch); assertTrue("tinted", Color.blue(folder) > Color.red(folder)) }
+        p[P.nightMode] = "ALWAYS"; Look(app, p).run { assertEquals(0xC0101418.toInt(), drawer); assertEquals(0x55101010, dock); assertNull(drawerSearch); assertTrue("no colour of its own, so a dark one", Color.red(folderIcon) < 90); assertTrue("dark, tinted", Color.red(folder) < 60 && Color.blue(folder) > Color.red(folder)) }
+    }
+
+    @Test fun aDarkThemeIsDarkInItsOwnColours() {
+        val t = ThemeFile.read(app, nova(coal, null)); assertNull(t.wallpaper); assertEquals(listOf("font", "shape: blob"), t.unknown.sorted())
+        Themes(app).apply(t)
+        assertEquals("ALWAYS", p[P.nightMode]); assertEquals("GLYPH", p[P.iconStyle]); assertEquals(0xFFEEEEEE.toInt(), p[P.iconGlyph])
+        Look(app, p).run { assertTrue(night); assertEquals(0xFF050505.toInt(), drawer); assertEquals(0xFF131313.toInt(), popup); assertEquals(0xFF060606.toInt(), search) }
+    }
+
+    @Test fun damagedThemesAreRefused() {
+        assertFalse(ThemeFile.looksLike("no".toByteArray())); assertFalse(ThemeFile.looksLike(ByteArray(9) { if (it == 0) 'P'.code.toByte() else 'K'.code.toByte() }))
+        for (bad in listOf("{", """{"color":{"seed":"blue-ish"}}""", """{"formatVersion":2}"""))
+            try { ThemeFile.read(app, nova(bad)); fail(bad) } catch (_: BackupException) { }
+        assertEquals("a picture that is missing is no reason to fail", null, ThemeFile.read(app, nova(icy, null)).wallpaper)
+    }
+
+    @Test fun oneThemeAfterAnotherAndBack() {
+        val themes = Themes(app); val own = p.snapshot()
+        p[P.iconShape] = "CIRCLE"; p[P.dockRadius] = 7
+        themes.apply(ThemeFile.read(app, nova(icy))); assertEquals("Icy", themes.worn)
+        p[P.dockColor] = 0x11223344 // since chosen by the user
+        themes.apply(ThemeFile.read(app, nova(coal, null))); assertEquals("Coal", themes.worn)
+        assertEquals("the shape came from the theme before", "CIRCLE", p[P.iconShape]); assertFalse(p[P.glass]); assertEquals(0x11223344, p[P.dockColor])
+        themes.undo(); assertNull(themes.worn); assertFalse(themes.canUndo)
+        assertEquals(own + mapOf(P.iconShape.key to "CIRCLE", P.dockRadius.key to 7, P.dockColor.key to 0x11223344), p.snapshot() - P.packShape.key)
+    }
+
+    @Test fun aLookIsKeptAndShared() {
+        p[P.drawerColor] = 0xFF102030.toInt(); p[P.dockCorners] = setOf("TOP_LEFT"); p[P.desktopRows] = 9; p[P.searchContacts] = true
+        val themes = Themes(app); themes.keep(ThemeFile.current(app, "Mine")); themes.keep(ThemeFile.current(app, "Mine"))
+        val (file, t) = themes.all().entries.single()
+        assertEquals("Mine", t.name); assertEquals(0xFF102030.toInt(), t.settings[P.drawerColor.key]); assertEquals(setOf("TOP_LEFT"), t.settings[P.dockCorners.key])
+        assertFalse("the layout is no part of it", P.desktopRows.key in t.settings)
+        val shared = ThemeFile.read(app, ThemeFile.write(Theme("Mine", "", t.settings + mapOf(P.searchContacts.key to true, "made_up" to 1, P.iconPack.key to "not.installed"), png(Color.RED))))
+        assertFalse("a theme may only change the look", P.searchContacts.key in shared.settings); assertFalse(P.iconPack.key in shared.settings); assertEquals(3, shared.unknown.size); assertNotNull(shared.wallpaper)
+        themes.drop(file); assertTrue(themes.all().isEmpty())
+        for (r in themes.ready()) { assertTrue(r.name, ThemeFile.keys.containsAll(r.settings.keys)); for ((k, v) in r.settings) assertEquals("$k in ${r.name}", P.byKey(k)!!.default is Set<*>, v is Set<*>) }
+    }
+
+    /** White on red, a multicoloured picture on white, a picture with no tile, and a photo. */
+    private fun icons(n: Int): List<Bitmap> {
+        fun make(f: (Canvas, Paint) -> Unit) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { f(Canvas(it), Paint(Paint.ANTI_ALIAS_FLAG)) }
+        val s = n.toFloat(); val round = IconShapes.path("CIRCLE", s * 13 / 15).apply { offset(s / 15, s / 15) }
+        return listOf(
+            make { c, q -> q.color = 0xFFD32F2F.toInt(); c.drawPath(round, q); q.color = Color.WHITE; c.drawRect(s * .35f, s * .35f, s * .65f, s * .65f, q) },
+            make { c, q -> q.color = Color.WHITE; c.drawPath(round, q); q.color = 0xFF1A73E8.toInt(); c.drawCircle(s * .4f, s * .5f, s * .14f, q); q.color = 0xFFFBBC04.toInt(); c.drawCircle(s * .62f, s * .5f, s * .14f, q) },
+            make { c, q -> q.color = 0xFF00897B.toInt(); c.drawPath(Path().apply { moveTo(s * .5f, s * .1f); lineTo(s * .85f, s * .85f); lineTo(s * .15f, s * .85f); close() }, q) },
+            make { c, q -> for (y in 0 until n) for (x in 0 until n) { q.color = Color.rgb(x * 255 / n, y * 255 / n, (x * y) % 255); c.drawPoint(x + .5f, y + .5f, q) } },
+        )
+    }
+
+    @Test fun iconsTakeOnTheStyle() {
+        val n = 216; val shape = IconShapes.path("SQUIRCLE", n * 13 / 15f).apply { offset(n / 15f, n / 15f) }; val tile = 0xFFF0EEE8.toInt(); val ink = 0xFF202020.toInt()
+        val glyph = icons(n).map { IconStyle.glyph(it, null, null, shape, tile, ink) }; val glass = icons(n).map { IconStyle.glass(it, null, null, shape, true) }; val clear = icons(n).map { IconStyle.glass(it, null, null, shape, false) }
+        System.getenv("PICTURES")?.let { d ->
+            val b = Bitmap.createBitmap(n * 4, n * 4, Bitmap.Config.ARGB_8888); val c = Canvas(b)
+            c.drawPaint(Paint().apply { shader = android.graphics.LinearGradient(0f, 0f, n * 4f, n * 4f, intArrayOf(0xFF3355CC.toInt(), 0xFF22998F.toInt(), 0xFFCC5577.toInt()), null, android.graphics.Shader.TileMode.CLAMP) })
+            listOf(icons(n), glyph, glass, clear).forEachIndexed { y, r -> r.forEachIndexed { x, i -> c.drawBitmap(i, x * n.toFloat(), y * n.toFloat(), null) } }
+            File(d, "icon-styles.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val mid = n / 2; val side = n * 3 / 20
+        assertEquals("the white square", ink, glyph[0].getPixel(mid, mid)); assertEquals("the red tile is gone", tile, glyph[0].getPixel(side, mid))
+        assertEquals(ink, glyph[1].getPixel(n * 2 / 5, mid)); assertEquals(tile, glyph[1].getPixel(mid, n / 4)); assertEquals(ink, glyph[2].getPixel(mid, mid)); assertEquals("a picture without a tile gets room", tile, glyph[2].getPixel(mid, n / 5)); assertEquals(tile, glyph[2].getPixel(side, mid))
+        assertTrue("a photo keeps its shades", glyph[3].getPixel(mid, n / 5) != glyph[3].getPixel(mid, n * 4 / 5))
+        val see = Color.alpha(glass[0].getPixel(side + 6, mid)); assertTrue("see-through, $see", see in 90..225); assertTrue("still red", glass[0].getPixel(side + 6, mid).let { Color.red(it) > Color.blue(it) + 60 })
+        assertTrue("the picture is solid", Color.alpha(glass[0].getPixel(mid, mid)) > 250); assertTrue(Color.alpha(glass[1].getPixel(n * 2 / 5, mid)) > 250)
+        for (i in listOf(0, 1)) { val a = clear[i].getPixel(side + 6, mid); assertTrue("smoky, whatever the tile was", Color.alpha(a) in 90..225 && abs(Color.red(a) - Color.blue(a)) < 24) }
+        assertTrue("white, as was the coloured picture", Color.red(clear[1].getPixel(n * 2 / 5, mid)) > 215 && Color.blue(clear[1].getPixel(n * 2 / 5, mid)) > 215)
+        for (i in glyph + glass + clear) assertEquals("nothing outside the shape", 0, i.getPixel(1, 1))
+    }
+
+    @Test fun everythingIsInSettings() {
+        val f = File(app.cacheDir, "icy.novatheme").apply { writeBytes(nova(icy)) }
+        fun texts(a: android.app.Activity) = a.window.decorView.all().filter { it.isShown }.mapNotNull { (it as? TextView)?.text?.toString() }
+        fun press(a: android.app.Activity, s: Int) = a.window.decorView.all().first { (it as? TextView)?.text == a.getString(s) }.performClick()
+        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).setData(android.net.Uri.fromFile(f))).use { s -> s.onActivity { a ->
+            for (i in 0 until 40) { settle(); if (a.findViewById<CheckBox>(R.id.theme_wallpaper) != null) break; Thread.sleep(50) }
+            a.picture("theme-preview")
+            val shown = (a.findViewById<android.widget.ImageView>(R.id.theme_picture).drawable as android.graphics.drawable.BitmapDrawable).bitmap
+            // The middle of the first icon: a white dot, at full strength.
+            assertTrue(Color.red(shown.getPixel(shown.width * 145 / 1000, shown.height * 405 / 1000)) > 200)
+            assertTrue("${texts(a)}", "Icy" in texts(a)); assertTrue("the wallpaper is asked about", a.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked)
+            assertEquals("nothing changes before it is used", "NORMAL", p[P.iconStyle])
+            a.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked = false; press(a, R.string.theme_apply); settle()
+            assertEquals("GLASS", p[P.iconStyle])
+        } }
+        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a ->
+            settle(); a.picture("page-themes"); val t = texts(a)
+            assertTrue("$t", "Icy" in t && a.getString(R.string.theme_in_use) in t && a.getString(R.string.undo_theme) in t)
+        } }
+    }
+}

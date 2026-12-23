@@ -73,6 +73,21 @@ class DrawerTest {
         }
     }
 
+    @Test fun aLongNameDoesNotWidenAFolder() {
+        install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc")
+        val all = listOf(key("t.a"), key("t.b"), key("t.c"))
+        app.store.save(Group(1, "Bits", GroupType.FOLDER, 1, apps = all)); app.store.save(Group(2, "Composition Tricks", GroupType.FOLDER, 2, apps = all))
+        launcher { a ->
+            val wide = listOf("Bits", "Composition Tricks").map { n ->
+                a.openDrawer(); settle(); a.icon(n).performClick(); settle(); a.picture("folder-named-$n")
+                val w = a.shown().filterIsInstance<FolderWindow>().single(); val name = w.all().filterIsInstance<EditText>().single()
+                assertTrue("all of the name shows", name.paint.measureText(n) <= name.width - name.paddingLeft - name.paddingRight)
+                a.shown().filterIsInstance<android.widget.ScrollView>().last().let { (it.parent as View).width }.also { a.closeFolders(); settle() }
+            }
+            assertTrue("$wide", wide[1] <= wide[0] * 1.12f)
+        }
+    }
+
     @Test fun nightModeCoversEverythingAtFirst() {
         assertEquals(if (Support.systemNight) "SYSTEM" else "OFF", P.nightMode.default)
         app.prefs[P.nightMode] = "ALWAYS"; val l = Look(app, app.prefs)
@@ -148,6 +163,9 @@ class DrawerTest {
             s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); settle()
             app.prefs[P.iconPack] = "a.pack"; assertFalse("the pack is read first", app.icons.ready)
             waitFor("a pack is read while settings are open") { app.icons.ready }; waitFor("and shown") { l.workspace !== home }
+            home = l.workspace; app.apps.reload(); app.changed() // as after an update of an app
+            waitFor("built while another app is in use") { l.workspace !== home }; home = l.workspace
+            s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); settle(); assertSame("ready on closing it", home, l.workspace)
         }
     }
 
@@ -227,6 +245,11 @@ class DrawerTest {
             assertEquals(setOf("Aa", "Nice App", "Other"), a.labels().toSet() intersect setOf("Aa", "Nice App", "Other", "Qx7", "Old name"))
             val b = app.icons.of(Item(target = Launchable.App(android.content.ComponentName("com.maker.qx7", "com.maker.qx7.Main"), -1), title = "Nice App", container = 0))
             assertEquals("the icon from the backup", android.graphics.Color.RED, b.getPixel(b.width / 2, b.height / 2))
+            // Six corners instead of the usual shape: the point at the top or side leaves the corner of a square open.
+            fun outline(b: android.graphics.Bitmap) = (0 until b.width).map { b.getPixel(it, b.height / 5) ushr 24 > 128 }
+            val usual = app.icons.of(Item(target = Launchable.App(android.content.ComponentName("t.a", "t.a.Main"), -1), title = "Aa", container = 0))
+            assertNotEquals("told apart by its shape", outline(usual), outline(b))
+           
         }
     }
 

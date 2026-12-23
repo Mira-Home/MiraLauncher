@@ -41,7 +41,7 @@ object LauncherSource {
     }
 
     /** Android's own launcher stores a dock icon's position as its screen. Nova uses the screen for dock pages. */
-    private fun dock(r: Row): Row = if (r.long("container") != Box.DOCK) r else r.with("screen" to "0", "cellx" to (r.str("screen") ?: r.str("cellX")), "celly" to "0")
+    internal fun dock(r: Row): Row = if (r.long("container") != Box.DOCK) r else r.with("screen" to "0", "cellx" to (r.str("screen") ?: r.str("cellX")), "celly" to "0")
 
     /** Null if the table is missing, refused, or not what its name suggests. */
     private fun table(c: Context, authority: String, name: String, needs: Set<String> = emptySet()): List<Row>? = try {

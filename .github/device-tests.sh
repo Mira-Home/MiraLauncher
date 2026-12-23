@@ -20,7 +20,9 @@ failed=0
 echo "== Tests"
 adb shell am instrument -w $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee results/tests.txt
 grep -q '^OK (' results/tests.txt || { echo "::error::Device tests failed"; failed=1; }
-adb exec-out run-as $PKG tar -c -C files pictures | tar -x -C results || true
+# The app is not debuggable, so only root may read its files.
+adb root > /dev/null || true; sleep 3; adb wait-for-device
+adb exec-out tar -c -C /data/data/$PKG/files pictures | tar -x -C results || true
 adb exec-out screencap -p > results/after-tests.png || true
 
 echo "== Random taps and swipes"

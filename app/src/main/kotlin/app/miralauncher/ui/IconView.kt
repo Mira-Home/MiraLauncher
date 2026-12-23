@@ -25,7 +25,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int)
-class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false)
+class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false, val glass: Boolean = false)
 
 /** Draws an app, shortcut or folder: icon, label and badge. */
 @SuppressLint("ViewConstructor")
@@ -138,6 +138,7 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
             paint.color = Color.BLACK
             paint.shader = android.graphics.BitmapShader(art, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP).apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(b.left, b.top) }) }
             c.drawPath(path, paint); paint.shader = null
+            if (look.glass) app.miralauncher.icons.IconStyle.rim(c, path, b)
             if (look.outline) {
                 paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1).toFloat(); paint.color = 0x80FFFFFF.toInt()
                 c.drawPath(path, paint); paint.style = Paint.Style.FILL

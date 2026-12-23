@@ -21,8 +21,7 @@
     <string name="show_in_folders">Show in other folders</string>
     <string name="folder_settings">Folder settings</string>
     <string name="reset">Reset</string>
-    <string name="save">Save</string>
-    <string name="delete">Delete</string>
+        <string name="delete">Delete</string>
     <string name="add">Add</string>
     <string name="manage">Manage</string>
     <!-- Shown on the bar at the top of the screen while an icon is dragged out of the app drawer -->
@@ -519,6 +518,61 @@
     <string name="match_icon">Match the app icon</string>
     <string name="count_ongoing">Count ongoing notifications</string>
 
+    <!-- Settings: themes. A theme is a look: colours, shapes and icon style, not the apps or where they are -->
+    <string name="page_themes">Themes</string>
+    <string name="page_themes_about">Save, switch and share your look</string>
+    <string name="save_look">Save this look</string>
+    <string name="save_look_about">Keeps the colours, shapes, icons and labels you have now. Apps and folders stay out of it, and so does the wallpaper, which Android does not let apps read.</string>
+    <string name="theme_name">Name</string>
+    <string name="save">Save</string>
+    <!-- %1$s is a date -->
+    <string name="my_theme">My look, %1$s</string>
+    <string name="unnamed_theme">Theme without a name</string>
+    <string name="import_theme">Import a theme</string>
+    <string name="import_theme_about">A .miratheme file, or a .novatheme file from Nova</string>
+    <string name="undo_theme">Undo theme</string>
+    <string name="undo_theme_about">Puts back the look from before, except the wallpaper</string>
+    <string name="themes_mine">Your themes</string>
+    <string name="themes_ready">Made for Mira</string>
+    <string name="theme_in_use">In use</string>
+    <!-- %1$s is a person or an app -->
+    <string name="theme_by">By %1$s</string>
+    <string name="theme_preview">Preview of the theme</string>
+    <string name="theme_changes">Changes colours, shapes and icons. Your apps, folders and layout stay as they are.</string>
+    <string name="theme_wallpaper">Set the wallpaper too</string>
+    <string name="theme_wallpaper_about">Undo cannot bring your present wallpaper back. The lock screen keeps its own.</string>
+    <string name="theme_wallpaper_failed">The wallpaper could not be set.</string>
+    <string name="theme_unknown">Not carried over, because Mira has nothing like it yet:</string>
+    <string name="theme_apply">Use this theme</string>
+    <string name="theme_applied">Theme in use</string>
+    <string name="theme_keep">Keep it for later</string>
+    <string name="theme_export">Save to a file</string>
+    <string name="theme_saved">Theme saved</string>
+    <string name="theme_delete">Delete</string>
+    <string name="error_theme_damaged">This theme is damaged.</string>
+    <string name="error_newer_nova_theme">This theme was made by a newer version of Nova than Mira knows.</string>
+    <!-- Names of the themes that come with Mira -->
+    <string name="theme_frost">Frost</string>
+    <string name="theme_ink">Ink</string>
+    <string name="theme_chalk">Chalk</string>
+    <string name="missing_shape">Shape of apps that are not installed</string>
+    <string name="missing_shape_same">Same as other icons</string>
+    <string name="icon_style">Icon style</string>
+    <string name="icon_style_normal">As the apps have them</string>
+    <string name="icon_style_glyph">One colour</string>
+    <string name="icon_style_glass">Glass</string>
+    <string name="icon_style_glass_color">Coloured glass</string>
+    <string name="icon_tile">Behind icons</string>
+    <string name="icon_glyph">Icon colour</string>
+    <string name="glass">Glass panels</string>
+    <string name="glass_about">A bright edge and a sheen on the dock, folders, search bar and menus. Works best with see-through colours.</string>
+    <string name="search_field">Search field</string>
+    <string name="color_automatic">Automatic</string>
+    <string name="night_colors">Colours of their own at night</string>
+    <string name="night_colors_about">Whatever has none uses the background colour above. Fully see-through means none.</string>
+    <string name="drawer_search_field">Search field in the drawer</string>
+    <string name="folder_icons">Folder icons</string>
+
     <!-- Settings: backup and about -->
 
     <string name="back_up">Back up</string>
@@ -527,7 +581,7 @@
     <!-- %1$s is a technical reason -->
     <string name="backup_failed">Could not save: %1$s</string>
     <string name="restore">Restore or import</string>
-    <string name="restore_about">Mira backups, Nova .novabackup files, or Nova\'s settings and layout files</string>
+    <string name="restore_about">Mira backups, Nova .novabackup files, Nova\'s settings and layout files, or .lawnchairbackup files</string>
     <string name="import_launcher">Import from another launcher</string>
     <string name="import_launcher_about">Copy the layout of a launcher on this device, without a backup file</string>
     <string name="import_launcher_text">Many launchers keep their layout private, and then only a backup file will do. Mira can ask, and never changes the other launcher.</string>
@@ -586,7 +640,8 @@
     <!-- %1$s is a technical reason -->
     <string name="undo_failed">Could not restore: %1$s</string>
     <string name="go_home">Go to home screen</string>
-    <string name="error_not_nova">This file is not a Nova backup.</string>
+    <string name="error_not_nova">This file is not a backup that Mira can read.</string>
+    <string name="lawnchair_left">Settings from Lawnchair that Mira has no match for:</string>
     <string name="error_archive_damaged">The backup archive is damaged.</string>
     <string name="error_archive_empty">The archive contains no Nova layout or settings.</string>
     <string name="error_no_layout">The backup has no home screen layout table.</string>

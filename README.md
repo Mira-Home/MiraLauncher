@@ -33,6 +33,7 @@ are no ads, accounts or tracking.
 
 - **Your Nova setup comes with you.** Mira reads `.novabackup` files and shows a summary before it changes anything.
   Settings it has no match for are listed, not silently dropped, and one tap undoes the import.
+- **Themes.** Save your look, switch between looks and share them. Nova's `.novatheme` files work too.
 - **Folders without limits.** Put folders inside folders, as deep as you like. An app or a folder can be in any number of
   places: change it once, and it changes everywhere.
 - **A drawer that works your way.** Tabs, folders, hidden apps, and vertical, horizontal or list layouts. Apps can sort
@@ -53,6 +54,8 @@ Coming from Nova? See [how the two compare, setting by setting](docs/NOVA_COMPAR
 3. Check the summary, untick anything you do not want, and tap Import.
 4. Tap each widget once to reconnect it. Android does not let one launcher hand its widgets to another.
 
+Coming from **Lawnchair**? A `.lawnchairbackup` file works the same way: layout, folders, hidden apps and most settings.
+
 No backup file? Settings → Backup and import → **Import from another launcher** asks a launcher on the same phone for its
 layout. Many refuse, so a backup is the surer way.
 
@@ -65,8 +68,7 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
   - Notification access: badges, notifications in menus and on Mira's feed page, and media controls.
   - Contacts: finding people in search.
   - Hiding the status bar clock needs a command from a computer. Mira shows you which.
-- **Google Discover** only accepts launchers that are part of the system, or debug builds. Today's Mira builds are debug
-  builds, but this has not been tested. Mira also has a feed page of its own.
+- **Google Discover** only accepts launchers that are part of the system, so Mira has a feed page of its own instead.
 
 ## Internet access
 
@@ -133,5 +135,5 @@ Bugs, feature requests, questions and ideas are all welcome as [issues](https://
 Mira Launcher is free software under the [GNU General Public License](LICENSE), version 3 or later. You may use, study, share
 and change it. If you pass on a changed version, it must stay under the same license, with its source code.
 
-Mira is not affiliated with Nova Launcher. None of its code, icons or artwork come from Nova; the backup format was worked
-out from backup files and public notes.
+Mira is not affiliated with Nova Launcher. None of its code, icons or artwork come from Nova; the formats of its
+backups and themes were worked out from the files themselves and public notes.

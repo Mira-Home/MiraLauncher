@@ -30,7 +30,8 @@ android {
     androidResources { generateLocaleConfig = true }
     buildTypes {
         // Adds two made-up test languages, English (XA) and Arabic (XB); see docs/TRANSLATING.md.
-        debug { isPseudoLocalesEnabled = true }
+        // This is also the build people install, and Android runs a debuggable app noticeably slower.
+        debug { isPseudoLocalesEnabled = true; isDebuggable = false }
         release { isMinifyEnabled = false }
     }
     compileOptions {

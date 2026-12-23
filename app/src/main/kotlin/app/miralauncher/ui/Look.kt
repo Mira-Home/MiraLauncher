@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.util.TypedValue
@@ -58,18 +60,37 @@ class Look(private val c: Context, private val p: Prefs) {
     /** The wallpaper's main colour, if surfaces are to take it on. */
     private val tint: Int? = if (p[P.wallpaperColors]) wallpaperTint(c) else null
 
-    private fun surface(color: Int, target: String, nightly: Int = ColorUtils.setAlphaComponent(p[P.nightColor], Color.alpha(color))): Int {
+    private fun surface(color: Int, target: String, nightly: Int = own(target) ?: ColorUtils.setAlphaComponent(p[P.nightColor], Color.alpha(color))): Int {
         val base = if (night && target in p[P.nightTargets]) nightly else color
         val dark = textOn(base) == Color.WHITE
         return if (tint == null) base else ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tint, if (dark) 0xFF0E0F12.toInt() else Color.WHITE, if (dark) .8f else .84f), Color.alpha(base))
     }
 
+    private fun own(target: String) = P.nightOwn[target]?.let { p[it] }?.takeIf { it != 0 }
+
+    private val glass = p[P.glass]
     val drawer = surface(p[P.drawerColor], "DRAWER")
     val drawerCard = surface(p[P.drawerCardColor], "DRAWER").let { if (night && "DRAWER" in p[P.nightTargets]) ColorUtils.blendARGB(it, Color.WHITE, .08f) else it }
     val folder = surface(p[P.folderBackground], "FOLDER")
     val popup = surface(p[P.popupColor], "POPUP")
     val searchBar = surface(p[P.searchBarColor], "SEARCH_BAR")
+    // These two have always kept their colour at night, unless one is set for it.
+    val dock = (if (night) own("DOCK") else null) ?: p[P.dockColor]
+    val folderIcon = (if (night) own("FOLDER_ICON") else null) ?: p[P.folderIconColor]
+    val drawerSearch = (if (night && "DRAWER" in p[P.nightTargets]) own("DRAWER_SEARCH") ?: 0 else p[P.drawerSearchColor]).takeIf { it != 0 }
     val search = surface(p[P.searchColor], "SEARCH", p[P.searchNightColor])
+
+    /** The background of a panel, with these corners as [GradientDrawable.setCornerRadii] takes them. */
+    fun panel(color: Int, radii: FloatArray): Drawable {
+        val fill = GradientDrawable().apply { setColor(color); cornerRadii = radii }
+        if (!glass || Color.alpha(color) == 0) return fill
+        val sheen = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0x38FFFFFF, 0x08FFFFFF, 0x00FFFFFF, 0x1CFFFFFF)).apply { cornerRadii = radii; setStroke(c.dp(1), 0x73FFFFFF) }
+        return LayerDrawable(arrayOf(fill, sheen))
+    }
+    fun panel(color: Int, radius: Float) = panel(color, FloatArray(8) { radius })
+
+    /** Black or white, whichever reads better on this colour. If the wallpaper shows through, that counts too. */
+    fun inkOn(color: Int): Int = if (Color.alpha(color) > 170) textOn(color) else textOn(ColorUtils.compositeColors(color, wallpaperTint(c)?.let { ColorUtils.setAlphaComponent(it, 255) } ?: 0xFF3A4668.toInt()))
 
     fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
     fun dock(c: Context) = CellStyle(c, p, P.dockCell)

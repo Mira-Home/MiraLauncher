@@ -26,7 +26,7 @@ class App : Application() {
     /** Kept here because Android itself holds on to it only loosely. */
     private val onSetting = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == P.iconPack.key) icons.changePack() else if (key == P.packShape.key) Unit // found out by the icons themselves
-        else if (key == null || key.startsWith("icon_") || key.startsWith("night_") || key == P.folderIconShape.key) icons.refresh()
+        else if (key == null || key.startsWith("icon_") || key.startsWith("night_") || key == P.folderIconShape.key || key == P.glass.key) icons.refresh()
         if (key != P.clockHidden.key) edited() // that one notes what is, not what the user wants
     }
 

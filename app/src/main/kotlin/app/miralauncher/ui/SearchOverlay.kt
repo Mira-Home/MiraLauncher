@@ -69,7 +69,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         orientation = VERTICAL; isClickable = true
         if (prefs[P.searchWindow]) {
             setBackgroundColor(0x66000000); setOnClickListener { l.closeSearch() }
-            panel.background = Look.rounded(bg, dp(24).toFloat()); panel.elevation = dp(8).toFloat(); panel.isClickable = true; panel.clipToOutline = true
+            panel.background = l.look.panel(bg, dp(24).toFloat()); panel.elevation = dp(8).toFloat(); panel.isClickable = true; panel.clipToOutline = true
             super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(12), dp(12), dp(12)) })
         } else { setBackgroundColor(bg); super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
         panel.addView(field, LayoutParams(LayoutParams.MATCH_PARENT, dp(52)).apply { setMargins(dp(12), dp(10), dp(12), dp(6)) })

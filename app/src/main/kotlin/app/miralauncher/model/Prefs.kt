@@ -95,6 +95,8 @@ object P {
     val drawerCardColor = pref("drawer_card_color", Color.WHITE)
     val drawerPadW = pref("drawer_padding_width", 8)
     val drawerSearch = pref("drawer_search_bar", "TOP")
+    /** The drawer's search field. Fully clear means that it goes by the drawer's own colour. */
+    val drawerSearchColor = pref("drawer_search_color", 0)
     val drawerPersistentSearch = pref("drawer_search_autofocus", false)
     val drawerTabs = pref("drawer_tabs", true)
     val drawerTabStyle = pref("drawer_tab_style", "PLAIN")
@@ -155,6 +157,8 @@ object P {
     // Look and feel
     val iconPack = pref("icon_pack", "")
     val iconShape = pref("icon_shape", "DEFAULT")
+    /** For apps that are not installed: a shape, or SAME. */
+    val missingShape = pref("icon_shape_missing", "HEXAGON")
     val corners = listOf("top_left", "top_right", "bottom_right", "bottom_left").map { pref("icon_corner_$it", "ROUNDED") }
     private fun dials(of: String) = Shapes.dials.mapValues { (name, d) -> pref("${of}_amount_${name.lowercase()}", d.usual) }
     /** How each adjustable shape is set, for icons and for folders. */
@@ -174,6 +178,12 @@ object P {
     val maskUnthemed = pref("icon_mask_unthemed", true)
     val normalizeIcons = pref("icon_normalize", true)
     val monochrome = pref("icon_monochrome", false)
+    /** NORMAL, GLYPH (one colour on a plain tile), GLASS (white on smoky glass) or GLASS_COLOR. */
+    val iconStyle = pref("icon_style", "NORMAL")
+    val iconTile = pref("icon_tile_color", 0xFFF4F2EC.toInt())
+    val iconGlyph = pref("icon_glyph_color", 0xFF202124.toInt())
+    /** Panels get the bright edge and sheen of glass. */
+    val glass = pref("surface_glass", false)
     val hideStatusBar = pref("status_bar_hide", false)
     val statusBarClear = pref("status_bar_transparent", true)
     val navBarClear = pref("nav_bar_transparent", true)
@@ -195,6 +205,9 @@ object P {
     val nightStart = pref("night_start_minutes", 20 * 60)
     val nightEnd = pref("night_end_minutes", 7 * 60)
     val nightTargets = pref("night_targets", setOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"))
+
+    /** A colour of its own at night for each surface. Fully clear means that [nightColor] does. */
+    val nightOwn = listOf("DOCK", "SEARCH_BAR", "DRAWER", "DRAWER_SEARCH", "FOLDER_ICON", "FOLDER", "POPUP").associateWith { pref("night_color_${it.lowercase()}", 0) }
 
     // Search
     val searchProvider = pref("search_provider", "DUCKDUCKGO")
@@ -267,6 +280,7 @@ class Prefs(context: Context) {
     /** An icon shape by name, with everything needed to draw it: see [app.miralauncher.icons.IconShapes.path]. */
     fun shape(p: Pref<String>): String {
         val name = this[p]
+        if (name == "SAME") return shape(P.iconShape)
         if (name == "PACK") return this[P.packShape].substringAfter('\n', "").ifEmpty { "DEFAULT" }
         val dial = (if (p === P.folderIconShape) P.folderDials else P.iconDials)[name]
         val full = if (name == "CUSTOM") "CORNERS=" + P.corners.joinToString(",") { this[it] } else name
@@ -285,6 +299,13 @@ class Prefs(context: Context) {
         }
         e.commit()
         return n
+    }
+
+    /** Sets these as they are, and takes back to the default those that are null. */
+    fun restore(values: Map<String, Any?>) {
+        val e = sp.edit()
+        for ((k, v) in values) { val p = P.byKey(k) ?: continue; if (v == null) e.remove(k) else if (sameType(p.default, v)) put(e, k, v) }
+        e.commit()
     }
 
     fun snapshot(): Map<String, Any> = P.all.filter { sp.contains(it.key) }.associate { it.key to read(sp, it) }

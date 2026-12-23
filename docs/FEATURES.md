@@ -11,7 +11,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Home grid size, half-cell positioning, padding | Tested |
 | Dock | Tested; several dock pages and dock background: Built |
 | Page scrolling | Tested (Simple effect); the other 10 effects, infinite scroll: Built |
-| Page before the first (feed) | Tested with a stand-in app; Google Discover itself: not tested |
+| Page before the first (feed) | Tested with a stand-in app; Google Discover itself: only if Mira is part of the system |
 | Page previews and page editing | Previews tested; reorder, add, delete: Built |
 | Widgets: connect, resize | Tested; overlap: Built |
 | Widget list by app, with previews | Tested; live previews (Android 12+): Built |
@@ -31,6 +31,8 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Folder previews, full-screen style, tap opens first app | Built (grid preview tested) |
 | Icon shapes | Squircle tested; the rest: Built |
 | Icon packs, per-app icons and names, themed icons | Built; icons stored in a Nova backup: Tested |
+| Icon styles: one colour, glass; glass panels | Unit tests |
+| Themes: save, switch, share, undo; Nova's `.novatheme` files | Unit tests, and read with the six themes that come with Nova 9 |
 | Night mode | Always-on tested; schedule and follow-system: Built |
 | Gestures | Swipe up tested; other touch gestures: unit tests; Home and Menu buttons: Built |
 | Per-icon swipe actions | Built |
@@ -46,6 +48,8 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Right-to-left layout | Tested with the test language Arabic (XB) |
 | Automation (Tasker and similar) | Built |
 | Nova import: layout, dock, folders, drawer, icons, settings | Tested with one real backup and one made by hand |
+| Apps that are not installed have a shape of their own (hexagon, or your choice) | Unit tests |
+| Lawnchair import (`.lawnchairbackup`): layout, folders, names, hidden apps, settings | Unit tests with a made-up backup; not tried with a real one |
 | Import straight from another launcher | Tested with a stand-in launcher, and with one that refuses |
 | Own backup, restore, undo last import | Tested |
 

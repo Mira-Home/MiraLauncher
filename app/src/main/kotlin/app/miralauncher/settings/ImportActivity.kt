@@ -22,6 +22,7 @@ import app.miralauncher.backup.ImportResult
 import app.miralauncher.backup.LauncherSource
 import app.miralauncher.backup.MiraBackup
 import app.miralauncher.count
+import app.miralauncher.backup.*
 import app.miralauncher.model.*
 import app.miralauncher.str
 import app.miralauncher.ui.LauncherActivity
@@ -41,6 +42,8 @@ class ImportActivity : AppCompatActivity() {
         val u = intent.data
         if (intent.getBooleanExtra(EXTRA_UNDO, false)) { text(str(R.string.undo_title), 20f); text(str(R.string.undo_text)); undoButton() }
         else if (intent.getBooleanExtra(EXTRA_LAUNCHERS, false)) launchers()
+        else if (intent.hasExtra(EXTRA_THEME)) { val f = intent.getStringExtra(EXTRA_THEME)!!; Themes(App.of(this)).all()[f]?.let { theme(it, f) } ?: finish() }
+        else if (intent.hasExtra(EXTRA_READY)) Themes(App.of(this)).ready().getOrNull(intent.getStringExtra(EXTRA_READY)!!.toIntOrNull() ?: -1)?.let { theme(it, null, false) } ?: finish()
         else if (u != null) load(u) else if (state == null) choose()
         else button(str(R.string.choose_file)) { choose() }
     }
@@ -55,20 +58,64 @@ class ImportActivity : AppCompatActivity() {
         text(str(R.string.import_launcher), 20f); text(str(R.string.import_launcher_text))
         val all = LauncherSource.installed(this)
         if (all.isEmpty()) text(str(R.string.no_launchers))
-        all.forEach { x -> button(x.label) { load { LauncherSource.read(this, x) } } }
+        all.forEach { x -> button(x.label) { load(::preview) { LauncherSource.read(this, x) } } }
         button(str(R.string.use_backup_instead)) { choose() }
     }
 
-    private fun load(uri: Uri) = load { MiraBackup.readAny(this, contentResolver.openInputStream(uri) ?: throw BackupException(str(R.string.file_not_opened))) }
+    private fun load(uri: Uri) = load(::show) {
+        val bytes = (contentResolver.openInputStream(uri) ?: throw BackupException(str(R.string.file_not_opened))).use { with(NovaReader) { it.readLimited(this@ImportActivity) } }
+        if (ThemeFile.looksLike(bytes)) ThemeFile.read(this, bytes) else MiraBackup.readAny(this, bytes.inputStream())
+    }
+    private fun show(x: Any) { if (x is Theme) theme(x, null) else preview(x as ImportResult) }
 
-    private fun load(read: () -> ImportResult) {
+    private fun <T> load(show: (T) -> Unit, read: () -> T) {
         shown = true
         box.removeAllViews(); text(str(R.string.reading))
         thread {
             val r = try {
                 Result.success(read())
             } catch (e: IOException) { Result.failure(e) } catch (e: SecurityException) { Result.failure(e) }
-            runOnUiThread { if (!isDestroyed) r.fold(::preview) { e -> box.removeAllViews(); text(if (e is BackupException) e.message!! else str(R.string.file_not_read)); button(str(R.string.choose_other_file)) { choose() } } }
+            runOnUiThread { if (!isDestroyed) r.fold(show) { e -> box.removeAllViews(); text(if (e is BackupException) e.message!! else str(R.string.file_not_read)); button(str(R.string.choose_other_file)) { choose() } } }
+        }
+    }
+
+    // ---- Themes ---------------------------------------------------------------------------------------------------
+
+    private var exported: Theme? = null
+    private val export = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val t = exported
+        if (uri != null && t != null) try { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(ThemeFile.write(t)) }; toast(str(R.string.theme_saved)) } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
+    }
+    private fun toast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
+
+    /** What a theme looks like and what it changes. [file] is set for one that is kept already, and [keep] is off for Mira's own. */
+    private fun theme(t: Theme, file: String?, keep: Boolean = true) {
+        shown = true; title = str(R.string.page_themes)
+        val themes = Themes(App.of(this))
+        box.removeAllViews()
+        text(t.name.ifEmpty { str(R.string.unnamed_theme) }, 22f); if (t.author.isNotEmpty()) text(str(R.string.theme_by, t.author), 14f)
+        box.addView(android.widget.ImageView(this).apply { id = R.id.theme_picture; setImageBitmap(ThemePicture.draw(this@ImportActivity, t, dp(200), dp(360))); contentDescription = str(R.string.theme_preview)
+            clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(20).toFloat()) }
+        }, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
+        text(str(R.string.theme_changes), 14f)
+        val wall = if (t.wallpaper == null) null else CheckBox(this).apply { id = R.id.theme_wallpaper; text = str(R.string.theme_wallpaper); isChecked = true }.also(box::addView)
+        if (wall != null) text(str(R.string.theme_wallpaper_about), 13f)
+        if (t.unknown.isNotEmpty()) { text(str(R.string.theme_unknown), 13f); text(t.unknown.joinToString("\n") { "     $it" }, 12f) }
+        button(str(R.string.theme_apply)) {
+            try { if (keep && file == null) themes.keep(t); themes.apply(t) } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
+            val set = t.wallpaper.takeIf { wall?.isChecked == true }
+            box.removeAllViews(); text(str(R.string.theme_applied), 20f)
+            button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
+            button(str(R.string.undo_theme)) { themes.undo(); finish() }
+            if (set != null) thread {
+                val ok = try { android.app.WallpaperManager.getInstance(this).setStream(set.inputStream(), null, true, android.app.WallpaperManager.FLAG_SYSTEM); true } catch (_: IOException) { false } catch (_: SecurityException) { false }
+                if (!ok) runOnUiThread { if (!isDestroyed) toast(str(R.string.theme_wallpaper_failed)) }
+            }
+        }
+        if (keep && file == null) button(str(R.string.theme_keep)) { try { themes.keep(t); finish() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) } }
+        if (file != null) {
+            button(str(R.string.theme_export)) { exported = t; export.launch(t.name.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "theme" } + ".miratheme") }
+            button(str(R.string.theme_delete)) { themes.drop(file); finish() }
         }
     }
 
@@ -146,6 +193,8 @@ class ImportActivity : AppCompatActivity() {
         private const val UNDO = "before-import.mirabackup"
         const val EXTRA_UNDO = "undo"
         const val EXTRA_LAUNCHERS = "launchers"
+        const val EXTRA_THEME = "theme"
+        const val EXTRA_READY = "ready_theme"
         fun canUndo(c: android.content.Context) = File(c.filesDir, UNDO).exists()
     }
 }
