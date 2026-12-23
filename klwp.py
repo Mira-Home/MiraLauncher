@@ -13,7 +13,10 @@ preset = {'preset_info': {'version': 11, 'title': 'Button', 'description': '', '
       'internal_toggles': {'paint_color': 10}, 'internal_formulas': {'paint_color': '$if(gv(on)=1, #FF00C000, #FFC00000)$'},
       'internal_events': [{'type': 'SINGLE_TAP', 'action': 'SWITCH_GLOBAL', 'switch': 'on'}]}]}}
 with zipfile.ZipFile('Button.klwp', 'w') as z: z.writestr('preset.json', json.dumps(preset))
-say(adb('install', '-g', 'klwp.apk')); adb('push', 'Button.klwp', '/sdcard/Download/Button.klwp')
+say(adb('install', '-g', 'klwp.apk')); say(adb('root')); time.sleep(3); adb('wait-for-device')
+# Among the app's own files, where it may read without being handed anything.
+F = f'/data/data/{K}/files/Button.klwp'; adb('push', 'Button.klwp', '/data/local/tmp/Button.klwp')
+say(sh(f'mkdir -p /data/data/{K}/files; cp /data/local/tmp/Button.klwp {F}; chown -R $(stat -c %u:%g /data/data/{K}) /data/data/{K}/files; restorecon -R /data/data/{K}/files; ls -lZ {F}'))
 sh(f'appops set {K} MANAGE_EXTERNAL_STORAGE allow; svc power stayon true; wm dismiss-keyguard; settings put global hide_error_dialogs 1')
 d = u2.connect(); W, H = d.window_size()
 def nodes(): return [x for x in E.fromstring(d.dump_hierarchy().encode()).iter('node') if x.get('package') != 'com.android.systemui' and (x.get('text') or x.get('content-desc'))]
@@ -29,14 +32,14 @@ def tap(pattern):
             b = list(map(int, re.findall(r'\d+', x.get('bounds')))); d.click((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); say('   tapped', name(x)); time.sleep(2); return True
     return False
 def through(what):
-    for i in range(12):
+    for i in range(16):
         time.sleep(2); look(f'{what}{i}')
-        if not tap('skip|next|continue|get started|start|accept|agree|i agree|consent|allow|ok|got it|done|close|not now|no thanks|maybe later|finish|import|load|yes|while using the app|allow all|dismiss'): return
+        if not tap('let.s go!?|skip|next|continue|get started|start|accept|agree|i agree|consent|allow|ok|got it|done|close|not now|no thanks|maybe later|finish|import|load|yes|while using the app|allow all|dismiss'): return
 sh(f'monkey -p {K} -c android.intent.category.LAUNCHER 1'); time.sleep(6); through('first')
-say(sh(f'am start -a android.intent.action.VIEW -t application/octet-stream -d file:///sdcard/Download/Button.klwp -p {K}')); time.sleep(8); through('open')
+say(sh(f'am start -a android.intent.action.VIEW -t application/octet-stream -d file://{F} -p {K}')); time.sleep(8); through('open')
 tap('save'); time.sleep(3); look('saved'); tap('ok|set|set wallpaper|yes'); time.sleep(3); look('after_saving')
 say(sh(f'am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT {K}/{K}.WpGLService')); time.sleep(5); look('chooser')
-tap('set wallpaper|set|apply|use this wallpaper'); time.sleep(2); look('chooser2'); tap('home and lock screens?|home screen and lock screen|home screen|set wallpaper'); time.sleep(3)
+tap('set wallpaper|set|apply|use this wallpaper'); time.sleep(2); look('chooser2'); tap('home screen'); time.sleep(3)
 say('wallpaper', sh('dumpsys wallpaper | grep -i mWallpaperComponent'))
 def colour(i): r, g, b = i.getpixel((W // 2, int(H * .62))); return 'green' if g > 120 and r < 80 else 'red' if r > 120 and g < 80 else f'{r},{g},{b}'
 seen = {}
