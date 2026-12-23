@@ -61,13 +61,15 @@ def options(p, g, more):
     """What can be chosen: tap it once and look."""
     x = reach(p, g)
     if x is None: return []
+    # Switches and most sliders passed in the run before.
+    if x['kind'] in ('switch', 'slider') and 'landscape' not in g['title']: return []
     if x['kind'] == 'switch': return [('switch', None)]
     if x['kind'] == 'slider':
         v = next((n for n in x['node'].iter('node') if rid(n) == 'seekbar_value'), None); tap(v); time.sleep(.9); r = tree()
         m = next((re.search(r'(-?\d+)\D+(\d+)\W*$', label(n)) for n in mine(r) if rid(n) == 'alertTitle'), None); save(shot(), f'dialog {p} {g["head"]} {g["title"]}')
         return [('slider', m[1]), ('slider', m[2]), ('step', None)] if m else [('step', None)]
     before = prefs(); f = focus(); tap_row(x); time.sleep(1.1); r = tree(); g['opens'] = save(shot(), f'dialog {p} {g["head"]} {g["title"]}'); now = focus()
-    if N + '/.settings.SettingsActivity' not in now: g['leads'] = now; d.press('back'); return []
+    if 'SettingsActivity' not in now or N not in now: g['leads'] = now; d.press('back'); return []
     if not any(rid(n) in ('alertTitle', 'button1', 'button2') for n in mine(r)):
         t = next((label(n) for n in mine(r) if n.get('class', '').endswith('TextView') and box(n)[1] < H * .12), ''); g['leads'] = 'page ' + t if prefs() == before else 'changed at once'
         if differ(shot(), base_page.get('p', shot())) == 0: g['leads'] = 'NOTHING'

@@ -142,7 +142,7 @@ def half(y):
     time.sleep(.3); p = shot(); d.touch.up(int(W * .3), y); time.sleep(.6); return p
 def see_swipe(): home(); p = half(int(H * .62)); home(.2); return p
 def see_drawerswipe(): home(.6); up(); p = half(int(H * .5)); home(.2); return p
-def see_landscape(): home(.6); up(); d.set_orientation('l'); time.sleep(2.5); p = shot(); d.set_orientation('n'); time.sleep(1.5); d.unfreeze_rotation(); home(.2); return p
+def see_landscape(): home(.6); up(); d.set_orientation('l'); time.sleep(2.5); p = shot(); d.set_orientation('n'); time.sleep(1.5); d.freeze_rotation(False); home(.2); return p
 SEE = {k[4:]: v for k, v in list(globals().items()) if k.startswith('see_')}
 
 def page(name, at=0):
