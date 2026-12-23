@@ -223,6 +223,18 @@
 
     <string name="image_unreadable">That image could not be read.</string>
     <string name="shortcut">Shortcut</string>
+    <!-- Search field above the actions, apps and shortcuts that a gesture can open -->
+    <string name="search_actions">Search actions, apps and shortcuts</string>
+    <string name="search_shortcuts">Search shortcuts</string>
+    <string name="nothing_found">Nothing found</string>
+    <!-- Heading above actions such as locking the screen -->
+    <string name="actions_phone">Phone</string>
+    <!-- Below the name of an app in a list that also has actions and shortcuts -->
+    <string name="app_word">App</string>
+    <!-- Heading above apps that can create a shortcut, such as to a contact -->
+    <string name="shortcuts_to_make">Create one with</string>
+    <string name="shortcuts_ready">From your apps</string>
+    <string name="icon_packs">Icon packs</string>
     <string name="choose_action">Choose an action</string>
     <string name="open_app">Open an app…</string>
     <string name="open_shortcut">Open a shortcut…</string>

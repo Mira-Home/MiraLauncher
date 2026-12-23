@@ -12,6 +12,8 @@ import androidx.appcompat.app.AlertDialog
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.str
+import app.miralauncher.ui.Choice
+import app.miralauncher.ui.ChoiceList
 import app.miralauncher.ui.dp
 
 object Pickers {
@@ -53,8 +55,10 @@ object Pickers {
         val order = java.text.Collator.getInstance()
         fun name(e: app.miralauncher.apps.AppEntry) = if (original) e.original else e.label
         val all = App.of(c).apps.all.let { l -> if (original) l.sortedWith { a, b -> order.compare(a.original, b.original) } else l }
-        val ticked = BooleanArray(all.size) { all[it].key in on }
-        AlertDialog.Builder(c).setTitle(title).setMultiChoiceItems(all.map { if (it.profile > 0) c.str(R.string.work_suffix, name(it)) else name(it) }.toTypedArray(), ticked) { _, i, v -> ticked[i] = v }
-            .setPositiveButton(android.R.string.ok) { _, _ -> done(all.indices.filter { ticked[it] }.map { all[it].key }.toSet()) }.setNegativeButton(android.R.string.cancel, null).show()
+        val ctx = AlertDialog.Builder(c).context // The dialog's own colours, not those of the page.
+        val of = all.associateBy { e -> Choice(if (e.profile > 0) c.str(R.string.work_suffix, name(e)) else name(e), words = listOf(e.label, e.original), picture = { App.of(c).icons.of(e) }) }
+        val ticked = of.filterValues { it.key in on }.keys.toMutableSet()
+        AlertDialog.Builder(c).setTitle(title).setView(ChoiceList(ctx, of.keys.toList(), c.str(R.string.search_apps), ticked))
+            .setPositiveButton(android.R.string.ok) { _, _ -> done(ticked.map { of.getValue(it).key }.toSet()) }.setNegativeButton(android.R.string.cancel, null).show()
     }
 }

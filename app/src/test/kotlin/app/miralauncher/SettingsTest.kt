@@ -179,7 +179,7 @@ class SettingsTest {
         ActivityScenario.launch(LauncherActivity::class.java).use { s ->
             s.onActivity { a ->
                 val groups = listOf(Group(1, "Social", GroupType.FOLDER, 1), Group(2, "Finances", GroupType.FOLDER, 2), Group(3, "Tools", GroupType.TAB, 9), Group(4, "Games", GroupType.TAB, 3, apps = listOf("x")))
-                val (list, result) = app.miralauncher.ui.GroupPicker.list(a, groups) { "x" in it.apps }
+                val (view, result) = app.miralauncher.ui.GroupPicker.list(a, groups) { "x" in it.apps }; val list = view as android.widget.ListView
                 val d = android.app.AlertDialog.Builder(a).setTitle("Folders and tabs").setView(list).setPositiveButton("Done", null).show()
                 settle()
                 val rows = list.all().filterIsInstance<android.widget.CheckedTextView>()

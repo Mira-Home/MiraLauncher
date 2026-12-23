@@ -12,6 +12,8 @@ lines that were added since the one before it, and a release lists all of its se
   whether to save the look you have now.
 - Previews in the settings show your own wallpaper, icons, dock and folders, and follow every change at once.
 - Tap the eye at the top of a settings page to see the whole home screen or app drawer, and "Back to settings" to return.
+- Search when you choose what a gesture or swipe does: actions, apps and shortcuts all turn up. Long lists of apps and folders have a
+  search too.
 - Icon packs are shown with some of your own apps, so you can compare them before you choose.
 - The preview in the folder settings shows a folder.
 - Tap the icon in an app's "Edit" window to change it.
@@ -20,6 +22,7 @@ lines that were added since the one before it, and a release lists all of its se
 ### Changed
 
 - Themes are shown side by side.
+- What a gesture or swipe can do is sorted under headings with icons, and what is set now has a tick.
 - The settings for cards show one line per card. Tap it for everything about that card.
 - Coming home from an app in landscape no longer draws the home screen anew.
 - "Edit", "Folders and tabs" and all other windows have a new look, which follows your menu colours on the home screen.

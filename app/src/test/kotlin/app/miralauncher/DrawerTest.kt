@@ -198,6 +198,37 @@ class DrawerTest {
         }
     }
 
+    @Test fun whatASwipeDoesCanBeSearched() {
+        install("t.a" to "Apple", "t.b" to "Banana")
+        for (now in listOf("action:LOCK_SCREEN", "app:t.b/t.b.Main#-1")) androidx.test.core.app.ActivityScenario.launch<PickerActivity>(PickerActivity.target(app, "Swipe up", now)).use { s -> s.onActivity { a ->
+            fun list() = a.window.decorView.all().filterIsInstance<ListView>().first()
+            fun rows() = list().let { l -> (0 until l.count).map { l.getItemAtPosition(it).toString() } }
+            settle(); a.picture("actions-${now.substringBefore(':')}"); assertEquals("Swipe up", a.title)
+            assertTrue("${rows()}", rows().containsAll(listOf(a.getString(R.string.actions_phone), a.getString(R.string.action_lock_screen))))
+            assertEquals("what is set comes first", if (now.startsWith("app")) "Banana" else a.getString(R.string.action_lock_screen), rows().first())
+            val field = a.findViewById<EditText>(R.id.choice_search)
+            field.setText("lock"); settle(); a.picture("actions-search"); assertTrue("${rows()}", a.getString(R.string.action_lock_screen) in rows())
+            field.setText("zzz"); settle(); assertTrue(rows().isEmpty()); assertTrue(a.getString(R.string.nothing_found) in a.texts())
+            field.setText("appl"); settle(); assertEquals("apps turn up as well", listOf("Apple"), rows())
+            a.onBackPressedDispatcher.onBackPressed(); settle(); assertTrue("back ends the search first", rows().size > 10 && !a.isFinishing)
+            field.setText("appl"); settle(); list().performItemClick(list().getChildAt(0), 0, 0); settle()
+            assertTrue(a.isFinishing); assertTrue(shadowOf(a).resultIntent.getStringExtra(PickerActivity.RESULT_TARGET)!!.startsWith("app:t.a/"))
+        } }
+    }
+
+    @Test fun ticksOutliveASearch() {
+        install(*(1..9).map { "t.a$it" to "App $it" }.toTypedArray())
+        launcher { a ->
+            var got: Set<String>? = null
+            Pickers.apps(androidx.appcompat.view.ContextThemeWrapper(a, R.style.Theme_Mira), "Hide", setOf(key("t.a2"))) { got = it }; settle()
+            val v = ShadowDialog.getLatestDialog().window!!.decorView; v.picture("apps-search")
+            val field = v.findViewById<EditText>(R.id.choice_search); field.setText("app 7"); settle(); assertEquals(1, dialogList().count)
+            dialogList().let { it.performItemClick(it.getChildAt(0), 0, 0) }; field.setText(""); settle(); assertEquals(9, dialogList().count)
+            (ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog).getButton(-1).performClick(); settle()
+            assertEquals(setOf(key("t.a2"), key("t.a7")), got)
+        }
+    }
+
     @Test fun iconsCanBeSearched() {
         install("t.a" to "Apple", "t.b" to "Banana", "t.c" to "Cherry")
         val i = android.content.Intent(app, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)

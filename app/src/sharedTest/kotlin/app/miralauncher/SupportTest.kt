@@ -3,7 +3,6 @@ package app.miralauncher
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.widget.ListView
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -50,7 +49,7 @@ class SupportTest {
 
     @Test fun actionsInThePicker() {
         var names = emptyList<String>()
-        look<PickerActivity>(Intent(ctx, PickerActivity::class.java)) { a -> val l = a.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as ListView; names = (0 until l.adapter.count).map { l.adapter.getItem(it).toString() } }
+        look<PickerActivity>(Intent(ctx, PickerActivity::class.java)) { a -> val l = a.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as app.miralauncher.ui.ChoiceList; names = (0 until l.list.adapter.count).map { l.list.adapter.getItem(it).toString() } }
         for (a in Action.entries) offered(a.name, if (a == Action.LOCK_SCREEN || a == Action.SCREENSHOT) 28 else 0, ctx.getString(a.label) in names)
     }
 

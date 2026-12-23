@@ -254,7 +254,7 @@ class Page : PreferenceFragmentCompat() {
 
     /** Something to open: an action, an app or a shortcut. */
     private fun open(x: Pref<String>, name: String) = link(name, PickerActivity.describe(requireContext(), Launchable.parse(p[x]))) {
-        pendingGesture = x; pick.launch(Intent(requireContext(), PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET))
+        pendingGesture = x; pick.launch(PickerActivity.target(requireContext(), name, p[x]))
     }
 
     private fun note(text: String) = Preference(requireContext()).add("") { title = null; summary = text; isSelectable = false }

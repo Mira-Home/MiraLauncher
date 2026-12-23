@@ -708,7 +708,10 @@ class LauncherActivity : AppCompatActivity() {
     private fun choose(title: String, names: List<String>, on: BooleanArray, empty: String, done: () -> Unit) {
         val b = Card(this).setTitle(title)
         if (names.isEmpty()) b.setMessage(empty).setPositiveButton(android.R.string.ok, null).show()
-        else b.setMultiChoiceItems(names.toTypedArray(), on) { _, i, v -> on[i] = v }.setPositiveButton(str(R.string.done)) { _, _ -> done(); rebuild() }.setNegativeButton(android.R.string.cancel, null).show()
+        else {
+            val all = names.map { Choice(it, sign = R.drawable.ic_folder) }; val ticked = all.filterIndexed { i, _ -> on[i] }.toMutableSet()
+            b.setView(ChoiceList(b.context, all, str(R.string.search), ticked)).setPositiveButton(str(R.string.done)) { _, _ -> all.forEachIndexed { i, x -> on[i] = x in ticked }; done(); rebuild() }.setNegativeButton(android.R.string.cancel, null).show()
+        }
     }
 
     /** Puts one home folder inside any number of others. Its contents stay shared between all of them. */
@@ -780,12 +783,12 @@ class LauncherActivity : AppCompatActivity() {
         pkg?.let { n -> e.row(R.drawable.ic_bell, str(R.string.notification_settings)) { actions.notificationSettings(n) } }
         var up = item?.swipeUp; var down = item?.swipeDown; var toOpen = item?.swipeToOpen ?: false
         if (item != null) {
-            fun pick(set: (Launchable?) -> Unit, value: TextView) =
-                startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) { c, d ->
+            fun pick(title: Int, now: Launchable?, set: (Launchable?) -> Unit, value: TextView) =
+                startForResult(PickerActivity.target(this, str(title), now?.serialize())) { c, d ->
                     if (c == RESULT_OK) Launchable.parse(d?.getStringExtra(PickerActivity.RESULT_TARGET)).let { set(it); value.text = PickerActivity.describe(this, it) }
                 }
-            e.row(R.drawable.ic_swipe_up, str(R.string.gesture_swipe_up), PickerActivity.describe(this, up)) { v -> pick({ up = it }, v) }
-            e.row(R.drawable.ic_swipe_down, str(R.string.gesture_swipe_down), PickerActivity.describe(this, down)) { v -> pick({ down = it }, v) }
+            e.row(R.drawable.ic_swipe_up, str(R.string.gesture_swipe_up), PickerActivity.describe(this, up)) { v -> pick(R.string.gesture_swipe_up, up, { up = it }, v) }
+            e.row(R.drawable.ic_swipe_down, str(R.string.gesture_swipe_down), PickerActivity.describe(this, down)) { v -> pick(R.string.gesture_swipe_down, down, { down = it }, v) }
             if (isFolder) e.switch(str(R.string.folder_tap_first), toOpen) { toOpen = it }
         }
         card.setView(e.view).setPositiveButton(str(R.string.done)) { _, _ ->
