@@ -33,9 +33,9 @@ def actions():
     for a, w in want.items():
         def do():
             # Android turns the service off whenever Mira is stopped by force.
-            sh(f'settings put secure enabled_accessibility_services {N}/.service.ActionService; settings put secure accessibility_enabled 1'); time.sleep(1.5)
+            sh(f'settings delete secure enabled_accessibility_services; sleep 1; settings put secure enabled_accessibility_services {N}/.service.ActionService; settings put secure accessibility_enabled 1'); time.sleep(3); pid = sh(f'pidof {N}').strip()
             if a in ('DEFAULT_PAGE', 'GO_TO_PAGE:1', 'PREVIOUS_PAGE'): swipe(-350, 0); time.sleep(1)
-            b = shot(); d.double_click(*EMPTY, .08); time.sleep(2); x = differ(b, shot()); return (w() if w else x > (.0004 if a == 'TOGGLE_STATUS_BAR' else .001)) and find('Permission needed') is None, f'{focus()} changed {x:.4f}'
+            b = shot(); d.double_click(*EMPTY, .08); time.sleep(2); x = differ(b, shot()); return (w() if w else sh(f'pidof {N}').strip() != pid if a == 'RESTART' else x > (.0004 if a == 'TOGGLE_STATUS_BAR' else .001)) and find('Permission needed') is None, f'{focus()} changed {x:.4f}'
         check('action ' + a, {'gesture_double_tap': A + a}, do); d.screen_on(); sh('wm dismiss-keyguard'); d.press('back')
     def auto(): sh(f'am start -a app.miralauncher.ACTION --es action APP_DRAWER'); time.sleep(2); return drawer_open()
     check('automation allowed', {'allow_automation': True}, auto); check('automation refused', {'allow_automation': False}, lambda: not auto())
@@ -59,8 +59,11 @@ def going():
     check('drawer keyboard', {'drawer_search_autofocus': True}, lambda: (up(), time.sleep(1), keyboard())[-1]); check('no drawer keyboard', {}, lambda: (up(), time.sleep(1), not keyboard())[-1])
     def pull(): up(); d.swipe(W // 2, int(H * .35), W // 2, int(H * .75), .15); time.sleep(1.3); return drawer_open(), keyboard()
     check('pull down closes the drawer', {}, lambda: (lambda x: (not x[0], x))(pull())); check('pull down searches', {'drawer_pull_down': 'SEARCH'}, lambda: (lambda x: (x[1], x))(pull()))
-    def follow(): d.touch.down(*EMPTY); [(d.touch.move(EMPTY[0], EMPTY[1] - i * 40), time.sleep(.01)) for i in range(1, 14)]; time.sleep(.3); note('drawer half way', True); x = find('Tools') is not None; d.touch.up(W // 2, int(H * .4)); time.sleep(1); return x
-    check('drawer follows the finger', {}, follow); check('drawer does not follow', {'drawer_follow_finger': False}, lambda: not follow())
+    def follow():
+        """How far up the first icon of the drawer is while the finger is still down, compared with where it ends."""
+        d.touch.down(*EMPTY); [d.touch.move(EMPTY[0], EMPTY[1] - i * 40) for i in range(1, 7)]; time.sleep(.6); note('drawer half way', True); n = find('Tools'); y = box(n)[1] if n is not None else None
+        d.touch.up(EMPTY[0], EMPTY[1] - 240); time.sleep(1.2); n = find('Tools'); return y, box(n)[1] if n is not None else None
+    check('drawer follows the finger', {}, lambda: (lambda y: (y[0] is not None and y[0] != y[1], y))(follow())); check('drawer does not follow', {'drawer_follow_finger': False}, lambda: (lambda y: (y[0] is None or y[0] == y[1], y))(follow()))
     for a in ('SYSTEM', 'REVEAL', 'SCALE', 'SLIDE_UP', 'SLIDE_LEFT', 'FADE', 'NONE'): check('app opens with ' + a, {'app_open_animation': a}, lambda: (tap(find('Settings') if find('Settings') is not None else [n for n in mine(tree()) if n.get('clickable') == 'true' and box(n)[1] > H * .8][0]), time.sleep(3), N not in focus())[-1])
     check('second dock page', {'dock_pages': 2}, lambda: (lambda a: (d.swipe(int(W * .85), int(H * .9), int(W * .1), int(H * .9), .1), time.sleep(1), differ(a, shot()) > .004)[-1])(shot()))
     def inside(): tap(find('Things')); time.sleep(1); n = find('Inside'); (tap(n), time.sleep(1)) if n is not None else None; r = tree(); return n is not None, names(r)
@@ -114,7 +117,7 @@ def keeping():
     # Starting from nothing, as after a restart of the phone: with the profile that comes with the app, and without.
     for mode in ('verify', 'speed-profile', 'verify', 'speed-profile'):
         sh(f'cmd package compile --reset {N}; cmd package compile -f -m {mode} {N}', t=120); T = []
-        for i in range(12): reset(); time.sleep(1.5); s = sh(f'am start -S -W -n {N}/.ui.LauncherActivity'); m = re.search(r'TotalTime: (\d+)', s); T.append(int(m[1])) if m else None; say(' '.join(s.split())) if i == 0 else None
+        for i in range(12): sh('am start -n com.android.settings/.Settings'); time.sleep(1); reset(); time.sleep(1.5); swap('logcat -c'); d.press('home'); time.sleep(4); s = sh('logcat -d -s ActivityTaskManager:I | grep Displayed'); m = re.findall(r'miralauncher/\S*LauncherActivity\S*: \+(?:(\d+)s)?(\d+)ms', s); T.append(int(m[-1][0] or 0) * 1000 + int(m[-1][1])) if m else None; say(s) if i == 0 else None
         T.sort(); note(f'cold start {mode}', T, f'middle {T[len(T)//2] if T else 0} ms of {T}', pic=False)
     d.press('home'); time.sleep(1); sh(f'dumpsys gfxinfo {N} reset')
     for _ in range(8): up(); d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), .15); time.sleep(.5); d.press('home'); time.sleep(.5)
