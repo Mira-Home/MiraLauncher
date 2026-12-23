@@ -11,7 +11,7 @@ case "$GITHUB_REF_TYPE:$GITHUB_REF:$GITHUB_EVENT_NAME:${MESSAGE:-}" in
   *) android=$some ;;
 esac
 run=
-if [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+if [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_EVENT_NAME" = push ] && [ "${SIGNED:-}" = true ]; then
   runs=repos/$GITHUB_REPOSITORY/actions/runs
   # Only pushes to this repository count, not pull requests from elsewhere.
   for i in $(gh api "$runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq ".workflow_runs[]|select(.path==\".github/workflows/build.yml\" and .head_repository.full_name==\"$GITHUB_REPOSITORY\")|.id"); do
