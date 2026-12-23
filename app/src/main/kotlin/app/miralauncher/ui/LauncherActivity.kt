@@ -162,7 +162,7 @@ class LauncherActivity : AppCompatActivity() {
     /** The width, height and density that everything was last laid out for. */
     private var builtFor = Triple(0, 0, 0)
     private fun sizes() = resources.configuration.run { Triple(screenWidthDp, screenHeightDp, densityDpi) }
-    private val resized = Runnable { if (!isDestroyed && sizes() != builtFor) { endPreview(); dropBehind(); while (closeTop()) Unit; rebuild() } }
+    private val resized = Runnable { if (!isDestroyed && sizes() != builtFor) { endPreview(); closeAll(); rebuild() } }
 
     /** Coming from an app on its side, the screen may turn twice before it rests. Only where it ends up counts, which often is where it was. */
     override fun onConfigurationChanged(c: android.content.res.Configuration) {
@@ -209,10 +209,7 @@ class LauncherActivity : AppCompatActivity() {
         if (i.action != Intent.ACTION_MAIN) return
         endPreview()
         val wasFront = inFront || hasWindowFocus()
-        var closed = false
-        dropBehind()
-        while (closeTop()) closed = true // Home leaves nested folders in one press; Back steps out one at a time.
-        if (closed) return
+        if (closeAll()) return // Home leaves nested folders in one press; Back steps out one at a time.
         val atDefault = workspace.page == app.prefs[P.defaultPage]
         if (!atDefault) goHomePage()
         if (!app.prefs[P.dockKeepPage]) dock.jumpTo(0)
@@ -242,6 +239,19 @@ class LauncherActivity : AppCompatActivity() {
             else -> return feed?.close() == true
         }
         return true
+    }
+
+    /**
+     * Closes everything, each thing once. Not to be done by calling [closeTop] until nothing is left: some things slide away first, and
+     * nothing on the screen moves before this is done. Returns false when only the home screen was showing.
+     */
+    private fun closeAll(): Boolean {
+        var any = false
+        fun close(open: Boolean, how: () -> Unit) { if (open) { how(); any = true } }
+        close(popup != null, ::closePopup); close(resize != null, ::closeResize); close(folder != null, ::closeFolders); close(search != null, ::closeSearch)
+        close(previews != null, ::closePreviews); close(editor != null, ::closeEditor); close(widgetPanel != null, ::closeWidgets)
+        close(drawer.isOpen, ::closeDrawer); close(dockOut) { showDock(false) }
+        return feed?.close() == true || any
     }
 
     // ---- Building -------------------------------------------------------------------------------------------------
@@ -335,11 +345,14 @@ class LauncherActivity : AppCompatActivity() {
 
     private val dockSlides get() = app.prefs[P.dockEnabled] && app.prefs[P.dockOverlay]
     /** The dock is one that slides in over the page, and is out of sight or in sight. */
-    private val dockWaits get() = dockSlides && dock.visibility != View.VISIBLE
-    private val dockOut get() = ::dock.isInitialized && dockSlides && dock.visibility == View.VISIBLE
+    private val dockWaits get() = dockSlides && !dockShown
+    private val dockOut get() = ::dock.isInitialized && dockSlides && dockShown
+    /** What the dock is on its way to. It is still visible while it slides away. */
+    private var dockShown = false
 
     private fun showDock(show: Boolean) {
         if (!dockSlides || show == dockOut) return
+        dockShown = show
         val ms = look.ms(200); val away = (dock.height.coerceAtLeast(dp(96)) + insets.bottom).toFloat()
         dock.animate().cancel()
         if (show) { dock.visibility = View.VISIBLE; dock.translationY = if (ms > 0) away else 0f; dock.animate().translationY(0f).setDuration(ms).withEndAction(null).start() }
@@ -662,7 +675,7 @@ class LauncherActivity : AppCompatActivity() {
 
     /** Shows what the settings page [page] is about. [at] is how far that page was scrolled. */
     private fun preview(page: String, at: Int) {
-        endPreview(); dropBehind(); while (closeTop()) Unit
+        endPreview(); closeAll()
         if (dirty) rebuild()
         when (page) {
             "drawer" -> openDrawer()

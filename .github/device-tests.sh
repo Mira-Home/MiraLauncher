@@ -29,7 +29,9 @@ adb exec-out screencap -p > results/after-tests.png || true
 echo "== Random taps and swipes"
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME > /dev/null
 # The same seed every time, so that a failure can be repeated. If something stops responding it carries on, to find the rest too; Mira may not be what does. System keys are left out: they lead out of the app.
-adb shell monkey -p $PKG -s 42 --throttle 40 --pct-syskeys 0 --pct-appswitch 5 --ignore-security-exceptions --ignore-timeouts 4000 > results/monkey.txt 2>&1 || true
+# These take about a minute, or a few more if something stops responding for a while. If Mira never comes back, neither does this command.
+timeout 480 adb shell monkey -p $PKG -s 42 --throttle 40 --pct-syskeys 0 --pct-appswitch 5 --ignore-security-exceptions --ignore-timeouts 4000 > results/monkey.txt 2>&1
+if [ $? = 124 ]; then echo "::error::The random input never came to an end"; failed=1; adb shell pkill -f monkey; fi
 if grep -E '^// CRASH' results/monkey.txt | grep "$PKG "; then echo "::error::Random input crashed the app"; failed=1; fi
 if grep -E '^// NOT RESPONDING' results/monkey.txt | grep "$PKG "; then
   echo "::error::Mira stopped responding"; failed=1
