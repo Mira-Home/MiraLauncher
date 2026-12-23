@@ -1,0 +1,14 @@
+# What Android should make ready first: all that it takes to come home, open the drawer, a folder or search. The settings, backups
+# and imports are left out, as they are rarely opened and would only take up room.
+HSPLapp/miralauncher/*;->**(**)**
+HSPLapp/miralauncher/apps/**->**(**)**
+HSPLapp/miralauncher/icons/**->**(**)**
+HSPLapp/miralauncher/model/**->**(**)**
+HSPLapp/miralauncher/service/**->**(**)**
+HSPLapp/miralauncher/ui/**->**(**)**
+Lapp/miralauncher/*;
+Lapp/miralauncher/apps/**;
+Lapp/miralauncher/icons/**;
+Lapp/miralauncher/model/**;
+Lapp/miralauncher/service/**;
+Lapp/miralauncher/ui/**;
