@@ -152,6 +152,12 @@ object P {
     val iconPack = pref("icon_pack", "")
     val iconShape = pref("icon_shape", "DEFAULT")
     val corners = listOf("top_left", "top_right", "bottom_right", "bottom_left").map { pref("icon_corner_$it", "ROUNDED") }
+    private fun dials(of: String) = Shapes.dials.mapValues { (name, d) -> pref("${of}_amount_${name.lowercase()}", d.usual) }
+    /** How each adjustable shape is set, for icons and for folders. */
+    val iconDials = dials("icon_shape")
+    val folderDials = dials("folder_icon_shape")
+    /** The outline measured from the icon pack: which pack it was, a line break, and the outline, which is empty if its icons share none. */
+    val packShape = pref("icon_pack_outline", "")
     val iconShadow = pref("icon_shadow", false)
     val roundLegacy = pref("icon_prefer_round", false)
     val iconBounce = pref("icon_press_animation", false)
@@ -254,8 +260,14 @@ class Prefs(context: Context) {
         val e = sp.edit(); put(e, p.key, value); e.apply()
     }
 
-    /** An icon shape by name. One made corner by corner carries its corners in the name. */
-    fun shape(p: Pref<String>): String = this[p].let { if (it == "CUSTOM") "CORNERS:" + P.corners.joinToString(",") { c -> this[c] } else it }
+    /** An icon shape by name, with everything needed to draw it: see [app.miralauncher.icons.IconShapes.path]. */
+    fun shape(p: Pref<String>): String {
+        val name = this[p]
+        if (name == "PACK") return this[P.packShape].substringAfter('\n', "").ifEmpty { "DEFAULT" }
+        val dial = (if (p === P.folderIconShape) P.folderDials else P.iconDials)[name]
+        val full = if (name == "CUSTOM") "CORNERS=" + P.corners.joinToString(",") { this[it] } else name
+        return if (dial == null || this[dial] == dial.default) full else "$full:${this[dial]}"
+    }
 
     /** Only known keys whose type matches are accepted; returns how many were stored. */
     fun putAll(values: Map<String, Any>, clearFirst: Boolean): Int {

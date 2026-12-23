@@ -28,7 +28,7 @@ class Sample(c: Context, private val cell: P.Cell, private val back: Pref<Int>?)
     override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this) }
     override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); super.onDetached() }
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
-        if (key == null || key.startsWith("icon_")) app.icons.forgetAll()
+        if (key == null || key.startsWith("icon_")) { app.icons.refresh(); app.icons.forgetAll() }
         notifyChanged()
     }
 

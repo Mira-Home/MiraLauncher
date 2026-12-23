@@ -370,7 +370,7 @@ class Page : PreferenceFragmentCompat() {
         sample(P.folderCell, P.folderBackground)
         section(str(R.string.icon)) {
             choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing)))
-            choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + names(SHAPES)); switch(P.folderMatch, str(R.string.match_window)); color(P.folderIconColor, str(R.string.background_color)); switch(P.folderIconOutline, str(R.string.outline))
+            choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + shapes()) { app.icons.refresh(); reload() }; dial(P.folderIconShape, P.folderDials); switch(P.folderMatch, str(R.string.match_window)); color(P.folderIconColor, str(R.string.background_color)); switch(P.folderIconOutline, str(R.string.outline))
         }
         section(str(R.string.window)) {
             choice(P.folderStyle, str(R.string.style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))); color(P.folderBackground, str(R.string.background)); slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp")
@@ -384,8 +384,9 @@ class Page : PreferenceFragmentCompat() {
     private fun look() {
         sample(P.desktopCell)
         section(str(R.string.icons)) {
-            choice(P.iconPack, str(R.string.icon_pack), mapOf("" to str(R.string.none)) + IconPack.installed(requireContext())); switch(P.maskUnthemed, str(R.string.style_uncovered))
-            choice(P.iconShape, str(R.string.icon_shape), names(SHAPES)) { reload() }
+            choice(P.iconPack, str(R.string.icon_pack), mapOf("" to str(R.string.none)) + IconPack.installed(requireContext())) { app.icons.refresh(); reload() }; switch(P.maskUnthemed, str(R.string.style_uncovered))
+            choice(P.iconShape, str(R.string.icon_shape), shapes()) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
+            dial(P.iconShape, P.iconDials)
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
             switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)); switch(P.normalizeIcons, str(R.string.even_sizes))
             if (Support.themedIcons) switch(P.monochrome, str(R.string.themed_icons), str(R.string.themed_icons_about))
@@ -500,11 +501,19 @@ class Page : PreferenceFragmentCompat() {
 
     // The steps of the first setup: the same settings as elsewhere, only fewer.
 
+    /** Adjusts the chosen shape, if it is one that can be. */
+    private fun dial(shape: Pref<String>, all: Map<String, Pref<Int>>) {
+        val d = Shapes.dials[p[shape]] ?: return
+        slider(all.getValue(p[shape]), str(when (p[shape]) { "SQUIRCLE" -> R.string.roundness; "FLOWER" -> R.string.petals; "CYLINDER" -> R.string.curve; else -> R.string.corner_size }), d.low, d.high, str(R.string.percent))
+    }
+
+    private fun shapes() = names(if (p[P.iconPack].isEmpty()) SHAPES - "PACK" else SHAPES)
+
     private fun nights() = mapOf("OFF" to str(R.string.off), "ALWAYS" to str(R.string.always_on)) + (if (Support.systemNight) mapOf("SYSTEM" to str(R.string.follow_system)) else emptyMap()) + mapOf("TIME" to str(R.string.on_schedule))
 
     private fun setupIcons() {
         sample(P.desktopCell)
-        choice(P.iconShape, str(R.string.icon_shape), names(SHAPES - "CUSTOM")); slider(P.desktopCell.iconScale, str(R.string.icon_size), 40, 220, str(R.string.percent), 5)
+        choice(P.iconShape, str(R.string.icon_shape), shapes() - "CUSTOM") { app.icons.refresh(); reload() }; dial(P.iconShape, P.iconDials); slider(P.desktopCell.iconScale, str(R.string.icon_size), 40, 220, str(R.string.percent), 5)
         switch(P.desktopCell.label, str(R.string.show_labels)); switch(P.iconShadow, str(R.string.icon_shadow))
         choice(P.nightMode, str(R.string.page_night), nights())
     }
@@ -564,7 +573,7 @@ class Page : PreferenceFragmentCompat() {
             "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "backup" to R.drawable.ic_page_backup, "about" to R.drawable.ic_page_about,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade)).toMap()
-        private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom)).toMap()
+        private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom, R.string.shape_pack)).toMap()
         private val CORNERS = linkedMapOf("TOP_LEFT" to R.string.top_left, "TOP_RIGHT" to R.string.top_right, "BOTTOM_RIGHT" to R.string.bottom_right, "BOTTOM_LEFT" to R.string.bottom_left)
         private val KINDS = Shapes.corners.zip(listOf(R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_cut)).toMap()
     }

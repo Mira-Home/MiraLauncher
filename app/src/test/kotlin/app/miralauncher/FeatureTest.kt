@@ -55,12 +55,12 @@ class FeatureTest {
     @Test fun everyCornerCanDiffer() {
         val r = RectF()
         fun path(s: String) = IconShapes.path(s, 100f)
-        path("CORNERS:CIRCLE,SQUARE,CUT,SQUIRCLE").computeBounds(r, true)
+        path("CORNERS=CIRCLE,SQUARE,CUT,SQUIRCLE").computeBounds(r, true)
         assertEquals(0f, r.left, 1f); assertEquals(0f, r.top, 1f); assertEquals(100f, r.right, 1f); assertEquals(100f, r.bottom, 1f)
-        fun covers(x: Float, y: Float) = Path().apply { addRect(x, y, x + 1, y + 1, Path.Direction.CW); op(path("CORNERS:CIRCLE,SQUARE,CUT,SQUARE"), Path.Op.INTERSECT) }.isEmpty.not()
+        fun covers(x: Float, y: Float) = Path().apply { addRect(x, y, x + 1, y + 1, Path.Direction.CW); op(path("CORNERS=CIRCLE,SQUARE,CUT,SQUARE"), Path.Op.INTERSECT) }.isEmpty.not()
         assertFalse("round at the top left", covers(6f, 6f)); assertTrue("square at the top right", covers(93f, 6f)); assertFalse("cut at the bottom right", covers(93f, 93f)); assertTrue("square at the bottom left", covers(6f, 93f))
         p[P.iconShape] = "CUSTOM"; p[P.corners[1]] = "CUT"
-        assertEquals("CORNERS:ROUNDED,CUT,ROUNDED,ROUNDED", p.shape(P.iconShape))
+        assertEquals("CORNERS=ROUNDED,CUT,ROUNDED,ROUNDED", p.shape(P.iconShape))
     }
 
     @Test fun searchHasAColourOfItsOwnAtNight() {

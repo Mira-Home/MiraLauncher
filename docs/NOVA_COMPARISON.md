@@ -92,6 +92,7 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 |---|---|
 | Icon packs, icon shapes, reshape older icons | Yes |
 | Own icon shape, corner by corner | New |
+| Adjusting a shape, such as how round a squircle is; taking the shape from the icon pack | New: only in Mira, as far as seen |
 | Icon shadows; icons wiggle while dragging; prefer Android 7.1 icons | New |
 | Rotation, status bar hidden, dark status bar icons | Yes |
 | Transparent status and navigation bars | New |

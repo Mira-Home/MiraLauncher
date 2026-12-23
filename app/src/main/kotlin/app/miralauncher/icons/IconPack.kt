@@ -96,6 +96,9 @@ class IconPack internal constructor(val pkg: String, private val res: Resources)
         return out.toList()
     }
 
+    /** Some of the icons it has for apps, from all over the pack. */
+    fun some(n: Int): List<Drawable> = icons.values.distinct().sorted().let { all -> all.filterIndexed { i, _ -> i % maxOf(1, all.size / n) == 0 }.take(n) }.mapNotNull(::drawable)
+
     companion object {
         private val ACTIONS = listOf("org.adw.launcher.THEMES", "com.novalauncher.THEME", "com.gau.go.launcherex.theme", "app.miralauncher.THEME")
 

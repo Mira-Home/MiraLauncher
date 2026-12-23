@@ -788,6 +788,12 @@
     <string name="setup_bar_page">On the first page</string>
     <string name="skip_rest">Skip the rest</string>
     <string name="next">Next</string>
+    <string name="roundness">Roundness</string>
+    <string name="petals">Petal size</string>
+    <string name="curve">Curve at the ends</string>
+    <string name="corner_size">Corner size</string>
+    <string name="shape_pack">Match the icon pack</string>
+    <string name="pack_no_shape">The icons in this pack do not share one shape, so the default shape is used.</string>
     <plurals name="n_sorted">
         <item quantity="one">%1$d app sorted into folders</item>
         <item quantity="other">%1$d apps sorted into folders</item>

@@ -39,12 +39,22 @@ class Icons(private val app: App) {
     /** Drops everything if a setting that affects icons has changed, or the calendar day has. */
     fun refresh() {
         val p = app.prefs
+        if (stamp.firstOrNull() != p[P.iconPack]) pack = p[P.iconPack].takeIf { it.isNotEmpty() }?.let { IconPack.load(app, it) }
+        measure()
         val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.normalizeIcons], p[P.monochrome],
             night(), java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR))
         if (now == stamp) return
-        if (stamp.firstOrNull() != now[0]) pack = p[P.iconPack].takeIf { it.isNotEmpty() }?.let { IconPack.load(app, it) }
         stamp = now
         cache.clear()
+    }
+
+    /** Finds the outline of the pack's icons, if something is to match it, once for each version of a pack. */
+    private fun measure() {
+        val p = app.prefs; val pack = pack
+        if (p[P.iconShape] != "PACK" && p[P.folderIconShape] != "PACK") return
+        val which = if (pack == null) "" else "${pack.pkg} ${try { app.packageManager.getPackageInfo(pack.pkg, 0).lastUpdateTime } catch (_: android.content.pm.PackageManager.NameNotFoundException) { 0 }}"
+        if (p[P.packShape].substringBefore('\n') == which && p[P.packShape].isNotEmpty()) return
+        p[P.packShape] = "$which\n" + pack?.let { x -> IconShapes.shared(x.some(24).map { d -> draw { c -> d.fit(c) } }) }.orEmpty()
     }
 
     private fun night() = "DRAWER_ICON" in app.prefs[P.nightTargets] && Look(app, app.prefs).night
