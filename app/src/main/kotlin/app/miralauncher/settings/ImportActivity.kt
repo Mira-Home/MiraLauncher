@@ -32,6 +32,7 @@ import app.miralauncher.ui.dp
 /** Shows what a backup contains and applies only the parts the user keeps ticked. */
 class ImportActivity : ShadedActivity() {
     private val open = registerForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) load(it) else if (!shown) finish() }
+    private val other = registerForActivityResult(ActivityResultContracts.GetContent()) { if (it != null) load(it) else if (!shown) finish() }
     private lateinit var box: LinearLayout
     private var shown = false
 
@@ -46,12 +47,13 @@ class ImportActivity : ShadedActivity() {
         else if (intent.hasExtra(EXTRA_TRIED)) Themes.trying.let { c -> if (c != null) theme(c.theme, c.file, c.keep, c) else finish() }
         else if (intent.hasExtra(EXTRA_THEME)) { val f = intent.getStringExtra(EXTRA_THEME)!!; Themes(App.of(this)).all()[f]?.let { theme(it, f) } ?: finish() }
         else if (intent.hasExtra(EXTRA_READY)) Themes(App.of(this)).ready().getOrNull(intent.getStringExtra(EXTRA_READY)!!.toIntOrNull() ?: -1)?.let { theme(it, null, false) } ?: finish()
-        else if (u != null) load(u) else if (state == null) choose()
-        else button(str(R.string.choose_file)) { choose() }
+        else if (u != null) load(u) else if (state != null || !choose()) button(str(R.string.choose_file)) { choose() }
     }
 
     // Any type: file managers rarely know what a .novabackup is.
-    private fun choose() = open.launch(arrayOf("*/*"))
+    private fun choose(): Boolean = try { open.launch(arrayOf("*/*")); true }
+        // Without Android's own file picker, a file manager may still do it the older way.
+        catch (_: android.content.ActivityNotFoundException) { other.ask(this, "*/*") } catch (_: SecurityException) { other.ask(this, "*/*") }
 
     private fun text(s: String, size: Float = 15f) = box.addView(TextView(this).apply { text = s; textSize = size; setPadding(0, dp(6), 0, dp(6)) })
     private fun button(s: String, f: () -> Unit) = box.addView(Button(this).apply { text = s; isAllCaps = false; setOnClickListener { f() } })
@@ -138,9 +140,9 @@ class ImportActivity : ShadedActivity() {
         }
         if (keep && file == null) button(str(R.string.theme_keep)) { try { themes.keep(t); finish() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) } }
         if (file != null) {
-            button(str(if (t.hasWallpaper) R.string.theme_change_wallpaper else R.string.theme_add_wallpaper)) { decorated = file; image.launch("image/*") }
+            button(str(if (t.hasWallpaper) R.string.theme_change_wallpaper else R.string.theme_add_wallpaper)) { decorated = file; image.ask(this, "image/*") }
             if (t.hasWallpaper) button(str(R.string.theme_remove_wallpaper)) { val bare = t.copy(wallpaper = null); try { themes.keep(bare); theme(bare, file, was = choice()) } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) } }
-            button(str(R.string.theme_export)) { exported = t; export.launch(t.name.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "theme" } + ".miratheme") }
+            button(str(R.string.theme_export)) { exported = t; export.ask(this, t.name.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "theme" } + ".miratheme") }
             button(str(R.string.theme_delete)) { themes.drop(file); finish() }
         }
     }

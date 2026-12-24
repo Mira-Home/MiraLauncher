@@ -14,6 +14,8 @@ import app.miralauncher.model.ItemType
 import app.miralauncher.model.Card as ModelCard
 import app.miralauncher.model.P
 import app.miralauncher.settings.GroupsActivity
+import app.miralauncher.settings.ImportActivity
+import app.miralauncher.TestPhone.all
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
@@ -94,6 +96,38 @@ class ChangesTest {
                 assertThrows("other faults still show", NullPointerException::class.java) { root.context.mainExecutor.execute { throw NullPointerException("Mira's own") }; TestPhone.settle() }
             }
             question.dismiss()
+        } }
+    }
+
+    /** Phones and emulators with few apps lack a file picker, or pages of the settings. */
+    @Test fun nothingClosesMiraOnAPhoneWithoutOtherApps() {
+        app.prefs[P.onboarded] = true; org.robolectric.Shadows.shadowOf(app).checkActivities(true)
+        fun all(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) all(it) else listOf(it) }
+        val pm = org.robolectric.Shadows.shadowOf(app.packageManager)
+        val said = mutableSetOf<String>()
+        for (id in Page.TITLES.keys) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java)).use { s -> s.onActivity { a ->
+            val page = Page().apply { arguments = android.os.Bundle().apply { putString("page", id) } }
+            a.supportFragmentManager.beginTransaction().replace(android.R.id.content, page).commitNow()
+            for (x in all(page.preferenceScreen).filter { it.onPreferenceClickListener != null }) {
+                ShadowDialog.reset(); org.robolectric.shadows.ShadowToast.reset()
+                try { x.onPreferenceClickListener!!.onPreferenceClick(x) } catch (e: android.content.ActivityNotFoundException) {
+                    // Every Android can ask about a permission; only Robolectric lacks that screen.
+                    if ("REQUEST_PERMISSIONS" !in e.message.orEmpty()) throw AssertionError("$id: ${x.title}", e)
+                }
+                org.robolectric.shadows.ShadowToast.getTextOfLatestToast()?.let { said += it }; ShadowDialog.getLatestDialog()?.dismiss()
+            }
+        } }
+        val files = app.getString(R.string.no_app_for_files)
+        assertTrue("$said", files in said && app.getString(R.string.no_such_settings) in said)
+        // The page that opens a backup asks for the file by itself, and stays when that cannot be done.
+        org.robolectric.shadows.ShadowToast.reset()
+        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java)).use { s -> s.onActivity { a ->
+            assertEquals(files, org.robolectric.shadows.ShadowToast.getTextOfLatestToast()); assertFalse(a.isFinishing)
+            val again = a.window.decorView.all().filterIsInstance<android.widget.Button>().single { it.text == a.getString(R.string.choose_file) }
+            // With a file manager, it is asked instead.
+            val files2 = android.content.ComponentName("t.files", "t.files.Pick")
+            pm.addActivityIfNotPresent(files2); pm.addIntentFilterForActivity(files2, android.content.IntentFilter(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); addCategory(Intent.CATEGORY_DEFAULT); addDataType("*/*") })
+            again.performClick(); assertEquals(Intent.ACTION_GET_CONTENT, org.robolectric.Shadows.shadowOf(a).nextStartedActivityForResult.intent.action)
         } }
     }
 

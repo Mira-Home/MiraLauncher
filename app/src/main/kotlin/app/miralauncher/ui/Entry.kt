@@ -54,8 +54,9 @@ class PinActivity : Activity() {
     private fun addWidget(w: AppWidgetProviderInfo) {
         widgetId = AppWidgetHost(applicationContext, Widgets.HOST_ID).allocateAppWidgetId()
         if (AppWidgetManager.getInstance(this).bindAppWidgetIdIfAllowed(widgetId, w.profile, w.provider, null)) accept(w)
-        else @Suppress("DEPRECATION") startActivityForResult(Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, w.provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, w.profile), 1)
+        else try { @Suppress("DEPRECATION") startActivityForResult(Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, w.provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, w.profile), 1) }
+        catch (_: android.content.ActivityNotFoundException) { refuse() } catch (_: SecurityException) { refuse() }
     }
 
     @Deprecated("Deprecated in Java")

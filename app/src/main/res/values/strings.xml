@@ -297,6 +297,8 @@
     <string name="report_saved">Report saved</string>
     <string name="report_all">Everything in the report</string>
     <string name="report_none_of">The only app named is your icon pack. No names of folders or people, no searches and no web addresses</string>
+    <string name="no_app_for_files">This phone has no app that can do that. A file manager may help.</string>
+    <string name="no_such_settings">This phone does not have that page in its settings.</string>
     <string name="no_browser">No browser found</string>
     <string name="page_versions">Android versions</string>
     <string name="page_versions_about">What works on this phone, and what other versions of Android can and cannot do</string>

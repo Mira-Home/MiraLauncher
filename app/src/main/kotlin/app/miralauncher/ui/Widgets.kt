@@ -89,10 +89,10 @@ class Widgets(private val l: LauncherActivity) {
         val id = host.allocateAppWidgetId()
         item.widgetId = id
         if (manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)) configure(item, info)
-        else l.startForResult(Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        else try { l.startForResult(Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)) { code, _ ->
             if (code == Activity.RESULT_OK) configure(item, info) else cancel(item)
-        }
+        } } catch (_: ActivityNotFoundException) { cancel(item) } catch (_: SecurityException) { cancel(item) }
     }
 
     private fun configure(item: Item, info: AppWidgetProviderInfo) {

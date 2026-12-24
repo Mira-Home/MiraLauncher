@@ -426,7 +426,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun menu() {
         val home = ctx.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
-        if (home != ctx.packageName) link(str(R.string.set_default), str(R.string.set_default_about)) { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+        if (home != ctx.packageName) link(str(R.string.set_default), str(R.string.set_default_about)) { settings(Intent(Settings.ACTION_HOME_SETTINGS)) }
         section(str(R.string.menu_screens)) { page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about)); page("folders", str(R.string.page_folders_about)) }
         section(str(R.string.menu_appearance)) { page("icons", str(R.string.page_icons_about)); page("themes", str(R.string.page_colours_about)); page("bars", str(R.string.page_bars_about)) }
         section(str(R.string.menu_using)) { page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("menu", str(R.string.page_menu_about)); page("badges", str(R.string.page_notes_about)) }
@@ -681,7 +681,7 @@ class Page : PreferenceFragmentCompat() {
                         try {
                             val with = still && wall.isChecked
                             val file = all.keep(ThemeFile.current(app, field.text.toString().trim().ifEmpty { str(R.string.my_theme, LocalDate.now().toString()) }).copy(wallpaper = paper.takeIf { with })); reload()
-                            if (with && paper == null && isAdded) { arguments?.putString(HANG, file); picture.launch("image/*") }
+                            if (with && paper == null && isAdded) { arguments?.putString(HANG, file); picture.ask(c, "image/*") }
                         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
                     }.show()
             }
@@ -730,7 +730,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun gestures() {
-        if (ActionService.instance == null) link(str(R.string.enable_actions), str(R.string.enable_actions_about)) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        if (ActionService.instance == null) link(str(R.string.enable_actions), str(R.string.enable_actions_about)) { settings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         fun row(g: Gesture) = open(P.gestures.getValue(g), str(g.label))
         section(str(R.string.buttons)) { row(Gesture.HOME); switch(P.homeOnlyOnDefault, str(R.string.home_only_default)); row(Gesture.LONG_MENU) }
         section(str(R.string.gestures)) { note(str(R.string.sideways_about)); Gesture.entries.filter { it != Gesture.HOME && it != Gesture.LONG_MENU }.forEach(::row) }
@@ -892,8 +892,11 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.access_never)) { note(str(R.string.access_never_about)) }
     }
 
-    /** Opens the first of these that this phone has. */
-    private fun settings(vararg pages: Intent) { for (i in pages) try { return startActivity(i) } catch (_: android.content.ActivityNotFoundException) { } catch (_: SecurityException) { } }
+    /** Opens the first of these that this phone has, or says that it has none. */
+    private fun settings(vararg pages: Intent) {
+        for (i in pages) try { return startActivity(i) } catch (_: android.content.ActivityNotFoundException) { } catch (_: SecurityException) { }
+        toast(str(R.string.no_such_settings))
+    }
 
     private var asked: Access? = null
     private var explained = false
@@ -933,7 +936,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun backup() {
-        link(str(R.string.back_up), str(R.string.back_up_about)) { save.launch("mira-${LocalDate.now()}.mirabackup") }
+        link(str(R.string.back_up), str(R.string.back_up_about)) { save.ask(ctx, "mira-${LocalDate.now()}.mirabackup") }
         link(str(R.string.restore), str(R.string.restore_about)) { startActivity(Intent(ctx, ImportActivity::class.java)) }
         link(str(R.string.import_launcher), str(R.string.import_launcher_about)) { startActivity(Intent(ctx, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_LAUNCHERS, true)) }
         if (ImportActivity.canUndo(ctx)) link(str(R.string.undo_import), str(R.string.undo_import_about)) { startActivity(Intent(ctx, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_UNDO, true)) }
@@ -959,7 +962,7 @@ class Page : PreferenceFragmentCompat() {
             try { startActivity(Intent(Intent.ACTION_VIEW, Report.form(c))) } catch (_: android.content.ActivityNotFoundException) { toast(str(R.string.no_browser)) }
         }
         link(str(R.string.report_copy)) { copy(); toast(str(R.string.copied)) }
-        link(str(R.string.report_save)) { saveReport.launch("Mira report.txt") }
+        link(str(R.string.report_save)) { saveReport.ask(ctx, "Mira report.txt") }
         section(str(R.string.report_all)) { LongText(c).add(str(R.string.report_none_of), text) { isSelectable = false } }
     }
 

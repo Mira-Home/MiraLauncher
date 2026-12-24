@@ -140,6 +140,8 @@ lines that were added since the one before it, and a release lists all of its se
   doing, above all just after the phone had started.
 - Icon packs whose frame is only a ring no longer leave a see-through gap around icons that the pack does not cover.
 - With some icon packs, a few icons had no frame because the pack names frames that it does not contain. They now get one that it does.
+- Mira no longer closes when you tap something that needs a file picker or a page of Android's settings that your phone does not have. It
+  tells you instead, and a backup can then be opened with a file manager.
 
 ## 0.3.0-dev.70 and before
 

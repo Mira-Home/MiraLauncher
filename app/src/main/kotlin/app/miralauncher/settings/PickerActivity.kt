@@ -122,7 +122,7 @@ class PickerActivity : ShadedActivity() {
         val packs = IconPack.installed(this).entries.toList()
         list(listOf(
             Choice(str(R.string.default_icon), sign = R.drawable.ic_restart) { setResult(RESULT_OK, Intent()); finish() },
-            Choice(str(R.string.image_from_device), sign = R.drawable.ic_picture) { image.launch("image/*") },
+            Choice(str(R.string.image_from_device), sign = R.drawable.ic_picture) { image.ask(this, "image/*") },
             Choice(str(R.string.icon_of_app), sign = R.drawable.ic_page_drawer, opens = true) {
                 before += ::iconSources; title = str(R.string.icon_of_app); grid(app.apps.all.map { a -> IconChoice(a.label, listOf(a.original), { Moving.ofApp(this, a.component) }) { app.icons.of(a) } }, false)
             },
