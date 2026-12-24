@@ -43,9 +43,9 @@ class CardTest {
 
     @Test fun aCardKnowsWhenToShow() {
         val day = Card(shown = Card.HOURS, from = 8 * 60, to = 17 * 60); val night = day.copy(from = 22 * 60, to = 6 * 60)
-        assertTrue(day.due(8 * 60, false, false)); assertFalse(day.due(17 * 60, false, false))
-        assertTrue(night.due(23 * 60, false, false)); assertTrue("past midnight", night.due(60, false, false)); assertFalse(night.due(12 * 60, false, false))
-        assertTrue(Card(shown = Card.HEADPHONES).due(0, true, false)); assertFalse(Card(shown = Card.HEADPHONES).due(0, false, true)); assertTrue(Card(shown = Card.CHARGING).due(0, false, true)); assertTrue(Card().due(0, false, false))
+        assertTrue(day.due(Card.Now(8 * 60, false, false))); assertFalse(day.due(Card.Now(17 * 60, false, false)))
+        assertTrue(night.due(Card.Now(23 * 60, false, false))); assertTrue("past midnight", night.due(Card.Now(60, false, false))); assertFalse(night.due(Card.Now(12 * 60, false, false)))
+        assertTrue(Card(shown = Card.HEADPHONES).due(Card.Now(0, true, false))); assertFalse(Card(shown = Card.HEADPHONES).due(Card.Now(0, false, true))); assertTrue(Card(shown = Card.CHARGING).due(Card.Now(0, false, true))); assertTrue(Card().due(Card.Now(0, false, false)))
     }
 
     @Test fun cardsAreKept() {

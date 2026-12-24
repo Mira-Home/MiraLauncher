@@ -942,7 +942,7 @@
     <string name="why_close">Apps schließen: wenn du „App schließen“ wählst.</string>
     <string name="why_launchers">Das Layout anderer Launcher lesen: wenn du aus einem importierst.</string>
     <string name="access_never">Berechtigungen, die Mira nicht nutzt</string>
-    <string name="access_never_about">Internet, Standort, Kamera, Mikrofon, deine Dateien und das Einblenden über anderen Apps.</string>
+    <string name="access_never_about">Standort, Kamera, Mikrofon, deine Dateien und das Einblenden über anderen Apps.</string>
     <string name="setup_again">Einrichtung noch einmal starten</string>
     <string name="setup_again_about">Geht die ersten Schritte noch einmal durch. Nichts ändert sich, solange du nichts änderst</string>
     <string name="setup_icons">Symbole</string>

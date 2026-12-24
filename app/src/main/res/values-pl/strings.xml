@@ -980,7 +980,7 @@
     <string name="why_close">Zamykanie aplikacji: gdy wybierzesz „Zamknij aplikację”.</string>
     <string name="why_launchers">Odczytywanie układu innych launcherów: gdy importujesz z jednego z nich.</string>
     <string name="access_never">Uprawnienia, których Mira nie używa</string>
-    <string name="access_never_about">Internet, lokalizacja, aparat, mikrofon, Twoje pliki i wyświetlanie nad innymi aplikacjami.</string>
+    <string name="access_never_about">Lokalizacja, aparat, mikrofon, Twoje pliki i wyświetlanie nad innymi aplikacjami.</string>
     <string name="setup_again">Uruchom konfigurację ponownie</string>
     <string name="setup_again_about">Przechodzi jeszcze raz przez pierwsze kroki. Nic się nie zmieni, chyba że samodzielnie coś zmienisz</string>
     <string name="setup_icons">Ikony</string>

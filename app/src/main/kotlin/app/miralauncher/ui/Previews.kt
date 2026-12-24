@@ -59,13 +59,14 @@ class Previews(private val l: LauncherActivity) : ScrollView(l) {
     private fun add(w: Int, h: Int) = TextView(l).apply {
         text = "+"; contentDescription = str(R.string.add_page); textSize = 40f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = Look.pressable(0x33FFFFFF, dp(10).toFloat())
         width = w; height = h
-        setOnClickListener { prefs[P.pageCount] = prefs[P.pageCount] + 1; reload() }
+        setOnClickListener { prefs[P.pageCount] = l.app.store.pages(prefs) + 1; reload() }
     }
 
     private fun reload() { l.rebuild(); grid.post { fill() } }
 
     private fun move(a: Int, b: Int) {
         val pa = l.app.store.inBox(Box.DESKTOP, a); val pb = l.app.store.inBox(Box.DESKTOP, b)
+        val s = l.app.store; s.inBox(Box.DESKTOP).forEach { i -> i.side?.let { o -> i.side = if (o.screen == a) o.on(b) else if (o.screen == b) o.on(a) else o; s.save(i) } }
         pa.forEach { it.screen = b; l.app.store.save(it) }; pb.forEach { it.screen = a; l.app.store.save(it) }
         when (prefs[P.defaultPage]) { a -> prefs[P.defaultPage] = b; b -> prefs[P.defaultPage] = a }
         reload()
@@ -75,6 +76,8 @@ class Previews(private val l: LauncherActivity) : ScrollView(l) {
         val items = l.app.store.inBox(Box.DESKTOP, i)
         fun go() {
             items.forEach(l::removeItem)
+            val rest = l.app.store.inBox(Box.DESKTOP)
+            if (rest.none { it.side?.screen == i }) rest.forEach { x -> x.side?.let { o -> if (o.screen > i) { x.side = o.on(o.screen - 1); l.app.store.save(x) } } }
             l.app.store.inBox(Box.DESKTOP).filter { it.screen > i }.forEach { it.screen--; l.app.store.save(it) }
             prefs[P.pageCount] = maxOf(1, prefs[P.pageCount] - 1)
             if (prefs[P.defaultPage] > i || prefs[P.defaultPage] >= prefs[P.pageCount]) prefs[P.defaultPage] = maxOf(0, prefs[P.defaultPage] - 1)

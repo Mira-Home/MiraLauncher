@@ -980,7 +980,7 @@
     <string name="why_close">Закривати додатки: коли ви вибираєте «Закрити додаток».</string>
     <string name="why_launchers">Читати макет інших лаунчерів: коли ви імпортуєте з них.</string>
     <string name="access_never">Дозволи, які Mira не використовує</string>
-    <string name="access_never_about">Інтернет, місцезнаходження, камера, мікрофон, ваші файли й показ поверх інших додатків.</string>
+    <string name="access_never_about">Місцезнаходження, камера, мікрофон, ваші файли й показ поверх інших додатків.</string>
     <string name="setup_again">Пройти налаштування знову</string>
     <string name="setup_again_about">Ще раз проводить через перші кроки. Нічого не зміниться, якщо ви самі цього не зміните</string>
     <string name="setup_icons">Значки</string>

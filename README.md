@@ -71,8 +71,10 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
   - Calendar: finding your upcoming events in search. Mira reads them when you open the search, forgets them when you close it,
     and never changes your calendar.
   - Phone: calling someone straight from a shortcut on the home screen.
+  - Notifications (Android 13 and newer): only for the test notification that shows you what a badge looks like. Mira sends no others.
   - Hiding the status bar clock needs a command from a computer. Mira shows you which.
-- **Granted automatically**: seeing installed apps (for the app drawer), asking to uninstall an app, opening the
+- **Granted automatically**: going online (only for what is [listed below](#internet-access)), seeing whether the phone is on Wi-Fi
+  (for cards that are only shown then; not which Wi-Fi), seeing installed apps (for the app drawer), asking to uninstall an app, opening the
   notification shade, changing the wallpaper, vibrating, closing apps (Android 13 and older), and reading the layout of other
   launchers when you import from one.
 - **Google Discover** only accepts launchers that are part of the system, so Mira has a feed page of its own instead.
@@ -84,7 +86,7 @@ will be sent and to whom. This is everything the internet permission is used for
 
 | Used for | What it does | Who is asked | What they learn |
 |---|---|---|---|
-| Weather card | Gets the forecast for a place you choose, at most once an hour | [Open-Meteo](https://open-meteo.com/): `api.open-meteo.com` | The place, to about a kilometre |
+| Weather: the card, the search bar on the home screen, and cards that wait for certain weather | Gets the forecast for a place you choose, at most once an hour | [Open-Meteo](https://open-meteo.com/): `api.open-meteo.com` | The place, to about a kilometre |
 | Map card | Gets the pictures of the map around a place you choose, and keeps them for a month | [OpenStreetMap](https://www.openstreetmap.org/copyright): `tile.openstreetmap.org` | The area shown |
 | Choosing a place for a card | Looks up the name you typed, when you press "Search" | [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api): `geocoding-api.open-meteo.com` | What you typed, and the language of your phone |
 | Search suggestions | Shows what your search engine suggests, while you type into the search | The one you use for the web: `duckduckgo.com`, `www.google.com`, `search.brave.com`, `ac.ecosia.org`, or the address you gave for a search engine of your own | What you type into the search, apart from what looks like a phone or parcel number or an address |

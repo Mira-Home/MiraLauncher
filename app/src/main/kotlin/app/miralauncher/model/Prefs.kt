@@ -35,6 +35,10 @@ object P {
     // Home screen
     val desktopRows = pref("desktop_rows", 5)
     val desktopCols = pref("desktop_cols", 5)
+    /** A grid of its own for landscape, on which things have places of their own. */
+    val sideGrid = pref("landscape_grid", false)
+    val sideRows = pref("landscape_rows", 0)
+    val sideCols = pref("landscape_cols", 0)
     val subgrid = pref("desktop_subgrid", false)
     val desktopCell = Cell("desktop", true)
     val desktopPadW = pref("desktop_padding_width", 8)

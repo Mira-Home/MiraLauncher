@@ -20,13 +20,13 @@ that showed about the names in a backup is in `NOVA_FORMAT.md`.
 | Search bar: persistent | New |
 | Wallpaper scrolling: on, off, reverse | Yes |
 | Widget corner radius | New |
-| Transition effects | Yes, except "Flip vertical" and "In and out" |
+| Transition effects | Yes; "Flip vertical" and "In and out" made after their names only |
 | Infinite scroll | Yes |
 | Page indicator: none, dot, line / circle | Yes / New |
 | Add new apps, lock layout, widget overlap | Yes |
 | Shadow at the top and bottom | New |
 | Overlap when placing | Yes, for widgets |
-| Wallpaper zoom | No: Android keeps this for system launchers |
+| Wallpaper zoom | No: the call that does it exists since Android 11, but Android refuses it to apps that are not part of the system |
 
 ## Dock
 
@@ -57,7 +57,7 @@ that showed about the names in a backup is in `NOVA_FORMAT.md`.
 | Close after opening an app, remember position | Yes |
 | Cards: weather, map locations | New: each asks before it goes online |
 | Cards: media controls, with a compact view, search and share buttons, and a list of apps to leave out | New |
-| Own cards: one app, shortcut or widget and up to six actions, shown by time, Wi-Fi network, Bluetooth device or weather | Partly, new: an app, shortcut or action, shown by time, headphones or charging. No widgets, and no Wi-Fi names, as those need the location permission |
+| Own cards: one app, shortcut or widget and up to six actions, shown by time, Wi-Fi network, Bluetooth device or weather | New: an app, shortcut, action or widget, shown by time, headphones, a certain audio device, charging, Wi-Fi or the weather. Not a certain Wi-Fi network, as Android tells its name only to apps that may see where you are |
 
 ## Folders
 
@@ -134,9 +134,9 @@ that showed about the names in a backup is in `NOVA_FORMAT.md`.
 | Nova Now, a feed page of its own with cards | New: time, cards, notifications and frequent apps, and weather and a map if you turn them on |
 | Sesame shortcuts | No: Sesame turns down launchers that are not on its own list, see `FEATURES.md` |
 | Backup and restore | Yes |
-| Share a backup in one step | No |
-| Export only the layout, or only the settings (9.0.8) | No; Mira imports both |
-| Button that posts a test notification, to see its badge | No |
+| Share a backup in one step | New |
+| Export only the layout, or only the settings (9.0.8) | New; Mira also imports Nova's |
+| Button that posts a test notification, to see its badge | New |
 | Going through the first setup again | New |
 | Upcoming calendar events in search | New: off until turned on |
 

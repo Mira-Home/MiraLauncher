@@ -9,13 +9,13 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** In-memory launcher state, written through to SQLite. Main thread only. */
 class Store(context: Context, name: String? = "mira.db") {
-    private val helper = object : SQLiteOpenHelper(context, name, null, 2) {
+    private val helper = object : SQLiteOpenHelper(context, name, null, 3) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 "CREATE TABLE items (id INTEGER PRIMARY KEY, type TEXT NOT NULL, container INTEGER NOT NULL, screen INTEGER NOT NULL, " +
                     "x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL, rank INTEGER NOT NULL, title TEXT NOT NULL, " +
                     "customTitle INTEGER NOT NULL, target TEXT, icon BLOB, customIcon INTEGER NOT NULL, swipeUp TEXT, swipeDown TEXT, " +
-                    "swipeToOpen INTEGER NOT NULL, widgetId INTEGER NOT NULL, provider TEXT, profile INTEGER NOT NULL, link INTEGER NOT NULL)"
+                    "swipeToOpen INTEGER NOT NULL, widgetId INTEGER NOT NULL, provider TEXT, profile INTEGER NOT NULL, link INTEGER NOT NULL, side TEXT)"
             )
             db.execSQL("CREATE TABLE groups (id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, ord INTEGER NOT NULL, hideFromAll INTEGER NOT NULL, apps TEXT NOT NULL, icon BLOB)")
             db.execSQL("CREATE TABLE hidden (app TEXT PRIMARY KEY)")
@@ -23,7 +23,10 @@ class Store(context: Context, name: String? = "mira.db") {
             db.execSQL("CREATE TABLE usage (app TEXT PRIMARY KEY, count INTEGER NOT NULL, last INTEGER NOT NULL)")
         }
 
-        override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) { if (old < 2) db.execSQL("ALTER TABLE groups ADD COLUMN icon BLOB") }
+        override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) {
+            if (old < 2) db.execSQL("ALTER TABLE groups ADD COLUMN icon BLOB")
+            if (old < 3) db.execSQL("ALTER TABLE items ADD COLUMN side TEXT")
+        }
     }
     private val db get() = helper.writableDatabase
 
@@ -41,7 +44,7 @@ class Store(context: Context, name: String? = "mira.db") {
     init { load() }
 
     private fun load() {
-        items.clear(); groups.clear(); hidden.clear(); overrides.clear(); usage.clear()
+        turned = false; items.clear(); groups.clear(); hidden.clear(); overrides.clear(); usage.clear()
         db.query("items", null, null, null, null, null, null).use { c ->
             while (c.moveToNext()) items += Item(
                 id = c.long("id"), type = ItemType.valueOf(c.str("type")!!), container = c.long("container"),
@@ -51,7 +54,7 @@ class Store(context: Context, name: String? = "mira.db") {
                 customIcon = c.int("customIcon") != 0, swipeUp = Launchable.parse(c.str("swipeUp")),
                 swipeDown = Launchable.parse(c.str("swipeDown")), swipeToOpen = c.int("swipeToOpen") != 0,
                 widgetId = c.int("widgetId"), provider = c.str("provider")?.let(ComponentName::unflattenFromString),
-                profile = c.long("profile"), link = c.long("link"),
+                profile = c.long("profile"), link = c.long("link"), side = Seat.read(c.str("side")),
             )
         }
         db.query("groups", null, null, null, null, null, "ord").use { c ->
@@ -72,6 +75,41 @@ class Store(context: Context, name: String? = "mira.db") {
         items.filter { it.link > 0 && it.link !in home || it.link < 0 && it.link !in drawer }.forEach(::delete)
     }
 
+    /** Things are in their places for landscape, which has a grid of its own. On disk and in backups, the upright ones come first all the same. */
+    var turned = false; private set
+    private var grid: Prefs? = null
+    fun cols(p: Prefs, side: Boolean = turned) = if (side) p[P.sideCols].takeIf { it > 0 } ?: roomy(p) else p[P.desktopCols]
+    fun rows(p: Prefs, side: Boolean = turned) = if (side) p[P.sideRows].takeIf { it > 0 } ?: SIDE_ROWS else p[P.desktopRows]
+    /** Columns that give a page as many cells as it has upright. */
+    fun roomy(p: Prefs) = ((p[P.desktopCols] * p[P.desktopRows] + SIDE_ROWS - 1) / SIDE_ROWS).coerceIn(7, 12)
+    /** With fewer cells in landscape, there can be more pages. */
+    fun pages(p: Prefs) = maxOf(1, p[P.pageCount], (inBox(Box.DESKTOP).maxOfOrNull { it.screen } ?: 0) + 1)
+
+    /** Puts everything in its place for the way the phone is held now. What has none yet gets one near where it was. True if anything changed. */
+    fun turn(on: Boolean, p: Prefs): Boolean {
+        grid = p
+        if (on == turned) return false
+        val all = inBox(Box.DESKTOP); val new = all.filter { it.side == null }
+        turned = on
+        for (i in all) { val now = i.seat; i.side?.let { i.seat = it }; i.side = now }
+        val there = all.filter { it.side != null && new.none { n -> n === it } }.toMutableList()
+        for (i in new.sortedWith(compareBy({ -it.w * it.h }, { it.screen }, { it.y }, { it.x }))) { i.seat = other(i.seat, on, p) { page -> there.filter { it.screen == page } }; there += i; save(i) }
+        return true
+    }
+
+    /** The place on the grid for landscape, or the upright one, that is most like [s] on the other: as far across and down the page. */
+    private fun other(s: Seat, side: Boolean, p: Prefs, on: (Int) -> List<Item>): Seat {
+        val cols = cols(p, side); val rows = rows(p, side); val fromCols = cols(p, !side); val fromRows = rows(p, !side)
+        val w = if (s.w >= fromCols) cols.toFloat() else minOf(s.w, cols.toFloat()); val h = minOf(s.h, rows.toFloat())
+        fun across(at: Float, size: Float, from: Int, to: Int, now: Float) = if (from - size <= 0) 0f else at / (from - size) * (to - now)
+        var page = s.screen; var near = true
+        while (true) {
+            Grid.nearest(on(page), w, h, cols, rows, if (near) across(s.x, s.w, fromCols, cols, w) else 0f, if (near) across(s.y, s.h, fromRows, rows, h) else 0f, if (p[P.subgrid]) .5f else 1f)
+                ?.let { return Seat(page, it.first, it.second, w, h) }
+            page++; near = false
+        }
+    }
+
     fun inBox(container: Long, screen: Int? = null) =
         items.filter { it.container == container && (screen == null || it.screen == screen) }
 
@@ -85,6 +123,9 @@ class Store(context: Context, name: String? = "mira.db") {
     fun save(item: Item) {
         if (item.id == 0L) item.id = (items.maxOfOrNull { it.id } ?: 0) + 1
         if (items.none { it === item }) items += item
+        // A place for the other way round belongs to things on a page. What is new in landscape gets its upright place at once.
+        if (item.container != Box.DESKTOP) item.side = null
+        else if (turned && item.side == null) item.side = other(item.seat, false, grid!!) { page -> inBox(Box.DESKTOP).filter { it !== item && it.side?.screen == page }.map { i -> i.copy().apply { seat = i.side!! } } }
         db.insertWithOnConflict("items", null, values(item), SQLiteDatabase.CONFLICT_REPLACE)
         onEdit()
     }
@@ -112,14 +153,14 @@ class Store(context: Context, name: String? = "mira.db") {
 
     /** Puts [item] on the first page from [from] onwards that has room, adding a page if they are all full. */
     fun place(item: Item, p: Prefs, from: Int = 0) {
-        item.w = minOf(item.w, p[P.desktopCols].toFloat()); item.h = minOf(item.h, p[P.desktopRows].toFloat())
+        item.w = minOf(item.w, cols(p).toFloat()); item.h = minOf(item.h, rows(p).toFloat())
         var page = from
         while (true) {
-            val at = Grid.nearest(inBox(Box.DESKTOP, page), item.w, item.h, p[P.desktopCols], p[P.desktopRows])
+            val at = Grid.nearest(inBox(Box.DESKTOP, page), item.w, item.h, cols(p), rows(p))
             if (at != null) { item.container = Box.DESKTOP; item.screen = page; item.x = at.first; item.y = at.second; break }
             page++
         }
-        if (page >= p[P.pageCount]) p[P.pageCount] = page + 1
+        if (page >= p[P.pageCount] && !turned) p[P.pageCount] = page + 1
         save(item)
     }
 
@@ -128,7 +169,7 @@ class Store(context: Context, name: String? = "mira.db") {
      * or else on a later one. True if anything had to move.
      */
     fun gather(p: Prefs): Boolean {
-        val cols = p[P.desktopCols]; val rows = p[P.desktopRows]; val step = if (p[P.subgrid]) .5f else 1f
+        val cols = cols(p); val rows = rows(p); val step = if (p[P.subgrid]) .5f else 1f
         fun out(i: Item) = when (i.container) {
             Box.DESKTOP -> i.x + i.w > cols + .01f || i.y + i.h > rows + .01f
             Box.DOCK -> i.x >= p[P.dockCols] || i.screen >= p[P.dockPages]
@@ -149,7 +190,7 @@ class Store(context: Context, name: String? = "mira.db") {
                 if (at != null) { i.container = Box.DESKTOP; i.screen = page; i.x = at.first; i.y = at.second; break }
                 page++; near = false
             }
-            if (page >= p[P.pageCount]) p[P.pageCount] = page + 1
+            if (page >= p[P.pageCount] && !turned) p[P.pageCount] = page + 1
             kept += i; save(i)
         }
         return lost.isNotEmpty()
@@ -260,11 +301,12 @@ class Store(context: Context, name: String? = "mira.db") {
     }
 
     fun snapshot(prefs: Prefs) =
-        Snapshot(items.map { it.copy() }, groups.map { it.copy() }, hidden.toSet(), overrides.values.toList(), prefs.snapshot())
+        Snapshot(items.map { i -> i.copy().apply { if (turned && container == Box.DESKTOP) side?.let { up -> side = seat; seat = up } } }, groups.map { it.copy() }, hidden.toSet(), overrides.values.toList(), prefs.snapshot())
 
     /** Replaces the chosen parts atomically: a failure leaves the previous layout intact. */
     fun apply(s: Snapshot, prefs: Prefs, layout: Boolean, drawer: Boolean, settings: Boolean) {
         val d = db
+        turned = false // as a backup has it; what is here now is read again below
         try {
             d.beginTransaction()
             try {
@@ -287,7 +329,9 @@ class Store(context: Context, name: String? = "mira.db") {
         }
         // The grid belongs to the layout: without it, imported items could sit outside the page.
         val chosen = if (settings) s.prefs else if (layout) s.prefs.filterKeys { it in LAYOUT_KEYS } else emptyMap()
-        prefs.putAll(chosen, clearFirst = settings)
+        // Settings that come without a layout leave the grid of the one that stays.
+        val grid = if (settings && !layout) prefs.snapshot().filterKeys { it in LAYOUT_KEYS } else emptyMap()
+        prefs.putAll(grid + chosen, clearFirst = settings)
         prefs[P.onboarded] = true
         onEdit()
     }
@@ -295,8 +339,9 @@ class Store(context: Context, name: String? = "mira.db") {
     fun close() = helper.close()
 
     private fun values(i: Item) = ContentValues().apply {
-        put("id", i.id); put("type", i.type.name); put("container", i.container); put("screen", i.screen)
-        put("x", i.x); put("y", i.y); put("w", i.w); put("h", i.h); put("rank", i.rank); put("title", i.title)
+        val swap = turned && i.container == Box.DESKTOP; val s = if (swap) i.side!! else i.seat
+        put("id", i.id); put("type", i.type.name); put("container", i.container); put("screen", s.screen)
+        put("x", s.x); put("y", s.y); put("w", s.w); put("h", s.h); put("side", (if (swap) i.seat else i.side)?.toString()); put("rank", i.rank); put("title", i.title)
         put("customTitle", i.customTitle); put("target", i.target?.serialize()); put("icon", i.icon); put("customIcon", i.customIcon)
         put("swipeUp", i.swipeUp?.serialize()); put("swipeDown", i.swipeDown?.serialize()); put("swipeToOpen", i.swipeToOpen)
         put("widgetId", i.widgetId); put("provider", i.provider?.flattenToString()); put("profile", i.profile); put("link", i.link)
@@ -310,8 +355,9 @@ class Store(context: Context, name: String? = "mira.db") {
     private fun values(o: AppOverride) = ContentValues().apply { put("app", o.key); put("title", o.title); put("icon", o.icon) }
 
     companion object {
+        const val SIDE_ROWS = 4
         val LAYOUT_KEYS = setOf(
-            P.desktopRows, P.desktopCols, P.subgrid, P.pageCount, P.defaultPage, P.dockCols, P.dockPages, P.dockEnabled,
+            P.desktopRows, P.desktopCols, P.sideGrid, P.sideRows, P.sideCols, P.subgrid, P.pageCount, P.defaultPage, P.dockCols, P.dockPages, P.dockEnabled,
         ).map { it.key }.toSet()
 
         private fun Cursor.idx(n: String) = getColumnIndexOrThrow(n)

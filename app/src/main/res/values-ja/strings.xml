@@ -923,7 +923,7 @@
     <string name="why_close">アプリを閉じる: [アプリを閉じる] を選んだとき。</string>
     <string name="why_launchers">他のランチャーのレイアウトの読み取り: そこからインポートするとき。</string>
     <string name="access_never">Miraが使わない権限</string>
-    <string name="access_never_about">インターネット、位置情報、カメラ、マイク、ファイル、他のアプリの上に重ねて表示。</string>
+    <string name="access_never_about">位置情報、カメラ、マイク、ファイル、他のアプリの上に重ねて表示。</string>
     <string name="setup_again">初期設定をもう一度行う</string>
     <string name="setup_again_about">最初の手順をもう一度案内します。自分で変更しない限り、何も変わりません</string>
     <string name="setup_icons">アイコン</string>

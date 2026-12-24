@@ -8,6 +8,7 @@ import app.miralauncher.TestPhone.launcher
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.texts
+import app.miralauncher.model.Card
 import app.miralauncher.model.P
 import app.miralauncher.online.*
 import app.miralauncher.settings.SettingsActivity
@@ -65,6 +66,18 @@ class OnlineTest {
             a.closeDrawer(); settle(); a.openDrawer(); settle(); Thread.sleep(50); settle(); assertEquals("fresh enough", 1, asked.size)
         }
         Online.WEATHER.allow(app, false); assertFalse("nothing is left behind", java.io.File(app.cacheDir, "online/WEATHER").exists())
+    }
+
+    @Test fun theSearchBarShowsTheWeather() {
+        p[P.searchBar] = "TOP"; p[P.searchBarButtons] = setOf("WEATHER"); p[P.weatherPlace] = berlin.write()
+        launcher { a -> settle(); assertFalse("nobody has agreed", "0\u00b0" in a.texts()) }; assertEquals(emptyList<String>(), asked)
+        Online.WEATHER.allow(app, true); launcher { a -> wait { "0\u00b0" in a.texts() }; a.picture("bar-weather"); assertEquals(1, asked.size) }
+    }
+
+    @Test fun aCardWaitsForItsWeather() {
+        install("t.a1" to "One"); p[P.cardPlaces] = setOf("DRAWER"); p[P.weatherPlace] = berlin.write(); Online.WEATHER.allow(app, true)
+        p[P.cards] = Card.write(listOf("SNOW", "RAIN").map { Card(title = "In $it", shown = Card.SKY, having = it) })
+        launcher { a -> a.openDrawer(); wait { "In SNOW" in a.texts() }; assertFalse("In RAIN" in a.texts()) }
     }
 
     private fun engines(url: String): ByteArray? = when {

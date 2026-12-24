@@ -18,6 +18,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.miralauncher.model.P
 import app.miralauncher.ui.LauncherActivity
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowLauncherApps
 import org.robolectric.util.ReflectionHelpers
@@ -68,6 +69,12 @@ object TestPhone {
         ActivityScenario.launch(LauncherActivity::class.java).use { s -> s.onActivity { settle(); test(it) } }
     }
 
+    /** Turns the phone, which Robolectric does not do for the size of the window. */
+    fun turn(a: app.miralauncher.ui.LauncherActivity, way: String) {
+        RuntimeEnvironment.setQualifiers(way); val c = a.resources.configuration
+        a.window.decorView.run { val w = (c.screenWidthDp * 2); val h = c.screenHeightDp * 2; dispatchConfigurationChanged(c); a.onConfigurationChanged(c); measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); layout(0, 0, w, h) }
+        settle(); a.window.decorView.run { measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)); layout(0, 0, width, height) }; settle()
+    }
     fun View.all(): List<View> = listOf(this) + if (this is ViewGroup) (0 until childCount).flatMap { getChildAt(it).all() } else emptyList()
     fun Activity.shown() = window.decorView.all().filter { it.isShown }
     fun Activity.texts() = shown().mapNotNull { (it as? TextView)?.text?.toString()?.takeIf(String::isNotBlank) }

@@ -33,6 +33,16 @@ import app.miralauncher.settings.PickerActivity
 import app.miralauncher.str
 import java.time.LocalTime
 
+/** How the weather is shown and called. */
+object Signs {
+    val SKY = mapOf(Weather.Sky.CLEAR to R.string.sky_clear, Weather.Sky.CLOUDS to R.string.sky_clouds, Weather.Sky.FOG to R.string.sky_fog, Weather.Sky.RAIN to R.string.sky_rain, Weather.Sky.SNOW to R.string.sky_snow, Weather.Sky.STORM to R.string.sky_storm)
+
+    fun of(s: Weather.Sky, day: Boolean) = when (s) {
+        Weather.Sky.CLEAR -> if (day) R.drawable.ic_sun else R.drawable.ic_page_night
+        Weather.Sky.CLOUDS -> R.drawable.ic_cloud; Weather.Sky.FOG -> R.drawable.ic_fog; Weather.Sky.RAIN -> R.drawable.ic_rain; Weather.Sky.SNOW -> R.drawable.ic_snow; Weather.Sky.STORM -> R.drawable.ic_storm
+    }
+}
+
 /** Media controls and the user's own cards, on a surface of colour [bg]. Takes no room when there is nothing to show. */
 @SuppressLint("ViewConstructor")
 class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLayout(l) {
@@ -76,11 +86,13 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         // What plays comes before what is paused.
         if (p[P.cardMedia]) players.filter { (it.playbackState?.state ?: 0) !in QUIET && it.metadata != null }.minByOrNull { if (it.playbackState?.state == PlaybackState.STATE_PLAYING) 0 else 1 }?.let(::media)
         weather(); map()
-        val now = LocalTime.now().run { hour * 60 + minute }
-        for (c in Card.read(p[P.cards])) if (c.due(now, headphones(), charging())) own(c)
+        val all = Card.read(p[P.cards]); if (all.isEmpty()) return
+        val now = Card.Now(LocalTime.now().run { hour * 60 + minute }, headphones(), charging(), wifi(), Card.devices(l), if (all.any { it.shown == Card.SKY }) forecast()?.sky?.name else null)
+        all.forEachIndexed { i, c -> if (c.due(now)) own(c, i) }
     }
 
     private fun headphones() = l.getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADPHONES }
+    private fun wifi() = l.getSystemService(android.net.ConnectivityManager::class.java).run { getNetworkCapabilities(activeNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true }
     private fun charging() = (l.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
 
     private fun card(fill: LinearLayout.() -> Unit) = addView(LinearLayout(l).apply {
@@ -120,15 +132,17 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         if (!small) addView(LinearLayout(l).apply { gravity = Gravity.CENTER; controls() })
     }
 
+    private fun forecast() = Weather.at(l, seen, ::refresh)
+
     private fun weather() {
         if (!Online.WEATHER.allowed(l)) return
         val at = Place.read(p[P.weatherPlace]) ?: return
-        val w = Net.kept(l, Online.WEATHER, Weather.url(at, p[P.weatherFahrenheit]), HOUR, seen, 6 * HOUR, ::refresh)?.let(Weather::parse)
+        val w = forecast()
         card {
-            val sky = w?.let { str(SKY.getValue(it.sky)) } ?: str(R.string.weather_waiting)
+            val sky = w?.let { str(Signs.SKY.getValue(it.sky)) } ?: str(R.string.weather_waiting)
             addView(LinearLayout(l).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                if (w != null) addView(ImageView(l).apply { setImageResource(sign(w.sky, w.day)); setColorFilter(fg) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+                if (w != null) addView(ImageView(l).apply { setImageResource(Signs.of(w.sky, w.day)); setColorFilter(fg) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
                 addView(LinearLayout(l).apply { orientation = VERTICAL; addView(words(at.name.substringBefore(","), 16f)); addView(words(sky, 13f, true)) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
                 if (w != null) addView(words(str(R.string.degrees, w.now), 28f))
             })
@@ -137,8 +151,8 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
                 setPadding(0, dp(10), 0, dp(4))
                 for (d in days) addView(LinearLayout(l).apply {
                     orientation = VERTICAL; gravity = Gravity.CENTER; val name = d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
-                    val range = str(R.string.low_high, d.high, d.low); contentDescription = "$name, ${str(SKY.getValue(d.sky))}, $range"
-                    addView(words(name, 12f, true).apply { gravity = Gravity.CENTER }); addView(ImageView(l).apply { setImageResource(sign(d.sky, true)); setColorFilter(fg) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f).apply { gravity = Gravity.CENTER })
+                    val range = str(R.string.low_high, d.high, d.low); contentDescription = "$name, ${str(Signs.SKY.getValue(d.sky))}, $range"
+                    addView(words(name, 12f, true).apply { gravity = Gravity.CENTER }); addView(ImageView(l).apply { setImageResource(Signs.of(d.sky, true)); setColorFilter(fg) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f).apply { gravity = Gravity.CENTER })
                 }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
             source(R.string.weather_source, "https://open-meteo.com/")
@@ -160,19 +174,23 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     /** Who the data is from, which they ask to be told wherever it shows. */
     private fun LinearLayout.source(name: Int, url: String) = addView(words(str(name), 11f, true).apply { gravity = Gravity.END; setOnClickListener { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)), "")) } })
 
-    private fun sign(s: Weather.Sky, day: Boolean) = when (s) {
-        Weather.Sky.CLEAR -> if (day) R.drawable.ic_sun else R.drawable.ic_page_night
-        Weather.Sky.CLOUDS -> R.drawable.ic_cloud; Weather.Sky.FOG -> R.drawable.ic_fog; Weather.Sky.RAIN -> R.drawable.ic_rain; Weather.Sky.SNOW -> R.drawable.ic_snow; Weather.Sky.STORM -> R.drawable.ic_storm
+    /** The widget is asked for its number once, on the card itself. A widget can be in one place only: where it can be seen. */
+    private fun LinearLayout.widget(c: Card, i: Int) {
+        val v = if (!seen) View(l) else l.widgets.onCard(c.widget, c.widgetId) { id ->
+            val all = Card.read(p[P.cards]); if (all.getOrNull(i)?.widget == c.widget) p[P.cards] = Card.write(all.toMutableList().apply { this[i] = this[i].copy(widgetId = id) }); refresh()
+        }
+        addView(v, LayoutParams(LayoutParams.MATCH_PARENT, dp(72 * c.rows)).apply { topMargin = if (childCount > 0) dp(8) else 0 })
     }
 
-    private fun own(c: Card) = card {
+    private fun own(c: Card, i: Int) = card {
         val name = c.title.ifEmpty { c.main?.let { PickerActivity.describe(l, it) }.orEmpty() }
         c.main?.let { t -> setOnClickListener { l.actions.open(t) } }
-        addView(LinearLayout(l).apply {
+        if (name.isNotEmpty() || c.main != null) addView(LinearLayout(l).apply {
             gravity = Gravity.CENTER_VERTICAL
             c.main?.let { addView(ImageView(l).apply { setImageBitmap(l.app.icons.of(it)) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) }) }
             addView(words(name, 16f), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         })
+        if (c.widget.isNotEmpty()) widget(c, i)
         if (c.buttons.isNotEmpty()) addView(LinearLayout(l).apply {
             setPadding(0, dp(8), 0, 0); weightSum = maxOf(4, c.buttons.size).toFloat()
             for (t in c.buttons) addView(LinearLayout(l).apply {
@@ -184,8 +202,6 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     }
 
     private companion object {
-        const val HOUR = 3_600_000L
-        val SKY = mapOf(Weather.Sky.CLEAR to R.string.sky_clear, Weather.Sky.CLOUDS to R.string.sky_clouds, Weather.Sky.FOG to R.string.sky_fog, Weather.Sky.RAIN to R.string.sky_rain, Weather.Sky.SNOW to R.string.sky_snow, Weather.Sky.STORM to R.string.sky_storm)
         val QUIET = setOf(PlaybackState.STATE_NONE, PlaybackState.STATE_STOPPED, PlaybackState.STATE_ERROR)
         val HEADPHONES = setOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_USB_HEADSET, 26 /* TYPE_BLE_HEADSET, new in Android 12 */)
     }

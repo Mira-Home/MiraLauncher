@@ -923,7 +923,7 @@
     <string name="why_close">关闭应用：当您选择“关闭应用”时。</string>
     <string name="why_launchers">读取其他启动器的布局：当您从中导入时。</string>
     <string name="access_never">Mira 不使用的权限</string>
-    <string name="access_never_about">互联网、位置信息、相机、麦克风、您的文件，以及显示在其他应用的上层。</string>
+    <string name="access_never_about">位置信息、相机、麦克风、您的文件，以及显示在其他应用的上层。</string>
     <string name="setup_again">重新进行初始设置</string>
     <string name="setup_again_about">再次引导您完成最初的步骤。除非您自行更改，否则一切保持不变</string>
     <string name="setup_icons">图标</string>

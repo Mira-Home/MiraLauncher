@@ -923,7 +923,7 @@
     <string name="why_close">Đóng ứng dụng: khi bạn chọn “Đóng ứng dụng”.</string>
     <string name="why_launchers">Đọc bố cục của trình chạy khác: khi bạn nhập từ đó.</string>
     <string name="access_never">Những quyền Mira không dùng</string>
-    <string name="access_never_about">Internet, vị trí, máy ảnh, micrô, tệp của bạn và hiển thị trên các ứng dụng khác.</string>
+    <string name="access_never_about">Vị trí, máy ảnh, micrô, tệp của bạn và hiển thị trên các ứng dụng khác.</string>
     <string name="setup_again">Thiết lập lại từ đầu</string>
     <string name="setup_again_about">Đưa bạn qua lại các bước đầu tiên. Không có gì thay đổi trừ khi bạn tự thay đổi</string>
     <string name="setup_icons">Biểu tượng</string>

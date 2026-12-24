@@ -16,6 +16,9 @@ import app.miralauncher.R
 import app.miralauncher.model.Action
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.online.Online
+import app.miralauncher.online.Place
+import app.miralauncher.online.Weather
 import app.miralauncher.str
 
 /** The search bar on the home screen: a logo, the words, and buttons. One that [stands] beside the dock has no room for words. */
@@ -42,6 +45,14 @@ class SearchBar(private val l: LauncherActivity, private val stands: Boolean = f
             format12Hour = pattern; format24Hour = pattern; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setPaddingRelative(0, 0, dp(12), 0)
             setOnClickListener { l.actions.calendar() }
         })
+        if ("WEATHER" in on && Online.WEATHER.allowed(l)) Place.read(p[P.weatherPlace])?.let { at ->
+            val w = LinearLayout(l).apply {
+                orientation = this@SearchBar.orientation; gravity = Gravity.CENTER; visibility = GONE; if (stands) setPadding(0, dp(8), 0, dp(8)) else setPadding(dp(8), 0, dp(8), 0)
+                addView(ImageView(l).apply { setColorFilter(ink) }, LayoutParams(dp(22), dp(22))); addView(TextView(l).apply { textSize = 14f; setTextColor(ink); if (!stands) setPaddingRelative(dp(4), 0, 0, 0) })
+                setOnClickListener { l.actions.webSearch(str(R.string.weather_in, at.name.substringBefore(","))) }; setOnLongClickListener { this@SearchBar.performLongClick() }
+            }
+            weather = w; addView(w); weatherNow()
+        }
         fun button(key: String, icon: Int, name: Int, act: () -> Unit) { if (key in on) add(ImageView(l).apply { setImageResource(icon); setColorFilter(ink) }, str(name), act) }
         button("VOICE", R.drawable.ic_mic, R.string.action_voice_search) { l.actions.run(Launchable.Do(Action.VOICE_SEARCH)) }
         button("ASSISTANT", R.drawable.ic_assistant, R.string.action_assistant) { l.actions.run(Launchable.Do(Action.ASSISTANT)) }
@@ -49,6 +60,17 @@ class SearchBar(private val l: LauncherActivity, private val stands: Boolean = f
         button("STORE", R.drawable.ic_store, R.string.app_store) { l.actions.openStore() }
         button("DRAWER", R.drawable.ic_page_drawer, R.string.action_app_drawer) { l.openDrawer() }
         if (on.any { it != "DATE" }) if (stands) setPadding(0, 0, 0, dp(6)) else setPaddingRelative(0, 0, dp(6), 0)
+    }
+
+    private var weather: LinearLayout? = null
+    private var seen = false
+    /** Fetches something new only while the bar can be seen. */
+    override fun onVisibilityAggregated(visible: Boolean) { super.onVisibilityAggregated(visible); seen = visible; if (visible) weatherNow() }
+    private fun weatherNow() {
+        val v = weather ?: return; val w = Weather.at(l, seen, ::weatherNow)
+        v.visibility = if (w == null) GONE else VISIBLE; if (w == null) return
+        val now = str(R.string.degrees, w.now); (v.getChildAt(0) as ImageView).setImageResource(Signs.of(w.sky, w.day)); (v.getChildAt(1) as TextView).text = now
+        v.contentDescription = "${str(Signs.SKY.getValue(w.sky))}, $now"
     }
 
     private fun add(v: ImageView, name: String, act: () -> Unit) {

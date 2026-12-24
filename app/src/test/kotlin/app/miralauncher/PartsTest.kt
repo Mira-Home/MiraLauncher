@@ -1,0 +1,100 @@
+package app.miralauncher
+
+import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import androidx.preference.Preference
+import androidx.preference.PreferenceGroup
+import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.all
+import app.miralauncher.TestPhone.install
+import app.miralauncher.TestPhone.launcher
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.texts
+import app.miralauncher.backup.MiraBackup
+import app.miralauncher.model.Card
+import app.miralauncher.model.Effects
+import app.miralauncher.model.Item
+import app.miralauncher.model.P
+import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.ui.PageEffects
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+
+/** Backups of only a part, sharing them, the test notification, and what a card can wait for. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h720dp-xhdpi")
+class PartsTest {
+    private val app get() = TestPhone.app
+    private val p get() = app.prefs
+
+    private fun file(part: MiraBackup.Part) = java.io.ByteArrayOutputStream().also { MiraBackup.write(app.store.snapshot(p), it, part) }.toByteArray()
+    private fun restore(f: ByteArray) = MiraBackup.readAny(app, f.inputStream()).also { app.store.apply(it.snapshot, p, it.hasLayout, it.hasDrawer, it.hasSettings) }
+
+    @Test fun aPartLeavesTheRestAlone() {
+        app.store.items.toList().forEach(app.store::delete); app.store.save(Item(title = "old", customTitle = true)); p[P.desktopCols] = 6; p[P.dockRadius] = 7; p[P.cards] = Card.write(listOf(Card("c", widget = "a/.B", widgetId = 9)))
+        val layout = file(MiraBackup.Part.LAYOUT); val settings = file(MiraBackup.Part.SETTINGS); val all = file(MiraBackup.Part.ALL)
+        fun change() { app.store.items.toList().forEach(app.store::delete); app.store.save(Item(title = "new", customTitle = true)); p[P.desktopCols] = 4; p[P.dockRadius] = 1; p[P.cards] = "" }
+        fun now() = Triple(app.store.items.single().title, p[P.desktopCols], p[P.dockRadius])
+        change(); restore(layout).let { assertFalse(it.hasSettings) }; assertEquals(Triple("old", 6, 1), now())
+        change(); restore(settings).let { assertFalse(it.hasLayout); assertFalse(it.hasDrawer) }; assertEquals("the grid stays with the layout", Triple("new", 4, 7), now())
+        change(); restore(all); assertEquals(Triple("old", 6, 7), now())
+        assertEquals("numbers of widgets are for one phone only", Card("c", widget = "a/.B"), Card.read(p[P.cards]).single())
+        // An older Mira would take the file for a whole one, so it has to refuse it.
+        fun version(f: ByteArray) = java.util.zip.ZipInputStream(f.inputStream()).run { nextEntry; org.json.JSONObject(String(readBytes())).getInt("version") }
+        assertEquals(listOf(2, 2, 1), listOf(layout, settings, all).map(::version))
+    }
+
+    private fun page(name: String, f: (SettingsActivity, (String) -> Unit) -> Unit) { ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, name)).use { s -> s.onActivity { a ->
+        settle(); fun every(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) every(it) else listOf(it) }
+        f(a) { t -> every((a.supportFragmentManager.fragments.last() as androidx.preference.PreferenceFragmentCompat).preferenceScreen).first { it.title == t }.performClick(); settle() }
+    } } }
+
+    @Test fun aBackupIsSharedInOneStep() = page("backup") { a, tap ->
+        tap(app.getString(R.string.back_up)); val d = ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog; d.window!!.decorView.picture("back-up")
+        d.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick(); settle()
+        @Suppress("DEPRECATION") val send = shadowOf(a).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!; assertEquals(Intent.ACTION_SEND, send.action); assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        @Suppress("DEPRECATION") val u = send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!; assertTrue("$u", u.toString().endsWith(".mirabackup"))
+        assertTrue(app.contentResolver.openInputStream(u)!!.use { MiraBackup.readAny(app, it) }.hasLayout)
+    }
+
+    @Test fun theTestNotificationAsksFirst() { p[P.badgeStyle] = "DOT"; page("badges") { _, tap ->
+        val m = shadowOf(app.getSystemService(NotificationManager::class.java)); val sdk = android.os.Build.VERSION.SDK_INT
+        if (sdk >= 33) { shadowOf(app).denyPermissions("android.permission.POST_NOTIFICATIONS"); tap(app.getString(R.string.test_notification)); assertEquals("not without a yes", 0, m.size()); shadowOf(app).grantPermissions("android.permission.POST_NOTIFICATIONS") }
+        tap(app.getString(R.string.test_notification)); assertEquals(1, m.size())
+    } }
+
+    @Test fun cardsWait() {
+        assertTrue(Card(shown = Card.WIFI).due(Card.Now(0, wifi = true))); assertFalse(Card(shown = Card.WIFI).due(Card.Now(0)))
+        val car = Card(shown = Card.DEVICE, having = "My car"); assertTrue(car.due(Card.Now(0, devices = setOf("My car", "Buds")))); assertFalse(car.due(Card.Now(0, devices = setOf("Buds"))))
+        val rain = Card(shown = Card.SKY, having = "RAIN"); assertTrue(rain.due(Card.Now(0, sky = "RAIN"))); assertFalse("unknown weather", rain.due(Card.Now(0)))
+    }
+
+    @Test fun aCardHoldsAWidget() {
+        val info = AppWidgetProviderInfo().apply { provider = ComponentName("a.b", "a.b.Clock") }; shadowOf(AppWidgetManager.getInstance(app)).addBoundWidget(7, info)
+        install("t.a" to "One"); p[P.cardPlaces] = setOf("DRAWER"); p[P.cards] = Card.write(listOf(Card("Clock", widget = info.provider.flattenToString(), widgetId = 7, rows = 3), Card("Gone", widget = "x.y/x.y.Z")))
+        launcher { a ->
+            a.openDrawer(); settle(); assertTrue("Clock" in a.texts() && "Gone" in a.texts()); a.picture("card-widget")
+            val v = a.window.decorView.all().filterIsInstance<android.appwidget.AppWidgetHostView>().single { it.isShown }; assertEquals((72 * 3 * v.resources.displayMetrics.density).toInt(), v.height)
+        }
+    }
+
+    /** Whatever an effect does to a page on its way, it is as it was once the page has arrived. */
+    @Test fun effectsLeaveNothingBehind() {
+        for (e in Effects.names) {
+            val v = View(app).apply { layout(0, 0, 400, 800) }; var moved = false
+            for (d in listOf(-1f, -.7f, -.2f, .3f, .8f, 1f)) { PageEffects.apply(e, v, d, 400f); moved = moved || v.translationX != d * 400 || v.matrix.isIdentity.not() }
+            assertTrue(e, moved || e == "SIMPLE"); PageEffects.apply(e, v, 0f, 400f); assertTrue(e, v.matrix.isIdentity && v.alpha == 1f && v.translationZ == 0f)
+        }
+    }
+}

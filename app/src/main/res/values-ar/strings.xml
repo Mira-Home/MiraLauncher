@@ -1018,7 +1018,7 @@
     <string name="why_close">إغلاق التطبيقات: عند اختيار “إغلاق التطبيق”.</string>
     <string name="why_launchers">قراءة تنسيق مشغّلات التطبيقات الأخرى: عند الاستيراد منها.</string>
     <string name="access_never">الأذونات التي لا يستخدمها Mira</string>
-    <string name="access_never_about">الإنترنت، والموقع الجغرافي، والكاميرا، والميكروفون، وملفاتك، والعرض فوق التطبيقات الأخرى.</string>
+    <string name="access_never_about">الموقع الجغرافي، والكاميرا، والميكروفون، وملفاتك، والعرض فوق التطبيقات الأخرى.</string>
     <string name="setup_again">إعادة الإعداد</string>
     <string name="setup_again_about">ينتقل بك عبر الخطوات الأولى مجددًا. لا يتغيّر شيء ما لم تغيّره بنفسك</string>
     <string name="setup_icons">الرموز</string>

@@ -206,6 +206,9 @@ object PageEffects {
             "TABLET" -> { v.pivotX = if (d < 0) w else 0f; v.rotationY = -30 * d }
             "ACCORDION" -> { v.pivotX = if (d < 0) w else 0f; v.scaleX = 1 - a }
             "FLIP" -> { v.translationX = 0f; v.rotationY = 180 * d; v.alpha = if (a < .5f) 1f else 0f }
+            "FLIP_VERTICAL" -> { v.translationX = 0f; v.rotationX = -180 * d; v.alpha = if (a < .5f) 1f else 0f }
+            // One page comes towards you and is gone, while the next one arrives from behind it.
+            "IN_AND_OUT" -> { v.translationX = 0f; v.scaleX = if (d < 0) 1 + a else 1 - .5f * a; v.scaleY = v.scaleX; v.alpha = (1 - 1.6f * a).coerceAtLeast(0f); v.translationZ = if (d < 0) 1f else 0f }
             "WIPE" -> if (d > 0) v.translationZ = 1f else { v.translationX = 0f; v.alpha = 1 - a }
             "THROW" -> { v.rotation = 35 * d; v.translationY = -v.height * .18f * sin(a * PI / 2).toFloat(); v.scaleX = 1 - .3f * a; v.scaleY = v.scaleX }
             "ZOOM" -> { v.scaleX = 1 - .4f * a; v.scaleY = v.scaleX; v.alpha = 1 - .6f * a }

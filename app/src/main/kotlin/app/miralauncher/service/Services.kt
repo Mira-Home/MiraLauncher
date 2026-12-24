@@ -10,6 +10,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.view.accessibility.AccessibilityEvent
 import app.miralauncher.App
+import app.miralauncher.R
 import app.miralauncher.model.P
 
 /** Performs system actions that only an accessibility service may. It receives and reads no events. */
@@ -79,6 +80,16 @@ class BadgeService : NotificationListenerService() {
         var notices: Map<String, List<Notice>> = emptyMap(); private set
         var instance: BadgeService? = null; private set
         var onChange: (() -> Unit)? = null
+
+        /** A notification from Mira itself, to see what a badge looks like. It goes by itself after ten minutes. */
+        fun test(c: Context) {
+            val m = c.getSystemService(android.app.NotificationManager::class.java); val name = c.getString(R.string.test_notification)
+            m.createNotificationChannel(android.app.NotificationChannel(TEST, name, android.app.NotificationManager.IMPORTANCE_DEFAULT).apply { setShowBadge(true) })
+            val open = android.content.Intent(c, app.miralauncher.settings.SettingsActivity::class.java).putExtra(app.miralauncher.settings.SettingsActivity.EXTRA_PAGE, "badges")
+            m.notify(1, Notification.Builder(c, TEST).setSmallIcon(R.drawable.ic_bell).setContentTitle(name).setContentText(c.getString(R.string.test_notification_text)).setAutoCancel(true).setTimeoutAfter(10 * 60_000L)
+                .setContentIntent(android.app.PendingIntent.getActivity(c, 0, open, android.app.PendingIntent.FLAG_IMMUTABLE)).build())
+        }
+        private const val TEST = "test"
 
         fun enabled(c: Context) = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners").orEmpty()
             .split(':').any { ComponentName.unflattenFromString(it)?.packageName == c.packageName }

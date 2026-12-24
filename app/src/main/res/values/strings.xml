@@ -602,11 +602,15 @@
     <string name="long_press_menu">Long-press menu</string>
     <string name="entries">Menu items</string>
     <string name="app_shortcuts">App shortcuts</string>
+    <string name="side_grid">Own grid for landscape</string>
+    <string name="side_grid_about">Icons and widgets have places of their own there. Moving them does not change the upright home screen.</string>
     <string name="effect_simple">Simple</string>
     <string name="effect_cube">Cube</string>
     <string name="effect_card_stack">Card stack</string>
     <string name="effect_tablet">Tablet</string>
     <string name="effect_accordion">Accordion</string>
+    <string name="effect_flip_vertical">Flip vertically</string>
+    <string name="effect_in_and_out">In and out</string>
     <string name="effect_flip">Flip</string>
     <string name="effect_wipe">Wipe</string>
     <string name="effect_throw">Throw</string>
@@ -797,6 +801,9 @@
     <string name="backup_saved">Backup saved</string>
     <!-- %1$s is a technical reason -->
     <string name="backup_failed">Could not save: %1$s</string>
+    <string name="back_up_all">Everything</string>
+    <string name="back_up_layout">Only the layout, folders and icons</string>
+    <string name="back_up_settings">Only the settings</string>
     <string name="restore">Restore or import</string>
     <string name="restore_about">Mira backups, Nova .novabackup files, Nova\'s settings and layout files, or .lawnchairbackup files</string>
     <string name="import_launcher">Import from another launcher</string>
@@ -1070,6 +1077,21 @@
     <string name="card_charging">While charging</string>
     <string name="from">From</string>
     <string name="until">Until</string>
+    <string name="card_wifi">While on Wi-Fi</string>
+    <!-- Bluetooth or USB: a headset, a speaker, a car -->
+    <string name="card_device">While a certain audio device is connected</string>
+    <string name="card_device_is">While %1$s is connected</string>
+    <string name="card_device_none">Connect the headset, speaker or car first. Then you can choose it here.</string>
+    <string name="card_sky">In certain weather</string>
+    <!-- A kind of weather, such as "Rain" -->
+    <string name="card_sky_is">Weather: %1$s</string>
+    <string name="card_sky_needs">This needs the weather. Turn it on and choose a place under “Online cards” first.</string>
+    <string name="card_widget">Widget</string>
+    <string name="card_widget_height">Widget height</string>
+    <plurals name="n_rows">
+        <item quantity="one">%1$d row</item>
+        <item quantity="other">%1$d rows</item>
+    </plurals>
     <string name="card_buttons">Buttons</string>
     <!-- Sums up a card. %1$s is the app it opens, %2$s when it shows -->
     <string name="card_line">%1$s · %2$s</string>
@@ -1098,6 +1120,8 @@
     <string name="why_calendar">Finds your upcoming events when you search. Mira never changes your calendar.</string>
     <string name="access_phone">Phone</string>
     <string name="why_phone">Calls someone straight from a shortcut on your home screen.</string>
+    <string name="access_send">Send notifications</string>
+    <string name="why_send">Only for the test notification that shows you a badge. Mira sends no others.</string>
     <string name="access_clock">Hide the status bar clock</string>
     <string name="why_clock">Takes the clock off the status bar. This one needs a command from a computer.</string>
     <!-- "Restricted setting" and "Allow restricted settings" are Android's own words: use those of Android in your language -->
@@ -1113,9 +1137,12 @@
     <string name="why_close">Close apps: when you choose “Close app”.</string>
     <string name="why_internet">Go online: only for what you turn on yourself, such as the weather card or search suggestions.</string>
     <string name="online_cards">Online cards</string>
+    <string name="why_network">See whether you are on Wi-Fi, for cards that are only shown then. Mira cannot see which Wi-Fi it is.</string>
     <string name="online_about">Each of these is off until you agree to it, and gets something new only while you look at it.</string>
     <string name="weather">Weather</string>
     <string name="weather_tells">Mira will go online for this.\n\nIt gets the forecast from Open-Meteo, a free service. Open-Meteo is told the name you search for and the place you choose, to about a kilometre, and sees your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
+    <!-- Searched for on the web, with the name of a place -->
+    <string name="weather_in">Weather %1$s</string>
     <string name="map">Map</string>
     <string name="map_tells">Mira will go online for this.\n\nIt gets the pictures of the map from OpenStreetMap, which learns what area you look at. The place is looked up by name with Open-Meteo. Both see your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
     <string name="go_online">Go online</string>
@@ -1142,8 +1169,12 @@
     <string name="sky_snow">Snow</string>
     <string name="sky_storm">Thunderstorm</string>
     <string name="why_launchers">Read the layout of other launchers: when you import from one.</string>
+    <string name="test_notification">Test notification</string>
+    <string name="test_notification_about">Puts a badge on Mira Settings in the app drawer, to see how it looks</string>
+    <string name="test_notification_text">This is what the badge on Mira Settings is for.</string>
+    <string name="test_notification_sent">Sent. Look for Mira Settings in the app drawer.</string>
     <string name="access_never">Permissions Mira does not use</string>
-    <string name="access_never_about">Internet, location, camera, microphone, your files, and showing things over other apps.</string>
+    <string name="access_never_about">Location, camera, microphone, your files, and showing things over other apps.</string>
     <string name="setup_again">Run the setup again</string>
     <string name="setup_again_about">Goes through the first steps once more. Nothing changes unless you change it</string>
     <string name="setup_icons">Icons</string>

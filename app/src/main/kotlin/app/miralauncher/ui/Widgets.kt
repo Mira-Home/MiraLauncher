@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
@@ -26,6 +27,7 @@ import android.widget.Toast
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.model.Box
 import app.miralauncher.model.Grid
@@ -74,6 +76,17 @@ class Widgets(private val l: LauncherActivity) {
         return v
     }
 
+    /** Widgets on cards, and where to tell their number. They are not among the things on the home screen. */
+    private val onCards = java.util.IdentityHashMap<Item, (Int) -> Unit>()
+
+    /** The widget [provider] on a card. [told] gets its number once Android has allowed it, or -1 if the user backed out. */
+    fun onCard(provider: String, id: Int, told: (Int) -> Unit): View {
+        val item = Item(type = ItemType.WIDGET, provider = ComponentName.unflattenFromString(provider), widgetId = id, container = 0)
+        val v = viewFor(item)
+        if (v is HostView) v.onLong = null else { onCards[item] = told; v.setOnLongClickListener(null); v.isLongClickable = false }
+        return v
+    }
+
     private fun placeholder(item: Item): View {
         val info = manager.installedProviders.firstOrNull { it.provider == item.provider }
         return TextView(l).apply {
@@ -103,11 +116,12 @@ class Widgets(private val l: LauncherActivity) {
         } catch (_: ActivityNotFoundException) { finish(item) } catch (_: SecurityException) { finish(item) }
     }
 
-    private fun finish(item: Item) { fresh = null; l.app.store.save(item); l.rebuild() }
+    private fun finish(item: Item) { onCards.remove(item)?.let { return it(item.widgetId) }; fresh = null; l.app.store.save(item); l.rebuild() }
 
     /** The user backed out: a new widget disappears, an imported one goes back to being a placeholder. */
     private fun cancel(item: Item) {
         host.deleteAppWidgetId(item.widgetId); item.widgetId = -1
+        onCards[item]?.let { return it(-1) }
         if (item === fresh) { fresh = null; l.app.store.delete(item) }
         l.rebuild()
     }
@@ -124,7 +138,7 @@ class Widgets(private val l: LauncherActivity) {
     fun available(): List<WidgetChoice> {
         val pm = l.packageManager
         val apps = HashMap<String, String>()
-        return listOf(WidgetChoice(null, l.str(R.string.app_name), l.str(R.string.search_bar), l.app.prefs[P.desktopCols], 1)) + manager.installedProviders.filter(::offered).map { i ->
+        return listOf(WidgetChoice(null, l.str(R.string.app_name), l.str(R.string.search_bar), l.app.store.cols(l.app.prefs), 1)) + manager.installedProviders.filter(::offered).map { i ->
             val pkg = i.provider.packageName
             val app = apps.getOrPut(pkg) { try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg } }
             val (w, h) = span(i)
@@ -148,11 +162,11 @@ class Widgets(private val l: LauncherActivity) {
 
     /** First free space on the current page, else on a new page. */
     private fun place(item: Item, w: Int, h: Int): Item {
-        val p = l.app.prefs
-        item.w = minOf(w, p[P.desktopCols]).toFloat(); item.h = minOf(h, p[P.desktopRows]).toFloat()
+        val p = l.app.prefs; val cols = l.app.store.cols(p); val rows = l.app.store.rows(p)
+        item.w = minOf(w, cols).toFloat(); item.h = minOf(h, rows).toFloat()
         var page = l.workspace.page
-        var at = Grid.nearest(l.app.store.inBox(Box.DESKTOP, page), item.w, item.h, p[P.desktopCols], p[P.desktopRows])
-        if (at == null) { page = p[P.pageCount]; p[P.pageCount] = page + 1; at = 0f to 0f; Toast.makeText(l, l.str(R.string.added_new_page), Toast.LENGTH_SHORT).show() }
+        var at = Grid.nearest(l.app.store.inBox(Box.DESKTOP, page), item.w, item.h, cols, rows)
+        if (at == null) { page = l.app.store.pages(p); if (!l.app.store.turned) p[P.pageCount] = page + 1; at = 0f to 0f; Toast.makeText(l, l.str(R.string.added_new_page), Toast.LENGTH_SHORT).show() }
         item.screen = page; item.x = at.first; item.y = at.second
         return item
     }
@@ -160,7 +174,7 @@ class Widgets(private val l: LauncherActivity) {
     private fun span(i: AppWidgetProviderInfo): Pair<Int, Int> {
         val c = l.workspace.getChildAt(0) as? CellLayout ?: return 2 to 2
         if (c.width == 0) return 2 to 2
-        if (l.sideways) return span(l, i, l.app.prefs)
+        if (l.sideways && !l.app.store.turned) return span(l, i, l.app.prefs)
         return ceil(i.minWidth / c.cellW).toInt().coerceIn(1, c.cols) to ceil(i.minHeight / c.cellH).toInt().coerceIn(1, c.rows)
     }
 
@@ -202,10 +216,11 @@ class Widgets(private val l: LauncherActivity) {
         fun span(c: Context, i: AppWidgetProviderInfo, p: Prefs): Pair<Int, Int> {
             val m = c.resources.displayMetrics
             // A phone is on its side for a while only, and what has room there may not have it upright.
-            val phone = c.resources.configuration.smallestScreenWidthDp < 600 && p[P.orientation] != "LANDSCAPE"
+            val s = App.of(c).store; val cols = s.cols(p); val rows = s.rows(p)
+            val phone = !s.turned && c.resources.configuration.smallestScreenWidthDp < 600 && p[P.orientation] != "LANDSCAPE"
             val wide = if (phone) minOf(m.widthPixels, m.heightPixels) else m.widthPixels; val high = if (phone) maxOf(m.widthPixels, m.heightPixels) else m.heightPixels
-            return ceil(i.minWidth * p[P.desktopCols] / wide.toFloat()).toInt().coerceIn(1, p[P.desktopCols]) to
-                ceil(i.minHeight * p[P.desktopRows] / (high * .75f)).toInt().coerceIn(1, p[P.desktopRows])
+            return ceil(i.minWidth * cols / wide.toFloat()).toInt().coerceIn(1, cols) to
+                ceil(i.minHeight * rows / (high * .75f)).toInt().coerceIn(1, rows)
         }
         const val CONFIGURE = 41
     }

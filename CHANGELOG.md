@@ -7,6 +7,13 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### New
 
+- Landscape can have its own rows and columns, under Home screen, Grid. Icons and widgets then have places of their own there, and moving
+  them does not change the upright home screen.
+- The search bar on the home screen can show the weather. It needs the internet, so Mira asks first.
+- Back up everything, only the layout, or only the settings, and share the backup with another app in one step.
+- Cards can hold a widget, and can wait for Wi-Fi, a certain headset, speaker or car, or certain weather.
+- A test notification shows you what a badge looks like. On Android 13 and newer, Mira asks for permission to send it.
+- Two more page transition effects: flip vertically, and in and out.
 - Weather and map cards. They need the internet, so each is off until you turn it on under "Cards" and agree to what is sent. You type the
   place yourself; Mira never asks your phone where you are. The README lists everything Mira goes online for.
 - Search works out percentages such as "15% of 80".

@@ -961,7 +961,7 @@
     <string name="why_close">Fechar apps: quando você escolhe “Fechar app”.</string>
     <string name="why_launchers">Ler o layout de outros launchers: quando você importa de um deles.</string>
     <string name="access_never">Permissões que o Mira não usa</string>
-    <string name="access_never_about">Internet, localização, câmera, microfone, seus arquivos e exibição sobre outros apps.</string>
+    <string name="access_never_about">Localização, câmera, microfone, seus arquivos e exibição sobre outros apps.</string>
     <string name="setup_again">Repetir a configuração inicial</string>
     <string name="setup_again_about">Passa pelos primeiros passos mais uma vez. Nada muda, a não ser que você mude</string>
     <string name="setup_icons">Ícones</string>

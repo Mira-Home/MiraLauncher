@@ -923,7 +923,7 @@
     <string name="why_close">Menutup aplikasi: saat Anda memilih “Tutup aplikasi”.</string>
     <string name="why_launchers">Membaca tata letak peluncur lain: saat Anda mengimpor dari sana.</string>
     <string name="access_never">Izin yang tidak digunakan Mira</string>
-    <string name="access_never_about">Internet, lokasi, kamera, mikrofon, file Anda, dan tampil di atas aplikasi lain.</string>
+    <string name="access_never_about">Lokasi, kamera, mikrofon, file Anda, dan tampil di atas aplikasi lain.</string>
     <string name="setup_again">Ulangi penyiapan</string>
     <string name="setup_again_about">Memandu Anda lagi melalui langkah-langkah pertama. Tidak ada yang berubah kecuali Anda mengubahnya</string>
     <string name="setup_icons">Ikon</string>

@@ -120,7 +120,7 @@ class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null)
         if (w.info == null) return picture(h.preview, android.graphics.drawable.BitmapDrawable(resources, l.app.icons.of(l.applicationInfo.loadIcon(l.packageManager))))
         live(w.info)?.let { v ->
             val p = l.app.prefs; val m = resources.displayMetrics
-            val cw = m.widthPixels / p[P.desktopCols]; val ch = m.heightPixels * 3 / 4 / p[P.desktopRows]
+            val cw = m.widthPixels / l.app.store.cols(p); val ch = m.heightPixels * 3 / 4 / l.app.store.rows(p)
             h.preview.addView(Scaled(l, v, w.cols * cw, w.rows * ch), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             return
         }

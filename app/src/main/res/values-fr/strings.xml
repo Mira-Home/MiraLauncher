@@ -961,7 +961,7 @@
     <string name="why_close">Fermer des applis : quand vous choisissez « Fermer l’appli ».</string>
     <string name="why_launchers">Lire la disposition d’autres lanceurs : quand vous importez depuis l’un d’eux.</string>
     <string name="access_never">Autorisations que Mira n’utilise pas</string>
-    <string name="access_never_about">Internet, localisation, appareil photo, micro, vos fichiers et l’affichage par-dessus d’autres applis.</string>
+    <string name="access_never_about">Localisation, appareil photo, micro, vos fichiers et l’affichage par-dessus d’autres applis.</string>
     <string name="setup_again">Relancer la configuration</string>
     <string name="setup_again_about">Reprend les premières étapes. Rien ne change sauf si vous le changez</string>
     <string name="setup_icons">Icônes</string>

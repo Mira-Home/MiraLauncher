@@ -2,7 +2,7 @@ package app.miralauncher.model
 
 /** Names of page transition effects; drawn by ui.PageEffects. */
 object Effects {
-    val names = listOf("SIMPLE", "CUBE", "CARD_STACK", "TABLET", "ACCORDION", "FLIP", "WIPE", "THROW", "ZOOM", "REVOLVING_DOOR", "FADE")
+    val names = listOf("SIMPLE", "CUBE", "CARD_STACK", "TABLET", "ACCORDION", "FLIP", "WIPE", "THROW", "ZOOM", "REVOLVING_DOOR", "FADE", "FLIP_VERTICAL", "IN_AND_OUT")
 }
 
 /** What can be adjusted about a shape: in percent, from [low] to [high]. */

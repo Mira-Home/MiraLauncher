@@ -89,7 +89,7 @@ class DrawerTest {
         Store(app, name).run { save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf("a/b#-1"))); close() }
         app.openOrCreateDatabase(name, 0, null).use { d ->
             d.execSQL("CREATE TABLE old (id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, ord INTEGER NOT NULL, hideFromAll INTEGER NOT NULL, apps TEXT NOT NULL)")
-            d.execSQL("INSERT INTO old SELECT id, title, type, ord, hideFromAll, apps FROM groups"); d.execSQL("DROP TABLE groups"); d.execSQL("ALTER TABLE old RENAME TO groups"); d.version = 1
+            d.execSQL("INSERT INTO old SELECT id, title, type, ord, hideFromAll, apps FROM groups"); d.execSQL("DROP TABLE groups"); d.execSQL("ALTER TABLE old RENAME TO groups"); val had = d.rawQuery("SELECT * FROM items", null).use { it.columnNames.toList() - "side" }; d.execSQL("CREATE TABLE things AS SELECT ${had.joinToString()} FROM items"); d.execSQL("DROP TABLE items"); d.execSQL("ALTER TABLE things RENAME TO items"); d.version = 1
         }
         val s = Store(app, name); val g = s.groups.single(); assertEquals("Money", g.title); assertEquals(listOf("a/b#-1"), g.apps); assertNull(g.icon)
         g.icon = byteArrayOf(1); s.save(g); s.close(); Store(app, name).run { assertArrayEquals(byteArrayOf(1), groups.single().icon); close() }

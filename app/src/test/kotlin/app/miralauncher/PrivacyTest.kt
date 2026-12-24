@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 class PermissionTest {
     @Test fun onlyWhatTheReadmeExplains() {
         val asked = RuntimeEnvironment.getApplication().run { packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) }.requestedPermissions.orEmpty().toSet()
-        val explained = mapOf("Contacts" to "READ_CONTACTS", "Calendar" to "READ_CALENDAR", "Phone" to "CALL_PHONE")
+        val explained = mapOf("Contacts" to "READ_CONTACTS", "Calendar" to "READ_CALENDAR", "Phone" to "CALL_PHONE", "Notifications (Android 13 and newer)" to "POST_NOTIFICATIONS")
         val readme = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.map { java.io.File(it, "README.md") }.first { it.exists() }.readText()
         for ((name, p) in explained) { assertTrue(p, "android.permission.$p" in asked); assertTrue(name, "  - $name: " in readme) }
         val own = "${RuntimeEnvironment.getApplication().packageName}."
@@ -30,10 +30,10 @@ class PermissionTest {
 class PrivacyTest {
     private fun up(name: String) = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.map { java.io.File(it, name) }.first { it.exists() }
 
-    @Test fun internetIsAllItMayUse() {
+    @Test fun noLocationAndNoMicrophone() {
         val c = RuntimeEnvironment.getApplication()
         val asked = c.packageManager.getPackageInfo(c.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
-        assertEquals(listOf("android.permission.INTERNET"), asked.filter { p -> listOf("INTERNET", "NETWORK", "LOCATION", "AD_ID", "RECORD_AUDIO").any { it in p } })
+        assertEquals(setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"), asked.filter { p -> listOf("INTERNET", "NETWORK", "LOCATION", "AD_ID", "RECORD_AUDIO").any { it in p } }.toSet())
         assertEquals("nothing unencrypted", 0, c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC)
     }
 

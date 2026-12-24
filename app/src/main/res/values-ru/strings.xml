@@ -980,7 +980,7 @@
     <string name="why_close">Закрывать приложения: когда вы выбираете «Закрыть приложение».</string>
     <string name="why_launchers">Читать макет других лаунчеров: когда вы импортируете из них.</string>
     <string name="access_never">Разрешения, которые Mira не использует</string>
-    <string name="access_never_about">Интернет, местоположение, камера, микрофон, ваши файлы и показ поверх других приложений.</string>
+    <string name="access_never_about">Местоположение, камера, микрофон, ваши файлы и показ поверх других приложений.</string>
     <string name="setup_again">Пройти настройку заново</string>
     <string name="setup_again_about">Ещё раз проводит через первые шаги. Ничего не изменится, если вы сами этого не измените</string>
     <string name="setup_icons">Значки</string>

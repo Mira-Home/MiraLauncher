@@ -28,12 +28,14 @@ enum class Access(val label: Int, val why: Int, val permission: String? = null, 
     CONTACTS(R.string.access_contacts, R.string.why_contacts, Manifest.permission.READ_CONTACTS, P.searchContacts, has(Manifest.permission.READ_CONTACTS)),
     CALENDAR(R.string.access_calendar, R.string.why_calendar, Manifest.permission.READ_CALENDAR, P.searchCalendar, has(Manifest.permission.READ_CALENDAR)),
     PHONE(R.string.access_phone, R.string.why_phone, Manifest.permission.CALL_PHONE, null, has(Manifest.permission.CALL_PHONE)),
+    SEND(R.string.access_send, R.string.why_send, "android.permission.POST_NOTIFICATIONS", null, { Build.VERSION.SDK_INT < 33 || has("android.permission.POST_NOTIFICATIONS")(it) }),
     CLOCK(R.string.access_clock, R.string.why_clock, Manifest.permission.WRITE_SECURE_SETTINGS, null, Clock::allowed);
 
     companion object {
         /** Android gives these to every app that lists them, without a question. */
         val GIVEN: Map<List<String>, Int> = mapOf(
             listOf("android.permission.INTERNET") to R.string.why_internet,
+            listOf("android.permission.ACCESS_NETWORK_STATE") to R.string.why_network,
             listOf("android.permission.QUERY_ALL_PACKAGES") to R.string.why_all_apps,
             listOf("android.permission.REQUEST_DELETE_PACKAGES") to R.string.why_uninstall,
             listOf("android.permission.EXPAND_STATUS_BAR") to R.string.why_status_bar,

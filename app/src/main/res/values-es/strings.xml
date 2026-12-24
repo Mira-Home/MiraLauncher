@@ -961,7 +961,7 @@
     <string name="why_close">Cerrar aplicaciones: cuando eliges «Cerrar aplicación».</string>
     <string name="why_launchers">Leer el diseño de otros launchers: cuando importas de uno.</string>
     <string name="access_never">Permisos que Mira no usa</string>
-    <string name="access_never_about">Internet, ubicación, cámara, micrófono, tus archivos y mostrarse sobre otras aplicaciones.</string>
+    <string name="access_never_about">Ubicación, cámara, micrófono, tus archivos y mostrarse sobre otras aplicaciones.</string>
     <string name="setup_again">Repetir la configuración inicial</string>
     <string name="setup_again_about">Repasa los primeros pasos otra vez. Nada cambia a menos que lo cambies</string>
     <string name="setup_icons">Iconos</string>

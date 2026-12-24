@@ -942,7 +942,7 @@
     <string name="why_close">Uygulamaları kapatma: “Uygulamayı kapat”ı seçtiğinizde.</string>
     <string name="why_launchers">Diğer launcher’ların düzenini okuma: onlardan içe aktardığınızda.</string>
     <string name="access_never">Mira’nın kullanmadığı izinler</string>
-    <string name="access_never_about">İnternet, konum, kamera, mikrofon, dosyalarınız ve diğer uygulamaların üzerinde gösterme.</string>
+    <string name="access_never_about">Konum, kamera, mikrofon, dosyalarınız ve diğer uygulamaların üzerinde gösterme.</string>
     <string name="setup_again">İlk kurulumu yeniden yap</string>
     <string name="setup_again_about">Sizi ilk adımlardan yeniden geçirir. Siz değiştirmedikçe hiçbir şey değişmez</string>
     <string name="setup_icons">Simgeler</string>

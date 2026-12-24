@@ -942,7 +942,7 @@
     <string name="why_close">Apps sluiten: als je App sluiten kiest.</string>
     <string name="why_launchers">De indeling van andere launchers lezen: als je uit een ervan importeert.</string>
     <string name="access_never">Rechten die Mira niet gebruikt</string>
-    <string name="access_never_about">Internet, locatie, camera, microfoon, je bestanden en tonen over andere apps heen.</string>
+    <string name="access_never_about">Locatie, camera, microfoon, je bestanden en tonen over andere apps heen.</string>
     <string name="setup_again">De eerste instellingen opnieuw doorlopen</string>
     <string name="setup_again_about">Doorloopt de eerste stappen nog een keer. Er verandert niets, tenzij jij het verandert</string>
     <string name="setup_icons">Iconen</string>

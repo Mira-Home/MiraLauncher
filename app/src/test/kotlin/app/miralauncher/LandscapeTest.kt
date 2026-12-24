@@ -14,6 +14,7 @@ import androidx.core.view.ScrollingView
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.turn
 import app.miralauncher.model.Box
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
@@ -82,11 +83,6 @@ class LandscapeTest(private val name: String, private val size: String, private 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h720dp-port-xhdpi", sdk = [36])
 class TurnTest {
-    private fun turn(a: LauncherActivity, way: String) {
-        RuntimeEnvironment.setQualifiers(way); val c = a.resources.configuration
-        a.window.decorView.run { val w = (c.screenWidthDp * 2); val h = c.screenHeightDp * 2; dispatchConfigurationChanged(c); a.onConfigurationChanged(c); measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); layout(0, 0, w, h) }
-        settle(); a.window.decorView.run { measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)); layout(0, 0, width, height) }; settle()
-    }
     private fun LauncherActivity.places() = window.decorView.all().filterIsInstance<IconView>().filter { it.isShown }.associate { v -> v.label.toString() to IntArray(2).also(v::getLocationInWindow).let { (x, y) -> Rect(x, y, x + v.width, y + v.height) } }
 
     @Test fun turningThereAndBackChangesNothing() = TestPhone.launcher { a ->

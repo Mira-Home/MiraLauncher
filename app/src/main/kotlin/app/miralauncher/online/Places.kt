@@ -2,6 +2,8 @@ package app.miralauncher.online
 
 import android.content.Context
 import android.net.Uri
+import app.miralauncher.App
+import app.miralauncher.model.P
 import org.json.JSONException
 import org.json.JSONObject
 import java.util.Locale
@@ -43,6 +45,14 @@ class Weather(val now: Int, val sky: Sky, val day: Boolean, val days: List<Day>)
     enum class Sky { CLEAR, CLOUDS, FOG, RAIN, SNOW, STORM }
 
     companion object {
+        private const val HOUR = 3_600_000L
+
+        /** At the place the user has chosen, as far as it is known. Asks for something newer only while somebody is [looking]. */
+        fun at(c: Context, looking: Boolean, changed: () -> Unit): Weather? {
+            val p = App.of(c).prefs; val at = Place.read(p[P.weatherPlace]) ?: return null
+            return Net.kept(c, Online.WEATHER, url(at, p[P.weatherFahrenheit]), HOUR, looking, 6 * HOUR, changed)?.let(::parse)
+        }
+
         /** To about a kilometre: enough for the weather, and it says no more about the user than it has to. */
         fun url(p: Place, fahrenheit: Boolean) = "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f".format(Locale.ROOT, p.lat, p.lon) +
             "&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=4&timezone=auto" + if (fahrenheit) "&temperature_unit=fahrenheit" else ""

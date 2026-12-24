@@ -37,6 +37,8 @@ import app.miralauncher.service.ActionService
 import app.miralauncher.service.Clock
 import app.miralauncher.service.BadgeService
 import app.miralauncher.str
+import app.miralauncher.ui.Signs
+import app.miralauncher.ui.Widgets
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.Actions
 import app.miralauncher.ui.Feed
@@ -194,9 +196,11 @@ class Page : PreferenceFragmentCompat() {
     private val p get() = app.prefs
     private lateinit var target: PreferenceGroup
 
+    /** What was chosen for the backup that is being saved. */
+    private var part = MiraBackup.Part.ALL
     private val save = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) try {
-            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { MiraBackup.write(app.store.snapshot(p), it) }
+            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { MiraBackup.write(app.store.snapshot(p), it, part) }
             toast(str(R.string.backup_saved))
         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
@@ -236,11 +240,12 @@ class Page : PreferenceFragmentCompat() {
         if (r.resultCode == android.app.Activity.RESULT_OK && g != null) { p[g] = r.data?.getStringExtra(PickerActivity.RESULT_TARGET).orEmpty(); reload() }
     }
 
-    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("gesture", pendingGesture?.key); o.putIntArray("card", pendingCard) }
+    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("gesture", pendingGesture?.key); o.putIntArray("card", pendingCard); o.putString("part", part.name) }
 
     override fun onCreatePreferences(state: Bundle?, root: String?) {
         pendingGesture = @Suppress("UNCHECKED_CAST") (state?.getString("gesture")?.let(P::byKey) as Pref<String>?)
         pendingCard = state?.getIntArray("card")
+        state?.getString("part")?.let { part = MiraBackup.Part.valueOf(it) }
         preferenceManager.sharedPreferencesName = Prefs.FILE
         reload()
     }
@@ -455,7 +460,11 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun home(part: String) { when (part) {
-        "grid" -> { slider(P.desktopRows, str(R.string.rows), 2, 16); slider(P.desktopCols, str(R.string.columns), 2, 12); switch(P.subgrid, str(R.string.half_cell), str(R.string.half_cell_about)) }
+        "grid" -> { slider(P.desktopRows, str(R.string.rows), 2, 16); slider(P.desktopCols, str(R.string.columns), 2, 12); switch(P.subgrid, str(R.string.half_cell), str(R.string.half_cell_about))
+            section(str(R.string.landscape)) {
+                switch(P.sideGrid, str(R.string.side_grid), str(R.string.side_grid_about)) { if (it) { p[P.sideRows] = app.store.rows(p, side = true); p[P.sideCols] = app.store.cols(p, side = true) }; again() }
+                only(p[P.sideGrid], str(R.string.side_grid)) { slider(P.sideRows, str(R.string.rows), 2, 12); slider(P.sideCols, str(R.string.columns), 2, 16) }
+            } }
         "edges" -> { slider(P.desktopPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.desktopPadH, str(R.string.vertical_padding_home), 0, 48, "dp") }
         "widgets" -> { switch(P.overlapWidgets, str(R.string.widget_overlap)); slider(P.widgetRadius, str(R.string.widget_radius), 0, 32, "dp") }
         "cell" -> cell(P.desktopCell)
@@ -464,8 +473,9 @@ class Page : PreferenceFragmentCompat() {
             color(P.searchBarColor, str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, 28, "dp")
             switch(P.searchBarOutline, str(R.string.outline)); switch(P.searchBarShadow, str(R.string.shadow))
             choice(P.searchBarLogo, str(R.string.logo), mapOf("NONE" to str(R.string.none), "SEARCH" to str(R.string.logo_glass), "MIRA" to str(R.string.app_name)))
-            many(P.searchBarButtons, str(R.string.bar_buttons), mapOf("DATE" to str(R.string.date), "VOICE" to str(R.string.action_voice_search), "ASSISTANT" to str(R.string.action_assistant), "GOOGLE" to "Google", "STORE" to str(R.string.app_store), "DRAWER" to str(R.string.action_app_drawer)))
+            many(P.searchBarButtons, str(R.string.bar_buttons), mapOf("DATE" to str(R.string.date)) + (if (Online.WEATHER.allowed(ctx)) mapOf("WEATHER" to str(R.string.weather)) else emptyMap()) + mapOf( "VOICE" to str(R.string.action_voice_search), "ASSISTANT" to str(R.string.action_assistant), "GOOGLE" to "Google", "STORE" to str(R.string.app_store), "DRAWER" to str(R.string.action_app_drawer)))
             open(P.searchBarAction, str(R.string.bar_opens))
+            goOnline(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace) { p[P.searchBarButtons] = p[P.searchBarButtons] + "WEATHER" }
         }
         "scroll" -> { choice(P.scrollEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.infiniteScroll, str(R.string.infinite_scroll))
             choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse))) }
@@ -856,17 +866,19 @@ class Page : PreferenceFragmentCompat() {
     /** What Mira goes online for. Nothing leaves the phone before the user has read what that would be and said yes. */
     private fun online() = section(str(R.string.online_cards)) {
         note(str(R.string.online_about))
-        fun one(what: Online, name: Int, tells: Int, x: Pref<String>) {
+        goOnline(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace)
+        if (Online.WEATHER.allowed(ctx)) switch(P.weatherFahrenheit, str(R.string.fahrenheit))
+        goOnline(Online.MAP, R.string.map, R.string.map_tells, P.mapPlace)
+    }
+
+    /** One thing that needs the internet: asks before it is turned on, and [then] does what belongs to that. */
+    private fun goOnline(what: Online, name: Int, tells: Int, x: Pref<String>, then: () -> Unit = {}) {
             val at = Place.read(p[x]); val on = what.allowed(ctx)
             link(str(name), if (on) at?.name ?: str(R.string.choose_place) else str(R.string.off)) {
                 if (!on) Question(ctx).setTitle(str(name)).setMessage(str(tells)).setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(str(R.string.go_online)) { _, _ -> what.allow(ctx, true); reload(); if (at == null) place(what, x) }.show()
+                    .setPositiveButton(str(R.string.go_online)) { _, _ -> what.allow(ctx, true); then(); reload(); if (at == null) place(what, x) }.show()
                 else Question(ctx).setTitle(str(name)).setItems(arrayOf(str(R.string.choose_place), str(R.string.stay_offline))) { _, k -> if (k == 0) place(what, x) else { what.allow(ctx, false); p[x] = ""; reload() } }.show()
             }
-        }
-        one(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace)
-        if (Online.WEATHER.allowed(ctx)) switch(P.weatherFahrenheit, str(R.string.fahrenheit))
-        one(Online.MAP, R.string.map, R.string.map_tells, P.mapPlace)
     }
 
     /** Asks for a place by name, and which of those found is meant. */
@@ -882,8 +894,25 @@ class Page : PreferenceFragmentCompat() {
         }.show()
     }
 
-    private val cardTimes by lazy { linkedMapOf(Card.ALWAYS to str(R.string.card_always), Card.HOURS to str(R.string.card_hours), Card.HEADPHONES to str(R.string.card_headphones), Card.CHARGING to str(R.string.card_charging)) }
-    private fun whenShown(x: Card) = if (x.shown == Card.HOURS) str(R.string.card_between, clock(x.from), clock(x.to)) else cardTimes[x.shown].orEmpty()
+    private val cardTimes by lazy { linkedMapOf(Card.ALWAYS to str(R.string.card_always), Card.HOURS to str(R.string.card_hours), Card.HEADPHONES to str(R.string.card_headphones), Card.DEVICE to str(R.string.card_device), Card.WIFI to str(R.string.card_wifi), Card.SKY to str(R.string.card_sky), Card.CHARGING to str(R.string.card_charging)) }
+    private fun whenShown(x: Card) = when (x.shown) {
+        Card.HOURS -> str(R.string.card_between, clock(x.from), clock(x.to)); Card.DEVICE -> str(R.string.card_device_is, x.having)
+        Card.SKY -> str(R.string.card_sky_is, Signs.SKY.entries.firstOrNull { it.key.name == x.having }?.let { str(it.value) }.orEmpty())
+        else -> cardTimes[x.shown].orEmpty()
+    }
+
+    /** The widgets of the apps on this phone, app by app. Android asks for its consent later, on the card itself. */
+    private fun chooseWidget(then: (String) -> Unit) {
+        val c = ctx; val pm = c.packageManager
+        val all = android.appwidget.AppWidgetManager.getInstance(c).installedProviders.filter { it.widgetCategory and android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 }.groupBy { it.provider.packageName }
+            .map { (pkg, w) -> (try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg }) to w }.sortedBy { it.first.lowercase() }
+        Question(c).setTitle(str(R.string.card_widget)).setItems((listOf(str(R.string.none)) + all.map { it.first }).toTypedArray()) { _, i ->
+            if (i == 0) then("") else { val (name, w) = all[i - 1]; if (w.size == 1) then(w[0].provider.flattenToString()) else Question(c).setTitle(name).setItems(w.map { it.loadLabel(pm) }.toTypedArray()) { _, k -> then(w[k].provider.flattenToString()) }.show() }
+        }.show()
+    }
+    private fun widgetName(s: String) = android.content.ComponentName.unflattenFromString(s)?.let { n -> android.appwidget.AppWidgetManager.getInstance(ctx).installedProviders.firstOrNull { it.provider == n }?.loadLabel(ctx.packageManager) ?: n.packageName } ?: str(R.string.none)
+    /** Android keeps a number for every widget until it is told that it is gone. */
+    private fun dropWidget(x: Card) { if (x.widgetId >= 0) android.appwidget.AppWidgetHost(ctx.applicationContext, Widgets.HOST_ID).deleteAppWidgetId(x.widgetId) }
 
     /** One card, on a page of its own. */
     private fun card(i: Int) {
@@ -897,7 +926,15 @@ class Page : PreferenceFragmentCompat() {
         link(str(R.string.card_shown), whenShown(card)) {
             Question(c).setTitle(str(R.string.card_shown)).setItems(cardTimes.values.toTypedArray()) { _, k ->
                 val kind = cardTimes.keys.elementAt(k)
-                if (kind != Card.HOURS) save(all, i, card.copy(shown = kind)) else {
+                if (kind == Card.DEVICE) {
+                    val there = Card.devices(c).toTypedArray()
+                    if (there.isEmpty()) Question(c).setTitle(str(R.string.card_device)).setMessage(str(R.string.card_device_none)).setPositiveButton(android.R.string.ok, null).show()
+                    else Question(c).setTitle(str(R.string.card_device)).setItems(there) { _, n -> save(all, i, card.copy(shown = kind, having = there[n])) }.show()
+                } else if (kind == Card.SKY) {
+                    val skies = Signs.SKY.entries.toList()
+                    if (!Online.WEATHER.allowed(c) || Place.read(p[P.weatherPlace]) == null) Question(c).setTitle(str(R.string.card_sky)).setMessage(str(R.string.card_sky_needs)).setPositiveButton(android.R.string.ok, null).show()
+                    else Question(c).setTitle(str(R.string.card_sky)).setItems(skies.map { str(it.value) }.toTypedArray()) { _, n -> save(all, i, card.copy(shown = kind, having = skies[n].key.name)) }.show()
+                } else if (kind != Card.HOURS) save(all, i, card.copy(shown = kind)) else {
                     val h24 = android.text.format.DateFormat.is24HourFormat(c)
                     fun ask(title: Int, m: Int, then: (Int) -> Unit) = if (!isAdded) Unit else android.app.TimePickerDialog(c, { _, h, min -> then(h * 60 + min) }, m / 60, m % 60, h24).apply { setTitle(str(title)) }.show()
                     ask(R.string.from, card.from) { a -> ask(R.string.until, card.to) { b -> save(all, i, card.copy(shown = kind, from = a, to = b)) } }
@@ -905,11 +942,13 @@ class Page : PreferenceFragmentCompat() {
             }.show()
         }
         link(str(R.string.card_opens), PickerActivity.describe(c, card.main)) { choose(-1) }
+        link(str(R.string.card_widget), widgetName(card.widget)) { chooseWidget { w -> if (w != card.widget) { dropWidget(card); save(all, i, card.copy(widget = w, widgetId = -1)) } } }
+        if (card.widget.isNotEmpty()) { val rows = Array(6) { count(R.plurals.n_rows, it + 1) }; link(str(R.string.card_widget_height), rows[card.rows - 1]) { Question(c).setTitle(str(R.string.card_widget_height)).setItems(rows) { _, n -> save(all, i, card.copy(rows = n + 1)) }.show() } }
         section(str(R.string.card_buttons)) {
             card.buttons.forEachIndexed { n, b -> link(str(R.string.button_n, n + 1), PickerActivity.describe(c, b)) { choose(n) } }
             if (card.buttons.size < Card.MAX_BUTTONS) link(str(R.string.add_button)) { choose(card.buttons.size) }
         }
-        link(str(R.string.remove_card)) { p[P.cards] = Card.write(all.filterIndexed { n, _ -> n != i }); parentFragmentManager.popBackStack() }
+        link(str(R.string.remove_card)) { dropWidget(card); p[P.cards] = Card.write(all.filterIndexed { n, _ -> n != i }); parentFragmentManager.popBackStack() }
     }
 
     // The steps of the first setup: the same settings as elsewhere, only fewer.
@@ -951,6 +990,7 @@ class Page : PreferenceFragmentCompat() {
     private fun permissions(setup: Boolean = false) {
         note(str(R.string.permissions_about))
         for (a in Access.entries) {
+            if (a == Access.SEND && (setup || android.os.Build.VERSION.SDK_INT < 33)) continue // asked for by the one button that needs it
             val on = a.allowed(ctx)
             link(str(a.label), str(if (on) R.string.access_on else R.string.access_off, str(a.why))) { ask(a) }.apply { setIcon(if (on) R.drawable.ic_check_on else R.drawable.ic_check_off); isIconSpaceReserved = true }
             // Without a style, there is nothing to see on the icons. Later, that is on the page about notifications.
@@ -972,7 +1012,7 @@ class Page : PreferenceFragmentCompat() {
     private var explained = false
     private val answer = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         val a = asked ?: return@registerForActivityResult
-        if (ok) a.turnsOn?.let { p[it] = true }
+        if (ok) { a.turnsOn?.let { p[it] = true }; if (a == Access.SEND) testBadge() }
         // After two refusals, Android answers by itself, without showing a question.
         else if (!explained && !shouldShowRequestPermissionRationale(a.permission!!)) Question(ctx).setTitle(str(a.label)).setMessage(str(R.string.access_refused))
             .setPositiveButton(str(R.string.open_settings)) { _, _ -> if (isAdded) settings(Access.appInfo(ctx)) }.setNegativeButton(android.R.string.cancel, null).show()
@@ -993,6 +1033,8 @@ class Page : PreferenceFragmentCompat() {
 
     private fun badgeStyle(name: String, f: (() -> Unit)? = null) = choice(P.badgeStyle, name, mapOf("OFF" to str(R.string.off), "COUNT" to str(R.string.badge_number), "DOT" to str(R.string.badge_dot), "DYNAMIC" to str(R.string.badge_icon)), f = f)
 
+    private fun testBadge() { BadgeService.test(ctx); toast(str(R.string.test_notification_sent)) }
+
     private fun badges() {
         section(str(R.string.page_badges)) {
             if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
@@ -1000,13 +1042,30 @@ class Page : PreferenceFragmentCompat() {
             only(p[P.badgeStyle] != "OFF", str(R.string.badge_style)) {
                 choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)))
                 slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
+                link(str(R.string.test_notification), str(R.string.test_notification_about)) { if (Access.SEND.allowed(ctx)) testBadge() else ask(Access.SEND) }
             }
         }
         cards()
     }
 
+    /** All of it or a part, to a file or straight to another app. */
+    private fun backUp() {
+        val c = ctx; var chosen = MiraBackup.Part.ALL
+        fun name() = "mira-${if (chosen == MiraBackup.Part.ALL) "" else chosen.name.lowercase() + "-"}${LocalDate.now()}.mirabackup"
+        Question(c).setTitle(str(R.string.back_up)).setSingleChoiceItems(arrayOf(str(R.string.back_up_all), str(R.string.back_up_layout), str(R.string.back_up_settings)), 0) { _, i -> chosen = MiraBackup.Part.entries[i] }
+            .setPositiveButton(str(R.string.save)) { _, _ -> if (isAdded && !isStateSaved) { part = chosen; save.ask(c, name()) } }
+            .setNeutralButton(str(R.string.share)) { _, _ ->
+                try {
+                    val f = java.io.File(c.cacheDir, "shared").run { deleteRecursively(); mkdirs(); java.io.File(this, name()) }
+                    f.outputStream().use { MiraBackup.write(app.store.snapshot(p), it, chosen) }
+                    val send = Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(c, "${c.packageName}.files", f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    if (isAdded) startActivity(Intent.createChooser(send, null))
+                } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
     private fun backup() {
-        link(str(R.string.back_up), str(R.string.back_up_about)) { save.ask(ctx, "mira-${LocalDate.now()}.mirabackup") }
+        link(str(R.string.back_up), str(R.string.back_up_about)) { backUp() }
         link(str(R.string.restore), str(R.string.restore_about)) { startActivity(Intent(ctx, ImportActivity::class.java)) }
         link(str(R.string.import_launcher), str(R.string.import_launcher_about)) { startActivity(Intent(ctx, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_LAUNCHERS, true)) }
         if (ImportActivity.canUndo(ctx)) link(str(R.string.undo_import), str(R.string.undo_import_about)) { startActivity(Intent(ctx, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_UNDO, true)) }
@@ -1094,7 +1153,7 @@ class Page : PreferenceFragmentCompat() {
             "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "icons" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "bars" to R.drawable.ic_page_bars,
             "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "menu" to R.drawable.ic_page_menu, "badges" to R.drawable.ic_page_badges, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
         )
-        private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade)).toMap()
+        private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade, R.string.effect_flip_vertical, R.string.effect_in_and_out)).toMap()
         private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom, R.string.shape_pack)).toMap()
         private val CORNERS = linkedMapOf("TOP_LEFT" to R.string.top_left, "TOP_RIGHT" to R.string.top_right, "BOTTOM_RIGHT" to R.string.bottom_right, "BOTTOM_LEFT" to R.string.bottom_left)
         private val KINDS = Shapes.corners.zip(listOf(R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_cut)).toMap()

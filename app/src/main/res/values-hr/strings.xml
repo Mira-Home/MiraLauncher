@@ -961,7 +961,7 @@
     <string name="why_close">Zatvaranje aplikacija: kad odaberete „Zatvori aplikaciju”.</string>
     <string name="why_launchers">Čitanje rasporeda drugih pokretača: kad uvozite iz jednog od njih.</string>
     <string name="access_never">Dopuštenja koja Mira ne upotrebljava</string>
-    <string name="access_never_about">Internet, lokacija, kamera, mikrofon, vaše datoteke i prikazivanje preko drugih aplikacija.</string>
+    <string name="access_never_about">Lokacija, kamera, mikrofon, vaše datoteke i prikazivanje preko drugih aplikacija.</string>
     <string name="setup_again">Ponovno pokreni postavljanje</string>
     <string name="setup_again_about">Još jednom prolazi kroz prve korake. Ništa se ne mijenja osim ako to sami ne promijenite</string>
     <string name="setup_icons">Ikone</string>

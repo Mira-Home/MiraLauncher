@@ -942,7 +942,7 @@
     <string name="why_close">ऐप बंद करना: जब आप “ऐप बंद करें” चुनते हैं।</string>
     <string name="why_launchers">दूसरे लॉन्चर का लेआउट पढ़ना: जब आप उनसे इंपोर्ट करते हैं।</string>
     <string name="access_never">वे अनुमतियां जो Mira इस्तेमाल नहीं करता</string>
-    <string name="access_never_about">इंटरनेट, जगह की जानकारी, कैमरा, माइक्रोफ़ोन, आपकी फ़ाइलें और दूसरे ऐप के ऊपर दिखना।</string>
+    <string name="access_never_about">जगह की जानकारी, कैमरा, माइक्रोफ़ोन, आपकी फ़ाइलें और दूसरे ऐप के ऊपर दिखना।</string>
     <string name="setup_again">सेटअप फिर से करें</string>
     <string name="setup_again_about">आपको शुरुआती चरणों से फिर ले जाता है। जब तक आप खुद न बदलें, कुछ नहीं बदलता</string>
     <string name="setup_icons">आइकॉन</string>

@@ -942,7 +942,7 @@
     <string name="why_close">Fermi aplikaĵojn: kiam vi elektas “Fermi aplikaĵon”.</string>
     <string name="why_launchers">Legi la aranĝon de aliaj lanĉiloj: kiam vi importas el ili.</string>
     <string name="access_never">Permesoj, kiujn Mira ne uzas</string>
-    <string name="access_never_about">Interreto, loko, fotilo, mikrofono, viaj dosieroj kaj aperi super aliaj aplikaĵoj.</string>
+    <string name="access_never_about">Loko, fotilo, mikrofono, viaj dosieroj kaj aperi super aliaj aplikaĵoj.</string>
     <string name="setup_again">Refari la komencan agordadon</string>
     <string name="setup_again_about">Denove gvidas vin tra la unuaj paŝoj. Nenio ŝanĝiĝas, se vi ne ŝanĝas ĝin</string>
     <string name="setup_icons">Piktogramoj</string>

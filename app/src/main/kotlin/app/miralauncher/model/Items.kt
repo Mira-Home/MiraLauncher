@@ -13,6 +13,19 @@ object Box {
     fun groupId(container: Long): Long? = if (container <= -200) -200 - container else null
 }
 
+/** A place on a page. */
+class Seat(val screen: Int, val x: Float, val y: Float, val w: Float, val h: Float) {
+    fun on(page: Int) = Seat(page, x, y, w, h)
+    override fun toString() = "$screen,$x,$y,$w,$h"
+
+    companion object {
+        fun read(s: String?): Seat? = s?.split(",")?.takeIf { it.size == 5 }?.let { f ->
+            val n = f.drop(1).mapNotNull { it.toFloatOrNull()?.takeIf(Float::isFinite) }
+            if (n.size == 4) f[0].toIntOrNull()?.let { Seat(it, n[0], n[1], n[2], n[3]) } else null
+        }
+    }
+}
+
 /** One thing placed on the desktop, dock, or in a folder. Coordinates may be fractional (subgrid). */
 data class Item(
     var id: Long = 0,
@@ -42,7 +55,14 @@ data class Item(
      * 0 is this item itself, a positive value the id of another home folder, a negative value drawer group -link.
      */
     var link: Long = 0,
+    /** Its place on the page while the phone is held the other way, if landscape has a grid of its own. */
+    var side: Seat? = null,
 ) {
+    /** What it takes up on the page now. Setting it moves it there. */
+    var seat: Seat
+        get() = Seat(screen, x, y, w, h)
+        set(s) { screen = s.screen; x = s.x; y = s.y; w = s.w; h = s.h }
+
     fun overlaps(ox: Float, oy: Float, ow: Float, oh: Float) =
         x < ox + ow - EPS && ox < x + w - EPS && y < oy + oh - EPS && oy < y + h - EPS
 

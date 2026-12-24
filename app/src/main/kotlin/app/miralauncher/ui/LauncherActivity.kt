@@ -244,7 +244,7 @@ class LauncherActivity : AppCompatActivity() {
         inFront = true
         val night = look.night
         // Not before coming home: a slider passes through smaller grids on its way.
-        val gathered = Themes.trying == null && app.store.gather(app.prefs)
+        val gathered = Themes.trying == null && (turnGrid() or app.store.gather(app.prefs))
         if (gathered || dirty && edited || Look(this, app.prefs).night != night) rebuild() else if (dirty) root.postDelayed(catchUp, 100)
         applyBars()
         Clock.update(this, true)
@@ -322,8 +322,15 @@ class LauncherActivity : AppCompatActivity() {
 
     // ---- Building -------------------------------------------------------------------------------------------------
 
+    /** Landscape can have a grid of its own, with places of its own. */
+    private fun turnGrid(): Boolean {
+        val p = app.prefs; val wide = resources.configuration.run { screenWidthDp > screenHeightDp }
+        return app.store.turn(wide && p[P.sideGrid], p).also { if (it && Themes.trying == null) app.store.gather(p) }
+    }
+
     fun rebuild() {
         val began = android.os.SystemClock.uptimeMillis()
+        if (inFront || !::workspace.isInitialized) turnGrid()
         dirty = false; edited = false; builtFor = sizes()
         val p = app.prefs
         app.icons.refresh()
@@ -346,7 +353,7 @@ class LauncherActivity : AppCompatActivity() {
         val scroll = look.ms(320, p[P.scrollSpeed])
         workspace = PagedView(this).apply { effect = p[P.scrollEffect]; infinite = p[P.infiniteScroll] && p[P.feed].isEmpty(); durationMs = scroll }
         useFeed(p[P.feed]); workspace.edgeAnywhere = p[P.feedAnywhere]
-        for (s in 0 until p[P.pageCount].coerceAtLeast(1)) workspace.addView(CellLayout(this, p[P.desktopCols], p[P.desktopRows]).apply {
+        for (s in 0 until app.store.pages(p)) workspace.addView(CellLayout(this, app.store.cols(p), app.store.rows(p)).apply {
             setPadding(dp(p[P.desktopPadW]), dp(p[P.desktopPadH]), dp(p[P.desktopPadW]), dp(p[P.desktopPadH]))
             app.store.inBox(Box.DESKTOP, s).forEach { put(viewFor(it), it.x, it.y, it.w, it.h, it) }
         })
@@ -1008,7 +1015,7 @@ class LauncherActivity : AppCompatActivity() {
         val old = s.parent(item)
         val hit = folderTarget(spot, item, x, y)
         if (hit != null) {
-            val f = if (hit.type == ItemType.FOLDER) hit else Item(type = ItemType.FOLDER, container = hit.container, screen = hit.screen, x = hit.x, y = hit.y).also { n ->
+            val f = if (hit.type == ItemType.FOLDER) hit else Item(type = ItemType.FOLDER, container = hit.container, screen = hit.screen, x = hit.x, y = hit.y, side = hit.side).also { n ->
                 s.save(n); hit.container = n.id; hit.rank = 0; s.save(hit)
             }
             file(item, f)
@@ -1241,8 +1248,8 @@ class LauncherActivity : AppCompatActivity() {
             if (edgeSide > 0 && workspace.page == workspace.childCount - 1 && !workspace.infinite) {
                 // Past the last page: offer an empty one, unless the last page is already empty.
                 if (app.store.inBox(Box.DESKTOP, workspace.page).any { it !== item }) {
-                    app.prefs[P.pageCount] = workspace.childCount + 1
-                    workspace.addView(CellLayout(context, app.prefs[P.desktopCols], app.prefs[P.desktopRows]).apply { (workspace.getChildAt(0)).let { setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom) } })
+                    if (!app.store.turned) app.prefs[P.pageCount] = workspace.childCount + 1
+                    workspace.addView(CellLayout(context, app.store.cols(app.prefs), app.store.rows(app.prefs)).apply { (workspace.getChildAt(0)).let { setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom) } })
                     post { workspace.next() }
                 }
             } else if (edgeSide > 0) workspace.next() else workspace.previous()
