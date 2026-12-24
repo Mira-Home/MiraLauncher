@@ -6,7 +6,7 @@ for wait in (.6, 2.5):
         try:
             reset({}); G = [g for g in listing(p) if g['title'] == t]; g = G[0]; res = []
             for i in range(6):
-                x = reach(p, g); time.sleep(wait); old = prefs(); n = next(n for n in x['node'].iter('node') if n.get('content-desc', '').lower().startswith('more')); tap(n); time.sleep(.9); new = prefs()
+                x = reach(p, g); time.sleep(wait); old = prefs(); say('      ', [(m.get('class', '').split('.')[-1], m.get('content-desc'), box(m)) for m in x['node'].iter('node')]) if i == 0 else None; n = [n for n in x['node'].iter('node') if n.get('class', '').endswith('ImageView')][-1]; tap(n); time.sleep(.9); new = prefs()
                 ch = {k: new.get(k) for k in {*old, *new} if old.get(k) != new.get(k)}; y = next((y for y in rows(tree()) if y['title'] == t), None)
                 r = [list(ch.values()) or 'NOTHING', box(n), y and y['value']]
                 if not ch: save(shot(), f'missed {p} {t} {i} {wait}')
