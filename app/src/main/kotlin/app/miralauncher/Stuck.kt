@@ -32,9 +32,11 @@ object Stuck {
             if (receiver == null) { w.println("   no receiver"); continue }
             w.println("   receiver $receiver ptr=${field(receiver, "mReceiverPtr")} seqMap=${field(receiver, "mSeqMap")}")
             val again = Class.forName("android.view.InputEventReceiver").getDeclaredMethod("consumeBatchedInputEvents", Long::class.java).apply { isAccessible = true }
-            val ptr = field(receiver, "mReceiverPtr") as Long; fun mem() = try { memory(ptr) } catch (e: Exception) { w.println("   no memory: $e"); emptyList() }; val before = if (ptr != 0L) mem() else emptyList()
+            val ptr = field(receiver, "mReceiverPtr") as Long
+            val mem: () -> List<Long> = { if (ptr == 0L) emptyList() else try { memory(ptr) } catch (e: Exception) { w.println("   no memory: $e"); emptyList() } }
+            val before = mem()
             w.println("   consume now: ${again.invoke(receiver, -1L)}, seqMap after=${field(receiver, "mSeqMap")}")
-            if (before.isNotEmpty()) mem().let { after -> w.println("   memory " + before.indices.joinToString(" ") { k -> if (before[k] == after[k]) "%x".format(before[k]) else "[$k:%x>%x]".format(before[k], after[k]) }) }
+            if (before.isNotEmpty()) mem().let { after -> if (after.isNotEmpty()) w.println("   memory " + before.indices.joinToString(" ") { k -> if (before[k] == after[k]) "%x".format(before[k]) else "[$k:%x>%x]".format(before[k], after[k]) }) }
             w.println("   unread:${unread()}")
         }
         val q = android.os.Looper.getMainLooper(); w.println("STUCK looper"); q.dump(android.util.PrintWriterPrinter(w), "   ")
