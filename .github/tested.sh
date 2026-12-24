@@ -2,8 +2,7 @@
 # Chooses the Android versions to test on. For a push to main it also looks for a run that has tested this very commit on all of them:
 # its APK can then be published as it is. Prints android=… and run=… (empty if there is none) for GITHUB_OUTPUT.
 set -eu
-# Android 11 (30) comes back with the next change: its freezes are being looked into.
-all='["26","27","28","29","31","32","33","34","35","36","37.0"]'
+all='["26","27","28","29","30","31","32","33","34","35","36","37.0"]'
 # Other pushes get the oldest, a middle and the newest, to be done sooner, unless the commit is meant to be published.
 some='["26","33","37.0"]'
 case "$GITHUB_REF_TYPE:$GITHUB_REF:$GITHUB_EVENT_NAME:${MESSAGE:-}" in

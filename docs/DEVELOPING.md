@@ -25,7 +25,7 @@ GitHub runs all of these; nothing needs a phone.
 | Unit tests: backups, damaged backups, layout, gestures, search, translations, permissions | Simulated Android 8 to 16, every version, on every push |
 | Features an Android version cannot do are not offered, and are offered where they work (`SupportTest`) | Simulated and on emulators |
 | The app driven like a user would: drawer, folders inside folders, dragging, pages, search, every settings page | Emulators |
-| 4,000 random taps and swipes without a crash | Emulators |
+| 4,000 random taps and swipes without a crash or a freeze | Emulators; without trackball movements on Android 11, whose first versions lose some of them (see `device-tests.sh`) |
 | Pictures of the main screens, light and dark, to compare by eye | Emulators; attached to each run |
 | Android's own checks (lint) | On every push |
 
