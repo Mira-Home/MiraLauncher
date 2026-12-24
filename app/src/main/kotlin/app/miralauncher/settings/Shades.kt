@@ -106,6 +106,7 @@ data class Shades(val page: Ink, val bar: Ink) {
 abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceChangeListener {
     @RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
 
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, w: java.io.PrintWriter, args: Array<out String>?) { app.miralauncher.Stuck.dump(w); super.dump(prefix, fd, w, args) }
     var shades: Shades? = null; private set
 
     override fun attachBaseContext(base: Context) {
