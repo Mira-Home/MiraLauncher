@@ -23,6 +23,7 @@ import app.miralauncher.icons.IconShapes
 import app.miralauncher.icons.IconStyle
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
+import app.miralauncher.settings.Paper
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.ui.Look
@@ -249,6 +250,15 @@ class ThemeTest {
         saveLook("Known") { v -> assertFalse(hint in texts(v)) }; assertArrayEquals(bytes, themes.all().values.single { it.name == "Known" }.wallpaper)
         saveLook("Bare") { v -> v.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked = false }; assertNull(themes.all().values.single { it.name == "Bare" }.wallpaper)
         themes.use(Choice(themes.ready()[0], null, false, saveFirst = true)); assertArrayEquals("the look from before too", bytes, themes.all().values.single { it.name !in listOf("Chosen", "Known", "Bare") }.wallpaper)
+    }
+
+    /** Some devices have no wallpaper at all. */
+    @Test fun aThemeOnADeviceWithoutWallpaper() {
+        val themes = Themes(app); val t = Theme("Green", "", emptyMap(), png(Color.GREEN)); themes.keep(t)
+        fun offered(): Boolean { var there = false; ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_THEME, themes.all().keys.first())).use { s -> s.onActivity { settle(); there = it.findViewById<android.view.View>(R.id.theme_wallpaper) != null } }; return there }
+        assertTrue(offered())
+        org.robolectric.Shadows.shadowOf(android.app.WallpaperManager.getInstance(app)).setIsWallpaperSupported(false)
+        assertFalse(offered()); assertFalse(themes.hang(t)); assertNull(Paper.copy(app)); assertFalse(Paper.still(app))
     }
 
     @Test fun wallpapersOfThemes() {
