@@ -13,9 +13,12 @@ import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.backup.BackupException
+import app.miralauncher.backup.Choice
 import app.miralauncher.backup.Theme
 import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.Themes
+import app.miralauncher.backup.Wallpapers
+import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.icons.IconStyle
 import app.miralauncher.model.Item
@@ -178,5 +181,99 @@ class ThemeTest {
         assertEquals("HEXAGON", p[P.folderIconShape]); assertEquals("LIQUID", p[P.iconStyle])
         app.icons.refresh(); val b = app.icons.of(item); assertEquals("as it was picked", Color.RED, b.getPixel(b.width / 2, b.height / 2))
         p[P.styleOwnIcons] = true; app.icons.refresh(); assertNotEquals(Color.RED, app.icons.of(item).let { it.getPixel(it.width * 3 / 20 + 12, it.height / 2) })
+    }
+
+    private fun middle(b: Bitmap, icon: Int) = b.getPixel(b.width * (145 + 236 * icon) / 1000, b.height * 405 / 1000)
+
+    @Test fun thePictureShowsWhatIsTicked() {
+        app.store.save(Item(title = "A", customIcon = true, icon = png(Color.RED))); p[P.styleOwnIcons] = false
+        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_READY, "0")).use { s -> s.onActivity { a ->
+            settle(); fun shown() = (a.findViewById<android.widget.ImageView>(R.id.theme_picture).drawable as android.graphics.drawable.BitmapDrawable).bitmap
+            assertEquals("the icon that the user chose", Color.RED, middle(shown(), 0)); a.picture("theme-own-off")
+            a.findViewById<CheckBox>(R.id.theme_own_icons).isChecked = true; assertNotEquals("in the theme's style", Color.RED, middle(shown(), 0)); a.picture("theme-own-on")
+            assertEquals("its wallpaper", 255, Color.alpha(shown().getPixel(2, 2)))
+            a.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked = false; assertEquals("the user's shows through", 0, shown().getPixel(2, 2))
+        } }
+    }
+
+    @Test fun aThemeCanBeTriedOn() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        TestPhone.install("t.a" to "One"); p[P.onboarded] = true; p[P.drawerColor] = 0xFF123456.toInt(); p[P.styleOwnIcons] = false
+        val themes = Themes(app); val before = p.snapshot(); val ready = themes.ready().first()
+        app.store.save(Item(title = "A", customIcon = true, icon = png(Color.RED)))
+        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_READY, "0")).use { s -> s.onActivity { a ->
+            settle(); a.findViewById<CheckBox>(R.id.theme_own_icons).isChecked = true; a.findViewById<CheckBox>(R.id.theme_save_first).isChecked = true
+            a.findViewById<android.view.View>(R.id.theme_try).performClick(); settle()
+            assertEquals("LIQUID", p[P.iconStyle]); assertTrue(p[P.styleOwnIcons]); assertNull("not put on yet", themes.worn); assertTrue("nothing saved yet", themes.all().isEmpty())
+        } }
+        val go = Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.TRIAL)
+        ActivityScenario.launch<LauncherActivity>(go).use { s -> s.onActivity { a ->
+            settle(); a.picture("theme-trial"); a.findViewById<android.view.View>(R.id.way_back).performClick(); settle()
+            assertEquals("all as it was", before, p.snapshot()); assertNull(a.findViewById(R.id.way_back))
+            val back = org.robolectric.Shadows.shadowOf(a).let { x -> generateSequence { x.nextStartedActivity }.toList() }
+            assertTrue("$back", back.any { it.hasExtra(ImportActivity.EXTRA_TRIED) })
+        } }
+        // The page comes back with everything as it was ticked.
+        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_TRIED, true)).use { s -> s.onActivity { a ->
+            settle(); assertTrue(a.findViewById<CheckBox>(R.id.theme_own_icons).isChecked); assertTrue(a.findViewById<CheckBox>(R.id.theme_save_first).isChecked)
+            a.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked = false; a.findViewById<android.view.View>(R.id.theme_try).performClick(); settle()
+        } }
+        ActivityScenario.launch<LauncherActivity>(go).use { s -> s.onActivity { a ->
+            settle(); a.findViewById<android.view.View>(R.id.way_on).performClick(); settle()
+            assertEquals(ready.name, themes.worn); assertEquals("LIQUID", p[P.iconStyle]); assertEquals("the look from before the trial", 0xFF123456.toInt(), themes.all().values.single().settings[P.drawerColor.key])
+        } }
+        themes.undo(); assertEquals(0xFF123456.toInt(), p[P.drawerColor])
+        // Ended in the middle of it: the next start puts everything back.
+        val now = p.snapshot(); themes.tryOn(Choice(ready, null, false)); assertNotEquals(now, p.snapshot()); Themes(app).endTrial(); assertEquals(now, p.snapshot())
+    }
+
+    /** Opens the question that saves the look, and answers it. */
+    private fun saveLook(name: String, check: (android.view.View) -> Unit) = ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a ->
+        settle(); val f = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first()
+        fun every(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) every(it) else listOf(it) }
+        every(f.preferenceScreen).first { it.title == a.getString(R.string.save_look) }.performClick(); settle()
+        val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        d.findViewById<android.widget.EditText>(R.id.theme_name)!!.setText(name); check(d.window!!.decorView); d.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle()
+    } }
+
+    @Test fun theLookIsSavedWithItsWallpaper() {
+        val themes = Themes(app); val bytes = png(Color.GREEN); val hint = app.getString(R.string.save_wallpaper_choose)
+        fun texts(v: android.view.View): List<String> = v.all().filterIsInstance<TextView>().filter { it.isShown }.map { "${it.text}" }
+        // Another app has set it: the user is asked for its picture, and the theme is there even without.
+        saveLook("Chosen") { v -> assertTrue(hint in texts(v)); assertTrue(v.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked) }
+        assertEquals(Intent.ACTION_GET_CONTENT, org.robolectric.Shadows.shadowOf(app).nextStartedActivity.let { i -> generateSequence(i) { org.robolectric.Shadows.shadowOf(app).nextStartedActivity }.last().action })
+        assertNull(themes.all().values.single { it.name == "Chosen" }.wallpaper)
+        // Mira has set it, so it has the picture.
+        assertTrue(themes.hang(Theme("x", "", emptyMap(), bytes)))
+        org.junit.Assume.assumeTrue(android.app.WallpaperManager.getInstance(app).getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) > 0)
+        saveLook("Known") { v -> assertFalse(hint in texts(v)) }; assertArrayEquals(bytes, themes.all().values.single { it.name == "Known" }.wallpaper)
+        saveLook("Bare") { v -> v.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked = false }; assertNull(themes.all().values.single { it.name == "Bare" }.wallpaper)
+        themes.use(Choice(themes.ready()[0], null, false, saveFirst = true)); assertArrayEquals("the look from before too", bytes, themes.all().values.single { it.name !in listOf("Chosen", "Known", "Bare") }.wallpaper)
+    }
+
+    @Test fun wallpapersOfThemes() {
+        for (t in Themes(app).ready()) { assertTrue(t.name, t.hasWallpaper); val b = Wallpapers.paint(t.painted!!, 270, 600)
+            System.getenv("PICTURES")?.let { d -> File(d, "wallpaper-${t.painted}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            assertTrue("covers everything", listOf(0 to 0, 269 to 0, 0 to 599, 269 to 599, 135 to 300).all { (x, y) -> Color.alpha(b.getPixel(x, y)) == 255 }) }
+        // One's own can be given a picture, and keeps it in a file.
+        val themes = Themes(app); themes.keep(ThemeFile.current(app, "Mine")); val f = File(app.cacheDir, "w.png").apply { writeBytes(png(Color.GREEN)) }
+        val bytes = Wallpapers.read(app.contentResolver, android.net.Uri.fromFile(f), 45)
+        themes.keep(themes.all().values.single().copy(wallpaper = bytes)); val t = themes.all().values.single()
+        assertArrayEquals(bytes, t.wallpaper); assertArrayEquals(bytes, ThemeFile.read(app, ThemeFile.write(t)).wallpaper)
+        val o = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size); assertEquals("no larger than needed", 45, o.height)
+        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_THEME, themes.all().keys.single())).use { s -> s.onActivity { a ->
+            settle(); a.window.decorView.all().first { (it as? TextView)?.text == a.getString(R.string.theme_remove_wallpaper) }.performClick(); settle()
+            assertNull(themes.all().values.single().wallpaper); assertTrue(a.window.decorView.all().any { (it as? TextView)?.text == a.getString(R.string.theme_add_wallpaper) })
+        } }
+    }
+
+    /** A page that is drawn anew right after it opens jumps before the user's eyes. */
+    @Test fun pagesAreDrawnOnceUnlessSomethingChanged() {
+        for (page in listOf("badges", "themes", "icons", "home")) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s ->
+            fun list(a: SettingsActivity) = (a.supportFragmentManager.fragments.first() as androidx.preference.PreferenceFragmentCompat).preferenceScreen
+            var first: Any? = null
+            s.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); s.onActivity { first = list(it) }
+            s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); s.onActivity { settle(); assertSame(page, first, list(it)) }
+        }
     }
 }

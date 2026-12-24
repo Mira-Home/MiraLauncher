@@ -16,14 +16,15 @@ import java.util.Calendar
 
 /** An installed icon pack using the common `appfilter.xml` convention. */
 @SuppressLint("DiscouragedApi")
-class IconPack internal constructor(val pkg: String, private val res: Resources) {
+open class IconPack internal constructor(val pkg: String, private val res: Resources) {
     private val icons = HashMap<String, String>()
     private val calendars = HashMap<String, String>()
+    private val clocks = HashMap<String, Hands>()
     private val backs = ArrayList<String>()
     private var mask: String? = null
     private var upon: String? = null
-    var scale = 1f; private set
-    val hasMask get() = backs.isNotEmpty() || mask != null || upon != null
+    open var scale = 1f; protected set
+    open val hasMask get() = backs.isNotEmpty() || mask != null || upon != null
     val hasCalendars get() = calendars.isNotEmpty()
 
     internal fun parse(p: XmlPullParser? = xml("appfilter")) {
@@ -34,6 +35,8 @@ class IconPack internal constructor(val pkg: String, private val res: Resources)
             when (p.name) {
                 "item" -> key(a("component"))?.let { k -> a("drawable")?.let { icons.putIfAbsent(k, it) } }
                 "calendar" -> key(a("component"))?.let { k -> a("prefix")?.let { calendars[k] = it } }
+                "dynamic-clock" -> a("drawable")?.let { d -> fun n(s: String, or: Int) = a(s)?.toIntOrNull() ?: or
+                    clocks[d] = Hands(n("hourLayerIndex", -1), n("minuteLayerIndex", -1), n("secondLayerIndex", -1), n("defaultHour", 0), n("defaultMinute", 0), n("defaultSecond", 0)) }
                 "iconback" -> for (i in 0 until p.attributeCount) backs += p.getAttributeValue(i)
                 "iconmask" -> mask = if (p.attributeCount > 0) p.getAttributeValue(0) else null
                 "iconupon" -> upon = if (p.attributeCount > 0) p.getAttributeValue(0) else null
@@ -58,11 +61,20 @@ class IconPack internal constructor(val pkg: String, private val res: Resources)
      * whatever the pack has for its package will do.
      */
     fun icon(c: ComponentName, alone: Boolean): Drawable? {
-        val exact = c.flattenToString()
-        val k = if (!alone || exact in icons || exact in calendars) exact else renamed(c.packageName) ?: return null
+        val k = key(c, alone) ?: return null
         calendars[k]?.let { prefix -> drawable(prefix + Calendar.getInstance().get(Calendar.DAY_OF_MONTH))?.let { return it } }
         return icons[k]?.let(::drawable)
     }
+
+    private fun key(c: ComponentName, alone: Boolean): String? = c.flattenToString().let { if (!alone || it in icons || it in calendars) it else renamed(c.packageName) }
+
+    /** The icon for an app, if it is one that shows the date or the time. */
+    fun moving(c: ComponentName, alone: Boolean): Moving? = key(c, alone)?.let { k -> calendars[k]?.let(::calendar) ?: icons[k]?.let { d -> clocks[d]?.let { clock(d, it) } } }
+    internal fun calendar(prefix: String) = Moving("pack|$pkg|calendar|$prefix", false, true, false) { t, _ -> drawable(prefix + t.dayOfMonth) }
+    internal fun clock(name: String, hands: Hands) = Moving("pack|$pkg|clock|$name|$hands", true, true, hands.second >= 0) { t, seconds -> drawable(name)?.let { hands.set(it, t, seconds) } }
+    fun has(c: ComponentName, alone: Boolean) = key(c, alone)?.let(icons::get)?.let(::id) ?: 0 != 0
+    /** All of those that it has, by the names of their pictures. */
+    fun allMoving(): List<Pair<String, Moving>> = calendars.values.distinct().sorted().map { it to calendar(it) } + clocks.entries.sortedBy { it.key }.map { (n, h) -> n to clock(n, h) }
 
     /** Packs name thousands of start screens, too many to go through for every app. */
     private val byPackage by lazy { icons.keys.groupBy { it.substringBefore('/') } }
@@ -73,15 +85,20 @@ class IconPack internal constructor(val pkg: String, private val res: Resources)
             ?: byPackage[pkg].orEmpty().groupBy(icons::get).values.minWithOrNull(compareBy({ -it.size }, { it.min() }))?.min()
     }
 
+    private fun id(name: String) = res.getIdentifier(name, "drawable", pkg).takeIf { it != 0 } ?: res.getIdentifier(name, "mipmap", pkg)
     fun drawable(name: String): Drawable? {
-        val id = res.getIdentifier(name, "drawable", pkg).takeIf { it != 0 } ?: res.getIdentifier(name, "mipmap", pkg)
+        val id = id(name)
         if (id == 0) return null
         return try { ResourcesCompat.getDrawable(res, id, null) } catch (_: Resources.NotFoundException) { null }
     }
 
-    fun back(seed: Int): Drawable? = if (backs.isEmpty()) null else drawable(backs[Math.floorMod(seed, backs.size)])
+    /** Some packs name frames that are not in them. An app that got one of those would have none. */
+    private val there by lazy { backs.filter { id(it) != 0 } }
+    /** What it does with icons it does not have, for the problem report. */
+    val frames get() = "${there.size} of ${backs.size} found, ${if (mask() == null) "no mask" else "a mask"}, ${if (upon() == null) "nothing on top" else "a picture on top"}, scale $scale"
+    open fun back(seed: Int): Drawable? = if (there.isEmpty()) null else drawable(there[Math.floorMod(seed, there.size)])
     fun mask(): Drawable? = mask?.let(::drawable)
-    fun upon(): Drawable? = upon?.let(::drawable)
+    open fun upon(): Drawable? = upon?.let(::drawable)
 
     /** Every icon offered for manual picking. */
     fun names(): List<String> {

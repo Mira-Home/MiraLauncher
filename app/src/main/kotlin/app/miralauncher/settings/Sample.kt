@@ -25,19 +25,26 @@ import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
 
-/** Part of the home screen, dock, drawer or a folder, over the real wallpaper, drawn by what draws the real ones. It follows every change at once. */
-class Sample(c: Context, private val cell: P.Cell) : Preference(c), SharedPreferences.OnSharedPreferenceChangeListener {
+/** Part of the home screen, dock, drawer or a folder, over the real wallpaper, drawn by what draws the real ones. It follows every change at once. With [look], half of it are icons that an icon pack does not cover. */
+class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = false) : Preference(c), SharedPreferences.OnSharedPreferenceChangeListener {
     private val app = App.of(c)
     private val apps = app.apps.visible().let { all -> (app.apps.frequent(4) + all).distinctBy { it.key }.take(9) }
     private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
         ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
-    private var hole: Hole? = null
+    private var hole: Hole? = null; private var bare = if (look && last.first == app.prefs[P.iconPack]) last.second else emptyList(); private var barePack: String? = if (bare.isEmpty()) null else last.first
 
     init { layoutResource = R.layout.sample; isSelectable = false }
 
-    override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); app.icons.watchers += again }
-    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); app.icons.watchers -= again; hole = null; super.onDetached() }
+    override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); app.icons.watchers += again; app.icons.movers += moved; seek() }
+    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); app.icons.watchers -= again; app.icons.movers -= moved; hole = null; super.onDetached() }
+    private val moved: (Set<android.graphics.Bitmap>) -> Unit = { app.icons.late += it; again() }
     private val again: () -> Unit = { hole?.let(::fill) }
+    private fun seek() {
+        val pack = app.prefs[P.iconPack]; if (!look || pack == barePack) return
+        barePack = pack; bare = emptyList(); if (pack.isNotEmpty()) app.icons.uncovered((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, 2) { l, _ -> if (barePack == pack) { bare = l; last = pack to l; again() } }
+    }
+    /** Found last, so that a page which is built anew shows the same at once. */
+    private companion object { var last: Pair<String?, List<AppEntry>> = null to emptyList() }
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = again()
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
@@ -65,7 +72,7 @@ class Sample(c: Context, private val cell: P.Cell) : Preference(c), SharedPrefer
 
     private fun fill(to: Hole) {
         val p = app.prefs; val look = Look(context, p); val pad = context.dp(12)
-        to.removeAllViews(); to.gravity = Gravity.CENTER; to.minimumHeight = context.dp(116); to.setPadding(pad, pad, pad, pad); to.over = null
+        to.removeAllViews(); to.gravity = Gravity.CENTER; to.minimumHeight = context.dp(116); to.setPadding(pad, pad, pad, pad); to.over = null; to.part = if (cell === P.dockCell) 1f else .3f
         when {
             cell === P.dockCell -> {
                 val s = look.dock(context); val cols = p[P.dockCols]
@@ -96,8 +103,8 @@ class Sample(c: Context, private val cell: P.Cell) : Preference(c), SharedPrefer
             }
             else -> {
                 val s = look.desktop(context)
-                val mine = app.store.inBox(Box.DESKTOP, p[P.defaultPage]).sortedWith(compareBy({ it.y }, { it.x })).mapNotNull { own(it, s, look) }.take(4)
-                to.cells(mine + apps.take(4 - mine.size).map { icon(it, s) })
+                val mine = app.store.inBox(Box.DESKTOP, p[P.defaultPage]).sortedWith(compareBy({ it.y }, { it.x })).filter { i -> bare.none { it.key == (i.target as? Launchable.App)?.let(app.apps::find)?.key } }.mapNotNull { own(it, s, look) }.take(4 - bare.size)
+                to.cells(mine + (apps - bare.toSet()).take(4 - bare.size - mine.size).map { icon(it, s) } + bare.map { icon(it, s) })
             }
         }
     }

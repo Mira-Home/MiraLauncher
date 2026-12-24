@@ -1,6 +1,7 @@
 package app.miralauncher.settings
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import app.miralauncher.LongScreenshots
 import android.net.Uri
 import android.os.Bundle
@@ -11,7 +12,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -30,29 +30,30 @@ import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.dp
 
 /** Shows what a backup contains and applies only the parts the user keeps ticked. */
-class ImportActivity : AppCompatActivity() {
-    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
-
+class ImportActivity : ShadedActivity() {
     private val open = registerForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) load(it) else if (!shown) finish() }
+    private val other = registerForActivityResult(ActivityResultContracts.GetContent()) { if (it != null) load(it) else if (!shown) finish() }
     private lateinit var box: LinearLayout
     private var shown = false
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); showWallpaper()
         box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(16), dp(20), dp(16)) }
-        setContentView(ScrollView(this).apply { addView(box) })
+        setContentView(ScrollView(this).apply { addView(box); overScrollMode = android.view.View.OVER_SCROLL_NEVER })
         fitSystemBars(findViewById(android.R.id.content))
-        val u = intent.data
+        val u = intent.data; decorated = state?.getString("decorated")
         if (intent.getBooleanExtra(EXTRA_UNDO, false)) { text(str(R.string.undo_title), 20f); text(str(R.string.undo_text)); undoButton() }
         else if (intent.getBooleanExtra(EXTRA_LAUNCHERS, false)) launchers()
+        else if (intent.hasExtra(EXTRA_TRIED)) Themes.trying.let { c -> if (c != null) theme(c.theme, c.file, c.keep, c) else finish() }
         else if (intent.hasExtra(EXTRA_THEME)) { val f = intent.getStringExtra(EXTRA_THEME)!!; Themes(App.of(this)).all()[f]?.let { theme(it, f) } ?: finish() }
         else if (intent.hasExtra(EXTRA_READY)) Themes(App.of(this)).ready().getOrNull(intent.getStringExtra(EXTRA_READY)!!.toIntOrNull() ?: -1)?.let { theme(it, null, false) } ?: finish()
-        else if (u != null) load(u) else if (state == null) choose()
-        else button(str(R.string.choose_file)) { choose() }
+        else if (u != null) load(u) else if (state != null || !choose()) button(str(R.string.choose_file)) { choose() }
     }
 
     // Any type: file managers rarely know what a .novabackup is.
-    private fun choose() = open.launch(arrayOf("*/*"))
+    private fun choose(): Boolean = try { open.launch(arrayOf("*/*")); true }
+        // Without Android's own file picker, a file manager may still do it the older way.
+        catch (_: android.content.ActivityNotFoundException) { other.ask(this, "*/*") } catch (_: SecurityException) { other.ask(this, "*/*") }
 
     private fun text(s: String, size: Float = 15f) = box.addView(TextView(this).apply { text = s; textSize = size; setPadding(0, dp(6), 0, dp(6)) })
     private fun button(s: String, f: () -> Unit) = box.addView(Button(this).apply { text = s; isAllCaps = false; setOnClickListener { f() } })
@@ -91,47 +92,57 @@ class ImportActivity : AppCompatActivity() {
     }
     private fun toast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
 
-    /** What a theme looks like and what it changes. [file] is set for one that is kept already, and [keep] is off for Mira's own. */
-    private fun theme(t: Theme, file: String?, keep: Boolean = true) {
+    /** The kept theme that a picture is being chosen for. */
+    private var decorated: String? = null
+    private val image = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val file = decorated; val t = file?.let { Themes(App.of(this)).all()[it] }
+        if (uri != null && t != null) load<Theme>({ theme(it, file) }) {
+            t.copy(wallpaper = Wallpapers.read(contentResolver, uri, resources.displayMetrics.run { maxOf(widthPixels, heightPixels) })).also(Themes(App.of(this))::keep)
+        }
+    }
+    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("decorated", decorated) }
+
+    /** What a theme looks like and what it changes. [file] is set for one that is kept already, and [keep] is off for Mira's own. [was] is what was ticked before. */
+    private fun theme(t: Theme, file: String?, keep: Boolean = true, was: Choice? = null) {
         shown = true; title = str(R.string.page_themes)
-        val themes = Themes(App.of(this))
+        val app = App.of(this); val themes = Themes(app)
         box.removeAllViews()
         text(t.name.ifEmpty { str(R.string.unnamed_theme) }, 22f); if (t.author.isNotEmpty()) text(str(R.string.theme_by, t.author), 14f)
         val picture = android.widget.ImageView(this).apply { id = R.id.theme_picture; contentDescription = str(R.string.theme_preview) }
-        box.addView(Hole(this).apply { addView(picture, LinearLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
+        box.addView(Hole(this).apply { part = null; addView(picture, LinearLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
+        val tryIt = Button(this).apply { id = R.id.theme_try; text = str(R.string.theme_try); isAllCaps = false }
+        box.addView(tryIt, LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL })
         text(str(R.string.theme_changes), 14f)
+        fun tick(name: Int, words: Int, on: Boolean) = CheckBox(this).apply { id = name; text = str(words); isChecked = on }.also(box::addView)
         // A look that the user keeps is put on as it is, unless they say otherwise. One from elsewhere leaves their shapes alone.
-        val mine = themes.takes(t).associateWith { p -> CheckBox(this).apply {
-            id = if (p === P.iconShape) R.id.theme_own_icon_shape else R.id.theme_own_folder_shape
-            text = str(if (p === P.iconShape) R.string.theme_own_icon_shape else R.string.theme_own_folder_shape); isChecked = file == null; box.addView(this)
-        } }
-        fun fitted() = themes.with(t, mine.filterValues { it.isChecked }.keys.toList())
-        fun draw() = picture.setImageBitmap(ThemePicture.draw(this, fitted(), dp(200), dp(360), clear = true))
-        mine.values.forEach { it.setOnCheckedChangeListener { _, _ -> draw() } }; draw()
-        val app = App.of(this)
-        val picked = app.store.items.any { it.customIcon } || app.store.overrides.any { (k, o) -> o.icon != null && '/' in k }
-        val restyle = if (!picked || (t.settings[P.iconStyle.key] ?: "NORMAL") == "NORMAL") null else CheckBox(this).apply { id = R.id.theme_own_icons; text = str(R.string.style_own_icons); isChecked = app.prefs[P.styleOwnIcons] }.also(box::addView)
-        val saveFirst = CheckBox(this).apply { id = R.id.theme_save_first; text = str(R.string.save_look_first) }.also(box::addView)
-        val wall = if (t.wallpaper == null) null else CheckBox(this).apply { id = R.id.theme_wallpaper; text = str(R.string.theme_wallpaper); isChecked = true }.also(box::addView)
+        val mine = themes.takes(t).associateWith { p -> tick(if (p === P.iconShape) R.id.theme_own_icon_shape else R.id.theme_own_folder_shape, if (p === P.iconShape) R.string.theme_own_icon_shape else R.string.theme_own_folder_shape, if (was != null) p in was.mine else file == null) }
+        val picked = (app.store.items.filter { it.customIcon }.mapNotNull { it.icon } + app.store.overrides.filter { '/' in it.key }.mapNotNull { it.value.icon }).distinctBy { it.contentHashCode() }
+        val restyle = if (picked.isEmpty() || (t.settings[P.iconStyle.key] ?: "NORMAL") == "NORMAL") null else tick(R.id.theme_own_icons, R.string.style_own_icons, was?.restyle ?: app.prefs[P.styleOwnIcons])
+        val wall = if (!t.hasWallpaper) null else tick(R.id.theme_wallpaper, R.string.theme_wallpaper, was?.wallpaper ?: true)
         if (wall != null) text(str(R.string.theme_wallpaper_about), 13f)
+        val saveFirst = tick(R.id.theme_save_first, R.string.save_look_first, was?.saveFirst == true)
+        fun choice() = Choice(t, file, keep, mine.filterValues { it.isChecked }.keys.toList(), restyle?.isChecked, saveFirst.isChecked, wall?.isChecked == true)
+        fun draw() = choice().let { c -> picture.setImageBitmap(ThemePicture.draw(this, themes.with(t, c.mine), dp(200), dp(360), clear = true, hang = c.wallpaper, own = picked.take(3), restyle = c.restyle == true)) }
+        (mine.values + listOfNotNull(restyle, wall)).forEach { it.setOnCheckedChangeListener { _, _ -> draw() } }; draw()
+        tryIt.setOnClickListener {
+            Themes.trying = choice(); themes.tryOn(choice())
+            // The way back opens this page anew, on top of the settings.
+            startActivity(Intent(this, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.TRIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finishAffinity()
+        }
         if (t.unknown.isNotEmpty()) { text(str(R.string.theme_unknown), 13f); text(t.unknown.joinToString("\n") { "     $it" }, 12f) }
         button(str(R.string.theme_apply)) {
-            try {
-                if (saveFirst.isChecked) themes.keep(ThemeFile.current(app, str(R.string.look_before, t.name.ifEmpty { str(R.string.unnamed_theme) }, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))))
-                if (keep && file == null) themes.keep(t); restyle?.let { app.prefs[P.styleOwnIcons] = it.isChecked }; themes.apply(fitted())
-            } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
-            val set = t.wallpaper.takeIf { wall?.isChecked == true }
+            val c = choice()
+            try { themes.use(c) } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
             box.removeAllViews(); text(str(R.string.theme_applied), 20f)
             button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
             button(str(R.string.undo_theme)) { themes.undo(); finish() }
-            if (set != null) thread {
-                val ok = try { android.app.WallpaperManager.getInstance(this).setStream(set.inputStream(), null, true, android.app.WallpaperManager.FLAG_SYSTEM); true } catch (_: IOException) { false } catch (_: SecurityException) { false }
-                if (!ok) runOnUiThread { if (!isDestroyed) toast(str(R.string.theme_wallpaper_failed)) }
-            }
+            if (c.wallpaper) thread { if (!themes.hang(t)) runOnUiThread { if (!isDestroyed) toast(str(R.string.theme_wallpaper_failed)) } }
         }
         if (keep && file == null) button(str(R.string.theme_keep)) { try { themes.keep(t); finish() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) } }
         if (file != null) {
-            button(str(R.string.theme_export)) { exported = t; export.launch(t.name.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "theme" } + ".miratheme") }
+            button(str(if (t.hasWallpaper) R.string.theme_change_wallpaper else R.string.theme_add_wallpaper)) { decorated = file; image.ask(this, "image/*") }
+            if (t.hasWallpaper) button(str(R.string.theme_remove_wallpaper)) { val bare = t.copy(wallpaper = null); try { themes.keep(bare); theme(bare, file, was = choice()) } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) } }
+            button(str(R.string.theme_export)) { exported = t; export.ask(this, t.name.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "theme" } + ".miratheme") }
             button(str(R.string.theme_delete)) { themes.drop(file); finish() }
         }
     }
@@ -173,7 +184,7 @@ class ImportActivity : AppCompatActivity() {
                 val prefs = if (r.partial && settings.isChecked) app.prefs.snapshot() + s.prefs else s.prefs
                 app.store.apply(Snapshot(s.items, s.groups, s.hidden, keep, prefs), app.prefs, layout.isChecked, drawer.isChecked, settings.isChecked)
             } catch (e: android.database.SQLException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
-            if (app.prefs[P.searchContacts] && checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) contacts.launch(android.Manifest.permission.READ_CONTACTS)
+            READS.filter { (k, v) -> app.prefs[k] && checkSelfPermission(v) != PackageManager.PERMISSION_GRANTED }.values.let { if (it.isNotEmpty()) reads.launch(it.toTypedArray()) }
             done(str(R.string.import_done))
         }
         undoButton()
@@ -201,8 +212,8 @@ class ImportActivity : AppCompatActivity() {
         return names.entries.filter { it.key in why }.joinToString("\n\n") { (w, t) -> str(t) + "\n" + why.getValue(w).joinToString("\n") { "•  ${name(it)} (${where.getValue(it).joinToString()})" } }
     }
 
-    /** Searching contacts was on in the backup, but only this phone's owner can allow it. */
-    private val contacts = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (!ok) App.of(this).prefs[P.searchContacts] = false }
+    /** Searching contacts or events was on in the backup, but only this phone's owner can allow it. */
+    private val reads = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r -> for ((k, v) in READS) if (r[v] == false) App.of(this).prefs[k] = false }
 
     private fun undoButton() {
         val f = File(filesDir, UNDO)
@@ -219,15 +230,22 @@ class ImportActivity : AppCompatActivity() {
         val app = App.of(this)
         app.icons.forgetAll(); app.apps.reload(); app.changed()
         box.removeAllViews(); text(s, 20f)
-        button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
+        setResult(RESULT_OK)
+        if (intent.getBooleanExtra(EXTRA_SETUP, false)) button(str(R.string.next)) { finish() } else button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
         undoButton()
     }
 
     companion object {
+        /** Opened by the setup, which goes on afterwards. */
+        const val EXTRA_SETUP = "app.miralauncher.SETUP"
+        /** What the search may read, if the user allows it. */
+        private val READS = mapOf(P.searchContacts to android.Manifest.permission.READ_CONTACTS, P.searchCalendar to android.Manifest.permission.READ_CALENDAR)
         private const val UNDO = "before-import.mirabackup"
         const val EXTRA_UNDO = "undo"
         const val EXTRA_LAUNCHERS = "launchers"
         const val EXTRA_THEME = "theme"
+        /** Back from trying a theme on. */
+        const val EXTRA_TRIED = "tried_theme"
         const val EXTRA_READY = "ready_theme"
         fun canUndo(c: android.content.Context) = File(c.filesDir, UNDO).exists()
     }

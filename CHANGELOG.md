@@ -7,6 +7,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### New
 
+- Search works out percentages such as "15% of 80".
 - Pre-releases now say what has changed, both on GitHub and in Obtainium.
 - Before you use a theme, choose whether to keep your own icon and folder shapes, whether to restyle icons you picked yourself, and
   whether to save the look you have now.
@@ -21,18 +22,111 @@ lines that were added since the one before it, and a release lists all of its se
 - When you open a backup, you can take only the names and icons of missing apps from it. Use this if missing apps show odd names
   such as "Nrkj": a layout you imported before stays as it is now.
 - "Close app" can be added to the long-press menu, on Android 13 and older. Newer versions of Android do not allow it.
+- Folders in the app drawer can have an icon of their own, just like apps and folders on the home screen: hold one, tap "Edit", then its
+  icon. Those chosen in Nova come along with a backup.
+- Reports list when coming home was slow, and what Mira was doing then.
+- Search can find what is coming up in your calendar. It is off until you turn it on in the search settings, and asks for permission to
+  read the calendar. Mira never changes your calendar, and nothing leaves your phone.
+- The first setup ends with a page about permissions: what each one is for, whether it is on, and a tap to change it. It also helps when
+  Android says "Restricted setting". You can find it in the settings later, under "Permissions".
+- "Run the setup again" in "About and advanced".
+- Taps reach live wallpapers that have buttons, such as those made with KLWP.
+- The app that fits a search best has a card of its own, with its shortcuts and its app info.
+- Clear a search with one tap, or open the app store from there while nothing is typed.
+- Clock icons show the time, and calendar icons the date, if the app or your icon pack has such icons.
+- Clock icons have a seconds hand. It moves only while you can see it, battery saver hides it, and you can turn it off under Look and feel, Icons.
+- Give any app a calendar or clock icon that moves: hold it, tap "Edit", then its icon, then "Moving icons".
+- "Try it on your home screen" shows a theme on your own home screen before you use it, with buttons to go back or keep it.
+- Mira's own themes bring a wallpaper, and you can give one to a theme you saved. You choose each time whether to set it.
+- The switch for the Sesame app is gone again. Tests with the real app showed that Sesame only works with the launchers on a list built into
+  it, and Mira is not one of them. You can still put shortcuts made in Sesame on the home screen, like those of any other app.
+- If you have the app Quick Search, you can choose it as search provider, or as one of the other places to search.
+- Hiding the status bar, a see-through navigation bar, the undo bar, animations that are off, and the look of the long-press menu now
+  come along from Nova. So do a locked layout, new apps on the home screen, the corners and overlap of widgets, and the swipe from the
+  edge for the feed.
+- Shortcuts in the search results are as large as apps, with the app they belong to under their name.
+- The search window has room around its icons and tabs.
+- Search finds pages of your phone's settings, such as Bluetooth. You can turn that off in the search settings.
+- Search knows what people type for short: "yt" for YouTube, "wa" for WhatsApp, "bt" for Bluetooth.
+- Search engines are shown with their logo.
+- Your own search engines can have an icon, can be changed later, and one of them can be the one for searching the web.
+- Hold the store button in an empty search to choose which store, too.
+- Apps your icon pack does not cover now fill its frame, or give it their color if their icon is too old for that, instead of sitting
+  on a frame in a color picked at random. You can also leave out the frame, or keep it as it was.
+- Experimental: "Content-aware fill" continues the picture of an older icon past its edges, so that it fills the frame of your icon pack
+  without being cut. A border of its own follows the frame. Find it under "Look and feel", "Frames around those icons", with a page to
+  fine-tune it, and turn it off for single apps in their "Edit" window. It runs on your phone, without AI, once for each icon.
+  With an icon pack that has no frame, it fills your icon shape.
+- If you renamed an app, choose whether search shows its original name or yours. It finds the app by both.
+- With cards, search results of the same kind share one card.
+- Search results line up, each with an icon. Searching the web is one line, with the app store as an icon at its end. Hold that icon to
+  choose which store. All other places to search are below, each with its icon.
+- Search finds "Wi-Fi" when you type "wifi", and "YouTube" when you type "you tube".
+- More is carried over from Nova: the rows of frequent apps and shortcuts in the drawer, its keyboard on opening, whether it stays where
+  you left it, swiping left and right, and gestures that jump to a page.
+- One row of apps in search, search cards, the private keyboard and a black notification bar come along from Nova too.
+- Choose how many rows of frequent, recent or new apps search shows before you type.
+- "Save this look" saves the wallpaper too, unless you untick it. If Mira did not set your wallpaper itself, it asks you for the picture,
+  as Android does not let apps read it. The settings then show the right part of it in previews as well.
 
 ### Changed
 
+- The settings are in a new order, with shorter pages. "Look and feel" is now three pages: "Icons", "Colours and themes" and "Bars and
+  animation". Night mode is under "Colours and themes", cards are with notifications, and "About and advanced" is now "Help and about".
+  Searching the settings still finds the old names.
+- Pages show what is chosen without opening them, and settings that do nothing at the moment stay out of the way.
+- The settings take on the colours of your theme. Under "Colours and themes", "Settings colours", you can choose the wallpaper's colours
+  or Mira's own instead.
+- For icons that an icon pack does not cover, each way of fitting them in is shown with your own icons.
+- The pictures of those ways show examples that look different in each, and say so if your icon pack has no frames.
+- Previews show the right part of a wallpaper that Mira has set, such as the bottom of it behind the dock. Small ones, which are there to be
+  compared, have the colours of your wallpaper behind them.
+- With an icon pack, the preview in "Look and feel" shows icons that the pack does not cover too, so that you see what happens to them.
+- Frames of icon packs can also stay around the icon, in the color of its edge. Icons that cannot fill a frame get such a color as well,
+  even if their edge has several.
+- Older icons that are full squares fill the frames of icon packs too. They are enlarged and cut to the shape of the frame, even a star or a heart.
+- "Hidden" now means that an app is in no folder or tab. Search always finds the others, even if "Find hidden apps" is off, and they can
+  show up under Frequent, Recent and New.
+- The picture of a theme shows icons you chose yourself, and follows "Restyle icons I chose myself" and the wallpaper choice at once.
+- "Folders" is gone from the long-press menu. It is in "Edit", as "Folders and tabs".
+- Holding an empty spot: the frame around the page and the buttons grow and shrink together with the page.
 - Themes are shown side by side.
 - What a gesture or swipe can do is sorted under headings with icons, and what is set now has a tick.
 - The settings for cards show one line per card. Tap it for everything about that card.
+- Search no longer finds apps that only have your letters scattered over their name. It forgives a typing slip instead, such as "frefox", and
+  shows such guesses only when nothing fits better.
+- Search slides and fades in and out instead of appearing at once. It follows the animation speed.
 - Coming home from an app in landscape no longer draws the home screen anew.
 - "Edit", "Folders and tabs" and all other windows have a new look, which follows your menu colours on the home screen.
 - A page about Android versions, under "About and advanced": what works on your phone, and what each version can and cannot do.
+- Problem reports always name your icon pack, and say more about your phone and the permissions Mira has. Your other apps are still
+  left out.
+- The page about permissions no longer has the style of notification badges. It is under "Notifications and cards".
 
 ### Fixed
 
+- Previews in the settings stay in one piece when a page is pulled past its end.
+- Choosing an icon pack, or how to fit in icons, no longer makes the page flash.
+- An icon you drag is no longer smaller than it will be on the home screen, and its name no longer covers other names.
+- With large text, names in the long-press menu and the home screen editor are no longer cut or broken within a word.
+- With large text on a low screen, icons no longer shrink to dots to make room for their names.
+- On tablets with navigation buttons, Android's buttons no longer lie on top of the dock.
+- A label colour that you choose for the drawer or folders is used as it is, rather than becoming black or white if it is a little faint.
+- The dark calendar and clock icons stand out from a dark background, where they looked smaller than the icons around them.
+- Back from the preview of a settings page, it is where you left it.
+- A folder without a name is level with the icons beside it, and screen readers say what is in it.
+- Editing an app on the home screen starts with the name it shows.
+- An icon or name you chose for an app stays when the app changes its own icon, as Duolingo does. The app also stays hidden if you hid it.
+- "Search in a window" looked broken with the glass effect. It also no longer darkens the wallpaper, and a layout from Nova turns it on, as Nova
+  always searches in a window.
+- Calendar icons from an icon pack could go on showing yesterday's date.
+- Your wallpaper vanished from the previews in the settings while a page was scrolled past its end, on Android 12 and newer.
+- The settings for cards and themes were drawn twice when opened, which made them jump. Pages also stay where you scrolled to.
+- Whenever any app reported a change, Mira read the names of all apps again, which could hold up the Home button. Now it reads only that
+  app.
+- Counting badges could get in the way of the Home button, as notifications may change every second. It now happens on the side.
+- Coming home had to wait for the home screen to be drawn anew if an app had been updated a moment before. Now it shows at once.
+- The badge of a round folder floated beside it instead of sitting on its edge.
 - Pressing Home froze Mira for good while a dock that slides in was out, or while the page before the first one was open. So did opening
   a preview from the settings.
 - On Android 12 and 13, Mira could crash when settings were opened and closed after something had closed the home screen. Nothing can close
@@ -44,6 +138,10 @@ lines that were added since the one before it, and a release lists all of its se
   those versions of Android, but Mira now gets past it, so long screenshots of it keep working.
 - The home screen was drawn anew whenever any app changed in a way that cannot be seen, which could get in the way of what you were
   doing, above all just after the phone had started.
+- Icon packs whose frame is only a ring no longer leave a see-through gap around icons that the pack does not cover.
+- With some icon packs, a few icons had no frame because the pack names frames that it does not contain. They now get one that it does.
+- Mira no longer closes when you tap something that needs a file picker or a page of Android's settings that your phone does not have. It
+  tells you instead, and a backup can then be opened with a file manager.
 
 ## 0.3.0-dev.70 and before
 

@@ -64,9 +64,12 @@ Corrections from anyone with a real backup are welcome.
 - Cell spec fields 5 (shadow) and 7 (single line).
 - `allapps.flags & 2` and `novaFlags & 2`: custom title. Real backups have renamed apps without it, so a stored name that
   differs from what the app calls itself also counts, unless `allapps_locale` is another language.
-- Action names other than `APP_DRAWER`, `APP_SEARCH`, `TEXT_SEARCH`, `EXPAND_STATUS_BAR`, `SHOW_RECENT_APPS` and
-  `SHOW_PREVIEWS`, which are the only ones seen in samples.
-- `PAGE_NUMBER`: whether it counts from 0 or 1.
+- Action names other than `APP_DRAWER`, `APP_SEARCH`, `TEXT_SEARCH`, `EXPAND_STATUS_BAR`, `SHOW_RECENT_APPS`, `SHOW_PREVIEWS`,
+  `GOTO_SCREEN` and `GOTO_DEFAULT_SCREEN`, which are the only ones that Nova has been seen to write. `GOTO_SCREEN` has the page in
+  `PAGE_NUMBER`, counted from 0.
+- `popup_menu_item_visibility`: seven pairs of `{home:drawer}`. The first is *Uninstall*; the order of the others is not known, so
+  it is listed as not carried over.
+- `drawer_searchbar_style`: `{false:true:#ffdae2ff:1.0}:false:{APP_SEARCH}:`, of which only the colour is clear.
 - How versions before 9 store nested *drawer* folders. Likely forms are handled; anything else is listed under "Nova
   settings not carried over", with the folder it was in.
 - `drawer_menu_action_set`: a set of `MARKET`, `SEARCH` and `MENU`, shown as buttons beside the drawer's search bar.

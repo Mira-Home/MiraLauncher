@@ -16,6 +16,8 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import app.miralauncher.backup.ThemeFile
+import app.miralauncher.backup.Themes
 import app.miralauncher.model.*
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.GroupsActivity
@@ -113,20 +115,33 @@ class LauncherTest {
     @Test fun previewsShowTheWallpaper() {
         val green = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF10B040.toInt()) }
         android.app.WallpaperManager.getInstance(ins.targetContext).setBitmap(green)
-        onMain { app.prefs[P.dockColor] = 0 }
+        // Mira's own themes bring a wallpaper; the one saved here has none, and lies above them.
+        onMain { app.prefs[P.dockColor] = 0; Themes(app).run { all().keys.forEach(::drop); keep(ThemeFile.current(app, "Mine")) } }
         val dir = java.io.File(ins.targetContext.filesDir, "pictures").apply { mkdirs() }
+        // Small enough for the first of the themes to be on screen without scrolling, on every Android.
+        val normal = Regex("\\d+").findAll(device.executeShellCommand("wm density")).last().value.toInt(); device.executeShellCommand("wm density ${normal * 3 / 4}")
+        try {
         for (page in listOf("dock", "themes")) {
             ins.targetContext.startActivity(Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             see(By.text(text(Page.TITLES.getValue(page)))); device.waitForIdle()
-            if (page == "dock") {
-                val hole = on(By.res(ins.targetContext.packageName, "sample")) { it.visibleBounds }
-                var seen = 0
-                // A new wallpaper fades in.
-                for (i in 1..20) { seen = ins.uiAutomation.takeScreenshot()?.getPixel(hole.centerX(), hole.top + hole.height() / 8) ?: 0; if (green(seen)) break; Thread.sleep(500) }
-                device.takeScreenshot(java.io.File(dir, "wallpaper-$page.png"))
-                assertTrue("instead of the wallpaper there is ${Integer.toHexString(seen)}", green(seen))
-            } else device.takeScreenshot(java.io.File(dir, "wallpaper-$page.png"))
+            val hole = on(if (page == "dock") By.res(ins.targetContext.packageName, "sample") else By.res(ins.targetContext.packageName, "theme_card").hasDescendant(By.text("Mine"))) { it.visibleBounds }
+            fun share(name: String): Float {
+                val b = ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                java.io.File(dir, "wallpaper-$name.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                val all = (hole.left until hole.right step 4).flatMap { x -> (hole.top until hole.bottom step 4).map { y -> b.getPixel(x, y) } }
+                return all.count(::green) / all.size.toFloat()
+            }
+            var still = 0f
+            // A new wallpaper fades in.
+            for (i in 1..20) { still = share(page); if (still > .15f) break; Thread.sleep(500) }
+            assertTrue("$page at rest shows $still of the wallpaper", still > .15f)
+            // Pulled down past the start of the list, which Android 12 and newer stretch then, drawing it on its own. The finger stays down.
+            val at = android.os.SystemClock.uptimeMillis(); fun touch(what: Int, y: Int) = ins.uiAutomation.injectInputEvent(android.view.MotionEvent.obtain(at, android.os.SystemClock.uptimeMillis(), what, w / 2f, y.toFloat(), 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }, true)
+            val from = h * 45 / 100
+            touch(android.view.MotionEvent.ACTION_DOWN, from); for (i in 1..20) { touch(android.view.MotionEvent.ACTION_MOVE, from + h * i / 50); Thread.sleep(16) }
+            try { val now = share("$page-stretched"); assertTrue("$page while stretched shows $now of the wallpaper", now > .1f) } finally { touch(android.view.MotionEvent.ACTION_UP, from + h * 2 / 5) }
         }
+        } finally { device.executeShellCommand("wm density reset"); device.waitForIdle() }
     }
     private fun green(c: Int) = android.graphics.Color.green(c).let { g -> g > 60 && g > 2 * android.graphics.Color.red(c) && g > 1.5 * android.graphics.Color.blue(c) }
 
@@ -168,10 +183,10 @@ class LauncherTest {
             val all = manager.installedProviders.filter { it.configure == null }.distinctBy { it.provider.packageName }.take(6)
             assertTrue("this device has no widgets to try", all.isNotEmpty())
             for (p in all) {
-                // Android 8 fails any look at the screen, such as UiAutomator's, between the next two calls: let it finish looking first.
-                device.waitForIdle()
-                val id = host.allocateAppWidgetId()
-                assertTrue(manager.bindAppWidgetIdIfAllowed(id, p.profile, p.provider, null))
+                // Android 8 to 10 fail any look at Mira while it has a number without a widget. UiAutomator looks from the main thread whenever
+                // the screen changes, so both calls are made there in one go, as Mira does.
+                var id = -1
+                onMain { id = host.allocateAppWidgetId(); assertTrue(manager.bindAppWidgetIdIfAllowed(id, p.profile, p.provider, null)) }
                 layout(Item(type = ItemType.WIDGET, w = 4f, h = 3f, widgetId = id, provider = p.provider), icon("Below", 0, 4))
                 see("Below"); Thread.sleep(1500)
                 assertFalse("${p.provider} cannot be drawn", device.hasObject(By.text(error)))
@@ -214,6 +229,23 @@ class LauncherTest {
         layout(icon("First", 0, 1), icon("Second", 0, 1, screen = 1))
         see("First"); device.swipe(w * 9 / 10, h * 6 / 10, w / 10, h * 6 / 10, 12); see("Second")
         device.swipe(w / 10, h * 6 / 10, w * 9 / 10, h * 6 / 10, 12); see("First")
+    }
+
+    /** With an event in the phone's own calendar. */
+    @Test fun searchFindsEvents() {
+        val pkg = ins.targetContext.packageName; val calendars = "content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=mira.test&account_type=LOCAL"
+        try {
+            device.executeShellCommand("content insert --uri $calendars --bind account_name:s:mira.test --bind account_type:s:LOCAL --bind name:s:Mira --bind calendar_displayName:s:Mira --bind calendar_color:i:255 --bind calendar_access_level:i:700 --bind ownerAccount:s:mira.test --bind visible:i:1 --bind sync_events:i:1")
+            val id = Regex("_id=(\\d+), account_name=mira.test").find(device.executeShellCommand("content query --uri content://com.android.calendar/calendars --projection _id:account_name"))!!.groupValues[1]
+            val at = System.currentTimeMillis()
+            fun event(name: String, days: Int) = (at + days * 86_400_000L).let { device.executeShellCommand("content insert --uri content://com.android.calendar/events --bind calendar_id:i:$id --bind title:s:$name --bind dtstart:l:$it --bind dtend:l:${it + 3_600_000} --bind eventTimezone:s:UTC") }
+            event("Zebrapicnic", 3); event("Zebrabygone", -3)
+            device.executeShellCommand("pm grant $pkg android.permission.READ_CALENDAR")
+            onMain { app.prefs[P.searchCalendar] = true }
+            layout(Item(type = ItemType.SEARCH_BAR, w = 4f)); tap(By.text(text(R.string.search)))
+            on(By.clazz("android.widget.EditText")) { it.text = "zebra" }
+            see(By.text("Zebrapicnic")); assertFalse("over already", device.hasObject(By.text("Zebrabygone")))
+        } finally { device.executeShellCommand("content delete --uri $calendars") }
     }
 
     @Test fun searchFindsFolders() {

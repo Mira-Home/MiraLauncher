@@ -291,7 +291,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                 override fun onBindViewHolder(h: Holder, i: Int) {
                     h.box.removeAllViews()
                     val single = !list && i in ends
-                    h.box.addView(view(data[i], style, list).apply { if (searching) (data[i] as? Entry.A)?.let { label = it.app.original } }, LayoutParams(if (single) (this@apply.width - 2 * pad) / n else LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+                    h.box.addView(view(data[i], style, list).apply { if (searching) (data[i] as? Entry.A)?.let { label = it.app.inSearch(prefs) } }, LayoutParams(if (single) (this@apply.width - 2 * pad) / n else LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
                 }
             }
             if (prefs[P.drawerFastScroll] && prefs[P.drawerSort] == "NAME") addItemDecoration(FastScroller(this, Look.textOn(bg)) { i -> name(data[i]) })

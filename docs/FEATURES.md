@@ -30,6 +30,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Folders in several folders | Tested |
 | Folder previews, full-screen style, tap opens first app | Built (grid preview tested) |
 | Icon shapes | Squircle tested; the rest: Built |
+| Icons that show the date or the time | Unit tests, and a test with an app that has them |
 | Icon packs, per-app icons and names, themed icons | Built; icons stored in a Nova backup: Tested |
 | Icon styles: one colour, glass; glass panels | Unit tests |
 | Themes: save, switch, share, undo; Nova's `.novatheme` files | Unit tests, and read with the six themes that come with Nova 9 |
@@ -38,7 +39,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Per-icon swipe actions | Built |
 | Actions needing accessibility (lock, recents, screenshot, power) | Built |
 | Notification badges: number, dot, notification icon | Number tested; dot, notification icon: Built |
-| Search: apps, folders, web, app store | Tested; contacts, app shortcuts: Built; sums: unit tests |
+| Search: apps, folders, web, app store | Tested; contacts, app shortcuts: Built; calendar events: Tested; sums: unit tests |
 | Long-press menu with app shortcuts | Tested |
 | Search bar with buttons, a dock that slides in, search in a window, cards | Unit tests |
 | Media controls, own cards, Mira's own feed page, guided setup | Unit tests |
@@ -61,8 +62,11 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 
 - **Google Discover** in a release build. Google's app refuses launchers that are neither part of the system nor debug
   builds. Mira speaks the same protocol, and any other app that offers such a page works too.
-- **Sesame shortcuts** came from a separate app and service, not from Nova. Mira's search finds the shortcuts that apps
-  offer themselves (contacts, chats, playlists), which covers part of it.
+- **Sesame's shortcuts in search and in the long-press menu.** Sesame 3.7.0 answers only the launchers on a list built into it, such as Nova,
+  Lawnchair and Niagara. Its user cannot add one. Tried with the real app on Android 11 and 14: it connects, then turns every request down.
+  The code for it is kept on the branch `claude/sesame`, should Sesame ever let Mira in.
+- **[Quick Search](https://github.com/teja2495/quick-search)** can be the search provider or one of the other places to search. It
+  takes over what you typed; it has no way to give its results to a launcher.
 - **Importing from a launcher that keeps its layout private.** Android gives no way around that; use its backup file.
 - Translations. The app is ready for them (`TRANSLATING.md`), but only English is written.
 

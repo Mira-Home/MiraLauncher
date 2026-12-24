@@ -1,0 +1,211 @@
+package app.miralauncher.settings
+
+import android.app.Dialog
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.InsetDrawable
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.view.Window
+import android.widget.CheckedTextView
+import android.widget.CompoundButton
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.SeekBar
+import android.widget.TextView
+import androidx.annotation.RequiresApi
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.widget.SwitchCompat
+import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
+import app.miralauncher.App
+import app.miralauncher.LongScreenshots
+import app.miralauncher.R
+import app.miralauncher.model.P
+import app.miralauncher.model.Prefs
+import app.miralauncher.model.Support
+import app.miralauncher.ui.Look
+import app.miralauncher.ui.dp
+
+/** A surface and what is written on it. All of it can be read, whatever colours it is made from. */
+class Ink(val ground: Int, text: Int, accent: Int) {
+    val text = readable(text, ground, 7.0)
+    val dim = readable(ColorUtils.blendARGB(this.text, ground, .32f), ground, 4.5)
+    val accent = readable(accent, ground, 4.5)
+    val dark get() = Look.textOn(ground) == Color.WHITE
+
+    override fun equals(other: Any?) = other is Ink && listOf(ground, text, dim, accent) == listOf(other.ground, other.text, other.dim, other.accent)
+    override fun hashCode() = listOf(ground, text, dim, accent).hashCode()
+
+    private companion object {
+        /** Moves a colour towards black or white until it stands out enough, so that as much as possible is left of it. */
+        fun readable(c: Int, on: Int, least: Double): Int {
+            val solid = ColorUtils.setAlphaComponent(c, 255); val end = if (ColorUtils.calculateContrast(Color.WHITE, on) > ColorUtils.calculateContrast(Color.BLACK, on)) Color.WHITE else Color.BLACK
+            return (0..20).map { ColorUtils.blendARGB(solid, end, it / 20f) }.firstOrNull { ColorUtils.calculateContrast(it, on) >= least } ?: end
+        }
+    }
+}
+
+/** The colours of the settings: [page] for what lies on the page, [bar] for the bar above it and for questions. */
+data class Shades(val page: Ink, val bar: Ink) {
+    companion object {
+        /** Whether the wallpaper tells its colours here. */
+        val wallpaper get() = Support.wallpaperColors
+
+        /** Null for Mira's own colours, which come from its style. */
+        fun of(c: Context): Shades? {
+            val app = App.of(c); val p = app.prefs; val look = Look(app, p)
+            return when (p[P.settingsColors]) {
+                "MIRA" -> null
+                "WALLPAPER" -> Look.wallpaperTint(app)?.let { t ->
+                    val dark = if (p[P.nightMode] == "OFF") Look.systemNight() else look.night; val end = if (dark) 0xFF0C0D10.toInt() else Color.WHITE
+                    val tint = ColorUtils.setAlphaComponent(t, 255); val text = if (dark) Color.WHITE else 0xFF17181C.toInt()
+                    val text2 = ColorUtils.blendARGB(text, tint, .12f)
+                    Shades(Ink(ColorUtils.blendARGB(tint, end, if (dark) .86f else .92f), text2, tint), Ink(ColorUtils.blendARGB(tint, end, if (dark) .7f else .78f), text2, tint))
+                }
+                else -> if (touched(p, look)) mine(app, p, look) else null
+            }
+        }
+
+        /** Whether anything that the settings take their colours from is different from how Mira comes. */
+        private fun touched(p: Prefs, look: Look) = look.drawer != P.drawerColor.default || listOf(P.drawerCell.labelColor, P.folderBackground).any { p[it] != it.default }
+
+        private fun mine(app: App, p: Prefs, look: Look): Shades {
+            val label = look.drawerCell(app).color
+            // Nothing but the wallpaper would be left of a drawer that can be seen through, and it is not behind the settings.
+            val ground = if (Color.alpha(look.drawer) >= 0x60) ColorUtils.setAlphaComponent(look.drawer, 255) else if (Look.textOn(label) == Color.WHITE) 0xFFF6F6F8.toInt() else 0xFF17181D.toInt()
+            val dark = Look.textOn(ground) == Color.WHITE
+            // The folders' colour goes with the drawer's in most themes. Where it does not, or cannot be told from it, a shade of the drawer's does.
+            val folder = ColorUtils.compositeColors(look.folder, ground)
+            val bar = folder.takeIf { (Look.textOn(it) == Color.WHITE) == dark && ColorUtils.calculateContrast(it, ground) >= 1.08 } ?: ColorUtils.blendARGB(ground, if (dark) Color.WHITE else Color.BLACK, .07f)
+            val accent = when {
+                p[P.iconStyle] == "GLYPH" -> p[P.iconGlyph]
+                p[P.badgeColor] != P.badgeColor.default -> p[P.badgeColor]
+                look.glass -> 0xFF3C6FB0.toInt()
+                else -> 0xFFE08A3C.toInt()
+            }
+            return Shades(Ink(ground, label, accent), Ink(bar, label, accent))
+        }
+    }
+}
+
+/** A screen of the settings. It wears the user's colours if they want that: see [Shades]. */
+abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceChangeListener {
+    @RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
+    var shades: Shades? = null; private set
+
+    override fun attachBaseContext(base: Context) {
+        shades = Shades.of(base)
+        // What is not coloured here, such as a keyboard's field, then at least has the right one of Android's two looks.
+        shades?.let { delegate.localNightMode = if (it.page.dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO }
+        super.attachBaseContext(base)
+    }
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        val s = shades
+        if (s != null) {
+            window.setBackgroundDrawable(ColorDrawable(s.page.ground)); supportActionBar?.setBackgroundDrawable(ColorDrawable(s.bar.ground))
+            @Suppress("DEPRECATION") if (android.os.Build.VERSION.SDK_INT < 35) window.statusBarColor = if (supportActionBar == null) s.page.ground else s.bar.ground
+            window.shade(s.page, s.bar)
+            supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentStarted(m: FragmentManager, f: Fragment) { (f as? DialogFragment)?.dialog?.shade() }
+            }, true)
+        }
+        App.of(this).prefs.sp.registerOnSharedPreferenceChangeListener(this)
+    }
+
+    override fun onDestroy() { App.of(this).prefs.sp.unregisterOnSharedPreferenceChangeListener(this); super.onDestroy() }
+
+    // Something set on this page or, before it came back, on another.
+    override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) { window.decorView.run { removeCallbacks(check); post(check) } }
+    private val check = Runnable { if (!isFinishing && !isDestroyed && Shades.of(this) != shades) recreate() }
+    override fun onResume() { super.onResume(); window.decorView.post(check) }
+}
+
+private val Context.screen: ShadedActivity? get() = generateSequence(this) { (it as? ContextWrapper)?.baseContext }.firstOrNull { it is ShadedActivity } as? ShadedActivity
+
+/** The colours that apply here: those of the page, or in a question its own. Null for Mira's. */
+val Context.paint: Ink? get() = screen?.shades?.let { if (this is ShadedActivity) it.page else it.bar }
+
+/** A colour of the theme, or what the user's own colours have in its place. */
+fun Context.colorOf(attr: Int): Int {
+    paint?.run { when (attr) { android.R.attr.textColorPrimary -> return text; android.R.attr.textColorSecondary -> return dim; android.R.attr.colorAccent, androidx.appcompat.R.attr.colorAccent -> return accent } }
+    return android.util.TypedValue().let { v -> theme.resolveAttribute(attr, v, true); if (v.resourceId != 0) getColorStateList(v.resourceId).defaultColor else v.data }
+}
+
+/** A question of the settings, in their colours. */
+class Question(c: Context) : AlertDialog.Builder(c) {
+    override fun create() = super.create().also { it.shade() }
+}
+
+/** Gives a dialog the colours of the screen below it. */
+fun Dialog.shade() {
+    val s = context.screen?.shades ?: return; val w = window ?: return
+    w.setBackgroundDrawable(InsetDrawable(Look.rounded(s.bar.ground, context.dp(26).toFloat()), context.dp(20), context.dp(16), context.dp(20), context.dp(16)))
+    w.shade(s.bar, s.bar)
+}
+
+/**
+ * Android can only take colours from a style, and styles cannot be made while an app runs. So whatever shows is recoloured just before it
+ * is drawn, if it still has a colour of the style. That way it does not matter who made it or gives it new colours later.
+ */
+private fun Window.shade(page: Ink, bar: Ink) {
+    WindowInsetsControllerCompat(this, decorView).isAppearanceLightStatusBars = !bar.dark
+    val brush = Brush(context, page, bar)
+    decorView.viewTreeObserver.addOnPreDrawListener { brush.over(decorView, false); true }
+}
+
+private class Brush(c: Context, private val page: Ink, private val bar: Ink) {
+    private val from = listOf(android.R.attr.textColorPrimary, android.R.attr.textColorSecondary, android.R.attr.textColorTertiary).map { a -> c.obtainStyledAttributes(intArrayOf(a)).run { getColor(0, 0).also { recycle() } } }
+    private val accents = listOf(androidx.appcompat.R.attr.colorAccent).map { a -> c.obtainStyledAttributes(intArrayOf(a)).run { getColor(0, 0).also { recycle() } } } + c.getColor(R.color.card_accent)
+
+    fun over(v: View, onBar: Boolean) {
+        if (v.visibility == View.GONE || v is Hole) return
+        val top = onBar || v is Toolbar
+        if (v is Toolbar && v.getTag(R.id.shaded) == null) { v.setTag(R.id.shaded, true); v.setTitleTextColor(bar.text); v.setSubtitleTextColor(bar.dim); listOf(v.navigationIcon, v.overflowIcon).forEach { it?.mutate()?.setTint(bar.text) } }
+        when (v) {
+            is TextView -> text(v, if (top) bar else page, top)
+            is ImageView -> if (top && v.imageTintList == null) v.imageTintList = ColorStateList.valueOf(bar.text)
+            is SeekBar -> once(v) { val a = ColorStateList.valueOf(page.accent); v.progressTintList = a; v.thumbTintList = a; v.progressBackgroundTintList = ColorStateList.valueOf(page.dim) }
+            is ProgressBar -> once(v) { ColorStateList.valueOf(page.accent).let { v.indeterminateTintList = it; v.progressTintList = it } }
+        }
+        if (v is ViewGroup) for (i in 0 until v.childCount) over(v.getChildAt(i), top)
+    }
+
+    private inline fun once(v: View, f: () -> Unit) { if (v.getTag(R.id.shaded) == null) { v.setTag(R.id.shaded, true); f() } }
+
+    private fun text(v: TextView, p: Ink, all: Boolean) {
+        // Lists use their lines again and give them the style's colours each time, so that this is looked at every time.
+        if (v.textColors !== v.getTag(R.id.shaded_text)) {
+            val now = v.textColors.defaultColor
+            val to = when { all || now == from[0] -> p.text; now == from[1] || now == from[2] -> p.dim; now in accents -> p.accent; else -> null }
+            if (to != null) { val l = states(to); v.setTextColor(l); v.setTag(R.id.shaded_text, v.textColors) }
+            if (v is EditText) v.setHintTextColor(p.dim)
+        }
+        when (v) {
+            is SwitchCompat -> once(v) { v.thumbTintList = checked(p.accent, if (p.dark) ColorUtils.blendARGB(p.ground, Color.WHITE, .6f) else Color.WHITE); v.trackTintList = checked(ColorUtils.setAlphaComponent(p.accent, 0x66), ColorUtils.setAlphaComponent(p.text, 0x40)) }
+            is CompoundButton -> once(v) { v.buttonTintList = checked(p.accent, p.dim) }
+            is CheckedTextView -> once(v) { checked(p.accent, p.dim).let { v.checkMarkTintList = it; v.compoundDrawableTintList = it } }
+            is EditText -> once(v) { v.backgroundTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()), intArrayOf(p.accent, p.dim)) }
+            is android.widget.Button -> once(v) { v.backgroundTintList = ColorStateList.valueOf(ColorUtils.blendARGB(p.ground, p.text, .12f)) }
+        }
+    }
+
+    private fun states(c: Int) = ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()), intArrayOf(ColorUtils.setAlphaComponent(c, 0x61), c))
+    private fun checked(on: Int, off: Int) = ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(ColorUtils.setAlphaComponent(off, 0x61), on, off))
+}

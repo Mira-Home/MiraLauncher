@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import app.miralauncher.model.*
+import app.miralauncher.settings.Access
 import java.io.File
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -14,20 +15,43 @@ import java.time.temporal.ChronoUnit
 /**
  * What a user can add to a bug report, which anyone may then read. It is put together from a list of harmless things. Nothing gets in
  * by default: a new setting that holds text shows up as "set" until it is added to [WORDS], and names, addresses and the text of
- * errors are never read in the first place. ReportTest guards this.
+ * errors are never read in the first place. The one app it names is the icon pack, as most trouble with icons depends on it. ReportTest guards this.
  */
 object Report {
     private const val KEEP = 5
     private const val LINES = 24
+    /** From here on, in milliseconds, coming home can be felt to take its time. */
+    private const val SLOW = 300
     const val FORM = "https://github.com/Mira-Home/MiraLauncher/issues/new"
 
     // ---- What Mira notes as it runs -------------------------------------------------------------------------------
 
     private val times = ArrayDeque<String>()
+    /** The last things that kept Mira busy: what, from when and until when. */
+    private val busy = ArrayDeque<Triple<String, Long, Long>>()
+    private val slow = ArrayDeque<String>()
+
     /** Notes how long something took. Forgotten when Mira ends. */
     fun took(what: String, since: Long) = synchronized(times) {
-        times.addLast("$what ${SystemClock.uptimeMillis() - since} ms"); while (times.size > 12) times.removeFirst()
+        val now = SystemClock.uptimeMillis()
+        times.addLast("$what ${now - since} ms"); while (times.size > 12) times.removeFirst()
+        busy.addLast(Triple(what, since, now)); while (busy.size > 12) busy.removeFirst()
     }
+
+    /**
+     * Notes how long it took to come home, from [since] on. Slow ones are kept apart, with when they were and what Mira was doing
+     * meanwhile or just before, as they are too rare to be found among the rest.
+     */
+    fun cameHome(since: Long) = synchronized(times) {
+        val now = SystemClock.uptimeMillis()
+        val doing = busy.filter { it.third > since - 60 }
+        val from = minOf(since, doing.minOfOrNull { it.second } ?: since)
+        took("Coming home, once Android says so", since); busy.removeLast()
+        if (now - from >= SLOW) { slow.addLast("${LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)}: ${now - from} ms" + doing.joinToString("") { ", ${it.first} ${it.third - it.second} ms" }); while (slow.size > 8) slow.removeFirst() }
+    }
+
+    /** For tests, whose clocks start over. */
+    internal fun forget() = synchronized(times) { times.clear(); busy.clear(); slow.clear() }
 
     private fun file(c: Context) = File(c.filesDir, "crashes.txt")
 
@@ -57,8 +81,8 @@ object Report {
     /** Settings with a fixed choice of words. The rest of those that hold text could name an app, a person or an address. */
     private val WORDS: Set<Pref<*>> by lazy {
         P.run { setOf(scrollEffect, wallpaperScroll, indicator, searchBar, searchBarLogo, searchBarButtons, searchBarAction, dockCorners, drawerStyle, drawerSearch, drawerTabStyle, drawerTabPosition, cardPlaces, cardMediaButtons,
-            drawerPull, drawerMenu, drawerSort, drawerAnimation, drawerEffect, folderStyle, folderPreview, folderIconShape, folderTitleAt, folderScroll, folderAnimation, iconShape, missingShape, hideClock, iconStyle, appAnimation,
-            orientation, nightMode, popupItems, nightTargets, searchProvider, searchTab, badgeStyle, badgePosition) + corners + gestures.values }
+            drawerPull, drawerMenu, drawerSort, drawerAnimation, drawerEffect, folderStyle, folderPreview, folderIconShape, folderTitleAt, folderScroll, folderAnimation, iconShape, iconFrames, fillBorder, fillGrain, fillPaper, missingShape, hideClock, iconStyle, appAnimation,
+            orientation, nightMode, settingsColors, popupItems, nightTargets, searchProvider, searchTab, badgeStyle, badgePosition) + corners + gestures.values }
     }
     /** Even those only as long as they look like a word of Mira's own. */
     private val WORD = Regex("(action:)?[A-Z][A-Z0-9_]*(:\\d{1,3})?")
@@ -66,7 +90,8 @@ object Report {
     private fun shown(x: Pref<*>, v: Any): String = when {
         v is Boolean || v is Float -> v.toString()
         v is Int -> if ("color" in x.key || x.key.endsWith("_background")) "#%08X".format(v) else v.toString()
-        x !in WORDS -> "set"
+        // How many there are says something, too, but not what they are.
+        x !in WORDS -> if (v is Set<*>) "set, ${v.size}" else "set"
         v is String && WORD.matches(v) -> v
         v is Set<*> && v.all { it is String && WORD.matches(it) } -> v.map { it.toString() }.sorted().toString()
         v == "" -> "none"
@@ -77,26 +102,51 @@ object Report {
     fun android() = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
     fun phone() = "${Build.MANUFACTURER} ${Build.MODEL}"
 
-    fun write(app: App, iconPack: Boolean = false): String = buildString {
+    fun write(app: App): String = buildString {
         val p = app.prefs; val s = app.store; val r = app.resources; val m = r.displayMetrics
         fun part(name: String, lines: List<String>) { append(name).append('\n'); lines.forEach { append("  ").append(it.replace("\n", "\n  ")).append('\n') }; append('\n') }
         val home = app.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName == app.packageName
         part("Mira ${version(app)}", listOf("Android ${android()}", phone(), "Screen ${m.widthPixels} x ${m.heightPixels}, density ${m.densityDpi}, font size ${r.configuration.fontScale}",
-            "Language ${r.configuration.locales[0].toLanguageTag()}", "Default launcher: ${if (home) "yes" else "no"}"))
+            "Language ${r.configuration.locales[0].toLanguageTag()}", "Default launcher: ${if (home) "yes" else "no"}", "In the background: ${background(app)}") + device(app))
+        part("Permissions", Access.entries.map { "${it.name.lowercase()}: ${if (it.allowed(app)) "yes" else "no"}" })
 
-        val folders = s.items.filter { it.type == ItemType.FOLDER }; val n = { b: Boolean, w: String -> if (b) listOf(w) else emptyList() }
+        val folders = s.items.filter { it.type == ItemType.FOLDER }
         part("Layout", listOf(
             "Pages: ${p[P.pageCount]}", "On the pages: ${s.items.count { it.container == Box.DESKTOP }}", "In the dock: ${s.items.count { it.container == Box.DOCK }}", "Widgets: ${s.items.count { it.type == ItemType.WIDGET }}",
             "Folders on the home screen: ${folders.size}", "Folders in the drawer: ${s.groups.count { it.type == GroupType.FOLDER }}", "Tabs in the drawer: ${s.groups.count { it.type != GroupType.FOLDER }}", "Levels of folders: ${deepest(s)}",
-            "Hidden apps: ${s.hidden.size}", "Apps with a name or icon of their own: ${s.overrides.size}",
-        ) + n(p[P.iconPack].isNotEmpty(), "Icon pack: ${if (iconPack) p[P.iconPack] else "yes"}"))
+            "Apps: ${app.apps.all.size}, of those in other profiles: ${app.apps.all.count { it.profile != -1L }}", "Hidden apps: ${s.hidden.size}", "Apps with a name or icon of their own: ${s.overrides.size}",
+        ) + (app.icons.aboutPack() ?: listOf("Icon pack: none")))
 
         val saved = p.snapshot()
         part("Settings that were changed", P.all.sortedBy { it.key }.mapNotNull { x -> saved[x.key]?.takeIf { it != x.default }?.let { "${x.key}: ${shown(x, it)}" } }.ifEmpty { listOf("none") })
         part("How long things took", synchronized(times) { times.toList() }.ifEmpty { listOf("nothing noted yet") })
+        part("When coming home was slow", synchronized(times) { slow.toList() }.ifEmpty { listOf("not since Mira started") })
         if (Build.VERSION.SDK_INT >= 30) part("Why Mira ended", ended(app).ifEmpty { listOf("nothing noted") })
         part("Crashes", crashes(app).ifEmpty { listOf("none") })
     }.trimEnd() + "\n"
+
+    /** Things about the phone that change how Mira looks or how fast it is. Which apps they belong to is left out. */
+    private fun device(app: App): List<String> {
+        fun number(name: String) = android.provider.Settings.Global.getFloat(app.contentResolver, name, 1f)
+        val memory = ActivityManager.MemoryInfo().also { app.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+        val info = app.packageManager.getPackageInfo(app.packageName, 0); val night = app.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        fun day(t: Long) = java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        return listOf(
+            "System: ${Build.DISPLAY}", "Memory: ${memory.totalMem shr 20} MB${if (app.getSystemService(ActivityManager::class.java).isLowRamDevice) ", a phone with little" else ""}",
+            "Screen updates: ${app.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY)?.refreshRate?.toInt()} per second",
+            "Navigation: ${when (android.provider.Settings.Secure.getInt(app.contentResolver, "navigation_mode", -1)) { 0 -> "three buttons"; 1 -> "two buttons"; 2 -> "gestures"; else -> "unknown" }}",
+            "Dark mode: ${if (night == android.content.res.Configuration.UI_MODE_NIGHT_YES) "yes" else "no"}", "Battery saver: ${if (app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode) "yes" else "no"}",
+            "Android's animations: windows ${number("window_animation_scale")}, changes ${number("transition_animation_scale")}, others ${number("animator_duration_scale")}",
+            "Screen reader: ${if (app.getSystemService(android.view.accessibility.AccessibilityManager::class.java).isTouchExplorationEnabled) "yes" else "no"}",
+            "Live wallpaper: ${if (android.app.WallpaperManager.getInstance(app).wallpaperInfo != null) "yes" else "no"}", "Mira installed ${day(info.firstInstallTime)}, updated ${day(info.lastUpdateTime)}")
+    }
+
+    /** Phones that save power by holding up what is not on the screen can make coming home slow. */
+    private fun background(app: App): String = when {
+        app.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(app.packageName) -> "unrestricted"
+        Build.VERSION.SDK_INT >= 28 && app.getSystemService(ActivityManager::class.java).isBackgroundRestricted -> "restricted"
+        else -> "up to Android"
+    }
 
     @androidx.annotation.RequiresApi(30)
     private fun ended(app: App): List<String> = app.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(app.packageName, 0, 20).groupingBy {
@@ -124,5 +174,6 @@ object Report {
 
     /** The bug form with the first questions answered. The report itself is too long for an address, so it has to be pasted. */
     fun form(c: Context): Uri = Uri.parse(FORM).buildUpon().appendQueryParameter("template", "bug.yml")
-        .appendQueryParameter("mira", version(c)).appendQueryParameter("android", android()).appendQueryParameter("phone", phone()).build()
+        .appendQueryParameter("mira", version(c)).appendQueryParameter("android", android()).appendQueryParameter("phone", phone())
+        .appendQueryParameter("icons", App.of(c).icons.aboutPack()?.first()?.substringAfter(": ") ?: "None").build()
 }

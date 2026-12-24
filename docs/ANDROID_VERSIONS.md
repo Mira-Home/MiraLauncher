@@ -3,7 +3,7 @@
 Mira runs on Android 8.0 and newer. A few features rely on something Android itself only added later. On an older version Mira
 leaves their settings out, so you are not offered something that cannot work.
 
-Mira shows the same list, with your own version marked, in its settings under **About and advanced › Android versions**.
+Mira shows the same list, with your own version marked, in its settings under **Help and about › Android versions**.
 
 | Feature | Needs |
 |---|---|

@@ -67,7 +67,7 @@ class BackupTest {
         <string name="desktop_grid">6x5 subgrid</string><int name="desktop_grid_rows" value="4" /><int name="desktop_grid_cols" value="5" />
         <int name="dock_grid_cols" value="5" /><string name="desktop_cellspecs">1.3:true:12.0:#80112233:false:sans-serif:true:false</string>
         <string name="scroll_effect">CUBE</string><string name="gesture_pinch">Prev${'$'}${action("SHOW_PREVIEWS")}</string>
-        <string name="gesture_swipe_up">Page${'$'}${action("GOTO_PAGE", "i.PAGE_NUMBER=2;")}</string>
+        <string name="gesture_swipe_up">Page${'$'}${action("GOTO_SCREEN", "i.PAGE_NUMBER=2;")}</string>
         <string name="gesture_pinch_out">Odd${'$'}${action("SOMETHING_NEW")}</string>
         <string name="folder_window_config">IMMERSIVE:172:-1:24:true:false:3:4:VERTICAL</string>
         <int name="drawer_background_color" value="-16777216" /><int name="drawer_transparency" value="55" />
@@ -214,7 +214,8 @@ class BackupTest {
     }
 
     @Test fun renamedAppsKeepTheirNamesEvenIfNovaDidNotMarkThem() {
-        val app = App.of(ctx).apps.all.firstOrNull() ?: return // the simulated phone has no apps; real ones do
+        // The simulated phone has no apps; real ones do. Others can go at any time: Android's keyboard switches its setup screen off soon after the first start.
+        val app = App.of(ctx).apps.all.also { assertTrue(it.isEmpty() || it.any { a -> a.component.packageName == ctx.packageName }) }.firstOrNull { it.component.packageName == ctx.packageName } ?: return
         val c = app.component.flattenToString(); val real = app.info.label.toString()
         fun names(home: String, drawer: String): Pair<Boolean, String?> {
             val r = import(zip("nova.db" to db { d ->
@@ -224,7 +225,7 @@ class BackupTest {
             return r.item(60).customTitle to r.snapshot.overrides.firstOrNull { it.key == app.key }?.title
         }
         assertEquals("not renamed", false to null, names(real, real))
-        assertEquals("${app.key} renamed in the drawer, which home follows; listed now: ${App.of(ctx).apps.all.map { it.key }}", false to "Mine", names("Mine", "Mine"))
+        assertEquals("renamed in the drawer, which home follows", false to "Mine", names("Mine", "Mine"))
         assertEquals("renamed on the home screen alone", true to null, names("Mine", real))
     }
 
@@ -236,11 +237,42 @@ class BackupTest {
         assertEquals(setOf("a/a.A#-1", "c/c.C#-1"), t.hiddenFromMain())
     }
 
+    @Test fun homeScreenHabitsCarryOver() {
+        val r = import("""<?xml version='1.0'?><map><boolean name="desktop_lock" value="true" /><boolean name="auto_add_shortcuts" value="true" /><boolean name="google_now_bezel_swipe" value="true" />
+            <int name="widget_corner_radius" value="9" /><boolean name="widget_overlap" value="false" /><boolean name="widget_overlap_when_placing" value="true" /></map>""".toByteArray())
+        for (p in listOf(P.desktopLock, P.autoAddApps, P.feedAnywhere, P.overlapWidgets)) assertEquals(p.key, true, r[p]); assertEquals(9, r[P.widgetRadius]); assertEquals(emptySet<String>(), r.unmapped.keys)
+    }
+
+    @Test fun searchHabitsCarryOver() {
+        val r = import("""<?xml version='1.0'?><map><boolean name="search_limit_apps_to_one_row" value="true" /><boolean name="enable_card_view" value="true" />
+            <boolean name="drawer_search_keyboard_incognito" value="true" /><boolean name="notification_bar_transparency" value="false" /></map>""".toByteArray())
+        for (p in listOf(P.searchOneRow, P.searchCards, P.searchPrivate)) assertEquals(p.key, true, r[p]); assertEquals(false, r[P.statusBarClear]); assertEquals(emptySet<String>(), r.unmapped.keys)
+    }
+
+    /** The names and values are those that Nova 8 and 9 wrote when these were changed by hand. */
+    @Test fun drawerHabitsAndSideSwipesCarryOver() {
+        fun go(what: String) = "#Intent;action=com.teslacoilsw.launcher.ACTION;launchFlags=0x10000000;extendedLaunchFlags=0x4;component=com.teslacoilsw.launcher/.NovaShortcutHandler;S.LAUNCHER_ACTION=$what;end"
+        val r = import("""<?xml version='1.0'?><map><boolean name="drawer_predictive_apps" value="true" /><boolean name="drawer_predictive_shortcuts" value="true" />
+            <boolean name="drawer_show_keyboard_by_default" value="true" /><boolean name="drawer_user_reset" value="false" />
+            <string name="gesture_swipe_left">Page 1${'$'}${go("GOTO_SCREEN;i.PAGE_NUMBER=0")}</string><string name="gesture_swipe_right">Default page${'$'}${go("GOTO_DEFAULT_SCREEN")}</string></map>""".toByteArray())
+        for (p in listOf(P.drawerFrequent, P.drawerShortcuts, P.drawerPersistentSearch, P.drawerKeepPosition)) assertEquals(p.key, true, r[p])
+        assertEquals(Launchable.Do(Action.GO_TO_PAGE, 1).serialize(), r[P.gestures.getValue(Gesture.SWIPE_LEFT)]); assertEquals(Launchable.Do(Action.DEFAULT_PAGE).serialize(), r[P.gestures.getValue(Gesture.SWIPE_RIGHT)])
+        assertEquals(emptySet<String>(), r.unmapped.keys)
+    }
+
+    @Test fun barsAndMenuCarryOver() {
+        val r = import("""<?xml version='1.0'?><map><boolean name="show_notification_bar" value="false" /><boolean name="navigation_bar_transparency" value="false" /><boolean name="show_undo_bar" value="false" />
+            <boolean name="disable_animations" value="true" /><string name="popup_menu_style_config">false:true:7:#ff202020:#40302</string></map>""".toByteArray())
+        assertEquals(true, r[P.hideStatusBar]); assertEquals(false, r[P.navBarClear]); assertEquals(false, r[P.undoBar]); assertEquals(0, r[P.animSpeed])
+        assertEquals(true, r[P.popupGroup]); assertEquals(7, r[P.popupRadius]); assertEquals(0xFF202020.toInt(), r[P.popupColor]); assertEquals(emptySet<String>(), r.unmapped.keys)
+    }
+
     @Test fun searchSettingsAndNormalValuesCarryOver() {
         val r = import("""<?xml version='1.0'?><map><string name="drawer_search_providers">[[&quot;DDG&quot;],[&quot;PLAY&quot;]]</string><int name="appsearch_background" value="-15592942" />
             <boolean name="branch_search_contacts" value="true" /><boolean name="show_drop_targets" value="true" /><int name="color_palette_mode" value="0" /><string name="notification_bar_hide_clock">DISABLED</string>
             <string name="weather_units">CELSIUS</string><string name="qsb_date_format">MMMMd</string><string name="feed_page">SOMETHING</string></map>""".toByteArray())
         assertEquals("DUCKDUCKGO", r[P.searchProvider]); assertEquals(setOf("STORE"), r[P.searchMore]); assertEquals(0xFF121212.toInt(), r[P.searchColor]); assertEquals(true, r[P.searchContacts])
+        assertEquals("Nova searches in a window", true, r[P.searchWindow])
         assertEquals(setOf("feed_page"), r.unmapped.keys)
         val odd = import("<?xml version='1.0'?><map><string name=\"drawer_search_providers\">[[&quot;DDG&quot;],[&quot;ODD&quot;]]</string></map>".toByteArray())
         assertEquals("what is unknown is reported", setOf("drawer_search_providers"), odd.unmapped.keys)
@@ -314,7 +346,7 @@ class BackupTest {
         assertEquals(130, r[P.desktopCell.iconScale]); assertEquals(0x80112233.toInt(), r[P.desktopCell.labelColor])
         assertEquals(false, r[P.desktopCell.labelShadow]); assertEquals("CUBE", r[P.scrollEffect])
         assertEquals("action:SHOW_PREVIEWS", r[P.gestures.getValue(Gesture.PINCH_IN)])
-        assertEquals("action:GO_TO_PAGE:2", r[P.gestures.getValue(Gesture.SWIPE_UP)])
+        assertEquals("action:GO_TO_PAGE:3", r[P.gestures.getValue(Gesture.SWIPE_UP)])
         assertEquals("IMMERSIVE", r[P.folderStyle]); assertEquals(false, r[P.folderTitle])
         assertEquals(0xC8000000.toInt(), r[P.drawerColor])
         assertEquals("unknown things are reported, not dropped", setOf("gesture_pinch_out", "after_set"), r.unmapped.keys)

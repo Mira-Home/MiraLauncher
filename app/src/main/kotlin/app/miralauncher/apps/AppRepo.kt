@@ -11,6 +11,10 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import app.miralauncher.App
+import app.miralauncher.Report
+import app.miralauncher.model.GroupTree
+import app.miralauncher.model.GroupType
+import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import java.text.Collator
@@ -18,6 +22,8 @@ import java.text.Collator
 /** [label] is what the user calls the app, [original] what it calls itself. */
 class AppEntry(val info: LauncherActivityInfo, val profile: Long, val label: String, val original: String = label) {
     val component: ComponentName get() = info.componentName
+    /** What search calls it: the name it came with, or the one that the user gave it. */
+    fun inSearch(prefs: app.miralauncher.model.Prefs) = if (prefs[P.searchOriginal]) original.ifEmpty { label } else label
     val key = "${component.flattenToString()}#$profile"
     val target get() = Launchable.App(component, profile)
     val installed: Long get() = info.firstInstallTime
@@ -42,8 +48,8 @@ class AppRepo(private val app: App) {
     init {
         reload()
         launcherApps.registerCallback(object : LauncherApps.Callback() {
-            override fun onPackageRemoved(p: String, u: UserHandle) { if (profileOf(u) == -1L) dismiss(p, true); refresh(p) }
-            override fun onPackageAdded(p: String, u: UserHandle) { dismiss(p, false); refresh(p); all.filter { it.component.packageName == p && user(it.profile) == u }.forEach { a -> onInstalled?.invoke(a) } }
+            override fun onPackageRemoved(p: String, u: UserHandle) { if (profileOf(u) == -1L) dismiss(p, true); refresh(p, u) }
+            override fun onPackageAdded(p: String, u: UserHandle) { dismiss(p, false); refresh(p, u); all.filter { it.component.packageName == p && user(it.profile) == u }.forEach { a -> onInstalled?.invoke(a) } }
             override fun onPackageChanged(p: String, u: UserHandle) = refreshIfSeen(listOf(p), u)
             override fun onPackagesAvailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refreshIfSeen(ps.toList(), u)
             override fun onPackagesUnavailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refreshIfSeen(ps.toList(), u)
@@ -52,7 +58,7 @@ class AppRepo(private val app: App) {
 
     var onInstalled: ((AppEntry) -> Unit)? = null
 
-    private fun refresh(pkg: String) { app.icons.forget(pkg); reload(); app.changed() }
+    private fun refresh(pkg: String, u: UserHandle) { app.icons.forget(pkg); reload(listOf(pkg), u); app.changed() }
 
     /** Everything about an app that can be seen in Mira. An updated app lies in a new folder. */
     private fun looks(pkg: String, profile: Long) = now.byPackage["$pkg#$profile"].orEmpty().map { listOf(it.component, it.original, it.info.applicationInfo.sourceDir, it.info.applicationInfo.enabled) }
@@ -63,27 +69,69 @@ class AppRepo(private val app: App) {
      */
     private fun refreshIfSeen(pkgs: List<String>, u: UserHandle) {
         val p = profileOf(u); val before = pkgs.map { looks(it, p) }
-        reload()
-        val seen = pkgs.filterIndexed { i, pkg -> looks(pkg, p) != before[i] || app.store.items.any { it.provider?.packageName == pkg } }
+        reload(pkgs, u)
+        val seen = pkgs.filterIndexed { i, pkg -> val w = widgetsChanged(pkg); looks(pkg, p) != before[i] || w }
         val pack = app.prefs[P.iconPack].let { it.isNotEmpty() && it in pkgs }
         if (pack) app.icons.changePack(updated = true) else seen.forEach(app.icons::forget)
         if (pack || seen.isNotEmpty()) app.changed()
+    }
+
+    /** What the widgets in use looked like to Android when their app last reported a change. */
+    private val widgets = HashMap<String, List<Any?>>()
+    /** Whether something happened to the widgets of an app that are on the home screen: it was updated, or they were switched on or off. */
+    private fun widgetsChanged(pkg: String): Boolean {
+        val used = app.store.items.mapNotNull { it.provider }.filter { it.packageName == pkg }.distinct().ifEmpty { return false }
+        val now = used.map { c -> try { app.packageManager.getReceiverInfo(c, 0).applicationInfo.sourceDir } catch (_: PackageManager.NameNotFoundException) { null } }
+        return widgets.put(pkg, listOf(used, now)) != listOf(used, now)
     }
 
     /** Main user is -1, as in backups. Other profiles use their stable serial number. */
     fun profileOf(u: UserHandle): Long = if (u == Process.myUserHandle()) -1 else users.getSerialNumberForUser(u)
     fun user(profile: Long): UserHandle = if (profile <= 0) Process.myUserHandle() else users.getUserForSerialNumber(profile) ?: Process.myUserHandle()
 
-    fun reload() {
-        offered.clear()
-        now = Listing(launcherApps.profiles.flatMap { u ->
-            val p = profileOf(u)
-            launcherApps.getActivityList(null, u).map { i ->
-                val key = "${i.componentName.flattenToString()}#$p"
-                val own = i.label.toString()
-                AppEntry(i, p, app.store.overrides[key]?.title ?: own, own)
+    private fun entry(i: LauncherActivityInfo, profile: Long): AppEntry {
+        val own = i.label.toString()
+        return AppEntry(i, profile, app.store.overrides["${i.componentName.flattenToString()}#$profile"]?.title ?: own, own)
+    }
+    /**
+     * An app changes its own icon, for a holiday or to get attention, by switching to another start screen. What the user chose for the
+     * app stays with it: its icon and name, whether it is hidden, and how often it is used.
+     */
+    private fun follow(read: List<Pair<LauncherActivityInfo, Long>>) {
+        fun owner(key: String) = "${key.substringBefore('/')}#${key.substringAfterLast('#')}"
+        val s = app.store; val lists = listOf(P.drawerKeep, P.cardMediaSkip)
+        val kept = (s.overrides.keys + s.hidden + s.usage.keys + lists.flatMap { app.prefs[it] }).filter { '/' in it && '#' in it }.groupBy(::owner).ifEmpty { return }
+        for ((who, there) in read.map { (i, p) -> "${i.componentName.flattenToString()}#$p" }.groupBy(::owner)) {
+            val old = now.byPackage[who].orEmpty().mapTo(HashSet()) { it.key }
+            for ((to, from) in moved(kept[who]?.toSet() ?: continue, old, there.toSet()).entries.groupBy({ it.value }, { it.key })) {
+                s.move(from, to)
+                for (l in lists) app.prefs[l].let { if (from.any(it::contains)) app.prefs[l] = it - from.toSet() + to }
             }
-        }.sortedWith { a, b -> collator.compare(a.label, b.label) })
+        }
+    }
+    private fun show(l: List<AppEntry>) { now = Listing(l.sortedWith { a, b -> collator.compare(a.label, b.label) }) }
+
+    /** Reads every app and its name, which takes a while with many of them. */
+    fun reload() {
+        val began = android.os.SystemClock.uptimeMillis()
+        offered.clear()
+        val read = launcherApps.profiles.flatMap { u -> val p = profileOf(u); launcherApps.getActivityList(null, u).map { it to p } }
+        follow(read); show(read.map { (i, p) -> entry(i, p) })
+        Report.took("Reading all apps", began)
+    }
+
+    /**
+     * Reads only these apps again. Android reports changes at any time and in great number, whatever app is in use, and the thread this
+     * runs on is the one that answers the Home button.
+     */
+    private fun reload(pkgs: List<String>, u: UserHandle) {
+        val began = android.os.SystemClock.uptimeMillis()
+        val p = profileOf(u)
+        offered.keys.removeAll { it.substringBefore('/') in pkgs }
+        val read = if (u in launcherApps.profiles) pkgs.flatMap { launcherApps.getActivityList(it, u) }.map { it to p } else emptyList()
+        follow(read)
+        show(all.filterNot { it.profile == p && it.component.packageName in pkgs } + read.map { (i, q) -> entry(i, q) })
+        Report.took("Reading an app that changed", began)
     }
 
     operator fun get(key: String) = now.byKey[key]
@@ -105,6 +153,16 @@ class AppRepo(private val app: App) {
         val now = app.prefs[P.drawerDismissed]
         if (gone != pkg in now) app.prefs[P.drawerDismissed] = if (gone) now + pkg else now - pkg
         offered.clear()
+    }
+
+    companion object {
+        /** Which start screens of an app went where, of those that something is [kept] for. Left alone if that is not certain. */
+        fun moved(kept: Set<String>, before: Set<String>, now: Set<String>): Map<String, String> {
+            val lost = kept - now
+            if (now.size == 1) return lost.associateWith { now.single() }
+            val from = (before - now).singleOrNull(); val to = (now - before).singleOrNull()
+            return if (from != null && to != null && from in lost) mapOf(from to to) else emptyMap()
+        }
     }
 
     enum class Missing { NOT_INSTALLED, ARCHIVED, DISABLED, NO_ICON }
@@ -129,15 +187,25 @@ class AppRepo(private val app: App) {
     fun isWork(profile: Long): Boolean = profile > 0 && (android.os.Build.VERSION.SDK_INT < 35 ||
         launcherApps.getLauncherUserInfo(user(profile))?.userType.let { it == null || it == UserManager.USER_TYPE_PROFILE_MANAGED })
 
+    /** The apps of the main list. */
     fun visible() = all.filter { it.key !in app.store.hidden }
+    /** All but the apps that are really hidden: taken off the main list, and in no folder or tab either. Those in one were only put away. */
+    fun known(): List<AppEntry> {
+        val s = app.store; val p = app.prefs; if (s.hidden.isEmpty()) return all
+        val tree = GroupTree(s.groups); val tabs = if (p[P.drawerTabs]) s.groups.filter { it.type != GroupType.FOLDER } else emptyList()
+        val put = (tree.top(p[P.drawerKeep], p[P.drawerAway]) + tabs).flatMap { tree.appsIn(it.id) }.mapNotNullTo(HashSet()) { find(it)?.key }
+        val home = s.items.filter { it.type == ItemType.FOLDER }.mapTo(HashSet()) { it.id }
+        s.items.filter { it.container in home }.mapNotNullTo(put) { (it.target as? Launchable.App)?.let(::find)?.key }
+        return all.filter { it.key !in s.hidden || it.key in put }
+    }
     /** What typing in a search box looks through. Hiding an app tidies the drawer; it should still be possible to find it. */
-    fun searchable() = if (app.prefs[P.searchHidden]) all else visible()
-    fun frequent(n: Int) = visible().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.count }.take(n)
+    fun searchable() = if (app.prefs[P.searchHidden]) all else known()
+    fun frequent(n: Int) = known().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.count }.take(n)
     /** Shortcuts of apps, opened from anywhere in Mira, that are used the most. */
     fun frequentShortcuts(n: Int): List<Launchable.Shortcut> = app.store.usage.entries.filter { it.key.startsWith("shortcut:") }.sortedByDescending { it.value.count }
         .mapNotNull { Launchable.parse(it.key) as? Launchable.Shortcut }.filter { s -> all.any { it.component.packageName == s.pkg && it.profile == s.profile } }.distinctBy { it.pkg to it.id }.take(n)
-    fun recent(n: Int) = visible().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.last }.take(n)
-    fun newest(n: Int) = visible().sortedByDescending { it.installed }.take(n)
+    fun recent(n: Int) = known().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.last }.take(n)
+    fun newest(n: Int) = known().sortedByDescending { it.installed }.take(n)
 
     fun shortcuts(pkg: String?, profile: Long, ids: List<String>? = null): List<ShortcutInfo> {
         if (!launcherApps.hasShortcutHostPermission()) return emptyList()

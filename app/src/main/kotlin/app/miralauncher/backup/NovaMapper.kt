@@ -54,6 +54,8 @@ object NovaMapper {
         "SHOW_DEFAULT_PAGE" to Action.DEFAULT_PAGE,
         "GOTO_DEFAULT_PAGE" to Action.DEFAULT_PAGE,
         "DEFAULT_PAGE" to Action.DEFAULT_PAGE,
+        "GOTO_DEFAULT_SCREEN" to Action.DEFAULT_PAGE,
+        "GOTO_SCREEN" to Action.GO_TO_PAGE,
         "GOTO_PAGE" to Action.GO_TO_PAGE,
         "GO_TO_PAGE" to Action.GO_TO_PAGE,
         "TOGGLE_DOCK" to Action.TOGGLE_DOCK,
@@ -98,7 +100,7 @@ object NovaMapper {
         }
         if (unsupported > 0) notes += c.count(R.plurals.note_unsupported, unsupported)
 
-        val groups = mapGroups(c, raw, groupItems, items, unmapped)
+        val groups = mapGroups(c, raw, groupItems, items, unmapped, ::iconOf)
         val lost = GroupTree.repair(groups)
         if (lost > 0) notes += c.count(R.plurals.note_lost_links, lost)
 
@@ -216,7 +218,7 @@ object NovaMapper {
      * Drawer tabs and folders. A folder row inside a group becomes a folder of its own, at any depth. Its contents
      * are stored like those of a home folder, so they are taken out of [items] here.
      */
-    private fun mapGroups(c: Context, raw: NovaRaw, groupItems: Map<Long, List<Item>>, items: MutableList<Item>, unread: MutableMap<String, String>): List<Group> {
+    private fun mapGroups(c: Context, raw: NovaRaw, groupItems: Map<Long, List<Item>>, items: MutableList<Item>, unread: MutableMap<String, String>, icon: (Row) -> ByteArray?): List<Group> {
         val members = raw.rows("appgroups").groupBy({ it.long("groupId") ?: -1 }, { it.str("component") })
         val nested = ArrayList<Group>()
         var nextId = (raw.rows("drawer_groups").mapNotNull { it.long("_id") }.maxOrNull() ?: 0) + 1
@@ -263,7 +265,7 @@ object NovaMapper {
                 else -> GroupType.TAB
             }
             val placed = groupItems[id].orEmpty().sortedBy { it.rank }.mapNotNull(::entry)
-            Group(id, r.str("title") ?: c.str(R.string.apps), type, r.int("tabOrder") ?: 0, r.bool("hideApps"), (placed + members[id].orEmpty().mapNotNull { member(it, r.str("title").orEmpty()) }).distinct())
+            Group(id, r.str("title") ?: c.str(R.string.apps), type, r.int("tabOrder") ?: 0, r.bool("hideApps"), (placed + members[id].orEmpty().mapNotNull { member(it, r.str("title").orEmpty()) }).distinct(), if (type == GroupType.FOLDER) icon(r) else null)
         } + nested
     }
 
@@ -315,7 +317,8 @@ object NovaMapper {
         intent.getStringExtra("LAUNCHER_ACTION")?.let { name ->
             val action = ACTIONS[name] ?: Action.entries.find { it.name == name } ?: return null
             val arg = if (action != Action.GO_TO_PAGE) 0 else intent.extras?.let { e ->
-                @Suppress("DEPRECATION") e.get("PAGE_NUMBER")?.toString()?.toIntOrNull()
+                // Nova counts pages from 0, Mira from 1.
+                @Suppress("DEPRECATION") e.get("PAGE_NUMBER")?.toString()?.toIntOrNull()?.plus(1)
             } ?: 0
             return Launchable.Do(action, arg)
         }
@@ -384,7 +387,9 @@ object NovaMapper {
             choice("drawer_searchbar_position", P.drawerSearch, "TOP", "BOTTOM", "NONE")
             choice("drawer_tabbar_position", P.drawerTabPosition, "TOP", "BOTTOM")
             bool("drawer_enable_tabs", P.drawerTabs); bool("drawer_fastscroll", P.drawerFastScroll)
-            bool("drawer_persistent_search", P.drawerPersistentSearch)
+            bool("drawer_persistent_search", P.drawerPersistentSearch); bool("drawer_show_keyboard_by_default", P.drawerPersistentSearch)
+            bool("drawer_predictive_apps", P.drawerFrequent); bool("drawer_predictive_shortcuts", P.drawerShortcuts)
+            (src["drawer_user_reset"] as? Boolean)?.let { used += "drawer_user_reset"; set(P.drawerKeepPosition, !it) }
             if (src["drawer_tab_style"] == "CLASSIC") { used += "drawer_tab_style"; set(P.drawerTabStyle, "CLASSIC") }
             bool("icon_normalization_shadows", P.normalizeIcons)
             bool("drawer_work_tab", P.drawerWorkTab); bool("drawer_autoclose", P.drawerCloseOnLaunch)
@@ -416,6 +421,18 @@ object NovaMapper {
             choice("screen_orientation", P.orientation, ORIENTATIONS)
             choice("notification_bar_dark_icons", P.statusDarkIcons, mapOf("AUTO" to if (Support.wallpaperContrast) "AUTO" else "OFF", "ON" to "ON", "OFF" to "OFF"))
             choice("activity_animation", P.appAnimation, ANIMATIONS)
+            (src["show_notification_bar"] as? Boolean)?.let { used += "show_notification_bar"; set(P.hideStatusBar, !it) }
+            bool("desktop_lock", P.desktopLock); bool("auto_add_shortcuts", P.autoAddApps); bool("google_now_bezel_swipe", P.feedAnywhere); set(P.widgetRadius, int("widget_corner_radius")?.coerceIn(0, 32))
+            // Nova tells apart placing and resizing, Mira does not.
+            listOf("widget_overlap", "widget_overlap_when_placing").filter { src[it] is Boolean }.takeIf { it.isNotEmpty() }?.let { k -> used += k; set(P.overlapWidgets, k.any { src[it] == true }) }
+            bool("search_limit_apps_to_one_row", P.searchOneRow); bool("enable_card_view", P.searchCards); bool("drawer_search_keyboard_incognito", P.searchPrivate); bool("notification_bar_transparency", P.statusBarClear)
+            bool("navigation_bar_transparency", P.navBarClear); bool("show_undo_bar", P.undoBar)
+            (src["disable_animations"] as? Boolean)?.let { used += "disable_animations"; if (it) set(P.animSpeed, 0) }
+            // Cards, grouping, corners, background and the colour of the signs: false:true:8:#ffffffff:#40302. Mira picks that last one by itself.
+            str("popup_menu_style_config")?.split(':')?.takeIf { it.size >= 4 }?.let { v ->
+                set(P.popupGroup, v[1].toBooleanStrictOrNull()); set(P.popupRadius, v[2].toIntOrNull()?.coerceIn(0, 32))
+                set(P.popupColor, v[3].removePrefix("#").toLongOrNull(16)?.toInt())
+            }
 
             choice("night_mode", P.nightMode, nights())
             set(P.nightColor, int("night_mode_bg_color"))
@@ -426,11 +443,13 @@ object NovaMapper {
                 val dark = targets.filterKeys { src[it] == true }.values.toSet()
                 if (dark.isNotEmpty()) set(P.nightTargets, dark + "POPUP" + "SEARCH") // A bright search page in dark mode helps nobody.
             }
+            set(P.searchWindow, true) // Nova knows no other way.
             set(P.searchColor, int("appsearch_background")); searchProviders(); bool("branch_search_contacts", P.searchContacts)
             choice("appsearch_default_tab", P.searchTab, mapOf("FREQUENT" to "FREQUENT", "RECENT" to "RECENT", "NEW_UPDATED" to "NEW", "NONE" to "NONE"))
 
             for ((k, g) in mapOf(
                 "gesture_swipe_up" to Gesture.SWIPE_UP, "gesture_swipe_down" to Gesture.SWIPE_DOWN, "gesture_double_tap" to Gesture.DOUBLE_TAP,
+                "gesture_swipe_left" to Gesture.SWIPE_LEFT, "gesture_swipe_right" to Gesture.SWIPE_RIGHT,
                 "gesture_double_tap_swipe_up" to Gesture.DOUBLE_TAP_SWIPE_UP, "gesture_double_tap_swipe_down" to Gesture.DOUBLE_TAP_SWIPE_DOWN,
                 "gesture_two_finger_scroll_up" to Gesture.TWO_FINGER_UP, "gesture_two_finger_scroll_down" to Gesture.TWO_FINGER_DOWN,
                 "gesture_pinch" to Gesture.PINCH_IN, "gesture_pinch_out" to Gesture.PINCH_OUT,

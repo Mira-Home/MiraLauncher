@@ -1,5 +1,6 @@
 package app.miralauncher.ui
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -16,6 +17,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.animation.doOnEnd
 import app.miralauncher.R
 import app.miralauncher.model.Action
 import app.miralauncher.model.Launchable
@@ -29,7 +31,7 @@ import kotlin.math.abs
  * The pages can still be swiped through; a tap on the page goes back to it.
  */
 @SuppressLint("ViewConstructor")
-class HomeEditor(private val l: LauncherActivity, private val home: View) : FrameLayout(l) {
+class HomeEditor(private val l: LauncherActivity, private val home: View, from: Float = 0f) : FrameLayout(l) {
     private val prefs = l.app.prefs
     private val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66FFFFFF; style = Paint.Style.STROKE; strokeWidth = dp(1.5f).toFloat() }
     private val star = button(R.drawable.ic_page_home, "") { prefs[P.defaultPage] = l.workspace.page; mark() }
@@ -64,7 +66,7 @@ class HomeEditor(private val l: LauncherActivity, private val home: View) : Fram
     private fun button(icon: Int, label: String, act: () -> Unit) = LinearLayout(l).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = Look.pressable(Color.TRANSPARENT, dp(16).toFloat()); setPadding(dp(4), dp(12), dp(4), 0)
         addView(ImageView(l).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(Color.WHITE) }, LinearLayout.LayoutParams(dp(26), dp(26)))
-        addView(TextView(l).apply { text = label; textSize = 12f; setTextColor(Color.WHITE); maxLines = 2; gravity = Gravity.CENTER; setPadding(0, dp(5), 0, 0) }, LinearLayout.LayoutParams(-2, -2))
+        addView(NameText(l, 12f).apply { text = label; setTextColor(Color.WHITE); maxLines = 2; setPadding(0, dp(5), 0, 0) }, LinearLayout.LayoutParams(-2, -2))
         setOnClickListener { act() }
     }
 
@@ -78,21 +80,42 @@ class HomeEditor(private val l: LauncherActivity, private val home: View) : Fram
     /** Between the two rows of buttons, inside the system bars. */
     private fun scale(): Float = ((height - paddingTop - paddingBottom - dp(TOP + BOTTOM)).toFloat() / maxOf(1, height - paddingTop - paddingBottom)).coerceIn(.3f, 1f)
 
-    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); step(back = true) }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); if (!going) go(1f) }
 
-    private fun step(back: Boolean) {
-        val s = if (back) scale() else 1f
+    /** How far the page has stepped back, from 0 to 1. The frame around it and the buttons come and go along with it. */
+    var back = from; private set(v) {
+        field = v
+        val s = 1 + (scale() - 1) * v
         home.pivotX = home.width / 2f; home.pivotY = 0f
-        val y = if (back) paddingTop + dp(TOP) - paddingTop * s else 0f
-        home.animate().scaleX(s).scaleY(s).translationY(y).setDuration(l.look.ms(220)).start()
+        home.scaleX = s; home.scaleY = s; home.translationY = (paddingTop + dp(TOP) - paddingTop * scale()) * v
+        for (i in 0 until childCount) getChildAt(i).alpha = v
+        invalidate()
+    }
+    private var moving: ValueAnimator? = null
+    private var going = false
+
+    private fun go(to: Float, then: () -> Unit = {}) {
+        stop()
+        val ms = l.look.ms(220)
+        if (ms <= 0 || back == to) { back = to; then(); return }
+        moving = ValueAnimator.ofFloat(back, to).apply { duration = ms; addUpdateListener { back = it.animatedValue as Float }; doOnEnd { back = to; then() }; start() }
     }
 
-    fun leave() = step(back = false)
+    /** Stays as it is, as another one goes on from here. */
+    fun stop() { moving?.apply { removeAllListeners(); cancel() }; moving = null }
+
+    /** Steps forward again; [then] is told when that is done. Nothing here can be touched any more. */
+    fun leave(then: () -> Unit) { going = true; go(0f, then) }
+
+    override fun dispatchTouchEvent(e: MotionEvent) = !going && super.dispatchTouchEvent(e)
 
     override fun onDraw(c: Canvas) {
-        val s = scale(); val w = width * s; val top = (paddingTop + dp(TOP)).toFloat(); val r = dp(18).toFloat()
-        val page = RectF((width - w) / 2, top, (width + w) / 2, height - paddingBottom - dp(BOTTOM).toFloat())
-        c.save(); c.clipOutPath(Path().apply { addRoundRect(page, r, r, Path.Direction.CW) }); c.drawColor(0x73000000); c.restore()
+        // The frame is laid around the page wherever that is right now.
+        val s = home.scaleX; val w = width * s; val r = dp(18) * back
+        val top = home.translationY + paddingTop * s
+        val page = RectF((width - w) / 2, top, (width + w) / 2, top + (height - paddingTop - paddingBottom) * s)
+        c.save(); c.clipOutPath(Path().apply { addRoundRect(page, r, r, Path.Direction.CW) }); c.drawColor(Color.argb((0x73 * back).toInt(), 0, 0, 0)); c.restore()
+        frame.alpha = (0x66 * back).toInt()
         c.drawRoundRect(page, r, r, frame)
     }
 

@@ -1,5 +1,8 @@
 package app.miralauncher
 
+import app.miralauncher.apps.AppEntry
+import app.miralauncher.apps.AppRepo
+import app.miralauncher.model.Store
 import android.view.View
 import android.widget.CheckedTextView
 import android.widget.EditText
@@ -16,6 +19,7 @@ import app.miralauncher.TestPhone.texts
 import app.miralauncher.apps.Names
 import app.miralauncher.backup.MiraBackup
 import app.miralauncher.model.*
+import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.Pickers
@@ -45,6 +49,51 @@ class DrawerTest {
     private fun ListView.ticks() = all().filterIsInstance<CheckedTextView>().associate { it.text.toString() to it.isChecked }
     private fun ListView.tap(name: String) { val i = (0 until count).first { (getItemAtPosition(it) as Group).title == name }; performItemClick(getChildAt(i), i, i.toLong()); settle() }
     private fun ok() { (ShadowDialog.getLatestDialog() as android.app.AlertDialog).getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); settle() }
+
+    /** Folders are chosen from the window for editing. */
+    private fun toGroups(a: LauncherActivity) = row(a, R.string.menu_folders_and_tabs)
+    private fun row(a: LauncherActivity, words: Int) {
+        ShadowDialog.getLatestDialog().window!!.decorView.all().filterIsInstance<android.widget.TextView>().first { it.text == a.getString(words) }
+            .let { v -> generateSequence<View>(v) { it.parent as? View }.first { it.isClickable }.performClick() }; settle()
+    }
+    private fun png(color: Int) = java.io.ByteArrayOutputStream().also { android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+
+    @Test fun aDrawerFolderCanHaveAnIconOfItsOwn() {
+        install("t.a" to "Aa", "t.b" to "Bb")
+        app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.a")))); app.store.save(Group(2, "Shops", GroupType.FOLDER, 2, apps = listOf(key("t.b"), Group.ref(1))))
+        app.store.save(Item(type = ItemType.FOLDER, title = "Money", link = -1, x = 1f, y = 1f))
+        launcher { a ->
+            fun middle(name: String) = a.icon(name).icon?.let { it.getPixel(it.width / 2, it.height / 2) }
+            fun edit() { a.openDrawer(); settle(); a.icon("Money").performLongClick(); settle(); assertFalse("no longer in the menu", "Folders" in a.texts()); a.press(R.string.edit) }
+            fun pick(b: ByteArray?) {
+                ShadowDialog.getLatestDialog().window!!.decorView.findViewById<View>(R.id.edit_icon).performClick(); settle()
+                shadowOf(a).receiveResult(shadowOf(a).nextStartedActivityForResult.intent, android.app.Activity.RESULT_OK, android.content.Intent().putExtra(PickerActivity.RESULT_ICON, b)); settle()
+            }
+            assertNull("a preview at first", middle("Money"))
+            edit(); ShadowDialog.getLatestDialog().window!!.decorView.picture("edit-drawer-folder"); pick(png(android.graphics.Color.RED)); ok()
+            assertEquals(android.graphics.Color.RED, middle("Money")); a.picture("folder-own-icon")
+            a.closeDrawer(); settle(); assertEquals("wherever it is shown", android.graphics.Color.RED, middle("Money"))
+            // Kept, and in backups.
+            val out = java.io.ByteArrayOutputStream(); MiraBackup.write(app.store.snapshot(app.prefs), out)
+            assertNotNull(MiraBackup.readAny(app, out.toByteArray().inputStream()).snapshot.groups.first { it.id == 1L }.icon)
+            Store(app).run { assertNotNull(groups.first { it.id == 1L }.icon); close() }
+            edit(); pick(null); ok(); assertNull("back to a preview", middle("Money")); assertNull(app.store.groups.first { it.id == 1L }.icon)
+            // What was entered is kept on the way to what is inside.
+            edit(); ShadowDialog.getLatestDialog().window!!.decorView.findViewById<EditText>(R.id.edit_name).setText("Coins"); row(a, R.string.folder_contents)
+            assertEquals("Coins", app.store.groups.first { it.id == 1L }.title); assertEquals(GroupsActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
+        }
+    }
+
+    @Test fun olderDataTakesIconsForDrawerFolders() {
+        val name = "older.db"; app.deleteDatabase(name)
+        Store(app, name).run { save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf("a/b#-1"))); close() }
+        app.openOrCreateDatabase(name, 0, null).use { d ->
+            d.execSQL("CREATE TABLE old (id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, ord INTEGER NOT NULL, hideFromAll INTEGER NOT NULL, apps TEXT NOT NULL)")
+            d.execSQL("INSERT INTO old SELECT id, title, type, ord, hideFromAll, apps FROM groups"); d.execSQL("DROP TABLE groups"); d.execSQL("ALTER TABLE old RENAME TO groups"); d.version = 1
+        }
+        val s = Store(app, name); val g = s.groups.single(); assertEquals("Money", g.title); assertEquals(listOf("a/b#-1"), g.apps); assertNull(g.icon)
+        g.icon = byteArrayOf(1); s.save(g); s.close(); Store(app, name).run { assertArrayEquals(byteArrayOf(1), groups.single().icon); close() }
+    }
 
     @Test fun searchKnowsBothNamesAndShowsTheOriginal() {
         install("t.fox" to "Firefox", "t.maps" to "Maps")
@@ -144,7 +193,7 @@ class DrawerTest {
         launcher { a ->
             fun choose() {
                 a.openDrawer(); settle(); a.icon("Aa").performLongClick(); settle()
-                a.press(R.string.menu_folders)
+                a.press(R.string.edit); toGroups(a)
             }
             choose()
             val apps = a.getString(R.string.apps)
@@ -164,7 +213,7 @@ class DrawerTest {
         app.store.save(Group(3, "Tab", GroupType.TAB, 3, apps = listOf(key("t.a"))))
         launcher { a ->
             val apps = a.getString(R.string.apps)
-            fun choose() { a.openDrawer(); settle(); a.icon("Shops").performLongClick(); settle(); a.press(R.string.menu_folders) }
+            fun choose() { a.openDrawer(); settle(); a.icon("Shops").performLongClick(); settle(); a.press(R.string.edit); toGroups(a) }
             choose(); assertEquals(mapOf(apps to true, "Tab" to false, "Money" to false), dialogList().ticks()); dialogList().let { it.rootView.picture("folder-in") }
             dialogList().tap("Money"); assertEquals("into a folder, off the main list", false, dialogList().ticks()[apps])
             dialogList().tap(apps); ok(); assertTrue("in both, as asked", "Shops" in a.labels()); assertTrue(Group.ref(2) in app.store.groups.first { it.id == 1L }.apps)
@@ -196,6 +245,10 @@ class DrawerTest {
             home = l.workspace; app.apps.reload(); app.changed() // as after an update of an app
             waitFor("built while another app is in use") { l.workspace !== home }; home = l.workspace
             s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); settle(); assertSame("ready on closing it", home, l.workspace)
+            fun homeAfter(change: () -> Unit): Boolean { s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); settle(); home = l.workspace; change(); s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); return l.workspace !== home }
+            assertFalse("an app that was just updated must not hold up coming home", homeAfter { app.changed() })
+            settle(); assertNotSame("but shows right after", home, l.workspace)
+            assertTrue("what the user changed is there at once", homeAfter { app.prefs[P.desktopCols] = 6 })
         }
     }
 
@@ -282,9 +335,9 @@ class DrawerTest {
         val f = java.io.File(app.cacheDir, "made-up.db"); f.delete()
         android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(f, null).use { d ->
             d.execSQL("CREATE TABLE favorites (_id INTEGER, title TEXT, intent TEXT, container INTEGER, screen INTEGER, cellX REAL, cellY REAL, spanX REAL, spanY REAL, itemType INTEGER, icon BLOB)")
-            d.execSQL("CREATE TABLE drawer_groups (_id INTEGER, title TEXT, groupType TEXT, tabOrder INTEGER, hideApps INTEGER, flags INTEGER)")
+            d.execSQL("CREATE TABLE drawer_groups (_id INTEGER, title TEXT, groupType TEXT, tabOrder INTEGER, hideApps INTEGER, flags INTEGER, icon BLOB)")
             d.execSQL("CREATE TABLE appgroups (_id INTEGER, groupId INTEGER, component TEXT)")
-            d.execSQL("INSERT INTO drawer_groups VALUES (8, 'Learn', 'FOLDER_APP_GROUP', 1, 0, 0)")
+            d.execSQL("INSERT INTO drawer_groups VALUES (8, 'Learn', 'FOLDER_APP_GROUP', 1, 0, 0, ?)", arrayOf<Any>(png))
             listOf("t.a" to "Old name", "com.maker.qx7" to "Nice App", "com.maker.other" to null).forEachIndexed { i, (pkg, name) ->
                 d.execSQL("INSERT INTO appgroups VALUES ($i, 8, '$pkg/$pkg.Main#-1')")
                 if (name != null) d.execSQL("INSERT INTO favorites VALUES ($i, ?, ?, -208, 0, 0, 0, 1, 1, 0, ?)",
@@ -297,7 +350,7 @@ class DrawerTest {
             while (!there && tries++ < 100) { Thread.sleep(50); s.onActivity { a -> settle(); there = a.getString(R.string.import_button) in a.texts() } }
             s.onActivity { a ->
                 val all = a.texts().joinToString("\n"); assertTrue(all, "•  Nice App (Learn)" in all && "com.maker.qx7" !in all); assertTrue("no name to go by: $all", "•  com.maker.other (Learn)" in all)
-                a.press(R.string.import_button); settle()
+                a.press(R.string.import_button); settle(); assertNotNull("the folder's icon came along", app.store.groups.first { it.id == 8L }.icon)
             }
         }
         assertEquals("only for apps that are not here", setOf(AppOverride.memory("com.maker.qx7")), app.store.overrides.keys)
@@ -317,6 +370,25 @@ class DrawerTest {
     @Test fun namesFromPackages() {
         for ((p, n) in listOf("com.udemy.android" to "Udemy", "com.duolingo" to "Duolingo", "org.mozilla.fire_fox" to "Fire fox", "au.com.bank.mobile" to "Bank", "com.android" to "Android", "x" to "X"))
             assertEquals(p, n, Names.guess(p))
+    }
+
+    /** An app that is in a folder or a tab is only put away. */
+    @Test fun hiddenMeansInNoFolderOrTab() {
+        install("t.a" to "App lone", "t.b" to "App folder", "t.c" to "App tab", "t.d" to "App deep", "t.e" to "App home", "t.f" to "App seen"); app.apps.reload()
+        for (x in "abcde") app.store.setHidden(key("t.$x"), true)
+        app.apps.all.forEach { app.store.recordLaunch(it.key) }
+        val inner = Group(0, "In", GroupType.FOLDER, 0, apps = listOf(key("t.d"))).also(app.store::save)
+        app.store.save(Group(0, "Out", GroupType.FOLDER, 1, apps = listOf(key("t.b"), inner.ref)))
+        app.store.save(Group(0, "Tab", GroupType.TAB, 2, apps = listOf(key("t.c"))))
+        val home = Item(type = ItemType.FOLDER, title = "Home", container = 1).also(app.store::save)
+        app.store.save(Item(target = app.apps[key("t.e")]!!.target, title = "App home", container = home.id))
+        fun names(l: List<AppEntry>) = l.map { it.label.removePrefix("App ") }.toSet()
+        val put = setOf("folder", "tab", "deep", "home", "seen")
+        assertEquals("the setting is on", put + "lone", names(app.apps.searchable()))
+        app.prefs[P.searchHidden] = false
+        assertEquals(put, names(app.apps.searchable())); for (l in listOf(app.apps.frequent(9), app.apps.recent(9), app.apps.newest(9))) assertEquals(put, names(l))
+        assertEquals("the main list stays as it was", setOf("seen"), names(app.apps.visible()))
+        app.prefs[P.drawerTabs] = false; assertEquals("no tabs, so it cannot be seen there", put - "tab", names(app.apps.searchable()))
     }
 
     @Test fun hiddenAppsAreListedByTheirOwnNames() {
@@ -347,6 +419,44 @@ class DrawerTest {
             card().all().filterIsInstance<android.widget.TextView>().first { it.text == a.getString(R.string.menu_folders_and_tabs) }.let { v -> generateSequence<android.view.View>(v) { it.parent as? android.view.View }.first { it.isClickable }.performClick() }; settle()
             card().picture("groups-$night"); assertEquals(true, dialogList().ticks()["Folder 2"])
         } }
+    }
+
+    /** Duolingo and others change their icon by switching to another start screen. */
+    @Test fun whatTheUserChoseOutlivesAnAppsNewIcon() {
+        fun k(p: String, c: String) = "$p/$p.$c#-1"
+        val red = java.io.ByteArrayOutputStream().also { o -> android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) }.toByteArray()
+        app.store.setOverride(AppOverride(k("t.owl", "Sad"), "Languages", red)); app.store.setHidden(k("t.owl", "Sad"), true); repeat(3) { app.store.recordLaunch(k("t.owl", "Sad")) }
+        app.store.setOverride(AppOverride(k("t.gone", "Old"), "Gone", null)); app.prefs[P.drawerKeep] = setOf(k("t.owl", "Sad"))
+        install("t.owl" to "Duolingo", "t.b" to "Bb"); val key = key("t.owl"); val e = app.apps[key]!!
+        assertEquals("Languages", e.label); assertEquals("Duolingo", e.original)
+        val b = app.icons.of(e); assertEquals("the icon that was chosen", android.graphics.Color.RED, b.getPixel(b.width / 2, b.height / 2))
+        assertTrue(key in app.store.hidden); assertEquals(3, app.store.usage[key]!!.count); assertEquals(setOf(key), app.prefs[P.drawerKeep])
+        val again = Store(app); assertEquals("kept for good", setOf(key, k("t.gone", "Old")), again.overrides.keys.toSet()); assertEquals(setOf(key), again.hidden); assertEquals(setOf(key), again.usage.keys)
+        // What the user has chosen since then comes first.
+        app.store.setOverride(AppOverride(k("t.owl", "Party"), "Older", null)); app.apps.reload(); assertEquals("Languages", app.apps[key]!!.label)
+    }
+
+    @Test fun onlyACertainMoveIsFollowed() {
+        fun moved(kept: String, before: String, now: String) = AppRepo.moved(kept.chunked(1).toSet(), before.chunked(1).toSet(), now.chunked(1).toSet())
+        assertEquals("one start screen", mapOf("a" to "b"), moved("a", "a", "b")); assertEquals("while Mira was not running", mapOf("a" to "b"), moved("a", "", "b"))
+        assertEquals("one of two", mapOf("a" to "c"), moved("ab", "ab", "bc")); assertEquals("both at once for a moment", emptyMap<String, String>(), moved("a", "a", "ab"))
+        assertEquals("which of them?", emptyMap<String, String>(), moved("a", "ab", "cd")); assertEquals("nothing moved", emptyMap<String, String>(), moved("a", "a", "a"))
+    }
+
+    /** A renamed app is found by both names. Which of them search shows is the user's choice. */
+    @Test fun searchShowsTheNameTheUserWants() {
+        install("t.fox" to "Firefox", "t.b" to "Bb")
+        app.store.setOverride(AppOverride(key("t.fox"), "Internet", null)); app.apps.reload()
+        for ((original, shown, other) in listOf(Triple(true, "Firefox", "Internet"), Triple(false, "Internet", "Firefox"))) for (cards in listOf(false, true)) {
+            app.prefs[P.searchOriginal] = original; app.prefs[P.searchCards] = cards
+            launcher { a ->
+                for (q in listOf("firef", "intern")) {
+                    a.openSearch(q); settle(); val names = a.window.decorView.all().filterIsInstance<IconView>().filter { it.isShown }.map { it.label.toString() }
+                    assertTrue("$q, original $original: $names", shown in names); assertFalse("$q, original $original: $names", other in names)
+                    if (q == "firef" && !cards) a.picture("search-name-$original"); a.closeSearch(false); settle()
+                }
+            }
+        }
     }
 
     @Test fun aFolderHasMoreToEdit() {
@@ -389,5 +499,43 @@ class DrawerTest {
         } }
         assertEquals("Train Planner", app.store.nameOf("jp.co.trains.nrkj")); assertNotNull(app.store.overrides[memory]!!.icon)
         assertNull(app.store.overrides[AppOverride.memory("a.stranger")]); assertEquals(cols, app.prefs[P.desktopCols]); assertTrue(app.store.groups.any { it.title == "Japan" })
+    }
+
+    @Test fun aDraggedIconIsNoSmallerThanOnTheHomeScreen() {
+        TestPhone.install("t.a" to "Aa"); app.prefs[P.iconBounce] = true; app.prefs[P.drawerCell.iconScale] = 60; app.prefs[P.desktopCell.iconScale] = 120
+        app.store.save(Item(target = app.apps.all.first { it.label == "Aa" }.target, title = "Aa", x = 1f, y = 2f))
+        TestPhone.launcher { a ->
+            fun touch(what: Int, x: Float, y: Float) { val t = android.os.SystemClock.uptimeMillis(); val e = android.view.MotionEvent.obtain(t, t, what, x, y, 0); a.root.dispatchTouchEvent(e); e.recycle() }
+            fun dragged(v: app.miralauncher.ui.IconView): Float {
+                val at = IntArray(2).also(v::getLocationInWindow); val x = at[0] + v.width / 2f; val y = at[1] + v.height / 2f
+                touch(android.view.MotionEvent.ACTION_DOWN, x, y); v.isPressed = true; settle(); assertTrue(v.performLongClick())
+                touch(android.view.MotionEvent.ACTION_MOVE, x, y - 200); assertTrue(a.root.dragging)
+                val s = (0 until a.root.childCount).map(a.root::getChildAt).filterIsInstance<android.widget.ImageView>().single(); val b = (s.drawable as android.graphics.drawable.BitmapDrawable).bitmap
+                // How wide what can be seen is, along the middle of the icon.
+                val row = v.iconBounds().centerY().toInt(); val seen = (0 until b.width).filter { android.graphics.Color.alpha(b.getPixel(it, row)) > 128 }
+                touch(android.view.MotionEvent.ACTION_CANCEL, x, y); settle(); return (seen.last() - seen.first()) * s.scaleX
+            }
+            val home = a.icon("Aa"); val want = home.iconBounds().width() * .9f; val fromHome = dragged(home); assertTrue("from home $fromHome, on it $want", fromHome > want)
+            a.openDrawer(); settle(); val fromDrawer = dragged(a.icon("Aa")); assertTrue("from the drawer $fromDrawer, on it $want", fromDrawer > want)
+        }
+    }
+
+    @Test fun aFolderWithoutANameIsLevelAndSaysWhatIsInIt() {
+        TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); fun of(l: String) = app.apps.all.first { it.label == l }.target
+        app.store.save(Item(target = of("Bb"), title = "Older name", x = 1f, y = 2f)); val f = Item(type = ItemType.FOLDER, x = 2f, y = 2f).also(app.store::save)
+        for (l in listOf("Aa", "Bb")) app.store.save(Item(container = f.id, target = of(l), title = l))
+        TestPhone.launcher { a ->
+            val icons = a.shown().filterIsInstance<app.miralauncher.ui.IconView>(); val folder = icons.first { it.folder != null }
+            assertEquals(a.getString(R.string.folder_with, "Aa, Bb"), folder.contentDescription); assertEquals("the app's name, not the one it had", "Bb", a.icon("Bb").label)
+            assertEquals("level", a.icon("Bb").iconBounds().top, folder.iconBounds().top, 1f)
+        }
+    }
+
+    @Test fun searchShowsAsManyRowsAsTheUserWants() {
+        TestPhone.install(*(1..40).map { "t.n$it" to "New $it" }.toTypedArray()); app.prefs[P.searchTab] = "NEW"; app.prefs[P.drawerCols] = 4
+        for ((rows, apps) in listOf(null to 12, 1 to 4, 5 to 20)) {
+            if (rows != null) app.prefs[P.searchTabRows] = rows
+            launcher { a -> a.openSearch(); settle(); assertEquals("$rows rows", apps, a.window.decorView.all().filterIsInstance<app.miralauncher.ui.SearchOverlay>().last().all().count { it is IconView }) }
+        }
     }
 }

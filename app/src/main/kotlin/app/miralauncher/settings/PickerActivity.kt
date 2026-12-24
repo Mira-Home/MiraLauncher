@@ -10,8 +10,6 @@ import android.graphics.ImageDecoder
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -19,8 +17,10 @@ import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.apps.Names
 import app.miralauncher.icons.IconPack
+import app.miralauncher.icons.Moving
 import app.miralauncher.model.Action
 import app.miralauncher.model.Launchable
+import app.miralauncher.model.P
 import app.miralauncher.model.Support
 import app.miralauncher.str
 import app.miralauncher.ui.Choice
@@ -29,9 +29,7 @@ import app.miralauncher.ui.dp
 import app.miralauncher.ui.privateKeyboard
 
 /** Chooses either something to open (action, app or shortcut) or an icon. */
-class PickerActivity : AppCompatActivity() {
-    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
-
+class PickerActivity : ShadedActivity() {
     private val app by lazy { App.of(this) }
 
     private val image = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -102,7 +100,7 @@ class PickerActivity : AppCompatActivity() {
 
     private fun pageNumber() {
         val f = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; hint = str(R.string.page_number) }
-        AlertDialog.Builder(this).setView(f).setPositiveButton(android.R.string.ok) { _, _ -> done(Launchable.Do(Action.GO_TO_PAGE, f.text.toString().toIntOrNull() ?: 0)) }.show()
+        Question(this).setView(f).setPositiveButton(android.R.string.ok) { _, _ -> done(Launchable.Do(Action.GO_TO_PAGE, f.text.toString().toIntOrNull() ?: 0)) }.show()
     }
 
     private fun shortcuts(now: Launchable?) {
@@ -124,11 +122,24 @@ class PickerActivity : AppCompatActivity() {
         val packs = IconPack.installed(this).entries.toList()
         list(listOf(
             Choice(str(R.string.default_icon), sign = R.drawable.ic_restart) { setResult(RESULT_OK, Intent()); finish() },
-            Choice(str(R.string.image_from_device), sign = R.drawable.ic_picture) { image.launch("image/*") },
+            Choice(str(R.string.image_from_device), sign = R.drawable.ic_picture) { image.ask(this, "image/*") },
             Choice(str(R.string.icon_of_app), sign = R.drawable.ic_page_drawer, opens = true) {
-                before += ::iconSources; title = str(R.string.icon_of_app); grid(app.apps.all.map { a -> IconChoice(a.label, listOf(a.original)) { app.icons.of(a) } }, false)
+                before += ::iconSources; title = str(R.string.icon_of_app); grid(app.apps.all.map { a -> IconChoice(a.label, listOf(a.original), { Moving.ofApp(this, a.component) }) { app.icons.of(a) } }, false)
             },
+            Choice(str(R.string.moving_icons), sign = R.drawable.ic_clock, about = str(R.string.moving_icons_about), opens = true) { before += ::iconSources; moving(packs.map { it.toPair() }) },
         ) + packs.map { (pkg, name) -> Choice(name, str(R.string.icon_packs), opens = true, picture = { app.icons.of(packageManager.getApplicationIcon(pkg)) }) { before += ::iconSources; pack(pkg, name) } })
+    }
+
+    /** Calendars and clocks, for any app. */
+    private fun moving(packs: List<Pair<String, String>>) {
+        title = str(R.string.moving_icons)
+        fun choice(name: String, section: String, m: Moving) = Choice(name, section, picture = { m.bytes().let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) { finishIcon(m) }
+        val own = Moving.OWN.map { (k, n) -> choice(str(n), "", Moving.own(k)) }; val list = list(own)
+        // Icon packs can be large.
+        IconGrid.loader.execute {
+            val more = packs.flatMap { (pkg, name) -> IconPack.load(this, pkg)?.allMoving().orEmpty().map { (n, m) -> choice(Names.ofIcon(n) ?: n.trim('_'), name, m) } }
+            IconGrid.main.post { if (!isDestroyed) list.more(more) }
+        }
     }
 
     private fun pack(pkg: String, name: String) {
@@ -150,7 +161,7 @@ class PickerActivity : AppCompatActivity() {
     private var icons: IconGrid? = null
 
     private fun grid(choices: List<IconChoice>, slow: Boolean) {
-        icons = IconGrid(this, choices, slow) { c -> c.load()?.let(::finishIcon) }
+        icons = IconGrid(this, choices, slow) { c -> c.moving?.invoke()?.let(::finishIcon) ?: c.load()?.let(::finishIcon) }
         shown = null; setContentView(icons); invalidateOptionsMenu()
     }
 
@@ -174,7 +185,7 @@ class PickerActivity : AppCompatActivity() {
             })
         }
         val item = menu.add(R.string.search_icons)
-        item.setIcon(getDrawable(R.drawable.ic_search)!!.mutate().apply { setTint(-1) }).setActionView(field)
+        item.setIcon(getDrawable(R.drawable.ic_search)!!.mutate().apply { setTint(shades?.bar?.text ?: -1) }).setActionView(field)
             .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS or android.view.MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
         // Back closes the search first, whichever way this Android passes it on.
         val back = object : androidx.activity.OnBackPressedCallback(false) { override fun handleOnBackPressed() { item.collapseActionView() } }
@@ -187,6 +198,7 @@ class PickerActivity : AppCompatActivity() {
     }
 
     /** Kept small, as it is passed between activities and stored in the layout database. */
+    private fun finishIcon(m: Moving) { setResult(Activity.RESULT_OK, Intent().putExtra(RESULT_ICON, m.bytes())); finish() }
     private fun finishIcon(b: Bitmap) {
         val s = minOf(192f / maxOf(b.width, b.height), 1f)
         val small = Bitmap.createScaledBitmap(b, maxOf(1, (b.width * s).toInt()), maxOf(1, (b.height * s).toInt()), true)

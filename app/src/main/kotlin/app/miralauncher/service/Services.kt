@@ -21,44 +21,60 @@ class ActionService : AccessibilityService() {
 
     companion object {
         var instance: ActionService? = null; private set
+        fun enabled(c: Context) = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            .split(':').any { ComponentName.unflattenFromString(it)?.packageName == c.packageName }
     }
 }
 
-class Badge(val count: Int, val icon: Icon?)
+/** [shows] stands for the notification that [icon] is from. */
+class Badge(val count: Int, val icon: Icon?, val shows: String = "") {
+    override fun equals(other: Any?) = other is Badge && other.count == count && other.shows == shows
+    override fun hashCode() = 31 * count + shows.hashCode()
+}
 
 /** One notification, for the long-press menu. */
 class Notice(val key: String, val text: String, val open: android.app.PendingIntent?, val leaves: Boolean)
 
 /** Counts notifications per app and keeps their text for menus while they last. Nothing about them is stored or leaves this process. */
 class BadgeService : NotificationListenerService() {
-    override fun onListenerConnected() { instance = this; recount() }
+    override fun onListenerConnected() { instance = this; soon() }
     override fun onListenerDisconnected() { instance = null; notices = emptyMap(); publish(emptyMap()) }
-    override fun onNotificationPosted(n: StatusBarNotification?) = recount()
-    override fun onNotificationRemoved(n: StatusBarNotification?) = recount()
+    override fun onNotificationPosted(n: StatusBarNotification?) = soon()
+    override fun onNotificationRemoved(n: StatusBarNotification?) = soon()
+
+    /**
+     * Some notifications change every second, whatever app is in use, and all of them have to be fetched to count them. The main thread is
+     * the one that answers the Home button, so that is not done there, and Mira only hears of it if a badge changes.
+     */
+    private fun soon() { worker.removeCallbacksAndMessages(null); worker.postDelayed({ recount() }, 100) }
 
     private fun recount() {
         val app = App.of(this)
         val ongoing = app.prefs[P.badgeOngoing]
         val active = try { activeNotifications.orEmpty() } catch (_: SecurityException) { return }
-        notices = active.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }.sortedByDescending { it.postTime }.mapNotNull { n ->
+        val texts = active.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }.sortedByDescending { it.postTime }.mapNotNull { n ->
             val x = n.notification.extras
             val text = listOfNotNull(x.getCharSequence(Notification.EXTRA_TITLE), x.getCharSequence(Notification.EXTRA_TEXT)).filter { it.isNotBlank() }.joinToString(": ")
             if (text.isEmpty()) null else "${n.packageName}#${app.apps.profileOf(n.user)}" to Notice(n.key, text, n.notification.contentIntent, n.notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
         }.groupBy({ it.first }, { it.second })
-        val ranking = currentRanking
-        publish(active.filter { n ->
+        val ranking: RankingMap? = currentRanking // there is none once Android has let go of this service
+        val counts = active.filter { n ->
             val r = Ranking()
-            (ongoing || !n.isOngoing) && !(ranking.getRanking(n.key, r) && !r.canShowBadge())
+            (ongoing || !n.isOngoing) && !(ranking?.getRanking(n.key, r) == true && !r.canShowBadge())
         }.groupBy { "${it.packageName}#${app.apps.profileOf(it.user)}" }.mapValues { (_, all) ->
             // A group summary stands in for its children, so it only counts when it has none.
             val children = all.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }.ifEmpty { all.take(1) }
-            Badge(children.sumOf { it.notification.number.coerceAtLeast(1) }, children.maxBy { it.postTime }.notification.run { getLargeIcon() ?: smallIcon })
-        })
+            val last = children.maxBy { it.postTime }
+            Badge(children.sumOf { it.notification.number.coerceAtLeast(1) }, last.notification.run { getLargeIcon() ?: smallIcon }, "${last.key} ${last.postTime}")
+        }
+        main.post { if (instance === this) { notices = texts; if (counts != badges) publish(counts) } }
     }
 
     private fun publish(m: Map<String, Badge>) { badges = m; onChange?.invoke() }
 
     companion object {
+        private val worker by lazy { android.os.Handler(android.os.HandlerThread("badges", android.os.Process.THREAD_PRIORITY_BACKGROUND).apply { start() }.looper) }
+        private val main = android.os.Handler(android.os.Looper.getMainLooper())
         var badges: Map<String, Badge> = emptyMap(); private set
         var notices: Map<String, List<Notice>> = emptyMap(); private set
         var instance: BadgeService? = null; private set

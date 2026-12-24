@@ -4,7 +4,8 @@ Written from using Nova Launcher 8.0.18 and 8.1.1 (free version) on Android 11 i
 their options, and trying the home screen, app drawer and search by hand. Only what Nova shows on screen was recorded. Options marked
 *Prime* were locked, so only their names were seen. A few notes on 9.0.8, which could not be installed here, come from screenshots.
 
-Not walked through in 8.1.1: the Style tab, notification badges, and backup and restore.
+Later in December 2026 a script went through Nova 8 and 9 on an emulator, changed settings one at a time and compared the backups. What
+that showed about the names in a backup is in `NOVA_FORMAT.md`.
 
 **Yes**: Mira has it. **New**: built, not yet watched on a device. **Partly**: something close. **No**: missing.
 **Online**: needs internet access, which Mira does not have yet. **Won't do**: left out on purpose.
@@ -93,7 +94,10 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 |---|---|
 | Icon packs, icon shapes, reshape older icons | Yes |
 | Own icon shape, corner by corner | New |
+| Calendar and clock icons that show the date and time, from the app or an icon pack | Yes |
+| Such an icon for any app, even without an icon pack | New |
 | Adjusting a shape, such as how round a squircle is; taking the shape from the icon pack | New: only in Mira, as far as seen |
+| Continuing an older icon past its edges, so that it fills the frame of an icon pack (experimental) | New: only in Mira, as far as seen |
 | Icon shadows; icons wiggle while dragging; prefer Android 7.1 icons | New |
 | Rotation, status bar hidden, dark status bar icons | Yes |
 | Transparent status and navigation bars | New |
@@ -128,13 +132,13 @@ Not walked through in 8.1.1: the Style tab, notification badges, and backup and 
 | Holding the menu button, on phones that have one | Yes |
 | Feed page | Yes, see `FEATURES.md` for Google Discover; edge swipe: New |
 | Nova Now, a feed page of its own with cards | New: time, cards, notifications and frequent apps, without anything from the internet |
-| Sesame shortcuts | No, they come from another app |
+| Sesame shortcuts | No: Sesame turns down launchers that are not on its own list, see `FEATURES.md` |
 | Backup and restore | Yes |
 | Share a backup in one step | No |
 | Export only the layout, or only the settings (9.0.8) | No; Mira imports both |
 | Button that posts a test notification, to see its badge | No |
-| Going through the first setup again | No |
-| Upcoming calendar events in search | No: needs the calendar permission |
+| Going through the first setup again | New |
+| Upcoming calendar events in search | New: off until turned on |
 
 ## AI features (9.0.8)
 

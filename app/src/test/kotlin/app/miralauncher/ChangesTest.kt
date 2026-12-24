@@ -9,9 +9,13 @@ import android.util.Pair
 import android.view.View
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.TestPhone.app
+import app.miralauncher.model.Item
+import app.miralauncher.model.ItemType
 import app.miralauncher.model.Card as ModelCard
 import app.miralauncher.model.P
 import app.miralauncher.settings.GroupsActivity
+import app.miralauncher.settings.ImportActivity
+import app.miralauncher.TestPhone.all
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
@@ -52,13 +56,26 @@ class ChangesTest {
         }
     }
 
+    /** Reading the names of all apps takes long, and changes are reported at any time, such as when the Home button is pressed. */
+    @Test fun aChangeToOneAppLeavesTheOthersAlone() {
+        TestPhone.install("a.clock" to "Clock", "a.mail" to "Mail", "a.maps" to "Maps")
+        app.store.save(Item(type = ItemType.WIDGET, provider = android.content.ComponentName("a.widget", "a.widget.W"), y = 3f))
+        TestPhone.launcher { l ->
+            val names = app.apps.all.map { it.label }; val clock = app.apps[TestPhone.key("a.clock")]; val mail = app.apps[TestPhone.key("a.mail")]
+            changed("a.clock"); TestPhone.settle()
+            assertNotSame("read again", clock, app.apps[TestPhone.key("a.clock")]); assertSame("not touched", mail, app.apps[TestPhone.key("a.mail")]); assertEquals("still in order", names, app.apps.all.map { it.label })
+            changed("a.widget"); TestPhone.settle(); val page = l.workspace.getChildAt(0)
+            changed("a.widget"); TestPhone.settle(); assertSame("its widget is as it was", page, l.workspace.getChildAt(0))
+        }
+    }
+
     /** Android 12 to 15 run a long screenshot's next step even if it was cancelled meanwhile, and crash the app on it. */
     @Test fun cancelledLongScreenshotsDoNotCrash() {
         if (Build.VERSION.SDK_INT < 31) return
         app.prefs[P.onboarded] = true
         val screens = app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_ACTIVITIES).activities!!.map { it.name }.filter { it.startsWith("app.miralauncher.") }
         assertTrue(screens.size > 4)
-        for (n in screens) Class.forName(n).getDeclaredMethod("getMainExecutor") // questions on top of a screen use its own
+        for (n in screens) assertTrue(n, Class.forName(n).getMethod("getMainExecutor").declaringClass.name.startsWith("app.miralauncher.")) // questions on top of a screen use its own
         val connection = Class.forName("android.view.ScrollCaptureConnection"); val remote = Class.forName("android.view.IScrollCaptureCallbacks")
         for (c in listOf(LauncherActivity::class.java, SettingsActivity::class.java, PickerActivity::class.java)) ActivityScenario.launch<Activity>(Intent(app, c)).use { s -> s.onActivity { a ->
             TestPhone.settle()
@@ -79,6 +96,38 @@ class ChangesTest {
                 assertThrows("other faults still show", NullPointerException::class.java) { root.context.mainExecutor.execute { throw NullPointerException("Mira's own") }; TestPhone.settle() }
             }
             question.dismiss()
+        } }
+    }
+
+    /** Phones and emulators with few apps lack a file picker, or pages of the settings. */
+    @Test fun nothingClosesMiraOnAPhoneWithoutOtherApps() {
+        app.prefs[P.onboarded] = true; org.robolectric.Shadows.shadowOf(app).checkActivities(true)
+        fun all(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) all(it) else listOf(it) }
+        val pm = org.robolectric.Shadows.shadowOf(app.packageManager)
+        val said = mutableSetOf<String>()
+        for (id in Page.TITLES.keys) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java)).use { s -> s.onActivity { a ->
+            val page = Page().apply { arguments = android.os.Bundle().apply { putString("page", id) } }
+            a.supportFragmentManager.beginTransaction().replace(android.R.id.content, page).commitNow()
+            for (x in all(page.preferenceScreen).filter { it.onPreferenceClickListener != null }) {
+                ShadowDialog.reset(); org.robolectric.shadows.ShadowToast.reset()
+                try { x.onPreferenceClickListener!!.onPreferenceClick(x) } catch (e: android.content.ActivityNotFoundException) {
+                    // Every Android can ask about a permission; only Robolectric lacks that screen.
+                    if ("REQUEST_PERMISSIONS" !in e.message.orEmpty()) throw AssertionError("$id: ${x.title}", e)
+                }
+                org.robolectric.shadows.ShadowToast.getTextOfLatestToast()?.let { said += it }; ShadowDialog.getLatestDialog()?.dismiss()
+            }
+        } }
+        val files = app.getString(R.string.no_app_for_files)
+        assertTrue("$said", files in said && app.getString(R.string.no_such_settings) in said)
+        // The page that opens a backup asks for the file by itself, and stays when that cannot be done.
+        org.robolectric.shadows.ShadowToast.reset()
+        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java)).use { s -> s.onActivity { a ->
+            assertEquals(files, org.robolectric.shadows.ShadowToast.getTextOfLatestToast()); assertFalse(a.isFinishing)
+            val again = a.window.decorView.all().filterIsInstance<android.widget.Button>().single { it.text == a.getString(R.string.choose_file) }
+            // With a file manager, it is asked instead.
+            val files2 = android.content.ComponentName("t.files", "t.files.Pick")
+            pm.addActivityIfNotPresent(files2); pm.addIntentFilterForActivity(files2, android.content.IntentFilter(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); addCategory(Intent.CATEGORY_DEFAULT); addDataType("*/*") })
+            again.performClick(); assertEquals(Intent.ACTION_GET_CONTENT, org.robolectric.Shadows.shadowOf(a).nextStartedActivityForResult.intent.action)
         } }
     }
 

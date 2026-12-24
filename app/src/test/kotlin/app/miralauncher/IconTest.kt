@@ -12,6 +12,7 @@ import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.apps.Names
+import app.miralauncher.icons.Frame
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.model.P
@@ -21,6 +22,7 @@ import app.miralauncher.settings.IconGrid
 import app.miralauncher.settings.PickerActivity
 import org.junit.Assert.*
 import org.junit.Test
+import androidx.core.graphics.ColorUtils
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -48,6 +50,89 @@ class IconTest {
         assertNull("an app with several icons must match exactly", state("t.chat/t.chat.New", false))
         assertEquals("an exact match comes first", lock, state("t.two/t.two.A", true)); assertEquals("the usual one", glass, state("t.two/t.two.New", true))
         assertNull("another app", state("t.cha/t.cha.Old", true))
+    }
+
+    /** A pack's light blue frame around a dark blue icon turns dark blue, and keeps its grey border. */
+    @Test fun aFrameTakesOnTheColourOfItsIcon() {
+        val n = 144; val navy = 0xFF1C2340.toInt(); val sky = 0xFF41BFFF.toInt(); val grey = 0xFF3E4444.toInt()
+        fun pic(f: (Canvas, android.graphics.Paint) -> Unit) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { f(Canvas(it), android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)) }
+        fun Bitmap.px() = IntArray(n * n).also { getPixels(it, 0, n, 0, 0, n, n) }
+        fun near(a: Int, b: Int) = listOf<(Int) -> Int>(android.graphics.Color::red, android.graphics.Color::green, android.graphics.Color::blue).all { kotlin.math.abs(it(a) - it(b)) < 12 }
+        val icon = pic { c, p -> p.color = navy; c.drawRoundRect(0f, 0f, 144f, 144f, 24f, 24f, p); p.color = 0xFFFFE3C7.toInt(); c.drawCircle(90f, 50f, 24f, p) }
+        val frame = pic { c, p -> p.color = grey; c.drawRoundRect(6f, 6f, 138f, 138f, 44f, 44f, p); p.color = sky; c.drawRoundRect(13f, 13f, 131f, 131f, 38f, 38f, p) }
+        val tone = Frame.edge(icon.px(), n)!!; assertTrue(near(navy, tone))
+        val px = Frame.read(frame.px(), n)!!.recolour(tone)
+        assertTrue("inside", near(navy, px[72 * n + 20])); assertTrue("border", near(grey, px[72 * n + 9])); assertEquals("outside", 0, px[0])
+        assertTrue("no light blue left", px.none { android.graphics.Color.alpha(it) > 200 && android.graphics.Color.blue(it) > 120 })
+        System.getenv("PICTURES")?.let { dir ->
+            val after = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888); val all = Bitmap.createBitmap(2 * n + 20, n, Bitmap.Config.ARGB_8888)
+            Canvas(all).run { for ((i, f) in listOf(frame, after).withIndex()) { val x = i * (n + 20f); drawBitmap(f, x, 0f, null); drawBitmap(icon, null, android.graphics.RectF(x + 23, 23f, x + 121, 121f), null) } }
+            java.io.File(dir, "frame.png").outputStream().use { all.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val several = pic { c, p -> p.color = 0xFFF08010.toInt(); c.drawRect(0f, 0f, 144f, 90f, p); p.color = Color.BLACK; c.drawRect(0f, 90f, 144f, 144f, p); p.color = Color.WHITE; c.drawCircle(72f, 72f, 50f, p) }
+        assertTrue("one of its colours, not the muddy mean of them", near(0xFFF08010.toInt(), Frame.edge(several.px(), n)!!))
+        assertNull("nothing but a sign has no colour to match", Frame.edge(pic { c, p -> p.color = navy; p.strokeWidth = 12f; c.drawLine(20f, 20f, 124f, 124f, p); c.drawLine(20f, 124f, 124f, 20f, p) }.px(), n))
+        assertNull("nor can a mere outline be filled", Frame.read(pic { c, p -> p.color = sky; p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 8f; c.drawCircle(72f, 72f, 60f, p) }.px(), n))
+        // A star with a border, filled with one colour: all of the first colour goes, and the border stays, in its notches too.
+        val points = android.graphics.Path().apply { for (i in 0 until 10) { val q = if (i % 2 == 0) 62.0 else 35.0; val a = Math.PI * (i / 5.0 - .5); val x = (72 + q * Math.cos(a)).toFloat(); val y = (72 + q * Math.sin(a)).toFloat(); if (i == 0) moveTo(x, y) else lineTo(x, y) }; close() }
+        val star = pic { c, p -> p.color = grey; p.style = Paint.Style.FILL_AND_STROKE; p.strokeWidth = 10f; c.drawPath(points, p); p.style = Paint.Style.FILL; p.color = sky; c.drawPath(points, p) }.px()
+        val filled = Frame.read(star, n)!!.fill(IntArray(n * n) { navy })
+        assertTrue("no light blue left", filled.none { Color.alpha(it) > 200 && near(sky, it) }); assertTrue(near(navy, filled[72 * n + 72]))
+        val border = star.indices.filter { near(grey, star[it]) && Color.alpha(star[it]) == 255 }; assertTrue("${border.count { !near(grey, filled[it]) }} of ${border.size}", border.all { near(grey, filled[it]) })
+        // Filled by an icon of two halves, on a frame that is lighter at the top.
+        val lit = Frame.read(pic { c, p -> c.drawBitmap(frame, 0f, 0f, null); p.color = 0xFF55C8FF.toInt(); c.drawRect(40f, 20f, 104f, 40f, p) }.px(), n)!!
+        val red = 0xFFB02020.toInt(); val done = lit.fill(IntArray(n * n) { if (it % n < 72) navy else red })
+        assertTrue(near(navy, done[100 * n + 30])); assertTrue(near(red, done[100 * n + 110])); assertTrue("border", near(grey, done[72 * n + 9])); assertEquals("outside", 0, done[0])
+        assertTrue("still lighter there", android.graphics.Color.red(done[30 * n + 90]) > android.graphics.Color.red(done[100 * n + 90]))
+        assertTrue("to its border", lit.inside.let { it.left in 12..14 && it.right in 130..132 }); assertEquals(0f, lit.cover[72 * n + 9], .02f); assertEquals(1f, lit.cover[72 * n + 72])
+    }
+
+    /** With a pack that has nothing but a frame, on Mira's own icon. */
+    @Test fun framesAreFilledUnlessTheUserWantsOthers() {
+        TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!
+        var icon: Drawable = app.getDrawable(R.mipmap.ic_launcher)!!; assertTrue(icon is android.graphics.drawable.AdaptiveIconDrawable)
+        val p = object : IconPack(app.packageName, app.resources) { override fun back(seed: Int): Drawable = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF41BFFF.toInt()); cornerRadius = 22f; setStroke(4, 0xFF3E4444.toInt()); setSize(144, 144) } }.apply { parse(XmlPullParserFactory.newInstance().newPullParser().apply { setInput("<resources><iconback img1=\"x\"/><scale factor=\"0.7\"/></resources>".reader()) }) }
+        fun blue(kind: String, what: String = ""): Int { app.prefs[P.iconFrames] = kind; val b = app.icons.framed(p, icon, e); System.getenv("PICTURES")?.let { d -> java.io.File(d, "frame-$kind$what.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }; return px.count { android.graphics.Color.blue(it) > 200 && android.graphics.Color.red(it) < 120 } * 100 / px.size }
+        assertEquals(0, blue("FILL")); assertEquals(0, blue("NONE")); assertTrue("as the pack has it", blue("PACK") > 5)
+        // Older icons, which are pictures: full squares of many colours, with sharp and with round corners.
+        for (round in listOf(0f, 30f)) {
+            val b = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888); val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            paint.shader = android.graphics.LinearGradient(0f, 0f, 192f, 192f, intArrayOf(0xFF101850.toInt(), 0xFFC01010.toInt(), 0xFFF0E020.toInt()), null, android.graphics.Shader.TileMode.CLAMP); Canvas(b).drawRoundRect(0f, 0f, 192f, 192f, round, round, paint)
+            paint.shader = null; paint.color = Color.WHITE; Canvas(b).drawCircle(96f, 96f, 50f, paint)
+            icon = BitmapDrawable(app.resources, b)
+            val kind = if (round == 0f) "sharp" else "round"
+            assertEquals(kind, 0, blue("FILL", kind)); assertEquals(kind, 0, blue("NONE", kind)); assertEquals(kind, 0, blue("MATCH", kind)); assertTrue(kind, blue("PACK", kind) > 5)
+        }
+    }
+
+    /** A pack whose frame is only a ring, behind the icon or on top of it: the wallpaper showed between the two. */
+    @Test fun aRingIsFilledToo() {
+        TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!; val grey = 0xFF46464A.toInt()
+        fun ring(alpha: Int = 255) = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 44f; setStroke(8, ColorUtils.setAlphaComponent(grey, alpha)); setSize(144, 144) }
+        fun pack(back: Drawable?, upon: Drawable?) = object : IconPack(app.packageName, app.resources) { override fun back(seed: Int) = back; override fun upon() = upon }
+            .apply { parse(XmlPullParserFactory.newInstance().newPullParser().apply { setInput("<resources><iconback img1=\"x\"/><scale factor=\"0.7\"/></resources>".reader()) }) }
+        fun pic(f: (Canvas, Paint) -> Unit) = BitmapDrawable(app.resources, Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).also { f(Canvas(it), Paint(Paint.ANTI_ALIAS_FLAG)) })
+        val broom = pic { c, p -> p.color = 0xFFA5BFC0.toInt(); c.drawRoundRect(0f, 0f, 192f, 192f, 26f, 26f, p); p.color = 0xFFF5D030.toInt(); c.drawCircle(90f, 110f, 40f, p) }
+        val sign = pic { c, p -> p.color = 0xFF2050C0.toInt(); p.strokeWidth = 20f; c.drawLine(30f, 30f, 162f, 162f, p); c.drawLine(30f, 162f, 162f, 30f, p) }
+        val icons = mapOf("broom" to broom, "sign" to sign, "layers" to app.getDrawable(R.mipmap.ic_launcher)!!); val shown = ArrayList<Bitmap>()
+        for ((where, p) in mapOf("behind" to pack(ring(), null), "on top" to pack(null, ring()), "faint" to pack(null, ring(150)))) for ((name, icon) in icons) {
+            fun gaps(kind: String): Int { app.prefs[P.iconFrames] = kind; val b = app.icons.framed(p, icon, e).also { shown += it }; val n = b.width; val px = IntArray(n * n).also { b.getPixels(it, 0, n, 0, 0, n, n) }
+                assertEquals("$where $name $kind: outside", 0, Color.alpha(px[0]))
+                return (n / 10 until n * 9 / 10).count { x -> Color.alpha(px[n / 2 * n + x]) < if (where == "faint") 140 else 250 } }
+            for (kind in listOf("FILL", "MATCH")) assertEquals("$where $name $kind", 0, gaps(kind))
+            assertTrue("$where $name: as the pack has it", gaps("PACK") > 5)
+        }
+        System.getenv("PICTURES")?.let { d -> val n = shown[0].width; val all = Bitmap.createBitmap(9 * n, 3 * n, Bitmap.Config.ARGB_8888); Canvas(all).run { drawColor(0xFF101C60.toInt()); shown.forEachIndexed { i, b -> drawBitmap(b, i % 9f * n, i / 9f.toInt() * n.toFloat(), null) } }; File(d, "rings.png").outputStream().use { all.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        // Something in the middle, or a gap in the line, and it is not a ring.
+        fun closed(f: (Canvas, Paint) -> Unit) = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888).also { f(Canvas(it), Paint().apply { style = Paint.Style.STROKE; strokeWidth = 8f }) }.let { b -> Frame.closed(IntArray(144 * 144).also { b.getPixels(it, 0, 144, 0, 0, 144, 144) }, 144) }
+        assertNull("open", closed { c, p -> c.drawArc(12f, 12f, 132f, 132f, 0f, 340f, false, p) }); assertNull("nothing at all", closed { _, _ -> }); assertNull("small", closed { c, p -> c.drawCircle(72f, 72f, 20f, p) })
+    }
+
+    @Test fun framesThatThePackDoesNotHaveAreLeftOut() {
+        val p = pack("<iconback img1=\"gone\" img2=\"ic_lock\" img3=\"gone_too\"/>")
+        for (seed in -4..4) assertNotNull("$seed", p.back(seed))
+        assertNull(pack("<iconback img1=\"gone\"/>").back(1))
     }
 
     @Test fun iconsAreChosenByLetter() {

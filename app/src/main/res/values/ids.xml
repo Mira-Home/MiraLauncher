@@ -14,10 +14,21 @@
     <item name="theme_save_first" type="id" />
     <item name="sample_dock" type="id" />
     <item name="theme_card" type="id" />
+    <item name="fill_time" type="id" />
     <item name="way_back" type="id" />
+    <item name="way_on" type="id" />
+    <item name="search_end" type="id" />
+    <item name="search_best" type="id" />
+    <item name="theme_try" type="id" />
     <item name="choice_search" type="id" />
     <item name="sample_folder" type="id" />
     <item name="edit_icon" type="id" />
     <item name="edit_name" type="id" />
     <item name="edit_original" type="id" />
+    <item name="engine_name" type="id" />
+    <item name="engine_url" type="id" />
+    <item name="engine_icon" type="id" />
+    <!-- Marks what has the user's colours: see Shades.kt -->
+    <item name="shaded" type="id" />
+    <item name="shaded_text" type="id" />
 </resources>

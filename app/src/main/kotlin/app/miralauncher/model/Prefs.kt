@@ -170,6 +170,7 @@ object P {
     val packShape = pref("icon_pack_outline", "")
     val iconShadow = pref("icon_shadow", false)
     val roundLegacy = pref("icon_prefer_round", false)
+    val clockSeconds = pref("icon_clock_seconds", true)
     val iconBounce = pref("icon_press_animation", false)
     val wiggle = pref("drag_wiggle", false)
     val wallpaperColors = pref("colors_from_wallpaper", false)
@@ -178,6 +179,16 @@ object P {
     val clockHidden = pref("status_bar_clock_hidden", false)
     val reshapeLegacy = pref("icon_reshape_legacy", true)
     val maskUnthemed = pref("icon_mask_unthemed", true)
+    /** FILL, CONTINUE, MATCH, NONE or PACK: what becomes of the frames that an icon pack has for the icons of other apps. */
+    val iconFrames = pref("icon_frames", "FILL")
+    /** How an icon is continued past its edges: how large it stays, of 100, then what becomes of a border of its own, how much grain is added and what is behind an icon that has no background. */
+    val fillSize = pref("icon_fill_size", 90)
+    val fillBorder = pref("icon_fill_border", "KEEP")
+    val fillGrain = pref("icon_fill_grain", "FULL")
+    val fillPaper = pref("icon_fill_paper", "PALE")
+    val fillColor = pref("icon_fill_color", 0xFFFFFFFF.toInt())
+    /** The apps whose icons are not. */
+    val fillNot = pref("icon_fill_not", emptySet<String>())
     val normalizeIcons = pref("icon_normalize", true)
     val monochrome = pref("icon_monochrome", false)
     /** NORMAL, GLYPH (one colour on a plain tile), LIQUID (white on clear glass), GLASS (white on smoky glass) or GLASS_COLOR. */
@@ -204,6 +215,8 @@ object P {
     val popupGroup = pref("popup_group_shortcuts", false)
 
     // Night mode
+    /** Where the settings take their colours from: THEME, WALLPAPER or MIRA. */
+    val settingsColors = pref("settings_colors", "THEME")
     val nightMode = pref("night_mode", if (Support.systemNight) "SYSTEM" else "OFF")
     val nightColor = pref("night_background", 0xFF121212.toInt())
     val nightStart = pref("night_start_minutes", 20 * 60)
@@ -217,8 +230,11 @@ object P {
     val searchProvider = pref("search_provider", "DUCKDUCKGO")
     val searchProviderUrl = pref("search_provider_url", "https://example.com/search?q=%s")
     val searchContacts = pref("search_contacts", false)
+    val searchCalendar = pref("search_calendar", false)
     val searchHidden = pref("search_hidden_apps", true)
     val searchShortcuts = pref("search_shortcuts", true)
+    val searchOriginal = pref("search_original_names", true)
+    val searchPhone = pref("search_phone_settings", true)
     val searchCalculator = pref("search_calculator", true)
     val searchUnits = pref("search_units", true)
     val searchOneRow = pref("search_one_row", false)
@@ -233,6 +249,7 @@ object P {
     /** Places to search the user added, each a name and an address with %s, with a tab between. */
     val searchOwn = pref("search_own_providers", emptySet<String>())
     val searchTab = pref("search_default_tab", "FREQUENT")
+    val searchTabRows = pref("search_tab_rows", 3)
 
     // Badges
     val badgeStyle = pref("badge_style", "OFF")

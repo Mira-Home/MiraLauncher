@@ -110,7 +110,7 @@ class CardTest {
             val lines = every(screen()); assertEquals("a line for each", 1, lines.count { it.title == one })
             assertEquals("One · " + app.getString(R.string.card_always), lines.first { it.title == one }.summary)
             tap("Music"); assertEquals("Music", a.title); tap(app.getString(R.string.remove_card))
-            assertEquals("back to the list, with the other left", listOf(""), Card.read(p[P.cards]).map { it.title }); assertTrue(every(screen()).none { it.title == "Music" }); assertEquals(app.getString(R.string.page_cards), a.title)
+            assertEquals("back to the list, with the other left", listOf(""), Card.read(p[P.cards]).map { it.title }); assertTrue(every(screen()).none { it.title == "Music" }); assertEquals(app.getString(R.string.page_notes), a.title)
         } }
     }
 
@@ -139,7 +139,8 @@ class CardTest {
             assertNull("the button is gone", a.findViewById(R.id.way_back))
         } }
         ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "dock").putExtra(SettingsActivity.EXTRA_AT, 3)).use { s -> s.onActivity { a ->
-            settle(); assertEquals(app.getString(R.string.page_dock), a.title); a.onBackPressedDispatcher.onBackPressed(); settle(); assertEquals("the list of pages is behind it", app.getString(R.string.settings_name), a.title)
+            settle(); assertEquals(app.getString(R.string.page_dock), a.title)
+            val m = a.shown().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first().layoutManager as androidx.recyclerview.widget.LinearLayoutManager; assertEquals("the same row is first", 3, m.findFirstVisibleItemPosition()); a.onBackPressedDispatcher.onBackPressed(); settle(); assertEquals("the list of pages is behind it", app.getString(R.string.settings_name), a.title)
         } }
     }
 
@@ -170,7 +171,7 @@ class CardTest {
             for ((i, page) in SetupActivity.PAGES.withIndex()) {
                 assertTrue("$i: ${a.texts()}", a.getString(page.second) in a.texts()); a.picture("setup-${i + 1}")
                 if (i == 1) p[P.searchBar] = "DOCK_BELOW"
-                a.press(if (i == 2) R.string.done else R.string.next)
+                a.press(if (i == SetupActivity.PAGES.lastIndex) R.string.done else R.string.next)
             }
             assertTrue(a.isFinishing); assertTrue("one search bar is enough", app.store.items.none { it.type == ItemType.SEARCH_BAR })
         } }

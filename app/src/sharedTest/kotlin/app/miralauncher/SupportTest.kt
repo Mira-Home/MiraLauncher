@@ -37,11 +37,11 @@ class SupportTest {
     }
     private fun choices(id: String, p: Pref<String>) = page(id) { findPreference<ListPreference>(p.key)!!.entryValues.map { it.toString() } }
 
-    @Test fun themedIcons() = offered("themed icons", 33, page("look") { findPreference<Preference>(P.monochrome.key) != null })
+    @Test fun themedIcons() = offered("themed icons", 33, "THEMED" in choices("icons", P.iconStyle))
 
-    @Test fun automaticStatusBarIcons() = choices("look", P.statusDarkIcons).let { offered("automatic status bar icons", 31, "AUTO" in it); assertTrue("ON" in it && "OFF" in it) }
+    @Test fun automaticStatusBarIcons() = choices("bars", P.statusDarkIcons).let { offered("automatic status bar icons", 31, "AUTO" in it); assertTrue("ON" in it && "OFF" in it) }
 
-    @Test fun nightModeFollowsTheSystem() = choices("night", P.nightMode).let { offered("follow the system", 29, "SYSTEM" in it); assertTrue(it.containsAll(listOf("OFF", "ALWAYS", "TIME"))) }
+    @Test fun nightModeFollowsTheSystem() = choices("themes", P.nightMode).let { offered("follow the system", 29, "SYSTEM" in it); assertTrue(it.containsAll(listOf("OFF", "ALWAYS", "TIME"))) }
 
     @Test fun actionsInThePicker() {
         var names = emptyList<String>()
@@ -50,18 +50,18 @@ class SupportTest {
     }
 
     /** Something newer versions of Android took away. */
-    @Test fun closingApps() = assertEquals("Close app on API $sdk", sdk <= 33, page("look") { "CLOSE" in findPreference<androidx.preference.MultiSelectListPreference>(P.popupItems.key)!!.entryValues })
+    @Test fun closingApps() = assertEquals("Close app on API $sdk", sdk <= 33, page("menu") { "CLOSE" in findPreference<androidx.preference.MultiSelectListPreference>(P.popupItems.key)!!.entryValues })
 
     @Test fun aChoiceFromANewerDeviceFallsBack() {
         val prefs = App.of(ctx).prefs
         prefs[P.nightMode] = "SYSTEM"
-        choices("night", P.nightMode)
+        choices("themes", P.nightMode)
         assertEquals(if (sdk >= 29) "SYSTEM" else "OFF", prefs[P.nightMode])
         prefs[P.nightMode] = "OFF"
     }
 
     @Test fun defaultsAreAlwaysAmongTheChoices() {
-        for ((id, p) in listOf("look" to P.statusDarkIcons, "night" to P.nightMode, "look" to P.iconShape, "look" to P.orientation)) assertTrue(p.key, p.default in choices(id, p))
+        for ((id, p) in listOf("bars" to P.statusDarkIcons, "themes" to P.nightMode, "icons" to P.iconShape, "bars" to P.orientation, "themes" to P.settingsColors)) assertTrue(p.key, p.default in choices(id, p))
     }
 
     /** The page says what the settings themselves offer, and marks this phone's version, once. */

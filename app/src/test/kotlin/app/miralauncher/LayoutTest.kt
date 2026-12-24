@@ -1,0 +1,132 @@
+package app.miralauncher
+
+import android.content.Intent
+import android.graphics.Color
+import android.view.View
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import androidx.preference.PreferenceFragmentCompat
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.all
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.shown
+import app.miralauncher.backup.Themes
+import app.miralauncher.model.P
+import app.miralauncher.service.BadgeService
+import app.miralauncher.settings.Hole
+import app.miralauncher.settings.Page
+import app.miralauncher.settings.Ink
+import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.Shades
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Where the settings are, and the colours they have. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h720dp-xhdpi")
+class LayoutTest {
+    private val app = TestPhone.app
+    private val p = app.prefs
+    private fun open(page: String?, f: (SettingsActivity) -> Unit) = ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); f(it) } }
+    private fun texts(a: SettingsActivity) = a.shown().filterIsInstance<TextView>().filter { it.text.isNotBlank() && it.alpha == 1f }
+
+    @Test fun optionsThatDoNothingAreLeftOutButCanBeFound() {
+        TestPhone.install("t.a" to "Aa"); p[P.dockEnabled] = false
+        open("dock") { a -> assertFalse(a.getString(R.string.icons_per_page) in texts(a).map { "${it.text}" }) }
+        open(null) { a ->
+            a.findViewById<android.widget.EditText>(R.id.settings_search).setText(a.getString(R.string.icons_per_page)); settle()
+            assertTrue("${texts(a).map { it.text }}", texts(a).any { a.getString(R.string.needs_other, a.getString(R.string.show_dock)) in it.text })
+        }
+        // By where it was before.
+        open(null) { a -> a.findViewById<android.widget.EditText>(R.id.settings_search).setText(a.getString(R.string.page_look)); settle(); assertTrue(a.getString(R.string.icon_shape) in texts(a).map { "${it.text}" }) }
+    }
+
+    @Test fun rowsSayWhatIsSetInside() {
+        p[P.desktopRows] = 7; p[P.drawerStyle] = "LIST"
+        open("home") { a -> assertTrue("${texts(a).map { it.text }}", texts(a).any { "${a.getString(R.string.rows)}: 7 · ${a.getString(R.string.columns)}: 5" in it.text }) }
+    }
+
+    @Test fun whatIsOffDoesNotLookOn() = Unit.also {
+        open("icons") { a ->
+            val f = a.supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().first(); fun every(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) every(it) else listOf(it) }
+            fun row() = every(f.preferenceScreen).first { it.title == a.getString(R.string.movement) }.summary.toString()
+            assertEquals(a.getString(R.string.off), row())
+        }
+        p[P.wiggle] = true; open("icons") { a -> val f = a.supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().first(); assertTrue((0 until f.preferenceScreen.preferenceCount).map(f.preferenceScreen::getPreference).filterIsInstance<androidx.preference.PreferenceGroup>().any { g -> (0 until g.preferenceCount).any { g.getPreference(it).summary == a.getString(R.string.wiggle) } }) }
+    }
+
+    @Test fun thePermissionsPageIsOnlyAboutPermissions() {
+        android.provider.Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", android.content.ComponentName(app, BadgeService::class.java).flattenToString())
+        fun badges(page: String): Boolean { var there = false; open(null) { a ->
+            val f = Page().apply { arguments = android.os.Bundle().apply { putString("page", page) } }; a.supportFragmentManager.beginTransaction().replace(android.R.id.content, f).commitNow(); settle()
+            there = f.findPreference<androidx.preference.Preference>(P.badgeStyle.key) != null
+        }; return there }
+        assertFalse(badges("permissions")); assertTrue(badges("setup_permissions")); assertTrue(badges("badges"))
+    }
+
+    @Test fun oldPagesLeadToTheNewOnes() { for ((old, new) in Page.MOVED) open(old) { a -> assertEquals(old, a.getString(Page.TITLES.getValue(new)), a.title) } }
+
+    @Test fun mirasOwnColoursUnlessSomethingElseIsSet() {
+        assertNull("nothing changed", Shades.of(app))
+        p[P.drawerColor] = 0xFF102030.toInt(); assertEquals(0xFF102030.toInt(), Shades.of(app)!!.page.ground)
+        p[P.settingsColors] = "MIRA"; assertNull(Shades.of(app))
+        p[P.settingsColors] = "THEME"; p[P.drawerColor] = 0x10000000; p[P.drawerCell.labelColor] = Color.WHITE; assertTrue("solid, and dark for the light names", Shades.of(app)!!.page.run { dark && Color.alpha(ground) == 255 })
+    }
+
+    @Test fun whateverIsChosenCanBeRead() {
+        val all = listOf(0xFFFFFFFF, 0xFF000000, 0xFF808080, 0xFF777777, 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFFE08A3C, 0xFF3C6FB0).map { it.toInt() }
+        for (g in all) for (t in all) Ink(g, t, t).run {
+            fun of(c: Int) = ColorUtils.calculateContrast(c, ground)
+            assertTrue("%08X on %08X".format(t, g), of(text) >= 4.5 && of(dim) >= 4.4 && of(accent) >= 4.4)
+        }
+    }
+
+    @Config(qualifiers = "w360dp-h1700dp-hdpi")
+    /** Every page, as each of Mira's own themes makes it look. */
+    @Test fun everyPageCanBeReadInEveryTheme() {
+        TestPhone.install(*(1..8).map { "t.a$it" to "App $it" }.toTypedArray())
+        val themes = Themes(app)
+        for ((i, t) in themes.ready().withIndex()) {
+            themes.apply(t); val s = Shades.of(app)!!
+            for (page in listOf<String?>(null) + Page.TITLES.keys.filter { i == 0 || '_' !in it }) open(page) { a ->
+                a.picture("shade-$i-${page ?: "main"}"); val bar = a.window.decorView.all().filterIsInstance<androidx.appcompat.widget.Toolbar>().firstOrNull()?.all().orEmpty().toSet()
+                fun inHole(v: View): Boolean = generateSequence<Any>(v) { (it as? View)?.parent }.any { it is Hole }
+                for (v in texts(a)) if (!inHole(v) && v.background == null) assertTrue("$i $page ${v.text}", ColorUtils.calculateContrast(ColorUtils.compositeColors(v.currentTextColor, (if (v in bar) s.bar else s.page).ground), (if (v in bar) s.bar else s.page).ground).let { if (v.isEnabled) it >= 4.4 else true })
+            }
+        }
+    }
+
+    @Test fun aNewColourShowsAtOnceAndTheUserStaysWhereTheyAre() {
+        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer")).use { s ->
+            s.onActivity { settle(); assertNull(it.shades); p[P.drawerColor] = 0xFF102030.toInt(); settle() }
+            s.onActivity { settle(); assertEquals(0xFF102030.toInt(), it.shades!!.page.ground); assertEquals(app.getString(R.string.action_app_drawer), it.title) }
+        }
+    }
+
+    @Test fun questionsHaveTheColoursToo() {
+        themesApply(1)
+        open("home_scroll") { a ->
+            val f = a.supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().first(); f.onDisplayPreferenceDialog(f.findPreference<androidx.preference.ListPreference>(P.scrollEffect.key)!!); settle()
+            val d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); d.window!!.decorView.run { viewTreeObserver.dispatchOnPreDraw(); picture("shade-question") }
+            val bar = a.shades!!.bar
+            for (v in d.window!!.decorView.all().filterIsInstance<TextView>().filter { it.isShown && it.text.isNotBlank() }) assertTrue("${v.text}", ColorUtils.calculateContrast(v.currentTextColor or 0xFF000000.toInt(), bar.ground) >= 4.4)
+        }
+    }
+    private fun themesApply(i: Int) = Themes(app).run { apply(ready()[i]) }
+
+    @Test fun iconSizeAndNamesOfEachPlaceAreOnOnePage() {
+        TestPhone.install("t.a" to "Aa")
+        open("icons") { a ->
+            val list = a.window.decorView.all().filterIsInstance<RecyclerView>().first()
+            fun chip(): View? { for (i in 0 until list.adapter!!.itemCount) { a.window.decorView.all().firstOrNull { it.isShown && it.tag == "2" }?.let { return it }; list.scrollToPosition(i); settle() }; return null }
+            chip()!!.performClick(); settle()
+            val f = a.supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().first()
+            assertNotNull(f.findPreference(P.drawerCell.label.key)); assertNull(f.findPreference(P.desktopCell.label.key))
+        }
+    }
+}

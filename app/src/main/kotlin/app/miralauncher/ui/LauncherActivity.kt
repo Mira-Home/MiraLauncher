@@ -44,10 +44,13 @@ import app.miralauncher.service.Clock
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.backup.Choice
+import app.miralauncher.backup.Themes
+import app.miralauncher.backup.Wallpapers
+import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.count
 import app.miralauncher.str
-import app.miralauncher.settings.ImportActivity
 
 class LauncherActivity : AppCompatActivity() {
     @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
@@ -78,7 +81,12 @@ class LauncherActivity : AppCompatActivity() {
     private var inFront = false
     private val iconViews = ArrayList<Pair<Item, IconView>>()
     /** Something was changed on another screen, such as in settings: get ready behind it, so that coming home takes no time. */
-    private val onEdit: () -> Unit = { if (!inFront) { dirty = true; root.removeCallbacks(behind); root.postDelayed(behind, 500) } }
+    private val onEdit: () -> Unit = { if (!inFront) { edited = true; soon() } }
+    private fun soon() { dirty = true; root.removeCallbacks(behind); root.postDelayed(behind, 500) }
+    /** What is out of date was changed by the user, and not just an app that was updated. */
+    private var edited = false
+    /** Coming home must not wait for an app that was updated a moment ago: first the home screen as it was, then as it is. */
+    private val catchUp: Runnable = Runnable { if (dirty && inFront && !isDestroyed) { if (root.touched) root.postDelayed(this.catchUp, 200) else rebuild() } }
     private val behind: Runnable = Runnable {
         if (!dirty || inFront || isDestroyed || lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return@Runnable
         // Another feed app is connected to only when the home screen is there to show it.
@@ -89,7 +97,7 @@ class LauncherActivity : AppCompatActivity() {
         if (isDestroyed) return@Runnable
         if (!app.icons.ready) root.postDelayed(this.prepare, 100) else android.os.Looper.myQueue().addIdleHandler { if (!isDestroyed) drawer.prepare(); false }
     }
-    private val onAppChanged: () -> Unit = { if (inFront && !root.touched) rebuild() else { dirty = true; if (!inFront) onEdit() } } // apps are often updated while another is in use
+    private val onAppChanged: () -> Unit = { if (inFront && !root.touched) rebuild() else { dirty = true; if (!inFront) soon() } } // apps are often updated while another is in use
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -109,6 +117,8 @@ class LauncherActivity : AppCompatActivity() {
         home.onGesture = { if (it == Gesture.SWIPE_UP && dockWaits) showDock(true) else if (it == Gesture.SWIPE_DOWN && dockOut) showDock(false) else gesture(it) }
         home.atEdge = { forward -> !workspace.infinite && if (forward) workspace.page == workspace.childCount - 1 else workspace.page == 0 && feed == null }
         home.onLongPress = ::homeMenu
+        // Live wallpapers with buttons, such as those made with KLWP, learn of a tap only from the launcher.
+        home.onTap = { e -> root.windowToken?.let { WallpaperManager.getInstance(this).sendWallpaperCommand(it, WallpaperManager.COMMAND_TAP, e.rawX.toInt(), e.rawY.toInt(), 0, null) } }
         home.follower = object : GestureLayer.Follower {
             override fun begin(): Boolean {
                 if (dockWaits || !drawer.follows || Launchable.parse(app.prefs[P.gestures.getValue(Gesture.SWIPE_UP)]) != Launchable.Do(Action.APP_DRAWER)) return false
@@ -121,8 +131,9 @@ class LauncherActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, i ->
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = i.getInsets(WindowInsetsCompat.Type.ime())
-            insets = Rect(b.left, b.top, b.right, b.bottom)
-            home.setPadding(b.left, b.top, b.right, b.bottom); dockBackground()
+            val bottom = b.bottom + raisedButtons(i)
+            insets = Rect(b.left, b.top, b.right, bottom)
+            home.setPadding(b.left, b.top, b.right, bottom); dockBackground()
             shade()
             (listOfNotNull(drawer, search, previews, widgetPanel, editor) + folders).forEach { inset(it, ime.bottom) }
             i
@@ -154,8 +165,15 @@ class LauncherActivity : AppCompatActivity() {
     override fun onStart() {
         val began = android.os.SystemClock.uptimeMillis()
         super.onStart(); widgets.start(); feed?.onStart()
+        // Only Android itself can send any of these.
+        registerReceiver(time, android.content.IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_DATE_CHANGED) })
+        app.icons.movers += onMoved; app.icons.tick(); root.removeCallbacks(second); second.run(); if (app.icons.late.isNotEmpty()) { onMoved(app.icons.late); app.icons.late.clear() }
         root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); Report.took("Coming home, once Android says so", began); return true }
+            override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); 
+                // It is there once it is drawn, which takes longest after a while away.
+                if (android.os.Build.VERSION.SDK_INT >= 29 && root.isHardwareAccelerated) root.viewTreeObserver.registerFrameCommitCallback { root.post { Report.cameHome(began) } } else Report.cameHome(began)
+                return true
+            }
         })
     }
 
@@ -173,13 +191,41 @@ class LauncherActivity : AppCompatActivity() {
     /** Whether dark text reads well on the wallpaper. Android can be slow to answer, so it is asked only when the wallpaper changes. */
     private var brightWallpaper: Boolean? = null
     private val onWallpaper = if (android.os.Build.VERSION.SDK_INT < 31) null else WallpaperManager.OnColorsChangedListener { _, which -> if (which and WallpaperManager.FLAG_SYSTEM != 0) { brightWallpaper = null; if (inFront) applyBars() } }
-    override fun onStop() { endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); feed?.onStop(); super.onStop() }
+    /** Once a minute, and only while the home screen is there to be seen. */
+    private val time = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context, i: Intent) = app.icons.tick() }
+    private val onMoved: (Set<Bitmap>) -> Unit = { which ->
+        fun look(v: View) {
+            if (v is IconView) v.moved(which)
+            else if (v is android.widget.ImageView) { if ((v.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap in which) v.invalidate() }
+            else if (v is ViewGroup) for (i in 0 until v.childCount) look(v.getChildAt(i))
+        }
+        look(root)
+    }
+    /** Once a second, for the clocks that are on the screen right now. Those in folders are redrawn with their folder. */
+    private val second: Runnable = object : Runnable {
+        override fun run() {
+            val all = app.icons.ticking()
+            if (all.isNotEmpty()) clocksSeen(all).let { if (it.isNotEmpty()) app.icons.tick(only = it) }
+            root.postDelayed(this, 1000 - System.currentTimeMillis() % 1000)
+        }
+    }
+    internal fun clocksSeen(all: Set<Bitmap>): Set<Bitmap> {
+        val seen = HashSet<Bitmap>(); val r = Rect()
+        fun look(v: View) {
+            if (v.visibility != View.VISIBLE || v.alpha == 0f) return
+            if (v is IconView) { val own = v.shown(all); if (own.isNotEmpty() && v.getGlobalVisibleRect(r)) seen += own }
+            else if (v is android.widget.ImageView) (v.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let { if (it in all && v.getGlobalVisibleRect(r)) seen += it }
+            else if (v is ViewGroup) for (i in 0 until v.childCount) look(v.getChildAt(i))
+        }
+        look(root); return seen
+    }
+    override fun onStop() { unregisterReceiver(time); root.removeCallbacks(second); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); feed?.onStop(); super.onStop() }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); feed?.attach() }
     override fun onResume() {
         super.onResume()
         inFront = true
         val night = look.night
-        if (dirty || Look(this, app.prefs).night != night) rebuild()
+        if (dirty && edited || Look(this, app.prefs).night != night) rebuild() else if (dirty) root.postDelayed(catchUp, 100)
         applyBars()
         Clock.update(this, true)
         feed?.onResume()
@@ -196,7 +242,7 @@ class LauncherActivity : AppCompatActivity() {
         feed?.destroy()
         if (android.os.Build.VERSION.SDK_INT >= 31) WallpaperManager.getInstance(this).removeOnColorsChangedListener(onWallpaper!!)
         root.removeCallbacks(resized)
-        app.listeners -= onAppChanged; app.editListeners -= onEdit; root.removeCallbacks(behind); root.removeCallbacks(prepare)
+        app.listeners -= onAppChanged; app.editListeners -= onEdit; root.removeCallbacks(behind); root.removeCallbacks(catchUp); root.removeCallbacks(prepare)
         app.apps.onInstalled = null
         BadgeService.onChange = null
         super.onDestroy()
@@ -248,7 +294,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun closeAll(): Boolean {
         var any = false
         fun close(open: Boolean, how: () -> Unit) { if (open) { how(); any = true } }
-        close(popup != null, ::closePopup); close(resize != null, ::closeResize); close(folder != null, ::closeFolders); close(search != null, ::closeSearch)
+        close(popup != null, ::closePopup); close(resize != null, ::closeResize); close(folder != null, ::closeFolders); close(search != null) { closeSearch() }
         close(previews != null, ::closePreviews); close(editor != null, ::closeEditor); close(widgetPanel != null, ::closeWidgets)
         close(drawer.isOpen, ::closeDrawer); close(dockOut) { showDock(false) }
         return feed?.close() == true || any
@@ -258,7 +304,7 @@ class LauncherActivity : AppCompatActivity() {
 
     fun rebuild() {
         val began = android.os.SystemClock.uptimeMillis()
-        dirty = false; builtFor = sizes()
+        dirty = false; edited = false; builtFor = sizes()
         val p = app.prefs
         app.icons.refresh()
         look = Look(this, p)
@@ -369,18 +415,25 @@ class LauncherActivity : AppCompatActivity() {
         for (v in listOf(home, column)) { v.clipChildren = further == 0; v.clipToPadding = further == 0 }
     }
 
+    /** The name that an app, shortcut or folder shows. */
+    private fun nameOf(item: Item): String {
+        val owner = app.store.owner(item)
+        return groupOf(item)?.title ?: if (owner !== item) owner.title else if (item.customTitle) item.title else (item.target as? Launchable.App)?.let(app.apps::find)?.label ?: item.title
+    }
+
     /** Builds the view for an app, shortcut or folder, with its click, swipe and long-press behaviour. */
     fun iconFor(item: Item, style: CellStyle, horizontal: Boolean = false): IconView {
         val p = app.prefs
         val v = IconView(this, style, horizontal)
         val t = item.target
         val entry = (t as? Launchable.App)?.let(app.apps::find)
-        val group = groupOf(item); val owner = app.store.owner(item)
-        v.label = group?.title ?: if (owner !== item) owner.title else if (item.customTitle) item.title else entry?.label ?: item.title
+        val owner = app.store.owner(item)
+        v.label = nameOf(item)
         if (item.type == ItemType.FOLDER) {
-            v.folder = FolderShape.pick(contentsOf(item), FolderShape.room(p[P.folderPreview]), ::previewRank).map(::miniature)
+            if (v.label.isEmpty()) v.contentDescription = str(R.string.folder_with, contentsOf(item).joinToString { nameOf(it).ifEmpty { str(R.string.folder_word) } })
+            v.refill = { FolderShape.pick(contentsOf(item), FolderShape.room(p[P.folderPreview]), ::previewRank).map(::miniature) }; v.folder = v.refill!!()
             v.folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), p[P.folderIconOutline], p[P.glass])
-            if (owner.customIcon) v.icon = app.icons.of(owner)
+            v.icon = ownIcon(item)
             v.setOnClickListener {
                 val first = contentsOf(item).firstOrNull { it.type == ItemType.ITEM }
                 if (owner.swipeToOpen && first != null) actions.open(first.target, v) else openFolder(item, v)
@@ -483,7 +536,7 @@ class LauncherActivity : AppCompatActivity() {
     fun openGroup(g: Group, anchor: View?) =
         showFolder(FolderWindow(this, g.title, drawer.itemsIn(g), null, anchor, null, { v ->
             val locked = app.prefs[P.desktopLock]
-            folderMenu(v, if (locked) null else ({ editGroup(g) }), if (locked) null else ({ nestGroup(g) }))
+            folderMenu(v, if (locked) null else ({ editFolder(g) }), if (locked) null else ({ nestGroup(g) }))
         }))
 
     private fun folderMenu(v: View, edit: (() -> Unit)?, places: (() -> Unit)?) {
@@ -501,6 +554,9 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun groupOf(item: Item): Group? = if (item.link < 0) app.store.groups.firstOrNull { it.id == -item.link } else null
 
+    /** The icon the user chose for a folder, if any. */
+    private fun ownIcon(folder: Item): Bitmap? = (groupOf(folder)?.icon ?: app.store.owner(folder).takeIf { it.customIcon }?.icon)?.let(app.icons::picked)
+
     /** What a folder shows, wherever its contents are kept. */
     private fun contentsOf(folder: Item): List<Item> = groupOf(folder)?.let(drawer::itemsIn) ?: app.store.folderItems(folder)
 
@@ -508,8 +564,8 @@ class LauncherActivity : AppCompatActivity() {
     private fun offered(item: Item) = item.container == 0L && (item.target as? Launchable.App)?.let { app.apps.find(it) == null && app.apps.offers(keyOf(it)) } == true
     private fun keyOf(t: Launchable.App) = "${t.component.flattenToString()}#${t.profile}"
 
-    /** What an app calls itself, which search shows even if the user has renamed it. */
-    fun originalName(item: Item) = (item.target as? Launchable.App)?.let(app.apps::find)?.original
+    /** What search calls an app. */
+    fun nameInSearch(item: Item) = (item.target as? Launchable.App)?.let(app.apps::find)?.inSearch(app.prefs)
 
     /** Folder previews show apps first, then folders, then what is not installed. */
     private fun previewRank(item: Item) = if (item.type == ItemType.FOLDER) 1 else if (offered(item)) 2 else 0
@@ -518,7 +574,8 @@ class LauncherActivity : AppCompatActivity() {
     private fun miniature(item: Item): Bitmap = miniature(item, 2)
     private fun miniature(item: Item, depth: Int): Bitmap {
         val o = app.store.owner(item)
-        if (item.type != ItemType.FOLDER || o.customIcon) return app.icons.of(o)
+        if (item.type != ItemType.FOLDER) return app.icons.of(o)
+        ownIcon(item)?.let { return it }
         val inside = contentsOf(item)
         val s = app.icons.size
         return createBitmap(s, s).also { b ->
@@ -567,10 +624,12 @@ class LauncherActivity : AppCompatActivity() {
     fun openSearch(text: String? = null) {
         if (search != null) return
         search = SearchOverlay(this).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)); it.field.requestFocus(); showKeyboard(it.field); text?.let { t -> it.field.setText(t); it.field.setSelection(it.field.length()) } }
+        search?.arrive()
         if (app.prefs[P.searchWindow]) applyBars() else fadeHome(false)
     }
 
-    fun closeSearch() { search?.let { search = null; hideKeyboard(); root.removeView(it); fadeHome(!drawer.isOpen) } }
+    /** Without [slowly] it is gone at once, as when something is dragged out of it. */
+    fun closeSearch(slowly: Boolean = true) { search?.let { search = null; hideKeyboard(); if (slowly) it.leave { root.removeView(it) } else root.removeView(it); fadeHome(!drawer.isOpen) } }
 
     fun openPreviews() {
         if (previews != null) return
@@ -601,10 +660,14 @@ class LauncherActivity : AppCompatActivity() {
     private fun homeMenu() {
         if (editor != null || drawer.isOpen || search != null || previews != null || widgetPanel != null) return
         closePopup(); closeResize()
-        editor = HomeEditor(this, home).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
+        // One that has not quite gone yet comes back from where it is.
+        val before = leaving?.also { it.stop(); root.removeView(it) }; leaving = null
+        editor = HomeEditor(this, home, before?.back ?: 0f).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
     }
 
-    fun closeEditor() { editor?.let { editor = null; it.leave(); root.removeView(it) } }
+    fun closeEditor() { editor?.let { editor = null; leaving = it; it.leave { root.removeView(it); if (leaving === it) leaving = null } } }
+    /** One that is still on its way out. */
+    private var leaving: HomeEditor? = null
 
     fun editGroup(g: Group) = startActivity(Intent(this, GroupsActivity::class.java).putExtra(GroupsActivity.EXTRA_GROUP, g.id))
 
@@ -624,7 +687,6 @@ class LauncherActivity : AppCompatActivity() {
             val pkg = (t as Launchable.App).component.packageName
             rows += MenuRow(str(R.string.install), symbol = R.drawable.ic_store) { actions.install(pkg) }
             if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editApp(item) }
-            if (!locked) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { chooseGroups(t) }
             rows += MenuRow(str(R.string.remove), symbol = R.drawable.ic_remove) { app.apps.dismiss(pkg, true); rebuild() }
             return menu(rows, b.centerX(), b.top, b.bottom)
         }
@@ -637,15 +699,13 @@ class LauncherActivity : AppCompatActivity() {
         if (item.type == ItemType.SEARCH_BAR) rows += barRows()
         val group = groupOf(item)
         if (group != null) {
-            if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editGroup(group) }
-            if (!locked && fromDrawer) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { nestGroup(group) }
-        } else if (item.type == ItemType.FOLDER && !locked) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { linkFolder(item) }
+            if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editFolder(group) }
+        }
         if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { if (fromDrawer && t is Launchable.App) editApp(item) else editItem(item) }
         if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow(str(R.string.menu_resize), symbol = R.drawable.ic_resize) {
             closeResize()
             (v.parent as? CellLayout)?.let { c -> resize = ResizeFrame(this, item, c, v).also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) } }
         }
-        if (!locked && fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_folders), symbol = R.drawable.ic_folders) { chooseGroups(t) }
         if (!locked && !fromDrawer && "REMOVE" in show) rows += MenuRow(str(R.string.remove), symbol = R.drawable.ic_remove) { removeItem(item); rebuild() }
         if (fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
         if (!locked && t is Launchable.App && "WIDGETS" in show && widgets.has(t.component.packageName)) rows += MenuRow(str(R.string.menu_widgets), symbol = R.drawable.ic_widgets) { closeFolders(); openWidgets(t.component.packageName) }
@@ -677,21 +737,51 @@ class LauncherActivity : AppCompatActivity() {
     private fun preview(page: String, at: Int) {
         endPreview(); closeAll()
         if (dirty) rebuild()
-        when (page) {
+        val place = page.substringBefore('_')
+        when (place) {
             "drawer" -> openDrawer()
             "folders" -> app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.container == Box.DESKTOP || it.type == ItemType.FOLDER && it.container == Box.DOCK }?.let { openFolder(it, null) } ?: openDrawer()
             "search" -> openSearch()
             "dock" -> showDock(true)
         }
         // Where it is least in the way.
-        val below = page in listOf("drawer", "folders")
-        wayBack = TextView(this).apply {
-            id = R.id.way_back; text = str(R.string.back_to_settings); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(22), 0, dp(22), 0); elevation = dp(24).toFloat()
-            background = Look.pressable(0xF0232D4D.toInt(), dp(24).toFloat())
-            setOnClickListener { endPreview(); startActivity(Intent(this@LauncherActivity, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page).putExtra(SettingsActivity.EXTRA_AT, at)) }
-        }.also { root.addView(it, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, dp(48), Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(20) }) }
+        val below = place in listOf("drawer", "folders"); val tried = Themes.trying.takeIf { page == TRIAL }
+        fun pill(words: Int, name: Int, color: Int, act: () -> Unit) = TextView(this).apply {
+            id = name; text = str(words); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(22), 0, dp(22), 0); elevation = dp(24).toFloat()
+            background = Look.pressable(color, dp(24).toFloat()); setOnClickListener { act() }
+        }
+        val back = pill(R.string.back_to_settings, R.id.way_back, 0xF0232D4D.toInt()) {
+            endPreview()
+            val to = Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, if (page == TRIAL) "themes" else page).putExtra(SettingsActivity.EXTRA_AT, at)
+            if (tried == null) startActivity(to) else startActivities(arrayOf(to.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_TRIED, true)))
+        }
+        wayBack = back
+        wayBox = if (tried == null) back else LinearLayout(this).apply {
+            clipChildren = false; clipToPadding = false
+            addView(back, LinearLayout.LayoutParams(-2, dp(48)))
+            addView(pill(R.string.theme_apply, R.id.way_on, 0xF0C06A2B.toInt()) { endPreview(); wear(tried) }, LinearLayout.LayoutParams(-2, dp(48)).apply { marginStart = dp(8) })
+        }
+        if (tried?.wallpaper == true) backdrop = android.widget.ImageView(this).apply {
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            val t = tried.theme; setImageBitmap(t.painted?.let { Wallpapers.paint(it, root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)) } ?: t.wallpaper?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) })
+        }.also { root.addView(it, 0, FrameLayout.LayoutParams(MATCH, MATCH)) }
+        root.addView(wayBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, dp(48), Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(12) })
     }
-    private fun endPreview() { wayBack?.let(root::removeView); wayBack = null }
+    /** Holds the buttons shown during a preview. */
+    private var wayBox: View? = null
+    /** Stands in for the wallpaper of a theme that is being tried on: apps cannot bring the real one back. */
+    private var backdrop: View? = null
+    private fun wear(c: Choice) {
+        val themes = Themes(app)
+        try { themes.use(c) } catch (e: java.io.IOException) { return toast(str(R.string.import_stopped, e.message.orEmpty())) }
+        toast(str(R.string.theme_applied)); Themes.trying = null
+        if (c.wallpaper) kotlin.concurrent.thread { if (!themes.hang(c.theme)) root.post { toast(str(R.string.theme_wallpaper_failed)) } }
+    }
+    private fun endPreview() {
+        if (wayBack == null) return
+        root.removeView(wayBox); backdrop?.let(root::removeView); wayBack = null; wayBox = null; backdrop = null
+        Themes(app).endTrial()
+    }
 
     private var undoBar: View? = null
     private var afterUndo: (() -> Unit)? = null
@@ -721,12 +811,31 @@ class LauncherActivity : AppCompatActivity() {
         afterUndo?.let { afterUndo = null; it() }
     }
 
-    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> editor(item.title.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item, app.icons.of(item).takeIf { item.type != ItemType.FOLDER },
-        name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != item.title) { item.title = n; item.customTitle = true } }, icon = { b -> item.icon = b; item.customIcon = b != null },
-        groups = (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
-        original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) }) {
+    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> val now = nameOf(item); editor(now.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item, if (item.type == ItemType.FOLDER) pictureOf(item) else app.icons.of(item),
+        name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != now) { item.title = n; item.customTitle = true } }, icon = { b -> item.icon = b; item.customIcon = b != null },
+        groups = if (item.type == ItemType.FOLDER) ({ linkFolder(item) }) else (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
+        original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) }, bare = if (item.type == ItemType.FOLDER) pictureOf(item, bare = true) else null) {
         app.store.save(item); rebuild()
     } }
+
+    /** The same for a drawer folder. Its apps, its place in the list and the like have a page of their own. */
+    private fun editFolder(g: Group) {
+        val item = drawer.groupItem(g); var title = g.title; var icon = g.icon
+        editor(g.title, false, null, pictureOf(item), name = { n -> if (n.isNotEmpty()) title = n }, icon = { icon = it }, groups = { nestGroup(g) }, bare = pictureOf(item, bare = true), inside = { editGroup(g) }) {
+            g.title = title; g.icon = icon; app.store.save(g); rebuild()
+        }
+    }
+
+    /** A folder as it looks on the home screen; [bare] is without the icon that was chosen for it. */
+    private fun pictureOf(folder: Item, bare: Boolean = false): Bitmap {
+        val v = iconFor(folder, look.desktop(this)); v.badge = 0; if (bare) v.icon = null
+        // Its own background may let so much through that it would not be seen in a window.
+        v.folderLook = v.folderLook?.run { FolderLook(preview, shape, androidx.core.graphics.ColorUtils.compositeColors(color, 0xFF6B7488.toInt()), outline, glass) }
+        val n = dp(200); val exact = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
+        v.measure(exact, exact); v.layout(0, 0, n, n)
+        val b = v.iconBounds()
+        return createBitmap(b.width().toInt().coerceAtLeast(1), b.height().toInt().coerceAtLeast(1)).also { Canvas(it).apply { translate(-b.left, -b.top) }.let(v::draw) }
+    }
 
     private fun choose(title: String, names: List<String>, on: BooleanArray, empty: String, done: () -> Unit) {
         val b = Card(this).setTitle(title)
@@ -790,20 +899,27 @@ class LauncherActivity : AppCompatActivity() {
         val e = app.apps.find(t); val key = e?.key ?: keyOf(t)
         var title = app.store.overrides[key]?.title; var icon = app.store.overrides[key]?.icon
         val own = e?.original ?: app.store.nameOf(t.component.packageName)
-        editor(e?.label ?: item.title, false, null, app.icons.of(item), name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own) {
+        val wentOn = key !in app.prefs[P.fillNot]; var goesOn = wentOn
+        val more: ((EditCard) -> Unit)? = if (e != null && app.icons.continues(e)) { c -> c.switch(str(R.string.fill), wentOn) { goesOn = it } } else null
+        editor(e?.label ?: item.title, false, null, app.icons.of(item), name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own, more = more) {
+            if (goesOn != wentOn) app.prefs[P.fillNot] = app.prefs[P.fillNot].let { if (goesOn) it - key else it + key }
             app.store.setOverride(AppOverride(key, title, icon)); app.icons.forget(t.component.packageName); app.apps.reload(); rebuild()
         }
     }
 
-    private fun editor(title: String, isFolder: Boolean, item: Item?, bmp: Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, save: () -> Unit) {
+    private fun editor(title: String, isFolder: Boolean, item: Item?, bmp: Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, bare: Bitmap? = null, inside: (() -> Unit)? = null, more: ((EditCard) -> Unit)? = null, save: () -> Unit) {
         val card = Card(this); val e = EditCard(card)
         fun changeIcon() = startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) { c, d ->
-            if (c == RESULT_OK) { val b = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(b); e.picture?.setImageBitmap(b?.let(app.icons::picked) ?: bmp) }
+            if (c == RESULT_OK) { val b = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(b); e.picture?.setImageBitmap(b?.let(app.icons::picked) ?: bare ?: bmp) }
         }
         val field = e.head(bmp, title.takeIf { item == null || item.title.isNotEmpty() }.orEmpty(), original, ::changeIcon)
         e.row(R.drawable.ic_picture, str(R.string.change_icon)) { changeIcon() }
         groups?.let { g -> e.row(R.drawable.ic_folders, str(R.string.menu_folders_and_tabs)) { g() } }
+        var dialog: android.app.Dialog? = null
+        // That page changes the same folder, so what was entered here is kept first.
+        inside?.let { open -> e.row(R.drawable.ic_page_drawer, str(R.string.folder_contents)) { (dialog as? android.app.AlertDialog)?.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.performClick(); open() } }
         pkg?.let { n -> e.row(R.drawable.ic_bell, str(R.string.notification_settings)) { actions.notificationSettings(n) } }
+        more?.invoke(e)
         var up = item?.swipeUp; var down = item?.swipeDown; var toOpen = item?.swipeToOpen ?: false
         if (item != null) {
             fun pick(title: Int, now: Launchable?, set: (Launchable?) -> Unit, value: TextView) =
@@ -818,7 +934,7 @@ class LauncherActivity : AppCompatActivity() {
             name(field.text.toString().trim())
             item?.let { it.swipeUp = up; it.swipeDown = down; it.swipeToOpen = toOpen }
             save()
-        }.setNegativeButton(android.R.string.cancel, null).show().window?.setTitle(str(R.string.edit)) // It is read out, though not shown.
+        }.setNegativeButton(android.R.string.cancel, null).show().also { dialog = it }.window?.setTitle(str(R.string.edit)) // It is read out, though not shown.
     }
 
     class Spot(val layout: CellLayout, val container: Long, val screen: Int)
@@ -1045,9 +1161,13 @@ class LauncherActivity : AppCompatActivity() {
         private fun start(e: MotionEvent) {
             val i = item ?: return; val v = source ?: return
             cancelBelow(e); closePopup(); dragging = true
-            if (isNew) { item = i.copy(id = 0); closeSearch(); closeWidgets(); drawer.close(); fadeHome(true); if (folder?.folder == null) closeFolders() }
-            val b = createBitmap(maxOf(1, v.width), maxOf(1, v.height)).also { v.draw(Canvas(it)) }
-            shadow = ImageView(context).apply { setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat() }.also { addView(it, LayoutParams(b.width, b.height)) }
+            if (isNew) { item = i.copy(id = 0); closeSearch(false); closeWidgets(); drawer.close(); fadeHome(true); if (folder?.folder == null) closeFolders() }
+            val b = createBitmap(maxOf(1, v.width), maxOf(1, v.height)).also { Canvas(it).let { c -> if (v is IconView) v.drawAtRest(c) else v.draw(c) } }
+            shadow = ImageView(context).apply {
+                setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat()
+                // As large as it will be on the home screen, and lifted a little towards the finger.
+                if (v is IconView) { val s = LIFT * if (isNew) look.desktop(context).iconSize / v.iconBounds().width() else 1f; scaleX = s; scaleY = s }
+            }.also { addView(it, LayoutParams(b.width, b.height)) }
             v.alpha = if (isNew) .25f else 0f
             if (app.prefs[P.wiggle] && look.ms(100) > 0) wiggle = android.animation.ValueAnimator.ofFloat(-1f, 1f).apply {
                 duration = 130; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.REVERSE
@@ -1174,10 +1294,14 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** How much larger an icon is while it is dragged. */
+        const val LIFT = 1.1f
         /** Whether this process has shown a home screen yet. */
         private var started = false
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val EXTRA_TARGET = "app.miralauncher.TARGET"
+        /** The "page" to preview while a theme is being tried on. */
+        const val TRIAL = "trial"
         const val EXTRA_PREVIEW = "app.miralauncher.PREVIEW"
         const val EXTRA_AT = "app.miralauncher.AT"
     }

@@ -63,11 +63,18 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
 
 ## Good to know
 
-- **Permissions** are optional, and off until you turn them on:
+- **Permissions** are optional, and off until you turn them on. The first setup goes through them, and "Permissions" in the settings
+  shows what each is for and whether it is on:
   - Accessibility: lock the screen, recent apps, screenshots and the power menu.
   - Notification access: badges, notifications in menus and on Mira's feed page, and media controls.
   - Contacts: finding people in search.
+  - Calendar: finding your upcoming events in search. Mira reads them when you open the search, forgets them when you close it,
+    and never changes your calendar.
+  - Phone: calling someone straight from a shortcut on the home screen.
   - Hiding the status bar clock needs a command from a computer. Mira shows you which.
+- **Given by Android without a question**: seeing installed apps (for the app drawer), asking to uninstall an app, opening the
+  notification shade, changing the wallpaper, vibrating, closing apps (Android 13 and older), and reading the layout of other
+  launchers when you import from one.
 - **Google Discover** only accepts launchers that are part of the system, so Mira has a feed page of its own instead.
 
 ## Internet access
@@ -125,8 +132,8 @@ downloaded Mira: make a backup in Mira, then uninstall that one first.
 - **Questions, ideas or a home screen to show off?** Come to
   [Discussions](https://github.com/Mira-Home/MiraLauncher/discussions).
 - **Found a bug?** [Report it](https://github.com/Mira-Home/MiraLauncher/issues/new/choose). In Mira's settings, "Report a problem"
-  puts together a summary for you: versions, settings and recent crashes, but no names of apps, folders or people. You see all
-  of it before you share it, and Mira itself sends nothing. Backups hold a list of your apps, so do not attach one.
+  puts together a summary for you: versions, your phone, settings, icon pack and recent crashes, but no names of other apps, folders or
+  people. You see all of it before you share it, and Mira itself sends nothing. Backups hold a list of your apps, so do not attach one.
 - **Missing a feature?** [Ask for it](https://github.com/Mira-Home/MiraLauncher/issues/new/choose). If Nova has it, say where to
   find it there.
 - **Speak another language?** Mira is ready to be translated: see [Translating](docs/TRANSLATING.md).
@@ -136,6 +143,9 @@ downloaded Mira: make a backup in Mira, then uninstall that one first.
 
 Mira Launcher is free software under the [GNU General Public License](LICENSE), version 3 or later. You may use, study, share
 and change it. If you pass on a changed version, it must stay under the same license, with its source code.
+
+The logos of search engines were drawn by [Simple Icons](https://simpleicons.org/) (CC0). They are trademarks of their owners and only show
+whose search you are using; none of them has anything to do with Mira.
 
 Mira is not affiliated with Nova Launcher. None of its code, icons or artwork come from Nova; the formats of its
 backups and themes were worked out from the files themselves and public notes.

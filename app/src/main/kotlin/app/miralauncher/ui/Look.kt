@@ -23,19 +23,22 @@ fun View.dp(v: Number): Int = context.dp(v)
 val View.rtl: Boolean get() = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
 
 /** Resolved label and icon settings for one surface. */
-class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null) {
-    val iconSize = context.dp(48 * p[if (p[c.matchDesktop]) P.desktopCell.iconScale else c.iconScale] / 100f)
-    val label = p[c.label]
+class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null, /** For one that stands out from the rest, and always has its name. */ big: Boolean = false, /** Whether the background is the one the user set, not one for the night or from the wallpaper. */ asSet: Boolean = false) {
+    val iconSize = context.dp((if (big) 60 else 48) * p[if (p[c.matchDesktop]) P.desktopCell.iconScale else c.iconScale] / 100f)
+    val label = big || p[c.label]
     /** How fast things move, in percent. 0 is not at all. */
     val speed = p[P.animSpeed]
-    val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, p[c.labelSize].toFloat(), context.resources.displayMetrics)
+    val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, p[c.labelSize] * if (big) 1.4f else 1f, context.resources.displayMetrics)
     val shadow = p[c.labelShadow]
     val singleLine = p[c.singleLine]
-    val font: Typeface = Typeface.create(p[c.labelFont], Typeface.NORMAL)
-    /** On a night-mode surface the chosen colour may be unreadable; then black or white is used instead. */
+    val font: Typeface = if (big) Typeface.DEFAULT else Typeface.create(p[c.labelFont], Typeface.NORMAL)
+    /**
+     * On a night-mode surface the chosen colour may be unreadable; then black or white is used instead.
+     * Who chose both colours gets them, unless the names would as good as vanish, as they can after an import.
+     */
     val color = p[c.labelColor].let { chosen ->
         if (onBackground == null) chosen
-        else ColorUtils.setAlphaComponent(onBackground, 255).let { bg -> if (ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(chosen, 255), bg) < 3) Look.textOn(bg) else chosen }
+        else ColorUtils.setAlphaComponent(onBackground, 255).let { bg -> if (ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(chosen, 255), bg) < if (asSet && p.sp.contains(c.labelColor.key)) 1.3 else 3.0) Look.textOn(bg) else chosen }
     }
 
     /** A folder icon's background, nudged if it would otherwise vanish into the surface behind it. */
@@ -50,7 +53,7 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
 class Look(private val c: Context, private val p: Prefs) {
     val night: Boolean = when (p[P.nightMode]) {
         "ALWAYS" -> true
-        "SYSTEM" -> c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        "SYSTEM" -> systemNight()
         "TIME" -> Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }.let { now ->
             val s = p[P.nightStart]; val e = p[P.nightEnd]
             if (s <= e) now in s until e else now >= s || now < e
@@ -99,14 +102,17 @@ class Look(private val c: Context, private val p: Prefs) {
 
     fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
     fun dock(c: Context) = CellStyle(c, p, P.dockCell)
-    fun drawerCell(c: Context) = CellStyle(c, p, P.drawerCell, if (p[P.drawerCards]) drawerCard else drawer)
-    fun folderCell(c: Context) = CellStyle(c, p, P.folderCell, folder)
+    fun drawerCell(c: Context) = CellStyle(c, p, P.drawerCell, if (p[P.drawerCards]) drawerCard else drawer, asSet = if (p[P.drawerCards]) drawerCard == p[P.drawerCardColor] else drawer == p[P.drawerColor])
+    fun folderCell(c: Context) = CellStyle(c, p, P.folderCell, folder, asSet = folder == p[P.folderBackground])
 
     /** Animation length scaled by the user's speed setting. 0 % means no animation. */
     fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)
 
     companion object {
-        private fun wallpaperTint(c: Context): Int? = when {
+        /** Not from the screen that asks: the settings may be dark or light by themselves. */
+        fun systemNight() = android.content.res.Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+        fun wallpaperTint(c: Context): Int? = when {
             android.os.Build.VERSION.SDK_INT >= 31 -> c.getColor(android.R.color.system_accent1_500)
             android.os.Build.VERSION.SDK_INT >= 27 -> android.app.WallpaperManager.getInstance(c).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)?.primaryColor?.toArgb()
             else -> null
@@ -118,4 +124,31 @@ class Look(private val c: Context, private val p: Prefs) {
         fun pressable(color: Int, radius: Float) =
             RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(textOn(color), 40)), rounded(color, radius), rounded(Color.WHITE, radius))
     }
+}
+
+/** A name below a symbol. If the user's text size is so large that a word would not fit, the text gets smaller rather than being cut or broken within the word. */
+@android.annotation.SuppressLint("ViewConstructor", "AppCompatCustomView")
+class NameText(c: Context, private val sp: Float) : android.widget.TextView(c) {
+    init { textSize = sp; gravity = android.view.Gravity.CENTER }
+    override fun onMeasure(w: Int, h: Int) {
+        if (MeasureSpec.getMode(w) != MeasureSpec.UNSPECIFIED) {
+            val room = MeasureSpec.getSize(w) - paddingLeft - paddingRight; val full = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
+            val p = android.text.TextPaint(paint).apply { textSize = full }; val parts = if (maxLines == 1) listOf(text.toString()) else text.split(' ')
+            // A little to spare, as widths do not grow evenly with the size.
+            val widest = parts.maxOf { p.measureText(it) } * 1.05f + 1
+            val fits = if (widest > room && room > 0) maxOf(full * room / widest, dp(8).toFloat()) else full
+            if (fits != textSize) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits)
+        }
+        super.onMeasure(w, h)
+    }
+}
+
+/**
+ * How far the navigation buttons stick out above the room that Android says they take. Over a home app, the taskbar of large screens
+ * (since Android 12L) lifts them by 36 dp to be level with the dock of Android's own launcher, but still reports the lower place.
+ * It is told by its height of 56 dp: the plain bar has 48. Without buttons nothing at the bottom can be tapped, so nothing is in the way.
+ */
+fun Context.raisedButtons(i: androidx.core.view.WindowInsetsCompat): Int {
+    val bar = i.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom; val taps = i.getInsets(androidx.core.view.WindowInsetsCompat.Type.tappableElement()).bottom
+    return if (android.os.Build.VERSION.SDK_INT >= 32 && resources.configuration.smallestScreenWidthDp >= 600 && taps > 0 && bar >= dp(56)) dp(36) else 0
 }

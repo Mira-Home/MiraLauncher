@@ -10,6 +10,7 @@ import app.miralauncher.icons.IconPack
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
 import app.miralauncher.str
+import app.miralauncher.settings.Paper
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -21,7 +22,15 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** A look: settings for colours, shapes and icons, and perhaps a wallpaper. Apps, folders and their places are no part of it. */
-class Theme(val name: String, val author: String, val settings: Map<String, Any>, val wallpaper: ByteArray? = null, /** What the file asks for that Mira does not have. */ val unknown: List<String> = emptyList())
+class Theme(val name: String, val author: String, val settings: Map<String, Any>, val wallpaper: ByteArray? = null, /** What the file asks for that Mira does not have. */ val unknown: List<String> = emptyList(),
+    /** One of [Wallpapers], for Mira's own themes. */ val painted: String? = null) {
+    val hasWallpaper get() = wallpaper != null || painted != null
+    fun copy(settings: Map<String, Any> = this.settings, wallpaper: ByteArray? = this.wallpaper) = Theme(name, author, settings, wallpaper, unknown, painted)
+}
+
+/** A theme together with what the user has ticked for it. */
+class Choice(val theme: Theme, /** The name of the file it is kept in. */ val file: String?, /** Off for Mira's own, which are always there. */ val keep: Boolean,
+    /** Settings of the user that stay. */ val mine: List<Pref<String>> = emptyList(), val restyle: Boolean? = null, val saveFirst: Boolean = false, val wallpaper: Boolean = false)
 
 /** Reads Nova's `.novatheme` and Mira's own `.miratheme` files. Both are a zip with one JSON file and an optional picture. */
 object ThemeFile {
@@ -36,7 +45,7 @@ object ThemeFile {
         add(P.indicator, P.indicatorColor, P.searchBarColor, P.searchBarRadius, P.searchBarOutline, P.searchBarShadow, P.dockColor, P.dockRadius, P.dockCorners, P.dockShadow)
         add(P.drawerColor, P.drawerCards, P.drawerCardColor, P.drawerSearchColor, P.drawerTabStyle)
         add(P.folderPreview, P.folderIconShape, P.folderIconColor, P.folderMatch, P.folderIconOutline, P.folderBackground, P.folderRadius, P.folderShadow)
-        add(P.iconPack, P.iconShape, P.missingShape, P.iconShadow, P.roundLegacy, P.reshapeLegacy, P.maskUnthemed, P.normalizeIcons, P.monochrome, P.iconStyle, P.iconTile, P.iconGlyph, P.glass, P.wallpaperColors)
+        add(P.iconPack, P.iconShape, P.missingShape, P.iconShadow, P.roundLegacy, P.reshapeLegacy, P.maskUnthemed, P.iconFrames, P.fillSize, P.fillBorder, P.fillGrain, P.fillPaper, P.fillColor, P.normalizeIcons, P.monochrome, P.iconStyle, P.iconTile, P.iconGlyph, P.glass, P.wallpaperColors)
         P.corners.forEach { add(it) }; P.iconDials.values.forEach { add(it) }; P.folderDials.values.forEach { add(it) }
         add(P.popupRadius, P.popupColor, P.nightMode, P.nightColor, P.nightStart, P.nightEnd, P.nightTargets); P.nightOwn.values.forEach { add(it) }
         add(P.searchColor, P.searchNightColor, P.badgeStyle, P.badgePosition, P.badgeSize, P.badgeColor, P.badgeAutoColor)
@@ -148,6 +157,9 @@ class Themes(private val app: App) {
     private val dir = File(app.filesDir, "themes")
     private val before = File(app.filesDir, "before-theme.json")
 
+    /** Tells one state of the kept themes from another, without reading them. */
+    fun kept() = dir.listFiles().orEmpty().map { it.name to it.lastModified() }.toSet()
+
     /** Kept themes by file name, in alphabetical order. */
     fun all(): Map<String, Theme> = dir.listFiles().orEmpty().mapNotNull { f -> try { f.name to ThemeFile.read(app, f.readBytes()) } catch (_: IOException) { null } }.sortedBy { it.second.name.lowercase() }.toMap()
 
@@ -163,27 +175,65 @@ class Themes(private val app: App) {
             P.folderIconColor.key to card, P.folderBackground.key to card, P.popupColor.key to card, P.searchColor.key to paper, P.searchNightColor.key to paper, P.nightColor.key to paper, P.badgeColor.key to ink, P.badgeAutoColor.key to false) +
             P.nightOwn.values.associate { it.key to 0 } + if (mode == "ALWAYS") night("SEARCH_BAR" to card, "FOLDER" to card, "POPUP" to card, "DRAWER_SEARCH" to dim) else emptyMap()
         return listOf(
-            Theme(app.str(R.string.theme_glass), "", glass),
-            Theme(app.str(R.string.theme_ink), "", plain("ALWAYS", 0xFF0B0C0F.toInt(), 0xFF1A1C21.toInt(), 0xFFE9E6DF.toInt(), 0xFF24272E.toInt())),
-            Theme(app.str(R.string.theme_chalk), "", plain("OFF", 0xFFF3F1EC.toInt(), 0xFFFFFFFF.toInt(), 0xFF2A2A2E.toInt(), 0xFFE4E1DA.toInt())),
+            Theme(app.str(R.string.theme_glass), "", glass, painted = Wallpapers.GLASS),
+            Theme(app.str(R.string.theme_ink), "", plain("ALWAYS", 0xFF0B0C0F.toInt(), 0xFF1A1C21.toInt(), 0xFFE9E6DF.toInt(), 0xFF24272E.toInt()), painted = Wallpapers.INK),
+            Theme(app.str(R.string.theme_chalk), "", plain("OFF", 0xFFF3F1EC.toInt(), 0xFFFFFFFF.toInt(), 0xFF2A2A2E.toInt(), 0xFFE4E1DA.toInt()), painted = Wallpapers.CHALK),
         )
     }
 
-    fun keep(t: Theme) {
+    /** Tells the name of its file. */
+    fun keep(t: Theme): String {
         dir.mkdirs()
         val same = all().entries.firstOrNull { it.value.name == t.name }?.key
-        File(dir, same ?: "${System.currentTimeMillis()}.miratheme").writeBytes(ThemeFile.write(t))
+        return (same ?: "${System.currentTimeMillis()}.miratheme").also { File(dir, it).writeBytes(ThemeFile.write(t)) }
     }
     fun drop(file: String) { File(dir, File(file).name).delete() }
 
     val canUndo get() = before.exists()
+
+    /** Puts on what the user has chosen, and keeps what they wanted kept. The wallpaper comes separately: see [hang]. */
+    fun use(c: Choice) {
+        endTrial()
+        val name = c.theme.name.ifEmpty { app.str(R.string.unnamed_theme) }
+        if (c.saveFirst) keep(ThemeFile.current(app, app.str(R.string.look_before, name, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))).copy(wallpaper = Paper.copy(app)))
+        if (c.keep && c.file == null) keep(c.theme)
+        c.restyle?.let { app.prefs[P.styleOwnIcons] = it }
+        apply(with(c.theme, c.mine))
+    }
+
+    /** Makes the theme's picture the wallpaper of the home screen. Not for the main thread. */
+    fun hang(t: Theme): Boolean {
+        val m = android.app.WallpaperManager.getInstance(app); val home = android.app.WallpaperManager.FLAG_SYSTEM
+        return try {
+            if (t.wallpaper != null) Paper.keep(app, m.setStream(t.wallpaper.inputStream(), null, true, home), t.wallpaper)
+            else if (t.painted != null) app.resources.displayMetrics.let { d -> Wallpapers.paint(t.painted, minOf(d.widthPixels, d.heightPixels), maxOf(d.widthPixels, d.heightPixels)).let { b -> Paper.keep(app, m.setBitmap(b, null, true, home), java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()) } }
+            true
+        } catch (_: IOException) { false } catch (_: SecurityException) { false }
+    }
+
+    // ---- Trying one on ----
+
+    private val trial = File(app.filesDir, "trial-theme.json")
+    /** Has the home screen look the way it would. What was there before is noted in a file, in case Mira is ended meanwhile. */
+    fun tryOn(c: Choice) {
+        endTrial()
+        val was = app.prefs.snapshot(); val then = earlier() + with(c.theme, c.mine).settings.filterKeys { it in ThemeFile.keys } + (c.restyle?.let { mapOf(P.styleOwnIcons.key to it) } ?: emptyMap())
+        trial.writeText(JSONObject().apply { then.keys.forEach { k -> put(k, JSONArray(listOf(json(was[k])))) } }.toString())
+        app.prefs.restore(then); app.changed()
+    }
+    fun endTrial() {
+        if (!trial.exists()) return
+        try { val o = JSONObject(trial.readText()); app.prefs.restore(o.keys().asSequence().associateWith { value(o.getJSONArray(it).get(0)) }) } catch (_: JSONException) { }
+        trial.delete(); app.changed()
+    }
+    private fun json(v: Any?): Any = when (v) { null -> JSONObject.NULL; is Set<*> -> JSONArray(v); else -> v }
+    private fun value(v: Any): Any? = when (v) { JSONObject.NULL -> null; is JSONArray -> (0 until v.length()).map { v.getString(it) }.toSet(); else -> v }
 
     /** Puts a theme on. What an earlier one changed is put back first, so that looks do not pile up, except where the user has since chosen something else. */
     fun apply(t: Theme) {
         undo()
         val known = t.settings.filterKeys { it in ThemeFile.keys }
         val was = app.prefs.snapshot()
-        fun json(v: Any?): Any = when (v) { null -> JSONObject.NULL; is Set<*> -> JSONArray(v); else -> v }
         before.writeText(JSONObject().apply { put("name", t.name); known.forEach { (k, v) -> put(k, JSONArray(listOf(json(was[k]), json(v)))) } }.toString())
         app.prefs.restore(known)
         app.changed()
@@ -196,7 +246,7 @@ class Themes(private val app: App) {
     fun takes(t: Theme): List<Pref<String>> = listOf(P.iconShape, P.folderIconShape).filter { p -> val o = own(p); o != null && p.key in t.settings && t.settings[p.key] != o }
 
     /** [t], but with the user's own choice for these. */
-    fun with(t: Theme, mine: List<Pref<String>>) = Theme(t.name, t.author, t.settings + mine.mapNotNull { p -> own(p)?.let { p.key to it } }, t.wallpaper, t.unknown)
+    fun with(t: Theme, mine: List<Pref<String>>) = Theme(t.name, t.author, t.settings + mine.mapNotNull { p -> own(p)?.let { p.key to it } }, t.wallpaper, t.unknown, t.painted)
 
     /** The name of the theme put on last, if any. */
     val worn: String? get() = try { if (canUndo) JSONObject(before.readText()).optString("name") else null } catch (_: JSONException) { null }
@@ -204,7 +254,6 @@ class Themes(private val app: App) {
     /** What the settings that a theme has changed go back to. */
     private fun earlier(): Map<String, Any?> = if (!canUndo) emptyMap() else try {
             val o = JSONObject(before.readText())
-            fun value(v: Any): Any? = when (v) { JSONObject.NULL -> null; is JSONArray -> (0 until v.length()).map { v.getString(it) }.toSet(); else -> v }
             val back = HashMap<String, Any?>()
             for (p in P.all) { val a = o.optJSONArray(p.key) ?: continue; if (app.prefs[p] == value(a.get(1))) back[p.key] = value(a.get(0)) }
             back
@@ -213,5 +262,10 @@ class Themes(private val app: App) {
     fun undo() {
         if (!canUndo) return
         app.prefs.restore(earlier()); before.delete(); app.changed()
+    }
+
+    companion object {
+        /** What is being tried on, for the page it came from to go on with. */
+        var trying: Choice? = null
     }
 }

@@ -1,0 +1,10 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/white" />
+    <foreground>
+        <layer-list>
+            <item><rotate android:drawable="@drawable/test_hour" android:fromDegrees="0" android:toDegrees="5000" android:pivotX="50%" android:pivotY="50%" /></item>
+            <item><rotate android:drawable="@drawable/test_minute" android:fromDegrees="0" android:toDegrees="60000" android:pivotX="50%" android:pivotY="50%" /></item>
+            <item android:drawable="@android:color/holo_green_light" />
+        </layer-list>
+    </foreground>
+</adaptive-icon>

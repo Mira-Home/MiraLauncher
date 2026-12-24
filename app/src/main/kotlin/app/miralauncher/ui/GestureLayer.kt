@@ -17,6 +17,8 @@ import kotlin.math.hypot
 class GestureLayer(context: Context) : FrameLayout(context) {
     var onGesture: ((Gesture) -> Unit)? = null
     var onLongPress: (() -> Unit)? = null
+    /** A tap on nothing. The second one of a double tap counts only if that is not a gesture here. */
+    var onTap: ((MotionEvent) -> Unit)? = null
     /** Only gestures with something assigned take the touch away from the views below. */
     var isAssigned: (Gesture) -> Boolean = { true }
 
@@ -73,6 +75,7 @@ class GestureLayer(context: Context) : FrameLayout(context) {
                 if (following) { track(e); return true }
                 stopTimer()
                 if (!moved && !taken && !multi && !onItem) {
+                    if (!second || !isAssigned(Gesture.DOUBLE_TAP)) onTap?.invoke(e)
                     if (second) { lastTap = 0; fire(Gesture.DOUBLE_TAP) } else { lastTap = e.eventTime; lastX = e.x; lastY = e.y }
                 } else lastTap = 0
             }

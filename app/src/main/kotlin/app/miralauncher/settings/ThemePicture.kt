@@ -17,16 +17,17 @@ object ThemePicture {
     private val APPS = intArrayOf(0xFFE4572E.toInt(), 0xFF2E86AB.toInt(), 0xFFF2B134.toInt(), 0xFF4CB963.toInt(), 0xFF8E5BD0.toInt(), 0xFFFFFFFF.toInt(), 0xFF22577A.toInt())
 
     @Suppress("UNCHECKED_CAST")
-    fun draw(c: Context, t: Theme, w: Int, h: Int, /** Without a wallpaper of its own, leaves the background open. */ clear: Boolean = false): Bitmap {
+    fun draw(c: Context, t: Theme, w: Int, h: Int, /** Without a wallpaper of its own, leaves the background open. */ clear: Boolean = false,
+        /** Off if the user does not want the theme's wallpaper. */ hang: Boolean = true, /** Icons that the user has chosen, which come first. */ own: List<ByteArray> = emptyList(), restyle: Boolean = false): Bitmap {
         val now = app.miralauncher.App.of(c).prefs
         fun <T : Any> get(p: Pref<T>): T = (t.settings[p.key] ?: now[p]) as T
         fun shape(p: Pref<String>): String = get(p).let { if (it == "PACK" || it == "CUSTOM") "DEFAULT" else it }
-        val system = c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val system = app.miralauncher.ui.Look.systemNight()
         val night = get(P.nightMode).let { it == "ALWAYS" || it == "SYSTEM" && system }
         fun color(p: Pref<Int>, own: String) = if (!night) get(p) else get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: if (own == "DOCK" || own == "FOLDER_ICON") get(p) else ColorUtils.setAlphaComponent(get(P.nightColor), Color.alpha(get(p)))
         val glass = get(P.glass); val style = get(P.iconStyle)
         val out = createBitmap(w, h); val v = Canvas(out); val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); val u = w / 100f
-        val picture = t.wallpaper?.let { b ->
+        val picture = if (!hang) null else t.painted?.let { app.miralauncher.backup.Wallpapers.paint(it, w, h) } ?: t.wallpaper?.let { b ->
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(b, 0, b.size, o)
             o.inSampleSize = maxOf(1, o.outHeight / (h * 2)); o.inJustDecodeBounds = false; BitmapFactory.decodeByteArray(b, 0, b.size, o)
         }
@@ -41,15 +42,17 @@ object ThemePicture {
             if (glass && Color.alpha(color) > 0) IconStyle.edge(v, Path().apply { addRoundRect(r, radius, radius, Path.Direction.CW) }, r, 17 * u)
         }
         val size = (17 * u).toInt().coerceAtLeast(8)
-        fun icon(i: Int, x: Float, y: Float, s: Int = size) {
+        val chosen = own.mapNotNull { app.miralauncher.App.of(c).icons.unstyled(it, shape(P.iconShape)) }
+        fun icon(i: Int, x: Float, y: Float, s: Int = size, theirs: Bitmap? = null) {
             val b = createBitmap(s, s); val m = s * Icons.MARGIN; val path = IconShapes.path(shape(P.iconShape), s - 2 * m).apply { offset(m, m) }
             val tile = APPS[i % APPS.size]
             Canvas(b).run {
+                if (theirs != null) { drawBitmap(theirs, null, RectF(0f, 0f, s.toFloat(), s.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG)); return@run }
                 val p = Paint(Paint.ANTI_ALIAS_FLAG); p.color = tile; drawPath(path, p)
                 p.color = if (tile == Color.WHITE) 0xFFE4572E.toInt() else Color.WHITE; val f = s / 100f
                 when (i % 3) { 0 -> drawCircle(50 * f, 50 * f, 19 * f, p); 1 -> drawRoundRect(31 * f, 34 * f, 69 * f, 66 * f, 8 * f, 8 * f, p); else -> drawPath(Path().apply { moveTo(40 * f, 30 * f); lineTo(70 * f, 50 * f); lineTo(40 * f, 70 * f); close() }, p) }
             }
-            val done = when (style) { "LIQUID", "GLASS", "GLASS_COLOR" -> IconStyle.glass(b, null, null, path, style); "GLYPH" -> IconStyle.glyph(b, null, null, path, get(P.iconTile), get(P.iconGlyph)); else -> b }
+            val done = if (theirs != null && !restyle) b else when (style) { "LIQUID", "GLASS", "GLASS_COLOR" -> IconStyle.glass(b, null, null, path, style); "GLYPH" -> IconStyle.glyph(b, null, null, path, get(P.iconTile), get(P.iconGlyph)); else -> b }
             v.drawBitmap(done, x, y, null)
         }
         val gap = (w - 4 * size - 12 * u) / 3
@@ -58,7 +61,7 @@ object ThemePicture {
         panel(RectF(6 * u, h * .1f, w - 6 * u, h * .1f + 13 * u), bar, minOf(6.5f, get(P.searchBarRadius) / 4f) * u)
         paint.color = ColorUtils.setAlphaComponent(Look.textOn(bar), 150); v.drawRoundRect(12 * u, h * .1f + 5 * u, 38 * u, h * .1f + 8 * u, 2 * u, 2 * u, paint)
         val y = h * .36f
-        for (i in 0..2) icon(i, x(i), y)
+        for (i in 0..2) icon(i, x(i), y, theirs = chosen.getOrNull(i))
         // A folder.
         val m = size * Icons.MARGIN
         if (shape(P.folderIconShape) != "NONE") {

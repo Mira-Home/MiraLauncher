@@ -36,6 +36,12 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     var faded = false
     /** When set, this is a folder and these are its first icons. */
     var folder: List<Bitmap>? = null; set(v) { field = v; art = null; invalidate() }
+    /** Fetches [folder] anew, as folders inside of it are drawn once for all. */
+    var refill: (() -> List<Bitmap>)? = null
+    /** Some pictures show something else now, such as a later time. */
+    fun moved(which: Set<Bitmap>) { if (icon in which) invalidate() else if (icon == null) refill?.let { folder = it() } }
+    /** Which of [all] can be seen on it. */
+    fun shown(all: Set<Bitmap>): Set<Bitmap> = icon?.let { if (it in all) setOf(it) else emptySet() } ?: folder.orEmpty().filterTo(HashSet()) { it in all }
     var folderLook: FolderLook? = null; set(v) { field = v; art = null; invalidate() }
     /** The arranged icons of a folder, before they are cut to its shape. */
     private var art: Bitmap? = null
@@ -65,6 +71,10 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     }
     private var target = 1f
 
+    /** Draws it as it is when nothing touches it, even if it still springs back from a finger. Without its name, which would cover other names. */
+    fun drawAtRest(c: Canvas) { val p = press; val n = nudge; press = 1f; nudge = 0f; unnamed = true; draw(c); press = p; nudge = n; unnamed = false }
+    private var unnamed = false
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).also {
         it.textSize = style.textPx; it.color = style.color; it.typeface = style.font
@@ -92,6 +102,9 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         setMeasuredDimension(getDefaultSize(suggestedMinimumWidth, w), resolveSize(want, h))
     }
 
+    /** Whether there is room for the name. Where the icon would be tiny because of it, as with large text on a low screen, the icon alone says more. */
+    private fun named() = style.label && (horizontal || minOf(style.iconSize, width - dp(2)).let { full -> height - layoutText(maxOf(1, width - dp(4))).height - dp(6) >= full * .5f })
+
     /** Where the icon is drawn; used to anchor popups and launch animations. */
     fun iconBounds(): RectF {
         if (horizontal) {
@@ -99,7 +112,8 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
             val x = if (rtl) width - dp(12) - s else dp(12).toFloat()
             return box.apply { set(x, (height - s) / 2, x + s, (height + s) / 2) }
         }
-        val th = if (style.label && label.isNotEmpty()) layoutText(maxOf(1, width - dp(4))).height + dp(4) else 0
+        // An icon without a name leaves room for one, to be level with those beside it.
+        val th = if (named()) layoutText(maxOf(1, width - dp(4))).height + dp(4) else 0
         val s = minOf(style.iconSize, width - dp(2), height - th - dp(2)).coerceAtLeast(1).toFloat()
         val top = (height - th - s) / 2
         return box.apply { set((width - s) / 2, top, (width + s) / 2, top + s) }
@@ -114,7 +128,7 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         if (f != null) drawFolder(c, b, f) else icon?.let { c.drawBitmap(it, null, b, paint) }
         c.restore()
         drawBadge(c, b); c.restore()
-        if (style.label && label.isNotEmpty()) {
+        if (named() && label.isNotEmpty() && !unnamed) {
             c.save()
             if (horizontal) {
                 val l = layoutText(maxOf(1, (width - b.width() - dp(40)).toInt()))
@@ -179,12 +193,31 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         }
     }
 
+    /** How far in from the corner of its square an icon begins there, as a part of its size, and what that was found out for. */
+    private var gap = 0f
+    private var gapOf: List<Any?>? = null
+
+    /** Goes in from a corner until it meets the icon. A round one begins further in than a square one, and a badge should sit on its edge. */
+    private fun gap(left: Boolean, top: Boolean): Float {
+        val look = folderLook
+        if (folder != null && icon == null && look?.shape == "NONE") return 0f
+        val now = listOf(icon ?: look?.shape, left, top)
+        if (now == gapOf) return gap
+        val seen = icon ?: createBitmap(64, 64).also { p -> val m = 64 * app.miralauncher.icons.Icons.MARGIN; Canvas(p).drawPath(IconShapes.path(look?.shape ?: return 0f, 64 - 2 * m).apply { offset(m, m) }, Paint()) }
+        val n = minOf(seen.width, seen.height)
+        val at = (0 until n / 4).firstOrNull { k -> Color.alpha(seen.getPixel(if (left) k else seen.width - 1 - k, if (top) k else seen.height - 1 - k)) > 128 } ?: (n / 4)
+        gapOf = now; gap = at / n.toFloat()
+        return gap
+    }
+
     private fun drawBadge(c: Canvas, b: RectF) {
         val l = badgeLook ?: return
         if (badge <= 0 || l.style == "OFF") return
         val r = dp(if (l.style == "DOT") 6 else 9) * l.scale
-        val cx = if (l.position.endsWith("LEFT")) b.left + r * .7f else b.right - r * .7f
-        val cy = if (l.position.startsWith("TOP")) b.top + r * .7f else b.bottom - r * .7f
+        val left = l.position.endsWith("LEFT"); val top = l.position.startsWith("TOP")
+        val d = maxOf(r * .7f, gap(left, top) * b.width())
+        val cx = if (left) b.left + d else b.right - d
+        val cy = if (top) b.top + d else b.bottom - d
         paint.color = l.color
         c.drawCircle(cx, cy, r, paint)
         paint.color = Look.textOn(l.color)

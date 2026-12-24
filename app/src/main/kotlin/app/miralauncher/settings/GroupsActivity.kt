@@ -8,8 +8,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
@@ -24,9 +22,7 @@ import app.miralauncher.ui.GroupPicker
 import app.miralauncher.ui.dp
 
 /** Editor for drawer tabs and drawer folders. */
-class GroupsActivity : AppCompatActivity() {
-    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
-
+class GroupsActivity : ShadedActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         fitSystemBars(findViewById(android.R.id.content))
@@ -88,7 +84,7 @@ class GroupList : PreferenceFragmentCompat() {
             box.addView(android.widget.Button(c).apply { text = c.str(R.string.choose_folders_n, chosen(true)); isAllCaps = false; isEnabled = able.isNotEmpty()
                 setOnClickListener {
                     val (list, result) = GroupPicker.list(c, able) { it.ref in apps }
-                    AlertDialog.Builder(c).setTitle(str(R.string.folders_inside)).setView(list).setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok) { _, _ ->
+                    Question(c).setTitle(str(R.string.folders_inside)).setView(list).setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok) { _, _ ->
                         for ((f, on) in result()) apps = if (!on) apps - f.ref else if (f.ref in apps) apps else apps + f.ref
                         text = c.str(R.string.choose_folders_n, chosen(true))
                     }.show()
@@ -102,7 +98,7 @@ class GroupList : PreferenceFragmentCompat() {
             store.groups.toList().forEachIndexed { i, x -> x.order = i }
             val t = g.order; g.order = o.order; o.order = t; store.groups.toList().forEach(store::save); reload()
         }
-        val b = AlertDialog.Builder(c).setTitle(if (g.id == 0L) str(R.string.new_group) else g.title).setView(box).setPositiveButton(str(R.string.save)) { _, _ ->
+        val b = Question(c).setTitle(if (g.id == 0L) str(R.string.new_group) else g.title).setView(box).setPositiveButton(str(R.string.save)) { _, _ ->
             g.title = name.text.toString().trim().ifEmpty { str(R.string.unnamed) }; g.apps = apps; g.hideFromAll = hide.isChecked && g.type != GroupType.ALL_APPS; store.save(g); reload()
         }
         if (g.id != 0L) {
