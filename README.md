@@ -79,15 +79,27 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
 
 ## Internet access
 
-**Current builds do not go online at all**, and do not have Android's internet permission. That will change when online cards
-arrive. This is everything the permission will be used for:
+**Mira goes online only for what is listed below.** Each is off until you turn it on in the settings, where Mira first tells you what
+will be sent and to whom. This is everything the internet permission is used for:
 
-| Used for | What it does | State |
-|---|---|---|
-| Weather card | Gets the forecast for a place you choose | Planned |
-| Map card | Shows a place you choose | Planned |
+| Used for | What it does | Who is asked | What they learn |
+|---|---|---|---|
+| Weather card | Gets the forecast for a place you choose, at most once an hour | [Open-Meteo](https://open-meteo.com/): `api.open-meteo.com` | The place, to about a kilometre |
+| Map card | Gets the pictures of the map around a place you choose, and keeps them for a month | [OpenStreetMap](https://www.openstreetmap.org/copyright): `tile.openstreetmap.org` | The area shown |
+| Choosing a place for a card | Looks up the name you typed, when you press "Search" | [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api): `geocoding-api.open-meteo.com` | What you typed, and the language of your phone |
+| Search suggestions | Shows what your search engine suggests, while you type into the search | The one you use for the web: `duckduckgo.com`, `www.google.com`, `search.brave.com`, `ac.ecosia.org`, or the address you gave for a search engine of your own | What you type into the search, apart from what looks like a phone or parcel number or an address |
+| Icon of a search engine you add | Gets the site's icon once, when you tap "Get it from the site" | The site of that search engine | That somebody wants its icon |
 
-Cards that go online will be off until you turn them on. Anything new that needs the internet will be added to this list.
+- All of them see your IP address, as every website does, and that it is Mira asking and which version. Nothing else is sent: no account, no
+  identifier, and nothing about your apps.
+- Mira never asks your phone where you are. You type the place yourself.
+- A card gets something new only while you look at it. Nothing happens in the background.
+- Turning a card off deletes what it had fetched. Your yes is not part of a backup: on a new phone Mira asks again.
+- Anything new that needs the internet will be added to this list first.
+
+Weather data by Open-Meteo.com ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), places from
+[GeoNames](https://www.geonames.org), maps © OpenStreetMap contributors.
+
 Links and web searches open in your browser or another app, which uses its own internet access.
 
 ## Download

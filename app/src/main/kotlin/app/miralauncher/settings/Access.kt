@@ -33,6 +33,7 @@ enum class Access(val label: Int, val why: Int, val permission: String? = null, 
     companion object {
         /** Android gives these to every app that lists them, without a question. */
         val GIVEN: Map<List<String>, Int> = mapOf(
+            listOf("android.permission.INTERNET") to R.string.why_internet,
             listOf("android.permission.QUERY_ALL_PACKAGES") to R.string.why_all_apps,
             listOf("android.permission.REQUEST_DELETE_PACKAGES") to R.string.why_uninstall,
             listOf("android.permission.EXPAND_STATUS_BAR") to R.string.why_status_bar,

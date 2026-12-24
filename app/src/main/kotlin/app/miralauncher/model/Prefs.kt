@@ -114,6 +114,10 @@ object P {
     val cardMediaSkip = pref("card_media_skip", emptySet<String>())
     /** The user's own cards, as [Card] writes them. */
     val cards = pref("cards", "")
+    /** Places chosen for the online cards, as [app.miralauncher.online.Place] writes them. Whether Mira may go online for them is not kept here. */
+    val weatherPlace = pref("weather_place", "")
+    val weatherFahrenheit = pref("weather_fahrenheit", false)
+    val mapPlace = pref("map_place", "")
     val drawerPull = pref("drawer_pull_down", "CLOSE")
     val drawerWidgets = pref("drawer_widgets_tab", false)
     val drawerMenu = pref("drawer_menu_buttons", setOf("MENU"))

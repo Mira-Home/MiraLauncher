@@ -23,6 +23,11 @@ import app.miralauncher.R
 import app.miralauncher.model.Card
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.online.Net
+import app.miralauncher.online.Online
+import app.miralauncher.online.Place
+import app.miralauncher.online.Tiles
+import app.miralauncher.online.Weather
 import app.miralauncher.service.BadgeService
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.str
@@ -37,6 +42,8 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     private val listener = MediaSessionManager.OnActiveSessionsChangedListener { follow(it.orEmpty()) }
     private var players: List<MediaController> = emptyList()
     private var watching = false
+    /** Nothing is fetched for a card that nobody sees. */
+    private var seen = false
     private val callback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) = refresh()
         override fun onMetadataChanged(data: MediaMetadata?) = refresh()
@@ -45,7 +52,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     init { orientation = VERTICAL; refresh() }
 
     /** Listens only while it can be seen. */
-    override fun onVisibilityAggregated(visible: Boolean) { super.onVisibilityAggregated(visible); watch(visible); if (visible) refresh() }
+    override fun onVisibilityAggregated(visible: Boolean) { super.onVisibilityAggregated(visible); seen = visible; watch(visible); if (visible) refresh() }
     override fun onDetachedFromWindow() { watch(false); super.onDetachedFromWindow() }
 
     private fun watch(on: Boolean) {
@@ -68,6 +75,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         removeAllViews()
         // What plays comes before what is paused.
         if (p[P.cardMedia]) players.filter { (it.playbackState?.state ?: 0) !in QUIET && it.metadata != null }.minByOrNull { if (it.playbackState?.state == PlaybackState.STATE_PLAYING) 0 else 1 }?.let(::media)
+        weather(); map()
         val now = LocalTime.now().run { hour * 60 + minute }
         for (c in Card.read(p[P.cards])) if (c.due(now, headphones(), charging())) own(c)
     }
@@ -112,6 +120,51 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         if (!small) addView(LinearLayout(l).apply { gravity = Gravity.CENTER; controls() })
     }
 
+    private fun weather() {
+        if (!Online.WEATHER.allowed(l)) return
+        val at = Place.read(p[P.weatherPlace]) ?: return
+        val w = Net.kept(l, Online.WEATHER, Weather.url(at, p[P.weatherFahrenheit]), HOUR, seen, 6 * HOUR, ::refresh)?.let(Weather::parse)
+        card {
+            val sky = w?.let { str(SKY.getValue(it.sky)) } ?: str(R.string.weather_waiting)
+            addView(LinearLayout(l).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                if (w != null) addView(ImageView(l).apply { setImageResource(sign(w.sky, w.day)); setColorFilter(fg) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+                addView(LinearLayout(l).apply { orientation = VERTICAL; addView(words(at.name.substringBefore(","), 16f)); addView(words(sky, 13f, true)) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                if (w != null) addView(words(str(R.string.degrees, w.now), 28f))
+            })
+            val days = w?.days.orEmpty().filter { !it.date.isBefore(java.time.LocalDate.now().minusDays(1)) }
+            if (days.isNotEmpty()) addView(LinearLayout(l).apply {
+                setPadding(0, dp(10), 0, dp(4))
+                for (d in days) addView(LinearLayout(l).apply {
+                    orientation = VERTICAL; gravity = Gravity.CENTER; val name = d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+                    val range = str(R.string.low_high, d.high, d.low); contentDescription = "$name, ${str(SKY.getValue(d.sky))}, $range"
+                    addView(words(name, 12f, true).apply { gravity = Gravity.CENTER }); addView(ImageView(l).apply { setImageResource(sign(d.sky, true)); setColorFilter(fg) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f).apply { gravity = Gravity.CENTER })
+                }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            })
+            source(R.string.weather_source, "https://open-meteo.com/")
+        }
+    }
+
+    private fun map() {
+        if (!Online.MAP.allowed(l)) return
+        val at = Place.read(p[P.mapPlace]) ?: return
+        card {
+            setOnClickListener { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:${at.lat},${at.lon}?q=${at.lat},${at.lon}(${android.net.Uri.encode(at.name)})")), "")) }
+            addView(words(at.name.substringBefore(","), 16f))
+            // Drawn at half the density, so that names on the map can be read and few tiles are needed.
+            addView(MapPicture(l, at, { seen }) { refresh() }, LayoutParams(LayoutParams.MATCH_PARENT, dp(160)).apply { topMargin = dp(8); bottomMargin = dp(4) })
+            source(R.string.map_source, "https://www.openstreetmap.org/copyright")
+        }
+    }
+
+    /** Who the data is from, which they ask to be told wherever it shows. */
+    private fun LinearLayout.source(name: Int, url: String) = addView(words(str(name), 11f, true).apply { gravity = Gravity.END; setOnClickListener { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)), "")) } })
+
+    private fun sign(s: Weather.Sky, day: Boolean) = when (s) {
+        Weather.Sky.CLEAR -> if (day) R.drawable.ic_sun else R.drawable.ic_page_night
+        Weather.Sky.CLOUDS -> R.drawable.ic_cloud; Weather.Sky.FOG -> R.drawable.ic_fog; Weather.Sky.RAIN -> R.drawable.ic_rain; Weather.Sky.SNOW -> R.drawable.ic_snow; Weather.Sky.STORM -> R.drawable.ic_storm
+    }
+
     private fun own(c: Card) = card {
         val name = c.title.ifEmpty { c.main?.let { PickerActivity.describe(l, it) }.orEmpty() }
         c.main?.let { t -> setOnClickListener { l.actions.open(t) } }
@@ -131,7 +184,32 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     }
 
     private companion object {
+        const val HOUR = 3_600_000L
+        val SKY = mapOf(Weather.Sky.CLEAR to R.string.sky_clear, Weather.Sky.CLOUDS to R.string.sky_clouds, Weather.Sky.FOG to R.string.sky_fog, Weather.Sky.RAIN to R.string.sky_rain, Weather.Sky.SNOW to R.string.sky_snow, Weather.Sky.STORM to R.string.sky_storm)
         val QUIET = setOf(PlaybackState.STATE_NONE, PlaybackState.STATE_STOPPED, PlaybackState.STATE_ERROR)
         val HEADPHONES = setOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_USB_HEADSET, 26 /* TYPE_BLE_HEADSET, new in Android 12 */)
     }
+}
+
+/** A still map around [at]. Asks only for the tiles that it shows, and keeps them for a month. */
+@SuppressLint("ViewConstructor")
+class MapPicture(private val l: LauncherActivity, private val at: Place, private val seen: () -> Boolean, private val changed: () -> Unit) : View(l) {
+    private val tiles = HashMap<String, android.graphics.Bitmap?>()
+    private val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val grow = maxOf(1f, resources.displayMetrics.density / 1.5f)
+
+    init { contentDescription = str(R.string.map_of, at.name); background = Look.rounded(0xFFE4E0D8.toInt(), dp(12).toFloat()); clipToOutline = true }
+
+    override fun onDraw(c: android.graphics.Canvas) {
+        val w = (width / grow).toInt(); val h = (height / grow).toInt(); if (w <= 0 || h <= 0) return
+        c.save(); c.scale(grow, grow)
+        for ((url, x, y) in Tiles.around(at, w, h)) tile(url)?.let { c.drawBitmap(it, x.toFloat(), y.toFloat(), paint) }
+        c.restore()
+        paint.color = 0xFFFFFFFF.toInt(); c.drawCircle(width / 2f, height / 2f, dp(9).toFloat(), paint)
+        paint.color = 0xFFD5472B.toInt(); c.drawCircle(width / 2f, height / 2f, dp(6).toFloat(), paint)
+    }
+
+    private fun tile(url: String) = tiles.getOrPut(url) { Net.kept(l, Online.MAP, url, MONTH, seen()) { if (isAttachedToWindow) { tiles.clear(); invalidate() } else changed() }?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } }
+
+    private companion object { const val MONTH = 30 * 86_400_000L }
 }

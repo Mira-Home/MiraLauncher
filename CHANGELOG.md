@@ -7,6 +7,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### New
 
+- Weather and map cards. They need the internet, so each is off until you turn it on under "Cards" and agree to what is sent. You type the
+  place yourself; Mira never asks your phone where you are. The README lists everything Mira goes online for.
 - Search works out percentages such as "15% of 80".
 - Pre-releases now say what has changed, both on GitHub and in Obtainium.
 - Before you use a theme, choose whether to keep your own icon and folder shapes, whether to restyle icons you picked yourself, and
@@ -49,6 +51,9 @@ lines that were added since the one before it, and a release lists all of its se
 - Search finds pages of your phone's settings, such as Bluetooth. You can turn that off in the search settings.
 - Search knows what people type for short: "yt" for YouTube, "wa" for WhatsApp, "bt" for Bluetooth.
 - Search engines are shown with their logo.
+- Your search engine can suggest searches while you type. This needs the internet and is off until you turn it on in the search settings.
+  It works with DuckDuckGo, Google, Brave, Ecosia, and engines of your own.
+- A search engine you add can get its icon from its site.
 - Your own search engines can have an icon, can be changed later, and one of them can be the one for searching the web.
 - Hold the store button in an empty search to choose which store, too.
 - Apps your icon pack does not cover now fill its frame, or give it their color if their icon is too old for that, instead of sitting

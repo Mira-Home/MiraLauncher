@@ -1,6 +1,7 @@
 package app.miralauncher
 
 import android.content.pm.PackageManager
+import app.miralauncher.online.Online
 import app.miralauncher.settings.Access
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,12 +25,29 @@ class PermissionTest {
     }
 }
 
-/** The README lists what Mira goes online for: nothing, so far. A library could add the permission unnoticed, so look at the finished app. */
+/** The README lists what Mira goes online for. A library could add a permission unnoticed, so look at the finished app. */
 @RunWith(RobolectricTestRunner::class)
 class PrivacyTest {
-    @Test fun noInternet() {
+    private fun up(name: String) = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.map { java.io.File(it, name) }.first { it.exists() }
+
+    @Test fun internetIsAllItMayUse() {
         val c = RuntimeEnvironment.getApplication()
         val asked = c.packageManager.getPackageInfo(c.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
-        assertEquals(emptyList<String>(), asked.filter { p -> listOf("INTERNET", "NETWORK", "LOCATION", "AD_ID", "RECORD_AUDIO").any { it in p } })
+        assertEquals(listOf("android.permission.INTERNET"), asked.filter { p -> listOf("INTERNET", "NETWORK", "LOCATION", "AD_ID", "RECORD_AUDIO").any { it in p } })
+        assertEquals("nothing unencrypted", 0, c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC)
+    }
+
+    /** The table in the README and the servers that Mira may speak to are the same. */
+    @Test fun theReadmeNamesEveryServer() {
+        val part = up("README.md").readText().substringAfter("## Internet access").substringBefore("\n## ")
+        val told = Regex("`([a-z0-9-]+(?:\\.[a-z0-9-]+)+)`").findAll(part).map { it.groupValues[1] }.toSet()
+        assertEquals(Online.entries.flatMap { it.hosts }.toSet(), told)
+    }
+
+    /** Whoever wants to go online has to pass [app.miralauncher.online.Net], which asks whether the user agreed. */
+    @Test fun oneWayOut() {
+        val ways = Regex("openConnection|openStream|java\\.net\\.(?!URISyntax|URI\\b)|javax\\.net|android\\.net\\.http|android\\.webkit|WebView|\\bSocket|DownloadManager|okhttp")
+        val out = up("app/src/main/kotlin").walk().filter { it.extension == "kt" && ways.containsMatchIn(it.readText()) }.map { it.name }.toList()
+        assertEquals(listOf("Online.kt"), out)
     }
 }

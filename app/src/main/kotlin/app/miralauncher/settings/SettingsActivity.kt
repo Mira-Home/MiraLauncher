@@ -27,6 +27,11 @@ import app.miralauncher.backup.Wallpapers
 import app.miralauncher.count
 import app.miralauncher.icons.IconPack
 import app.miralauncher.model.*
+import app.miralauncher.online.Net
+import app.miralauncher.online.Online
+import app.miralauncher.online.SiteIcon
+import app.miralauncher.online.Suggest
+import app.miralauncher.online.Place
 import app.miralauncher.apps.SmartFolders
 import app.miralauncher.service.ActionService
 import app.miralauncher.service.Clock
@@ -757,6 +762,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.searchProvider, str(R.string.search_engine), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + Engine.all(p).associate { it.key to it.name } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
             only(p[P.searchProvider] == "CUSTOM", str(R.string.search_engine)) { EditTextPreference(ctx).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
                 setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } } }
+            suggestions()
             many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.quickly(ctx) + Actions.MORE.mapValues { it.value.first })
             link(str(R.string.own_providers), Engine.all(p).joinToString { it.name }.ifEmpty { str(R.string.own_providers_about) }) { ownProviders() }
         }
@@ -776,6 +782,18 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.keyboard)) { switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about)) }
     }
 
+    /** Offered for the engine chosen for the web, if it has suggestions. Every engine needs a yes of its own. */
+    private fun suggestions() {
+        val at = Engine.of(p, p[P.searchProvider])?.suggest ?: Suggest.ADDRESSES[p[P.searchProvider]].orEmpty(); val host = Suggest.host(at)
+        if (host.isEmpty()) return
+        val on = Online.SUGGEST.allowed(ctx, host)
+        link(str(R.string.suggestions), if (on) str(R.string.suggestions_on, host) else str(R.string.off)) {
+            if (on) { Online.SUGGEST.allow(ctx, false, host); reload() }
+            else Question(ctx).setTitle(str(R.string.suggestions)).setMessage(str(R.string.suggestions_tells, host)).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(str(R.string.go_online)) { _, _ -> Online.SUGGEST.allow(ctx, true, host); reload() }.show()
+        }
+    }
+
     /** Search engines that the user added: tap one to change it. */
     private fun ownProviders() {
         val c = ctx; val all = Engine.all(p)
@@ -790,19 +808,25 @@ class Page : PreferenceFragmentCompat() {
         val c = ctx; var icon = old?.icon
         val name = android.widget.EditText(c).apply { id = R.id.engine_name; hint = str(R.string.name_hint); setSingleLine(); setText(old?.name.orEmpty()) }
         val url = android.widget.EditText(c).apply { id = R.id.engine_url; setText(old?.url ?: "https://"); setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI }
+        val more = android.widget.EditText(c).apply { id = R.id.engine_suggest; hint = str(R.string.suggest_address); setText(old?.suggest.orEmpty()); setSingleLine(); inputType = url.inputType }
         val picture = android.widget.ImageView(c).apply { id = R.id.engine_icon; contentDescription = str(R.string.change_icon); setPadding(c.dp(6), c.dp(6), c.dp(6), c.dp(6)); setBackgroundResource(android.util.TypedValue().also { c.theme.resolveAttribute(androidx.appcompat.R.attr.selectableItemBackgroundBorderless, it, true) }.resourceId) }
         fun show() { icon?.let(app.icons::picked).let { b -> if (b != null) { picture.setImageBitmap(b); picture.imageTintList = null } else { picture.setImageResource(R.drawable.ic_globe); picture.imageTintList = name.textColors } } }
         show()
-        picture.setOnClickListener { pendingIcon = { b -> icon = b; show() }; pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) }
+        fun choose() { pendingIcon = { b -> icon = b; show() }; pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) }
+        picture.setOnClickListener {
+            val host = url.text.toString().trim().takeIf { it.startsWith("https://") }?.let(Suggest::host)?.takeIf { '.' in it } ?: return@setOnClickListener choose()
+            Question(c).setTitle(str(R.string.change_icon)).setMessage(str(R.string.site_icon_tells, host)).setNegativeButton(str(R.string.choose_icon)) { _, _ -> choose() }
+                .setPositiveButton(str(R.string.site_icon)) { _, _ -> SiteIcon.get(c.applicationContext, host) { b -> if (isAdded) { if (b == null) toast(str(R.string.no_site_icon)) else { icon = b; show() } } } }.show()
+        }
         val top = android.widget.LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL; addView(picture, android.widget.LinearLayout.LayoutParams(c.dp(48), c.dp(48)).apply { marginEnd = c.dp(8) }); addView(name, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
-        val box = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(top); addView(url) }
+        val box = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(top); addView(url); addView(more) }
         val b = Question(c).setTitle(old?.name ?: str(R.string.new_engine)).setMessage(str(R.string.own_provider_help, "%s")).setView(box).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save), null)
         if (old != null) b.setNeutralButton(str(R.string.remove)) { _, _ -> Engine.change(p, old, null); reload() }
         val d = b.show()
         // Stays open if something is wrong, so that nothing has to be typed again.
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val n = name.text.toString().replace('\t', ' ').trim(); val u = url.text.toString().trim()
-            if (!Engine.fits(n, u)) toast(str(R.string.custom_address_error, "%s")) else { Engine.change(p, old, Engine(n, u, icon)); d.dismiss(); reload() }
+            val n = name.text.toString().replace('\t', ' ').trim(); val u = url.text.toString().trim(); val s = more.text.toString().trim()
+            if (!Engine.fits(n, u) || s.isNotEmpty() && !Engine.fits(n, s)) toast(str(R.string.custom_address_error, "%s")) else { Engine.change(p, old, Engine(n, u, icon, s)); d.dismiss(); reload() }
         }
     }
 
@@ -819,6 +843,7 @@ class Page : PreferenceFragmentCompat() {
             } }
             link(str(R.string.new_card), str(R.string.new_card_about)) { p[P.cards] = Card.write(all + Card()); go("$CARD${all.size}") }
         }
+        online()
         section(str(R.string.media_controls)) {
             if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.media_needs)) { ask(Access.NOTIFICATIONS) }
             switch(P.cardMedia, str(R.string.media_card), str(R.string.media_card_about)); switch(P.cardMediaCompact, str(R.string.compact))
@@ -828,6 +853,35 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun clock(m: Int): String = android.text.format.DateFormat.getTimeFormat(ctx).format(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }.time)
+    /** What Mira goes online for. Nothing leaves the phone before the user has read what that would be and said yes. */
+    private fun online() = section(str(R.string.online_cards)) {
+        note(str(R.string.online_about))
+        fun one(what: Online, name: Int, tells: Int, x: Pref<String>) {
+            val at = Place.read(p[x]); val on = what.allowed(ctx)
+            link(str(name), if (on) at?.name ?: str(R.string.choose_place) else str(R.string.off)) {
+                if (!on) Question(ctx).setTitle(str(name)).setMessage(str(tells)).setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(str(R.string.go_online)) { _, _ -> what.allow(ctx, true); reload(); if (at == null) place(what, x) }.show()
+                else Question(ctx).setTitle(str(name)).setItems(arrayOf(str(R.string.choose_place), str(R.string.stay_offline))) { _, k -> if (k == 0) place(what, x) else { what.allow(ctx, false); p[x] = ""; reload() } }.show()
+            }
+        }
+        one(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace)
+        if (Online.WEATHER.allowed(ctx)) switch(P.weatherFahrenheit, str(R.string.fahrenheit))
+        one(Online.MAP, R.string.map, R.string.map_tells, P.mapPlace)
+    }
+
+    /** Asks for a place by name, and which of those found is meant. */
+    private fun place(what: Online, x: Pref<String>) {
+        val field = android.widget.EditText(ctx).apply { hint = str(R.string.place_hint); setSingleLine() }
+        Question(ctx).setTitle(str(R.string.choose_place)).setView(field).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.search)) { _, _ ->
+            val name = field.text.toString().trim(); val c = ctx.applicationContext
+            if (name.length > 1) Place.find(c, what, name) { all ->
+                if (!isAdded || isStateSaved) Unit
+                else if (all.isNullOrEmpty()) toast(str(if (all == null) R.string.no_answer else R.string.no_place))
+                else Question(ctx).setTitle(str(R.string.place_source)).setItems(all.map { it.name }.toTypedArray()) { _, k -> Net.forget(c, what); p[x] = all[k].write(); reload() }.show()
+            }
+        }.show()
+    }
+
     private val cardTimes by lazy { linkedMapOf(Card.ALWAYS to str(R.string.card_always), Card.HOURS to str(R.string.card_hours), Card.HEADPHONES to str(R.string.card_headphones), Card.CHARGING to str(R.string.card_charging)) }
     private fun whenShown(x: Card) = if (x.shown == Card.HOURS) str(R.string.card_between, clock(x.from), clock(x.to)) else cardTimes[x.shown].orEmpty()
 
