@@ -72,7 +72,7 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
     and never changes your calendar.
   - Phone: calling someone straight from a shortcut on the home screen.
   - Hiding the status bar clock needs a command from a computer. Mira shows you which.
-- **Given by Android without a question**: seeing installed apps (for the app drawer), asking to uninstall an app, opening the
+- **Granted automatically**: seeing installed apps (for the app drawer), asking to uninstall an app, opening the
   notification shade, changing the wallpaper, vibrating, closing apps (Android 13 and older), and reading the layout of other
   launchers when you import from one.
 - **Google Discover** only accepts launchers that are part of the system, so Mira has a feed page of its own instead.

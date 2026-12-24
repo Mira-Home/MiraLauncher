@@ -4,7 +4,9 @@ All text is in `app/src/main/res/values/strings.xml`, in English. Each translati
 `app/src/main/res/values-<language>/`. Anything not translated yet appears in English, so a partial translation is
 already useful.
 
-Only English is included so far. To start a language, copy the English file into a new folder, translate the texts, and open a
+Only English is included so far, in British spelling. `values-en-rUS` has the few texts that Americans spell or word differently,
+`values-en-rGB` repeats the British ones, as Android would show British phones the American texts without it. A test tells you when
+one is missing. To start a language, copy the English file into a new folder, translate the texts, and open a
 pull request. The app and Android's own per-app language setting (Android 13 and newer) then offer it by themselves.
 
 ## For translators

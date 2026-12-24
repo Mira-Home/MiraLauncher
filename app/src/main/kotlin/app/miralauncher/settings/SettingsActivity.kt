@@ -456,7 +456,7 @@ class Page : PreferenceFragmentCompat() {
             sample(P.desktopCell)
             section(str(R.string.layout)) { sub("home_grid"); sub("home_edges"); sub("home_widgets"); sub("home_cell"); sub("home_bar") }
             section(str(R.string.pages)) { sub("home_scroll"); sub("home_indicator"); sub("home_feed") }
-            section(str(R.string.changes)) { switch(P.desktopLock, str(R.string.menu_lock), str(R.string.lock_about)); switch(P.autoAddApps, str(R.string.auto_add)); switch(P.undoBar, str(R.string.undo_bar), str(R.string.undo_bar_about)) }
+            section(str(R.string.changes)) { switch(P.desktopLock, str(R.string.lock_layout), str(R.string.lock_about)); switch(P.autoAddApps, str(R.string.auto_add)); switch(P.undoBar, str(R.string.undo_bar), str(R.string.undo_bar_about)) }
         }
     } }
 
@@ -468,7 +468,7 @@ class Page : PreferenceFragmentCompat() {
             sample(P.dockCell); switch(P.dockEnabled, str(R.string.show_dock)) { again() }
             only(p[P.dockEnabled], str(R.string.show_dock)) {
                 section(str(R.string.layout)) { slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll)); switch(P.dockKeepPage, str(R.string.remember_position)); sub("dock_cell") }
-                section(str(R.string.background)) { color(P.dockColor, str(R.string.colour)); sub("dock_corners"); switch(P.dockShadow, str(R.string.shadow)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); sub("dock_space") }
+                section(str(R.string.background)) { color(P.dockColor, str(R.string.background_color)); sub("dock_corners"); switch(P.dockShadow, str(R.string.shadow)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); sub("dock_space") }
                 section(str(R.string.behaviour)) {
                     switch(P.dockOverlay, str(R.string.dock_overlay), str(R.string.dock_overlay_about)) { again() }
                     only(p[P.dockOverlay], str(R.string.dock_overlay)) { switch(P.dockAutoClose, str(R.string.dock_auto_close)) }
@@ -478,8 +478,8 @@ class Page : PreferenceFragmentCompat() {
     } }
 
     private fun drawer(part: String) { when (part) {
-        "order" -> { choice(P.drawerSort, str(R.string.order), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest))); switch(P.drawerFoldersFirst, str(R.string.folders_first)) }
-        "missing" -> { switch(P.drawerMissing, str(R.string.missing_apps), str(R.string.missing_apps_about)); choice(P.missingShape, str(R.string.missing_shape), mapOf("SAME" to str(R.string.missing_shape_same)) + shapes()) }
+        "order" -> { choice(P.drawerSort, str(R.string.sort_by), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest))); switch(P.drawerFoldersFirst, str(R.string.folders_first)) }
+        "missing" -> { switch(P.drawerMissing, str(R.string.show_missing), str(R.string.missing_apps_about)); choice(P.missingShape, str(R.string.missing_shape), mapOf("SAME" to str(R.string.missing_shape_same)) + shapes()) }
         "tabs" -> {
             switch(P.drawerTabs, str(R.string.show_tabs)) { again() }
             only(p[P.drawerTabs], str(R.string.show_tabs)) {
@@ -490,18 +490,18 @@ class Page : PreferenceFragmentCompat() {
         }
         "rows" -> { switch(P.drawerFrequent, str(R.string.frequent_row)); switch(P.drawerShortcuts, str(R.string.shortcuts_row)) }
         "grid" -> {
-            slider(P.drawerCols, str(R.string.columns), 2, 12); only(p[P.drawerStyle] == "HORIZONTAL", str(R.string.style)) { slider(P.drawerRows, str(R.string.rows_horizontal), 2, 14) }
-            slider(P.drawerColsLand, str(R.string.columns_landscape), 2, 16); only(p[P.drawerStyle] == "HORIZONTAL", str(R.string.style)) { slider(P.drawerRowsLand, str(R.string.rows_landscape), 1, 10) }
+            slider(P.drawerCols, str(R.string.columns), 2, 12); only(p[P.drawerStyle] == "HORIZONTAL", str(R.string.drawer_style)) { slider(P.drawerRows, str(R.string.rows_horizontal), 2, 14) }
+            slider(P.drawerColsLand, str(R.string.columns_landscape), 2, 16); only(p[P.drawerStyle] == "HORIZONTAL", str(R.string.drawer_style)) { slider(P.drawerRowsLand, str(R.string.rows_landscape), 1, 10) }
             slider(P.drawerPadW, str(R.string.side_padding), 0, 48, "dp")
         }
         "cell" -> cell(P.drawerCell)
         "colours" -> {
-            sample(P.drawerCell); color(P.drawerColor, str(R.string.background)); color(P.drawerSearchColor, str(R.string.search_field)).clear(P.drawerSearchColor)
+            sample(P.drawerCell); color(P.drawerColor, str(R.string.background_color)); color(P.drawerSearchColor, str(R.string.search_field)).clear(P.drawerSearchColor)
             switch(P.drawerCards, str(R.string.card_background)) { again() }; only(p[P.drawerCards], str(R.string.card_background)) { color(P.drawerCardColor, str(R.string.card_color)) }
         }
         "search" -> {
-            choice(P.drawerSearch, str(R.string.search_bar), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }
-            only(p[P.drawerSearch] != "NONE", str(R.string.search_bar)) { switch(P.drawerPersistentSearch, str(R.string.open_keyboard)) }
+            choice(P.drawerSearch, str(R.string.search_bar_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }
+            only(p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { switch(P.drawerPersistentSearch, str(R.string.open_keyboard)) }
             many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu)))
         }
         "scroll" -> { switch(P.drawerFastScroll, str(R.string.fast_scrollbar)); choice(P.drawerEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.drawerInfinite, str(R.string.infinite_scroll)); switch(P.drawerKeepPosition, str(R.string.remember_position)) }
@@ -521,7 +521,7 @@ class Page : PreferenceFragmentCompat() {
                 sub("drawer_missing"); sub("drawer_tabs"); sub("drawer_rows")
             }
             section(str(R.string.layout)) {
-                choice(P.drawerStyle, str(R.string.style), mapOf("VERTICAL" to str(R.string.style_vertical), "HORIZONTAL" to str(R.string.style_horizontal), "LIST" to str(R.string.style_list))) { reload() }
+                choice(P.drawerStyle, str(R.string.drawer_style), mapOf("VERTICAL" to str(R.string.style_vertical), "HORIZONTAL" to str(R.string.style_horizontal), "LIST" to str(R.string.style_list))) { reload() }
                 sub("drawer_grid"); sub("drawer_cell"); sub("drawer_colours")
             }
             section(str(R.string.behaviour)) { sub("drawer_search"); sub("drawer_scroll"); sub("drawer_open") }
@@ -537,10 +537,10 @@ class Page : PreferenceFragmentCompat() {
             }
         }
         "grid" -> { slider(P.folderCols, str(R.string.columns), 2, 9); slider(P.folderRows, str(R.string.rows_at_least), 1, 9)
-            choice(P.folderScroll, str(R.string.scrolling), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal))) }
+            choice(P.folderScroll, str(R.string.scroll_direction), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal))) }
         "window" -> {
-            sample(P.folderCell); color(P.folderBackground, str(R.string.background))
-            only(p[P.folderStyle] == "WINDOW", str(R.string.style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp"); switch(P.folderShadow, str(R.string.shadow)) }
+            sample(P.folderCell); color(P.folderBackground, str(R.string.background_color))
+            only(p[P.folderStyle] == "WINDOW", str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp"); switch(P.folderShadow, str(R.string.shadow)) }
         }
         "name" -> { switch(P.folderTitle, str(R.string.show_name)) { again() }; only(p[P.folderTitle], str(R.string.show_name)) { choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom))) } }
         "animation" -> {
@@ -552,7 +552,7 @@ class Page : PreferenceFragmentCompat() {
         else -> {
             sample(P.folderCell)
             section(str(R.string.icon)) { choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing))); sub("folders_icon") }
-            section(str(R.string.window)) { choice(P.folderStyle, str(R.string.style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))) { reload() }
+            section(str(R.string.open_folder)) { choice(P.folderStyle, str(R.string.popup_style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))) { reload() }
                 sub("folders_grid"); sub("folders_window"); sub("folders_name"); sub("folders_cell"); sub("folders_animation"); switch(P.folderGrey, str(R.string.grey_behind)) }
         }
     } }
@@ -623,7 +623,7 @@ class Page : PreferenceFragmentCompat() {
                 if (p[P.hideClock] != "SHOW" && !Clock.allowed(ctx)) clockCommand()
             }
         }
-        section(str(R.string.nav_bar)) { switch(P.navBarClear, str(R.string.clear_nav_bar), str(R.string.clear_bar_about)); switch(P.hideNavBar, str(R.string.hide_nav_bar)) }
+        section(str(R.string.nav_bar)) { switch(P.navBarClear, str(R.string.clear_nav_bar), str(R.string.clear_nav_bar_about)); switch(P.hideNavBar, str(R.string.hide_nav_bar)) }
         section(str(R.string.screen)) { choice(P.orientation, str(R.string.orientation), mapOf("NOSENSOR" to str(R.string.device_default), "SENSOR" to str(R.string.auto_rotate), "PORTRAIT" to str(R.string.portrait), "LANDSCAPE" to str(R.string.landscape)))
             switch(P.edgeShadow, str(R.string.edge_shadow), str(R.string.edge_shadow_about)) }
         section(str(R.string.animation)) {
@@ -635,7 +635,7 @@ class Page : PreferenceFragmentCompat() {
     private fun longPress() {
         section(str(R.string.content)) { many(P.popupItems, str(R.string.entries), mapOf("NOTIFICATIONS" to str(R.string.notifications), "SHORTCUTS" to str(R.string.app_shortcuts), "WIDGETS" to str(R.string.menu_widgets), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall), "STORE" to str(R.string.app_store), "RELAUNCH" to str(R.string.relaunch), "CLOSE" to str(R.string.close_app), "SAVE" to str(R.string.save_apk)).filterKeys { it != "CLOSE" || Support.closeApps })
             switch(P.popupGroup, str(R.string.group_shortcuts)) }
-        section(str(R.string.look)) { color(P.popupColor, str(R.string.background)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp") }
+        section(str(R.string.look)) { color(P.popupColor, str(R.string.background_color)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp") }
     }
 
     /** How icons are continued past their edges, with some of the user's own to look at. */
@@ -646,7 +646,7 @@ class Page : PreferenceFragmentCompat() {
         choice(P.fillGrain, str(R.string.fill_grain), mapOf("NONE" to str(R.string.off), "LIGHT" to str(R.string.fill_grain_light), "FULL" to str(R.string.fill_grain_full)))
         choice(P.fillPaper, str(R.string.fill_paper), mapOf("PALE" to str(R.string.fill_paper_pale), "PACK" to str(R.string.fill_paper_pack), "COLOR" to str(R.string.fill_paper_color))) { reload() }
         if (p[P.fillPaper] == "COLOR") color(P.fillColor, str(R.string.background_color))
-        link(str(R.string.reset)) { p[P.fillSize] = P.fillSize.default; for (x in listOf(P.fillBorder, P.fillGrain, P.fillPaper)) p[x] = x.default; p[P.fillColor] = P.fillColor.default; reload() }
+        link(str(R.string.reset_defaults)) { p[P.fillSize] = P.fillSize.default; for (x in listOf(P.fillBorder, P.fillGrain, P.fillPaper)) p[x] = x.default; p[P.fillColor] = P.fillColor.default; reload() }
         note(str(R.string.fill_each_app))
     }
 
@@ -703,7 +703,7 @@ class Page : PreferenceFragmentCompat() {
     /** At the end of the page about themes, as a theme sets all of it. */
     private fun colours() {
         section(str(R.string.colours)) {
-            if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colors), str(R.string.wallpaper_colors_about))
+            if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about))
             switch(P.glass, str(R.string.glass), str(R.string.glass_about))
             choice(P.settingsColors, str(R.string.settings_colours), mapOf("THEME" to str(R.string.settings_colours_theme)) + (if (Shades.wallpaper) mapOf("WALLPAPER" to str(R.string.settings_colours_wallpaper)) else emptyMap()) + ("MIRA" to str(R.string.settings_colours_mira)))
         }
@@ -724,7 +724,7 @@ class Page : PreferenceFragmentCompat() {
         color(P.nightColor, str(R.string.background_color)); color(P.searchNightColor, str(R.string.search_background))
         section(str(R.string.night_colors)) {
             note(str(R.string.night_colors_about))
-            val names = mapOf("DOCK" to R.string.page_dock, "SEARCH_BAR" to R.string.search_bar, "DRAWER" to R.string.action_app_drawer, "DRAWER_SEARCH" to R.string.drawer_search_field, "FOLDER_ICON" to R.string.folder_icons, "FOLDER" to R.string.folders, "POPUP" to R.string.long_press_menu)
+            val names = mapOf("DOCK" to R.string.page_dock, "SEARCH_BAR" to R.string.search_bar, "DRAWER" to R.string.action_app_drawer, "DRAWER_SEARCH" to R.string.drawer_search_field, "FOLDER_ICON" to R.string.folder_icons, "FOLDER" to R.string.open_folders, "POPUP" to R.string.long_press_menu)
             P.nightOwn.forEach { (k, x) -> color(x, str(names.getValue(k))).clear(x) }
         }
     }
@@ -732,14 +732,14 @@ class Page : PreferenceFragmentCompat() {
     private fun gestures() {
         if (ActionService.instance == null) link(str(R.string.enable_actions), str(R.string.enable_actions_about)) { settings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         fun row(g: Gesture) = open(P.gestures.getValue(g), str(g.label))
-        section(str(R.string.buttons)) { row(Gesture.HOME); switch(P.homeOnlyOnDefault, str(R.string.home_only_default)); row(Gesture.LONG_MENU) }
+        section(str(R.string.buttons)) { row(Gesture.HOME); switch(P.homeOnlyOnDefault, str(R.string.home_only_default)); row(Gesture.LONG_MENU).apply { summary = "$summary\n${str(R.string.gesture_menu_about)}" } }
         section(str(R.string.gestures)) { note(str(R.string.sideways_about)); Gesture.entries.filter { it != Gesture.HOME && it != Gesture.LONG_MENU }.forEach(::row) }
     }
 
     private fun search() {
         section(str(R.string.web)) {
-            choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + Engine.all(p).associate { it.key to it.name } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
-            only(p[P.searchProvider] == "CUSTOM", str(R.string.action_web_search)) { EditTextPreference(ctx).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
+            choice(P.searchProvider, str(R.string.search_engine), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + Engine.all(p).associate { it.key to it.name } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
+            only(p[P.searchProvider] == "CUSTOM", str(R.string.search_engine)) { EditTextPreference(ctx).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
                 setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } } }
             many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.quickly(ctx) + Actions.MORE.mapValues { it.value.first })
             link(str(R.string.own_providers), Engine.all(p).joinToString { it.name }.ifEmpty { str(R.string.own_providers_about) }) { ownProviders() }
@@ -755,7 +755,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing))) { reload() }
             only(p[P.searchTab] != "NONE", str(R.string.before_typing)) { slider(P.searchTabRows, str(R.string.before_typing_rows), 1, 10) }
             switch(P.searchWindow, str(R.string.search_window)); switch(P.searchCards, str(R.string.search_cards)); switch(P.searchOneRow, str(R.string.one_row))
-            color(P.searchColor, str(R.string.background)); only(p[P.nightMode] != "OFF", str(R.string.page_night)) { color(P.searchNightColor, str(R.string.background_night)).summary = str(R.string.background_night_about) }
+            color(P.searchColor, str(R.string.background_color)); only(p[P.nightMode] != "OFF", str(R.string.page_night)) { color(P.searchNightColor, str(R.string.background_night)).summary = str(R.string.background_night_about) }
         }
         section(str(R.string.keyboard)) { switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about)) }
     }
@@ -819,9 +819,9 @@ class Page : PreferenceFragmentCompat() {
     private fun card(i: Int) {
         val all = Card.read(p[P.cards]); val card = all.getOrNull(i) ?: return; val c = ctx
         fun choose(slot: Int) { pendingCard = intArrayOf(i, slot); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) }
-        link(str(R.string.name_hint), card.title.ifEmpty { str(R.string.none) }) {
+        link(str(R.string.card_title), card.title.ifEmpty { str(R.string.none) }) {
             val field = android.widget.EditText(c).apply { setText(card.title); setSingleLine() }
-            Question(c).setTitle(str(R.string.name_hint)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
+            Question(c).setTitle(str(R.string.card_title)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok) { _, _ -> save(all, i, card.copy(title = field.text.toString().trim())); (activity as? SettingsActivity)?.retitle() }.show()
         }
         link(str(R.string.card_shown), whenShown(card)) {
@@ -863,14 +863,14 @@ class Page : PreferenceFragmentCompat() {
 
     private fun setupSearch() {
         choice(P.searchBar, str(R.string.search_bar), mapOf("WIDGET" to str(R.string.setup_bar_page), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below)))
-        choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx))
+        choice(P.searchProvider, str(R.string.search_engine), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx))
         switch(P.searchCards, str(R.string.search_cards)); switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
     }
 
     private fun setupDrawer() {
         sample(P.drawerCell)
-        choice(P.drawerStyle, str(R.string.style), mapOf("VERTICAL" to str(R.string.style_vertical), "HORIZONTAL" to str(R.string.style_horizontal), "LIST" to str(R.string.style_list)))
-        slider(P.drawerCols, str(R.string.columns), 2, 12); color(P.drawerColor, str(R.string.background))
+        choice(P.drawerStyle, str(R.string.drawer_style), mapOf("VERTICAL" to str(R.string.style_vertical), "HORIZONTAL" to str(R.string.style_horizontal), "LIST" to str(R.string.style_list)))
+        slider(P.drawerCols, str(R.string.columns), 2, 12); color(P.drawerColor, str(R.string.background_color))
         switch(P.drawerSmart, str(R.string.smart_folders), str(R.string.smart_folders_about)) { if (it) toast(count(R.plurals.n_sorted, SmartFolders.fill(app))) }
         switch(P.drawerFrequent, str(R.string.frequent_row))
     }
@@ -926,10 +926,10 @@ class Page : PreferenceFragmentCompat() {
     private fun badges() {
         section(str(R.string.page_badges)) {
             if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
-            badgeStyle(str(R.string.style)) { reload() }
-            only(p[P.badgeStyle] != "OFF", str(R.string.style)) {
+            badgeStyle(str(R.string.badge_style)) { reload() }
+            only(p[P.badgeStyle] != "OFF", str(R.string.badge_style)) {
                 choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)))
-                slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
+                slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
             }
         }
         cards()
@@ -1011,7 +1011,7 @@ class Page : PreferenceFragmentCompat() {
             "home_grid" to R.string.grid, "home_edges" to R.string.edges, "home_widgets" to R.string.menu_widgets, "home_cell" to R.string.icons_and_labels, "home_names" to R.string.name_style, "home_bar" to R.string.search_bar, "home_scroll" to R.string.scrolling, "home_indicator" to R.string.page_indicator, "home_feed" to R.string.feed,
             "dock_cell" to R.string.icons_and_labels, "dock_names" to R.string.name_style, "dock_corners" to R.string.corners, "dock_space" to R.string.space_around_icons,
             "drawer_order" to R.string.order, "drawer_missing" to R.string.missing_apps, "drawer_tabs" to R.string.tabs, "drawer_rows" to R.string.extra_rows, "drawer_grid" to R.string.grid, "drawer_cell" to R.string.icons_and_labels, "drawer_names" to R.string.name_style, "drawer_colours" to R.string.background_and_cards, "drawer_search" to R.string.search_bar, "drawer_scroll" to R.string.scrolling, "drawer_open" to R.string.opening_and_closing,
-            "folders_icon" to R.string.shape_and_colour, "folders_grid" to R.string.grid, "folders_window" to R.string.background, "folders_name" to R.string.name_hint, "folders_cell" to R.string.icons_and_labels, "folders_names" to R.string.name_style, "folders_animation" to R.string.animation,
+            "folders_icon" to R.string.shape_and_colour, "folders_grid" to R.string.grid, "folders_window" to R.string.background, "folders_name" to R.string.folder_name, "folders_cell" to R.string.icons_and_labels, "folders_names" to R.string.name_style, "folders_animation" to R.string.animation,
             "icons_uncovered" to R.string.uncovered_icons, "icons_older" to R.string.older_icons, "icons_move" to R.string.movement, "themes_night" to R.string.night_colours,
         )
         /** Pages that became part of another. */

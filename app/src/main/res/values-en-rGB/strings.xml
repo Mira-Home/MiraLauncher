@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as in values/strings.xml, for every text that values-en-rUS has. Without this file, Android gives British phones the American texts, as those are then the only ones marked as English. -->
+<resources>
+    <string name="gesture_rotate_ccw">Rotate counter-clockwise</string>
+    <string name="label_color">Label colour</string>
+    <string name="menu_using">Behaviour</string>
+    <string name="page_colours">Colours and themes</string>
+    <string name="page_colours_about">Themes, wallpaper colours, glass, dark mode</string>
+    <string name="page_menu_about">What it shows, and its colour</string>
+    <string name="page_help_about">Report a problem, Android versions, licence</string>
+    <string name="behaviour">Behaviour</string>
+    <string name="colours">Colours</string>
+    <string name="shape_and_colour">Shape and colour</string>
+    <string name="night_colours">Dark mode colours</string>
+    <string name="settings_colours">Match Settings colours to theme</string>
+    <string name="colour">Colour</string>
+    <string name="badge_colour">Badge colour</string>
+    <string name="indicator_color">Indicator colour</string>
+    <string name="card_color">Card colour</string>
+    <string name="background_color">Background colour</string>
+    <string name="frame_match">Solid colour fill</string>
+    <string name="fill_paper_color">A colour you choose</string>
+    <string name="even_sizes">Normalise icon sizes</string>
+    <string name="match_icon">Match badge colour to the icon</string>
+    <string name="save_look_about">Keeps the colours, shapes, icons and labels you have now, without apps or folders</string>
+    <string name="theme_changes">Changes colours, shapes and icons. Your apps, folders and layout stay as they are.</string>
+    <string name="icon_style_glyph">One colour</string>
+    <string name="icon_style_glass_color">Coloured glass</string>
+    <string name="icon_tile">Icon background colour</string>
+    <string name="icon_glyph">Icon colour</string>
+    <string name="glass_about">A bright edge and a sheen on the dock, folders, search bar and menus. Works best with see-through colours</string>
+    <string name="search_field">Search field colour</string>
+    <string name="night_colors">Individual dark mode colours</string>
+    <string name="night_colors_about">Whatever has none uses the background colour above. Fully see-through means automatic</string>
+    <plurals name="note_unsupported">
+        <item quantity="one">%1$d item of a type Mira does not recognise was skipped.</item>
+        <item quantity="other">%1$d items of a type Mira does not recognise were skipped.</item>
+    </plurals>
+    <string name="match_window">Match open folder colour</string>
+    <string name="grey_behind">Grey out the background</string>
+    <string name="wallpaper_colors">Colours from the wallpaper</string>
+    <string name="wallpaper_colours">Wallpaper colours</string>
+    <string name="wallpaper_colors_about">Drawer, folders, search and menus take on the wallpaper\'s main colour. How light or dark they are stays as you set it</string>
+    <string name="background_night">Dark mode background colour</string>
+    <string name="background_night_about">Colour of the search screen while dark mode is on</string>
+    <string name="parcels">Parcel tracking</string>
+    <string name="parcels_about">Recognises tracking numbers of UPS, FedEx, USPS, DHL and international post</string>
+</resources>

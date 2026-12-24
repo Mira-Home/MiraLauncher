@@ -118,7 +118,7 @@ class ContentFillTest {
         assertTrue("no older icons", a.texts().any { it == a.getString(R.string.fill_no_icons) } || run { Thread.sleep(500); settle(); a.getString(R.string.fill_no_icons) in a.texts() })
         app.prefs[P.fillSize] = 80; app.prefs[P.fillGrain] = "NONE"
         a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first().let { it.scrollToPosition(it.adapter!!.itemCount - 1) }; settle()
-        a.press(R.string.reset); assertEquals(90, app.prefs[P.fillSize]); assertEquals("FULL", app.prefs[P.fillGrain]); c.destroy()
+        a.press(R.string.reset_defaults); assertEquals(90, app.prefs[P.fillSize]); assertEquals("FULL", app.prefs[P.fillGrain]); c.destroy()
     }
 
     @Test fun oneAppCanBeLeftOut() {

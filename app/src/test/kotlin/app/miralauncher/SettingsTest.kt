@@ -304,4 +304,11 @@ class SettingsTest {
         list(0, 500)
     }
     private fun View.size(h: Int) { measure(View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); layout(0, 0, 500, h) }
+
+    @Test fun americansSeeAmericanSpellingAndNobodyElseDoes() {
+        val c = org.robolectric.RuntimeEnvironment.getApplication()
+        fun colour(tag: String) = c.createConfigurationContext(android.content.res.Configuration(c.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(tag)) }).getString(R.string.colour)
+        assertEquals("Color", colour("en-US"))
+        for (tag in listOf("en-GB", "en-AU", "en-NZ", "en-IE", "en-IN", "en-ZA", "de-DE", "nb-NO")) assertEquals(tag, "Colour", colour(tag))
+    }
 }

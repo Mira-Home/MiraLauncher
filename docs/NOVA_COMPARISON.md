@@ -110,7 +110,7 @@ that showed about the names in a backup is in `NOVA_FORMAT.md`.
 | Disable animations | Yes, by setting the speed to 0 |
 | Hide the clock (needs a permission granted from a computer) | New |
 | Colours from the wallpaper | New |
-| Night mode | Yes; a search background of its own at night: New |
+| Dark mode | Yes; a search background of its own in dark mode: New |
 
 ## Long-press menu
 

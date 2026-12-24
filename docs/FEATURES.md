@@ -34,7 +34,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Icon packs, per-app icons and names, themed icons | Built; icons stored in a Nova backup: Tested |
 | Icon styles: one colour, glass; glass panels | Unit tests |
 | Themes: save, switch, share, undo; Nova's `.novatheme` files | Unit tests, and read with the six themes that come with Nova 9 |
-| Night mode | Always-on tested; schedule and follow-system: Built |
+| Dark mode | Always-on tested; schedule and follow-system: Built |
 | Gestures | Swipe up tested; other touch gestures: unit tests; Home and Menu buttons: Built |
 | Per-icon swipe actions | Built |
 | Actions needing accessibility (lock, recents, screenshot, power) | Built |
