@@ -40,6 +40,16 @@ class ContentFillTest {
     private val n = 144
     private val orange = 0xFFF08020.toInt(); private val black = 0xFF101014.toInt(); private val blue = 0xFF2050C0.toInt(); private val red = 0xFFD02828.toInt(); private val sky = 0xFF41BFFF.toInt()
 
+    /** Android gives everybody who asks for an icon a copy of their own; Robolectric gives all the same one, which two threads may then draw at once. */
+    private class Own(make: () -> android.graphics.drawable.Drawable) : android.graphics.drawable.Drawable() {
+        private val mine = ThreadLocal.withInitial(make)
+        override fun setBounds(l: Int, t: Int, r: Int, b: Int) = mine.get()!!.setBounds(l, t, r, b)
+        override fun draw(c: Canvas) = mine.get()!!.draw(c)
+        override fun setAlpha(a: Int) {}
+        override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+        @Deprecated("") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
     private fun Bitmap.px() = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
     private fun near(a: Int, b: Int, by: Int = 30) = listOf(Color::red, Color::green, Color::blue).all { f -> kotlin.math.abs(f(a) - f(b)) < by }
     /** A square with round corners of [round] pixels, of which a part is drawn on. */
@@ -168,7 +178,7 @@ class ContentFillTest {
 
     @Test fun iconsInLayersStandInForOlderOnes() {
         TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); app.prefs[P.iconPack] = app.packageName; app.prefs[P.iconFrames] = "CONTINUE"; app.icons.refresh(); ReflectionHelpers.setField(app.icons, "pack", pack())
-        for (x in app.apps.all) { x.info.activityInfo.icon = 78; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 78, android.graphics.drawable.AdaptiveIconDrawable(android.graphics.drawable.ColorDrawable(blue), GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(red); setSize(20, 20) }.let { android.graphics.drawable.InsetDrawable(it, 40) })) }
+        for (x in app.apps.all) { x.info.activityInfo.icon = 78; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 78, android.graphics.drawable.AdaptiveIconDrawable(Own { android.graphics.drawable.ColorDrawable(blue) }, Own { android.graphics.drawable.InsetDrawable(GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(red) }, 20) })) }
         val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "fill")).setup(); val a = c.get()
         fun now() = a.shown().filterIsInstance<app.miralauncher.ui.IconView>().firstOrNull { it.icon != null }?.icon?.px()
         fun wait(what: String, ok: () -> Boolean) { val end = System.currentTimeMillis() + 15_000; while (!ok()) { assertTrue(what, System.currentTimeMillis() < end); Thread.sleep(30); settle() } }
