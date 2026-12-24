@@ -88,10 +88,11 @@ object TestPhone {
 
     /** Pictures to look at, only when asked for: PICTURES=/some/folder ./gradlew test */
     fun Activity.picture(name: String) = window.decorView.picture(name)
+    /** Always draws, as some things only happen then, and keeps the picture if there is a place for it. */
     fun View.picture(name: String) {
-        val dir = System.getenv("PICTURES") ?: return
         val b = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         Canvas(b).run { drawColor(0xFF3A4668.toInt()); draw(this) }
+        val dir = System.getenv("PICTURES") ?: return
         File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

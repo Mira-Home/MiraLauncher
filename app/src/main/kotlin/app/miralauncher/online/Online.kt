@@ -37,6 +37,8 @@ object Net {
     private val worker = Executors.newFixedThreadPool(2) { Thread(it, "online").apply { isDaemon = true } }
     private val ui = Handler(Looper.getMainLooper())
     private val asked = HashMap<String, Long>()
+    /** Everybody who wants to know when an address that is being fetched has arrived. */
+    private val waiting = HashMap<String, MutableSet<() -> Unit>>()
 
     /** Tests put something else here. */
     @Volatile internal var fetch: (url: String, app: String, since: Long) -> ByteArray? = ::download
@@ -80,15 +82,21 @@ object Net {
 
     /**
      * What was fetched before, if anything. Fetches it anew if it is older than [age] and somebody is [looking], and then calls [changed].
+     * Several places can wait for the same address; it is fetched once, and all of them are told.
      * After a failure it waits a while before trying again. What is older than [last] is not worth showing any more.
      */
     fun kept(c: Context, what: Online, url: String, age: Long, looking: Boolean, last: Long = Long.MAX_VALUE, changed: () -> Unit): ByteArray? {
         if (!what.allowed(c)) return null
         val f = File(folder(c, what), java.util.UUID.nameUUIDFromBytes(url.toByteArray()).toString()); val now = System.currentTimeMillis()
         val old = !f.exists() || now - f.lastModified() !in 0..age
-        if (looking && old && now - (asked[url] ?: 0) > AGAIN) {
-            asked[url] = now
-            get(c, what, url, if (f.exists()) f.lastModified() else 0, { f.setLastModified(System.currentTimeMillis()); asked -= url }) { r -> if (r != null && what.allowed(c)) try { f.parentFile?.mkdirs(); f.writeBytes(r); asked -= url; changed() } catch (_: IOException) {} }
+        if (looking && old) waiting[url]?.add(changed)
+        if (looking && old && url !in waiting && now - (asked[url] ?: 0) > AGAIN) {
+            asked[url] = now; waiting[url] = linkedSetOf(changed)
+            fun arrived() { asked -= url; waiting.remove(url)?.forEach { it() } }
+            get(c, what, url, if (f.exists()) f.lastModified() else 0, { f.setLastModified(System.currentTimeMillis()); arrived() }) { r ->
+                val there = r != null && what.allowed(c) && try { f.parentFile?.mkdirs(); f.writeBytes(r); true } catch (_: IOException) { false }
+                if (there) arrived() else waiting -= url
+            }
         }
         return try { if (f.exists() && now - f.lastModified() in -age..last) f.readBytes() else null } catch (_: IOException) { null }
     }

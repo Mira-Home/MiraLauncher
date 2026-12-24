@@ -152,7 +152,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
                 for (d in days) addView(LinearLayout(l).apply {
                     orientation = VERTICAL; gravity = Gravity.CENTER; val name = d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
                     val range = str(R.string.low_high, d.high, d.low); contentDescription = "$name, ${str(Signs.SKY.getValue(d.sky))}, $range"
-                    addView(words(name, 12f, true).apply { gravity = Gravity.CENTER }); addView(ImageView(l).apply { setImageResource(Signs.of(d.sky, true)); setColorFilter(fg) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f).apply { gravity = Gravity.CENTER })
+                    addView(words(name, 12f, true).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER }); addView(ImageView(l).apply { setImageResource(Signs.of(d.sky, true)); setColorFilter(fg) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER })
                 }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
             source(R.string.weather_source, "https://open-meteo.com/")
@@ -196,7 +196,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
             for (t in c.buttons) addView(LinearLayout(l).apply {
                 orientation = VERTICAL; gravity = Gravity.CENTER; val says = PickerActivity.describe(l, t); contentDescription = says
                 background = Look.pressable(Color.TRANSPARENT, dp(12).toFloat()); setOnClickListener { l.actions.open(t) }; setPadding(0, dp(4), 0, dp(4))
-                addView(ImageView(l).apply { setImageBitmap(l.app.icons.of(t)) }, LayoutParams(dp(36), dp(36))); addView(words(says, 11f, true).apply { gravity = Gravity.CENTER })
+                addView(ImageView(l).apply { setImageBitmap(l.app.icons.of(t)) }, LayoutParams(dp(36), dp(36))); addView(words(says, 11f, true).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER })
             }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         })
     }

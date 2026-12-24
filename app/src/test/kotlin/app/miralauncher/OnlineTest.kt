@@ -113,6 +113,17 @@ class OnlineTest {
         var done = false; SiteIcon.get(app, "nothing.example") { done = true; icon = it }; wait { done }; assertNull(icon)
     }
 
+    @Test fun everybodyWhoWaitsIsTold() {
+        val url = Weather.url(berlin, false); Online.WEATHER.allow(app, true); var bar = 0; var card = 0
+        assertNull(Net.kept(app, Online.WEATHER, url, 1000, true) { bar++ }); assertNull(Net.kept(app, Online.WEATHER, url, 1000, true) { card++ })
+        wait { bar == 1 && card == 1 }; assertEquals("fetched once", 1, asked.size)
+        // Too old to be shown, and the server says that nothing has changed: then it is current again.
+        val f = java.io.File(app.cacheDir, "online/WEATHER").listFiles()!!.single(); f.setLastModified(System.currentTimeMillis() - 9000)
+        Net.fetch = { _, _, _ -> null }
+        fun get() = Net.kept(app, Online.WEATHER, url, 1000, true, 5000) { bar++ }
+        assertNull(get()); wait { bar == 2 }; assertNotNull(get())
+    }
+
     @Test fun oldWeatherIsNotShownAsNew() {
         val url = Weather.url(berlin, false); Online.WEATHER.allow(app, true); var n = 0; fun get() = Net.kept(app, Online.WEATHER, url, 1000, true, 5000) { n++ }
         assertNull(get()); wait { n == 1 }; assertNotNull(get()); val f = java.io.File(app.cacheDir, "online/WEATHER").listFiles()!!.single()
