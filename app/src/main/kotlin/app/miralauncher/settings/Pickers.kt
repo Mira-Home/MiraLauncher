@@ -8,7 +8,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.str
@@ -47,7 +46,7 @@ object Pickers {
         })
         box.addView(hex); box.addView(show, 0, LinearLayout.LayoutParams(c.dp(48), c.dp(48)))
         sync(true)
-        AlertDialog.Builder(c).setTitle(title).setView(box).setPositiveButton(android.R.string.ok) { _, _ -> done(color) }.setNegativeButton(android.R.string.cancel, null).show()
+        Question(c).setTitle(title).setView(box).setPositiveButton(android.R.string.ok) { _, _ -> done(color) }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
     /** Checklist of every installed app; [done] receives the ticked keys. [original] lists apps by their own names. */
@@ -55,10 +54,10 @@ object Pickers {
         val order = java.text.Collator.getInstance()
         fun name(e: app.miralauncher.apps.AppEntry) = if (original) e.original else e.label
         val all = App.of(c).apps.all.let { l -> if (original) l.sortedWith { a, b -> order.compare(a.original, b.original) } else l }
-        val ctx = AlertDialog.Builder(c).context // The dialog's own colours, not those of the page.
+        val ctx = Question(c).context // The dialog's own colours, not those of the page.
         val of = all.associateBy { e -> Choice(if (e.profile > 0) c.str(R.string.work_suffix, name(e)) else name(e), words = listOf(e.label, e.original), picture = { App.of(c).icons.of(e) }) }
         val ticked = of.filterValues { it.key in on }.keys.toMutableSet()
-        AlertDialog.Builder(c).setTitle(title).setView(ChoiceList(ctx, of.keys.toList(), c.str(R.string.search_apps), ticked))
+        Question(c).setTitle(title).setView(ChoiceList(ctx, of.keys.toList(), c.str(R.string.search_apps), ticked))
             .setPositiveButton(android.R.string.ok) { _, _ -> done(ticked.map { of.getValue(it).key }.toSet()) }.setNegativeButton(android.R.string.cancel, null).show()
     }
 }

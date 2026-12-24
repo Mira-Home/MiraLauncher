@@ -150,6 +150,12 @@ class Icons(private val app: App) {
         val found = (old + others).take(most); main.post { show(found, old.size) }
     }
 
+    /** Up to [most] apps that the pack does not cover, with their icons made to match it in each of the [ways]. */
+    fun eachWay(apps: List<AppEntry>, most: Int, ways: List<String>, show: (String, List<Bitmap>) -> Unit) = uncovered(apps, most) { l, _ -> trier.execute {
+        val pack = pack
+        for (w in ways) { val all = l.mapNotNull { e -> try { framed(pack, e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon, e, w) } catch (_: RuntimeException) { null } catch (_: OutOfMemoryError) { null } }; main.post { show(w, all) } }
+    } }
+
     private val asked = AtomicInteger()
     /** Draws the own icons of [apps] in the frame of the pack with what is set now, one after the other. Each comes to [show] on the main thread, with how many milliseconds it took if it was worked out, and in the end null. */
     fun tryOut(apps: List<AppEntry>, show: (AppEntry?, Bitmap?, Long) -> Unit) {
@@ -313,13 +319,13 @@ class Icons(private val app: App) {
     }
 
     /** The icon of an app that the pack has none for. */
-    internal fun framed(pack: IconPack?, raw: Drawable, e: AppEntry): Bitmap {
-        if (pack == null || !pack.hasMask && !shaped(raw) || !app.prefs[P.maskUnthemed] || app.prefs[P.iconFrames] == "NONE" && (raw is AdaptiveIconDrawable || app.prefs[P.reshapeLegacy] && filled(draw { c -> raw.fit(c) }) != null)) return shape(raw)
-        return styled(themed(pack, raw, e.key.hashCode(), e.key.takeIf { app.prefs[P.iconFrames] == "CONTINUE" && it !in app.prefs[P.fillNot] && moving(e, pack) == null }))
+    internal fun framed(pack: IconPack?, raw: Drawable, e: AppEntry, way: String = app.prefs[P.iconFrames]): Bitmap {
+        if (pack == null || !pack.hasMask && !shaped(raw, way) || !app.prefs[P.maskUnthemed] || way == "NONE" && (raw is AdaptiveIconDrawable || app.prefs[P.reshapeLegacy] && filled(draw { c -> raw.fit(c) }) != null)) return shape(raw)
+        return styled(themed(pack, raw, e.key.hashCode(), e.key.takeIf { way == "CONTINUE" && it !in app.prefs[P.fillNot] && moving(e, pack) == null }, way = way))
     }
 
     /** Whether an icon is continued in the user's own icon shape, as the pack has no frame at all. */
-    private fun shaped(raw: Drawable) = app.prefs[P.iconFrames] == "CONTINUE" && (raw !is AdaptiveIconDrawable || app.prefs[P.iconStyle] == "NORMAL" && !app.prefs[P.monochrome])
+    private fun shaped(raw: Drawable, way: String) = way == "CONTINUE" && (raw !is AdaptiveIconDrawable || app.prefs[P.iconStyle] == "NORMAL" && !app.prefs[P.monochrome])
     /** Stands in for the frame that a pack does not have: what its mask leaves of an icon, or else the user's icon shape. */
     private fun bare(pack: IconPack): Bitmap {
         pack.mask()?.let { m ->
@@ -527,11 +533,11 @@ class Icons(private val app: App) {
     }
 
     /** [go]: the app whose icon is to be continued, if it is. [now]: work that out at once, and tell how long it took. */
-    private fun themed(pack: IconPack, raw: Drawable, seed: Int, go: String? = null, now: ((Long) -> Unit)? = null): Bitmap = draw { c ->
+    private fun themed(pack: IconPack, raw: Drawable, seed: Int, go: String? = null, way: String = app.prefs[P.iconFrames], now: ((Long) -> Unit)? = null): Bitmap = draw { c ->
         fun pixels(m: Bitmap) = IntArray(size * size).also { m.getPixels(it, 0, size, 0, 0, size, size) }
         fun picture(px: IntArray) = createBitmap(size, size).apply { setPixels(px, 0, size, 0, 0, size, size) }
         val back = pack.back(seed)?.let { b -> draw { x -> b.fit(x) } }
-        val kind = app.prefs[P.iconFrames]; var hollow = false
+        val kind = way; var hollow = false
         val frame = if (kind == "PACK") null else back?.let { Frame.read(pixels(it), size) }
             // A mere outline, behind the icon or on top of it.
             ?: Frame.closed(pixels(draw { x -> back?.let { x.drawBitmap(it, 0f, 0f, null) }; pack.upon()?.fit(x) }), size)?.let { Frame.read(it, size) }?.also { hollow = true }

@@ -110,7 +110,7 @@ class CardTest {
             val lines = every(screen()); assertEquals("a line for each", 1, lines.count { it.title == one })
             assertEquals("One · " + app.getString(R.string.card_always), lines.first { it.title == one }.summary)
             tap("Music"); assertEquals("Music", a.title); tap(app.getString(R.string.remove_card))
-            assertEquals("back to the list, with the other left", listOf(""), Card.read(p[P.cards]).map { it.title }); assertTrue(every(screen()).none { it.title == "Music" }); assertEquals(app.getString(R.string.page_cards), a.title)
+            assertEquals("back to the list, with the other left", listOf(""), Card.read(p[P.cards]).map { it.title }); assertTrue(every(screen()).none { it.title == "Music" }); assertEquals(app.getString(R.string.page_notes), a.title)
         } }
     }
 

@@ -44,7 +44,7 @@ class SettingsTest {
                 val field = a.findViewById<android.widget.EditText>(R.id.settings_search)
                 field.setText("corner radius"); settle(); a.picture("settings-search")
                 val hits = a.texts()
-                assertTrue("$hits", hits.count { it == a.getString(R.string.corner_radius) } >= 3 && "Dock › Background" in hits)
+                assertTrue("$hits", hits.count { it == a.getString(R.string.corner_radius) } >= 3 && "Dock › Corners" in hits)
                 field.setText("no such thing"); settle(); assertTrue(a.getString(R.string.no_settings_found) in a.texts())
                 field.setText("subgrid half"); settle(); field.setText(""); settle()
                 assertTrue("the list comes back", a.getString(R.string.page_dock) in a.texts())
@@ -53,10 +53,9 @@ class SettingsTest {
     }
 
     @Test fun iconPagesShowASample() {
-        for (page in listOf("home", "dock", "drawer", "folders", "look")) {
+        for (page in listOf("home", "home_grid", "dock", "drawer", "folders", "icons")) {
             val i = android.content.Intent(App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)
-            ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a -> settle(); a.picture("page-$page"); assertNotNull(page, a.findViewById<View>(R.id.sample))
-                if (page == "home") {
+            ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a -> settle(); a.picture("page-$page"); if (page != "home_grid") assertNotNull(page, a.findViewById<View>(R.id.sample)) else {
                     val rows = App.of(a).prefs[P.desktopRows]
                     a.window.decorView.all().first { it.contentDescription == a.getString(R.string.more_of, a.getString(R.string.rows)) }.performClick(); settle()
                     assertEquals(rows + 1, App.of(a).prefs[P.desktopRows])
@@ -146,7 +145,8 @@ class SettingsTest {
         ActivityScenario.launch<SettingsActivity>(android.content.Intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "search")).use { s ->
             s.onActivity { a ->
                 val p = App.of(a).prefs; val f = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first(); settle()
-                fun open() { val r = f.preferenceScreen; (0 until r.preferenceCount).map(r::getPreference).first { it.title == a.getString(R.string.own_providers) }.performClick(); settle() }
+                fun open() { fun every(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) every(it) else listOf(it) }
+                    every(f.preferenceScreen).first { it.title == a.getString(R.string.own_providers) }.performClick(); settle() }
                 fun window() = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
                 fun type(name: String, url: String) { window().findViewById<TextView>(R.id.engine_name)!!.text = name; window().findViewById<TextView>(R.id.engine_url)!!.text = url; look(window().window!!.decorView, "engine-$name"); window().getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); settle() }
                 open(); type("Kagi", "https://kagi.example/search"); assertTrue("stays open until it is right", window().isShowing); assertTrue(p[P.searchOwn].isEmpty())
@@ -160,7 +160,7 @@ class SettingsTest {
     }
 
     @Test fun aSliderTakesATypedValue() {
-        ActivityScenario.launch<SettingsActivity>(android.content.Intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "home")).use { s ->
+        ActivityScenario.launch<SettingsActivity>(android.content.Intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "home_grid")).use { s ->
             s.onActivity { a ->
                 settle(); a.findViewById<TextView>(androidx.preference.R.id.seekbar_value).performClick(); settle()
                 val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog

@@ -22,7 +22,7 @@ object ThemePicture {
         val now = app.miralauncher.App.of(c).prefs
         fun <T : Any> get(p: Pref<T>): T = (t.settings[p.key] ?: now[p]) as T
         fun shape(p: Pref<String>): String = get(p).let { if (it == "PACK" || it == "CUSTOM") "DEFAULT" else it }
-        val system = c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val system = app.miralauncher.ui.Look.systemNight()
         val night = get(P.nightMode).let { it == "ALWAYS" || it == "SYSTEM" && system }
         fun color(p: Pref<Int>, own: String) = if (!night) get(p) else get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: if (own == "DOCK" || own == "FOLDER_ICON") get(p) else ColorUtils.setAlphaComponent(get(P.nightColor), Color.alpha(get(p)))
         val glass = get(P.glass); val style = get(P.iconStyle)

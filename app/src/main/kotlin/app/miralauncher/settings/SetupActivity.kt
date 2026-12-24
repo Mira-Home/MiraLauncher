@@ -9,7 +9,6 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.model.ItemType
@@ -18,9 +17,7 @@ import app.miralauncher.str
 import app.miralauncher.ui.dp
 
 /** The first minutes with Mira: bring a backup, or choose the few things that change the most, then what Mira may do. Each step can be skipped. */
-class SetupActivity : AppCompatActivity() {
-    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
-
+class SetupActivity : ShadedActivity() {
     private var step = 0
     /** Where the search bar was before. */
     private lateinit var bar: String

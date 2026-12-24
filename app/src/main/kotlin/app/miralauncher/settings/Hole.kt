@@ -22,7 +22,7 @@ import app.miralauncher.ui.dp
 /** Has the wallpaper drawn behind this window, where a [Hole] lets it through. */
 fun Activity.showWallpaper() {
     window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER); window.setFormat(PixelFormat.TRANSLUCENT)
-    val color = obtainStyledAttributes(intArrayOf(android.R.attr.windowBackground)).run { getDrawable(0).also { recycle() } } ?: return
+    val color = (this as? ShadedActivity)?.shades?.let { android.graphics.drawable.ColorDrawable(it.page.ground) } ?: obtainStyledAttributes(intArrayOf(android.R.attr.windowBackground)).run { getDrawable(0).also { recycle() } } ?: return
     val page = PageWithHoles(color); window.setBackgroundDrawable(page)
     window.decorView.viewTreeObserver.addOnPreDrawListener { page.follow(); true }
 }

@@ -21,8 +21,6 @@ import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
 
-private fun Context.colorOf(attr: Int) = android.util.TypedValue().let { v -> theme.resolveAttribute(attr, v, true); if (v.resourceId != 0) getColor(v.resourceId) else v.data }
-
 /** Themes side by side, each a small home screen with its name below. */
 class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
     class Entry(val theme: Theme, val worn: Boolean, val open: () -> Unit)
@@ -87,6 +85,31 @@ class PackRow(c: Context, private val pack: String, name: String, private val ch
         val to = hole ?: return; val s = Look(context, app.prefs).desktop(context); to.removeAllViews()
         apps.forEachIndexed { i, e -> to.addView(IconView(context, s).apply { label = e.label; icon = icons?.getOrNull(i) }, LinearLayout.LayoutParams(0, -2, 1f)) }
     }
+}
+
+/** A way to make icons match the pack, shown with icons that it does not cover. */
+class WayRow(c: Context, name: String, private val chosen: Boolean, choose: () -> Unit) : Preference(c) {
+    private var hole: Hole? = null
+    var icons: List<Bitmap> = emptyList(); set(v) { field = v; fill() }
+    init { layoutResource = R.layout.shelf; title = name; setOnPreferenceClickListener { choose(); true } }
+
+    override fun onBindViewHolder(h: PreferenceViewHolder) {
+        super.onBindViewHolder(h)
+        val box = h.itemView as ViewGroup; box.removeAllViews(); val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
+        box.addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(0, context.dp(4), 0, context.dp(6)); minimumHeight = context.dp(68)
+            addView(Hole(context).apply {
+                hole = this; gravity = Gravity.CENTER; setPadding(context.dp(6), context.dp(6), context.dp(6), context.dp(6)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                if (chosen) foreground = GradientDrawable().apply { cornerRadius = radius; setStroke(context.dp(3), accent) }
+            }, LinearLayout.LayoutParams(context.dp(144), context.dp(56)))
+            addView(TextView(context).apply {
+                text = title; textSize = 16f; setTextColor(if (chosen) accent else context.colorOf(android.R.attr.textColorPrimary)); setPaddingRelative(context.dp(14), 0, 0, 0)
+                if (chosen) contentDescription = "$title, ${context.str(R.string.chosen)}"
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        })
+        fill()
+    }
+    private fun fill() { val to = hole ?: return; to.removeAllViews(); for (b in icons) to.addView(ImageView(context).apply { setImageBitmap(b) }, LinearLayout.LayoutParams(context.dp(44), context.dp(44))) }
 }
 
 /** Some of the user's icons, continued with what is set now, and how long that takes on this phone. Those that need it most come first: older ones, then others that the pack does not cover, then any. */

@@ -245,7 +245,7 @@ class ThemeTest {
 
     /** A page that is drawn anew right after it opens jumps before the user's eyes. */
     @Test fun pagesAreDrawnOnceUnlessSomethingChanged() {
-        for (page in listOf("cards", "themes", "look")) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s ->
+        for (page in listOf("badges", "themes", "icons", "home")) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s ->
             fun list(a: SettingsActivity) = (a.supportFragmentManager.fragments.first() as androidx.preference.PreferenceFragmentCompat).preferenceScreen
             var first: Any? = null
             s.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); s.onActivity { first = list(it) }

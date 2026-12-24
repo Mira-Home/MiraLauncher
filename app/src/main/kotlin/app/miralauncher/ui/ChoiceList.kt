@@ -25,6 +25,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.widget.doAfterTextChanged
 import app.miralauncher.App
 import app.miralauncher.R
+import app.miralauncher.settings.colorOf
 import app.miralauncher.str
 import java.util.concurrent.Executors
 
@@ -60,8 +61,7 @@ class ChoiceList(c: Context, private var all: List<Choice>, hint: String, privat
 
     init {
         orientation = VERTICAL
-        fun color(attr: Int) = android.util.TypedValue().let { v -> c.theme.resolveAttribute(attr, v, true); if (v.resourceId != 0) c.getColorStateList(v.resourceId).defaultColor else v.data }
-        ink = color(android.R.attr.textColorPrimary); faint = ColorUtils.setAlphaComponent(ink, 0x99); accent = color(android.R.attr.colorAccent)
+        ink = c.colorOf(android.R.attr.textColorPrimary); faint = ColorUtils.setAlphaComponent(ink, 0x99); accent = c.colorOf(android.R.attr.colorAccent)
         // Otherwise the keyboard would be there from the start.
         isFocusableInTouchMode = true
         field?.let { addView(it, LayoutParams(-1, c.dp(48)).apply { setMargins(c.dp(16), c.dp(12), c.dp(16), c.dp(4)) }) }

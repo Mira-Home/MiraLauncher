@@ -12,7 +12,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -31,9 +30,7 @@ import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.dp
 
 /** Shows what a backup contains and applies only the parts the user keeps ticked. */
-class ImportActivity : AppCompatActivity() {
-    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
-
+class ImportActivity : ShadedActivity() {
     private val open = registerForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) load(it) else if (!shown) finish() }
     private lateinit var box: LinearLayout
     private var shown = false

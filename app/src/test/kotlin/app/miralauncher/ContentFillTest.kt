@@ -158,7 +158,7 @@ class ContentFillTest {
         TestPhone.install(*(1..8).map { "t.a$it" to "App $it" }.toTypedArray()); app.prefs[P.iconPack] = app.packageName; app.icons.refresh(); ReflectionHelpers.setField(app.icons, "pack", pack())
         // Only the last one is of the old kind.
         app.apps.all.last().let { x -> x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, raw()) }; val old = app.apps.all.last().label
-        val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "look")).setup(); val a = c.get()
+        val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "icons")).setup(); val a = c.get()
         fun sample() = a.shown().filterIsInstance<app.miralauncher.ui.IconView>()
         fun wait(what: String, ok: () -> Boolean) { val end = System.currentTimeMillis() + 15_000; while (!ok()) { assertTrue("$what: ${sample().map { it.label }}", System.currentTimeMillis() < end); Thread.sleep(30); settle() } }
         wait("an older icon is shown") { sample().any { it.label == old } }; assertEquals(4, sample().size)

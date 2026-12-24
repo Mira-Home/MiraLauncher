@@ -53,7 +53,7 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
 class Look(private val c: Context, private val p: Prefs) {
     val night: Boolean = when (p[P.nightMode]) {
         "ALWAYS" -> true
-        "SYSTEM" -> c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        "SYSTEM" -> systemNight()
         "TIME" -> Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }.let { now ->
             val s = p[P.nightStart]; val e = p[P.nightEnd]
             if (s <= e) now in s until e else now >= s || now < e
@@ -109,7 +109,10 @@ class Look(private val c: Context, private val p: Prefs) {
     fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)
 
     companion object {
-        private fun wallpaperTint(c: Context): Int? = when {
+        /** Not from the screen that asks: the settings may be dark or light by themselves. */
+        fun systemNight() = android.content.res.Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+        fun wallpaperTint(c: Context): Int? = when {
             android.os.Build.VERSION.SDK_INT >= 31 -> c.getColor(android.R.color.system_accent1_500)
             android.os.Build.VERSION.SDK_INT >= 27 -> android.app.WallpaperManager.getInstance(c).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)?.primaryColor?.toArgb()
             else -> null

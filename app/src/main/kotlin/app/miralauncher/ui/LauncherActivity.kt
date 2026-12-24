@@ -737,14 +737,15 @@ class LauncherActivity : AppCompatActivity() {
     private fun preview(page: String, at: Int) {
         endPreview(); closeAll()
         if (dirty) rebuild()
-        when (page) {
+        val place = page.substringBefore('_')
+        when (place) {
             "drawer" -> openDrawer()
             "folders" -> app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.container == Box.DESKTOP || it.type == ItemType.FOLDER && it.container == Box.DOCK }?.let { openFolder(it, null) } ?: openDrawer()
             "search" -> openSearch()
             "dock" -> showDock(true)
         }
         // Where it is least in the way.
-        val below = page in listOf("drawer", "folders"); val tried = Themes.trying.takeIf { page == TRIAL }
+        val below = place in listOf("drawer", "folders"); val tried = Themes.trying.takeIf { page == TRIAL }
         fun pill(words: Int, name: Int, color: Int, act: () -> Unit) = TextView(this).apply {
             id = name; text = str(words); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(22), 0, dp(22), 0); elevation = dp(24).toFloat()
             background = Look.pressable(color, dp(24).toFloat()); setOnClickListener { act() }

@@ -215,6 +215,8 @@ object P {
     val popupGroup = pref("popup_group_shortcuts", false)
 
     // Night mode
+    /** Where the settings take their colours from: THEME, WALLPAPER or MIRA. */
+    val settingsColors = pref("settings_colors", "THEME")
     val nightMode = pref("night_mode", if (Support.systemNight) "SYSTEM" else "OFF")
     val nightColor = pref("night_background", 0xFF121212.toInt())
     val nightStart = pref("night_start_minutes", 20 * 60)

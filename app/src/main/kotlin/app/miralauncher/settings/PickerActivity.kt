@@ -10,8 +10,6 @@ import android.graphics.ImageDecoder
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -31,9 +29,7 @@ import app.miralauncher.ui.dp
 import app.miralauncher.ui.privateKeyboard
 
 /** Chooses either something to open (action, app or shortcut) or an icon. */
-class PickerActivity : AppCompatActivity() {
-    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
-
+class PickerActivity : ShadedActivity() {
     private val app by lazy { App.of(this) }
 
     private val image = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -104,7 +100,7 @@ class PickerActivity : AppCompatActivity() {
 
     private fun pageNumber() {
         val f = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; hint = str(R.string.page_number) }
-        AlertDialog.Builder(this).setView(f).setPositiveButton(android.R.string.ok) { _, _ -> done(Launchable.Do(Action.GO_TO_PAGE, f.text.toString().toIntOrNull() ?: 0)) }.show()
+        Question(this).setView(f).setPositiveButton(android.R.string.ok) { _, _ -> done(Launchable.Do(Action.GO_TO_PAGE, f.text.toString().toIntOrNull() ?: 0)) }.show()
     }
 
     private fun shortcuts(now: Launchable?) {
@@ -189,7 +185,7 @@ class PickerActivity : AppCompatActivity() {
             })
         }
         val item = menu.add(R.string.search_icons)
-        item.setIcon(getDrawable(R.drawable.ic_search)!!.mutate().apply { setTint(-1) }).setActionView(field)
+        item.setIcon(getDrawable(R.drawable.ic_search)!!.mutate().apply { setTint(shades?.bar?.text ?: -1) }).setActionView(field)
             .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS or android.view.MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
         // Back closes the search first, whichever way this Android passes it on.
         val back = object : androidx.activity.OnBackPressedCallback(false) { override fun handleOnBackPressed() { item.collapseActionView() } }

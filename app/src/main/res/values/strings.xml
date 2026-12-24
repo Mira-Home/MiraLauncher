@@ -286,11 +286,8 @@
     <string name="page_dock_about">Icons, pages, background</string>
     <string name="page_drawer_about">Layout, tabs, folders, hidden apps</string>
     <string name="page_folders_about">Preview, window, layout</string>
-    <string name="page_look_about">Icon packs, shapes, bars, animation</string>
-    <string name="page_night_about">Schedule and what turns dark</string>
     <string name="page_gestures_about">Swipes, pinches, taps and buttons</string>
     <string name="page_search_about">Web, contacts, sums</string>
-    <string name="page_badges_about">Notification counts on icons</string>
     <string name="page_backup_about">Save, restore, import from Nova</string>
     <string name="page_report_about">A summary for bug reports, without private details</string>
     <string name="report_open">Copy and open the bug form</string>
@@ -301,7 +298,6 @@
     <string name="report_all">Everything in the report</string>
     <string name="report_none_of">The only app named is your icon pack. No names of folders or people, no searches and no web addresses</string>
     <string name="no_browser">No browser found</string>
-    <string name="page_about_about">Licence, automation and Android versions</string>
     <string name="page_versions">Android versions</string>
     <string name="page_versions_about">What works on this phone, and what other versions of Android can and cannot do</string>
     <!-- %1$s is a version, such as 13 -->
@@ -355,6 +351,62 @@
     <string name="font_monospace">Monospace</string>
     <string name="font_casual">Casual</string>
     <string name="icons_and_labels">Icons and labels</string>
+
+    <!-- Settings: groups on the first page, and pages that hold a few settings each -->
+
+    <!-- Heading: home screen, dock, app drawer and folders -->
+    <string name="menu_screens">Screens</string>
+    <string name="menu_appearance">Appearance</string>
+    <!-- Heading: gestures, search, menus and notifications -->
+    <string name="menu_using">Using Mira</string>
+    <string name="page_icons_about">Icon pack, shape, style, size, names</string>
+    <string name="page_colours">Colours and themes</string>
+    <string name="page_colours_about">Themes, wallpaper colours, glass, night mode</string>
+    <string name="page_bars">Bars and animation</string>
+    <string name="page_bars_about">Status bar, navigation bar, screen, speed</string>
+    <string name="page_menu_about">What it shows, and its colour</string>
+    <string name="page_notes">Notifications and cards</string>
+    <string name="page_notes_about">Badges on icons, cards, media controls</string>
+    <string name="page_help">Help and about</string>
+    <string name="page_help_about">Report a problem, Android versions, licence</string>
+    <!-- A setting and its value, such as Rows: 5 -->
+    <string name="name_and_value">%1$s: %2$s</string>
+    <!-- In the settings\' search. %1$s is another setting that has to be changed before this one shows -->
+    <string name="needs_other">Depends on “%1$s”</string>
+    <!-- Read aloud after the name of the option that is chosen -->
+    <string name="chosen">chosen</string>
+    <string name="look">Look</string>
+    <string name="content">Content</string>
+    <string name="behaviour">Behaviour</string>
+    <!-- Heading: what may change the layout of the home screen -->
+    <string name="changes">Changes</string>
+    <string name="colours">Colours</string>
+    <string name="edges">Space around the edges</string>
+    <string name="space_around_icons">Space around the icons</string>
+    <string name="corners">Corners</string>
+    <string name="name_style">Style of the names</string>
+    <string name="size_and_names">Size and names</string>
+    <string name="fine_tuning">Fine-tuning</string>
+    <string name="uncovered_icons">Icons not in the pack</string>
+    <string name="older_icons">Older icons</string>
+    <string name="movement">Movement</string>
+    <string name="extra_rows">Extra rows</string>
+    <string name="background_and_cards">Background and cards</string>
+    <string name="opening_and_closing">Opening and closing</string>
+    <string name="shape_and_colour">Shape and colour</string>
+    <string name="status_bar">Status bar</string>
+    <string name="nav_bar">Navigation bar</string>
+    <string name="web">Web</string>
+    <!-- Heading: contacts, calendar, sums and so on -->
+    <string name="search_finds">What it finds</string>
+    <string name="keyboard">Keyboard</string>
+    <string name="night_colours">Night colours</string>
+    <string name="your_look">Your own look</string>
+    <!-- Which colours the settings themselves have -->
+    <string name="settings_colours">Settings colours</string>
+    <string name="settings_colours_theme">From my theme</string>
+    <string name="settings_colours_wallpaper">From the wallpaper</string>
+    <string name="settings_colours_mira">Mira</string>
 
     <!-- Settings: home screen and dock -->
 
@@ -425,7 +477,6 @@
     <string name="rows_landscape">Rows in landscape</string>
     <string name="card_background">Card background</string>
     <string name="card_color">Card colour</string>
-    <string name="search_and_scrolling">Search and scrolling</string>
     <string name="open_keyboard">Open keyboard straight away</string>
     <string name="fast_scrollbar">Fast scrollbar</string>
     <string name="opening_animation">Opening animation</string>
@@ -496,7 +547,7 @@
     <string name="fill_paper">Behind icons without a background</string>
     <string name="fill_paper_pale">A pale tint of the icon</string>
     <string name="fill_paper_pack">The icon pack\'s frame</string>
-    <string name="fill_paper_color">A color you choose</string>
+    <string name="fill_paper_color">A colour you choose</string>
     <string name="fill_each_app">One icon looks wrong? Hold it in the app drawer, tap "Edit" and turn the fill off for that app.</string>
     <!-- %1$s is a number of seconds, such as 0.35 -->
     <string name="fill_time">About %1$s s for each icon on this phone. It happens once, in the background.</string>
@@ -507,7 +558,6 @@
     <string name="reshape_older">Reshape older icons</string>
     <string name="even_sizes">Even out icon sizes</string>
     <string name="themed_icons">Themed icons</string>
-    <string name="themed_icons_about">Single-colour icons, where an app provides one</string>
     <string name="screen">Screen</string>
     <string name="hide_status_bar">Hide notification bar</string>
     <string name="dark_status_icons">Dark notification bar icons</string>
@@ -642,7 +692,6 @@
 
     <!-- Settings: themes. A theme is a look: colours, shapes and icon style, not the apps or where they are -->
     <string name="page_themes">Themes</string>
-    <string name="page_themes_about">Save, switch and share your look</string>
     <string name="save_look">Save this look</string>
     <string name="save_look_about">Keeps the colours, shapes, icons and labels you have now. Apps and folders stay out of it, and so does the wallpaper, which Android does not let apps read. You can add a picture to the theme afterwards.</string>
     <string name="theme_name">Name</string>
@@ -969,9 +1018,8 @@
     <string name="feed_own">Mira\'s own page</string>
     <string name="prefer_round">Prefer round icons</string>
     <string name="page_cards">Cards</string>
-    <string name="page_cards_about">Media controls and your own shortcuts, when you need them</string>
     <string name="card_places">Show cards in</string>
-    <string name="cards_note">Mira\'s own feed page always shows them. Choose it under Home screen, Feed.</string>
+    <string name="cards_note">Mira\'s own feed page always shows them. Choose it under Home screen, Page before the first.</string>
     <string name="media_controls">Media controls</string>
     <string name="media_needs">Android tells what is playing only to apps that may see notifications</string>
     <string name="media_card">Show what is playing</string>

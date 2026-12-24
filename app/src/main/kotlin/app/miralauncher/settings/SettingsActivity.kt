@@ -42,25 +42,25 @@ import app.miralauncher.ui.OwnFeed
 /** Pads content clear of the system bars, which apps now draw behind. */
 fun AppCompatActivity.fitSystemBars(v: View) {
     // From Android 15 the page itself shows behind the status bar, so a light page needs dark status icons.
-    val night = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    val night = (this as? ShadedActivity)?.shades?.page?.dark ?: (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES)
     if (android.os.Build.VERSION.SDK_INT >= 35) androidx.core.view.WindowInsetsControllerCompat(window, v).isAppearanceLightStatusBars = !night
     ViewCompat.setOnApplyWindowInsetsListener(v) { x, i ->
         val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()); x.setPadding(b.left, b.top, b.right, b.bottom); WindowInsetsCompat.CONSUMED
     }
 }
 
-class SettingsActivity : AppCompatActivity() {
-    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
-
+class SettingsActivity : ShadedActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); showWallpaper()
         fitSystemBars(findViewById(android.R.id.content))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         if (state == null) {
-            val id = intent.getStringExtra(EXTRA_PAGE)?.takeIf { it in Page.TITLES }; val at = intent.getIntExtra(EXTRA_AT, -1)
+            val id = intent.getStringExtra(EXTRA_PAGE)?.let { Page.MOVED[it] ?: it }?.takeIf { it in Page.TITLES }; val at = intent.getIntExtra(EXTRA_AT, -1)
             fun page(id: String?) = Page().apply { arguments = Bundle().apply { putString("page", id); putInt("at", at) } }
             // Back from a preview, the way out is through the list of pages again.
             supportFragmentManager.beginTransaction().replace(android.R.id.content, page(if (at < 0) id else null)).commit()
+            val above = id?.substringBefore('_')
+            if (at >= 0 && above != id) supportFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", above) } }).addToBackStack(above).commit()
             if (at >= 0 && id != null) supportFragmentManager.beginTransaction().replace(android.R.id.content, page(id)).addToBackStack(id).commit()
         }
         supportFragmentManager.addOnBackStackChangedListener { retitle() }
@@ -70,7 +70,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(m: android.view.Menu): Boolean {
         val id = page?.arguments?.getString("page")
-        if (id != null && id in Page.SHOWN) m.add(R.string.full_preview).setIcon(R.drawable.ic_eye).setIconTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
+        if (id != null && id.substringBefore('_') in Page.SHOWN) m.add(R.string.full_preview).setIcon(R.drawable.ic_eye).setIconTintList(android.content.res.ColorStateList.valueOf(shades?.bar?.text ?: android.graphics.Color.WHITE)).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
             .setOnMenuItemClickListener {
                 val at = (page?.listView?.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.findFirstVisibleItemPosition() ?: 0
                 startActivity(Intent(this, app.miralauncher.ui.LauncherActivity::class.java).putExtra(app.miralauncher.ui.LauncherActivity.EXTRA_PREVIEW, id).putExtra(app.miralauncher.ui.LauncherActivity.EXTRA_AT, at).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish(); true
@@ -109,7 +109,7 @@ private class VersionLine(c: android.content.Context, private val here: Boolean)
     init { isSelectable = false; isIconSpaceReserved = false }
     override fun onBindViewHolder(h: PreferenceViewHolder) {
         super.onBindViewHolder(h)
-        val accent = context.getColor(R.color.card_accent)
+        val accent = (context.paint?.accent ?: context.getColor(R.color.card_accent))
         (h.findViewById(android.R.id.icon) as? android.widget.ImageView)?.run { imageTintList = if (summary == context.str(R.string.works_here)) android.content.res.ColorStateList.valueOf(accent) else (h.findViewById(android.R.id.summary) as android.widget.TextView).textColors }
         h.itemView.background = if (here) android.graphics.drawable.InsetDrawable(Look.rounded(accent and 0x26FFFFFF, context.dp(16).toFloat()), context.dp(8), 0, context.dp(8), 0) else null
         (h.findViewById(android.R.id.title) as? android.widget.TextView)?.run { typeface = if (here) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT; isSingleLine = false }
@@ -140,11 +140,13 @@ private class Slider(c: android.content.Context, private val unit: String) : See
         v.setOnClickListener { type() }
     }
 
+    fun said(v: Int) = if (unit.isEmpty()) "$v" else if (unit == "%") "$v%" else "$v $unit"
+
     /** An exact value, typed. */
     private fun type() {
         val field = android.widget.EditText(context).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText(value.toString()); selectAll(); gravity = android.view.Gravity.CENTER }
         val box = android.widget.FrameLayout(context).apply { setPadding(context.dp(24), context.dp(8), context.dp(24), 0); addView(field) }
-        val d = AlertDialog.Builder(context).setTitle(context.str(R.string.value_between, title.toString(), min, max)).setView(box)
+        val d = Question(context).setTitle(context.str(R.string.value_between, title.toString(), min, max)).setView(box)
             .setPositiveButton(android.R.string.ok) { _, _ -> field.text.toString().toIntOrNull()?.let { value = it.coerceIn(min, max) } }.setNegativeButton(android.R.string.cancel, null).create()
         d.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         d.show(); field.requestFocus()
@@ -229,10 +231,13 @@ class Page : PreferenceFragmentCompat() {
 
     private fun build(page: String?) {
         if (page?.startsWith(CARD) == true) return card(page.removePrefix(CARD).toInt())
+        val part = page.orEmpty().substringAfter('_', "")
+        CELLS[page.orEmpty().substringBefore('_')]?.takeIf { part == "names" }?.let { sample(it); return names(it) }
+        when (page?.substringBefore('_')) { "home" -> return home(part); "dock" -> return dock(part); "drawer" -> return drawer(part); "folders" -> return folders(part); "icons" -> return icons(part) }
         when (page) {
             null -> menu()
-            "home" -> home(); "dock" -> dock(); "drawer" -> drawer(); "folders" -> folders(); "look" -> look(); "themes" -> themes(); "night" -> night()
-            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "packs" -> packs(); "fill" -> fill()
+            "themes" -> themes(); "themes_night" -> nightColours(); "bars" -> bars(); "menu" -> longPress()
+            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "packs" -> packs(); "fill" -> fill()
             "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions", "setup_permissions" -> permissions(); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
     }
@@ -241,7 +246,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun <T : Preference> T.add(name: String, about: String? = null, setup: T.() -> Unit = {}): T {
         title = name; summary = about ?: summary; isIconSpaceReserved = false; isSingleLineTitle = false
-        setup(); target.addPreference(this); return this
+        setup(); target.addPreference(this); missing?.let { needed[this] = it }; return this
     }
 
     private fun section(name: String, body: () -> Unit) {
@@ -258,7 +263,8 @@ class Page : PreferenceFragmentCompat() {
         key = x.key; setDefaultValue(x.default); min = lo; max = hi; seekBarIncrement = step; showSeekBarValue = true; updatesContinuously = true
     }
 
-    private fun choice(x: Pref<String>, name: String, options: Map<String, String>, f: (() -> Unit)? = null) = ListPreference(ctx).add(name) {
+    /** A few short ones are all in view and need one tap. [quiet]: the heading above says what they are for. */
+    private fun choice(x: Pref<String>, name: String, options: Map<String, String>, quiet: Boolean = false, f: (() -> Unit)? = null) = (if (x in CHIPS) Chips(ctx, quiet) else ListPreference(ctx)).add(name) {
         // A backup from a newer device can hold a choice that this one does not have.
         if (p[x] !in options && x.default in options) p[x] = x.default
         key = x.key; setDefaultValue(x.default); dialogTitle = name
@@ -288,24 +294,60 @@ class Page : PreferenceFragmentCompat() {
 
     private fun note(text: String) = Preference(ctx).add("") { title = null; summary = text; isSelectable = false }
 
+    private val again: () -> Unit = { view?.post(::reload) }
+
+    /** Settings that do nothing as things are. They are left out, but can be searched for, and then the user is led to the setting they depend on. */
+    private fun only(on: Boolean, needs: String, body: () -> Unit) {
+        if (on) return body(); if (!indexing) return
+        val before = missing; missing = needs; body(); missing = before
+    }
+    /** While the pages are only built to be searched. */
+    private var indexing = false
+    private var missing: String? = null
+    private val needed = HashMap<Preference, String>()
+
+    /** A page within this one, with what is set there now. */
+    private fun sub(id: String) = link(str(TITLES.getValue(id)), gist(id)) { go(id) }
+
+    /** The first few settings of a page and their values, such as "Rows: 5 · Columns: 5". */
+    private fun gist(id: String): String? {
+        if (indexing) return null
+        val before = target; val screen = preferenceManager.createPreferenceScreen(ctx)
+        bare = true; try { target = screen; build(id) } finally { target = before; bare = false }
+        fun all(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) all(it) else listOf(it) }
+        val seen = all(screen).filter { !it.title.isNullOrEmpty() }
+        val name = str(TITLES.getValue(id))
+        fun line(x: Preference, value: String) = if (x.title == name) value else str(R.string.name_and_value, x.title.toString(), value)
+        val said = seen.mapNotNull { x -> when (x) {
+            is Slider -> line(x, x.said(p.sp.getInt(x.key, 0).takeIf { p.sp.contains(x.key) } ?: P.byKey(x.key)!!.default as Int))
+            is ListPreference, is MultiSelectListPreference -> line(x, x.summary?.toString().orEmpty())
+            is SwitchPreferenceCompat -> if (x.title == name) str(if (x.isChecked) R.string.on else R.string.off) else x.title?.toString()?.takeIf { x.isChecked }
+            else -> null
+        } }
+        // A switch that is off is not named, as it would look as if it were on.
+        return said.take(3).ifEmpty { seen.filter { it !is SwitchPreferenceCompat }.take(3).map { it.title.toString() } }.ifEmpty { listOf(str(R.string.off)) }.joinToString(" · ")
+    }
+    /** While a page is only built to read what is set there. */
+    private var bare = false
+
     private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about) { go(id) }.apply { setIcon(ICONS.getValue(id)); isIconSpaceReserved = true }
     private fun go(id: String, find: String? = null) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find) } }).addToBackStack(id).commit()
 
     // ---- Finding a setting ----------------------------------------------------------------------------------------
 
-    private class Found(val page: String, val section: String?, val name: String, val about: String?)
+    private class Found(val page: String, val section: String?, val name: String, val about: String?, /** The setting it depends on, if that is not set so that this one is shown. */ val needs: String?)
 
     /** Every setting there is, found by building each page without showing it. */
     private val everything by lazy {
-        val before = target
-        TITLES.keys.flatMap { id ->
+        val before = target; indexing = true
+        TITLES.keys.filter { !it.endsWith("_names") }.flatMap { id ->
             val screen = preferenceManager.createPreferenceScreen(ctx)
             target = screen; build(id)
             fun walk(g: PreferenceGroup, section: String?): List<Found> = (0 until g.preferenceCount).map(g::getPreference).flatMap { x ->
-                if (x is PreferenceGroup) walk(x, x.title?.toString()) else listOfNotNull(x.title?.toString()?.takeIf { it.isNotBlank() }?.let { Found(id, section, it, x.takeIf { it.summaryProvider == null }?.summary?.toString()) })
+                if (x is PreferenceGroup) walk(x, x.title?.toString()) else listOfNotNull(x.title?.toString()?.takeIf { it.isNotBlank() }?.let { Found(id, section, it, x.takeIf { it.summaryProvider == null }?.summary?.toString(), needed[x]) })
             }
             walk(screen, null)
-        }.also { target = before }
+        }.also { target = before; indexing = false; needed.clear() }
     }
 
     /** The search field above the list of sections. It keeps its text while a page found with it is open. */
@@ -328,16 +370,18 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
+    private fun path(id: String) = listOfNotNull(TITLES[id.substringBefore('_')], TITLES.getValue(id)).distinct().map { str(it) }
+
     private fun results(q: String) {
         if (q.isEmpty()) return reload()
         val words = q.lowercase().split(' ').filter { it.isNotEmpty() }
         fun score(f: Found): Int? {
-            val name = f.name.lowercase(); val all = listOfNotNull(name, f.section, f.about, str(TITLES.getValue(f.page))).joinToString(" ").lowercase()
+            val name = f.name.lowercase(); val all = (listOfNotNull(name, f.section, f.about) + path(f.page) + str(OLD[f.page.substringBefore('_')] ?: TITLES.getValue(f.page))).joinToString(" ").lowercase()
             return if (words.any { it !in all }) null else if (name.startsWith(q.lowercase())) 0 else if (words.all { it in name }) 1 else 2
         }
         val hits = everything.mapNotNull { f -> score(f)?.let { it to f } }.sortedBy { it.first }.map { it.second }
         found = true; target = preferenceManager.createPreferenceScreen(ctx).also { preferenceScreen = it }
-        for (f in hits.take(40)) link(f.name, listOfNotNull(str(TITLES.getValue(f.page)), f.section).joinToString(" › ")) { go(f.page, f.name) }.apply { setIcon(ICONS.getValue(f.page)); isIconSpaceReserved = true }
+        for (f in hits.take(40)) link(f.name, (path(f.page) + listOfNotNull(f.section)).distinct().joinToString(" › ") + f.needs?.let { "\n" + str(R.string.needs_other, it) }.orEmpty()) { go(f.page, f.needs ?: f.name) }.apply { setIcon(ICONS.getValue(f.page.substringBefore('_'))); isIconSpaceReserved = true }
         if (hits.isEmpty()) note(str(R.string.no_settings_found))
     }
 
@@ -351,12 +395,15 @@ class Page : PreferenceFragmentCompat() {
         find(preferenceScreen)?.let(::scrollToPreference)
     }
 
-    private fun sample(c: P.Cell, look: Boolean = false) { Sample(ctx, c, look).also { target.addPreference(it) } }
+    private fun sample(c: P.Cell, look: Boolean = false) { if (!bare && !indexing) Sample(ctx, c, look).also { target.addPreference(it) } }
 
-    private fun cell(title: String, c: P.Cell) = section(title) {
-        if (c !== P.desktopCell) switch(c.matchDesktop, str(R.string.match_home_size))
-        slider(c.iconScale, str(R.string.icon_size), 40, 220, str(R.string.percent), 5)
-        switch(c.label, str(R.string.show_labels)); slider(c.labelSize, str(R.string.label_size), 8, 24, "sp"); color(c.labelColor, str(R.string.label_color))
+    private fun size(c: P.Cell) {
+        if (c !== P.desktopCell) switch(c.matchDesktop, str(R.string.match_home_size)) { again() }
+        only(c === P.desktopCell || !p[c.matchDesktop], str(R.string.match_home_size)) { slider(c.iconScale, str(R.string.icon_size), 40, 220, str(R.string.percent), 5) }
+    }
+    private fun cell(c: P.Cell) { sample(c); size(c); switch(c.label, str(R.string.show_labels)) { again() }; only(p[c.label], str(R.string.show_labels)) { names(c) } }
+    private fun names(c: P.Cell) {
+        slider(c.labelSize, str(R.string.label_size), 8, 24, "sp"); color(c.labelColor, str(R.string.label_color))
         switch(c.labelShadow, str(R.string.label_shadow)); switch(c.singleLine, str(R.string.label_one_line))
         choice(c.labelFont, str(R.string.label_font), mapOf("sans-serif-condensed" to str(R.string.font_condensed), "sans-serif" to str(R.string.font_normal), "sans-serif-light" to str(R.string.font_light), "sans-serif-medium" to str(R.string.font_medium), "sans-serif-black" to str(R.string.font_black), "serif" to str(R.string.font_serif), "monospace" to str(R.string.font_monospace), "casual" to str(R.string.font_casual)))
     }
@@ -366,25 +413,18 @@ class Page : PreferenceFragmentCompat() {
     private fun menu() {
         val home = ctx.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
         if (home != ctx.packageName) link(str(R.string.set_default), str(R.string.set_default_about)) { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
-        page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about))
-        page("folders", str(R.string.page_folders_about)); page("look", str(R.string.page_look_about)); page("themes", str(R.string.page_themes_about)); page("night", str(R.string.page_night_about))
-        page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("badges", str(R.string.page_badges_about)); page("cards", str(R.string.page_cards_about))
-        page("permissions", str(R.string.page_permissions_about)); page("backup", str(R.string.page_backup_about)); page("report", str(R.string.page_report_about)); page("about", str(R.string.page_about_about))
+        section(str(R.string.menu_screens)) { page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about)); page("folders", str(R.string.page_folders_about)) }
+        section(str(R.string.menu_appearance)) { page("icons", str(R.string.page_icons_about)); page("themes", str(R.string.page_colours_about)); page("bars", str(R.string.page_bars_about)) }
+        section(str(R.string.menu_using)) { page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("menu", str(R.string.page_menu_about)); page("badges", str(R.string.page_notes_about)) }
+        section(str(R.string.app_name)) { page("backup", str(R.string.page_backup_about)); page("permissions", str(R.string.page_permissions_about)); page("about", str(R.string.page_help_about)) }
     }
 
-    private fun home() {
-        sample(P.desktopCell)
-        section(str(R.string.grid)) {
-            slider(P.desktopRows, str(R.string.rows), 2, 16); slider(P.desktopCols, str(R.string.columns), 2, 12)
-            switch(P.subgrid, str(R.string.half_cell), str(R.string.half_cell_about))
-            slider(P.desktopPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.desktopPadH, str(R.string.vertical_padding_home), 0, 48, "dp")
-            switch(P.overlapWidgets, str(R.string.widget_overlap)); slider(P.widgetRadius, str(R.string.widget_radius), 0, 32, "dp"); switch(P.desktopLock, str(R.string.menu_lock), str(R.string.lock_about))
-            switch(P.autoAddApps, str(R.string.auto_add)); switch(P.undoBar, str(R.string.undo_bar), str(R.string.undo_bar_about))
-            switch(P.edgeShadow, str(R.string.edge_shadow), str(R.string.edge_shadow_about))
-        }
-        cell(str(R.string.icons_and_labels), P.desktopCell)
-        section(str(R.string.feed)) { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(ctx)); switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)); note(str(R.string.feed_about)) }
-        section(str(R.string.search_bar)) {
+    private fun home(part: String) { when (part) {
+        "grid" -> { slider(P.desktopRows, str(R.string.rows), 2, 16); slider(P.desktopCols, str(R.string.columns), 2, 12); switch(P.subgrid, str(R.string.half_cell), str(R.string.half_cell_about)) }
+        "edges" -> { slider(P.desktopPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.desktopPadH, str(R.string.vertical_padding_home), 0, 48, "dp") }
+        "widgets" -> { switch(P.overlapWidgets, str(R.string.widget_overlap)); slider(P.widgetRadius, str(R.string.widget_radius), 0, 32, "dp") }
+        "cell" -> cell(P.desktopCell)
+        "bar" -> {
             choice(P.searchBar, str(R.string.placement), mapOf("WIDGET" to str(R.string.placement_widget), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below), "NONE" to str(R.string.none)))
             color(P.searchBarColor, str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, 28, "dp")
             switch(P.searchBarOutline, str(R.string.outline)); switch(P.searchBarShadow, str(R.string.shadow))
@@ -392,107 +432,190 @@ class Page : PreferenceFragmentCompat() {
             many(P.searchBarButtons, str(R.string.bar_buttons), mapOf("DATE" to str(R.string.date), "VOICE" to str(R.string.action_voice_search), "ASSISTANT" to str(R.string.action_assistant), "GOOGLE" to "Google", "STORE" to str(R.string.app_store), "DRAWER" to str(R.string.action_app_drawer)))
             open(P.searchBarAction, str(R.string.bar_opens))
         }
-        section(str(R.string.scrolling)) {
-            choice(P.scrollEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.infiniteScroll, str(R.string.infinite_scroll))
-            choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse)))
-            choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none))); color(P.indicatorColor, str(R.string.indicator_color))
+        "scroll" -> { choice(P.scrollEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.infiniteScroll, str(R.string.infinite_scroll))
+            choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse))) }
+        "indicator" -> { choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none))) { reload() }
+            only(p[P.indicator] != "NONE", str(R.string.page_indicator)) { color(P.indicatorColor, str(R.string.indicator_color)) } }
+        "feed" -> { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(ctx)) { reload() }
+            only(p[P.feed].isNotEmpty(), str(R.string.feed_from)) { switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)) }; note(str(R.string.feed_about)) }
+        else -> {
+            sample(P.desktopCell)
+            section(str(R.string.layout)) { sub("home_grid"); sub("home_edges"); sub("home_widgets"); sub("home_cell"); sub("home_bar") }
+            section(str(R.string.pages)) { sub("home_scroll"); sub("home_indicator"); sub("home_feed") }
+            section(str(R.string.changes)) { switch(P.desktopLock, str(R.string.menu_lock), str(R.string.lock_about)); switch(P.autoAddApps, str(R.string.auto_add)); switch(P.undoBar, str(R.string.undo_bar), str(R.string.undo_bar_about)) }
         }
-    }
+    } }
 
-    private fun dock() {
-        sample(P.dockCell)
-        switch(P.dockEnabled, str(R.string.show_dock)); slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll))
-        switch(P.dockOverlay, str(R.string.dock_overlay), str(R.string.dock_overlay_about)); switch(P.dockAutoClose, str(R.string.dock_auto_close)); switch(P.dockKeepPage, str(R.string.remember_position))
-        section(str(R.string.background)) { color(P.dockColor, str(R.string.colour)); slider(P.dockRadius, str(R.string.corner_radius), 0, 48, "dp"); many(P.dockCorners, str(R.string.rounded_corners), names(CORNERS)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); switch(P.dockShadow, str(R.string.shadow)); slider(P.dockPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.dockPadH, str(R.string.vertical_padding), 0, 32, "dp") }
-        cell(str(R.string.icons_and_labels), P.dockCell)
-    }
-
-    private fun drawer() {
-        sample(P.drawerCell)
-        section(str(R.string.apps)) {
-            link(str(R.string.tabs_and_folders), str(R.string.tabs_and_folders_about)) { startActivity(Intent(ctx, GroupsActivity::class.java)) }
-            link(str(R.string.hidden_apps), count(R.plurals.n_hidden, app.store.hidden.size)) {
-                Pickers.apps(ctx, str(R.string.hide_apps), app.store.hidden, original = true) { chosen -> app.apps.all.forEach { app.store.setHidden(it.key, it.key in chosen) }; reload() }
+    private fun dock(part: String) { when (part) {
+        "cell" -> cell(P.dockCell)
+        "corners" -> { slider(P.dockRadius, str(R.string.corner_radius), 0, 48, "dp"); many(P.dockCorners, str(R.string.rounded_corners), names(CORNERS)) }
+        "space" -> { slider(P.dockPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.dockPadH, str(R.string.vertical_padding), 0, 32, "dp") }
+        else -> {
+            sample(P.dockCell); switch(P.dockEnabled, str(R.string.show_dock)) { again() }
+            only(p[P.dockEnabled], str(R.string.show_dock)) {
+                section(str(R.string.layout)) { slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll)); switch(P.dockKeepPage, str(R.string.remember_position)); sub("dock_cell") }
+                section(str(R.string.background)) { color(P.dockColor, str(R.string.colour)); sub("dock_corners"); switch(P.dockShadow, str(R.string.shadow)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); sub("dock_space") }
+                section(str(R.string.behaviour)) {
+                    switch(P.dockOverlay, str(R.string.dock_overlay), str(R.string.dock_overlay_about)) { again() }
+                    only(p[P.dockOverlay], str(R.string.dock_overlay)) { switch(P.dockAutoClose, str(R.string.dock_auto_close)) }
+                }
             }
-            switch(P.drawerTabs, str(R.string.show_tabs)); switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about)); choice(P.drawerTabStyle, str(R.string.tab_style), mapOf("PLAIN" to str(R.string.tab_plain), "CLASSIC" to str(R.string.tab_classic))); choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
-            switch(P.drawerMissing, str(R.string.missing_apps), str(R.string.missing_apps_about))
-            choice(P.missingShape, str(R.string.missing_shape), mapOf("SAME" to str(R.string.missing_shape_same)) + shapes())
-            switch(P.drawerSmart, str(R.string.smart_folders), str(R.string.smart_folders_about)) { if (it) toast(count(R.plurals.n_sorted, SmartFolders.fill(app))) }
-            switch(P.drawerFrequent, str(R.string.frequent_row)); switch(P.drawerShortcuts, str(R.string.shortcuts_row)); switch(P.drawerFoldersFirst, str(R.string.folders_first))
-            choice(P.drawerSort, str(R.string.order), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest)))
         }
-        section(str(R.string.layout)) {
-            choice(P.drawerStyle, str(R.string.style), mapOf("VERTICAL" to str(R.string.style_vertical), "HORIZONTAL" to str(R.string.style_horizontal), "LIST" to str(R.string.style_list)))
-            slider(P.drawerCols, str(R.string.columns), 2, 12); slider(P.drawerRows, str(R.string.rows_horizontal), 2, 14)
-            slider(P.drawerColsLand, str(R.string.columns_landscape), 2, 16); slider(P.drawerRowsLand, str(R.string.rows_landscape), 1, 10)
-            slider(P.drawerPadW, str(R.string.side_padding), 0, 48, "dp"); color(P.drawerColor, str(R.string.background)); color(P.drawerSearchColor, str(R.string.search_field)).clear(P.drawerSearchColor); switch(P.drawerCards, str(R.string.card_background)); color(P.drawerCardColor, str(R.string.card_color))
+    } }
+
+    private fun drawer(part: String) { when (part) {
+        "order" -> { choice(P.drawerSort, str(R.string.order), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest))); switch(P.drawerFoldersFirst, str(R.string.folders_first)) }
+        "missing" -> { switch(P.drawerMissing, str(R.string.missing_apps), str(R.string.missing_apps_about)); choice(P.missingShape, str(R.string.missing_shape), mapOf("SAME" to str(R.string.missing_shape_same)) + shapes()) }
+        "tabs" -> {
+            switch(P.drawerTabs, str(R.string.show_tabs)) { again() }
+            only(p[P.drawerTabs], str(R.string.show_tabs)) {
+                switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about))
+                choice(P.drawerTabStyle, str(R.string.tab_style), mapOf("PLAIN" to str(R.string.tab_plain), "CLASSIC" to str(R.string.tab_classic)))
+                choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
+            }
         }
-        section(str(R.string.search_and_scrolling)) {
-            choice(P.drawerSearch, str(R.string.search_bar), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))); switch(P.drawerPersistentSearch, str(R.string.open_keyboard))
-            switch(P.drawerFastScroll, str(R.string.fast_scrollbar)); choice(P.drawerEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.drawerInfinite, str(R.string.infinite_scroll))
+        "rows" -> { switch(P.drawerFrequent, str(R.string.frequent_row)); switch(P.drawerShortcuts, str(R.string.shortcuts_row)) }
+        "grid" -> {
+            slider(P.drawerCols, str(R.string.columns), 2, 12); only(p[P.drawerStyle] == "HORIZONTAL", str(R.string.style)) { slider(P.drawerRows, str(R.string.rows_horizontal), 2, 14) }
+            slider(P.drawerColsLand, str(R.string.columns_landscape), 2, 16); only(p[P.drawerStyle] == "HORIZONTAL", str(R.string.style)) { slider(P.drawerRowsLand, str(R.string.rows_landscape), 1, 10) }
+            slider(P.drawerPadW, str(R.string.side_padding), 0, 48, "dp")
+        }
+        "cell" -> cell(P.drawerCell)
+        "colours" -> {
+            sample(P.drawerCell); color(P.drawerColor, str(R.string.background)); color(P.drawerSearchColor, str(R.string.search_field)).clear(P.drawerSearchColor)
+            switch(P.drawerCards, str(R.string.card_background)) { again() }; only(p[P.drawerCards], str(R.string.card_background)) { color(P.drawerCardColor, str(R.string.card_color)) }
+        }
+        "search" -> {
+            choice(P.drawerSearch, str(R.string.search_bar), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }
+            only(p[P.drawerSearch] != "NONE", str(R.string.search_bar)) { switch(P.drawerPersistentSearch, str(R.string.open_keyboard)) }
+            many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu)))
+        }
+        "scroll" -> { switch(P.drawerFastScroll, str(R.string.fast_scrollbar)); choice(P.drawerEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.drawerInfinite, str(R.string.infinite_scroll)); switch(P.drawerKeepPosition, str(R.string.remember_position)) }
+        "open" -> {
             choice(P.drawerAnimation, str(R.string.opening_animation), mapOf("SLIDE" to str(R.string.anim_slide), "FADE" to str(R.string.anim_fade), "ZOOM" to str(R.string.anim_zoom), "CIRCLE" to str(R.string.anim_circle), "NONE" to str(R.string.none)))
             choice(P.drawerPull, str(R.string.pull_down), mapOf("CLOSE" to str(R.string.pull_close), "SEARCH" to str(R.string.pull_search)))
-            switch(P.drawerFollow, str(R.string.drawer_follow), str(R.string.drawer_follow_about))
-            many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu)))
-            switch(P.drawerKeepPosition, str(R.string.remember_position)); switch(P.drawerCloseOnLaunch, str(R.string.close_after_open))
+            switch(P.drawerFollow, str(R.string.drawer_follow), str(R.string.drawer_follow_about)); switch(P.drawerCloseOnLaunch, str(R.string.close_after_open))
         }
-        cell(str(R.string.icons_and_labels), P.drawerCell)
-    }
+        else -> {
+            sample(P.drawerCell)
+            section(str(R.string.apps)) {
+                link(str(R.string.tabs_and_folders), str(R.string.tabs_and_folders_about)) { startActivity(Intent(ctx, GroupsActivity::class.java)) }
+                link(str(R.string.hidden_apps), count(R.plurals.n_hidden, app.store.hidden.size)) {
+                    Pickers.apps(ctx, str(R.string.hide_apps), app.store.hidden, original = true) { chosen -> app.apps.all.forEach { app.store.setHidden(it.key, it.key in chosen) }; reload() }
+                }
+                sub("drawer_order"); switch(P.drawerSmart, str(R.string.smart_folders), str(R.string.smart_folders_about)) { if (it) toast(count(R.plurals.n_sorted, SmartFolders.fill(app))) }
+                sub("drawer_missing"); sub("drawer_tabs"); sub("drawer_rows")
+            }
+            section(str(R.string.layout)) {
+                choice(P.drawerStyle, str(R.string.style), mapOf("VERTICAL" to str(R.string.style_vertical), "HORIZONTAL" to str(R.string.style_horizontal), "LIST" to str(R.string.style_list))) { reload() }
+                sub("drawer_grid"); sub("drawer_cell"); sub("drawer_colours")
+            }
+            section(str(R.string.behaviour)) { sub("drawer_search"); sub("drawer_scroll"); sub("drawer_open") }
+        }
+    } }
 
-    private fun folders() {
-        sample(P.folderCell)
-        section(str(R.string.icon)) {
-            choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing)))
-            choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + shapes()) { app.icons.refresh(); reload() }; dial(P.folderIconShape, P.folderDials); switch(P.folderMatch, str(R.string.match_window)); color(P.folderIconColor, str(R.string.background_color)); switch(P.folderIconOutline, str(R.string.outline))
+    private fun folders(part: String) { when (part) {
+        "icon" -> {
+            sample(P.folderCell); choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + shapes()) { app.icons.refresh(); reload() }; dial(P.folderIconShape, P.folderDials)
+            only(p[P.folderIconShape] != "NONE", str(R.string.background_shape)) {
+                switch(P.folderMatch, str(R.string.match_window)) { again() }; only(!p[P.folderMatch], str(R.string.match_window)) { color(P.folderIconColor, str(R.string.background_color)) }
+                switch(P.folderIconOutline, str(R.string.outline))
+            }
         }
-        section(str(R.string.window)) {
-            choice(P.folderStyle, str(R.string.style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))); color(P.folderBackground, str(R.string.background)); slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp")
-            switch(P.folderShadow, str(R.string.shadow)); switch(P.folderGrey, str(R.string.grey_behind)); switch(P.folderTitle, str(R.string.show_name)) { view?.post(::reload) }
-            if (p[P.folderTitle]) choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
-            slider(P.folderCols, str(R.string.columns), 2, 9); slider(P.folderRows, str(R.string.rows_at_least), 1, 9)
-            choice(P.folderScroll, str(R.string.scrolling), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal)))
+        "grid" -> { slider(P.folderCols, str(R.string.columns), 2, 9); slider(P.folderRows, str(R.string.rows_at_least), 1, 9)
+            choice(P.folderScroll, str(R.string.scrolling), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal))) }
+        "window" -> {
+            sample(P.folderCell); color(P.folderBackground, str(R.string.background))
+            only(p[P.folderStyle] == "WINDOW", str(R.string.style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp"); switch(P.folderShadow, str(R.string.shadow)) }
+        }
+        "name" -> { switch(P.folderTitle, str(R.string.show_name)) { again() }; only(p[P.folderTitle], str(R.string.show_name)) { choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom))) } }
+        "animation" -> {
             choice(P.folderAnimation, str(R.string.folder_animation), mapOf("ZOOM" to str(R.string.anim_grow), "POP" to str(R.string.anim_pop), "CIRCLE" to str(R.string.anim_circle), "FADE" to str(R.string.anim_fade), "SLIDE" to str(R.string.anim_slide_up),
                 "UNFOLD" to str(R.string.anim_unfold), "FLIP" to str(R.string.anim_flip), "NONE" to str(R.string.none))) { view?.post(::reload) }
-            if (p[P.folderAnimation] != "NONE") slider(P.folderAnimationMs, str(R.string.folder_animation_ms), 100, 1000, "ms", 20)
+            only(p[P.folderAnimation] != "NONE", str(R.string.folder_animation)) { slider(P.folderAnimationMs, str(R.string.folder_animation_ms), 100, 1000, "ms", 20) }
         }
-        cell(str(R.string.icons_and_labels), P.folderCell)
+        "cell" -> cell(P.folderCell)
+        else -> {
+            sample(P.folderCell)
+            section(str(R.string.icon)) { choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing))); sub("folders_icon") }
+            section(str(R.string.window)) { choice(P.folderStyle, str(R.string.style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))) { reload() }
+                sub("folders_grid"); sub("folders_window"); sub("folders_name"); sub("folders_cell"); sub("folders_animation"); switch(P.folderGrey, str(R.string.grey_behind)) }
+        }
+    } }
+
+    /** The place whose icon size and names the page about icons shows. */
+    private var place = 0
+
+    private fun icons(part: String) { when (part) {
+        "uncovered" -> {
+            sample(P.desktopCell, look = true); switch(P.maskUnthemed, str(R.string.style_uncovered)) { again() }
+            only(p[P.maskUnthemed], str(R.string.style_uncovered)) {
+                val ways = mapOf("FILL" to str(R.string.frame_fill), "CONTINUE" to str(R.string.fill_experimental), "MATCH" to str(R.string.frame_match), "NONE" to str(R.string.frame_none), "PACK" to str(R.string.frame_pack))
+                if (bare) choice(P.iconFrames, str(R.string.icon_frames), ways) else section(str(R.string.icon_frames)) {
+                    val rows = ways.map { (w, name) -> w to WayRow(ctx, name, w == p[P.iconFrames]) { p[P.iconFrames] = w; reload() }.add(name) }.toMap()
+                    if (!indexing) app.icons.eachWay((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, 3, ways.keys.toList()) { w, l -> rows[w]?.icons = l }
+                }
+                only(p[P.iconFrames] == "CONTINUE", str(R.string.icon_frames)) { link(str(R.string.fill_tune), str(R.string.fill_tune_about)) { go("fill") } }
+            }
+        }
+        "older" -> { sample(P.desktopCell, look = true); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)) }
+        "move" -> { switch(P.iconBounce, str(R.string.icon_bounce)); switch(P.wiggle, str(R.string.wiggle)) }
+        else -> {
+            sample(P.desktopCell, look = true)
+            section(str(R.string.look)) {
+                link(str(R.string.icon_pack), IconPack.installed(ctx)[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; only(p[P.iconPack].isNotEmpty(), str(R.string.icon_pack)) { sub("icons_uncovered") }
+                choice(P.iconShape, str(R.string.icon_shape), shapes()) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
+                dial(P.iconShape, P.iconDials)
+                only(p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM", str(R.string.icon_shape)) { P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) } }
+                iconStyle()
+            }
+            section(str(R.string.size_and_names)) {
+                val all = listOf(P.desktopCell to R.string.page_home, P.dockCell to R.string.page_dock, P.drawerCell to R.string.action_app_drawer, P.folderCell to R.string.folders)
+                if (!indexing) Chips(ctx, quiet = true).add(str(R.string.size_and_names)) {
+                    isPersistent = false; entryValues = Array(4) { "$it" }; entries = all.map { str(it.second) }.toTypedArray(); value = "$place"
+                    setOnPreferenceChangeListener { _, v -> place = v.toString().toInt(); again(); true }
+                }
+                size(all[place].first); switch(all[place].first.label, str(R.string.show_labels)) { again() }
+                only(p[all[place].first.label], str(R.string.show_labels)) { sub(listOf("home_names", "dock_names", "drawer_names", "folders_names")[place]) }
+            }
+            section(str(R.string.fine_tuning)) { switch(P.normalizeIcons, str(R.string.even_sizes)); switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.clockSeconds, str(R.string.clock_seconds), str(R.string.clock_seconds_about)); sub("icons_older"); sub("icons_move") }
+        }
+    } }
+
+    /** Android's own icons in one colour are a style like the others, though they are kept as a setting of their own. */
+    private fun iconStyle() {
+        val themed = "THEMED"
+        choice(P.iconStyle, str(R.string.icon_style), mapOf("NORMAL" to str(R.string.icon_style_normal)) + (if (Support.themedIcons) mapOf(themed to str(R.string.themed_icons)) else emptyMap()) +
+            mapOf("GLYPH" to str(R.string.icon_style_glyph), "LIQUID" to str(R.string.icon_style_liquid), "GLASS_COLOR" to str(R.string.icon_style_glass_color), "GLASS" to str(R.string.icon_style_glass))).apply {
+            isPersistent = false; value = if (Support.themedIcons && p[P.iconStyle] == "NORMAL" && p[P.monochrome]) themed else p[P.iconStyle]
+            setOnPreferenceChangeListener { _, v -> p[P.monochrome] = v == themed; p[P.iconStyle] = if (v == themed) "NORMAL" else v.toString(); again(); true }
+        }
+        only(p[P.iconStyle] != "NORMAL", str(R.string.icon_style)) { switch(P.styleOwnIcons, str(R.string.style_own_icons), str(R.string.style_own_icons_about)) }
+        only(p[P.iconStyle] == "GLYPH", str(R.string.icon_style)) { color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph)) }
     }
 
-    private fun look() {
-        sample(P.desktopCell, look = true)
-        section(str(R.string.icons)) {
-            link(str(R.string.icon_pack), IconPack.installed(ctx)[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; switch(P.maskUnthemed, str(R.string.style_uncovered)); if (p[P.iconPack].isNotEmpty() && p[P.maskUnthemed]) choice(P.iconFrames, str(R.string.icon_frames), mapOf("FILL" to str(R.string.frame_fill), "CONTINUE" to str(R.string.fill_experimental), "MATCH" to str(R.string.frame_match), "NONE" to str(R.string.frame_none), "PACK" to str(R.string.frame_pack))) { reload() }
-            if (p[P.iconPack].isNotEmpty() && p[P.maskUnthemed] && p[P.iconFrames] == "CONTINUE") link(str(R.string.fill_tune), str(R.string.fill_tune_about)) { go("fill") }
-            choice(P.iconShape, str(R.string.icon_shape), shapes()) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
-            dial(P.iconShape, P.iconDials)
-            if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
-            switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)); switch(P.normalizeIcons, str(R.string.even_sizes)); switch(P.clockSeconds, str(R.string.clock_seconds), str(R.string.clock_seconds_about))
-            choice(P.iconStyle, str(R.string.icon_style), mapOf("NORMAL" to str(R.string.icon_style_normal), "GLYPH" to str(R.string.icon_style_glyph), "LIQUID" to str(R.string.icon_style_liquid), "GLASS_COLOR" to str(R.string.icon_style_glass_color), "GLASS" to str(R.string.icon_style_glass))) { reload() }
-            if (p[P.iconStyle] != "NORMAL") switch(P.styleOwnIcons, str(R.string.style_own_icons), str(R.string.style_own_icons_about))
-            if (p[P.iconStyle] == "GLYPH") { color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph)) }
-            if (Support.themedIcons && p[P.iconStyle] == "NORMAL") switch(P.monochrome, str(R.string.themed_icons), str(R.string.themed_icons_about))
-        }
-        section(str(R.string.screen)) {
-            switch(P.glass, str(R.string.glass), str(R.string.glass_about))
-            if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colors), str(R.string.wallpaper_colors_about))
-            switch(P.statusBarClear, str(R.string.clear_status_bar), str(R.string.clear_bar_about)); switch(P.navBarClear, str(R.string.clear_nav_bar), str(R.string.clear_bar_about))
-            switch(P.hideStatusBar, str(R.string.hide_status_bar)); choice(P.statusDarkIcons, str(R.string.dark_status_icons), (if (Support.wallpaperContrast) mapOf("AUTO" to str(R.string.automatic)) else emptyMap()) + mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off))); switch(P.hideNavBar, str(R.string.hide_nav_bar))
+    private fun bars() {
+        section(str(R.string.status_bar)) {
+            switch(P.statusBarClear, str(R.string.clear_status_bar), str(R.string.clear_bar_about)); switch(P.hideStatusBar, str(R.string.hide_status_bar))
+            choice(P.statusDarkIcons, str(R.string.dark_status_icons), (if (Support.wallpaperContrast) mapOf("AUTO" to str(R.string.automatic)) else emptyMap()) + mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off)))
             choice(P.hideClock, str(R.string.clock), mapOf("SHOW" to str(R.string.clock_show), "HOME" to str(R.string.clock_home), "ALWAYS" to str(R.string.clock_hide))) {
                 Clock.update(ctx, false)
                 if (p[P.hideClock] != "SHOW" && !Clock.allowed(ctx)) clockCommand()
             }
-            choice(P.orientation, str(R.string.orientation), mapOf("NOSENSOR" to str(R.string.device_default), "SENSOR" to str(R.string.auto_rotate), "PORTRAIT" to str(R.string.portrait), "LANDSCAPE" to str(R.string.landscape)))
         }
+        section(str(R.string.nav_bar)) { switch(P.navBarClear, str(R.string.clear_nav_bar), str(R.string.clear_bar_about)); switch(P.hideNavBar, str(R.string.hide_nav_bar)) }
+        section(str(R.string.screen)) { choice(P.orientation, str(R.string.orientation), mapOf("NOSENSOR" to str(R.string.device_default), "SENSOR" to str(R.string.auto_rotate), "PORTRAIT" to str(R.string.portrait), "LANDSCAPE" to str(R.string.landscape)))
+            switch(P.edgeShadow, str(R.string.edge_shadow), str(R.string.edge_shadow_about)) }
         section(str(R.string.animation)) {
             slider(P.scrollSpeed, str(R.string.scroll_speed), 0, 300, str(R.string.percent), 10).summary = str(R.string.zero_is_instant); slider(P.animSpeed, str(R.string.animation_speed), 0, 300, str(R.string.percent), 10).summary = str(R.string.zero_is_instant)
             choice(P.appAnimation, str(R.string.app_animation), mapOf("SYSTEM" to str(R.string.anim_system), "REVEAL" to str(R.string.anim_reveal), "SCALE" to str(R.string.anim_scale), "SLIDE_UP" to str(R.string.anim_slide_up), "SLIDE_LEFT" to str(R.string.anim_slide_left), "CIRCLE" to str(R.string.anim_circle), "BLINK" to str(R.string.anim_blink), "FADE" to str(R.string.anim_fade), "NONE" to str(R.string.none)))
-            switch(P.iconBounce, str(R.string.icon_bounce)); switch(P.wiggle, str(R.string.wiggle))
         }
-        section(str(R.string.long_press_menu)) {
-            many(P.popupItems, str(R.string.entries), mapOf("NOTIFICATIONS" to str(R.string.notifications), "SHORTCUTS" to str(R.string.app_shortcuts), "WIDGETS" to str(R.string.menu_widgets), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall), "STORE" to str(R.string.app_store), "RELAUNCH" to str(R.string.relaunch), "CLOSE" to str(R.string.close_app), "SAVE" to str(R.string.save_apk)).filterKeys { it != "CLOSE" || Support.closeApps })
-            switch(P.popupGroup, str(R.string.group_shortcuts))
-            color(P.popupColor, str(R.string.background)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp")
-        }
+    }
+
+    private fun longPress() {
+        section(str(R.string.content)) { many(P.popupItems, str(R.string.entries), mapOf("NOTIFICATIONS" to str(R.string.notifications), "SHORTCUTS" to str(R.string.app_shortcuts), "WIDGETS" to str(R.string.menu_widgets), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall), "STORE" to str(R.string.app_store), "RELAUNCH" to str(R.string.relaunch), "CLOSE" to str(R.string.close_app), "SAVE" to str(R.string.save_apk)).filterKeys { it != "CLOSE" || Support.closeApps })
+            switch(P.popupGroup, str(R.string.group_shortcuts)) }
+        section(str(R.string.look)) { color(P.popupColor, str(R.string.background)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp") }
     }
 
     /** How icons are continued past their edges, with some of the user's own to look at. */
@@ -518,37 +641,55 @@ class Page : PreferenceFragmentCompat() {
             target.addPreference(ThemeShelf(c, list.map { (t, extra, value) -> ThemeShelf.Entry(t, t.name == worn) { startActivity(Intent(c, ImportActivity::class.java).putExtra(extra, value)) } }))
         }
         if (all.canUndo) link(str(R.string.undo_theme), str(R.string.undo_theme_about)) { all.undo(); reload() }
-        link(str(R.string.save_look), str(R.string.save_look_about)) {
-            val field = android.widget.EditText(c).apply { id = R.id.theme_name; setSingleLine(); hint = str(R.string.theme_name) }
-            val box = android.widget.FrameLayout(c).apply { setPadding(c.dp(24), c.dp(8), c.dp(24), 0); addView(field) }
-            AlertDialog.Builder(c).setTitle(str(R.string.save_look)).setView(box).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(str(R.string.save)) { _, _ ->
-                    try { all.keep(ThemeFile.current(app, field.text.toString().trim().ifEmpty { str(R.string.my_theme, LocalDate.now().toString()) })); reload() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
-                }.show()
-        }
-        link(str(R.string.import_theme), str(R.string.import_theme_about)) { startActivity(Intent(c, ImportActivity::class.java)) }
         val mine = all.all()
         if (mine.isNotEmpty()) shelf(R.string.themes_mine, mine.map { (file, t) -> Triple(t, ImportActivity.EXTRA_THEME, file) })
         shelf(R.string.themes_ready, all.ready().mapIndexed { i, t -> Triple(t, ImportActivity.EXTRA_READY, i.toString()) })
+        section(str(R.string.your_look)) {
+            link(str(R.string.save_look), str(R.string.save_look_about)) {
+                val field = android.widget.EditText(c).apply { id = R.id.theme_name; setSingleLine(); hint = str(R.string.theme_name) }
+                val box = android.widget.FrameLayout(c).apply { setPadding(c.dp(24), c.dp(8), c.dp(24), 0); addView(field) }
+                Question(c).setTitle(str(R.string.save_look)).setView(box).setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(str(R.string.save)) { _, _ ->
+                        try { all.keep(ThemeFile.current(app, field.text.toString().trim().ifEmpty { str(R.string.my_theme, LocalDate.now().toString()) })); reload() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
+                    }.show()
+            }
+            link(str(R.string.import_theme), str(R.string.import_theme_about)) { startActivity(Intent(c, ImportActivity::class.java)) }
+        }
+        colours()
     }
 
     /** What this page was built from, as far as that can change elsewhere: in Android's settings, or on a page that was opened from here. */
     private fun shows(): List<Any?> = Access.state(ctx) + when (arguments?.getString("page")) {
-        "look" -> listOf(p[P.iconPack])
-        "cards" -> listOf(p[P.cards], p[P.cardMediaSkip])
+        null, "report", "fill" -> emptyList()
         "themes" -> listOf(p.snapshot(), Themes(app).run { listOf(worn, kept()) })
-        else -> emptyList()
+        // Found out by the icons themselves, at any time.
+        else -> listOf(p.snapshot() - P.packShape.key)
     }
     private var builtWith = emptyList<Any?>()
     override fun onResume() { super.onResume(); if (builtWith != shows()) reload() }
 
-    private fun night() {
-        choice(P.nightMode, str(R.string.page_night), nights())
-        fun time(x: Pref<Int>, name: String) = link(name, "%02d:%02d".format(p[x] / 60, p[x] % 60)) {
-            android.app.TimePickerDialog(ctx, { _, h, m -> p[x] = h * 60 + m; reload() }, p[x] / 60, p[x] % 60, true).show()
+    /** At the end of the page about themes, as a theme sets all of it. */
+    private fun colours() {
+        section(str(R.string.colours)) {
+            if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colors), str(R.string.wallpaper_colors_about))
+            switch(P.glass, str(R.string.glass), str(R.string.glass_about))
+            choice(P.settingsColors, str(R.string.settings_colours), mapOf("THEME" to str(R.string.settings_colours_theme)) + (if (Shades.wallpaper) mapOf("WALLPAPER" to str(R.string.settings_colours_wallpaper)) else emptyMap()) + ("MIRA" to str(R.string.settings_colours_mira)))
         }
-        time(P.nightStart, str(R.string.starts)); time(P.nightEnd, str(R.string.ends)); color(P.nightColor, str(R.string.background_color)); color(P.searchNightColor, str(R.string.search_background))
-        many(P.nightTargets, str(R.string.applies_to), mapOf("SEARCH_BAR" to str(R.string.search_bar), "DRAWER" to str(R.string.action_app_drawer), "DRAWER_ICON" to str(R.string.drawer_icon), "FOLDER" to str(R.string.folders), "SEARCH" to str(R.string.search), "POPUP" to str(R.string.menus)))
+        section(str(R.string.page_night)) {
+            choice(P.nightMode, str(R.string.page_night), nights(), quiet = true) { reload() }
+            fun time(x: Pref<Int>, name: String) = link(name, "%02d:%02d".format(p[x] / 60, p[x] % 60)) {
+                android.app.TimePickerDialog(ctx, { _, h, m -> p[x] = h * 60 + m; reload() }, p[x] / 60, p[x] % 60, true).show()
+            }
+            only(p[P.nightMode] == "TIME", str(R.string.page_night)) { time(P.nightStart, str(R.string.starts)); time(P.nightEnd, str(R.string.ends)) }
+            only(p[P.nightMode] != "OFF", str(R.string.page_night)) {
+                many(P.nightTargets, str(R.string.applies_to), mapOf("SEARCH_BAR" to str(R.string.search_bar), "DRAWER" to str(R.string.action_app_drawer), "DRAWER_ICON" to str(R.string.drawer_icon), "FOLDER" to str(R.string.folders), "SEARCH" to str(R.string.search), "POPUP" to str(R.string.menus)))
+                sub("themes_night")
+            }
+        }
+    }
+
+    private fun nightColours() {
+        color(P.nightColor, str(R.string.background_color)); color(P.searchNightColor, str(R.string.search_background))
         section(str(R.string.night_colors)) {
             note(str(R.string.night_colors_about))
             val names = mapOf("DOCK" to R.string.page_dock, "SEARCH_BAR" to R.string.search_bar, "DRAWER" to R.string.action_app_drawer, "DRAWER_SEARCH" to R.string.drawer_search_field, "FOLDER_ICON" to R.string.folder_icons, "FOLDER" to R.string.folders, "POPUP" to R.string.long_press_menu)
@@ -564,26 +705,34 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun search() {
-        choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + Engine.all(p).associate { it.key to it.name } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
-        if (p[P.searchProvider] == "CUSTOM") EditTextPreference(ctx).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
-            setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } }
-        switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
-        switch(P.searchCalendar, str(R.string.include_calendar), str(R.string.include_calendar_about)) { if (it) calendar.launch(Manifest.permission.READ_CALENDAR) }
-        switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchOriginal, str(R.string.search_original), str(R.string.search_original_about)); switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchPhone, str(R.string.include_phone), str(R.string.include_phone_about)); switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about))
-        many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.quickly(ctx) + Actions.MORE.mapValues { it.value.first })
-        switch(P.searchOneRow, str(R.string.one_row)); switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about))
-        color(P.searchColor, str(R.string.background)); color(P.searchNightColor, str(R.string.background_night)).summary = str(R.string.background_night_about)
-        switch(P.searchWindow, str(R.string.search_window)); switch(P.searchCards, str(R.string.search_cards)); switch(P.searchParcels, str(R.string.parcels), str(R.string.parcels_about))
-        link(str(R.string.own_providers), Engine.all(p).joinToString { it.name }.ifEmpty { str(R.string.own_providers_about) }) { ownProviders() }
-        choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing)))
-        slider(P.searchTabRows, str(R.string.before_typing_rows), 1, 10)
+        section(str(R.string.web)) {
+            choice(P.searchProvider, str(R.string.action_web_search), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + Engine.all(p).associate { it.key to it.name } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
+            only(p[P.searchProvider] == "CUSTOM", str(R.string.action_web_search)) { EditTextPreference(ctx).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
+                setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } } }
+            many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.quickly(ctx) + Actions.MORE.mapValues { it.value.first })
+            link(str(R.string.own_providers), Engine.all(p).joinToString { it.name }.ifEmpty { str(R.string.own_providers_about) }) { ownProviders() }
+        }
+        section(str(R.string.search_finds)) {
+            switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
+            switch(P.searchCalendar, str(R.string.include_calendar), str(R.string.include_calendar_about)) { if (it) calendar.launch(Manifest.permission.READ_CALENDAR) }
+            switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchPhone, str(R.string.include_phone), str(R.string.include_phone_about))
+            switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchOriginal, str(R.string.search_original), str(R.string.search_original_about))
+            switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about)); switch(P.searchParcels, str(R.string.parcels), str(R.string.parcels_about))
+        }
+        section(str(R.string.look)) {
+            choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing))) { reload() }
+            only(p[P.searchTab] != "NONE", str(R.string.before_typing)) { slider(P.searchTabRows, str(R.string.before_typing_rows), 1, 10) }
+            switch(P.searchWindow, str(R.string.search_window)); switch(P.searchCards, str(R.string.search_cards)); switch(P.searchOneRow, str(R.string.one_row))
+            color(P.searchColor, str(R.string.background)); only(p[P.nightMode] != "OFF", str(R.string.page_night)) { color(P.searchNightColor, str(R.string.background_night)).summary = str(R.string.background_night_about) }
+        }
+        section(str(R.string.keyboard)) { switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about)) }
     }
 
     /** Search engines that the user added: tap one to change it. */
     private fun ownProviders() {
         val c = ctx; val all = Engine.all(p)
         if (all.isEmpty()) return editEngine(null)
-        AlertDialog.Builder(c).setTitle(str(R.string.own_providers)).setItems(all.map { it.name }.toTypedArray()) { _, i -> editEngine(all[i]) }
+        Question(c).setTitle(str(R.string.own_providers)).setItems(all.map { it.name }.toTypedArray()) { _, i -> editEngine(all[i]) }
             .setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.add)) { _, _ -> editEngine(null) }.show()
     }
 
@@ -599,7 +748,7 @@ class Page : PreferenceFragmentCompat() {
         picture.setOnClickListener { pendingIcon = { b -> icon = b; show() }; pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) }
         val top = android.widget.LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL; addView(picture, android.widget.LinearLayout.LayoutParams(c.dp(48), c.dp(48)).apply { marginEnd = c.dp(8) }); addView(name, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
         val box = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(top); addView(url) }
-        val b = AlertDialog.Builder(c).setTitle(old?.name ?: str(R.string.new_engine)).setMessage(str(R.string.own_provider_help, "%s")).setView(box).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save), null)
+        val b = Question(c).setTitle(old?.name ?: str(R.string.new_engine)).setMessage(str(R.string.own_provider_help, "%s")).setView(box).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save), null)
         if (old != null) b.setNeutralButton(str(R.string.remove)) { _, _ -> Engine.change(p, old, null); reload() }
         val d = b.show()
         // Stays open if something is wrong, so that nothing has to be typed again.
@@ -612,8 +761,8 @@ class Page : PreferenceFragmentCompat() {
     private fun save(all: List<Card>, i: Int, c: Card) { p[P.cards] = Card.write(all.toMutableList().apply { this[i] = c }); reload() }
 
     private fun cards() {
-        many(P.cardPlaces, str(R.string.card_places), mapOf("DRAWER" to str(R.string.action_app_drawer), "SEARCH" to str(R.string.search)))
-        note(str(R.string.cards_note))
+        section(str(R.string.page_cards)) { many(P.cardPlaces, str(R.string.card_places), mapOf("DRAWER" to str(R.string.action_app_drawer), "SEARCH" to str(R.string.search)))
+        note(str(R.string.cards_note)) }
         section(str(R.string.own_cards)) {
             val all = Card.read(p[P.cards]); val c = ctx
             // A line for each. What it consists of is on its own page.
@@ -640,11 +789,11 @@ class Page : PreferenceFragmentCompat() {
         fun choose(slot: Int) { pendingCard = intArrayOf(i, slot); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) }
         link(str(R.string.name_hint), card.title.ifEmpty { str(R.string.none) }) {
             val field = android.widget.EditText(c).apply { setText(card.title); setSingleLine() }
-            AlertDialog.Builder(c).setTitle(str(R.string.name_hint)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
+            Question(c).setTitle(str(R.string.name_hint)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok) { _, _ -> save(all, i, card.copy(title = field.text.toString().trim())); (activity as? SettingsActivity)?.retitle() }.show()
         }
         link(str(R.string.card_shown), whenShown(card)) {
-            AlertDialog.Builder(c).setTitle(str(R.string.card_shown)).setItems(cardTimes.values.toTypedArray()) { _, k ->
+            Question(c).setTitle(str(R.string.card_shown)).setItems(cardTimes.values.toTypedArray()) { _, k ->
                 val kind = cardTimes.keys.elementAt(k)
                 if (kind != Card.HOURS) save(all, i, card.copy(shown = kind)) else {
                     val h24 = android.text.format.DateFormat.is24HourFormat(c)
@@ -720,7 +869,7 @@ class Page : PreferenceFragmentCompat() {
         val a = asked ?: return@registerForActivityResult
         if (ok) a.turnsOn?.let { p[it] = true }
         // After two refusals, Android answers by itself, without showing a question.
-        else if (!explained && !shouldShowRequestPermissionRationale(a.permission!!)) AlertDialog.Builder(ctx).setTitle(str(a.label)).setMessage(str(R.string.access_refused))
+        else if (!explained && !shouldShowRequestPermissionRationale(a.permission!!)) Question(ctx).setTitle(str(a.label)).setMessage(str(R.string.access_refused))
             .setPositiveButton(str(R.string.open_settings)) { _, _ -> if (isAdded) settings(Access.appInfo(ctx)) }.setNegativeButton(android.R.string.cancel, null).show()
         reload()
     }
@@ -733,17 +882,22 @@ class Page : PreferenceFragmentCompat() {
         else -> { asked = a; explained = shouldShowRequestPermissionRationale(a.permission!!); answer.launch(a.permission) }
     }
 
-    private fun clockCommand() = AlertDialog.Builder(ctx).setTitle(str(R.string.clock)).setMessage(str(R.string.clock_permission, Clock.command(ctx)))
+    private fun clockCommand() = Question(ctx).setTitle(str(R.string.clock)).setMessage(str(R.string.clock_permission, Clock.command(ctx)))
         .setNeutralButton(str(R.string.copy_text)) { _, _ -> ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("adb", Clock.command(ctx))) }
         .setPositiveButton(android.R.string.ok, null).show()
 
-    private fun badgeStyle(name: String) = choice(P.badgeStyle, name, mapOf("OFF" to str(R.string.off), "COUNT" to str(R.string.badge_number), "DOT" to str(R.string.badge_dot), "DYNAMIC" to str(R.string.badge_icon)))
+    private fun badgeStyle(name: String, f: (() -> Unit)? = null) = choice(P.badgeStyle, name, mapOf("OFF" to str(R.string.off), "COUNT" to str(R.string.badge_number), "DOT" to str(R.string.badge_dot), "DYNAMIC" to str(R.string.badge_icon)), f = f)
 
     private fun badges() {
-        if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
-        badgeStyle(str(R.string.style))
-        choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)))
-        slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
+        section(str(R.string.page_badges)) {
+            if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
+            badgeStyle(str(R.string.style)) { reload() }
+            only(p[P.badgeStyle] != "OFF", str(R.string.style)) {
+                choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)))
+                slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
+            }
+        }
+        cards()
     }
 
     private fun backup() {
@@ -752,13 +906,13 @@ class Page : PreferenceFragmentCompat() {
         link(str(R.string.import_launcher), str(R.string.import_launcher_about)) { startActivity(Intent(ctx, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_LAUNCHERS, true)) }
         if (ImportActivity.canUndo(ctx)) link(str(R.string.undo_import), str(R.string.undo_import_about)) { startActivity(Intent(ctx, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_UNDO, true)) }
         val left = p[P.unmapped]
-        if (left.isNotEmpty()) link(str(R.string.not_carried), count(R.plurals.n_from_last_import, left.lines().size)) { AlertDialog.Builder(ctx).setTitle(str(R.string.not_carried_title)).setMessage(left)
+        if (left.isNotEmpty()) link(str(R.string.not_carried), count(R.plurals.n_from_last_import, left.lines().size)) { Question(ctx).setTitle(str(R.string.not_carried_title)).setMessage(left)
             .setNeutralButton(str(R.string.copy_text)) { _, _ ->
                 ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.not_carried), left))
                 if (android.os.Build.VERSION.SDK_INT < 33) toast(str(R.string.copied)) // newer versions say so themselves
             }.setPositiveButton(android.R.string.ok, null).show() }
         link(str(R.string.reset_settings), str(R.string.reset_settings_about)) {
-            AlertDialog.Builder(ctx).setMessage(str(R.string.reset_question))
+            Question(ctx).setMessage(str(R.string.reset_question))
                 .setPositiveButton(str(R.string.reset)) { _, _ -> val keep = p.snapshot().filterKeys { it in Store.LAYOUT_KEYS }; p.putAll(keep + (P.onboarded.key to true), clearFirst = true); toast(str(R.string.settings_reset)) }
                 .setNegativeButton(android.R.string.cancel, null).show()
         }
@@ -778,6 +932,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun about() {
+        link(str(R.string.page_report), str(R.string.page_report_about)) { go("report") }
         link(str(R.string.version, ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()), str(R.string.about_text)) {}
         link(str(R.string.page_versions), str(R.string.page_versions_about)) { go("versions") }
         link(str(R.string.setup_again), str(R.string.setup_again_about)) { startActivity(Intent(ctx, SetupActivity::class.java)) }
@@ -811,15 +966,28 @@ class Page : PreferenceFragmentCompat() {
     companion object {
         /** Followed by its number: the page of one card. */
         const val CARD = "card:"
-        /** Pages about something that can be seen on the home screen or in the drawer. */
-        val SHOWN = setOf("home", "dock", "drawer", "folders", "look", "packs", "fill", "themes", "night", "gestures", "search", "badges", "cards")
+        /** Pages about something that can be seen on the home screen or in the drawer, with the pages within them. */
+        val SHOWN = setOf("home", "dock", "drawer", "folders", "icons", "packs", "fill", "themes", "bars", "gestures", "search", "menu", "badges")
+        /** All pages. Those within another have its name before theirs. */
         val TITLES = mapOf(
-            "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "look" to R.string.page_look, "themes" to R.string.page_themes, "night" to R.string.page_night,
-            "gestures" to R.string.page_gestures, "search" to R.string.search, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "packs" to R.string.icon_pack, "fill" to R.string.fill, "permissions" to R.string.page_permissions, "backup" to R.string.page_backup, "report" to R.string.page_report, "about" to R.string.page_about, "versions" to R.string.page_versions,
+            "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "icons" to R.string.icons, "themes" to R.string.page_colours, "bars" to R.string.page_bars,
+            "gestures" to R.string.page_gestures, "search" to R.string.search, "menu" to R.string.long_press_menu, "badges" to R.string.page_notes, "backup" to R.string.page_backup, "permissions" to R.string.page_permissions, "about" to R.string.page_help,
+            "packs" to R.string.icon_pack, "fill" to R.string.fill, "report" to R.string.page_report, "versions" to R.string.page_versions,
+            "home_grid" to R.string.grid, "home_edges" to R.string.edges, "home_widgets" to R.string.menu_widgets, "home_cell" to R.string.icons_and_labels, "home_names" to R.string.name_style, "home_bar" to R.string.search_bar, "home_scroll" to R.string.scrolling, "home_indicator" to R.string.page_indicator, "home_feed" to R.string.feed,
+            "dock_cell" to R.string.icons_and_labels, "dock_names" to R.string.name_style, "dock_corners" to R.string.corners, "dock_space" to R.string.space_around_icons,
+            "drawer_order" to R.string.order, "drawer_missing" to R.string.missing_apps, "drawer_tabs" to R.string.tabs, "drawer_rows" to R.string.extra_rows, "drawer_grid" to R.string.grid, "drawer_cell" to R.string.icons_and_labels, "drawer_names" to R.string.name_style, "drawer_colours" to R.string.background_and_cards, "drawer_search" to R.string.search_bar, "drawer_scroll" to R.string.scrolling, "drawer_open" to R.string.opening_and_closing,
+            "folders_icon" to R.string.shape_and_colour, "folders_grid" to R.string.grid, "folders_window" to R.string.background, "folders_name" to R.string.name_hint, "folders_cell" to R.string.icons_and_labels, "folders_names" to R.string.name_style, "folders_animation" to R.string.animation,
+            "icons_uncovered" to R.string.uncovered_icons, "icons_older" to R.string.older_icons, "icons_move" to R.string.movement, "themes_night" to R.string.night_colours,
         )
+        /** Pages that became part of another. */
+        val MOVED = mapOf("look" to "icons", "night" to "themes", "cards" to "badges")
+        /** What a page was called before, so that a search for it still finds what was there. */
+        private val OLD = mapOf("icons" to R.string.page_look, "bars" to R.string.page_look, "menu" to R.string.page_look, "about" to R.string.page_about)
+        private val CELLS = mapOf("home" to P.desktopCell, "dock" to P.dockCell, "drawer" to P.drawerCell, "folders" to P.folderCell)
+        private val CHIPS = setOf(P.drawerStyle, P.folderStyle, P.nightMode, P.badgeStyle)
         private val ICONS = mapOf("packs" to R.drawable.ic_page_look, "fill" to R.drawable.ic_page_look,
-            "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "look" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "night" to R.drawable.ic_page_night,
-            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
+            "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "icons" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "bars" to R.drawable.ic_page_bars,
+            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "menu" to R.drawable.ic_page_menu, "badges" to R.drawable.ic_page_badges, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade)).toMap()
         private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom, R.string.shape_pack)).toMap()
