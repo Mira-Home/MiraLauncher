@@ -17,4 +17,4 @@ round() { # name package at-once trackball seed
   gzip $d/log.txt
 }
 echo "build: $(adb shell getprop ro.build.fingerprint), patches $(adb shell getprop ro.build.version.security_patch)" | tee results/summary.txt
-for i in 0 1 2 3 4 5 6 7 8 9 10 11; do round batches $PKG 0 50 $((N + 100 * i)); done
+for i in 0 1 2 3 4 5 6 7 8 9 10 11; do round none $PKG 0 0 $((N + 100 * i)); done
