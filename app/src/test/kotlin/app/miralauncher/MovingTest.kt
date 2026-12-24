@@ -43,10 +43,11 @@ class MovingTest {
         val l = LayerDrawable(Array(3) { ColorDrawable(it) })
         fun levels(h: Hands, hour: Int, minute: Int) = (h.set(l, LocalDateTime.of(2026, 1, 1, hour, minute)) as LayerDrawable).let { listOf(it.getDrawable(0).level, it.getDrawable(1).level) }
         assertEquals(listOf(3 * 60 + 20, 3 * 60 + 20), levels(Hands(0, 1, 2, 0, 0), 15, 20))
+        val all = LayerDrawable(Array(3) { ColorDrawable(it) }); Hands(0, 1, 2, 0, 0, 50).set(all, LocalDateTime.of(2026, 1, 1, 3, 5, 20), true); assertEquals("half a turn", 300, all.getDrawable(2).level)
         assertNull("no hand for seconds that stands still", l.getDrawable(2))
         assertEquals("a picture that shows ten past ten", listOf(5 * 60 + 5, 3 * 60 + 55), levels(Hands(0, 1, -1, 10, 10), 3, 5))
         levels(Hands(7, -1, 9, 0, 0), 3, 5) // Layers that are not there are left alone.
-        assertEquals("0,1,2,10,10", Hands.read("0,1,2,10,10").toString()); assertNull(Hands.read("0,x"))
+        assertEquals("0,1,2,10,10", Hands.read("0,1,2,10,10").toString()); assertNull(Hands.read("0,x")); assertEquals("0,1,2,10,10,30", Hands.read("0,1,2,10,10,30").toString())
     }
 
     @Test fun packsSayWhatMoves() {
@@ -70,6 +71,7 @@ class MovingTest {
     }
 
     @Test fun anyAppCanHaveOne() {
+        app.prefs[P.clockSeconds] = false // It would set the clock back to the real time.
         TestPhone.install("t.a" to "One", "t.b" to "Two"); app.prefs[P.onboarded] = true
         val a = app.apps.all.first { it.label == "One" }; val b = app.apps.all.first { it.label == "Two" }
         app.store.setOverride(AppOverride(a.key, null, Moving.own("calendar-light").bytes())); app.store.setOverride(AppOverride(b.key, null, Moving.own("clock-dark").bytes())); app.icons.forgetAll()
@@ -102,5 +104,20 @@ class MovingTest {
             }
             assertEquals("own|clock-light", Moving.read(app, s.result.resultData.getByteArrayExtra(PickerActivity.RESULT_ICON)!!)!!.name)
         }
+    }
+
+    @Test fun secondsMoveOnlyWhereTheyAreSeen() {
+        TestPhone.install("t.a" to "One", "t.b" to "Two"); app.prefs[P.onboarded] = true
+        val a = app.apps.all.first { it.label == "One" }; val b = app.apps.all.first { it.label == "Two" }
+        app.store.setOverride(AppOverride(a.key, null, Moving.own("clock-light").bytes())); app.store.setOverride(AppOverride(b.key, null, Moving.own("clock-dark").bytes())); app.icons.forgetAll()
+        app.prefs[P.pageCount] = 2; app.store.save(Item(title = "One", target = a.target)); app.store.save(Item(title = "Two", target = b.target, screen = 1))
+        ActivityScenario.launch(LauncherActivity::class.java).use { s -> s.onActivity { l ->
+            settle(); val one = app.icons.of(a); val two = app.icons.of(b)
+            assertEquals("both have the hand", setOf(one, two), app.icons.ticking()); assertEquals("only the one on this page", setOf(one), l.clocksSeen(app.icons.ticking()))
+            val w = look(two); val looks = HashSet<List<Int>>()
+            repeat(25) { Thread.sleep(100); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); looks += look(one) }
+            assertTrue("it moves by itself: ${looks.size}", looks.size in 2..4); assertEquals("unseen, it rests", w, look(two)); l.picture("moving-seconds")
+            app.prefs[P.clockSeconds] = false; app.icons.refresh(); settle(); assertEquals(emptySet<Bitmap>(), app.icons.ticking())
+        } }
     }
 }

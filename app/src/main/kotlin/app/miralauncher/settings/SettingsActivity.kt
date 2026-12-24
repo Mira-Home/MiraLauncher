@@ -466,7 +466,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.iconShape, str(R.string.icon_shape), shapes()) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
             dial(P.iconShape, P.iconDials)
             if (p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM") P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) }
-            switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)); switch(P.normalizeIcons, str(R.string.even_sizes))
+            switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)); switch(P.normalizeIcons, str(R.string.even_sizes)); switch(P.clockSeconds, str(R.string.clock_seconds), str(R.string.clock_seconds_about))
             choice(P.iconStyle, str(R.string.icon_style), mapOf("NORMAL" to str(R.string.icon_style_normal), "GLYPH" to str(R.string.icon_style_glyph), "LIQUID" to str(R.string.icon_style_liquid), "GLASS_COLOR" to str(R.string.icon_style_glass_color), "GLASS" to str(R.string.icon_style_glass))) { reload() }
             if (p[P.iconStyle] != "NORMAL") switch(P.styleOwnIcons, str(R.string.style_own_icons), str(R.string.style_own_icons_about))
             if (p[P.iconStyle] == "GLYPH") { color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph)) }

@@ -36,7 +36,7 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
                 "item" -> key(a("component"))?.let { k -> a("drawable")?.let { icons.putIfAbsent(k, it) } }
                 "calendar" -> key(a("component"))?.let { k -> a("prefix")?.let { calendars[k] = it } }
                 "dynamic-clock" -> a("drawable")?.let { d -> fun n(s: String, or: Int) = a(s)?.toIntOrNull() ?: or
-                    clocks[d] = Hands(n("hourLayerIndex", -1), n("minuteLayerIndex", -1), n("secondLayerIndex", -1), n("defaultHour", 0), n("defaultMinute", 0)) }
+                    clocks[d] = Hands(n("hourLayerIndex", -1), n("minuteLayerIndex", -1), n("secondLayerIndex", -1), n("defaultHour", 0), n("defaultMinute", 0), n("defaultSecond", 0)) }
                 "iconback" -> for (i in 0 until p.attributeCount) backs += p.getAttributeValue(i)
                 "iconmask" -> mask = if (p.attributeCount > 0) p.getAttributeValue(0) else null
                 "iconupon" -> upon = if (p.attributeCount > 0) p.getAttributeValue(0) else null
@@ -70,8 +70,8 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
 
     /** The icon for an app, if it is one that shows the date or the time. */
     fun moving(c: ComponentName, alone: Boolean): Moving? = key(c, alone)?.let { k -> calendars[k]?.let(::calendar) ?: icons[k]?.let { d -> clocks[d]?.let { clock(d, it) } } }
-    internal fun calendar(prefix: String) = Moving("pack|$pkg|calendar|$prefix", false, true) { drawable(prefix + it.dayOfMonth) }
-    internal fun clock(name: String, hands: Hands) = Moving("pack|$pkg|clock|$name|$hands", true, true) { t -> drawable(name)?.let { hands.set(it, t) } }
+    internal fun calendar(prefix: String) = Moving("pack|$pkg|calendar|$prefix", false, true, false) { t, _ -> drawable(prefix + t.dayOfMonth) }
+    internal fun clock(name: String, hands: Hands) = Moving("pack|$pkg|clock|$name|$hands", true, true, hands.second >= 0) { t, seconds -> drawable(name)?.let { hands.set(it, t, seconds) } }
     fun has(c: ComponentName, alone: Boolean) = key(c, alone)?.let(icons::get)?.let(::id) ?: 0 != 0
     /** All of those that it has, by the names of their pictures. */
     fun allMoving(): List<Pair<String, Moving>> = calendars.values.distinct().sorted().map { it to calendar(it) } + clocks.entries.sortedBy { it.key }.map { (n, h) -> n to clock(n, h) }

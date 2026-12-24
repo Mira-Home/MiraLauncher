@@ -92,6 +92,7 @@ lines that were added since the one before it, and a release lists all of its se
 - With large text, names in the long-press menu and the home screen editor are no longer cut or broken within a word.
 - With large text on a low screen, icons no longer shrink to dots to make room for their names.
 - On tablets with navigation buttons, Android's buttons no longer lie on top of the dock.
+- Clock icons have a seconds hand. It moves only while you can see it, battery saver hides it, and you can turn it off under Look and feel, Icons.
 - The dark calendar and clock icons stand out from a dark background, where they looked smaller than the icons around them.
 - Back from the preview of a settings page, it is where you left it.
 - A folder without a name is level with the icons beside it, and screen readers say what is in it.

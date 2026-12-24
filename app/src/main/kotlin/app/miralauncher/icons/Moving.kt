@@ -30,31 +30,34 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Which layers of a clock are its hands, and the time they show in the picture as it comes. Hands turn by their level, one for each minute. */
-class Hands(val hour: Int, val minute: Int, val second: Int, val atHour: Int, val atMinute: Int) {
-    fun set(d: Drawable, t: LocalDateTime): Drawable = d.mutate().also {
-        layers(if (it is AdaptiveIconDrawable) it.foreground else it, t)
-        if (Build.VERSION.SDK_INT >= 33 && it is AdaptiveIconDrawable) layers(it.monochrome, t)
+class Hands(val hour: Int, val minute: Int, val second: Int, val atHour: Int, val atMinute: Int, val atSecond: Int = 0) {
+    /** Without [seconds], that hand is taken away: one that stands still would be wrong. */
+    fun set(d: Drawable, t: LocalDateTime, seconds: Boolean = false): Drawable = d.mutate().also {
+        layers(if (it is AdaptiveIconDrawable) it.foreground else it, t, seconds)
+        if (Build.VERSION.SDK_INT >= 33 && it is AdaptiveIconDrawable) layers(it.monochrome, t, seconds)
     }
 
-    private fun layers(d: Drawable?, t: LocalDateTime) {
+    private fun layers(d: Drawable?, t: LocalDateTime, seconds: Boolean) {
         d as? LayerDrawable ?: return
         fun level(i: Int, to: Int) { if (i in 0 until d.numberOfLayers) d.getDrawable(i)?.level = to }
         level(hour, (t.hour + 12 - atHour) % 12 * 60 + t.minute)
         level(minute, t.hour % 12 * 60 + (t.minute + 60 - atMinute) % 60)
-        // A hand that moves every second would keep the phone busy for nothing. One that stands still would be wrong.
-        if (second in 0 until d.numberOfLayers) d.setDrawable(second, null)
+        // Ten levels for each second, as in Android's own launcher.
+        if (seconds) level(second, (t.second + 60 - atSecond) % 60 * 10) else if (second in 0 until d.numberOfLayers) d.setDrawable(second, null)
     }
 
-    override fun toString() = "$hour,$minute,$second,$atHour,$atMinute"
+    override fun toString() = "$hour,$minute,$second,$atHour,$atMinute" + if (atSecond == 0) "" else ",$atSecond"
     companion object {
-        fun read(s: String): Hands? = s.split(',').mapNotNull(String::toIntOrNull).takeIf { it.size == 5 }?.let { (h, m, s, a, b) -> Hands(h, m, s, a, b) }
+        fun read(s: String): Hands? = s.split(',').mapNotNull(String::toIntOrNull).takeIf { it.size in 5..6 }?.let { Hands(it[0], it[1], it[2], it[3], it[4], it.getOrElse(5) { 0 }) }
     }
 }
 
 /** An icon that shows the date or the time. Every kind has a [name], which stands in place of a picture where the user has chosen it for something. */
-class Moving(val name: String, private val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, val draw: (LocalDateTime) -> Drawable?) {
+class Moving(val name: String, private val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, /** Whether it has a hand for the seconds. */ val ticks: Boolean, private val make: (LocalDateTime, Boolean) -> Drawable?) {
+    /** [seconds]: with the hand for them, if it has one. */
+    fun draw(t: LocalDateTime, seconds: Boolean = false) = make(t, seconds && ticks)
     /** The same for as long as the icon looks the same. */
-    fun moment(t: LocalDateTime): Temporal = if (clock) t.truncatedTo(ChronoUnit.MINUTES) else t.toLocalDate()
+    fun moment(t: LocalDateTime, seconds: Boolean = false): Temporal = if (clock) t.truncatedTo(if (seconds && ticks) ChronoUnit.SECONDS else ChronoUnit.MINUTES) else t.toLocalDate()
     fun bytes() = (MARK + name).toByteArray()
 
     companion object {
@@ -89,7 +92,7 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
             val dark = kind.endsWith("dark"); val back = if (dark) DARK[0] else if (kind.endsWith("blue")) 0xFF3568D4.toInt() else 0xFFFAFAF7.toInt()
             val ink = if (kind.endsWith("light")) 0xFF23262E.toInt() else 0xFFFFFFFF.toInt()
             val clock = kind.startsWith("clock"); val accent = if (dark) 0xFFFF7A63.toInt() else 0xFFE5533D.toInt()
-            return Moving("own|$kind", clock, false) { t -> AdaptiveIconDrawable(if (dark) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, DARK) else ColorDrawable(back), if (clock) Sketch { c, p -> face(c, p, t, ink, accent) } else Sketch { c, p -> sheet(c, p, t.toLocalDate(), ink, if (kind.endsWith("blue")) ink else accent) }) }
+            return Moving("own|$kind", clock, false, clock) { t, seconds -> AdaptiveIconDrawable(if (dark) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, DARK) else ColorDrawable(back), if (clock) Sketch { c, p -> face(c, p, t, ink, accent, seconds) } else Sketch { c, p -> sheet(c, p, t.toLocalDate(), ink, if (kind.endsWith("blue")) ink else accent) }) }
         }
 
         // Both are drawn on 108 by 108 units, of which the middle 72 are seen.
@@ -99,15 +102,17 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
             p.color = accent; p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); line(d.dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, l).uppercase(l), 14f, 40f, 42f)
             p.color = ink; line(String.format(l, "%d", d.dayOfMonth), 40f, 50f, 76f)
         }
-        private fun face(c: Canvas, p: Paint, t: LocalDateTime, ink: Int, accent: Int) {
+        private fun face(c: Canvas, p: Paint, t: LocalDateTime, ink: Int, accent: Int, seconds: Boolean) {
             p.strokeCap = Paint.Cap.ROUND
             fun ray(turn: Float, from: Float, to: Float, wide: Float, color: Int) {
                 val a = turn * 2 * PI - PI / 2; p.strokeWidth = wide; p.color = color
                 c.drawLine(54 + (from * cos(a)).toFloat(), 54 + (from * sin(a)).toFloat(), 54 + (to * cos(a)).toFloat(), 54 + (to * sin(a)).toFloat(), p)
             }
             for (i in 0 until 12) ray(i / 12f, if (i % 3 == 0) 24f else 26f, 28f, if (i % 3 == 0) 2.6f else 1.6f, ink and 0xFFFFFF or (0x80 shl 24))
-            ray((t.hour % 12 + t.minute / 60f) / 12, 0f, 14f, 4.4f, ink); ray(t.minute / 60f, 0f, 22f, 3f, accent)
+            ray((t.hour % 12 + t.minute / 60f) / 12, 0f, 14f, 4.4f, ink); ray(t.minute / 60f, 0f, 22f, 3f, if (seconds) ink else accent)
             p.color = ink; c.drawCircle(54f, 54f, 3f, p)
+            // Starts a little behind the middle, as on a real clock.
+            if (seconds) { ray(t.second / 60f, -6f, 25f, 1.5f, accent); p.color = accent; c.drawCircle(54f, 54f, 1.8f, p) }
         }
 
         /** The app's own icon, if it says that it has one that moves, in the way that Android's own launcher understands. */
@@ -121,13 +126,13 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
         internal fun ofData(name: String, pkg: String, res: Resources, own: Bundle?, whole: Bundle?): Moving? {
             fun picture(id: Int) = if (id == 0) null else try { ResourcesCompat.getDrawable(res, id, null) } catch (_: Resources.NotFoundException) { null }
             val days = own?.getInt("$pkg.dynamic_icons", 0) ?: 0
-            if (days != 0) return Moving(name, false, false) { t ->
+            if (days != 0) return Moving(name, false, false, false) { t, _ ->
                 try { res.obtainTypedArray(days).run { try { picture(getResourceId(t.dayOfMonth - 1, 0)) } finally { recycle() } } } catch (_: RuntimeException) { null } // Whatever is wrong with another app's files.
             }
             val clock = whole?.getInt("${CLOCK}LEVEL_PER_TICK_ICON_ROUND", 0) ?: 0
             if (clock == 0) return null
-            val hands = whole!!.run { Hands(getInt("${CLOCK}HOUR_LAYER_INDEX", -1), getInt("${CLOCK}MINUTE_LAYER_INDEX", -1), getInt("${CLOCK}SECOND_LAYER_INDEX", -1), getInt("${CLOCK}DEFAULT_HOUR", 0), getInt("${CLOCK}DEFAULT_MINUTE", 0)) }
-            return Moving(name, true, false) { t -> picture(clock)?.takeIf { it is AdaptiveIconDrawable }?.let { hands.set(it, t) } }
+            val hands = whole!!.run { Hands(getInt("${CLOCK}HOUR_LAYER_INDEX", -1), getInt("${CLOCK}MINUTE_LAYER_INDEX", -1), getInt("${CLOCK}SECOND_LAYER_INDEX", -1), getInt("${CLOCK}DEFAULT_HOUR", 0), getInt("${CLOCK}DEFAULT_MINUTE", 0), getInt("${CLOCK}DEFAULT_SECOND", 0)) }
+            return Moving(name, true, false, hands.second >= 0) { t, seconds -> picture(clock)?.takeIf { it is AdaptiveIconDrawable }?.let { hands.set(it, t, seconds) } }
         }
     }
 

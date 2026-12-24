@@ -671,6 +671,8 @@
     <string name="calendar_light">Calendar, light</string>
     <string name="calendar_dark">Calendar, dark</string>
     <string name="calendar_blue">Calendar, blue</string>
+    <string name="clock_seconds">Seconds hand on clock icons</string>
+    <string name="clock_seconds_about">Moves only while you can see it. Battery saver hides it</string>
     <string name="clock_light">Clock, light</string>
     <string name="clock_dark">Clock, dark</string>
     <string name="access_home">Home app</string>

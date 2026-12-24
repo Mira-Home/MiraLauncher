@@ -170,6 +170,7 @@ object P {
     val packShape = pref("icon_pack_outline", "")
     val iconShadow = pref("icon_shadow", false)
     val roundLegacy = pref("icon_prefer_round", false)
+    val clockSeconds = pref("icon_clock_seconds", true)
     val iconBounce = pref("icon_press_animation", false)
     val wiggle = pref("drag_wiggle", false)
     val wallpaperColors = pref("colors_from_wallpaper", false)

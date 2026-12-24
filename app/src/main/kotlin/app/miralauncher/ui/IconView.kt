@@ -40,6 +40,8 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     var refill: (() -> List<Bitmap>)? = null
     /** Some pictures show something else now, such as a later time. */
     fun moved(which: Set<Bitmap>) { if (icon in which) invalidate() else if (icon == null) refill?.let { folder = it() } }
+    /** Which of [all] can be seen on it. */
+    fun shown(all: Set<Bitmap>): Set<Bitmap> = icon?.let { if (it in all) setOf(it) else emptySet() } ?: folder.orEmpty().filterTo(HashSet()) { it in all }
     var folderLook: FolderLook? = null; set(v) { field = v; art = null; invalidate() }
     /** The arranged icons of a folder, before they are cut to its shape. */
     private var art: Bitmap? = null

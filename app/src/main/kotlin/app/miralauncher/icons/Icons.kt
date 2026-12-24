@@ -67,7 +67,7 @@ class Icons(private val app: App) {
         if (stamp.firstOrNull() != name) { val n = next; pack = if (name.isEmpty()) null else if (n?.first == name) n.second else IconPack.load(app, name) }
         next = null
         measure()
-        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.iconFrames], p[P.fillSize], p[P.fillBorder], p[P.fillGrain], p[P.fillPaper], p[P.fillColor], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph],
+        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.iconFrames], p[P.fillSize], p[P.fillBorder], p[P.fillGrain], p[P.fillPaper], p[P.fillColor], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph], p[P.clockSeconds],
             night())
         if (now == stamp) return
         stamp = now
@@ -169,17 +169,22 @@ class Icons(private val app: App) {
     private var day = LocalDate.now()
 
     private fun follow(key: String, m: Moving, make: (LocalDateTime) -> Bitmap): Bitmap {
-        val t = LocalDateTime.now(); alive[key] = Alive(m, m.moment(t), make)
+        val t = LocalDateTime.now(); alive[key] = Alive(m, m.moment(t, seconds()), make)
         return make(t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }
     }
 
-    /** Has clocks and calendars show what they should [now]. Nothing else is touched, and drawing is done elsewhere. */
-    fun tick(now: LocalDateTime = LocalDateTime.now()) {
+    /** Whether clocks have a hand for the seconds. It moves only while it can be seen, but still takes some power. */
+    fun seconds() = app.prefs[P.clockSeconds] && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode
+    /** The clocks that have such a hand. */
+    fun ticking(): Set<Bitmap> = if (!seconds()) emptySet() else alive.entries.mapNotNullTo(HashSet()) { (k, a) -> if (a.moving.ticks) cache[k] else null }
+
+    /** Has clocks and calendars show what they should [now]. Nothing else is touched, and drawing is done elsewhere. [only]: just these. */
+    fun tick(now: LocalDateTime = LocalDateTime.now(), only: Set<Bitmap>? = null) {
         // An app that is not installed may show a date as well.
         if (day != now.toLocalDate()) { day = now.toLocalDate(); cache.keys.removeAll { "/missing#" in it } }
-        val into = cache; val due = alive.filter { (k, a) -> into.containsKey(k) && a.at != a.moving.moment(now) }
+        val s = seconds(); val into = cache; val due = alive.filter { (k, a) -> into[k].let { it != null && (only == null || it in only) } && a.at != a.moving.moment(now, s) }
         if (due.isEmpty()) return
-        for ((k, a) in due) alive[k] = Alive(a.moving, a.moving.moment(now), a.make)
+        for ((k, a) in due) alive[k] = Alive(a.moving, a.moving.moment(now, s), a.make)
         workers.execute {
             val drawn = due.mapNotNull { (k, a) -> try { k to a.make(now) } catch (_: RuntimeException) { null } } // Whatever is wrong with another app's files.
             main.post {
@@ -192,7 +197,7 @@ class Icons(private val app: App) {
     }
 
     /** One of these in the look of the others. [style] is off for those that stay as the user picked them. */
-    private fun picture(m: Moving, t: LocalDateTime, style: Boolean, cut: String = app.prefs.shape(P.iconShape)): Bitmap? = m.draw(t)?.let { d -> if (m.packed) draw { c -> d.fit(c, normalize(d)) }.let { if (style) styled(it) else it } else if (style) shape(d) else plain(d, cut) }
+    private fun picture(m: Moving, t: LocalDateTime, style: Boolean, cut: String = app.prefs.shape(P.iconShape)): Bitmap? = m.draw(t, seconds())?.let { d -> if (m.packed) draw { c -> d.fit(c, normalize(d)) }.let { if (style) styled(it) else it } else if (style) shape(d) else plain(d, cut) }
 
     /** Reads the chosen pack without holding anything up, and then goes over to it. Large ones take a while. */
     fun changePack(updated: Boolean = false) {
@@ -296,7 +301,7 @@ class Icons(private val app: App) {
     private fun render(e: AppEntry, pack: IconPack? = this.pack, m: Moving? = moving(e, pack), t: LocalDateTime = LocalDateTime.now()): Bitmap {
         if (m?.packed == true) picture(m, t, true)?.let { return it }
         pack?.icon(e.component, app.apps.alone(e))?.let { return styled(draw { c -> it.fit(c, normalize(it)) }) }
-        val raw = m?.takeIf { !it.packed }?.draw?.invoke(t) ?: (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
+        val raw = m?.takeIf { !it.packed }?.draw(t, seconds()) ?: (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
         return framed(pack, raw, e)
     }
 

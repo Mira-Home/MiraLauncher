@@ -167,7 +167,7 @@ class LauncherActivity : AppCompatActivity() {
         super.onStart(); widgets.start(); feed?.onStart()
         // Only Android itself can send any of these.
         registerReceiver(time, android.content.IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_DATE_CHANGED) })
-        app.icons.movers += onMoved; app.icons.tick(); if (app.icons.late.isNotEmpty()) { onMoved(app.icons.late); app.icons.late.clear() }
+        app.icons.movers += onMoved; app.icons.tick(); root.removeCallbacks(second); second.run(); if (app.icons.late.isNotEmpty()) { onMoved(app.icons.late); app.icons.late.clear() }
         root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); 
                 // It is there once it is drawn, which takes longest after a while away.
@@ -201,7 +201,25 @@ class LauncherActivity : AppCompatActivity() {
         }
         look(root)
     }
-    override fun onStop() { unregisterReceiver(time); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); feed?.onStop(); super.onStop() }
+    /** Once a second, for the clocks that are on the screen right now. Those in folders are redrawn with their folder. */
+    private val second: Runnable = object : Runnable {
+        override fun run() {
+            val all = app.icons.ticking()
+            if (all.isNotEmpty()) clocksSeen(all).let { if (it.isNotEmpty()) app.icons.tick(only = it) }
+            root.postDelayed(this, 1000 - System.currentTimeMillis() % 1000)
+        }
+    }
+    internal fun clocksSeen(all: Set<Bitmap>): Set<Bitmap> {
+        val seen = HashSet<Bitmap>(); val r = Rect()
+        fun look(v: View) {
+            if (v.visibility != View.VISIBLE || v.alpha == 0f) return
+            if (v is IconView) { val own = v.shown(all); if (own.isNotEmpty() && v.getGlobalVisibleRect(r)) seen += own }
+            else if (v is android.widget.ImageView) (v.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let { if (it in all && v.getGlobalVisibleRect(r)) seen += it }
+            else if (v is ViewGroup) for (i in 0 until v.childCount) look(v.getChildAt(i))
+        }
+        look(root); return seen
+    }
+    override fun onStop() { unregisterReceiver(time); root.removeCallbacks(second); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); feed?.onStop(); super.onStop() }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); feed?.attach() }
     override fun onResume() {
         super.onResume()
