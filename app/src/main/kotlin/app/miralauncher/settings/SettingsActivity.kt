@@ -387,7 +387,7 @@ class Page : PreferenceFragmentCompat() {
 
     /** Coming from a search: brings the setting into view. */
     override fun onViewCreated(view: View, state: Bundle?) {
-        super.onViewCreated(view, state)
+        super.onViewCreated(view, state); Bounce.on(listView)
         if (state != null) return
         arguments?.getInt("at")?.takeIf { it > 0 }?.let { n -> view.post { if (this.view != null) (listView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.scrollToPositionWithOffset(n, 0) } }
         val name = arguments?.getString("find") ?: return
@@ -550,12 +550,18 @@ class Page : PreferenceFragmentCompat() {
         "uncovered" -> {
             sample(P.desktopCell, look = true); switch(P.maskUnthemed, str(R.string.style_uncovered)) { again() }
             only(p[P.maskUnthemed], str(R.string.style_uncovered)) {
+                var pick: (String) -> Unit = {}; fun choose(w: String) = pick(w)
                 val ways = mapOf("FILL" to str(R.string.frame_fill), "CONTINUE" to str(R.string.fill_experimental), "MATCH" to str(R.string.frame_match), "NONE" to str(R.string.frame_none), "PACK" to str(R.string.frame_pack))
                 if (bare) choice(P.iconFrames, str(R.string.icon_frames), ways) else section(str(R.string.icon_frames)) {
-                    val rows = ways.map { (w, name) -> w to WayRow(ctx, name, w == p[P.iconFrames]) { p[P.iconFrames] = w; reload() }.add(name) }.toMap()
-                    if (!indexing) app.icons.eachWay((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, 3, ways.keys.toList()) { w, l -> rows[w]?.icons = l }
+                    val rows = ways.map { (w, name) -> w to WayRow(ctx, name, w == p[P.iconFrames]) { choose(w) }.add(name) }.toMap()
+                    // The list stays as it is: building it anew would make it flash.
+                    pick = { w -> p[P.iconFrames] = w; rows.forEach { (k, r) -> r.chosen = k == w } }
+                    if (!indexing) app.icons.eachWay((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, ways.keys.toList()) { w, l -> rows[w]?.icons = l }
+                    if (!indexing && !app.icons.framesInPack) LongText(ctx).add("", str(R.string.frames_none_note)) { isSelectable = false }
                 }
-                only(p[P.iconFrames] == "CONTINUE", str(R.string.icon_frames)) { link(str(R.string.fill_tune), str(R.string.fill_tune_about)) { go("fill") } }
+                fun tune() = link(str(R.string.fill_tune), str(R.string.fill_tune_about)) { go("fill") }
+                if (indexing || bare) only(p[P.iconFrames] == "CONTINUE", str(R.string.icon_frames)) { tune() }
+                else tune().let { t -> t.isVisible = p[P.iconFrames] == "CONTINUE"; val before = pick; pick = { w -> before(w); t.isVisible = w == "CONTINUE" } }
             }
         }
         "older" -> { sample(P.desktopCell, look = true); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)) }
@@ -630,8 +636,9 @@ class Page : PreferenceFragmentCompat() {
         note(str(R.string.fill_each_app))
     }
 
-    private fun packs() = (mapOf("" to str(R.string.none)) + IconPack.installed(ctx)).forEach { (pkg, name) ->
-        target.addPreference(PackRow(ctx, pkg, name, pkg == p[P.iconPack]) { p[P.iconPack] = pkg; reload() })
+    private fun packs() {
+        val rows = HashMap<String, PackRow>()
+        for ((pkg, name) in mapOf("" to str(R.string.none)) + IconPack.installed(ctx)) rows[pkg] = PackRow(ctx, pkg, name, pkg == p[P.iconPack]) { p[P.iconPack] = pkg; rows.forEach { (k, r) -> r.chosen = k == pkg } }.also(target::addPreference)
     }
 
     /** Everything about themes is on this page. */

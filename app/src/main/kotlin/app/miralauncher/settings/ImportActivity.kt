@@ -38,7 +38,7 @@ class ImportActivity : ShadedActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); showWallpaper()
         box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(16), dp(20), dp(16)) }
-        setContentView(ScrollView(this).apply { addView(box) })
+        setContentView(ScrollView(this).apply { addView(box); overScrollMode = android.view.View.OVER_SCROLL_NEVER })
         fitSystemBars(findViewById(android.R.id.content))
         val u = intent.data; decorated = state?.getString("decorated")
         if (intent.getBooleanExtra(EXTRA_UNDO, false)) { text(str(R.string.undo_title), 20f); text(str(R.string.undo_text)); undoButton() }
@@ -107,7 +107,7 @@ class ImportActivity : ShadedActivity() {
         box.removeAllViews()
         text(t.name.ifEmpty { str(R.string.unnamed_theme) }, 22f); if (t.author.isNotEmpty()) text(str(R.string.theme_by, t.author), 14f)
         val picture = android.widget.ImageView(this).apply { id = R.id.theme_picture; contentDescription = str(R.string.theme_preview) }
-        box.addView(Hole(this).apply { addView(picture, LinearLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
+        box.addView(Hole(this).apply { part = null; addView(picture, LinearLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
         val tryIt = Button(this).apply { id = R.id.theme_try; text = str(R.string.theme_try); isAllCaps = false }
         box.addView(tryIt, LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL })
         text(str(R.string.theme_changes), 14f)

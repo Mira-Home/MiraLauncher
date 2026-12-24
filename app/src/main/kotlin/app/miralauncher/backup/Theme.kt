@@ -10,6 +10,7 @@ import app.miralauncher.icons.IconPack
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
 import app.miralauncher.str
+import app.miralauncher.settings.Paper
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -203,8 +204,8 @@ class Themes(private val app: App) {
     fun hang(t: Theme): Boolean {
         val m = android.app.WallpaperManager.getInstance(app); val home = android.app.WallpaperManager.FLAG_SYSTEM
         return try {
-            if (t.wallpaper != null) m.setStream(t.wallpaper.inputStream(), null, true, home)
-            else if (t.painted != null) app.resources.displayMetrics.let { d -> m.setBitmap(Wallpapers.paint(t.painted, minOf(d.widthPixels, d.heightPixels), maxOf(d.widthPixels, d.heightPixels)), null, true, home) }
+            if (t.wallpaper != null) Paper.keep(app, m.setStream(t.wallpaper.inputStream(), null, true, home), t.wallpaper)
+            else if (t.painted != null) app.resources.displayMetrics.let { d -> Wallpapers.paint(t.painted, minOf(d.widthPixels, d.heightPixels), maxOf(d.widthPixels, d.heightPixels)).let { b -> Paper.keep(app, m.setBitmap(b, null, true, home), java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()) } }
             true
         } catch (_: IOException) { false } catch (_: SecurityException) { false }
     }

@@ -31,7 +31,7 @@ class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = f
     private val apps = app.apps.visible().let { all -> (app.apps.frequent(4) + all).distinctBy { it.key }.take(9) }
     private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
         ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
-    private var hole: Hole? = null; private var bare = emptyList<AppEntry>(); private var barePack: String? = null
+    private var hole: Hole? = null; private var bare = if (look && last.first == app.prefs[P.iconPack]) last.second else emptyList(); private var barePack: String? = if (bare.isEmpty()) null else last.first
 
     init { layoutResource = R.layout.sample; isSelectable = false }
 
@@ -41,8 +41,10 @@ class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = f
     private val again: () -> Unit = { hole?.let(::fill) }
     private fun seek() {
         val pack = app.prefs[P.iconPack]; if (!look || pack == barePack) return
-        barePack = pack; bare = emptyList(); if (pack.isNotEmpty()) app.icons.uncovered((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, 2) { l, _ -> if (barePack == pack) { bare = l; again() } }
+        barePack = pack; bare = emptyList(); if (pack.isNotEmpty()) app.icons.uncovered((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, 2) { l, _ -> if (barePack == pack) { bare = l; last = pack to l; again() } }
     }
+    /** Found last, so that a page which is built anew shows the same at once. */
+    private companion object { var last: Pair<String?, List<AppEntry>> = null to emptyList() }
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = again()
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
@@ -70,7 +72,7 @@ class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = f
 
     private fun fill(to: Hole) {
         val p = app.prefs; val look = Look(context, p); val pad = context.dp(12)
-        to.removeAllViews(); to.gravity = Gravity.CENTER; to.minimumHeight = context.dp(116); to.setPadding(pad, pad, pad, pad); to.over = null
+        to.removeAllViews(); to.gravity = Gravity.CENTER; to.minimumHeight = context.dp(116); to.setPadding(pad, pad, pad, pad); to.over = null; to.part = if (cell === P.dockCell) 1f else .3f
         when {
             cell === P.dockCell -> {
                 val s = look.dock(context); val cols = p[P.dockCols]

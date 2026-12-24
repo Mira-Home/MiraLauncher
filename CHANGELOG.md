@@ -76,6 +76,9 @@ lines that were added since the one before it, and a release lists all of its se
 - The settings take on the colours of your theme. Under "Colours and themes", "Settings colours", you can choose the wallpaper's colours
   or Mira's own instead.
 - For icons that an icon pack does not cover, each way of fitting them in is shown with your own icons.
+- The pictures of those ways show examples that look different in each, and say so if your icon pack has no frames.
+- Previews show the right part of a wallpaper that Mira has set, such as the bottom of it behind the dock. Small ones, which are there to be
+  compared, have the colours of your wallpaper behind them.
 - With an icon pack, the preview in "Look and feel" shows icons that the pack does not cover too, so that you see what happens to them.
 - Frames of icon packs can also stay around the icon, in the color of its edge. Icons that cannot fill a frame get such a color as well,
   even if their edge has several.
@@ -99,6 +102,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Previews in the settings stay in one piece when a page is pulled past its end.
+- Choosing an icon pack, or how to fit in icons, no longer makes the page flash.
 - An icon you drag is no longer smaller than it will be on the home screen, and its name no longer covers other names.
 - With large text, names in the long-press menu and the home screen editor are no longer cut or broken within a word.
 - With large text on a low screen, icons no longer shrink to dots to make room for their names.

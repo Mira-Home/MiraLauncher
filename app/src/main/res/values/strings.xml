@@ -525,6 +525,7 @@
     <string name="icon_frames">Frames around those icons</string>
     <string name="frame_fill">Filled by the icon</string>
     <!-- Older icons cannot fill a shape, and keep their frame -->
+    <string name="frames_none_note">Your icon pack brings no frames. With it, only the content-aware fill makes a difference. The pictures show an example frame.</string>
     <string name="frame_none">None, except around older icons</string>
     <string name="frame_match">Around the icon, in its colour</string>
     <string name="frame_pack">As the icon pack has them</string>

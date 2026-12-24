@@ -23,8 +23,8 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
     private val backs = ArrayList<String>()
     private var mask: String? = null
     private var upon: String? = null
-    var scale = 1f; private set
-    val hasMask get() = backs.isNotEmpty() || mask != null || upon != null
+    open var scale = 1f; protected set
+    open val hasMask get() = backs.isNotEmpty() || mask != null || upon != null
     val hasCalendars get() = calendars.isNotEmpty()
 
     internal fun parse(p: XmlPullParser? = xml("appfilter")) {

@@ -37,7 +37,7 @@ private class PageWithHoles(private val color: Drawable) : Drawable() {
 
     /** Notes where the holes are now. */
     fun follow() {
-        val now = holes.filter { it.isShown }.mapNotNull { h ->
+        val now = holes.filter { it.isShown && it.open }.mapNotNull { h ->
             val seen = Rect(); if (!h.getGlobalVisibleRect(seen)) return@mapNotNull null
             val at = IntArray(2).also(h::getLocationInWindow)
             Triple(Rect(at[0], at[1], at[0] + h.width, at[1] + h.height), seen, h.radius)
@@ -56,12 +56,17 @@ private class PageWithHoles(private val color: Drawable) : Drawable() {
     @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
 
-/** A hole in the page through which the wallpaper shows. Apps may not read it, but they may let it be seen. */
+/** A piece of the wallpaper: the right one if Mira has the picture (see [Paper]), and otherwise a hole in the page through which it shows. Apps may not read it, but they may let it be seen. */
 class Hole @JvmOverloads constructor(c: Context, attrs: AttributeSet? = null) : LinearLayout(c, attrs) {
     var radius = c.dp(18).toFloat()
     /** Lies over the wallpaper, behind what is in here. */
     var over: Drawable? = null; set(v) { field = v; invalidate() }
-    private val standIn = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3A4668.toInt() }
+    /** Only the colours of a wallpaper that Mira does not have: for small pictures below each other, which are to be compared. */
+    var calm = false
+    /** Which part of the wallpaper's height belongs here: 0 is the top, 1 the bottom. Null: all of it, made as small as this is. */
+    var part: Float? = .3f; set(v) { field = v; paint = null; invalidate() }
+    private var paint: Paint? = null
+    val open get() = page != null && !calm && Paper.now?.picture == null
     private val page = (generateSequence(c) { (it as? ContextWrapper)?.baseContext }.firstOrNull { it is Activity } as? Activity)?.window?.decorView?.background as? PageWithHoles
 
     init {
@@ -69,12 +74,16 @@ class Hole @JvmOverloads constructor(c: Context, attrs: AttributeSet? = null) : 
         outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) { o.setRoundRect(0, 0, v.width, v.height, radius); o.alpha = 0f } }
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); page?.holes?.add(this) }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); page?.holes?.add(this); Paper.look(context) { paint = null; invalidate() } }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); paint = null }
     override fun onDetachedFromWindow() { page?.holes?.remove(this); super.onDetachedFromWindow() }
 
     override fun onDraw(c: Canvas) {
         // A picture of the page has no wallpaper behind it.
-        if (page == null || !c.isHardwareAccelerated) c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, standIn)
+        if (!open || !c.isHardwareAccelerated) {
+            val screen = part?.let { rootView.width to rootView.height }
+            c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, paint ?: Paper.paint(width, height, screen, part ?: 0f).also { paint = it })
+        }
         over?.run { setBounds(0, 0, width, height); draw(c) }
     }
 }

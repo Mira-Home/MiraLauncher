@@ -41,7 +41,7 @@ class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = R.id.theme_card
         val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent); val name = e.theme.name.ifEmpty { context.str(R.string.unnamed_theme) }
         addView(Hole(context).apply {
-            addView(ImageView(context).apply { setImageBitmap(ThemePicture.draw(context, e.theme, w, tall, clear = true)) }, LinearLayout.LayoutParams(-1, -1))
+            part = null; addView(ImageView(context).apply { setImageBitmap(ThemePicture.draw(context, e.theme, w, tall, clear = true)) }, LinearLayout.LayoutParams(-1, -1))
             foreground = GradientDrawable().apply { cornerRadius = radius; if (e.worn) setStroke(context.dp(3), accent) else setStroke(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF) }
         }, LinearLayout.LayoutParams(w, tall))
         fun line(s: String, size: Float, color: Int) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
@@ -52,63 +52,69 @@ class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
 }
 
 /** An icon pack to choose, with what it makes of some of the user's own apps, over their wallpaper. */
-class PackRow(c: Context, private val pack: String, name: String, private val chosen: Boolean, choose: () -> Unit) : Preference(c) {
+class PackRow(c: Context, private val pack: String, name: String, chosen: Boolean, choose: () -> Unit) : Preference(c) {
     private val app = App.of(c)
     private val apps = app.apps.visible().let { all -> (app.apps.frequent(5) + all).distinctBy { it.key }.take(5) }
     private var icons: List<Bitmap>? = null
     private var asked = false
-    private var hole: Hole? = null
+    private var hole: Hole? = null; private var line: TextView? = null
+    var chosen = chosen; set(v) { field = v; mark() }
 
     init { layoutResource = R.layout.shelf; title = name; setOnPreferenceClickListener { choose(); true } }
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
         super.onBindViewHolder(h)
         val box = h.itemView as ViewGroup; box.removeAllViews()
-        val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
         box.addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL; setPadding(0, context.dp(6), 0, context.dp(8))
             addView(TextView(context).apply {
-                text = title; textSize = 16f; setTextColor(if (chosen) accent else context.colorOf(android.R.attr.textColorPrimary)); setPadding(context.dp(2), 0, 0, context.dp(6))
-                if (chosen) contentDescription = "$title, ${context.str(R.string.theme_in_use)}"
+                line = this; text = title; textSize = 16f; setPadding(context.dp(2), 0, 0, context.dp(6))
             })
             addView(Hole(context).apply {
-                hole = this; gravity = Gravity.CENTER; setPadding(context.dp(8), context.dp(8), context.dp(8), context.dp(8)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                if (chosen) foreground = GradientDrawable().apply { cornerRadius = radius; setStroke(context.dp(3), accent) }
+                hole = this; calm = true; gravity = Gravity.CENTER; setPadding(context.dp(8), context.dp(8), context.dp(8), context.dp(8)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             }, LinearLayout.LayoutParams(-1, -2))
         })
-        fill()
+        fill(); mark()
         // Large packs take a while to read, so only those that are looked at are, and not while the page waits.
         if (!asked) { asked = true; app.icons.sample(pack, apps) { icons = it; fill() } }
     }
 
+    private fun mark() = marked(chosen, hole, line, R.string.theme_in_use)
     private fun fill() {
         val to = hole ?: return; val s = Look(context, app.prefs).desktop(context); to.removeAllViews()
         apps.forEachIndexed { i, e -> to.addView(IconView(context, s).apply { label = e.label; icon = icons?.getOrNull(i) }, LinearLayout.LayoutParams(0, -2, 1f)) }
     }
 }
 
+/** Shows whether a row is the chosen one. The row itself stays, so that nothing flickers. */
+private fun Preference.marked(chosen: Boolean, hole: Hole?, line: TextView?, word: Int) {
+    val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
+    hole?.run { foreground = if (chosen) GradientDrawable().apply { cornerRadius = radius; setStroke(context.dp(3), accent) } else null }
+    line?.run { setTextColor(if (chosen) accent else context.colorOf(android.R.attr.textColorPrimary)); contentDescription = if (chosen) "$title, ${context.str(word)}" else null }
+}
+
 /** A way to make icons match the pack, shown with icons that it does not cover. */
-class WayRow(c: Context, name: String, private val chosen: Boolean, choose: () -> Unit) : Preference(c) {
-    private var hole: Hole? = null
+class WayRow(c: Context, name: String, chosen: Boolean, choose: () -> Unit) : Preference(c) {
+    private var hole: Hole? = null; private var line: TextView? = null
+    var chosen = chosen; set(v) { field = v; mark() }
     var icons: List<Bitmap> = emptyList(); set(v) { field = v; fill() }
     init { layoutResource = R.layout.shelf; title = name; setOnPreferenceClickListener { choose(); true } }
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
         super.onBindViewHolder(h)
-        val box = h.itemView as ViewGroup; box.removeAllViews(); val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
+        val box = h.itemView as ViewGroup; box.removeAllViews()
         box.addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL; setPadding(0, context.dp(4), 0, context.dp(6)); minimumHeight = context.dp(68)
             addView(Hole(context).apply {
-                hole = this; gravity = Gravity.CENTER; setPadding(context.dp(6), context.dp(6), context.dp(6), context.dp(6)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                if (chosen) foreground = GradientDrawable().apply { cornerRadius = radius; setStroke(context.dp(3), accent) }
+                hole = this; calm = true; gravity = Gravity.CENTER; setPadding(context.dp(6), context.dp(6), context.dp(6), context.dp(6)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             }, LinearLayout.LayoutParams(context.dp(144), context.dp(56)))
             addView(TextView(context).apply {
-                text = title; textSize = 16f; setTextColor(if (chosen) accent else context.colorOf(android.R.attr.textColorPrimary)); setPaddingRelative(context.dp(14), 0, 0, 0)
-                if (chosen) contentDescription = "$title, ${context.str(R.string.chosen)}"
+                line = this; text = title; textSize = 16f; setPaddingRelative(context.dp(14), 0, 0, 0)
             }, LinearLayout.LayoutParams(0, -2, 1f))
         })
-        fill()
+        fill(); mark()
     }
+    private fun mark() = marked(chosen, hole, line, R.string.chosen)
     private fun fill() { val to = hole ?: return; to.removeAllViews(); for (b in icons) to.addView(ImageView(context).apply { setImageBitmap(b) }, LinearLayout.LayoutParams(context.dp(44), context.dp(44))) }
 }
 
