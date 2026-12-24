@@ -47,6 +47,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     /** What Enter would open, if its name goes on where the typing stopped. Shown faintly behind the text. */
     private var rest = ""
     val field: EditText = @SuppressLint("AppCompatCustomView") object : EditText(l) {
+        init { textAlignment = View.TEXT_ALIGNMENT_VIEW_START }
         private val faint = android.graphics.Paint()
         override fun onDraw(c: android.graphics.Canvas) {
             super.onDraw(c)
@@ -231,7 +232,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     }
 
     private fun side(all: List<Triple<String, android.graphics.drawable.Drawable?, () -> Unit>>, below: Int) = android.widget.HorizontalScrollView(l).apply {
-        isHorizontalScrollBarEnabled = false; clipToPadding = false; setPadding(dp(if (below < 16) 8 else 16), 0, dp(16), dp(below))
+        isHorizontalScrollBarEnabled = false; clipToPadding = false; setPaddingRelative(dp(if (below < 16) 8 else 16), 0, dp(16), dp(below))
         addView(LinearLayout(l).apply {
             for ((name, icon, act) in all) addView(TextView(l).apply {
                 text = name; textSize = 15f; setTextColor(fg); gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0); compoundDrawablePadding = dp(8)

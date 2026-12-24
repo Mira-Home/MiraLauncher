@@ -152,6 +152,7 @@ private class Slider(c: android.content.Context, private val unit: String) : See
         val v = h.findViewById(androidx.preference.R.id.seekbar_value) as? android.widget.TextView ?: return
         v.filters = if (unit.isEmpty()) emptyArray() else arrayOf(android.text.InputFilter { s, a, b, _, _, _ -> s.subSequence(a, b).toString().let { if (it.isEmpty() || it.endsWith(unit)) null else if (unit == "%") it + unit else "$it $unit" } })
         v.text = value.toString()
+        v.gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.END; v.setPaddingRelative(maxOf(v.paddingLeft, v.paddingRight), v.paddingTop, minOf(v.paddingLeft, v.paddingRight), v.paddingBottom)
         v.background = android.util.TypedValue().also { context.theme.resolveAttribute(androidx.appcompat.R.attr.selectableItemBackgroundBorderless, it, true) }.resourceId.let(context::getDrawable)
         v.setOnClickListener { type() }
     }

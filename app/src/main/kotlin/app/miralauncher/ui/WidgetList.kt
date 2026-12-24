@@ -74,7 +74,7 @@ class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null)
     private fun head(): Head {
         val icon = ImageView(l); val name = text(16f); val count = text(13f, true); val arrow = text(18f, true)
         val box = row(false).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(10), dp(16), dp(10)); background = Look.pressable(fg and 0x12FFFFFF, dp(14).toFloat())
+            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(12), dp(10), dp(16), dp(10)); background = Look.pressable(fg and 0x12FFFFFF, dp(14).toFloat())
             addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)))
             addView(LinearLayout(l).apply { orientation = LinearLayout.VERTICAL; addView(name); addView(count) }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
             addView(arrow)
@@ -175,10 +175,11 @@ class WidgetPanel(l: LauncherActivity, only: String? = null) : LinearLayout(l) {
     init {
         orientation = VERTICAL; isClickable = true
         val bg = ColorUtils.setAlphaComponent(l.look.drawer, maxOf(android.graphics.Color.alpha(l.look.drawer), 0xEB)); setBackgroundColor(bg)
-        addView(TextView(l).apply { text = str(R.string.menu_widgets); textSize = 22f; setTextColor(Look.textOn(bg)); setPadding(dp(24), dp(16), dp(24), dp(2)) })
-        addView(TextView(l).apply { text = str(R.string.widgets_about); textSize = 13f; alpha = .7f; setTextColor(Look.textOn(bg)); setPadding(dp(24), 0, dp(24), dp(8)) })
+        addView(TextView(l).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = str(R.string.menu_widgets); textSize = 22f; setTextColor(Look.textOn(bg)); setPadding(dp(24), dp(16), dp(24), dp(2)) })
+        addView(TextView(l).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = str(R.string.widgets_about); textSize = 13f; alpha = .7f; setTextColor(Look.textOn(bg)); setPadding(dp(24), 0, dp(24), dp(8)) })
         val list = WidgetList(l, bg, only)
         if (only == null) addView(android.widget.EditText(l).apply {
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             hint = str(R.string.search_widgets); contentDescription = hint; setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
             val fg = Look.textOn(bg); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt()); background = Look.rounded(fg and 0x14FFFFFF, dp(22).toFloat())
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or privateKeyboard(l.app.prefs)

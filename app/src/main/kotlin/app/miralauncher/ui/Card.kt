@@ -77,7 +77,7 @@ class EditCard(card: Card) {
 
     private fun line(): LinearLayout {
         if (rows.childCount > 0) rows.addView(View(c).apply { setBackgroundColor(ColorUtils.setAlphaComponent(ink, 0x14)) }, LinearLayout.LayoutParams(-1, c.dp(1)).apply { marginStart = c.dp(52) })
-        return LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = c.dp(54); setPadding(c.dp(16), c.dp(8), c.dp(12), c.dp(8)); rows.addView(this, LinearLayout.LayoutParams(-1, -2)) }
+        return LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = c.dp(54); setPaddingRelative(c.dp(16), c.dp(8), c.dp(12), c.dp(8)); rows.addView(this, LinearLayout.LayoutParams(-1, -2)) }
     }
     private fun words(s: String) = TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = s; textSize = 16f; setTextColor(ink) }
 

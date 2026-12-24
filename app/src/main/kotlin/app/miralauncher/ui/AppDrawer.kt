@@ -231,6 +231,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     }
 
     private fun searchField(bg: Int) = EditText(l).apply {
+        textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         hint = str(R.string.search_apps); setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
         val own = l.look.drawerSearch
         val fg = Look.textOn(if (own == null) bg else androidx.core.graphics.ColorUtils.compositeColors(own, androidx.core.graphics.ColorUtils.setAlphaComponent(bg, 255))); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt())

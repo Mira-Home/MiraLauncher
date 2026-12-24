@@ -46,7 +46,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Smart folders, frequent shortcuts, parcel numbers, clock hidden, saving an app as a file | Unit tests |
 | Wallpaper colours, wiggling icons, blink and circle animations, notifications in the menu | Built |
 | Landscape | Tested |
-| Right-to-left layout | Tested in Arabic |
+| Right-to-left layout | Every screen is tested to be the mirror image of the other direction |
 | Automation (Tasker and similar) | Built |
 | Nova import: layout, dock, folders, drawer, icons, settings | Tested with one real backup and one made by hand |
 | Liquid glass: clear icons and panels with lit edges, blur behind open folders (Android 12 and newer) | Pictures in unit tests; the blur is untested |

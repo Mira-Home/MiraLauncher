@@ -63,7 +63,7 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
             }, LinearLayout.LayoutParams(needs[i], dp(62), 1f)) }
         }, LinearLayout.LayoutParams(width, -2))
         for (row in rows) if (row !in strip) col.addView(LinearLayout(l).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), 0, dp(6), 0); background = Look.pressable(bg, 0f)
+            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(14), 0, dp(6), 0); background = Look.pressable(bg, 0f)
             val icon = ImageView(l).apply { setImageBitmap(row.icon) }
             if (row.symbol != 0) { icon.setImageResource(row.symbol); icon.imageTintList = ColorStateList.valueOf(ink); addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) }) }
             else if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })

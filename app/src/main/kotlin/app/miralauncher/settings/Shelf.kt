@@ -68,7 +68,7 @@ class PackRow(c: Context, private val pack: String, name: String, chosen: Boolea
         box.addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL; setPadding(0, context.dp(6), 0, context.dp(8))
             addView(TextView(context).apply {
-                line = this; text = title; textSize = 16f; setPadding(context.dp(2), 0, 0, context.dp(6))
+                line = this; text = title; textSize = 16f; setPaddingRelative(context.dp(2), 0, 0, context.dp(6))
             })
             addView(Hole(context).apply {
                 hole = this; calm = true; gravity = Gravity.CENTER; setPadding(context.dp(8), context.dp(8), context.dp(8), context.dp(8)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS

@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
@@ -126,7 +127,18 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
                 override fun onFragmentStarted(m: FragmentManager, f: Fragment) { (f as? DialogFragment)?.dialog?.shade() }
             }, true)
         }
+        window.decorView.viewTreeObserver.addOnPreDrawListener { inLine(window.decorView); true }
         App.of(this).prefs.sp.registerOnSharedPreferenceChangeListener(this)
+    }
+
+    /** Android puts a text on the side where its own script begins. Among Arabic lines, an English name belongs with them, and the other way round. */
+    private fun inLine(v: View) {
+        if (v is ViewGroup) for (i in 0 until v.childCount) inLine(v.getChildAt(i))
+        if (v !is TextView || v.textAlignment != View.TEXT_ALIGNMENT_GRAVITY) return
+        val side = v.gravity
+        v.textAlignment = when (side and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) { Gravity.START -> View.TEXT_ALIGNMENT_VIEW_START; Gravity.END -> View.TEXT_ALIGNMENT_VIEW_END; else -> return }
+        // A text that already has its lines keeps them as they were, until its gravity changes.
+        v.gravity = Gravity.CENTER; v.gravity = side
     }
 
     override fun onDestroy() { App.of(this).prefs.sp.unregisterOnSharedPreferenceChangeListener(this); super.onDestroy() }

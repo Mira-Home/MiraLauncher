@@ -44,3 +44,5 @@ pull request. The app and Android's own per-app language setting (Android 13 and
 `TranslationTest` fails the build when a translation has a missing or wrong placeholder, since that would crash the app, when a
 plural form is missing, and when a text that sends someone to a setting does not use that setting's name. `FitTest` fails it when a
 title or button is cut off or becomes too small to read. Untranslated text does not fail either.
+`RightToLeftTest` opens every screen in both directions and fails when one is not the exact mirror image of the other, so use
+start and end in the code, never left and right.

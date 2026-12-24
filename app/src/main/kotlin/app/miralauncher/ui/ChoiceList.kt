@@ -37,6 +37,7 @@ class Choice(
 
 /** The field above a list that can be searched. */
 fun searchField(c: Context, hint: String, changed: (String) -> Unit) = EditText(c).apply {
+    textAlignment = View.TEXT_ALIGNMENT_VIEW_START
     id = R.id.choice_search; this.hint = hint; textSize = 16f; isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
     imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI or privateKeyboard(App.of(c).prefs)
     val ink = currentTextColor; val faint = ColorUtils.setAlphaComponent(ink, 0x99); setHintTextColor(faint)

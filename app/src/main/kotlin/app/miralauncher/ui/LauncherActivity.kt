@@ -790,7 +790,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun offerUndo(before: List<Item>, done: () -> Unit) {
         afterUndo = done
         undoBar = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), 0, dp(8), 0); elevation = dp(6).toFloat(); isClickable = true
+            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(20), 0, dp(8), 0); elevation = dp(6).toFloat(); isClickable = true
             background = Look.rounded(0xFF323232.toInt(), dp(12).toFloat())
             addView(TextView(context).apply { text = str(R.string.removed); setTextColor(Color.WHITE); textSize = 15f }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(TextView(context).apply {
