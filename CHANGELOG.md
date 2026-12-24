@@ -69,6 +69,13 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- The settings are in a new order, with shorter pages. "Look and feel" is now three pages: "Icons", "Colours and themes" and "Bars and
+  animation". Night mode is under "Colours and themes", cards are with notifications, and "About and advanced" is now "Help and about".
+  Searching the settings still finds the old names.
+- Pages show what is chosen without opening them, and settings that do nothing at the moment stay out of the way.
+- The settings take on the colours of your theme. Under "Colours and themes", "Settings colours", you can choose the wallpaper's colours
+  or Mira's own instead.
+- For icons that an icon pack does not cover, each way of fitting them in is shown with your own icons.
 - With an icon pack, the preview in "Look and feel" shows icons that the pack does not cover too, so that you see what happens to them.
 - Frames of icon packs can also stay around the icon, in the color of its edge. Icons that cannot fill a frame get such a color as well,
   even if their edge has several.

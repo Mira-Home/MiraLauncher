@@ -73,7 +73,7 @@ class ChangesTest {
         app.prefs[P.onboarded] = true
         val screens = app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_ACTIVITIES).activities!!.map { it.name }.filter { it.startsWith("app.miralauncher.") }
         assertTrue(screens.size > 4)
-        for (n in screens) Class.forName(n).getDeclaredMethod("getMainExecutor") // questions on top of a screen use its own
+        for (n in screens) assertTrue(n, Class.forName(n).getMethod("getMainExecutor").declaringClass.name.startsWith("app.miralauncher.")) // questions on top of a screen use its own
         val connection = Class.forName("android.view.ScrollCaptureConnection"); val remote = Class.forName("android.view.IScrollCaptureCallbacks")
         for (c in listOf(LauncherActivity::class.java, SettingsActivity::class.java, PickerActivity::class.java)) ActivityScenario.launch<Activity>(Intent(app, c)).use { s -> s.onActivity { a ->
             TestPhone.settle()
