@@ -48,27 +48,8 @@ class RightToLeftTest(private val name: String, private val way: String, private
     companion object {
         /** What the first direction looked like. Each has a phone of its own, and the second is compared with the first. */
         private val first = HashMap<String, List<Place>>()
-        private fun home(f: (LauncherActivity) -> Unit): ((View) -> Unit) -> Unit = { look ->
-            TestPhone.launcher { a ->
-                val app = TestPhone.app; app.store.items.toList().forEach(app.store::delete)
-                app.store.save(icon("Mail", 0f, 3f)); app.store.save(icon("Maps", 3f, 2f))
-                val f = Item(id = 900, type = ItemType.FOLDER, title = "Games", customTitle = true, x = 1f, y = 1f, container = Box.DESKTOP); app.store.save(f)
-                for (i in 0..4) app.store.save(icon("App $i", 0f, 0f).copy(container = 900, rank = i))
-                app.changed(); settle(); f(a); settle(); look(a.window.decorView)
-            }
-        }
-        private fun icon(name: String, x: Float, y: Float) = Item(title = name, customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), x = x, y = y)
-        private fun window(c: Class<out android.app.Activity>, page: String? = null): ((View) -> Unit) -> Unit = { look ->
-            ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); look(it.window.decorView) } }
-        }
-        private fun LauncherActivity.hold(name: String) = shown().filterIsInstance<IconView>().first { it.label == name }.performLongClick()
-
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}, {1}")
-        fun screens() = (mapOf(
-            "home" to home {}, "drawer" to home { it.openDrawer() }, "search" to home { it.openSearch("a") }, "empty search" to home { it.openSearch() }, "widgets" to home { it.openWidgets() }, "page previews" to home { it.openPreviews() },
-            "editor" to home { a -> a.shown().filterIsInstance<GestureLayer>().first().onLongPress!!() }, "menu at the edge" to home { it.hold("Mail") }, "menu" to home { it.hold("Maps") }, "folder" to home { a -> a.openFolder(TestPhone.app.store.items.first { it.id == 900L }, a.shown().filterIsInstance<IconView>().first { it.label == "Games" }) },
-            "setup" to window(SetupActivity::class.java), "groups" to window(GroupsActivity::class.java), "settings" to window(SettingsActivity::class.java),
-        ) + Page.TITLES.keys.associate { "settings $it" to window(SettingsActivity::class.java, it) }).flatMap { (k, v) -> listOf("ltr", "rtl").map { arrayOf<Any>(k, it, v) } }
+        fun screens() = Screens.all.flatMap { (k, v) -> listOf("ltr", "rtl").map { arrayOf<Any>(k, it, v) } }
     }
 
     /** Where something is, from the side where reading starts. */

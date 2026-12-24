@@ -41,8 +41,11 @@ class FolderWindow(
         val probe = IconView(l, cell).apply { label = "x"; measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED) }
         val cellH = minOf(probe.measuredHeight, (h * 2 / 3) / prefs[P.folderRows])
         // Few items make a small square. Many get more rows than chosen as long as they fit on the screen, rather than a second page.
-        val shownCols = if (immersive) cols else minOf(cols, maxOf(FolderShape.side(items.size), 2))
-        val rows = maxOf(prefs[P.folderRows], minOf((items.size + shownCols - 1) / shownCols, (h * 3 / 4) / cellH))
+        val fits = maxOf(1, (h * 3 / 4) / cellH)
+        // On its side, a phone has room beside rather than below.
+        val most = if (w > h && items.size > cols * fits) minOf((items.size + fits - 1) / fits, (w - dp(56)) / cellW).coerceAtLeast(cols) else cols
+        val shownCols = if (immersive) most else minOf(most, maxOf(FolderShape.side(items.size), if (most > cols) most else 2))
+        val rows = maxOf(prefs[P.folderRows], minOf((items.size + shownCols - 1) / shownCols, fits))
         val pages = maxOf(1, (items.size + shownCols * rows - 1) / (shownCols * rows))
         val horizontal = prefs[P.folderScroll] == "HORIZONTAL" && pages > 1
 
@@ -56,7 +59,7 @@ class FolderWindow(
             body.layoutParams = LinearLayout.LayoutParams(gridW, cellH * rows)
         } else {
             val r = maxOf(1, (items.size + shownCols - 1) / shownCols)
-            body = ScrollView(l).apply { isVerticalScrollBarEnabled = r > rows; addView(grid(items, r), ViewGroup.LayoutParams(gridW, cellH * r)) }
+            body = ScrollView(l).apply { isVerticalScrollBarEnabled = r > rows; addView(grid(items, r).apply { minimumHeight = cellH * r }, ViewGroup.LayoutParams(gridW, cellH * r)) }
             body.layoutParams = LinearLayout.LayoutParams(gridW, cellH * minOf(r, rows))
         }
 

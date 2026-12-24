@@ -1,0 +1,71 @@
+package app.miralauncher
+
+import android.content.ComponentName
+import android.content.Intent
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.all
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.shown
+import app.miralauncher.model.Box
+import app.miralauncher.model.Item
+import app.miralauncher.model.ItemType
+import app.miralauncher.model.Launchable
+import app.miralauncher.model.P
+import app.miralauncher.settings.GroupsActivity
+import app.miralauncher.settings.Hole
+import app.miralauncher.settings.Page
+import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SetupActivity
+import app.miralauncher.ui.CellLayout
+import app.miralauncher.ui.GestureLayer
+import app.miralauncher.ui.IconView
+import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.ResizeFrame
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+import kotlin.math.abs
+
+/** Every screen of Mira by name, for tests that look at all of them: opens it with something on it and hands over its window. */
+object Screens {
+    /** Fills every place of the dock and the first row, and gives the folder more than one page. */
+    var crowded = false
+
+    private fun home(f: (LauncherActivity) -> Unit): ((View) -> Unit) -> Unit = { look ->
+        TestPhone.launcher { a ->
+            val app = TestPhone.app; app.store.items.toList().forEach(app.store::delete)
+            app.store.save(icon("Mail", 0f, 3f)); app.store.save(icon("Maps", 3f, 2f))
+            val f = Item(id = 900, type = ItemType.FOLDER, title = "Games", customTitle = true, x = 1f, y = 1f, container = Box.DESKTOP); app.store.save(f)
+            for (i in 0..4) app.store.save(icon("App $i", 0f, 0f).copy(container = 900, rank = i))
+            if (crowded) {
+                for (i in 0 until app.prefs[P.dockCols]) app.store.save(icon("Dock $i", i.toFloat(), 0f).copy(container = Box.DOCK))
+                for (i in 0 until app.prefs[P.desktopCols]) app.store.save(icon("Row $i", i.toFloat(), 0f)); for (i in 5..29) app.store.save(icon("App $i", 0f, 0f).copy(container = 900, rank = i))
+            }
+            app.changed(); settle(); f(a); settle(); look(a.window.decorView)
+        }
+    }
+    private fun icon(name: String, x: Float, y: Float) = Item(title = name, customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), x = x, y = y)
+    private fun window(c: Class<out android.app.Activity>, page: String? = null): ((View) -> Unit) -> Unit = { look ->
+        ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); look(it.window.decorView) } }
+    }
+    private fun LauncherActivity.hold(name: String) = shown().filterIsInstance<IconView>().first { it.label == name }.performLongClick()
+
+    val all =     mapOf(
+        "home" to home {}, "drawer" to home { it.openDrawer() }, "search" to home { it.openSearch("a") }, "empty search" to home { it.openSearch() }, "widgets" to home { it.openWidgets() }, "page previews" to home { it.openPreviews() },
+        "editor" to home { a -> a.shown().filterIsInstance<GestureLayer>().first().onLongPress!!() }, "menu at the edge" to home { it.hold("Mail") }, "menu" to home { it.hold("Maps") }, "folder" to home { a -> a.openFolder(TestPhone.app.store.items.first { it.id == 900L }, a.shown().filterIsInstance<IconView>().first { it.label == "Games" }) },
+        "setup" to window(SetupActivity::class.java), "groups" to window(GroupsActivity::class.java), "settings" to window(SettingsActivity::class.java),
+    ) + Page.TITLES.keys.associate { "settings $it" to window(SettingsActivity::class.java, it) }
+}
