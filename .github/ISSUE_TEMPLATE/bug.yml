@@ -31,9 +31,17 @@ body:
       placeholder: Google Pixel 9
     validations:
       required: true
+  - type: input
+    id: icons
+    attributes:
+      label: Icon pack
+      description: The name of your icon pack, or "None"
+      placeholder: None
+    validations:
+      required: true
   - type: textarea
     id: report
     attributes:
       label: Report from Mira
-      description: Optional, but it helps a lot. In Mira's settings, open "Report a problem" and copy it. It leaves out the names of your apps and folders. Newer versions only.
+      description: Optional, but it helps a lot. In Mira's settings, open "Report a problem" and copy it. It leaves out the names of your folders and of all apps but your icon pack. Newer versions only.
       render: text

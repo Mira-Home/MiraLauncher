@@ -87,6 +87,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Coming home from an app in landscape no longer draws the home screen anew.
 - "Edit", "Folders and tabs" and all other windows have a new look, which follows your menu colours on the home screen.
 - A page about Android versions, under "About and advanced": what works on your phone, and what each version can and cannot do.
+- Problem reports always name your icon pack, and say more about your phone and the permissions Mira has. Your other apps are still
+  left out.
 
 ### Fixed
 

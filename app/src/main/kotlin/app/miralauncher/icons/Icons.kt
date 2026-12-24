@@ -60,6 +60,13 @@ class Icons(private val app: App) {
     val watchers = LinkedHashSet<() -> Unit>()
     private var stamp: List<Any> = emptyList()
 
+    /** The icon pack with its version and its frames, for the problem report. Null without one. */
+    fun aboutPack(): List<String>? = app.prefs[P.iconPack].takeIf { it.isNotEmpty() }?.let { name ->
+        val version = try { app.packageManager.getPackageInfo(name, 0).versionName.orEmpty() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { return listOf("Icon pack: $name, not installed") }
+        listOf("Icon pack: $name $version", "Its frames: ${pack?.takeIf { it.pkg == name }?.frames ?: "not read"}",
+            "Apps it has icons for: ${pack?.let { x -> app.apps.all.count { x.has(it.component, app.apps.alone(it)) } } ?: 0} of ${app.apps.all.size}")
+    }
+
     /** Drops everything if a setting that affects icons has changed. */
     fun refresh() {
         val p = app.prefs

@@ -178,7 +178,7 @@ class Page : PreferenceFragmentCompat() {
     }
     private val saveReport = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) try {
-            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Report.write(app, reportPack).toByteArray()) }; toast(str(R.string.report_saved))
+            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Report.write(app).toByteArray()) }; toast(str(R.string.report_saved))
         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
     private val contacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchContacts] = false; reload() } }
@@ -764,10 +764,9 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
-    private var reportPack = false
     /** Shows all of it before any of it goes anywhere. */
     private fun report() {
-        val c = ctx; val text = Report.write(app, reportPack)
+        val c = ctx; val text = Report.write(app)
         fun copy() = c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(str(R.string.page_report), text))
         link(str(R.string.report_open), str(R.string.report_open_about)) {
             copy()
@@ -775,9 +774,6 @@ class Page : PreferenceFragmentCompat() {
         }
         link(str(R.string.report_copy)) { copy(); toast(str(R.string.copied)) }
         link(str(R.string.report_save)) { saveReport.launch("Mira report.txt") }
-        if (p[P.iconPack].isNotEmpty()) SwitchPreferenceCompat(c).add(str(R.string.report_pack), str(R.string.report_pack_about)) {
-            isPersistent = false; isChecked = reportPack; setOnPreferenceChangeListener { _, v -> reportPack = v as Boolean; view?.post(::reload); true }
-        }
         section(str(R.string.report_all)) { LongText(c).add(str(R.string.report_none_of), text) { isSelectable = false } }
     }
 

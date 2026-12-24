@@ -132,8 +132,8 @@ downloaded Mira: make a backup in Mira, then uninstall that one first.
 - **Questions, ideas or a home screen to show off?** Come to
   [Discussions](https://github.com/Mira-Home/MiraLauncher/discussions).
 - **Found a bug?** [Report it](https://github.com/Mira-Home/MiraLauncher/issues/new/choose). In Mira's settings, "Report a problem"
-  puts together a summary for you: versions, settings and recent crashes, but no names of apps, folders or people. You see all
-  of it before you share it, and Mira itself sends nothing. Backups hold a list of your apps, so do not attach one.
+  puts together a summary for you: versions, your phone, settings, icon pack and recent crashes, but no names of other apps, folders or
+  people. You see all of it before you share it, and Mira itself sends nothing. Backups hold a list of your apps, so do not attach one.
 - **Missing a feature?** [Ask for it](https://github.com/Mira-Home/MiraLauncher/issues/new/choose). If Nova has it, say where to
   find it there.
 - **Speak another language?** Mira is ready to be translated: see [Translating](docs/TRANSLATING.md).

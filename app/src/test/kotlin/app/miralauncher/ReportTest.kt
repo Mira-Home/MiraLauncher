@@ -46,17 +46,17 @@ class ReportTest {
         fill(); File(app.filesDir, "crashes.txt").delete()
         Report.keep(app, IllegalStateException("could not open $secret at https://zebra.example", java.io.IOException("/sdcard/$secret.txt")))
         // Text in settings that are not known to hold fixed words must not show. Neither must names anywhere else.
+        app.prefs[P.iconPack] = "some.pack"
         val r = Report.write(app); val words = r.lines().filter { it.trim().endsWith(": $secret") || it.trim().endsWith(": [$secret]") }
-        val known = Regex("effect|scroll|indicator|placement|logo|buttons|action|corners|style|bar|position|places|sort|animation|preview|shape|clock|orientation|night|items|provider|tab|badge|corner|gesture|pull|mode")
+        val known = Regex("effect|scroll|indicator|placement|logo|buttons|action|corners|style|bar|position|places|sort|animation|preview|shape|clock|orientation|night|items|provider|tab|badge|corner|gesture|pull|mode|icon_frames|icon_fill_border|icon_fill_grain|icon_fill_paper")
         assertTrue("$words", words.all { l -> known.containsMatchIn(l) })
         assertFalse(r, secret.lowercase() in (r.lines() - words.toSet()).joinToString("\n").lowercase())
-        for (x in listOf(P.cards, P.iconPack, P.searchProviderUrl, P.searchOwn, P.feed, P.unmapped, P.drawerKeep, P.drawerAway, P.drawerDismissed, P.cardMediaSkip, P.packShape, P.desktopCell.labelFont)) {
-            assertTrue(x.key, r.lines().none { it.trim().startsWith("${x.key}: ") && !it.endsWith(": set") })
+        for (x in listOf(P.cards, P.iconPack, P.fillNot, P.searchProviderUrl, P.searchOwn, P.feed, P.unmapped, P.drawerKeep, P.drawerAway, P.drawerDismissed, P.cardMediaSkip, P.packShape, P.desktopCell.labelFont)) {
+            assertTrue(x.key, r.lines().none { it.trim().startsWith("${x.key}: ") && !it.substringAfter(": ").matches(Regex("set(, \\d+)?")) })
         }
         // An app in place of an action of Mira's own.
         app.prefs[P.gestures.getValue(Gesture.HOME)] = Launchable.App(ComponentName("zebra.app", "zebra.app.Main"), -1).toString(); app.prefs[P.searchBarAction] = "zebra.app/zebra.app.Main"
         assertTrue("gesture_home: set" in Report.write(app)); assertTrue("search_bar_action: set" in Report.write(app))
-        assertTrue("named when asked", "Icon pack: $secret" in Report.write(app, iconPack = true)); assertTrue("Icon pack: yes" in r)
     }
 
     @Test fun whatHelpsIsThere() {
@@ -64,9 +64,19 @@ class ReportTest {
         app.prefs[P.desktopCols] = 7; app.prefs[P.dockColor] = 0x33ABCDEF
         repeat(7) { Report.keep(app, IllegalStateException("x", java.io.IOException("y"))) }
         val r = Report.write(app)
-        for (s in listOf("desktop_cols: 7", "dock_background: #33ABCDEF", "icon_shape: SQUIRCLE", "Levels of folders: 3", "Widgets: 1", "Hidden apps: 1", "caused by java.io.IOException", "app.miralauncher.ReportTest.whatHelpsIsThere:")) assertTrue("$s in $r", s in r)
+        for (s in listOf("Navigation: ", "Memory: ", "Live wallpaper: no", "Battery saver: no", "contacts: no", "drawer_keep_in_main: set, 1", "Apps: ", "desktop_cols: 7", "dock_background: #33ABCDEF", "icon_shape: SQUIRCLE", "Levels of folders: 3", "Widgets: 1", "Hidden apps: 1", "caused by java.io.IOException", "app.miralauncher.ReportTest.whatHelpsIsThere:")) assertTrue("$s in $r", s in r)
         assertEquals("only the last few", 5, Regex("^  \\d{4}-", RegexOption.MULTILINE).findAll(r.substringAfter("\nCrashes\n")).count())
         assertFalse("settings as they came are left out", "desktop_rows" in r)
+    }
+
+    /** Most trouble with icons depends on the pack, so it is always there. */
+    @Test fun theIconPackIsNamed() {
+        assertTrue("Icon pack: none" in Report.write(app)); assertEquals("None", Report.form(app).getQueryParameter("icons"))
+        app.prefs[P.iconPack] = app.packageName; app.prefs[P.iconFrames] = "PACK"
+        TestPhone.settle(); app.icons.refresh(); val r = Report.write(app)
+        assertTrue(r, "Icon pack: ${app.packageName} ${Report.version(app)}" in r); assertTrue(r, "Its frames: 0 of 0 found, no mask, nothing on top, scale 1.0" in r); assertTrue(r, "icon_frames: PACK" in r)
+        assertTrue(Report.form(app).getQueryParameter("icons")!!.startsWith(app.packageName))
+        app.prefs[P.iconPack] = "gone.pack"; assertTrue("Icon pack: gone.pack, not installed" in Report.write(app))
     }
 
     @Test fun thePageShowsAllOfIt() {

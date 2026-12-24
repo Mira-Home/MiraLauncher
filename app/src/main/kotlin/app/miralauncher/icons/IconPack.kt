@@ -94,6 +94,8 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
 
     /** Some packs name frames that are not in them. An app that got one of those would have none. */
     private val there by lazy { backs.filter { id(it) != 0 } }
+    /** What it does with icons it does not have, for the problem report. */
+    val frames get() = "${there.size} of ${backs.size} found, ${if (mask() == null) "no mask" else "a mask"}, ${if (upon() == null) "nothing on top" else "a picture on top"}, scale $scale"
     open fun back(seed: Int): Drawable? = if (there.isEmpty()) null else drawable(there[Math.floorMod(seed, there.size)])
     fun mask(): Drawable? = mask?.let(::drawable)
     open fun upon(): Drawable? = upon?.let(::drawable)
