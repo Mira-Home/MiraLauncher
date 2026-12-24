@@ -51,6 +51,7 @@ import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.count
 import app.miralauncher.str
+import app.miralauncher.Stuck
 
 class LauncherActivity : AppCompatActivity() {
     @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
@@ -501,7 +502,7 @@ class LauncherActivity : AppCompatActivity() {
     fun drawerSettled() { fadeHome(!drawer.isOpen); if (!drawer.isOpen && dirty) rebuild() }
     fun closeDrawer() { drawer.close(); fadeHome(true) }
 
-    override fun dump(prefix: String, fd: java.io.FileDescriptor?, w: java.io.PrintWriter, args: Array<out String>?) { app.miralauncher.Stuck.dump(w); super.dump(prefix, fd, w, args) }
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, w: java.io.PrintWriter, args: Array<out String>?) { Stuck.dump(w); super.dump(prefix, fd, w, args) }
     fun openSettings(page: String?) = startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page))
 
     private var feedApp = ""

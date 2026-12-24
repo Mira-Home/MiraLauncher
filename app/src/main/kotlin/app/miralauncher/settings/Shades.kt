@@ -39,6 +39,7 @@ import app.miralauncher.model.Prefs
 import app.miralauncher.model.Support
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
+import app.miralauncher.Stuck
 
 /** A surface and what is written on it. All of it can be read, whatever colours it is made from. */
 class Ink(val ground: Int, text: Int, accent: Int) {
@@ -106,7 +107,7 @@ data class Shades(val page: Ink, val bar: Ink) {
 abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceChangeListener {
     @RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
 
-    override fun dump(prefix: String, fd: java.io.FileDescriptor?, w: java.io.PrintWriter, args: Array<out String>?) { app.miralauncher.Stuck.dump(w); super.dump(prefix, fd, w, args) }
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, w: java.io.PrintWriter, args: Array<out String>?) { Stuck.dump(w); super.dump(prefix, fd, w, args) }
     var shades: Shades? = null; private set
 
     override fun attachBaseContext(base: Context) {
