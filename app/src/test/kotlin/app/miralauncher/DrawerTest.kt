@@ -530,4 +530,12 @@ class DrawerTest {
             assertEquals("level", a.icon("Bb").iconBounds().top, folder.iconBounds().top, 1f)
         }
     }
+
+    @Test fun searchShowsAsManyRowsAsTheUserWants() {
+        TestPhone.install(*(1..40).map { "t.n$it" to "New $it" }.toTypedArray()); app.prefs[P.searchTab] = "NEW"; app.prefs[P.drawerCols] = 4
+        for ((rows, apps) in listOf(null to 12, 1 to 4, 5 to 20)) {
+            if (rows != null) app.prefs[P.searchTabRows] = rows
+            launcher { a -> a.openSearch(); settle(); assertEquals("$rows rows", apps, a.window.decorView.all().filterIsInstance<app.miralauncher.ui.SearchOverlay>().last().all().count { it is IconView }) }
+        }
+    }
 }

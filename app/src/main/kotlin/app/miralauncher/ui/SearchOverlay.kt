@@ -256,7 +256,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
                 isSelected = k == tab; setOnClickListener { tab = k; show("") }
             }, LayoutParams(0, dp(44), 1f))
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(SIDE), 0, dp(SIDE), dp(8)) })
-        val n = prefs[P.drawerCols] * 3
+        val n = prefs[P.drawerCols] * prefs[P.searchTabRows].coerceAtLeast(1)
         val apps = when (tab) { "RECENT" -> l.app.apps.recent(n); "NEW" -> l.app.apps.newest(n); else -> l.app.apps.frequent(n) }
         if (apps.isEmpty()) results.addView(TextView(l).apply { text = str(R.string.nothing_opened); setTextColor(fg); alpha = .7f; gravity = Gravity.CENTER; setPadding(dp(24), dp(32), dp(24), 0) })
         grid(apps)

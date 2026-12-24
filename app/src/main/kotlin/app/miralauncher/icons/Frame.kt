@@ -2,6 +2,7 @@ package app.miralauncher.icons
 
 import android.graphics.Color
 import android.graphics.Rect
+import androidx.core.graphics.ColorUtils
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -28,6 +29,24 @@ object Frame {
         val some = seen.filterIndexed { i, _ -> i % maxOf(1, seen.size / 200) == 0 }; fun like(c: Int) = some.filter { far(it, c) < 60 }
         fun lively(c: Int) = maxOf(Color.red(c), Color.green(c), Color.blue(c)).let { m -> if (m == 0) 0f else (m - minOf(Color.red(c), Color.green(c), Color.blue(c))) / 255f }
         return mean(like(some.maxBy { c -> like(c).size * (1 + lively(c)) }))
+    }
+
+    /** An outline with a colour put into what it encloses, so that it can be filled like any other frame. Null if it encloses nothing, or has something in the middle already. */
+    fun closed(px: IntArray, size: Int): IntArray? {
+        val within = BooleanArray(px.size); val todo = IntArray(px.size); var n = 0; var at = 0
+        fun go(i: Int) { if (!within[i] && Color.alpha(px[i]) <= 100) { within[i] = true; todo[n++] = i } }
+        go(size / 2 * size + size / 2)
+        while (at < n) {
+            val i = todo[at++]; val x = i % size; val y = i / size
+            if (x == 0 || y == 0 || x == size - 1 || y == size - 1) return null
+            go(i - 1); go(i + 1); go(i - size); go(i + size)
+        }
+        if (n < .2f * px.size) return null
+        // One that stands out from the outline. That is softer at its edge, so the colour goes on for a little beneath it.
+        val line = px.filter { Color.alpha(it) > 100 }; val paper = if (line.isEmpty() || light(mean(line)) < 128) Color.WHITE else Color.BLACK
+        val out = px.copyOf()
+        for (k in 0 until n) { val i = todo[k]; for (dy in -2..2) for (dx in -2..2) { val x = i % size + dx; val y = i / size + dy; if (x in 0 until size && y in 0 until size) (y * size + x).let { out[it] = ColorUtils.compositeColors(px[it], paper) } } }
+        return out
     }
 
     /** A frame that is filled with a colour. Null for a mere outline. */

@@ -22,6 +22,7 @@ import app.miralauncher.settings.IconGrid
 import app.miralauncher.settings.PickerActivity
 import org.junit.Assert.*
 import org.junit.Test
+import androidx.core.graphics.ColorUtils
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -103,6 +104,35 @@ class IconTest {
             val kind = if (round == 0f) "sharp" else "round"
             assertEquals(kind, 0, blue("FILL", kind)); assertEquals(kind, 0, blue("NONE", kind)); assertEquals(kind, 0, blue("MATCH", kind)); assertTrue(kind, blue("PACK", kind) > 5)
         }
+    }
+
+    /** A pack whose frame is only a ring, behind the icon or on top of it: the wallpaper showed between the two. */
+    @Test fun aRingIsFilledToo() {
+        TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!; val grey = 0xFF46464A.toInt()
+        fun ring(alpha: Int = 255) = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 44f; setStroke(8, ColorUtils.setAlphaComponent(grey, alpha)); setSize(144, 144) }
+        fun pack(back: Drawable?, upon: Drawable?) = object : IconPack(app.packageName, app.resources) { override fun back(seed: Int) = back; override fun upon() = upon }
+            .apply { parse(XmlPullParserFactory.newInstance().newPullParser().apply { setInput("<resources><iconback img1=\"x\"/><scale factor=\"0.7\"/></resources>".reader()) }) }
+        fun pic(f: (Canvas, Paint) -> Unit) = BitmapDrawable(app.resources, Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).also { f(Canvas(it), Paint(Paint.ANTI_ALIAS_FLAG)) })
+        val broom = pic { c, p -> p.color = 0xFFA5BFC0.toInt(); c.drawRoundRect(0f, 0f, 192f, 192f, 26f, 26f, p); p.color = 0xFFF5D030.toInt(); c.drawCircle(90f, 110f, 40f, p) }
+        val sign = pic { c, p -> p.color = 0xFF2050C0.toInt(); p.strokeWidth = 20f; c.drawLine(30f, 30f, 162f, 162f, p); c.drawLine(30f, 162f, 162f, 30f, p) }
+        val icons = mapOf("broom" to broom, "sign" to sign, "layers" to app.getDrawable(R.mipmap.ic_launcher)!!); val shown = ArrayList<Bitmap>()
+        for ((where, p) in mapOf("behind" to pack(ring(), null), "on top" to pack(null, ring()), "faint" to pack(null, ring(150)))) for ((name, icon) in icons) {
+            fun gaps(kind: String): Int { app.prefs[P.iconFrames] = kind; val b = app.icons.framed(p, icon, e).also { shown += it }; val n = b.width; val px = IntArray(n * n).also { b.getPixels(it, 0, n, 0, 0, n, n) }
+                assertEquals("$where $name $kind: outside", 0, Color.alpha(px[0]))
+                return (n / 10 until n * 9 / 10).count { x -> Color.alpha(px[n / 2 * n + x]) < if (where == "faint") 140 else 250 } }
+            for (kind in listOf("FILL", "MATCH")) assertEquals("$where $name $kind", 0, gaps(kind))
+            assertTrue("$where $name: as the pack has it", gaps("PACK") > 5)
+        }
+        System.getenv("PICTURES")?.let { d -> val n = shown[0].width; val all = Bitmap.createBitmap(9 * n, 3 * n, Bitmap.Config.ARGB_8888); Canvas(all).run { drawColor(0xFF101C60.toInt()); shown.forEachIndexed { i, b -> drawBitmap(b, i % 9f * n, i / 9f.toInt() * n.toFloat(), null) } }; File(d, "rings.png").outputStream().use { all.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        // Something in the middle, or a gap in the line, and it is not a ring.
+        fun closed(f: (Canvas, Paint) -> Unit) = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888).also { f(Canvas(it), Paint().apply { style = Paint.Style.STROKE; strokeWidth = 8f }) }.let { b -> Frame.closed(IntArray(144 * 144).also { b.getPixels(it, 0, 144, 0, 0, 144, 144) }, 144) }
+        assertNull("open", closed { c, p -> c.drawArc(12f, 12f, 132f, 132f, 0f, 340f, false, p) }); assertNull("nothing at all", closed { _, _ -> }); assertNull("small", closed { c, p -> c.drawCircle(72f, 72f, 20f, p) })
+    }
+
+    @Test fun framesThatThePackDoesNotHaveAreLeftOut() {
+        val p = pack("<iconback img1=\"gone\" img2=\"ic_lock\" img3=\"gone_too\"/>")
+        for (seed in -4..4) assertNotNull("$seed", p.back(seed))
+        assertNull(pack("<iconback img1=\"gone\"/>").back(1))
     }
 
     @Test fun iconsAreChosenByLetter() {

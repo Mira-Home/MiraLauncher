@@ -92,9 +92,11 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
         return try { ResourcesCompat.getDrawable(res, id, null) } catch (_: Resources.NotFoundException) { null }
     }
 
-    open fun back(seed: Int): Drawable? = if (backs.isEmpty()) null else drawable(backs[Math.floorMod(seed, backs.size)])
+    /** Some packs name frames that are not in them. An app that got one of those would have none. */
+    private val there by lazy { backs.filter { id(it) != 0 } }
+    open fun back(seed: Int): Drawable? = if (there.isEmpty()) null else drawable(there[Math.floorMod(seed, there.size)])
     fun mask(): Drawable? = mask?.let(::drawable)
-    fun upon(): Drawable? = upon?.let(::drawable)
+    open fun upon(): Drawable? = upon?.let(::drawable)
 
     /** Every icon offered for manual picking. */
     fun names(): List<String> {

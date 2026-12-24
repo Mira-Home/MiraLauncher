@@ -625,6 +625,7 @@
     <!-- A sum is a calculation such as 2+3 -->
     <string name="work_out_sums">Work out sums</string>
     <string name="before_typing">Before typing, show</string>
+    <string name="before_typing_rows">Rows of apps before typing</string>
     <string name="frequent_apps">Frequent apps</string>
     <string name="new_apps">New apps</string>
     <string name="allow_notifications">Allow notification access</string>

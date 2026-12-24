@@ -247,6 +247,7 @@ object P {
     /** Places to search the user added, each a name and an address with %s, with a tab between. */
     val searchOwn = pref("search_own_providers", emptySet<String>())
     val searchTab = pref("search_default_tab", "FREQUENT")
+    val searchTabRows = pref("search_tab_rows", 3)
 
     // Badges
     val badgeStyle = pref("badge_style", "OFF")

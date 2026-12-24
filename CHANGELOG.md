@@ -65,6 +65,7 @@ lines that were added since the one before it, and a release lists all of its se
 - More is carried over from Nova: the rows of frequent apps and shortcuts in the drawer, its keyboard on opening, whether it stays where
   you left it, swiping left and right, and gestures that jump to a page.
 - One row of apps in search, search cards, the private keyboard and a black notification bar come along from Nova too.
+- Choose how many rows of frequent, recent or new apps search shows before you type.
 
 ### Changed
 
@@ -120,6 +121,8 @@ lines that were added since the one before it, and a release lists all of its se
   those versions of Android, but Mira now gets past it, so long screenshots of it keep working.
 - The home screen was drawn anew whenever any app changed in a way that cannot be seen, which could get in the way of what you were
   doing, above all just after the phone had started.
+- Icon packs whose frame is only a ring no longer leave a see-through gap around icons that the pack does not cover.
+- With some icon packs, a few icons had no frame because the pack names frames that it does not contain. They now get one that it does.
 
 ## 0.3.0-dev.70 and before
 

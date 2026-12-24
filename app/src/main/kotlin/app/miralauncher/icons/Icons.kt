@@ -524,28 +524,35 @@ class Icons(private val app: App) {
         fun pixels(m: Bitmap) = IntArray(size * size).also { m.getPixels(it, 0, size, 0, 0, size, size) }
         fun picture(px: IntArray) = createBitmap(size, size).apply { setPixels(px, 0, size, 0, 0, size, size) }
         val back = pack.back(seed)?.let { b -> draw { x -> b.fit(x) } }
-        val frame = (back ?: if (app.prefs[P.iconFrames] == "CONTINUE") bare(pack) else null)?.takeIf { app.prefs[P.iconFrames] != "PACK" }?.let { Frame.read(pixels(it), size) }
+        val kind = app.prefs[P.iconFrames]; var hollow = false
+        val frame = if (kind == "PACK") null else back?.let { Frame.read(pixels(it), size) }
+            // A mere outline, behind the icon or on top of it.
+            ?: Frame.closed(pixels(draw { x -> back?.let { x.drawBitmap(it, 0f, 0f, null) }; pack.upon()?.fit(x) }), size)?.let { Frame.read(it, size) }?.also { hollow = true }
+            ?: if (kind == "CONTINUE" && back == null) Frame.read(pixels(bare(pack)), size) else null
         val ground = (raw as? AdaptiveIconDrawable)?.background
-        val fill = frame != null && app.prefs[P.iconFrames].let { it == "FILL" || it == "CONTINUE" }
+        val fill = frame != null && (kind == "FILL" || kind == "CONTINUE")
         val flat = if (fill && ground == null) draw { x -> raw.fit(x) } else null; val whole = flat?.let(::filled)
         val more = if (go == null || frame == null || flat == null || app.prefs[P.fillPaper] == "PACK" && !ContentFill.hasGround(pixels(flat), size)) null else continued(raw, flat, frame, go, now)
+        // An outline has no colour of its own to show where an icon has gaps.
+        val paper by lazy { backgroundFor(flat ?: draw { x -> raw.fit(x) }) }
+        fun under(x: Canvas) { if (hollow) x.drawColor(paper) }
         if (frame != null && more != null) c.drawBitmap(picture(frame.fill(more)), 0f, 0f, null)
         else if (frame != null && flat != null && whole != null) {
             // An older icon that is a full square is enlarged until it covers the frame, which then cuts its corners.
-            c.drawBitmap(picture(frame.fill(pixels(draw { x -> x.spread(flat, whole, frame.inside) }))), 0f, 0f, null)
+            c.drawBitmap(picture(frame.fill(pixels(draw { x -> under(x); x.spread(flat, whole, frame.inside) }))), 0f, 0f, null)
         } else if (frame != null && ground != null && fill) {
             // An icon in layers is larger than what is seen of it, so it can fill the frame to its border.
             val r = frame.inside; val part = (if (go == null) .25f else (1.5f * app.prefs[P.fillSize] / 100 - 1) / 2).coerceAtLeast(0f); val w = (r.width() * part).toInt(); val h = (r.height() * part).toInt()
             fun layer(d: Drawable) = draw { x -> d.setBounds(r.left - w, r.top - h, r.right + w, r.bottom + h); d.draw(x) }
-            c.drawBitmap(picture(frame.fill(pixels(layer(ground)))), 0f, 0f, null)
+            c.drawBitmap(picture(frame.fill(pixels(draw { x -> under(x); x.drawBitmap(layer(ground), 0f, 0f, null) }))), 0f, 0f, null)
             raw.foreground?.let { f ->
                 val px = pixels(layer(f))
                 for (i in px.indices) if (frame.cover[i] < 1) px[i] = ColorUtils.setAlphaComponent(px[i], (Color.alpha(px[i]) * frame.cover[i]).toInt())
                 c.drawBitmap(picture(px), 0f, 0f, null)
             }
         } else {
-            val tone = if (frame == null) null else Frame.edge(pixels(draw { x -> raw.fit(x) }), size)
-            if (back != null) c.drawBitmap(if (frame != null && tone != null) picture(frame.recolour(tone)) else back, 0f, 0f, null)
+            val tone = if (frame == null) null else Frame.edge(pixels(draw { x -> raw.fit(x) }), size) ?: if (hollow) paper else null
+            (if (frame != null && tone != null) picture(frame.recolour(tone)) else back)?.let { c.drawBitmap(it, 0f, 0f, null) }
             val layer = createBitmap(size, size)
             Canvas(layer).let { l ->
                 raw.fit(l, pack.scale)
