@@ -18,7 +18,26 @@ object Stuck {
         return s.toString()
     }
     private val unsafe by lazy { Class.forName("sun.misc.Unsafe").let { c -> c to c.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null) } }
-    private fun memory(at: Long): List<Long> = unsafe.let { (c, u) -> val get = c.getMethod("getLong", Long::class.java); (0 until 90).map { get.invoke(u, at + it * 8) as Long } }.takeIf { it.isNotEmpty() }!!
+    private fun memory(at: Long): List<Long> = unsafe.let { (c, u) -> val get = c.getMethod("getLong", Long::class.java); (0 until 420).map { get.invoke(u, at + it * 8) as Long } }.takeIf { it.isNotEmpty() }!!
+    private val history = HashMap<Int, ArrayDeque<String>>()
+    private fun set(o: Any, name: String, to: Any?) = o.javaClass.getDeclaredField(name).apply { isAccessible = true }.set(o, to)
+    /** Writes down every time a window goes to collect its movements. */
+    fun follow() = try {
+        val g = Class.forName("android.view.WindowManagerGlobal"); val i = g.getMethod("getInstance").invoke(null)!!
+        for (r in (field(i, "mRoots") as List<*>).toList()) {
+            r!!; val id = System.identityHashCode(r); if (id in history) continue
+            val h = ArrayDeque<String>(); history[id] = h
+            for ((name, flag) in listOf("mConsumedBatchedInputRunnable" to "mConsumeBatchedInputScheduled", "mConsumeBatchedInputImmediatelyRunnable" to "mConsumeBatchedInputImmediatelyScheduled")) {
+                val real = field(r, name) as Runnable
+                set(r, name, Runnable {
+                    val t = android.os.SystemClock.uptimeMillis(); val was = field(r, flag)
+                    real.run()
+                    h += "$t..${android.os.SystemClock.uptimeMillis()} ${if ("Immediately" in name) "at once" else "frame"} was=$was next=${field(r, "mConsumeBatchedInputScheduled")}/${field(r, "mConsumeBatchedInputImmediatelyScheduled")} stopped=${field(r, "mStopped")} receiver=${System.identityHashCode(field(r, "mInputEventReceiver"))}"
+                    if (h.size > 60) h.removeFirst()
+                })
+            }
+        }
+    } catch (e: Throwable) { android.util.Log.w("Stuck", e); Unit }
     fun dump(w: PrintWriter) = try {
         android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.LAX)
         w.println("STUCK unread:${unread()}")
@@ -28,6 +47,7 @@ object Stuck {
             for (f in listOf("mStopped", "mAdded", "mPausedForTransition", "mConsumeBatchedInputScheduled", "mConsumeBatchedInputImmediatelyScheduled", "mUnbufferedInputDispatch", "mUnbufferedInputSource", "mProcessInputEventsScheduled", "mPendingInputEventCount", "mTraversalScheduled")) w.print(" $f=${field(r, f)}")
             w.println(); w.println("   focus ${field(field(r, "mAttachInfo")!!, "mHasWindowFocus")}, pending ${chain(field(r, "mPendingInputEventHead"))}")
             var stage = field(r, "mFirstInputStage"); while (stage != null && stage != "?") { val h = field(stage, "mQueueHead"); if (h != null && h != "?") w.println("   ${stage.javaClass.simpleName}: ${chain(h)}"); stage = field(stage, "mNext") }
+            history[System.identityHashCode(r)]?.let { h -> w.println("   now ${android.os.SystemClock.uptimeMillis()}, pickups:"); h.toList().takeLast(30).forEach { w.println("      $it") } }
             val receiver = field(r, "mInputEventReceiver")
             if (receiver == null) { w.println("   no receiver"); continue }
             w.println("   receiver $receiver ptr=${field(receiver, "mReceiverPtr")} seqMap=${field(receiver, "mSeqMap")}")
@@ -36,7 +56,7 @@ object Stuck {
             val mem: () -> List<Long> = { if (ptr == 0L) emptyList() else try { memory(ptr) } catch (e: Exception) { w.println("   no memory: $e"); emptyList() } }
             val before = mem()
             w.println("   consume now: ${again.invoke(receiver, -1L)}, seqMap after=${field(receiver, "mSeqMap")}")
-            if (before.isNotEmpty()) mem().let { after -> if (after.isNotEmpty()) w.println("   memory " + before.indices.joinToString(" ") { k -> if (before[k] == after[k]) "%x".format(before[k]) else "[$k:%x>%x]".format(before[k], after[k]) }) }
+            if (before.isNotEmpty()) mem().let { after -> if (after.isNotEmpty()) w.println("   memory " + before.indices.joinToString(" ") { k -> if (before[k] == after[k]) (if (before[k] != 0L && k > 300) "$k:%x".format(before[k]) else "") else "[$k:%x>%x]".format(before[k], after[k]) }) }
             w.println("   unread:${unread()}")
         }
         val q = android.os.Looper.getMainLooper(); w.println("STUCK looper"); q.dump(android.util.PrintWriterPrinter(w), "   ")
