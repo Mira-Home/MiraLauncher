@@ -123,6 +123,38 @@ class Store(context: Context, name: String? = "mira.db") {
         save(item)
     }
 
+    /**
+     * Brings back what a smaller grid or dock left outside, where it could be neither seen nor reached: to the nearest free place on its page,
+     * or else on a later one. True if anything had to move.
+     */
+    fun gather(p: Prefs): Boolean {
+        val cols = p[P.desktopCols]; val rows = p[P.desktopRows]; val step = if (p[P.subgrid]) .5f else 1f
+        fun out(i: Item) = when (i.container) {
+            Box.DESKTOP -> i.x + i.w > cols + .01f || i.y + i.h > rows + .01f
+            Box.DOCK -> i.x >= p[P.dockCols] || i.screen >= p[P.dockPages]
+            else -> false
+        }
+        val lost = items.filter(::out).sortedWith(compareBy({ -it.w * it.h }, { it.screen }, { it.y }, { it.x }))
+        // Until it has its new place, one of them must not stand in the way of another.
+        val kept = items.filter { i -> lost.none { it === i } }.toMutableList()
+        fun on(box: Long, page: Int) = kept.filter { it.container == box && it.screen == page }
+        for (i in lost) {
+            if (i.container == Box.DOCK) (0 until p[P.dockPages]).firstNotNullOfOrNull { s -> Grid.nearest(on(Box.DOCK, s), 1f, 1f, p[P.dockCols], 1, i.x)?.let { s to it } }
+                ?.let { (s, at) -> i.screen = s; i.x = at.first; i.y = 0f; kept += i; save(i) }
+            if (i in kept) continue
+            i.w = minOf(i.w, cols.toFloat()); i.h = minOf(i.h, rows.toFloat())
+            var page = if (i.container == Box.DOCK) 0 else i.screen; var near = i.container == Box.DESKTOP
+            while (true) {
+                val at = Grid.nearest(on(Box.DESKTOP, page), i.w, i.h, cols, rows, if (near) minOf(i.x, cols - i.w) else 0f, if (near) minOf(i.y, rows - i.h) else 0f, step)
+                if (at != null) { i.container = Box.DESKTOP; i.screen = page; i.x = at.first; i.y = at.second; break }
+                page++; near = false
+            }
+            if (page >= p[P.pageCount]) p[P.pageCount] = page + 1
+            kept += i; save(i)
+        }
+        return lost.isNotEmpty()
+    }
+
     /** The folder [item] sits in, or null when it is directly on the desktop or dock. */
     fun parent(item: Item): Item? = items.firstOrNull { it.type == ItemType.FOLDER && it.id == item.container }
 

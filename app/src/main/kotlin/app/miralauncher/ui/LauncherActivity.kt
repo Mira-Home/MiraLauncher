@@ -243,7 +243,9 @@ class LauncherActivity : AppCompatActivity() {
         super.onResume()
         inFront = true
         val night = look.night
-        if (dirty && edited || Look(this, app.prefs).night != night) rebuild() else if (dirty) root.postDelayed(catchUp, 100)
+        // Not before coming home: a slider passes through smaller grids on its way.
+        val gathered = Themes.trying == null && app.store.gather(app.prefs)
+        if (gathered || dirty && edited || Look(this, app.prefs).night != night) rebuild() else if (dirty) root.postDelayed(catchUp, 100)
         applyBars()
         Clock.update(this, true)
         feed?.onResume()
