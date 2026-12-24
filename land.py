@@ -28,6 +28,6 @@ def put(change):
     if change: inject(change)
     d.press('home'); time.sleep(4); say('stored', {k: prefs().get(k) for k in change})
 begin(); inject({'orientation': 'SENSOR'}); d.press('home'); time.sleep(4); record('Mira filled')
-V = {'plain': {}, 'force landscape': {'orientation': 'LANDSCAPE'}, 'grid 4x4': {'orientation': 'SENSOR', 'desktop_rows': 4, 'desktop_cols': 4}, 'grid 7x7': {'desktop_rows': 7, 'desktop_cols': 7}, 'dock bar': {'desktop_rows': 5, 'desktop_cols': 5, 'search_bar': 'DOCK_BELOW'}, 'dock slides': {'search_bar': 'NONE', 'dock_overlay': True}, 'dock 7': {'dock_overlay': False, 'desktop_rows': 5, 'desktop_cols': 5, 'dock_cols': 7}, 'drawer 8 wide': {'dock_cols': 5, 'drawer_cols_landscape': 8}}
+V = {'plain': {}, 'force landscape': {'orientation': 'LANDSCAPE'}, 'grid 4x4': {'orientation': 'SENSOR', 'desktop_rows': 4, 'desktop_cols': 4}, 'grid 7x7': {'desktop_rows': 7, 'desktop_cols': 7}, 'dock bar': {'desktop_rows': 5, 'desktop_cols': 5, 'search_bar_placement': 'DOCK_BELOW'}, 'dock slides': {'search_bar_placement': 'NONE', 'dock_overlay': True}, 'dock 7': {'dock_overlay': False, 'desktop_rows': 5, 'desktop_cols': 5, 'dock_cols': 7}, 'drawer 8 wide': {'dock_cols': 5, 'drawer_cols_landscape': 8}}
 land_tour.run(N, None, d, say, record, find, tree, mine, label, box, mid, home, None, put, V, 'Everything', 'Few', lambda: page('home'), PART)
 d.set_orientation('n'); say('crashes', crashes()); say('minutes', round((time.time() - T0) / 60, 1))
