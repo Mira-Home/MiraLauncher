@@ -32,8 +32,8 @@ jobs:
       fail-fast: false
       matrix:
         # Different builds of Android 11. "older" is the plain one from 2021, put in place of the present one.
-        image: [default]
-        case: [1]
+        image: [default, google_apis]
+        case: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
         with:
