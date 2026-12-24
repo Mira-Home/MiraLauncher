@@ -29,7 +29,7 @@ def run(K, sizes, d, say, record, find, tree, mine, label, box, mid, home, resta
             if L: d.long_click(*mid(box(L[0])), .9); record(tag + ' drawer, hold an app', wait=1.2); d.press('back')
         def j(): home(); w, h = wh(); d.long_click(int(w * .5), int(h * .66), .9); record(tag + ' hold an empty spot', wait=2)
         def k(): home(); d(packageName=K, className='android.widget.FrameLayout').pinch_in(80, 30); record(tag + ' pinch in', wait=2)
-        def l(): up(); n = find('search.*'); d.click(*mid(box(n))) if n is not None else None; time.sleep(1.5); d.send_keys('c', clear=True); record(tag + ' search c', wait=2); d.press('back'); record(tag + ' search c, keyboard away'); d.press('back')
+        def l(): up(); n = find('search.*'); d.click(*mid(box(n))) if n is not None else None; time.sleep(1.5); d.shell('input text c'); record(tag + ' search c', wait=2); d.press('back'); record(tag + ' search c, keyboard away'); d.press('back')
         def m():
             home(); L = icons(tree()); w, h = wh(); a = mid(box(L[1])); b = (int(w * .5), int(h * .66)); d.touch.down(*a); time.sleep(.9)
             for q in range(1, 13): d.touch.move(a[0] + (b[0] - a[0]) * q // 12, a[1] + (b[1] - a[1]) * q // 12); time.sleep(.05)
