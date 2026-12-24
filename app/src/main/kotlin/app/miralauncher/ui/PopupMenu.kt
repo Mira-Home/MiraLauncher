@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
@@ -52,7 +53,7 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
         val names = strip.map { row -> NameText(l, 11f).apply { text = row.label; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(3), dp(1), 0) } }
         // As wide as the names need, and longer ones get more of it.
         val needs = names.map { maxOf(it.need(), dp(60)) }
-        val width = minOf(maxOf(dp(230), needs.sum() + dp(8)), resources.displayMetrics.widthPixels - dp(16))
+        val width = minOf(maxOf(dp(230), needs.sum() + dp(8)), resources.displayMetrics.widthPixels - l.insets.left - l.insets.right - dp(16))
         if (strip.isNotEmpty()) col.addView(LinearLayout(l).apply {
             setBackgroundColor(stripColor); setPadding(dp(4), 0, dp(4), 0)
             strip.forEachIndexed { i, row -> addView(LinearLayout(l).apply {
@@ -81,14 +82,14 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
     }
 
     /** Above the icon if it fits there, otherwise below it. */
-    fun show(root: ViewGroup, insetTop: Int, insetBottom: Int) {
+    fun show(root: ViewGroup, insets: Rect) {
         card.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
         val w = card.measuredWidth
-        val room = root.height - insetTop - insetBottom - dp(16) - beak
+        val room = root.height - insets.top - insets.bottom - dp(16) - beak
         val h = minOf(card.measuredHeight, room)
-        val left = (x0 - w / 2).coerceIn(dp(8), maxOf(dp(8), root.width - w - dp(8)))
-        val above = top - h - beak - dp(2) >= insetTop + dp(8)
-        below = !above && bottom + dp(2) + beak + h <= root.height - insetBottom - dp(8)
+        val left = (x0 - w / 2).coerceIn(insets.left + dp(8), maxOf(insets.left + dp(8), root.width - insets.right - w - dp(8)))
+        val above = top - h - beak - dp(2) >= insets.top + dp(8)
+        below = !above && bottom + dp(2) + beak + h <= root.height - insets.bottom - dp(8)
         val corner = dp(l.app.prefs[P.popupRadius]) + beak
         beakX = (x0 - left).toFloat().coerceIn(minOf(corner, w / 2).toFloat(), maxOf(w - corner, w / 2).toFloat())
         paint.color = if (below && strip.isNotEmpty()) stripColor else bg
@@ -96,7 +97,7 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
         // Placed from the left, whichever way the language runs: x counts from there.
         root.addView(this, LayoutParams(w, h + 2 * beak, Gravity.TOP or Gravity.LEFT))
         x = left.toFloat()
-        y = (when { above -> top - h - 2 * beak - dp(2); below -> bottom + dp(2); else -> { beakX = -1f; insetTop + dp(8) } }).toFloat()
+        y = (when { above -> top - h - 2 * beak - dp(2); below -> bottom + dp(2); else -> { beakX = -1f; insets.top + dp(8) } }).toFloat()
         val ms = l.look.ms(140)
         if (ms > 0) {
             pivotX = maxOf(beakX, 0f); pivotY = if (below) 0f else h + 2f * beak

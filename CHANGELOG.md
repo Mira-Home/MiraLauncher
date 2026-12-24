@@ -115,6 +115,9 @@ lines that were added since the one before it, and a release lists all of its se
 - The long-press menu was off to the side, partly outside the screen, in languages written from right to left.
 - In those languages, English names in lists and the numbers beside sliders stood on the wrong side, and so did some margins and arrows.
 - With the phone on its side, icons on the home screen were tiny. Their names are now beside them, which leaves room for the icons.
+- On its side, a big folder and the overview of pages were cut off beside the navigation bar.
+- Turning the phone no longer closes an open folder, the drawer or a search.
+- A widget added with the phone on its side was too narrow once it was upright.
 - A folder with many apps shrank its icons instead of scrolling. On its side, the phone now also shows more of them beside each other.
 - Long page titles in the settings lost their end. They now take two lines.
 - Long words on the buttons of the home screen editor, the long-press menu and the settings no longer shrink until they are hard to read.

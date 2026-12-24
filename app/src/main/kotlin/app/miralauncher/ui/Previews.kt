@@ -29,7 +29,7 @@ class Previews(private val l: LauncherActivity) : ScrollView(l) {
         val n = l.workspace.childCount
         val cols = if (n > 6) 3 else 2
         grid.columnCount = cols
-        val w = (l.root.width - dp(16)) / cols - dp(12)
+        val w = (l.root.width - l.insets.left - l.insets.right - dp(16)) / cols - dp(12)
         val h = (w * l.workspace.height.toFloat() / maxOf(1, l.workspace.width)).toInt()
         grid.setPadding(dp(8), dp(16), dp(8), dp(16))
         for (i in 0..n) grid.addView(if (i < n) page(i, w, h, n) else add(w, h), GridLayout.LayoutParams().apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })

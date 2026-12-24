@@ -160,6 +160,7 @@ class Widgets(private val l: LauncherActivity) {
     private fun span(i: AppWidgetProviderInfo): Pair<Int, Int> {
         val c = l.workspace.getChildAt(0) as? CellLayout ?: return 2 to 2
         if (c.width == 0) return 2 to 2
+        if (l.sideways) return span(l, i, l.app.prefs)
         return ceil(i.minWidth / c.cellW).toInt().coerceIn(1, c.cols) to ceil(i.minHeight / c.cellH).toInt().coerceIn(1, c.rows)
     }
 
@@ -200,8 +201,11 @@ class Widgets(private val l: LauncherActivity) {
         /** Rough size in cells, for when no home page is on screen to measure. */
         fun span(c: Context, i: AppWidgetProviderInfo, p: Prefs): Pair<Int, Int> {
             val m = c.resources.displayMetrics
-            return ceil(i.minWidth * p[P.desktopCols] / m.widthPixels.toFloat()).toInt().coerceIn(1, p[P.desktopCols]) to
-                ceil(i.minHeight * p[P.desktopRows] / (m.heightPixels * .75f)).toInt().coerceIn(1, p[P.desktopRows])
+            // A phone is on its side for a while only, and what has room there may not have it upright.
+            val phone = c.resources.configuration.smallestScreenWidthDp < 600 && p[P.orientation] != "LANDSCAPE"
+            val wide = if (phone) minOf(m.widthPixels, m.heightPixels) else m.widthPixels; val high = if (phone) maxOf(m.widthPixels, m.heightPixels) else m.heightPixels
+            return ceil(i.minWidth * p[P.desktopCols] / wide.toFloat()).toInt().coerceIn(1, p[P.desktopCols]) to
+                ceil(i.minHeight * p[P.desktopRows] / (high * .75f)).toInt().coerceIn(1, p[P.desktopRows])
         }
         const val CONFIGURE = 41
     }

@@ -1,22 +1,29 @@
 package app.miralauncher
 
 import android.content.ComponentName
+import android.content.ContextWrapper
 import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.graphics.Insets
 import androidx.core.view.ScrollingView
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
+import app.miralauncher.model.Box
 import app.miralauncher.model.Item
+import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.settings.Hole
+import app.miralauncher.ui.AppDrawer
+import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.PagedView
+import app.miralauncher.ui.SearchOverlay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,25 +36,32 @@ import org.robolectric.annotation.Config
 /** A phone on its side is only half as high. Everything still has to be on the screen, whole, and not on top of something else. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(qualifiers = "w720dp-h360dp-land-xhdpi", sdk = [36])
-class LandscapeTest(private val name: String, private val open: ((View) -> Unit) -> Unit) {
+class LandscapeTest(private val name: String, private val size: String, private val open: ((View) -> Unit) -> Unit) {
     companion object {
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun screens() = Screens.all.map { (k, v) -> arrayOf<Any>(k, v) }
+        fun screens() = Screens.all.map { (k, v) -> arrayOf<Any>(k, SMALL, v) } +
+            // A long phone gives a folder more columns and the previews more room, which is where the bars got in the way.
+            Screens.all.filterKeys { !it.startsWith("settings") }.map { (k, v) -> arrayOf<Any>("$k, long phone", "w914dp-h411dp-land-xhdpi", v) }
+        private const val SMALL = "w720dp-h360dp-land-xhdpi"
     }
 
     @Test fun everythingIsOnTheScreen() {
-        TestPhone.install(*Array(40) { "p.a$it" to "Application $it" }); Screens.crowded = true
-        try { open(::check) } finally { Screens.crowded = false }
+        RuntimeEnvironment.setQualifiers(size); TestPhone.install(*Array(40) { "p.a$it" to "Application $it" }); Screens.crowded = true; Screens.bars = Insets.of(60, 48, 96, 0)
+        try { open(::check) } finally { Screens.crowded = false; Screens.bars = Insets.NONE }
     }
 
     private fun check(root: View) {
         root.viewTreeObserver.dispatchOnPreDraw(); settle(); root.picture("land-$name")
         fun place(v: View) = IntArray(2).also(v::getLocationInWindow).let { (x, y) -> val s = generateSequence(v) { it.parent as? View }.fold(1f) { s, p -> s * p.scaleX }; Rect(x, y, x + (v.width * s).toInt(), y + (v.height * s).toInt()) }
-        val bad = ArrayList<String>(); val window = Rect(0, 0, root.width, root.height)
+        val bad = ArrayList<String>(); val launcher = generateSequence(root.context) { (it as? ContextWrapper)?.baseContext }.any { it is LauncherActivity } || root.all().any { it.context is LauncherActivity }
+        val window = Rect(0, 0, root.width, root.height).apply { if (launcher) { left += Screens.bars.left; top += Screens.bars.top; right -= Screens.bars.right; bottom -= Screens.bars.bottom } }
         for (v in root.all().filter { it.isShown && it.width > 0 && it.alpha > 0 }) {
-            val said = (v as? TextView)?.text?.takeIf { it.isNotBlank() } ?: (v as? IconView)?.label ?: v.contentDescription; if (said == null && !v.isClickable) continue
+            val said = (v as? TextView)?.text?.takeIf { it.isNotBlank() } ?: (v as? IconView)?.label ?: v.contentDescription; if (said == null && (!v.isClickable || v.width == root.width && v.height == root.height)) continue // a background goes behind the bars
             val what = "${v.javaClass.simpleName} \"$said\""; val r = place(v)
             val moves = generateSequence(v.parent as? View) { it.parent as? View }.any { it is ScrollView || it is HorizontalScrollView || it is ScrollingView || it is PagedView || it is Hole }
+            // What scrolls up and down still has to fit between the sides.
+            val wide = moves && generateSequence(v.parent as? View) { it.parent as? View }.none { it is HorizontalScrollView || it is PagedView || it is Hole }
+            if (wide && (r.left < window.left - 2 || r.right > window.right + 2)) bad += "$what is outside: $r"
             if (!moves && !Rect(window).apply { inset(-2, -2) }.contains(r)) bad += "$what is outside: $r"
             (v as? TextView)?.layout?.let { l ->
                 if ((0 until l.lineCount).any { l.getEllipsisCount(it) > 0 }) bad += "$what is cut off"
@@ -81,6 +95,20 @@ class TurnTest {
         assertEquals(1440, a.window.decorView.width); assertEquals(before.keys, side.keys)
         assertTrue("uses the whole width: $side", side["Maps"]!!.right > 1300 && side.values.all { it.bottom <= 720 })
         turn(a, "w360dp-h720dp-port-xhdpi"); assertEquals(before, a.places()); assertEquals(items, app.store.items.map { Triple(it.title, it.x, it.y) })
+    }
+
+    /** What is open stays open, and is laid out for the new size. */
+    @Test fun whatIsOpenStaysOpen() {
+        fun open(f: (LauncherActivity) -> Unit, there: (LauncherActivity) -> Boolean) = TestPhone.launcher { a ->
+            val app = TestPhone.app; TestPhone.install("t.a" to "Aa"); app.store.items.toList().forEach(app.store::delete)
+            app.store.save(Item(id = 900, type = ItemType.FOLDER, title = "Games", customTitle = true, x = 1f, y = 1f, container = Box.DESKTOP))
+            app.store.save(Item(title = "Mail", customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), container = 900))
+            app.changed(); settle(); f(a); settle(); assertTrue("open", there(a))
+            for (way in listOf("w720dp-h360dp-land-xhdpi", "w360dp-h720dp-port-xhdpi")) { turn(a, way); settle(); assertTrue("still open, $way", there(a)) }
+        }
+        open({ a -> a.openFolder(TestPhone.app.store.items.first { it.id == 900L }, null) }) { a -> a.window.decorView.all().filterIsInstance<FolderWindow>().count { it.isShown && it.panel.width > 0 } == 1 }
+        open({ it.openDrawer() }) { a -> a.window.decorView.all().filterIsInstance<AppDrawer>().single().isOpen }
+        open({ it.openSearch("ab") }) { a -> a.window.decorView.all().filterIsInstance<SearchOverlay>().singleOrNull()?.field?.text?.toString() == "ab" }
     }
 
     /** Upright, where a long folder cannot get wider. */

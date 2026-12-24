@@ -4,6 +4,9 @@ import android.content.ComponentName
 import android.content.Intent
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
@@ -43,6 +46,8 @@ import kotlin.math.abs
 object Screens {
     /** Fills every place of the dock and the first row, and gives the folder more than one page. */
     var crowded = false
+    /** What the bars of Android and a camera take from each side, in pixels. */
+    var bars = Insets.NONE
 
     private fun home(f: (LauncherActivity) -> Unit): ((View) -> Unit) -> Unit = { look ->
         TestPhone.launcher { a ->
@@ -54,7 +59,7 @@ object Screens {
                 for (i in 0 until app.prefs[P.dockCols]) app.store.save(icon("Dock $i", i.toFloat(), 0f).copy(container = Box.DOCK))
                 for (i in 0 until app.prefs[P.desktopCols]) app.store.save(icon("Row $i", i.toFloat(), 0f)); for (i in 5..29) app.store.save(icon("App $i", 0f, 0f).copy(container = 900, rank = i))
             }
-            app.changed(); settle(); f(a); settle(); look(a.window.decorView)
+            bars(a); app.changed(); settle(); f(a); settle(); look(a.window.decorView)
         }
     }
     private fun icon(name: String, x: Float, y: Float) = Item(title = name, customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), x = x, y = y)
@@ -62,6 +67,8 @@ object Screens {
         ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); look(it.window.decorView) } }
     }
     private fun LauncherActivity.hold(name: String) = shown().filterIsInstance<IconView>().first { it.label == name }.performLongClick()
+
+    fun bars(a: LauncherActivity) { if (bars != Insets.NONE) ViewCompat.dispatchApplyWindowInsets(a.root, WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.systemBars(), bars).build()) }
 
     val all =     mapOf(
         "home" to home {}, "drawer" to home { it.openDrawer() }, "search" to home { it.openSearch("a") }, "empty search" to home { it.openSearch() }, "widgets" to home { it.openWidgets() }, "page previews" to home { it.openPreviews() },

@@ -28,6 +28,8 @@ class FolderWindow(
     val panel = LinearLayout(l)
     private val views = ArrayList<Pair<Item, View>>()
     private var perPage = 1
+    /** Opens the same folder again, after everything was laid out anew. */
+    var again: (() -> Unit)? = null
     private lateinit var body: View
     private var closing = false
 
@@ -35,13 +37,14 @@ class FolderWindow(
         isClickable = true
         setOnClickListener { l.closeFolders() }
         val cols = prefs[P.folderCols]
-        val w = resources.displayMetrics.widthPixels; val h = resources.displayMetrics.heightPixels
+        // What the bars and a camera leave of the screen. On its side, a phone can have them left and right.
+        val w = resources.displayMetrics.widthPixels - l.insets.left - l.insets.right; val h = resources.displayMetrics.heightPixels - l.insets.top - l.insets.bottom
         val cell = look.folderCell(l)
         val cellW = minOf((w - dp(56)) / cols, maxOf(dp(84), cell.iconSize + dp(12)))
         val probe = IconView(l, cell).apply { label = "x"; measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED) }
         val cellH = minOf(probe.measuredHeight, (h * 2 / 3) / prefs[P.folderRows])
         // Few items make a small square. Many get more rows than chosen as long as they fit on the screen, rather than a second page.
-        val fits = maxOf(1, (h * 3 / 4) / cellH)
+        val fits = maxOf(1, minOf(h * 3 / 4, h - dp(100)) / cellH)
         // On its side, a phone has room beside rather than below.
         val most = if (w > h && items.size > cols * fits) minOf((items.size + fits - 1) / fits, (w - dp(56)) / cellW).coerceAtLeast(cols) else cols
         val shownCols = if (immersive) most else minOf(most, maxOf(FolderShape.side(items.size), if (most > cols) most else 2))

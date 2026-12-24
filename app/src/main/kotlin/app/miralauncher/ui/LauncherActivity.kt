@@ -76,7 +76,10 @@ class LauncherActivity : AppCompatActivity() {
     private var widgetPanel: WidgetPanel? = null
     private var resize: ResizeFrame? = null
     private var feed: FeedPage? = null
-    private var insets = Rect()
+    /** What the bars and a camera take from each side. */
+    var insets = Rect(); private set
+    /** A phone that is on its side for a while, rather than always. */
+    val sideways get() = resources.configuration.run { screenWidthDp > screenHeightDp && smallestScreenWidthDp < 600 } && app.prefs[P.orientation] != "LANDSCAPE"
     private var dirty = false
     private var inFront = false
     private val iconViews = ArrayList<Pair<Item, IconView>>()
@@ -180,7 +183,18 @@ class LauncherActivity : AppCompatActivity() {
     /** The width, height and density that everything was last laid out for. */
     private var builtFor = Triple(0, 0, 0)
     private fun sizes() = resources.configuration.run { Triple(screenWidthDp, screenHeightDp, densityDpi) }
-    private val resized = Runnable { if (!isDestroyed && sizes() != builtFor) { endPreview(); closeAll(); rebuild() } }
+    private val resized = Runnable { if (!isDestroyed && sizes() != builtFor) { endPreview(); relay() } }
+
+    /** Lays everything out for another size. A folder, the drawer or a search that is open stays open. */
+    private fun relay() {
+        val again = folders.map { it.again }.takeIf { f -> f.all { it != null } }.orEmpty()
+        val drawn = drawer.isOpen; val text = search?.field?.text?.toString(); val fromFolder = again.isNotEmpty()
+        closePopup(); closeResize(); closePreviews(); closeEditor(); closeWidgets(); showDock(false); feed?.close(); closeSearch(slowly = false)
+        rebuild()
+        if (drawn) fadeHome(false)
+        if (text != null) openSearch(text)
+        if (fromFolder) root.post { if (!isDestroyed && folders.isEmpty()) again.forEach { it!!() } }
+    }
 
     /** Coming from an app on its side, the screen may turn twice before it rests. Only where it ends up counts, which often is where it was. */
     override fun onConfigurationChanged(c: android.content.res.Configuration) {
@@ -530,14 +544,15 @@ class LauncherActivity : AppCompatActivity() {
             val locked = app.prefs[P.desktopLock]
             folderMenu(v, if (locked) null else ({ editItem(o) }), if (locked) null else ({ linkFolder(o) }))
         }, was)
+        f.again = { openFolder(item, iconViews.firstOrNull { it.first.id == item.id && item.id != 0L && it.second.isShown }?.second) }
         showFolder(f)
     }
 
-    fun openGroup(g: Group, anchor: View?) =
+    fun openGroup(g: Group, anchor: View?): Unit =
         showFolder(FolderWindow(this, g.title, drawer.itemsIn(g), null, anchor, null, { v ->
             val locked = app.prefs[P.desktopLock]
             folderMenu(v, if (locked) null else ({ editFolder(g) }), if (locked) null else ({ nestGroup(g) }))
-        }))
+        }).also { it.again = { openGroup(g, null) } })
 
     private fun folderMenu(v: View, edit: (() -> Unit)?, places: (() -> Unit)?) {
         val b = boundsInRoot(v)
@@ -653,7 +668,7 @@ class LauncherActivity : AppCompatActivity() {
 
     fun menu(rows: List<MenuRow>, x: Int, top: Int, bottom: Int) {
         closePopup()
-        popup = PopupMenu(this, rows, x, top, bottom).also { it.show(root, insets.top, insets.bottom) }
+        popup = PopupMenu(this, rows, x, top, bottom).also { it.show(root, insets) }
     }
 
     /** Holding an empty spot: the page steps back, with everything for the home screen as a whole around it. */
@@ -801,7 +816,7 @@ class LauncherActivity : AppCompatActivity() {
                     endUndo(); rebuild()
                 }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)))
-        }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, dp(52), Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), insets.bottom + dp(16)) }) }
+        }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, dp(52), Gravity.BOTTOM).apply { setMargins(insets.left + dp(16), 0, insets.right + dp(16), insets.bottom + dp(16)) }) }
         root.postDelayed(undoTimeout, 6000)
     }
 
@@ -1177,7 +1192,7 @@ class LauncherActivity : AppCompatActivity() {
             rows += (if (isNew) str(R.string.cancel_drag) else str(R.string.remove)) to { x -> if (!isNew) removeItem(x) }
             (i.target as? Launchable.App)?.let { t -> rows += str(R.string.drag_info) to { actions.appInfo(t) }; rows += str(R.string.menu_uninstall) to { actions.uninstall(t) } }
             bar = LinearLayout(context).apply {
-                setPadding(0, insets.top, 0, 0); setBackgroundColor(0x99000000.toInt()); elevation = dp(12).toFloat()
+                setPadding(insets.left, insets.top, insets.right, 0); setBackgroundColor(0x99000000.toInt()); elevation = dp(12).toFloat()
                 rows.forEach { (s, act) -> addView(TextView(context).apply { text = s; tag = act; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 15f }, LinearLayout.LayoutParams(0, dp(56), 1f)) }
             }.also { addView(it, LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT)) }
         }
