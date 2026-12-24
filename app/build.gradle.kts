@@ -27,7 +27,12 @@ android {
     }
     buildFeatures { aidl = true }
     // Lists the translated languages for Android's own per-app language setting.
-    androidResources { generateLocaleConfig = true }
+    androidResources {
+        generateLocaleConfig = true
+        // Only the languages that Mira itself has. The libraries know many more, and Android would then take Norwegian, say, for a
+        // language of Mira's, and show English to someone whose second language is German.
+        localeFilters += fileTree("src/main/res").matching { include("values-*/strings.xml") }.files.map { it.parentFile.name.removePrefix("values-") } + listOf("en", "en-rXA", "ar-rXB")
+    }
     buildTypes {
         // Adds two made-up test languages, English (XA) and Arabic (XB); see docs/TRANSLATING.md.
         // This is also the build people install, and Android runs a debuggable app noticeably slower.

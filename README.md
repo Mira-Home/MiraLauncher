@@ -136,7 +136,7 @@ downloaded Mira: make a backup in Mira, then uninstall that one first.
   people. You see all of it before you share it, and Mira itself sends nothing. Backups hold a list of your apps, so do not attach one.
 - **Missing a feature?** [Ask for it](https://github.com/Mira-Home/MiraLauncher/issues/new/choose). If Nova has it, say where to
   find it there.
-- **Speak another language?** Mira is ready to be translated: see [Translating](docs/TRANSLATING.md).
+- **Speak another language?** Mira comes in 21, but native speakers have not read most of them yet: see [Translating](docs/TRANSLATING.md).
 - **Write code?** [Working on Mira](docs/DEVELOPING.md) has what you need to get started.
 
 ## License

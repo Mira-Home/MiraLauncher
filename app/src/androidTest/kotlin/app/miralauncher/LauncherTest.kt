@@ -90,6 +90,12 @@ class LauncherTest {
     }
 
     /** Whatever tries to close the home screen: it stays, and other screens can come and go on top of it, however fast. */
+    /** On the real system, as the simulated Android 8 cannot choose among several languages. */
+    @Test fun everyoneGetsTheNearestLanguage() {
+        fun off(tags: String) = app.createConfigurationContext(android.content.res.Configuration(app.resources.configuration).apply { setLocales(android.os.LocaleList.forLanguageTags(tags)) }).getString(R.string.off)
+        for ((tags, off) in listOf("nb-NO,de-DE" to "Aus", "es-MX" to "Desactivado", "pt-PT" to "Desativado", "zh-HK" to "關閉", "zh-SG" to "关闭", "eo" to "Malŝaltita", "nb-NO" to "Off", "en-AU" to "Off")) assertEquals(tags, off, off(tags))
+    }
+
     @Test fun theHomeScreenCannotBeClosed() {
         device.executeShellCommand("am force-stop com.android.launcher3") // Mira is the only launcher that runs
         val seen = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()

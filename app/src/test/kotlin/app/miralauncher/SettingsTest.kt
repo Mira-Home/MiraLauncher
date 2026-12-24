@@ -305,10 +305,36 @@ class SettingsTest {
     }
     private fun View.size(h: Int) { measure(View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); layout(0, 0, 500, h) }
 
+    private fun words(tags: String) = org.robolectric.RuntimeEnvironment.getApplication().let { c -> c.createConfigurationContext(android.content.res.Configuration(c.resources.configuration).apply { setLocales(android.os.LocaleList.forLanguageTags(tags)) }) }
+
     @Test fun americansSeeAmericanSpellingAndNobodyElseDoes() {
-        val c = org.robolectric.RuntimeEnvironment.getApplication()
-        fun colour(tag: String) = c.createConfigurationContext(android.content.res.Configuration(c.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(tag)) }).getString(R.string.colour)
+        fun colour(tag: String) = words(tag).getString(R.string.colour)
         assertEquals("Color", colour("en-US"))
-        for (tag in listOf("en-GB", "en-AU", "en-NZ", "en-IE", "en-IN", "en-ZA", "de-DE", "nb-NO")) assertEquals(tag, "Colour", colour(tag))
+        for (tag in listOf("en-GB", "en-AU", "en-NZ", "en-IE", "en-IN", "en-ZA", "nb-NO", "el-GR")) assertEquals(tag, "Colour", colour(tag))
+    }
+
+    /** Whoever speaks a language gets it, also in countries that have no texts of their own. */
+    @Test fun everyoneGetsTheNearestLanguage() {
+        for ((tags, off) in mapOf("de-DE de-AT de-CH" to "Aus", "fr-FR fr-CA fr-BE" to "Désactivé", "es-ES es-MX es-US es-419" to "Desactivado", "pt-BR pt-PT pt-AO" to "Desativado", "it-IT it-CH" to null, "nl-NL nl-BE" to "Uit",
+            "zh-CN zh-SG zh-Hans-CN zh-Hans-HK" to "关闭", "zh-TW zh-HK zh-MO zh-Hant-TW zh-Hant-HK" to "關閉", "hr-HR hr-BA" to null, "ar-EG ar-SA ar-MA" to "إيقاف", "eo" to "Malŝaltita", "id-ID" to null, "ru-RU ru-KZ" to null,
+            "uk-UA" to null, "pl-PL" to null, "ja-JP" to null, "ko-KR" to null, "tr-TR" to null, "vi-VN" to null, "hi-IN" to null)) {
+            val got = tags.split(' ').associateWith { words(it).getString(if (off == null) R.string.settings else R.string.off) }
+            assertEquals("$got", 1, got.values.toSet().size); assertTrue(tags, got.values.first() !in listOf("Off", "Settings")); if (off != null) assertEquals(tags, off, got.values.first())
+        }
+        // The simulated Android 8 does not say which languages an app has (it answers null), so the next one cannot be chosen there. LauncherTest checks it on every version.
+        if (android.os.Build.VERSION.SDK_INT >= 28) assertEquals("the next language someone chose", "Aus", words("nb-NO,de-DE").getString(R.string.off))
+    }
+
+    /** Every text can be read and filled in, in every language: a stray backslash or sign would show, or stop the app. */
+    @Test fun everyTextCanBeShown() {
+        val ids = R.string::class.java.fields.filter { it.type == Int::class.java }.associate { it.name to it.getInt(null) }; val plurals = R.plurals::class.java.fields.associate { it.name to it.getInt(null) }
+        val own = Regex("<string name=\"(\\w+)\"[^>]*>(.*?)</string>").findAll(java.io.File("src/main/res/values/strings.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
+        for (tag in "en-GB en-US de fr es it pt-BR nl pl hr ru uk ja ko zh-CN zh-TW tr id vi hi ar eo".split(' ')) { val c = words(tag)
+            for ((k, english) in own) {
+                val t = c.str(ids.getValue(k), *Regex("%\\d\\$([sd])").findAll(english).map { it.value }.distinct().sorted().map { if (it.last() == 'd') it[1].digitToInt() as Any else "word" as Any }.toList().toTypedArray())
+                assertTrue("$tag $k: $t", t.isNotBlank() && '\\' !in t && "  " !in t && !Regex("%\\d").containsMatchIn(t))
+            }
+            for ((k, id) in plurals) for (n in listOf(0, 1, 2, 5, 21, 100, 1000000)) assertTrue("$tag $k $n", c.count(id, n).isNotBlank())
+        }
     }
 }

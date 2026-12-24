@@ -79,11 +79,11 @@ class EditCard(card: Card) {
         if (rows.childCount > 0) rows.addView(View(c).apply { setBackgroundColor(ColorUtils.setAlphaComponent(ink, 0x14)) }, LinearLayout.LayoutParams(-1, c.dp(1)).apply { marginStart = c.dp(52) })
         return LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = c.dp(54); setPadding(c.dp(16), c.dp(8), c.dp(12), c.dp(8)); rows.addView(this, LinearLayout.LayoutParams(-1, -2)) }
     }
-    private fun words(s: String) = TextView(c).apply { text = s; textSize = 16f; setTextColor(ink) }
+    private fun words(s: String) = TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = s; textSize = 16f; setTextColor(ink) }
 
     /** A line that opens something. [act] gets the view that holds its value. */
     fun row(icon: Int, label: String, value: String? = null, act: (TextView) -> Unit) {
-        val shown = TextView(c).apply { text = value; textSize = 14f; setTextColor(faint); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; visibility = if (value == null) View.GONE else View.VISIBLE }
+        val shown = TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = value; textSize = 14f; setTextColor(faint); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; visibility = if (value == null) View.GONE else View.VISIBLE }
         line().apply {
             background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 40)), null, Look.rounded(Color.WHITE, 0f)); setOnClickListener { act(shown) }
             addView(ImageView(c).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(faint) }, LinearLayout.LayoutParams(c.dp(22), c.dp(22)).apply { marginEnd = c.dp(14) })

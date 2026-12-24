@@ -69,6 +69,10 @@ lines that were added since the one before it, and a release lists all of its se
 - "Save this look" saves the wallpaper too, unless you untick it. If Mira did not set your wallpaper itself, it asks you for the picture,
   as Android does not let apps read it. The settings then show the right part of it in previews as well.
 - Phones set to English (United States) show American spelling, such as "color".
+- Mira speaks 20 more languages: Arabic, Brazilian Portuguese, Chinese (simplified and traditional), Croatian, Dutch, Esperanto, French,
+  German, Hindi, Indonesian, Italian, Japanese, Korean, Polish, Russian, Spanish, Turkish, Ukrainian and Vietnamese. It follows your
+  phone's language, and on Android 13 and newer you can choose Mira's alone. No native speaker has read them yet, so please say if
+  something sounds odd.
 
 ### Changed
 
@@ -108,6 +112,10 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- The long-press menu was off to the side, partly outside the screen, in languages written from right to left.
+- Long page titles in the settings lost their end. They now take two lines.
+- Long words on the buttons of the home screen editor, the long-press menu and the settings no longer shrink until they are hard to read.
+- If Mira does not have your phone's first language, it now uses your second one rather than English.
 - Previews in the settings stay in one piece when a page is pulled past its end.
 - Choosing an icon pack, or how to fit in icons, no longer makes the page flash.
 - An icon you drag is no longer smaller than it will be on the home screen, and its name no longer covers other names.

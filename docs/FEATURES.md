@@ -46,7 +46,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Smart folders, frequent shortcuts, parcel numbers, clock hidden, saving an app as a file | Unit tests |
 | Wallpaper colours, wiggling icons, blink and circle animations, notifications in the menu | Built |
 | Landscape | Tested |
-| Right-to-left layout | Tested with the test language Arabic (XB) |
+| Right-to-left layout | Tested in Arabic |
 | Automation (Tasker and similar) | Built |
 | Nova import: layout, dock, folders, drawer, icons, settings | Tested with one real backup and one made by hand |
 | Liquid glass: clear icons and panels with lit edges, blur behind open folders (Android 12 and newer) | Pictures in unit tests; the blur is untested |
@@ -68,7 +68,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 - **[Quick Search](https://github.com/teja2495/quick-search)** can be the search provider or one of the other places to search. It
   takes over what you typed; it has no way to give its results to a launcher.
 - **Importing from a launcher that keeps its layout private.** Android gives no way around that; use its backup file.
-- Translations. The app is ready for them (`TRANSLATING.md`), but only English is written.
+- Translations that a native speaker has read. There are 20 besides English (`TRANSLATING.md`), checked by machine only.
 
 ## Import: what is uncertain
 

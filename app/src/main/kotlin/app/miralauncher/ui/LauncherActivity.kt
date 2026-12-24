@@ -1167,7 +1167,7 @@ class LauncherActivity : AppCompatActivity() {
                 setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat()
                 // As large as it will be on the home screen, and lifted a little towards the finger.
                 if (v is IconView) { val s = LIFT * if (isNew) look.desktop(context).iconSize / v.iconBounds().width() else 1f; scaleX = s; scaleY = s }
-            }.also { addView(it, LayoutParams(b.width, b.height)) }
+            }.also { addView(it, LayoutParams(b.width, b.height, Gravity.TOP or Gravity.LEFT)) }
             v.alpha = if (isNew) .25f else 0f
             if (app.prefs[P.wiggle] && look.ms(100) > 0) wiggle = android.animation.ValueAnimator.ofFloat(-1f, 1f).apply {
                 duration = 130; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.REVERSE

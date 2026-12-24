@@ -50,7 +50,8 @@ class HomeEditor(private val l: LauncherActivity, private val home: View, from: 
         addView(LinearLayout(l).apply { gravity = Gravity.CENTER; addView(star, LinearLayout.LayoutParams(-2, -1)) }, LayoutParams(-1, dp(TOP), Gravity.TOP))
         addView(LinearLayout(l).apply {
             gravity = Gravity.CENTER
-            fun add(icon: Int, label: Int, act: () -> Unit) = addView(button(icon, str(label), act), LinearLayout.LayoutParams(0, -1, 1f))
+            // Longer words get more room, and what is left over is shared out.
+            fun add(icon: Int, label: Int, act: () -> Unit) { val b = button(icon, str(label), act); addView(b, LinearLayout.LayoutParams((b.getChildAt(1) as NameText).need() + b.paddingLeft + b.paddingRight, -1, 1f)) }
             if (!locked) {
                 add(R.drawable.ic_widgets, R.string.menu_widgets) { l.closeEditor(); l.openWidgets() }
                 add(R.drawable.ic_pages, R.string.menu_edit_pages) { l.closeEditor(); l.openPreviews() }

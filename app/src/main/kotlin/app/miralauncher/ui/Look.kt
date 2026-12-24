@@ -130,12 +130,17 @@ class Look(private val c: Context, private val p: Prefs) {
 @android.annotation.SuppressLint("ViewConstructor", "AppCompatCustomView")
 class NameText(c: Context, private val sp: Float) : android.widget.TextView(c) {
     init { textSize = sp; gravity = android.view.Gravity.CENTER }
+    /** Its longest word, or all of it on a single line, at full size. A little to spare, as widths do not grow evenly with the size. */
+    private fun widest(): Float {
+        val p = android.text.TextPaint(paint).apply { textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics) }
+        return (if (maxLines == 1) listOf(text.toString()) else text.split(' ')).maxOf { p.measureText(it) } * 1.05f + 1
+    }
+    /** How wide it has to be to keep its full size. */
+    fun need() = kotlin.math.ceil(widest()).toInt() + paddingLeft + paddingRight
     override fun onMeasure(w: Int, h: Int) {
         if (MeasureSpec.getMode(w) != MeasureSpec.UNSPECIFIED) {
             val room = MeasureSpec.getSize(w) - paddingLeft - paddingRight; val full = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
-            val p = android.text.TextPaint(paint).apply { textSize = full }; val parts = if (maxLines == 1) listOf(text.toString()) else text.split(' ')
-            // A little to spare, as widths do not grow evenly with the size.
-            val widest = parts.maxOf { p.measureText(it) } * 1.05f + 1
+            val widest = widest()
             val fits = if (widest > room && room > 0) maxOf(full * room / widest, dp(8).toFloat()) else full
             if (fits != textSize) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits)
         }

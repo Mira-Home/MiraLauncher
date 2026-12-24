@@ -65,7 +65,7 @@ class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null)
         }
     }
 
-    private fun text(size: Float, faint: Boolean = false) = TextView(l).apply { textSize = size; setTextColor(fg); alpha = if (faint) .7f else 1f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+    private fun text(size: Float, faint: Boolean = false) = TextView(l).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; textSize = size; setTextColor(fg); alpha = if (faint) .7f else 1f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
     private fun row(vertical: Boolean) = LinearLayout(l).apply {
         orientation = if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4); bottomMargin = dp(4) }

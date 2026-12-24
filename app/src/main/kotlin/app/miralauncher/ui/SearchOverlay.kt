@@ -10,6 +10,7 @@ import android.net.Uri
 import android.provider.ContactsContract
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -285,8 +286,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (icon != null || sign != 0) addView(picture(icon, sign).also { firsts += it }, dp(if (icon != null) ICON else 24).let { LayoutParams(it, it) }.apply { marginEnd = dp(14) })
         addView(LinearLayout(l).apply {
             orientation = VERTICAL
-            addView(TextView(l).apply { text = title; textSize = 17f; setTextColor(fg); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-            if (sub.isNotEmpty()) addView(TextView(l).apply { text = sub; textSize = 14f; setTextColor(fg); alpha = .7f })
+            addView(TextView(l).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = title; textSize = 17f; setTextColor(fg); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+            if (sub.isNotEmpty()) addView(TextView(l).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = sub; textSize = 14f; setTextColor(fg); alpha = .7f })
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         for (e in ends) addView(picture(e.icon, e.sign).apply {
             if (e.icon != null) setPadding(dp(9), dp(9), dp(9), dp(9)); background = clear(24); contentDescription = e.name

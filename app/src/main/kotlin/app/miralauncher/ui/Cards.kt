@@ -79,7 +79,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         orientation = VERTICAL; background = Look.pressable(ColorUtils.blendARGB(ColorUtils.setAlphaComponent(bg, 255), fg, .08f), dp(18).toFloat()); setPadding(dp(12), dp(10), dp(12), dp(10)); fill()
     }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(4)) })
 
-    private fun words(s: CharSequence, size: Float, faint: Boolean = false) = TextView(l).apply { text = s; textSize = size; setTextColor(fg); alpha = if (faint) .7f else 1f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+    private fun words(s: CharSequence, size: Float, faint: Boolean = false) = TextView(l).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = s; textSize = size; setTextColor(fg); alpha = if (faint) .7f else 1f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
 
     private fun LinearLayout.button(icon: Int, name: Int, size: Int, act: () -> Unit) = addView(ImageView(l).apply {
         setImageResource(icon); setColorFilter(fg); contentDescription = str(name); setPadding(dp(size / 4), dp(size / 4), dp(size / 4), dp(size / 4)); background = Look.pressable(Color.TRANSPARENT, dp(size).toFloat()); setOnClickListener { act() }

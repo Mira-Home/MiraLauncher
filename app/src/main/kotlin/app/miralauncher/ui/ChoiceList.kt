@@ -114,8 +114,8 @@ class ChoiceList(c: Context, private var all: List<Choice>, hint: String, privat
 
     private inner class Line : LinearLayout(context) {
         private val sign = ImageView(context)
-        private val name = TextView(context).apply { textSize = 16f; setTextColor(ink); maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
-        private val about = TextView(context).apply { textSize = 13f; setTextColor(faint); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        private val name = TextView(context).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; textSize = 16f; setTextColor(ink); maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
+        private val about = TextView(context).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; textSize = 13f; setTextColor(faint); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
         private val end = ImageView(context)
         private val box = CheckBox(context).apply { isClickable = false; isFocusable = false; background = null; setButtonDrawable(R.drawable.ic_check) }
         private var of: Choice? = null

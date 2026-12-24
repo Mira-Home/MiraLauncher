@@ -38,6 +38,26 @@ class TranslationTest {
         }
     }
 
+    private val languages = res.listFiles { f -> f.name.startsWith("values-") && "-en-" !in f.name && File(f, "strings.xml").exists() }.orEmpty().sortedBy { it.name }.associate { it.name.drop(7) to texts(File(it, "strings.xml")) }
+
+    /** A form that a language needs but lacks shows English in the middle of its texts, or stops the app where "other" is missing. */
+    @Test fun countedTextsHaveEveryFormTheirLanguageNeeds() {
+        val needs = mapOf("" to "one other", "es it fr pt" to "one many other", "hr" to "one few other", "pl ru uk" to "one few many other", "ar" to "zero one two few many other", "ja ko zh in vi" to "other")
+        for ((lang, t) in languages) {
+            val wanted = needs.entries.first { (k, _) -> lang.substringBefore('-') in k.split(' ') || k.isEmpty() && needs.keys.none { lang.substringBefore('-') in it.split(' ') } }.value.split(' ').toSet()
+            t.keys.filter { '/' in it }.groupBy({ it.substringBefore('/') }, { it.substringAfter('/') }).forEach { (k, forms) -> assertEquals("$lang: $k", wanted, forms.toSet()) }
+        }
+    }
+
+    /** Texts that send someone to a setting or a button must call it what it is called. */
+    @Test fun textsNameSettingsAsTheyAreCalled() {
+        val names = mapOf("app_hidden" to "settings action_app_drawer", "no_groups" to "manage", "welcome_text" to "settings page_backup", "no_feed" to "settings page_home", "fill_each_app" to "edit",
+            "import_replaces" to "page_backup", "sideways_about" to "infinite_scroll", "cards_note" to "page_home feed", "access_refused" to "page_permissions", "why_uninstall" to "menu_uninstall",
+            "why_close" to "close_app", "drawer_follow_about" to "anim_slide anim_fade anim_zoom")
+        for ((lang, t) in languages + ("en" to english)) for ((k, others) in names) for (o in others.split(' ')) { val text = t[k] ?: continue; val name = t[o] ?: continue
+            assertTrue("$lang: $k should say \"$name\": $text", text.contains(name, ignoreCase = true)) }
+    }
+
     /** American English has only the texts that differ. A new text with "colour" in it, or a changed one, needs its line there too. */
     @Test fun americanEnglishFollowsEnglish() {
         val words = listOf("colour" to "color", "grey" to "gray", "behaviour" to "behavior", "licence" to "license", "normalise" to "normalize", "recognise" to "recognize",
