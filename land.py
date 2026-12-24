@@ -28,6 +28,13 @@ def put(change):
     if change: inject(change)
     d.press('home'); time.sleep(4); say('stored', {k: prefs().get(k) for k in change})
 begin(); inject({'orientation': 'SENSOR'}); d.press('home'); time.sleep(4); record('Mira filled')
-V = {'plain': {}, 'force landscape': {'orientation': 'LANDSCAPE'}, 'grid 4x4': {'orientation': 'SENSOR', 'desktop_rows': 4, 'desktop_cols': 4}, 'grid 7x7': {'desktop_rows': 7, 'desktop_cols': 7}, 'dock bar': {'desktop_rows': 5, 'desktop_cols': 5, 'search_bar_placement': 'DOCK_BELOW'}, 'dock slides': {'search_bar_placement': 'NONE', 'dock_overlay': True}, 'dock 7': {'dock_overlay': False, 'desktop_rows': 5, 'desktop_cols': 5, 'dock_cols': 7}, 'drawer 8 wide': {'dock_cols': 5, 'drawer_cols_landscape': 8}}
+V = {'plain': {}, 'force landscape': {'orientation': 'LANDSCAPE'}, 'grid 4x4': {'orientation': 'SENSOR', 'desktop_rows': 4, 'desktop_cols': 4}, 'own grid': {'landscape_grid': True, 'landscape_rows': 4, 'landscape_cols': 7, 'desktop_rows': 5, 'desktop_cols': 5}, 'grid 7x7': {'landscape_grid': False, 'desktop_rows': 7, 'desktop_cols': 7}, 'dock bar': {'desktop_rows': 5, 'desktop_cols': 5, 'search_bar_placement': 'DOCK_BELOW'}, 'dock slides': {'search_bar_placement': 'NONE', 'dock_overlay': True}, 'dock 7': {'dock_overlay': False, 'desktop_rows': 5, 'desktop_cols': 5, 'dock_cols': 7}, 'drawer 8 wide': {'dock_cols': 5, 'drawer_cols_landscape': 8}}
 land_tour.run(N, None, d, say, record, find, tree, mine, label, box, mid, home, None, put, V, 'Everything', 'Few', lambda: page('home'), PART)
+if PART == 'variants':
+    # The weather and the map from the real servers, as if the user had agreed.
+    swap(f'mkdir -p {DATA}/no_backup; printf "WEATHER\nMAP" > {DATA}/no_backup/online; chown -R $(stat -c %u:%g {DATA}/files) {DATA}/no_backup; chmod 700 {DATA}/no_backup; restorecon -R {DATA}/no_backup')
+    d.set_orientation('n'); at = '52.5200,13.4100,Berlin, Germany'
+    put({'search_bar_placement': 'TOP', 'search_bar_buttons': {'WEATHER', 'DATE'}, 'weather_place': at, 'map_place': at, 'card_places': {'DRAWER'}, 'desktop_rows': 5, 'desktop_cols': 5})
+    say('agreed', sh(f'cat {DATA}/no_backup/online')); time.sleep(12); record('online home')
+    d.swipe(.5, .8, .5, .2, .2); time.sleep(12); record('online drawer'); say('kept', sh(f'ls -laR {DATA}/cache/online'))
 d.set_orientation('n'); say('crashes', crashes()); say('minutes', round((time.time() - T0) / 60, 1))
