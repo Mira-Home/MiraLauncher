@@ -18,8 +18,9 @@ object Stuck {
         return s.toString()
     }
     private val unsafe by lazy { Class.forName("sun.misc.Unsafe").let { c -> c to c.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null) } }
-    private fun memory(at: Long): List<Long> = unsafe.let { (c, u) -> val get = c.getMethod("getLong", Long::class.java); (0 until 90).map { get.invoke(u, at + it * 8) as Long } }
+    private fun memory(at: Long): List<Long> = unsafe.let { (c, u) -> val get = c.getMethod("getLong", Long::class.java); (0 until 90).map { get.invoke(u, at + it * 8) as Long } }.takeIf { it.isNotEmpty() }!!
     fun dump(w: PrintWriter) = try {
+        android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.LAX)
         w.println("STUCK unread:${unread()}")
         val g = Class.forName("android.view.WindowManagerGlobal"); val i = g.getMethod("getInstance").invoke(null)!!
         for (r in (field(i, "mRoots") as List<*>).toList()) {
@@ -31,9 +32,9 @@ object Stuck {
             if (receiver == null) { w.println("   no receiver"); continue }
             w.println("   receiver $receiver ptr=${field(receiver, "mReceiverPtr")} seqMap=${field(receiver, "mSeqMap")}")
             val again = Class.forName("android.view.InputEventReceiver").getDeclaredMethod("consumeBatchedInputEvents", Long::class.java).apply { isAccessible = true }
-            val ptr = field(receiver, "mReceiverPtr") as Long; val before = if (ptr != 0L) memory(ptr) else emptyList()
+            val ptr = field(receiver, "mReceiverPtr") as Long; fun mem() = try { memory(ptr) } catch (e: Exception) { w.println("   no memory: $e"); emptyList() }; val before = if (ptr != 0L) mem() else emptyList()
             w.println("   consume now: ${again.invoke(receiver, -1L)}, seqMap after=${field(receiver, "mSeqMap")}")
-            if (ptr != 0L) memory(ptr).let { after -> w.println("   memory " + before.indices.joinToString(" ") { k -> if (before[k] == after[k]) "%x".format(before[k]) else "[$k:%x>%x]".format(before[k], after[k]) }) }
+            if (before.isNotEmpty()) mem().let { after -> w.println("   memory " + before.indices.joinToString(" ") { k -> if (before[k] == after[k]) "%x".format(before[k]) else "[$k:%x>%x]".format(before[k], after[k]) }) }
             w.println("   unread:${unread()}")
         }
         val q = android.os.Looper.getMainLooper(); w.println("STUCK looper"); q.dump(android.util.PrintWriterPrinter(w), "   ")
