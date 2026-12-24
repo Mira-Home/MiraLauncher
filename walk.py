@@ -62,7 +62,7 @@ def options(p, g, more):
     x = reach(p, g)
     if x is None: return []
     # Switches and most sliders passed in the run before.
-    if x['kind'] in ('switch', 'slider') and 'landscape' not in g['title']: return []
+    if x['kind'] in ('switch', 'slider') and g['title'] != 'Glass panels' and not (g['title'] == 'Columns' and p == 'home'): return []
     if x['kind'] == 'switch': return [('switch', None)]
     if x['kind'] == 'slider':
         v = next((n for n in x['node'].iter('node') if rid(n) == 'seekbar_value'), None); tap(v); time.sleep(.9); r = tree()
@@ -81,7 +81,7 @@ def options(p, g, more):
             r = tree(); new = [label(n) for n in mine(r) if n.get('class', '').endswith('CheckedTextView') and label(n) not in names]; names += new
             if not new: break
             d.swipe(W // 2, int(H * .65), W // 2, int(H * .42), .3); time.sleep(.5)
-        multi = any(rid(n) == 'button1' for n in mine(r)); g['choices'] = names; return [('many' if multi else 'one', n) for n in names]
+        multi = any(rid(n) == 'button1' for n in mine(r)); g['choices'] = names; return [] # passed in the run before
     if any(n.get('class', '').endswith('EditText') and label(n).startswith('#') for n in mine(r)): return [('color', '#FFD02090'), ('color', '#8020C040')]
     g['leads'] = 'dialog: ' + ' / '.join(texts(r))[:200]; return []
 def tap_row(x): b = x['b']; d.click(b[0] + (b[2] - b[0]) // 3, (b[1] + b[3]) // 2)
@@ -93,9 +93,9 @@ def choose(p, g, kind, what):
     if kind == 'switch': tap_row(x); return True
     if kind == 'step': n = next((n for n in x['node'].iter('node') if n.get('content-desc', '').lower().startswith(('more', 'increase', 'larger'))), None); n = n if n is not None else [n for n in x['node'].iter('node') if n.get('class', '').endswith('ImageView')][-1]; tap(n); return True
     if kind == 'slider':
-        tap(next(n for n in x['node'].iter('node') if rid(n) == 'seekbar_value')); time.sleep(.7); d.send_keys(what, clear=True); time.sleep(.2); tap(find('ok')); return True
+        tap(next(n for n in x['node'].iter('node') if rid(n) == 'seekbar_value')); time.sleep(.7); d(className='android.widget.EditText').set_text(what); time.sleep(.2); tap(find('ok')); return True
     tap_row(x); time.sleep(.8)
-    if kind == 'color': d.send_keys(what, clear=True); time.sleep(.2); r = tree(); tap(next(n for n in mine(r) if rid(n) == 'button1')); return True
+    if kind == 'color': d(className='android.widget.EditText').set_text(what); time.sleep(.2); r = tree(); tap(next(n for n in mine(r) if rid(n) == 'button1')); return True
     for i in range(8):
         r = tree(); n = next((n for n in mine(r) if n.get('class', '').endswith('CheckedTextView') and label(n) == what), None)
         if n is not None:
