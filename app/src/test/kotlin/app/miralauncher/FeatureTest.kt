@@ -1,5 +1,6 @@
 package app.miralauncher
 
+import app.miralauncher.icons.Moving
 import app.miralauncher.ui.NameText
 import app.miralauncher.ui.raisedButtons
 import android.content.Intent
@@ -397,5 +398,17 @@ class FeatureTest {
         assertEquals("phone", 0, lift(56, 56))
         org.robolectric.RuntimeEnvironment.setQualifiers("+sw800dp")
         assertEquals("tablet", 36, lift(56, 56)); assertEquals("gestures", 0, lift(56, 0)); assertEquals("plain bar", 0, lift(48, 48))
+    }
+
+    @Test fun darkMovingIconsStandOutFromADarkDrawer() {
+        for (kind in listOf("calendar-dark", "clock-dark")) {
+            val b = android.graphics.Bitmap.createBitmap(216, 216, android.graphics.Bitmap.Config.ARGB_8888)
+            val d = Moving.own(kind).draw(java.time.LocalDateTime.of(2026, 12, 24, 2, 31)) as android.graphics.drawable.AdaptiveIconDrawable
+            android.graphics.Canvas(b).let { c -> for (l in listOf(d.background, d.foreground)) { l.setBounds(0, 0, 216, 216); l.draw(c) } }
+            fun contrast(y: Int, with: Int) = androidx.core.graphics.ColorUtils.calculateContrast(with, b.getPixel(108, y).let { it or (0xFF shl 24) })
+            for (y in listOf(38, 176)) { // Just inside the top and the bottom edge of what is seen.
+                assertTrue("$kind vanishes at $y: ${contrast(y, 0xFF16161F.toInt())}", contrast(y, 0xFF16161F.toInt()) > 1.35); assertTrue("$kind at $y hides its text", contrast(y, Color.WHITE) > 7)
+            }
+        }
     }
 }

@@ -13,6 +13,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Bundle
@@ -57,6 +58,8 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
     fun bytes() = (MARK + name).toByteArray()
 
     companion object {
+        /** Light enough to be seen on a dark drawer or wallpaper, where a darker tile vanishes and leaves an icon that looks too small. */
+        private val DARK = intArrayOf(0xFF464F64.toInt(), 0xFF282E3C.toInt())
         private const val MARK = "mira-moving-icon|"
         private const val CLOCK = "com.android.launcher3."
 
@@ -83,10 +86,10 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
         }
 
         fun own(kind: String): Moving {
-            val dark = kind.endsWith("dark"); val back = if (dark) 0xFF20242E.toInt() else if (kind.endsWith("blue")) 0xFF3568D4.toInt() else 0xFFFAFAF7.toInt()
+            val dark = kind.endsWith("dark"); val back = if (dark) DARK[0] else if (kind.endsWith("blue")) 0xFF3568D4.toInt() else 0xFFFAFAF7.toInt()
             val ink = if (kind.endsWith("light")) 0xFF23262E.toInt() else 0xFFFFFFFF.toInt()
-            val clock = kind.startsWith("clock")
-            return Moving("own|$kind", clock, false) { t -> AdaptiveIconDrawable(ColorDrawable(back), if (clock) Sketch { c, p -> face(c, p, t, ink) } else Sketch { c, p -> sheet(c, p, t.toLocalDate(), ink, if (kind.endsWith("blue")) ink else 0xFFE5533D.toInt()) }) }
+            val clock = kind.startsWith("clock"); val accent = if (dark) 0xFFFF7A63.toInt() else 0xFFE5533D.toInt()
+            return Moving("own|$kind", clock, false) { t -> AdaptiveIconDrawable(if (dark) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, DARK) else ColorDrawable(back), if (clock) Sketch { c, p -> face(c, p, t, ink, accent) } else Sketch { c, p -> sheet(c, p, t.toLocalDate(), ink, if (kind.endsWith("blue")) ink else accent) }) }
         }
 
         // Both are drawn on 108 by 108 units, of which the middle 72 are seen.
@@ -96,14 +99,14 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
             p.color = accent; p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); line(d.dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, l).uppercase(l), 14f, 40f, 42f)
             p.color = ink; line(String.format(l, "%d", d.dayOfMonth), 40f, 50f, 76f)
         }
-        private fun face(c: Canvas, p: Paint, t: LocalDateTime, ink: Int) {
+        private fun face(c: Canvas, p: Paint, t: LocalDateTime, ink: Int, accent: Int) {
             p.strokeCap = Paint.Cap.ROUND
             fun ray(turn: Float, from: Float, to: Float, wide: Float, color: Int) {
                 val a = turn * 2 * PI - PI / 2; p.strokeWidth = wide; p.color = color
                 c.drawLine(54 + (from * cos(a)).toFloat(), 54 + (from * sin(a)).toFloat(), 54 + (to * cos(a)).toFloat(), 54 + (to * sin(a)).toFloat(), p)
             }
             for (i in 0 until 12) ray(i / 12f, if (i % 3 == 0) 24f else 26f, 28f, if (i % 3 == 0) 2.6f else 1.6f, ink and 0xFFFFFF or (0x80 shl 24))
-            ray((t.hour % 12 + t.minute / 60f) / 12, 0f, 14f, 4.4f, ink); ray(t.minute / 60f, 0f, 22f, 3f, 0xFFE5533D.toInt())
+            ray((t.hour % 12 + t.minute / 60f) / 12, 0f, 14f, 4.4f, ink); ray(t.minute / 60f, 0f, 22f, 3f, accent)
             p.color = ink; c.drawCircle(54f, 54f, 3f, p)
         }
 
