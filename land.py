@@ -10,7 +10,7 @@ def layout():
         if m and m[1] != N and 'walk' not in m[1]: apps.setdefault(m[1], m[1] + '/' + (m[1] + m[2] if m[2].startswith('.') else m[2]))
     L = list(apps.values()); items = []; nice = lambda c: re.sub('^android$', 'App', c.split('/')[0].split('.')[-1]).capitalize()
     def item(c=None, container=-100, x=0, y=0, rank=0, title='', kind='ITEM', screen=0, w=1):
-        i = len(items) + 1; items.append(dict(id=i, type=kind, container=container, screen=screen, x=x, y=y, w=w, h=1, rank=rank, title=title or nice(c), customTitle=True, target=f'app:{c}#-1' if c else None, icon=None, customIcon=False, swipeUp=None, swipeDown=None, provider=None, z=0)); return i
+        i = len(items) + 1; items.append(dict(id=i, type=kind, container=container, screen=screen, x=x, y=y, w=w, h=1, rank=rank, title=title or nice(c), customTitle=True, target=f'app:{c}#-1' if c else None, icon=None, customIcon=False, swipeUp=None, swipeDown=None, swipeToOpen=False, provider=None, profile=-1, link=0)); return i
     item(kind='SEARCH_BAR', title='Search', w=5)
     for i in range(5): item(L[i % len(L)], -101, i); item(L[(i + 5) % len(L)], x=i, y=3); item(L[(i + 3) % len(L)], x=i, y=1, screen=1)
     b = item(y=4, title='Everything', kind='FOLDER'); s = item(x=4, y=4, title='Few', kind='FOLDER'); item(L[1], x=2, y=4)
