@@ -25,14 +25,15 @@ jobs:
           retention-days: 3
   probe:
     needs: build
-    name: ${{ matrix.case }} on ${{ matrix.api }}
+    name: ${{ matrix.image }} ${{ matrix.case }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        api: ["30"]
-        case: [1, 2, 3, 4, 5, 6, 7, 8]
+        # Different builds of Android 11. "older" is the plain one from 2021, put in place of the present one.
+        image: [default, older, google_apis, aosp_atd]
+        case: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,16 +47,17 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
-          target: default
+          api-level: 30
+          target: ${{ matrix.image == 'older' && 'default' || matrix.image }}
           arch: x86_64
           ram-size: 3072M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          pre-emulator-launch-script: bash .github/image.sh ${{ matrix.image }}
           script: bash .github/probe.sh ${{ matrix.case }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: probe-${{ matrix.api }}-${{ matrix.case }}
+          name: probe-${{ matrix.image }}-${{ matrix.case }}
           path: results/
           retention-days: 3

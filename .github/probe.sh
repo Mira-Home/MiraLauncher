@@ -15,6 +15,5 @@ round() { # name package at-once trackball seed
   echo "$1 $5: crashes $(grep -c '^// CRASH' $d/monkey.txt), $(tail -1 $d/monkey.txt | cut -c1-40), lost: $(grep 'am_anr' $d/log.txt | sed -E 's/.*am_anr *: \[[0-9]+,[0-9]+,([^,]+),.*(source=0x[0-9a-f]+).*(action=[A-Z_]+).*/\1 \2 \3/' | cut -c1-90 | sort | uniq -c | tr '\n' ';')" | tee -a results/summary.txt
   gzip $d/log.txt
 }
-for i in 0 1 2 3 4; do
-  s=$((N + 100 * i)); round batches $PKG 0 50 $s; round atonce $PKG 1 50 $s
-done
+echo "build: $(adb shell getprop ro.build.fingerprint), patches $(adb shell getprop ro.build.version.security_patch)" | tee results/summary.txt
+for i in 0 1 2 3 4 5 6 7 8 9; do round batches $PKG 0 50 $((N + 100 * i)); done
