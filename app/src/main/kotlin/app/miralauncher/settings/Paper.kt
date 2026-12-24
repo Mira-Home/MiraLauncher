@@ -39,6 +39,25 @@ object Paper {
         if (id > 0) try { File(to, "new").let { it.writeBytes(picture); it.renameTo(File(to, "$id")) } } catch (_: java.io.IOException) { }
     }
 
+    /** The picture that is the wallpaper now, if Mira has it. */
+    fun copy(c: Context): ByteArray? = try { present(c)?.let { File(folder(c), "$it") }?.takeIf { it.exists() }?.readBytes() } catch (_: java.io.IOException) { null }
+
+    /** The number of the wallpaper, or null for one that moves or that cannot be told apart. */
+    private fun present(c: Context): Int? = WallpaperManager.getInstance(c).let { m -> if (m.wallpaperInfo != null) null else m.getWallpaperId(HOME).takeIf { it > 0 } }
+
+    /** Whether there is a wallpaper that is a picture. */
+    fun still(c: Context) = WallpaperManager.getInstance(c).wallpaperInfo == null
+
+    /** The user says that this is the present wallpaper. Its colours tell whether that can be, and then previews can show it. Not for the main thread. */
+    fun adopt(c: Context, picture: ByteArray) {
+        if (Build.VERSION.SDK_INT < 27) return; val id = present(c) ?: return
+        val there = WallpaperManager.getInstance(c).getWallpaperColors(HOME)?.primaryColor?.toArgb() ?: return
+        val small = BitmapFactory.decodeByteArray(picture, 0, picture.size, BitmapFactory.Options().apply { inSampleSize = 8 }) ?: return
+        val own = android.app.WallpaperColors.fromBitmap(small).run { listOfNotNull(primaryColor, secondaryColor, tertiaryColor) }.map { it.toArgb() }
+        if (own.any { alike(it, there) }) keep(c, id, picture)
+    }
+    private fun alike(a: Int, b: Int) = listOf(16, 8, 0).all { kotlin.math.abs((a shr it and 255) - (b shr it and 255)) <= 24 }
+
     /** Finds out about the wallpaper, unless it is known, and then runs [then] on the main thread. */
     fun look(context: Context, then: () -> Unit) {
         waiting += then; if (busy) return; busy = true

@@ -694,7 +694,9 @@
     <!-- Settings: themes. A theme is a look: colours, shapes and icon style, not the apps or where they are -->
     <string name="page_themes">Themes</string>
     <string name="save_look">Save this look</string>
-    <string name="save_look_about">Keeps the colours, shapes, icons and labels you have now. Apps and folders stay out of it, and so does the wallpaper, which Android does not let apps read. You can add a picture to the theme afterwards.</string>
+    <string name="save_look_about">Keeps the colours, shapes, icons and labels you have now. You can save the wallpaper with it. Apps and folders stay out of it.</string>
+    <string name="save_wallpaper">Save the wallpaper too</string>
+    <string name="save_wallpaper_choose">Android does not let Mira read this wallpaper, so choose its picture next.</string>
     <string name="theme_name">Name</string>
     <string name="save">Save</string>
     <!-- %1$s is a date -->

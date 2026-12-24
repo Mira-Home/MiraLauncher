@@ -227,6 +227,30 @@ class ThemeTest {
         val now = p.snapshot(); themes.tryOn(Choice(ready, null, false)); assertNotEquals(now, p.snapshot()); Themes(app).endTrial(); assertEquals(now, p.snapshot())
     }
 
+    /** Opens the question that saves the look, and answers it. */
+    private fun saveLook(name: String, check: (android.view.View) -> Unit) = ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a ->
+        settle(); val f = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first()
+        fun every(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) every(it) else listOf(it) }
+        every(f.preferenceScreen).first { it.title == a.getString(R.string.save_look) }.performClick(); settle()
+        val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        d.findViewById<android.widget.EditText>(R.id.theme_name)!!.setText(name); check(d.window!!.decorView); d.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle()
+    } }
+
+    @Test fun theLookIsSavedWithItsWallpaper() {
+        val themes = Themes(app); val bytes = png(Color.GREEN); val hint = app.getString(R.string.save_wallpaper_choose)
+        fun texts(v: android.view.View): List<String> = v.all().filterIsInstance<TextView>().filter { it.isShown }.map { "${it.text}" }
+        // Another app has set it: the user is asked for its picture, and the theme is there even without.
+        saveLook("Chosen") { v -> assertTrue(hint in texts(v)); assertTrue(v.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked) }
+        assertEquals(Intent.ACTION_GET_CONTENT, org.robolectric.Shadows.shadowOf(app).nextStartedActivity.let { i -> generateSequence(i) { org.robolectric.Shadows.shadowOf(app).nextStartedActivity }.last().action })
+        assertNull(themes.all().values.single { it.name == "Chosen" }.wallpaper)
+        // Mira has set it, so it has the picture.
+        assertTrue(themes.hang(Theme("x", "", emptyMap(), bytes)))
+        org.junit.Assume.assumeTrue(android.app.WallpaperManager.getInstance(app).getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) > 0)
+        saveLook("Known") { v -> assertFalse(hint in texts(v)) }; assertArrayEquals(bytes, themes.all().values.single { it.name == "Known" }.wallpaper)
+        saveLook("Bare") { v -> v.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked = false }; assertNull(themes.all().values.single { it.name == "Bare" }.wallpaper)
+        themes.use(Choice(themes.ready()[0], null, false, saveFirst = true)); assertArrayEquals("the look from before too", bytes, themes.all().values.single { it.name !in listOf("Chosen", "Known", "Bare") }.wallpaper)
+    }
+
     @Test fun wallpapersOfThemes() {
         for (t in Themes(app).ready()) { assertTrue(t.name, t.hasWallpaper); val b = Wallpapers.paint(t.painted!!, 270, 600)
             System.getenv("PICTURES")?.let { d -> File(d, "wallpaper-${t.painted}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }

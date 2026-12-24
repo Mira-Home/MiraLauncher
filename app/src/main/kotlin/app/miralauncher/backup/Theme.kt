@@ -181,10 +181,11 @@ class Themes(private val app: App) {
         )
     }
 
-    fun keep(t: Theme) {
+    /** Tells the name of its file. */
+    fun keep(t: Theme): String {
         dir.mkdirs()
         val same = all().entries.firstOrNull { it.value.name == t.name }?.key
-        File(dir, same ?: "${System.currentTimeMillis()}.miratheme").writeBytes(ThemeFile.write(t))
+        return (same ?: "${System.currentTimeMillis()}.miratheme").also { File(dir, it).writeBytes(ThemeFile.write(t)) }
     }
     fun drop(file: String) { File(dir, File(file).name).delete() }
 
@@ -194,7 +195,7 @@ class Themes(private val app: App) {
     fun use(c: Choice) {
         endTrial()
         val name = c.theme.name.ifEmpty { app.str(R.string.unnamed_theme) }
-        if (c.saveFirst) keep(ThemeFile.current(app, app.str(R.string.look_before, name, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))))
+        if (c.saveFirst) keep(ThemeFile.current(app, app.str(R.string.look_before, name, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))).copy(wallpaper = Paper.copy(app)))
         if (c.keep && c.file == null) keep(c.theme)
         c.restyle?.let { app.prefs[P.styleOwnIcons] = it }
         apply(with(c.theme, c.mine))

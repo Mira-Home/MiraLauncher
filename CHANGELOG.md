@@ -66,6 +66,8 @@ lines that were added since the one before it, and a release lists all of its se
   you left it, swiping left and right, and gestures that jump to a page.
 - One row of apps in search, search cards, the private keyboard and a black notification bar come along from Nova too.
 - Choose how many rows of frequent, recent or new apps search shows before you type.
+- "Save this look" saves the wallpaper too, unless you untick it. If Mira did not set your wallpaper itself, it asks you for the picture,
+  as Android does not let apps read it. The settings then show the right part of it in previews as well.
 
 ### Changed
 
@@ -99,6 +101,7 @@ lines that were added since the one before it, and a release lists all of its se
 - A page about Android versions, under "About and advanced": what works on your phone, and what each version can and cannot do.
 - Problem reports always name your icon pack, and say more about your phone and the permissions Mira has. Your other apps are still
   left out.
+- The page about permissions no longer has the style of notification badges. It is under "Notifications and cards".
 
 ### Fixed
 

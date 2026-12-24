@@ -14,6 +14,7 @@ import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.backup.Themes
 import app.miralauncher.model.P
+import app.miralauncher.service.BadgeService
 import app.miralauncher.settings.Hole
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.Ink
@@ -57,6 +58,15 @@ class LayoutTest {
             assertEquals(a.getString(R.string.off), row())
         }
         p[P.wiggle] = true; open("icons") { a -> val f = a.supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().first(); assertTrue((0 until f.preferenceScreen.preferenceCount).map(f.preferenceScreen::getPreference).filterIsInstance<androidx.preference.PreferenceGroup>().any { g -> (0 until g.preferenceCount).any { g.getPreference(it).summary == a.getString(R.string.wiggle) } }) }
+    }
+
+    @Test fun thePermissionsPageIsOnlyAboutPermissions() {
+        android.provider.Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", android.content.ComponentName(app, BadgeService::class.java).flattenToString())
+        fun badges(page: String): Boolean { var there = false; open(null) { a ->
+            val f = Page().apply { arguments = android.os.Bundle().apply { putString("page", page) } }; a.supportFragmentManager.beginTransaction().replace(android.R.id.content, f).commitNow(); settle()
+            there = f.findPreference<androidx.preference.Preference>(P.badgeStyle.key) != null
+        }; return there }
+        assertFalse(badges("permissions")); assertTrue(badges("setup_permissions")); assertTrue(badges("badges"))
     }
 
     @Test fun oldPagesLeadToTheNewOnes() { for ((old, new) in Page.MOVED) open(old) { a -> assertEquals(old, a.getString(Page.TITLES.getValue(new)), a.title) } }

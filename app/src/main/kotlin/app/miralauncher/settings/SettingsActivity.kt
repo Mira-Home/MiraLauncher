@@ -23,6 +23,7 @@ import app.miralauncher.backup.MiraBackup
 import app.miralauncher.backup.Theme
 import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.Themes
+import app.miralauncher.backup.Wallpapers
 import app.miralauncher.count
 import app.miralauncher.icons.IconPack
 import app.miralauncher.model.*
@@ -178,6 +179,17 @@ class Page : PreferenceFragmentCompat() {
             toast(str(R.string.backup_saved))
         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
+    /** The picture of the present wallpaper, for the theme that was just saved. */
+    private val picture = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val file = arguments?.getString(HANG); val app = this.app
+        if (uri != null && file != null) kotlin.concurrent.thread {
+            val failed = try {
+                val b = Wallpapers.read(app.contentResolver, uri, app.resources.displayMetrics.run { maxOf(widthPixels, heightPixels) })
+                Themes(app).run { all()[file]?.let { keep(it.copy(wallpaper = b)) } }; try { Paper.adopt(app, b) } catch (_: RuntimeException) { }; null
+            } catch (e: IOException) { e.message.orEmpty() } catch (e: RuntimeException) { e.message.orEmpty() }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { if (failed != null) toast(str(R.string.backup_failed, failed)); reload() }
+        }
+    }
     private val saveReport = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) try {
             ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Report.write(app).toByteArray()) }; toast(str(R.string.report_saved))
@@ -226,6 +238,8 @@ class Page : PreferenceFragmentCompat() {
         build(arguments?.getString("page")); builtWith = shows()
         at?.let { (m, n, top) -> listView.post { if (view != null) m.scrollToPositionWithOffset(n, top) } }
     }
+    /** Which theme waits for its picture. */
+    private val HANG = "hang"
     /** Whether the list holds results of a search. */
     private var found = false
 
@@ -238,7 +252,7 @@ class Page : PreferenceFragmentCompat() {
             null -> menu()
             "themes" -> themes(); "themes_night" -> nightColours(); "bars" -> bars(); "menu" -> longPress()
             "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "packs" -> packs(); "fill" -> fill()
-            "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions", "setup_permissions" -> permissions(); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
+            "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions" -> permissions(); "setup_permissions" -> permissions(setup = true); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
     }
 
@@ -654,10 +668,21 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.your_look)) {
             link(str(R.string.save_look), str(R.string.save_look_about)) {
                 val field = android.widget.EditText(c).apply { id = R.id.theme_name; setSingleLine(); hint = str(R.string.theme_name) }
-                val box = android.widget.FrameLayout(c).apply { setPadding(c.dp(24), c.dp(8), c.dp(24), 0); addView(field) }
+                val paper = Paper.copy(c); val still = Paper.still(c)
+                val wall = android.widget.CheckBox(c).apply { id = R.id.theme_wallpaper; text = str(R.string.save_wallpaper); isChecked = true }
+                val box = android.widget.LinearLayout(c).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(24), c.dp(8), c.dp(24), 0); addView(field)
+                    // One that moves is an app, not a picture.
+                    if (still) addView(wall)
+                    if (still && paper == null) addView(android.widget.TextView(c).apply { text = str(R.string.save_wallpaper_choose); textSize = 13f; wall.setOnCheckedChangeListener { _, on -> visibility = if (on) View.VISIBLE else View.GONE } })
+                }
                 Question(c).setTitle(str(R.string.save_look)).setView(box).setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(str(R.string.save)) { _, _ ->
-                        try { all.keep(ThemeFile.current(app, field.text.toString().trim().ifEmpty { str(R.string.my_theme, LocalDate.now().toString()) })); reload() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
+                        try {
+                            val with = still && wall.isChecked
+                            val file = all.keep(ThemeFile.current(app, field.text.toString().trim().ifEmpty { str(R.string.my_theme, LocalDate.now().toString()) }).copy(wallpaper = paper.takeIf { with })); reload()
+                            if (with && paper == null && isAdded) { arguments?.putString(HANG, file); picture.launch("image/*") }
+                        } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
                     }.show()
             }
             link(str(R.string.import_theme), str(R.string.import_theme_about)) { startActivity(Intent(c, ImportActivity::class.java)) }
@@ -853,13 +878,13 @@ class Page : PreferenceFragmentCompat() {
     // ---- Permissions ----------------------------------------------------------------------------------------------
 
     /** Each permission with what it is for, and whether Mira has it. */
-    private fun permissions() {
+    private fun permissions(setup: Boolean = false) {
         note(str(R.string.permissions_about))
         for (a in Access.entries) {
             val on = a.allowed(ctx)
             link(str(a.label), str(if (on) R.string.access_on else R.string.access_off, str(a.why))) { ask(a) }.apply { setIcon(if (on) R.drawable.ic_check_on else R.drawable.ic_check_off); isIconSpaceReserved = true }
-            // Without a style, there is nothing to see on the icons.
-            if (a == Access.NOTIFICATIONS && on) badgeStyle(str(R.string.page_badges)).isIconSpaceReserved = true
+            // Without a style, there is nothing to see on the icons. Later, that is on the page about notifications.
+            if (setup && a == Access.NOTIFICATIONS && on) badgeStyle(str(R.string.page_badges)).isIconSpaceReserved = true
         }
         // Since Android 13, apps installed from a file are refused these two at first.
         if (android.os.Build.VERSION.SDK_INT >= 33 && !(BadgeService.enabled(ctx) && ActionService.enabled(ctx))) link(str(R.string.restricted), str(R.string.restricted_about)) { settings(Access.appInfo(ctx)) }.isIconSpaceReserved = true
