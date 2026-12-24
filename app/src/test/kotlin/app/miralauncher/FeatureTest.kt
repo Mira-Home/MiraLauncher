@@ -411,4 +411,13 @@ class FeatureTest {
             }
         }
     }
+
+    @Test fun aChosenLabelColorIsKept() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as App; val p = app.prefs; val green = 0x8020C040.toInt()
+        fun drawer() = Look(app, p).drawerCell(app).color
+        p[P.nightMode] = "OFF"; p[P.drawerColor] = Color.WHITE; p[P.drawerCell.labelColor] = green; assertEquals("as chosen", green, drawer())
+        p[P.folderBackground] = Color.WHITE; p[P.folderCell.labelColor] = green; assertEquals("in folders too", green, Look(app, p).folderCell(app).color)
+        p[P.drawerCell.labelColor] = Color.WHITE; assertTrue("white on white cannot be read", drawer() != Color.WHITE)
+        p[P.drawerCell.labelColor] = 0xFF202124.toInt(); p[P.nightMode] = "ALWAYS"; assertTrue("dark on a night background", androidx.core.graphics.ColorUtils.calculateLuminance(drawer()) > .5)
+    }
 }

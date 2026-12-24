@@ -34,6 +34,7 @@ lines that were added since the one before it, and a release lists all of its se
 - The app that fits a search best has a card of its own, with its shortcuts and its app info.
 - Clear a search with one tap, or open the app store from there while nothing is typed.
 - Clock icons show the time, and calendar icons the date, if the app or your icon pack has such icons.
+- Clock icons have a seconds hand. It moves only while you can see it, battery saver hides it, and you can turn it off under Look and feel, Icons.
 - Give any app a calendar or clock icon that moves: hold it, tap "Edit", then its icon, then "Moving icons".
 - "Try it on your home screen" shows a theme on your own home screen before you use it, with buttons to go back or keep it.
 - Mira's own themes bring a wallpaper, and you can give one to a theme you saved. You choose each time whether to set it.
@@ -92,7 +93,7 @@ lines that were added since the one before it, and a release lists all of its se
 - With large text, names in the long-press menu and the home screen editor are no longer cut or broken within a word.
 - With large text on a low screen, icons no longer shrink to dots to make room for their names.
 - On tablets with navigation buttons, Android's buttons no longer lie on top of the dock.
-- Clock icons have a seconds hand. It moves only while you can see it, battery saver hides it, and you can turn it off under Look and feel, Icons.
+- A label colour that you choose for the drawer or folders is used as it is, rather than becoming black or white if it is a little faint.
 - The dark calendar and clock icons stand out from a dark background, where they looked smaller than the icons around them.
 - Back from the preview of a settings page, it is where you left it.
 - A folder without a name is level with the icons beside it, and screen readers say what is in it.

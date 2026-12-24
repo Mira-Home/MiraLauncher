@@ -23,7 +23,7 @@ fun View.dp(v: Number): Int = context.dp(v)
 val View.rtl: Boolean get() = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
 
 /** Resolved label and icon settings for one surface. */
-class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null, /** For one that stands out from the rest, and always has its name. */ big: Boolean = false) {
+class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null, /** For one that stands out from the rest, and always has its name. */ big: Boolean = false, /** Whether the background is the one the user set, not one for the night or from the wallpaper. */ asSet: Boolean = false) {
     val iconSize = context.dp((if (big) 60 else 48) * p[if (p[c.matchDesktop]) P.desktopCell.iconScale else c.iconScale] / 100f)
     val label = big || p[c.label]
     /** How fast things move, in percent. 0 is not at all. */
@@ -32,10 +32,13 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
     val shadow = p[c.labelShadow]
     val singleLine = p[c.singleLine]
     val font: Typeface = if (big) Typeface.DEFAULT else Typeface.create(p[c.labelFont], Typeface.NORMAL)
-    /** On a night-mode surface the chosen colour may be unreadable; then black or white is used instead. */
+    /**
+     * On a night-mode surface the chosen colour may be unreadable; then black or white is used instead.
+     * Who chose both colours gets them, unless the names would as good as vanish, as they can after an import.
+     */
     val color = p[c.labelColor].let { chosen ->
         if (onBackground == null) chosen
-        else ColorUtils.setAlphaComponent(onBackground, 255).let { bg -> if (ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(chosen, 255), bg) < 3) Look.textOn(bg) else chosen }
+        else ColorUtils.setAlphaComponent(onBackground, 255).let { bg -> if (ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(chosen, 255), bg) < if (asSet && p.sp.contains(c.labelColor.key)) 1.3 else 3.0) Look.textOn(bg) else chosen }
     }
 
     /** A folder icon's background, nudged if it would otherwise vanish into the surface behind it. */
@@ -99,8 +102,8 @@ class Look(private val c: Context, private val p: Prefs) {
 
     fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
     fun dock(c: Context) = CellStyle(c, p, P.dockCell)
-    fun drawerCell(c: Context) = CellStyle(c, p, P.drawerCell, if (p[P.drawerCards]) drawerCard else drawer)
-    fun folderCell(c: Context) = CellStyle(c, p, P.folderCell, folder)
+    fun drawerCell(c: Context) = CellStyle(c, p, P.drawerCell, if (p[P.drawerCards]) drawerCard else drawer, asSet = if (p[P.drawerCards]) drawerCard == p[P.drawerCardColor] else drawer == p[P.drawerColor])
+    fun folderCell(c: Context) = CellStyle(c, p, P.folderCell, folder, asSet = folder == p[P.folderBackground])
 
     /** Animation length scaled by the user's speed setting. 0 % means no animation. */
     fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)
