@@ -18,25 +18,25 @@ import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.str
 
-/** The search bar on the home screen: a logo, the words, and buttons. */
+/** The search bar on the home screen: a logo, the words, and buttons. One that [stands] beside the dock has no room for words. */
 @SuppressLint("ViewConstructor")
-class SearchBar(private val l: LauncherActivity) : LinearLayout(l) {
+class SearchBar(private val l: LauncherActivity, private val stands: Boolean = false) : LinearLayout(l) {
     private val p = l.app.prefs
     private val bg = l.look.searchBar
     private val ink = l.look.inkOn(bg)
 
     init {
-        gravity = Gravity.CENTER_VERTICAL; isClickable = true; alpha = .95f; contentDescription = str(R.string.search)
+        orientation = if (stands) VERTICAL else HORIZONTAL; gravity = if (stands) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL; isClickable = true; alpha = .95f; contentDescription = str(R.string.search)
         val radius = dp(p[P.searchBarRadius]).toFloat()
         background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 40)), l.look.panel(bg, radius), Look.rounded(Color.WHITE, radius))
         if (p[P.searchBarOutline]) foreground = Look.rounded(Color.TRANSPARENT, radius).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 110)) }
         if (p[P.searchBarShadow]) { elevation = dp(4).toFloat(); outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, minOf(radius, v.height / 2f)) } }
         setOnClickListener { l.actions.open(Launchable.parse(p[P.searchBarAction]) ?: Launchable.Do(Action.APP_SEARCH)) }
-        val logo = when (p[P.searchBarLogo]) { "SEARCH" -> R.drawable.ic_search; "MIRA" -> R.drawable.ic_fg; else -> 0 }
-        if (logo != 0) addView(ImageView(l).apply { setImageResource(logo); if (logo == R.drawable.ic_search) setColorFilter(ink) }, LayoutParams(dp(24), dp(24)).apply { marginStart = dp(16) })
+        val logo = when (p[P.searchBarLogo]) { "SEARCH" -> R.drawable.ic_search; "MIRA" -> R.drawable.ic_fg; else -> if (stands) R.drawable.ic_search else 0 }
+        if (logo != 0) addView(ImageView(l).apply { setImageResource(logo); if (logo == R.drawable.ic_search) setColorFilter(ink) }, LayoutParams(dp(24), dp(24)).apply { if (stands) topMargin = dp(16) else marginStart = dp(16) })
         val on = p[P.searchBarButtons]
-        val date = "DATE" in on
-        addView(TextView(l).apply { text = str(R.string.search); textSize = 16f; setTextColor(ink); setPaddingRelative(dp(if (logo == 0) 20 else 12), 0, dp(8), 0); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        val date = "DATE" in on && !stands
+        if (stands) addView(View(l), LayoutParams(1, 0, 1f)) else addView(TextView(l).apply { text = str(R.string.search); textSize = 16f; setTextColor(ink); setPaddingRelative(dp(if (logo == 0) 20 else 12), 0, dp(8), 0); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         if (date) addView(TextClock(l).apply {
             val pattern = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEMMMd")
             format12Hour = pattern; format24Hour = pattern; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setPaddingRelative(0, 0, dp(12), 0)
@@ -48,7 +48,7 @@ class SearchBar(private val l: LauncherActivity) : LinearLayout(l) {
         if ("GOOGLE" in on) l.app.apps.all.firstOrNull { it.component.packageName == GOOGLE }?.let { g -> add(ImageView(l).apply { setImageBitmap(l.app.icons.of(g)) }, g.label) { l.actions.open(g.target) } }
         button("STORE", R.drawable.ic_store, R.string.app_store) { l.actions.openStore() }
         button("DRAWER", R.drawable.ic_page_drawer, R.string.action_app_drawer) { l.openDrawer() }
-        if (on.any { it != "DATE" }) setPaddingRelative(0, 0, dp(6), 0)
+        if (on.any { it != "DATE" }) if (stands) setPadding(0, 0, 0, dp(6)) else setPaddingRelative(0, 0, dp(6), 0)
     }
 
     private fun add(v: ImageView, name: String, act: () -> Unit) {

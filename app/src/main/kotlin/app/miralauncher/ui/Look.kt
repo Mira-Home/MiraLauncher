@@ -91,10 +91,10 @@ class Look(private val c: Context, private val p: Prefs) {
     }
     fun panel(color: Int, radius: Float) = panel(color, FloatArray(8) { radius })
 
-    /** The dock's background. */
-    fun dockPanel(): Drawable {
+    /** The dock's background. One that stands at the side has its corners turned along with it. */
+    fun dockPanel(stands: Boolean = false): Drawable {
         val r = c.dp(p[P.dockRadius]).toFloat(); val on = p[P.dockCorners]
-        return panel(dock, listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT").flatMap { k -> List(2) { if (k in on) r else 0f } }.toFloatArray())
+        return panel(dock, (if (stands) listOf("TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT", "TOP_LEFT") else listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT")).flatMap { k -> List(2) { if (k in on) r else 0f } }.toFloatArray())
     }
 
     /** Black or white, whichever reads better on this colour. If the wallpaper shows through, that counts too. */

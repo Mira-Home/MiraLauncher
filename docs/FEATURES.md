@@ -45,7 +45,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Media controls, own cards, Mira's own feed page, guided setup | Unit tests |
 | Smart folders, frequent shortcuts, parcel numbers, clock hidden, saving an app as a file | Unit tests |
 | Wallpaper colours, wiggling icons, blink and circle animations, notifications in the menu | Built |
-| Landscape | Every screen is tested on its side, and turning the phone there and back |
+| Landscape, with the dock at the side | Every screen is tested on its side, and turning the phone there and back |
 | Right-to-left layout | Every screen is tested to be the mirror image of the other direction |
 | Automation (Tasker and similar) | Built |
 | Nova import: layout, dock, folders, drawer, icons, settings | Tested with one real backup and one made by hand |

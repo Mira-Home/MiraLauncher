@@ -136,8 +136,8 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         if (named() && label.isNotEmpty() && !unnamed) {
             c.save()
             if (beside) {
-                val l = layoutText(maxOf(1, (width - b.width() - dp(40)).toInt()))
-                c.translate(if (rtl) dp(12).toFloat() else b.right + dp(16), (height - l.height) / 2f); l.draw(c)
+                val gap = dp(if (horizontal) 16 else 8); val l = layoutText(maxOf(1, (width - b.width() - dp(24) - gap).toInt()))
+                c.translate(if (rtl) dp(12).toFloat() else b.right + gap, (height - l.height) / 2f); l.draw(c)
             } else { c.translate(dp(2).toFloat(), b.bottom + dp(4)); layoutText(maxOf(1, width - dp(4))).draw(c) }
             c.restore()
         }
@@ -274,8 +274,11 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     }
 }
 
-/** Grid of cells. Children may sit at fractional positions. */
-class CellLayout(context: Context, val cols: Int, val rows: Int) : ViewGroup(context) {
+/**
+ * Grid of cells. Children may sit at fractional positions. One that [stands] is on end, as a row is when the phone is turned: its first
+ * column is at the bottom, and its first row at the left. Everything outside still counts in columns and rows.
+ */
+class CellLayout(context: Context, val cols: Int, val rows: Int, private val stands: Boolean = false) : ViewGroup(context) {
     class Params(var x: Float, var y: Float, var w: Float, var h: Float, val item: Item?) : LayoutParams(MATCH_PARENT, MATCH_PARENT)
 
     private var mark: RectF? = null
@@ -283,8 +286,8 @@ class CellLayout(context: Context, val cols: Int, val rows: Int) : ViewGroup(con
 
     init { clipChildren = false; clipToPadding = false; setWillNotDraw(false) }
 
-    val cellW get() = (width - paddingLeft - paddingRight) / cols.toFloat()
-    val cellH get() = (height - paddingTop - paddingBottom) / rows.toFloat()
+    val cellW get() = (width - paddingLeft - paddingRight) / (if (stands) rows else cols).toFloat()
+    val cellH get() = (height - paddingTop - paddingBottom) / (if (stands) cols else rows).toFloat()
 
     fun put(v: View, x: Float, y: Float, w: Float, h: Float, item: Item? = null) { v.translationX = 0f; v.translationY = 0f; addView(v, Params(x, y, w, h, item)) }
 
@@ -292,39 +295,45 @@ class CellLayout(context: Context, val cols: Int, val rows: Int) : ViewGroup(con
     fun columnAt(px: Float): Float = ((px - paddingLeft) / cellW).let { if (rtl) cols - it else it }
     fun rowAt(py: Float): Float = (py - paddingTop) / cellH
 
+    /** The column and row under a position in this view. */
+    fun at(px: Float, py: Float): Pair<Float, Float> = if (stands) cols - rowAt(py) to (px - paddingLeft) / cellW else columnAt(px) to rowAt(py)
+
+    /** Where a part of the grid is in this view. */
+    private fun place(x: Float, y: Float, w: Float, h: Float) = if (stands) RectF(y, cols - x - w, y + h, cols - x) else (if (rtl) cols - x - w else x).let { RectF(it, y, it + w, y + h) }
+
     /** Slides icons to where they would go, without changing anything yet, and outlines where a drop would land. */
     fun preview(moves: Map<Item, Pair<Float, Float>>, target: RectF?, ms: Long) {
         for (i in 0 until childCount) getChildAt(i).let { v ->
             val p = v.layoutParams as Params
             val to = moves[p.item]
-            val tx = if (to == null) 0f else (to.first - p.x) * cellW * if (rtl) -1 else 1
-            val ty = if (to == null) 0f else (to.second - p.y) * cellH
+            val now = place(p.x, p.y, p.w, p.h); val then = if (to == null) now else place(to.first, to.second, p.w, p.h)
+            val tx = (then.left - now.left) * cellW; val ty = (then.top - now.top) * cellH
             v.animate().translationX(tx).translationY(ty).setDuration(ms).start()
         }
         if (mark != target) { mark = target; invalidate() }
     }
 
     override fun onDraw(c: Canvas) {
-        val m = mark ?: return
-        val x = paddingLeft + (if (rtl) cols - m.right else m.left) * cellW; val y = paddingTop + m.top * cellH
+        val m = mark?.let { place(it.left, it.top, it.width(), it.height()) } ?: return
+        val x = paddingLeft + m.left * cellW; val y = paddingTop + m.top * cellH
         c.drawRoundRect(x + dp(4), y + dp(4), x + m.width() * cellW - dp(4), y + m.height() * cellH - dp(4), dp(14).toFloat(), dp(14).toFloat(), markPaint)
     }
 
     override fun onMeasure(ws: Int, hs: Int) {
         // In something that scrolls, it is as high as it was asked to be, not as what shows of it.
         setMeasuredDimension(MeasureSpec.getSize(ws), if (MeasureSpec.getMode(hs) == MeasureSpec.UNSPECIFIED && minimumHeight > 0) minimumHeight else MeasureSpec.getSize(hs))
-        val cw = (measuredWidth - paddingLeft - paddingRight) / cols.toFloat()
-        val ch = (measuredHeight - paddingTop - paddingBottom) / rows.toFloat()
+        val cw = (measuredWidth - paddingLeft - paddingRight) / (if (stands) rows else cols).toFloat()
+        val ch = (measuredHeight - paddingTop - paddingBottom) / (if (stands) cols else rows).toFloat()
         for (i in 0 until childCount) getChildAt(i).let { v ->
-            val p = v.layoutParams as Params
-            v.measure(MeasureSpec.makeMeasureSpec(maxOf(1, (p.w * cw).toInt()), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(maxOf(1, (p.h * ch).toInt()), MeasureSpec.EXACTLY))
+            val p = (v.layoutParams as Params).let { place(it.x, it.y, it.w, it.h) }
+            v.measure(MeasureSpec.makeMeasureSpec(maxOf(1, (p.width() * cw).toInt()), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(maxOf(1, (p.height() * ch).toInt()), MeasureSpec.EXACTLY))
         }
     }
 
     override fun onLayout(c: Boolean, l: Int, t: Int, r: Int, b: Int) {
         for (i in 0 until childCount) getChildAt(i).let { v ->
-            val p = v.layoutParams as Params
-            val x = (paddingLeft + (if (rtl) cols - p.x - p.w else p.x) * cellW).toInt(); val y = (paddingTop + p.y * cellH).toInt()
+            val p = (v.layoutParams as Params).let { place(it.x, it.y, it.w, it.h) }
+            val x = (paddingLeft + p.left * cellW).toInt(); val y = (paddingTop + p.top * cellH).toInt()
             v.layout(x, y, x + v.measuredWidth, y + v.measuredHeight)
         }
     }

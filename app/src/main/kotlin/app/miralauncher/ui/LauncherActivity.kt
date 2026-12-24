@@ -64,6 +64,10 @@ class LauncherActivity : AppCompatActivity() {
     private lateinit var home: GestureLayer
     private lateinit var column: LinearLayout
     private lateinit var dock: PagedView
+    /** What stands at the right edge while a phone is on its side: the dock, and a search bar beside it. */
+    private var strip: LinearLayout? = null
+    /** A phone on its side has room beside the page rather than below it. */
+    private val aside get() = resources.configuration.run { screenWidthDp > screenHeightDp && smallestScreenWidthDp < 600 }
     private lateinit var indicator: PageIndicator
     private lateinit var drawer: AppDrawer
     /** Open folders, innermost last. */
@@ -332,7 +336,8 @@ class LauncherActivity : AppCompatActivity() {
         if (::workspace.isInitialized) for (i in 0 until workspace.childCount) (workspace.getChildAt(i) as ViewGroup).removeAllViews()
         val dockPage = if (::dock.isInitialized && p[P.dockKeepPage]) dock.page else 0
         val out = dockOut
-        if (::dock.isInitialized) home.removeView(dock)
+        if (::dock.isInitialized) (dock.parent as? ViewGroup)?.removeView(dock)
+        strip?.let(home::removeView); strip = null; val stands = aside
         iconViews.clear()
         column.removeAllViews()
 
@@ -348,7 +353,7 @@ class LauncherActivity : AppCompatActivity() {
 
         dock = PagedView(this).apply { infinite = p[P.dockInfinite]; durationMs = scroll }
         val dockStyle = look.dock(this)
-        for (s in 0 until p[P.dockPages]) dock.addView(CellLayout(this, p[P.dockCols], 1).apply {
+        for (s in 0 until p[P.dockPages]) dock.addView(CellLayout(this, p[P.dockCols], 1, stands).apply {
             app.store.inBox(Box.DOCK, s).filter { it.x < p[P.dockCols] }.forEach { put(iconFor(it, dockStyle), it.x, 0f, 1f, 1f, it) }
         })
         dock.jumpTo(dockPage)
@@ -357,17 +362,32 @@ class LauncherActivity : AppCompatActivity() {
         if (p[P.searchBar] == "TOP") column.addView(searchBar(true), bar)
         column.addView(workspace, LinearLayout.LayoutParams(MATCH, 0, 1f))
         column.addView(indicator, LinearLayout.LayoutParams(MATCH, dp(if (p[P.indicator] == "NONE") 0 else 16)))
-        if (p[P.searchBar] == "DOCK_ABOVE") column.addView(searchBar(true), bar)
+        if (p[P.searchBar] == "DOCK_ABOVE" && !stands) column.addView(searchBar(true), bar)
+        val bars = listOf("DOCK_ABOVE", "DOCK_BELOW").associateWith { if (stands && p[P.searchBar] == it) SearchBar(this, stands = true).also(::ownMenu) else null }
+        val high = LinearLayout.LayoutParams(dp(48), MATCH).apply { setMargins(dp(4), dp(8), dp(4), dp(8)) }
+        // Its parts are in the same order whichever way the language runs, as its place is.
+        val s = if (stands) LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR } else null
+        bars["DOCK_ABOVE"]?.let { s!!.addView(it, high) }
         if (p[P.dockEnabled]) {
             val probe = IconView(this, dockStyle).apply { label = "x"; measure(0, 0) }
             val h = probe.measuredHeight + 2 * dp(p[P.dockPadH]); val side = dp(p[P.dockPadW])
-            if (p[P.dockOverlay]) {
+            if (stands) dock.layoutDirection = resources.configuration.layoutDirection
+            if (s != null && !p[P.dockOverlay]) s.addView(dock, LinearLayout.LayoutParams(h, MATCH).apply { setMargins(0, side, 0, side) })
+            else if (stands) {
+                home.addView(dock, FrameLayout.LayoutParams(h, MATCH, Gravity.RIGHT).apply { setMargins(0, side, 0, side) }) // to the right in every language
+                dock.visibility = if (out) View.VISIBLE else View.GONE
+            } else if (p[P.dockOverlay]) {
                 home.addView(dock, FrameLayout.LayoutParams(MATCH, h, Gravity.BOTTOM).apply { setMargins(side, 0, side, 0) })
                 dock.visibility = if (out) View.VISIBLE else View.GONE
             } else column.addView(dock, LinearLayout.LayoutParams(MATCH, h).apply { setMargins(side, 0, side, 0) })
         }
+        bars["DOCK_BELOW"]?.let { s!!.addView(it, high) }
+        val wide = if (s == null || s.childCount == 0) 0 else { s.measure(0, View.MeasureSpec.makeMeasureSpec(resources.displayMetrics.heightPixels, View.MeasureSpec.EXACTLY)); s.measuredWidth }
+        if (wide > 0) { strip = s; home.addView(s, 1, FrameLayout.LayoutParams(wide, MATCH, Gravity.RIGHT)) } // to the right in every language
+        (column.layoutParams as FrameLayout.LayoutParams).setMargins(0, 0, wide, 0) // to the right in every language
+        column.requestLayout()
         dockBackground()
-        if (p[P.searchBar] == "DOCK_BELOW") column.addView(searchBar(true), bar)
+        if (p[P.searchBar] == "DOCK_BELOW" && !stands) column.addView(searchBar(true), bar)
         workspace.jumpTo(page)
         bindBadges()
         drawer.invalidateContent()
@@ -393,8 +413,9 @@ class LauncherActivity : AppCompatActivity() {
 
     /** [fixed] is for a bar that is not an item on a page, and so has no menu of its own. */
     private fun searchBar(fixed: Boolean = false): View = SearchBar(this).apply {
-        if (fixed) setOnLongClickListener { v -> boundsInRoot(v).let { b -> menu(barRows(), b.centerX(), b.top, b.bottom) }; true }
+        if (fixed) ownMenu(this)
     }
+    private fun ownMenu(bar: View) = bar.setOnLongClickListener { v -> boundsInRoot(v).let { b -> menu(barRows(), b.centerX(), b.top, b.bottom) }; true }
 
     private fun barRows() = listOf(
         MenuRow(str(R.string.paste)) { openSearch(getSystemService(android.content.ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()) },
@@ -413,20 +434,20 @@ class LauncherActivity : AppCompatActivity() {
     private fun showDock(show: Boolean) {
         if (!dockSlides || show == dockOut) return
         dockShown = show
-        val ms = look.ms(200); val away = (dock.height.coerceAtLeast(dp(96)) + insets.bottom).toFloat()
+        val ms = look.ms(200); val away = if (aside) (dock.width.coerceAtLeast(dp(96)) + insets.right).toFloat() else (dock.height.coerceAtLeast(dp(96)) + insets.bottom).toFloat()
         dock.animate().cancel()
-        if (show) { dock.visibility = View.VISIBLE; dock.translationY = if (ms > 0) away else 0f; dock.animate().translationY(0f).setDuration(ms).withEndAction(null).start() }
-        else if (ms == 0L) dock.visibility = View.GONE else dock.animate().translationY(away).setDuration(ms).withEndAction { dock.visibility = View.GONE }.start()
+        if (show) { dock.visibility = View.VISIBLE; dock.translationX = if (ms > 0 && aside) away else 0f; dock.translationY = if (ms > 0 && !aside) away else 0f; dock.animate().translationX(0f).translationY(0f).setDuration(ms).withEndAction(null).start() }
+        else if (ms == 0L) dock.visibility = View.GONE else dock.animate().run { if (aside) translationX(away) else translationY(away) }.setDuration(ms).withEndAction { dock.visibility = View.GONE }.start()
     }
 
     private fun dockBackground() {
         if (!::dock.isInitialized) return
-        val p = app.prefs; val back = look.dockPanel()
+        val p = app.prefs; val stands = aside; val back = look.dockPanel(stands)
         // The dock ends above the navigation bar, its background need not.
-        val further = if (p[P.dockBehindBar] && p[P.searchBar] != "DOCK_BELOW") insets.bottom else 0
-        dock.background = if (further > 0) android.graphics.drawable.InsetDrawable(back, 0, 0, 0, -further) else back
+        val further = if (p[P.dockBehindBar] && p[P.searchBar] != "DOCK_BELOW") (if (stands) insets.right else insets.bottom) else 0
+        dock.background = if (further > 0) android.graphics.drawable.InsetDrawable(back, 0, 0, if (stands) -further else 0, if (stands) 0 else -further) else back
         dock.elevation = if (p[P.dockShadow]) dp(6).toFloat() else 0f
-        for (v in listOf(home, column)) { v.clipChildren = further == 0; v.clipToPadding = further == 0 }
+        for (v in listOfNotNull(home, column, strip)) { v.clipChildren = further == 0; v.clipToPadding = further == 0 }
     }
 
     /** The name that an app, shortcut or folder shows. */
@@ -1004,7 +1025,7 @@ class LauncherActivity : AppCompatActivity() {
     class Plan(val x: Float, val y: Float, val moves: Map<Item, Pair<Float, Float>>)
 
     private fun refuses(spot: Spot, item: Item) = spot.container == Box.DOCK && (item.w > 1 || item.h > 1 || item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)
-    private fun at(spot: Spot, x: Float, y: Float) = boundsInRoot(spot.layout).let { spot.layout.columnAt(x - it.left) to spot.layout.rowAt(y - it.top) }
+    private fun at(spot: Spot, x: Float, y: Float) = boundsInRoot(spot.layout).let { spot.layout.at(x - it.left, y - it.top) }
     private fun others(spot: Spot, item: Item) = app.store.inBox(spot.container, spot.screen).filter { it !== item }
 
     /** The icon or folder that [item] would be filed with: the finger is on its middle, and it can take the item. */
@@ -1191,10 +1212,13 @@ class LauncherActivity : AppCompatActivity() {
             val rows = ArrayList<Pair<String, (Item) -> Unit>>()
             rows += (if (isNew) str(R.string.cancel_drag) else str(R.string.remove)) to { x -> if (!isNew) removeItem(x) }
             (i.target as? Launchable.App)?.let { t -> rows += str(R.string.drag_info) to { actions.appInfo(t) }; rows += str(R.string.menu_uninstall) to { actions.uninstall(t) } }
+            // With the phone on its side it would cover the first row and the end of the dock, where things can be dropped too.
+            val low = aside; val beside = insets.right + (strip?.width ?: if (dockSlides) dock.width else 0)
             bar = LinearLayout(context).apply {
-                setPadding(insets.left, insets.top, insets.right, 0); setBackgroundColor(0x99000000.toInt()); elevation = dp(12).toFloat()
-                rows.forEach { (s, act) -> addView(TextView(context).apply { text = s; tag = act; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 15f }, LinearLayout.LayoutParams(0, dp(56), 1f)) }
-            }.also { addView(it, LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT)) }
+                setPadding(insets.left, if (low) 0 else insets.top, if (low) 0 else insets.right, 0) // to the right in every language
+                setBackgroundColor(0x99000000.toInt()); elevation = dp(12).toFloat()
+                rows.forEach { (s, act) -> addView(TextView(context).apply { text = s; tag = act; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 15f }, LinearLayout.LayoutParams(0, if (low) maxOf(insets.top + dp(16), dp(40)) else dp(56), 1f)) }
+            }.also { addView(it, LayoutParams(if (low) width - beside else MATCH, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.LEFT)) }
         }
 
         private fun moved(x: Float, y: Float) {
@@ -1202,9 +1226,11 @@ class LauncherActivity : AppCompatActivity() {
             bar?.let { b -> for (i in 0 until b.childCount) b.getChildAt(i).run { setBackgroundColor(if (boundsInRoot(this).contains(x.toInt(), y.toInt())) 0xCCB3261E.toInt() else 0) } }
             // Leaving an open folder closes it, so the item can go anywhere on the home screen.
             folder?.let { if (it.folder != null && it.indexAt(x, y, item!!) == null) closeFolder() }
-            if (dockWaits && y > height - insets.bottom - dp(24)) showDock(true) else if (dockOut && y < boundsInRoot(dock).top - dp(96)) showDock(false)
+            val near = if (aside) x > width - insets.right - dp(24) else y > height - insets.bottom - dp(24)
+            if (dockWaits && near) showDock(true) else if (dockOut && (if (aside) x < boundsInRoot(dock).left - dp(96) else y < boundsInRoot(dock).top - dp(96))) showDock(false)
             hover(x, y)
-            val side = (if (folder != null) 0 else if (x < dp(22)) -1 else if (x > width - dp(22)) 1 else 0) * if (rtl) -1 else 1
+            val end = strip?.let { boundsInRoot(it).left.toFloat() } ?: width.toFloat()
+            val side = (if (folder != null) 0 else if (x < insets.left + dp(22)) -1 else if (x in end - dp(22)..end) 1 else 0) * if (rtl) -1 else 1
             if (side != edgeSide) { edgeSide = side; removeCallbacks(edge); if (side != 0) postDelayed(edge, 550) }
         }
 

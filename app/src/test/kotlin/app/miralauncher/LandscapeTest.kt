@@ -3,6 +3,7 @@ package app.miralauncher
 import android.content.ComponentName
 import android.content.ContextWrapper
 import android.graphics.Rect
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
@@ -17,12 +18,14 @@ import app.miralauncher.model.Box
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
+import app.miralauncher.model.P
 import app.miralauncher.settings.Hole
 import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.PagedView
+import app.miralauncher.ui.SearchBar
 import app.miralauncher.ui.SearchOverlay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -93,7 +96,7 @@ class TurnTest {
         assertEquals(setOf("Mail", "Maps"), before.keys)
         turn(a, "w720dp-h360dp-land-xhdpi"); val side = a.places(); a.picture("turned")
         assertEquals(1440, a.window.decorView.width); assertEquals(before.keys, side.keys)
-        assertTrue("uses the whole width: $side", side["Maps"]!!.right > 1300 && side.values.all { it.bottom <= 720 })
+        assertTrue("uses the whole width: $side", side["Maps"]!!.right > 1100 && side.values.all { it.bottom <= 720 })
         turn(a, "w360dp-h720dp-port-xhdpi"); assertEquals(before, a.places()); assertEquals(items, app.store.items.map { Triple(it.title, it.x, it.y) })
     }
 
@@ -110,6 +113,44 @@ class TurnTest {
         open({ it.openDrawer() }) { a -> a.window.decorView.all().filterIsInstance<AppDrawer>().single().isOpen }
         open({ it.openSearch("ab") }) { a -> a.window.decorView.all().filterIsInstance<SearchOverlay>().singleOrNull()?.field?.text?.toString() == "ab" }
     }
+
+    /** What is in the first row can be moved along it, although the choices to remove it are at the top as well. */
+    @Test fun theFirstRowCanBeDroppedOn() = TestPhone.launcher { a ->
+        val app = TestPhone.app; app.store.items.toList().forEach(app.store::delete)
+        app.store.save(Item(title = "Mail", customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), x = 0f, y = 0f)); app.changed(); settle()
+        turn(a, "w720dp-h360dp-land-xhdpi"); Screens.bars = Insets.of(0, 48, 0, 0); try { Screens.bars(a) } finally { Screens.bars = Insets.NONE }
+        settle(); a.window.decorView.run { measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)); layout(0, 0, width, height) }
+        val r = a.places()["Mail"]!!; val v = a.window.decorView.all().filterIsInstance<IconView>().first { it.isShown && it.label == "Mail" }
+        fun touch(action: Int, x: Float) = MotionEvent.obtain(0, 0, action, x, r.exactCenterY(), 0).let { a.dispatchTouchEvent(it); it.recycle() }
+        touch(MotionEvent.ACTION_DOWN, r.exactCenterX()); v.performLongClick(); for (i in 1..20) touch(MotionEvent.ACTION_MOVE, r.exactCenterX() + 2f * r.width() * i / 20); a.picture("drag-side"); settle(); touch(MotionEvent.ACTION_UP, r.exactCenterX() + 2f * r.width()); settle()
+        assertEquals(2f to 0f, app.store.items.single().let { it.x to it.y })
+    }
+
+    /** The dock stands at the right edge with its first icon at the bottom, as if it had turned with the phone, and is upright again after it. */
+    private fun dock(way: String, slides: Boolean = false, bar: String = "") = TestPhone.launcher { a ->
+        val app = TestPhone.app; app.store.items.toList().forEach(app.store::delete); app.prefs[P.dockOverlay] = slides; app.prefs[P.searchBar] = bar.ifEmpty { "NONE" }
+        for (i in 0..3) app.store.save(Item(title = "D$i", customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), container = Box.DOCK, x = i.toFloat()))
+        app.changed(); settle(); turn(a, "$way-w720dp-h360dp-land-xhdpi")
+        if (slides) { assertTrue("waits", a.places().isEmpty()); a.javaClass.getDeclaredMethod("showDock", Boolean::class.java).apply { isAccessible = true }.invoke(a, true); settle() }
+        a.picture("dock-$way-$slides-$bar"); val p = a.places(); assertEquals(setOf("D0", "D1", "D2", "D3"), p.keys)
+        assertTrue("at the right: $p", p.values.all { it.left > 1440 - 300 && it.right <= 1440 && it.left == p["D0"]!!.left })
+        assertTrue("first at the bottom: $p", (1..3).all { p["D$it"]!!.bottom <= p["D${it - 1}"]!!.top + 2 }); assertTrue("five places: $p", p["D0"]!!.bottom in 700..720)
+        if (bar.isNotEmpty()) {
+            val b = a.window.decorView.all().filterIsInstance<SearchBar>().single { it.isShown }; assertTrue("stands: ${b.width} by ${b.height}", b.height > b.width * 4)
+            val left = IntArray(2).also(b::getLocationInWindow)[0]; assertEquals("beside the dock", bar == "DOCK_ABOVE", left < p["D0"]!!.left); return@launcher
+        }
+        // The first icon is carried to the empty fifth place, at the top.
+        val v = a.window.decorView.all().filterIsInstance<IconView>().first { it.isShown && it.label == "D0" }; val from = p["D0"]!!; val step = p["D0"]!!.top - p["D1"]!!.top
+        fun touch(action: Int, y: Float) = MotionEvent.obtain(0, 0, action, from.exactCenterX(), y, 0).let { a.dispatchTouchEvent(it); it.recycle() }
+        touch(MotionEvent.ACTION_DOWN, from.exactCenterY()); v.performLongClick(); for (i in 1..20) touch(MotionEvent.ACTION_MOVE, from.exactCenterY() - 4f * step * i / 20); settle(); touch(MotionEvent.ACTION_UP, from.exactCenterY() - 4f * step); settle()
+        assertEquals(4f, app.store.items.first { it.title == "D0" }.x); assertEquals("under the finger", from.top - 4f * step, a.places()["D0"]!!.top.toFloat(), 4f)
+        turn(a, "$way-w360dp-h720dp-port-xhdpi"); if (!slides) assertEquals("along the bottom again", 1, a.places().values.map { it.top }.distinct().size)
+    }
+    @Test fun theDockStandsAtTheSide() = dock("ldltr")
+    @Test fun theDockStandsAtTheSameSideFromRightToLeft() = dock("ldrtl")
+    @Test fun aDockThatSlidesInDoesSoFromTheSide() = dock("ldltr", slides = true)
+    @Test fun itsSearchBarStandsBesideIt() = dock("ldltr", bar = "DOCK_BELOW")
+    @Test fun aSearchBarAboveTheDockIsOnTheOtherSideOfIt() = dock("ldrtl", bar = "DOCK_ABOVE")
 
     /** Upright, where a long folder cannot get wider. */
     @Test fun aLongFolderScrollsRatherThanShrinkItsIcons() {
