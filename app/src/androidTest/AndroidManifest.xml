@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stands in for an app with icons that show the date and the time. It has no entry in the app drawer. -->
+<!-- Stands in for an app with icons that show the date and the time, and for an icon pack for the weather. It has no entry in the app drawer. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <meta-data android:name="org.breezyweather.DRAWABLE_FILTER" android:resource="@xml/test_weather" />
+        <activity android:name="app.miralauncher.test.Weather" android:exported="true"><intent-filter><action android:name="org.breezyweather.ICON_PROVIDER" /></intent-filter></activity>
         <meta-data android:name="com.android.launcher3.LEVEL_PER_TICK_ICON_ROUND" android:resource="@drawable/test_clock" />
         <meta-data android:name="com.android.launcher3.HOUR_LAYER_INDEX" android:value="0" />
         <meta-data android:name="com.android.launcher3.MINUTE_LAYER_INDEX" android:value="1" />

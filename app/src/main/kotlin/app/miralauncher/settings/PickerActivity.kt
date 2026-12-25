@@ -18,9 +18,12 @@ import app.miralauncher.R
 import app.miralauncher.apps.Names
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.Moving
+import app.miralauncher.icons.WeatherIcons
+import app.miralauncher.icons.WeatherPack
 import app.miralauncher.model.Action
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.online.Online
 import app.miralauncher.model.Support
 import app.miralauncher.str
 import app.miralauncher.ui.Choice
@@ -130,16 +133,22 @@ class PickerActivity : ShadedActivity() {
         ) + packs.map { (pkg, name) -> Choice(name, str(R.string.icon_packs), opens = true, picture = { app.icons.of(packageManager.getApplicationIcon(pkg)) }) { before += ::iconSources; pack(pkg, name) } })
     }
 
-    /** Calendars and clocks, for any app. */
+    /** Calendars, clocks and the weather, for any app. */
     private fun moving(packs: List<Pair<String, String>>) {
         title = str(R.string.moving_icons)
         fun choice(name: String, section: String, m: Moving) = Choice(name, section, picture = { m.bytes().let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) { finishIcon(m) }
-        val own = Moving.OWN.map { (k, n) -> choice(str(n), "", Moving.own(k)) }; val list = list(own)
+        val own = Moving.OWN.map { (k, n) -> choice(str(n), "", Moving.own(k)) }; val list = list(own + WeatherIcons.OWN.map { (k, n) -> weather(str(n), "", k, null) })
         // Icon packs can be large.
         IconGrid.loader.execute {
-            val more = packs.flatMap { (pkg, name) -> IconPack.load(this, pkg)?.allMoving().orEmpty().map { (n, m) -> choice(Names.ofIcon(n) ?: n.trim('_'), name, m) } }
+            val more = packs.flatMap { (pkg, name) -> IconPack.load(this, pkg)?.allMoving().orEmpty().map { (n, m) -> choice(Names.ofIcon(n) ?: n.trim('_'), name, m) } } +
+                WeatherPack.installed(this).flatMap { (pkg, name) -> listOf(weather(str(R.string.weather), name, "sky", pkg), weather(str(R.string.weather_icon_alone), name, WeatherIcons.ALONE, pkg)) }
             IconGrid.main.post { if (!isDestroyed) list.more(more) }
         }
+    }
+
+    /** One that shows the weather, which has to be allowed first. */
+    private fun weather(name: String, section: String, ground: String, pack: String?) = Choice(name, section, about = if (pack == null) str(R.string.weather_source) else null, picture = { WeatherIcons.of(this, ground, pack)?.bytes()?.let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) {
+        GoOnline.ask(this, Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace, { !isDestroyed && !isFinishing }) { WeatherIcons.of(this, ground, pack)?.let(::finishIcon) }
     }
 
     private fun pack(pkg: String, name: String) {

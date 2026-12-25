@@ -24,10 +24,10 @@ import app.miralauncher.model.AppOverride
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.online.Weather
 import app.miralauncher.ui.Look
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.temporal.Temporal
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -183,7 +183,7 @@ class Icons(private val app: App) {
 
     // ---- Icons that show the date or the time ----
 
-    private class Alive(val moving: Moving, val at: Temporal, val make: (LocalDateTime) -> Bitmap)
+    private class Alive(val moving: Moving, val at: Any, val make: (LocalDateTime) -> Bitmap)
     /** By the name that each has in the cache. */
     private val alive = ConcurrentHashMap<String, Alive>()
     /** Told which pictures show something else now. They are the same objects as before. */
@@ -200,8 +200,11 @@ class Icons(private val app: App) {
     /** The clocks that have such a hand. */
     fun ticking(): Set<Bitmap> = if (!seconds()) emptySet() else alive.entries.mapNotNullTo(HashSet()) { (k, a) -> if (a.moving.ticks) cache[k] else null }
 
+    private val onWeather: () -> Unit = { tick() }
+
     /** Has clocks and calendars show what they should [now]. Nothing else is touched, and drawing is done elsewhere. [only]: just these. */
     fun tick(now: LocalDateTime = LocalDateTime.now(), only: Set<Bitmap>? = null) {
+        if (only == null && movers.isNotEmpty() && alive.any { (k, a) -> a.moving.ofWeather && cache.containsKey(k) }) Weather.at(app, true, onWeather)
         // An app that is not installed may show a date as well.
         if (day != now.toLocalDate()) { day = now.toLocalDate(); cache.keys.removeAll { "/missing#" in it } }
         val s = seconds(); val into = cache; val due = alive.filter { (k, a) -> into[k].let { it != null && (only == null || it in only) } && a.at != a.moving.moment(now, s) }

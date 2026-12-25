@@ -7,6 +7,7 @@ import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.miralauncher.icons.Moving
+import app.miralauncher.icons.WeatherPack
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,12 @@ class MovingIconTest {
         assertTrue("the short hand at a quarter past nine: ${Integer.toHexString(b.getPixel(42, 53))}", near(42, 53, true))
         assertTrue("the long hand at a quarter: ${Integer.toHexString(b.getPixel(76, 54))}", near(76, 54, false))
         assertEquals("nothing where they are not", Color.WHITE, b.getPixel(54, 30))
+    }
+
+    @Test fun packsOfWeatherAppsAreRead() {
+        val c = ins.targetContext; val pkg = ins.context.packageName
+        assertTrue(pkg in WeatherPack.installed(c)); val p = WeatherPack.load(c, pkg)!!
+        assertNotNull(p.sign(3, true)); assertNotNull(p.sign(61, true)); assertNull("not in this pack", p.sign(0, true)); assertNotNull(app.miralauncher.icons.WeatherIcons.of(c, "sky", pkg)!!.draw(LocalDateTime.now()))
     }
 
     @Test fun calendarsShowTheDay() {

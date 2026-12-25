@@ -47,7 +47,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Wallpaper colours, wiggling icons, blink and circle animations, notifications in the menu | Built |
 | Rows and columns of its own for landscape, where things have places of their own | Unit tests |
 | Backups of only the layout or only the settings, sharing a backup | Unit tests |
-| Weather and map cards, weather in the search bar, search suggestions | Unit tests with a stand-in for the internet |
+| Weather and map cards, weather in the search bar, weather icons, search suggestions | Unit tests with a stand-in for the internet |
 | Widgets on cards | Unit tests |
 | Landscape, with the dock at the side | Every screen is tested on its side, and turning the phone there and back |
 | Right-to-left layout | Every screen is tested to be the mirror image of the other direction |

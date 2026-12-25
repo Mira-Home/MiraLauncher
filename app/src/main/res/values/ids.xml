@@ -33,4 +33,5 @@
     <item name="shaded_text" type="id" />
     <item name="tile_ground" type="id" />
     <item name="engine_suggest" type="id" />
+    <item name="place_name" type="id" />
 </resources>

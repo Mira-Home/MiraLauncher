@@ -880,25 +880,11 @@ class Page : PreferenceFragmentCompat() {
 
     /** One thing that needs the internet: asks before it is turned on, and [then] does what belongs to that. */
     private fun goOnline(what: Online, name: Int, tells: Int, x: Pref<String>, then: () -> Unit = {}) {
-            val at = Place.read(p[x]); val on = what.allowed(ctx)
-            link(str(name), if (on) at?.name ?: str(R.string.choose_place) else str(R.string.off)) {
-                if (!on) Question(ctx).setTitle(str(name)).setMessage(str(tells)).setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(str(R.string.go_online)) { _, _ -> what.allow(ctx, true); then(); reload(); if (at == null) place(what, x) }.show()
-                else Question(ctx).setTitle(str(name)).setItems(arrayOf(str(R.string.choose_place), str(R.string.stay_offline))) { _, k -> if (k == 0) place(what, x) else { what.allow(ctx, false); p[x] = ""; reload() } }.show()
-            }
-    }
-
-    /** Asks for a place by name, and which of those found is meant. */
-    private fun place(what: Online, x: Pref<String>) {
-        val field = android.widget.EditText(ctx).apply { hint = str(R.string.place_hint); setSingleLine() }
-        Question(ctx).setTitle(str(R.string.choose_place)).setView(field).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.search)) { _, _ ->
-            val name = field.text.toString().trim(); val c = ctx.applicationContext
-            if (name.length > 1) Place.find(c, what, name) { all ->
-                if (!isAdded || isStateSaved) Unit
-                else if (all.isNullOrEmpty()) toast(str(if (all == null) R.string.no_answer else R.string.no_place))
-                else Question(ctx).setTitle(str(R.string.place_source)).setItems(all.map { it.name }.toTypedArray()) { _, k -> Net.forget(c, what); p[x] = all[k].write(); reload() }.show()
-            }
-        }.show()
+        val at = Place.read(p[x]); val on = what.allowed(ctx); val here = { isAdded && !isStateSaved }
+        link(str(name), if (on) at?.name ?: str(R.string.choose_place) else str(R.string.off)) {
+            if (!on) GoOnline.ask(ctx, what, name, tells, x, here, { then(); reload() }) { reload() }
+            else Question(ctx).setTitle(str(name)).setItems(arrayOf(str(R.string.choose_place), str(R.string.stay_offline))) { _, k -> if (k == 0) GoOnline.place(ctx, what, x, here) { reload() } else { what.allow(ctx, false); p[x] = ""; reload() } }.show()
+        }
     }
 
     private val cardTimes by lazy { linkedMapOf(Card.ALWAYS to str(R.string.card_always), Card.HOURS to str(R.string.card_hours), Card.HEADPHONES to str(R.string.card_headphones), Card.DEVICE to str(R.string.card_device), Card.WIFI to str(R.string.card_wifi), Card.SKY to str(R.string.card_sky), Card.CHARGING to str(R.string.card_charging)) }

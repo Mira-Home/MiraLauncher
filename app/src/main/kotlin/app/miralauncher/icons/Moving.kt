@@ -23,7 +23,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
-import java.time.temporal.Temporal
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -52,17 +51,18 @@ class Hands(val hour: Int, val minute: Int, val second: Int, val atHour: Int, va
     }
 }
 
-/** An icon that shows the date or the time. Every kind has a [name], which stands in place of a picture where the user has chosen it for something. */
-class Moving(val name: String, private val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, /** Whether it has a hand for the seconds. */ val ticks: Boolean, private val make: (LocalDateTime, Boolean) -> Drawable?) {
+/** An icon that shows the date, the time or the weather. Every kind has a [name], which stands in place of a picture where the user has chosen it for something. */
+class Moving(val name: String, private val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, /** Whether it has a hand for the seconds. */ val ticks: Boolean, /** For one that shows the weather: what it is now. */ private val weather: (() -> Any)? = null, private val make: (LocalDateTime, Boolean) -> Drawable?) {
     /** [seconds]: with the hand for them, if it has one. */
     fun draw(t: LocalDateTime, seconds: Boolean = false) = make(t, seconds && ticks)
     /** The same for as long as the icon looks the same. */
-    fun moment(t: LocalDateTime, seconds: Boolean = false): Temporal = if (clock) t.truncatedTo(if (seconds && ticks) ChronoUnit.SECONDS else ChronoUnit.MINUTES) else t.toLocalDate()
+    fun moment(t: LocalDateTime, seconds: Boolean = false): Any = weather?.invoke() ?: if (clock) t.truncatedTo(if (seconds && ticks) ChronoUnit.SECONDS else ChronoUnit.MINUTES) else t.toLocalDate()
+    val ofWeather get() = weather != null
     fun bytes() = (MARK + name).toByteArray()
 
     companion object {
         /** Light enough to be seen on a dark drawer or wallpaper, where a darker tile vanishes and leaves an icon that looks too small. */
-        private val DARK = intArrayOf(0xFF464F64.toInt(), 0xFF282E3C.toInt())
+        internal val DARK = intArrayOf(0xFF464F64.toInt(), 0xFF282E3C.toInt())
         private const val MARK = "mira-moving-icon|"
         private const val CLOCK = "com.android.launcher3."
 
@@ -79,6 +79,7 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
             val part = name.split('|')
             return when (part[0]) {
                 "own" -> part.getOrNull(1)?.takeIf { it in OWN }?.let(::own)
+                "weather" -> part.getOrNull(1)?.let { WeatherIcons.of(c, it, part.getOrNull(2)) }
                 "app" -> part.getOrNull(1)?.let(ComponentName::unflattenFromString)?.let { ofApp(c, it) }
                 "pack" -> if (part.size < 4) null else try {
                     val pack = IconPack(part[1], c.packageManager.getResourcesForApplication(part[1]))
@@ -138,7 +139,7 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
     }
 
     /** Draws on 108 by 108 units, whatever its real size. */
-    private class Sketch(private val paint: (Canvas, Paint) -> Unit) : Drawable() {
+    internal class Sketch(private val paint: (Canvas, Paint) -> Unit) : Drawable() {
         override fun draw(c: Canvas) {
             val n = c.save(); c.translate(bounds.left.toFloat(), bounds.top.toFloat()); c.scale(bounds.width() / 108f, bounds.height() / 108f)
             paint(c, Paint(Paint.ANTI_ALIAS_FLAG)); c.restoreToCount(n)

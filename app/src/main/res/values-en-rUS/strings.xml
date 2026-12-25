@@ -45,4 +45,5 @@
     <string name="background_night_about">Color of the search screen while dark mode is on</string>
     <string name="parcels">Package tracking</string>
     <string name="parcels_about">Recognizes tracking numbers of UPS, FedEx, USPS, DHL and international mail</string>
+    <string name="weather_icon_sky">Weather, colors of the sky</string>
 </resources>

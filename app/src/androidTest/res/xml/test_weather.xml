@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="weather_cloudy_day" value="test_hour" />
+    <item name="weather_rain_day" value="test_minute" />
+</resources>

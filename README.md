@@ -86,7 +86,7 @@ will be sent and to whom. This is everything the internet permission is used for
 
 | Used for | What it does | Who is asked | What they learn |
 |---|---|---|---|
-| Weather: the card, the search bar on the home screen, and cards that wait for certain weather | Gets the forecast for a place you choose, at most once an hour | [Open-Meteo](https://open-meteo.com/): `api.open-meteo.com` | The place, to about a kilometre |
+| Weather: the card, the search bar on the home screen, weather icons, and cards that wait for certain weather | Gets the forecast for a place you choose, at most once an hour | [Open-Meteo](https://open-meteo.com/): `api.open-meteo.com` | The place, to about a kilometre |
 | Map card | Gets the pictures of the map around a place you choose, and keeps them for a month | [OpenStreetMap](https://www.openstreetmap.org/copyright): `tile.openstreetmap.org` | The area shown |
 | Choosing a place for a card | Looks up the name you typed, when you press "Search" | [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api): `geocoding-api.open-meteo.com` | What you typed, and the language of your phone |
 | Search suggestions | Shows what your search engine suggests, while you type into the search | The one you use for the web: `duckduckgo.com`, `www.google.com`, `search.brave.com`, `ac.ecosia.org`, or the address you gave for a search engine of your own | What you type into the search, apart from what looks like a phone or parcel number or an address |
@@ -95,7 +95,7 @@ will be sent and to whom. This is everything the internet permission is used for
 - All of them see your IP address, as every website does, and that it is Mira asking and which version. Nothing else is sent: no account, no
   identifier, and nothing about your apps.
 - Mira never asks your phone where you are. You type the place yourself.
-- A card gets something new only while you look at it. Nothing happens in the background.
+- A card gets something new only while you look at it, and a weather icon only while the home screen is open. Nothing happens in the background.
 - Turning a card off deletes what it had fetched. Your yes is not part of a backup: on a new phone Mira asks again.
 - Anything new that needs the internet will be added to this list first.
 

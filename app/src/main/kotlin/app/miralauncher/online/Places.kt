@@ -40,7 +40,7 @@ data class Place(val name: String, val lat: Double, val lon: Double) {
 }
 
 /** The weather at a place, from Open-Meteo. */
-class Weather(val now: Int, val sky: Sky, val day: Boolean, val days: List<Day>) {
+class Weather(val now: Int, val sky: Sky, val day: Boolean, val days: List<Day>, /** The number for [sky], which says more. */ val code: Int) {
     class Day(val date: java.time.LocalDate, val sky: Sky, val low: Int, val high: Int)
     enum class Sky { CLEAR, CLOUDS, FOG, RAIN, SNOW, STORM }
 
@@ -69,7 +69,7 @@ class Weather(val now: Int, val sky: Sky, val day: Boolean, val days: List<Day>)
             fun round(x: Double) = Math.round(x).toInt()
             Weather(round(c.getDouble("temperature_2m")), sky(c.getInt("weather_code")), c.optInt("is_day", 1) == 1, (0 until dates.length()).map { i ->
                 Day(java.time.LocalDate.parse(dates.getString(i)), sky(d.getJSONArray("weather_code").getInt(i)), round(d.getJSONArray("temperature_2m_min").getDouble(i)), round(d.getJSONArray("temperature_2m_max").getDouble(i)))
-            })
+            }, c.getInt("weather_code"))
         } catch (_: JSONException) { null } catch (_: java.time.DateTimeException) { null }
     }
 }

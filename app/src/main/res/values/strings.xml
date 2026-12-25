@@ -740,7 +740,7 @@
     <string name="theme_change_wallpaper">Change the wallpaper</string>
     <string name="theme_remove_wallpaper">Remove the wallpaper</string>
     <string name="moving_icons">Moving icons</string>
-    <string name="moving_icons_about">Show the date or the time</string>
+    <string name="moving_icons_about">Show the date, the time or the weather</string>
     <string name="calendar_light">Calendar, light</string>
     <string name="calendar_dark">Calendar, dark</string>
     <string name="calendar_blue">Calendar, blue</string>
@@ -748,6 +748,12 @@
     <string name="clock_seconds_about">Moves only while you can see it. Battery saver hides it</string>
     <string name="clock_light">Clock, light</string>
     <string name="clock_dark">Clock, dark</string>
+    <!-- An app icon that shows the weather, on a ground that changes colour with it -->
+    <string name="weather_icon_sky">Weather, colours of the sky</string>
+    <string name="weather_icon_light">Weather, light</string>
+    <string name="weather_icon_dark">Weather, dark</string>
+    <!-- An app icon that is the picture of a weather icon pack, with no ground behind it and no temperature -->
+    <string name="weather_icon_alone">Weather, picture only</string>
     <string name="access_home">Default home app</string>
     <string name="theme_wallpaper">Set the wallpaper too</string>
     <string name="theme_wallpaper_about">Undo cannot bring your present wallpaper back. The lock screen keeps its own.</string>

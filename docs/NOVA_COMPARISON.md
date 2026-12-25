@@ -25,7 +25,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Add new apps, lock layout, widget overlap | Yes |
 | Shadow at the top and bottom | New |
 | Overlap when placing | Yes, for widgets |
-| Wallpaper zoom | No: the call that does it exists since Android 11, but Android refuses it to apps that are not part of the system |
+| Wallpaper zoom | No: possible on Android 11 and newer, but only through a call that Android hides from apps, which takes a workaround |
 
 ## Dock
 
