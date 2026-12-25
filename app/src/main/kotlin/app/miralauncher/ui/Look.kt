@@ -101,8 +101,8 @@ class Look(private val c: Context, private val p: Prefs) {
         return panel(dock, (if (stands) listOf("TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT", "TOP_LEFT") else listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT")).flatMap { k -> List(2) { if (k in on) r else 0f } }.toFloatArray())
     }
 
-    /** Black or white, whichever reads better on this colour. If the wallpaper shows through, that counts too. */
-    fun inkOn(color: Int): Int = if (Color.alpha(color) > 170) textOn(color) else textOn(ColorUtils.compositeColors(color, wallpaperTint(c)?.let { ColorUtils.setAlphaComponent(it, 255) } ?: 0xFF3A4668.toInt()))
+    /** Black or white, whichever reads better on this colour. If the [wallpaper] shows through, its main colour counts too. */
+    fun inkOn(color: Int, wallpaper: () -> Int?): Int = if (!seeThrough(color)) textOn(color) else textOn(ColorUtils.compositeColors(color, ColorUtils.setAlphaComponent(wallpaper() ?: 0xFF3A4668.toInt(), 255)))
 
     fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
     fun dock(c: Context) = CellStyle(c, p, P.dockCell)
@@ -125,6 +125,8 @@ class Look(private val c: Context, private val p: Prefs) {
 
         /** Not from the screen that asks: the settings may be dark or light by themselves. */
         fun systemNight() = android.content.res.Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+        fun seeThrough(color: Int) = Color.alpha(color) <= 170
 
         fun wallpaperTint(c: Context): Int? = when {
             android.os.Build.VERSION.SDK_INT >= 31 -> c.getColor(android.R.color.system_accent1_500)

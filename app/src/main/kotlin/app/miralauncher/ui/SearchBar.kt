@@ -24,7 +24,7 @@ import app.miralauncher.str
 
 /** The search bar on the home screen: a logo, the words, and buttons. One that [stands] beside the dock has no room for words. */
 @SuppressLint("ViewConstructor")
-class SearchBar(l: LauncherActivity, stands: Boolean = false) : BarWithButtons(l, l.app.prefs[P.searchBarButtons], l.look.inkOn(l.look.searchBar), stands) {
+class SearchBar(l: LauncherActivity, stands: Boolean = false) : BarWithButtons(l, l.app.prefs[P.searchBarButtons], l.look.inkOn(l.look.searchBar, l::wallpaperColor), stands) {
     init {
         val p = l.app.prefs; val bg = l.look.searchBar
         orientation = if (stands) VERTICAL else HORIZONTAL; gravity = if (stands) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL; isClickable = true; alpha = .95f; contentDescription = str(R.string.search)
@@ -35,7 +35,13 @@ class SearchBar(l: LauncherActivity, stands: Boolean = false) : BarWithButtons(l
         if (logo != 0) addView(ImageView(l).apply { setImageResource(logo); if (logo == R.drawable.ic_search) setColorFilter(ink) }, LayoutParams(dp(24), dp(24)).apply { if (stands) topMargin = dp(16) else marginStart = dp(16) })
         if (stands) addView(View(l), LayoutParams(1, 0, 1f)) else addView(TextView(l).apply { text = str(R.string.search); textSize = 16f; setTextColor(ink); setPaddingRelative(dp(if (logo == 0) 20 else 12), 0, dp(8), 0); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addButtons()
+        // Only the main colour of the wallpaper is known, and the bar may lie on another part of it. So the words bring something along to stand out from.
+        if (Look.seeThrough(bg)) glow(this)
     }
+
+    private fun glow(v: View) { if (v is TextView) v.setShadowLayer(dp(3).toFloat(), 0f, 0f, ColorUtils.setAlphaComponent(Look.textOn(ink), 200)) else if (v is ViewGroup) for (i in 0 until v.childCount) glow(v.getChildAt(i)) }
+    /** Whether another wallpaper calls for other words. */
+    fun fits() = l.look.inkOn(l.look.searchBar, l::wallpaperColor) == ink
 }
 
 /** A bar with what the user wants at its end: the date, the weather and buttons. */

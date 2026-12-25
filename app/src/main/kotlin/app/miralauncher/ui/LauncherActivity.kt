@@ -148,7 +148,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (wayBack != null) wayBack!!.performClick() else closeTop() } })
         app.listeners += onAppChanged; app.editListeners += onEdit
-        if (android.os.Build.VERSION.SDK_INT >= 31) WallpaperManager.getInstance(this).addOnColorsChangedListener(onWallpaper!!, android.os.Handler(mainLooper))
+        if (android.os.Build.VERSION.SDK_INT >= 27) WallpaperManager.getInstance(this).addOnColorsChangedListener(onWallpaper!!, android.os.Handler(mainLooper))
         app.apps.onInstalled = ::newApp
         BadgeService.onChange = { runOnUiThread { bindBadges() } }
         rebuild()
@@ -207,9 +207,20 @@ class LauncherActivity : AppCompatActivity() {
         root.removeCallbacks(resized); root.postDelayed(resized, 120)
     }
 
-    /** Whether dark text reads well on the wallpaper. Android can be slow to answer, so it is asked only when the wallpaper changes. */
-    private var brightWallpaper: Boolean? = null
-    private val onWallpaper = if (android.os.Build.VERSION.SDK_INT < 31) null else WallpaperManager.OnColorsChangedListener { _, which -> if (which and WallpaperManager.FLAG_SYSTEM != 0) { brightWallpaper = null; if (inFront) applyBars() } }
+    /** The colours of the wallpaper. Android can be slow to answer, so it is asked only once, and tells when they change. */
+    private var colors: android.app.WallpaperColors? = null
+    private var colorsKnown = false
+    private fun wallpaperColors(): android.app.WallpaperColors? {
+        if (!colorsKnown && android.os.Build.VERSION.SDK_INT >= 27) { colors = WallpaperManager.getInstance(this).getWallpaperColors(WallpaperManager.FLAG_SYSTEM); colorsKnown = true }
+        return colors
+    }
+    fun wallpaperColor(): Int? = if (android.os.Build.VERSION.SDK_INT >= 27) wallpaperColors()?.primaryColor?.toArgb() else null
+    internal fun wallpaperIs(now: android.app.WallpaperColors?) {
+        colors = now; colorsKnown = true; if (inFront) applyBars()
+        fun search(v: View): Boolean = v is SearchBar && !v.fits() || v is ViewGroup && (0 until v.childCount).any { search(v.getChildAt(it)) }
+        if (search(home)) onAppChanged()
+    }
+    private val onWallpaper = if (android.os.Build.VERSION.SDK_INT < 27) null else WallpaperManager.OnColorsChangedListener { now, which -> if (which and WallpaperManager.FLAG_SYSTEM != 0) wallpaperIs(now) }
     /** Once a minute, and only while the home screen is there to be seen. */
     private val time = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context, i: Intent) = app.icons.tick() }
     private val onMoved: (Set<Bitmap>) -> Unit = { which ->
@@ -261,7 +272,7 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         feed?.destroy()
-        if (android.os.Build.VERSION.SDK_INT >= 31) WallpaperManager.getInstance(this).removeOnColorsChangedListener(onWallpaper!!)
+        if (android.os.Build.VERSION.SDK_INT >= 27) WallpaperManager.getInstance(this).removeOnColorsChangedListener(onWallpaper!!)
         root.removeCallbacks(resized)
         app.listeners -= onAppChanged; app.editListeners -= onEdit; root.removeCallbacks(behind); root.removeCallbacks(catchUp); root.removeCallbacks(prepare)
         app.apps.onInstalled = null
@@ -1340,7 +1351,7 @@ class LauncherActivity : AppCompatActivity() {
             covering != null && Color.alpha(covering) > 127 -> Look.textOn(covering) != Color.WHITE
             p[P.statusDarkIcons] == "ON" -> true
             p[P.statusDarkIcons] == "OFF" || android.os.Build.VERSION.SDK_INT < 31 -> false
-            else -> brightWallpaper ?: ((WallpaperManager.getInstance(this).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.colorHints ?: 0) and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0).also { brightWallpaper = it }
+            else -> (wallpaperColors()?.colorHints ?: 0) and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
         }
         // Android would otherwise put a grey strip behind the three buttons.
         if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false

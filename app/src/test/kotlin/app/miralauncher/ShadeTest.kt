@@ -1,10 +1,12 @@
 package app.miralauncher
 
+import android.app.WallpaperColors
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.TextView
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.app
 import app.miralauncher.TestPhone.install
@@ -18,6 +20,7 @@ import app.miralauncher.model.P
 import app.miralauncher.model.Pref
 import app.miralauncher.ui.BarWithButtons
 import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.SearchBar
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,6 +76,22 @@ class ShadeTest {
         app.prefs[P.searchBar] = "NONE"; app.prefs[P.searchBarColor] = 0x40FFFFFF
         app.store.save(Item(type = ItemType.SEARCH_BAR, container = Box.DESKTOP, x = 0f, y = 1f, w = 4f, h = 1f))
         check("page", both("page", P.searchBarShadow))
+    }
+
+    /** Dark words on a dark wallpaper cannot be read, whatever accent colour Android has made of it. */
+    @Test fun theWordsGoByTheWallpaper() {
+        app.prefs[P.searchBar] = "DOCK_ABOVE"; app.prefs[P.searchBarColor] = 0x50FFFFFF; app.prefs[P.searchBarButtons] = setOf("DATE")
+        fun words(a: LauncherActivity) = a.window.decorView.all().filterIsInstance<SearchBar>().single { it.isShown }.all().filterIsInstance<TextView>()
+        fun paper(c: Int) = WallpaperColors(Color.valueOf(c), null, null)
+        launcher { a ->
+            for ((paper, ink) in listOf(0xFF101018.toInt() to Color.WHITE, 0xFFE4E8F2.toInt() to 0xFF202124.toInt(), 0xFF101018.toInt() to Color.WHITE)) {
+                a.wallpaperIs(paper(paper)); settle(); val w = words(a); assertEquals(2, w.size)
+                for (v in w) { assertEquals("${v.text} on ${Integer.toHexString(paper)}", ink, v.currentTextColor); assertTrue("glows", v.shadowRadius > 0); assertNotEquals("in another colour", ink and 0xFFFFFF, v.shadowColor and 0xFFFFFF) }
+                a.picture("words-${Integer.toHexString(paper)}")
+            }
+        }
+        app.prefs[P.searchBarColor] = Color.WHITE
+        launcher { a -> a.wallpaperIs(paper(0xFF101018.toInt())); settle(); for (v in words(a)) { assertEquals("a solid bar hides the wallpaper", 0xFF202124.toInt(), v.currentTextColor); assertEquals(0f, v.shadowRadius) } }
     }
 
     /** What moves takes its shadow along, and what is gone leaves none. */
