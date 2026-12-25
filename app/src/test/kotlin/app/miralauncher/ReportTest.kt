@@ -42,6 +42,15 @@ class ReportTest {
         wait(1000); val n = slow(); Report.cameHome(android.os.SystemClock.uptimeMillis() - 50); assertEquals("a quick one is not noted", n, slow()); assertNotEquals(before, n)
     }
 
+    @Test fun waitingIsNotStarting() {
+        fun last() = Report.write(app).substringAfter("How long things took\n").substringBefore("\n\n").lines().last().trim()
+        fun now() = android.os.SystemClock.uptimeMillis()
+        last() // reads all apps
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(20_000, java.util.concurrent.TimeUnit.MILLISECONDS); val at = now()
+        Report.started(at - 200, at - 100, at - 500); assertEquals("Starting, until something shows 500 ms", last())
+        Report.started(at - 13_000, at - 100, at - 13_500); assertEquals("Starting, until something shows, with Mira there already 100 ms", last()); Report.forget()
+    }
+
     @Test fun nothingPrivateGetsIn() {
         fill(); File(app.filesDir, "crashes.txt").delete()
         Report.keep(app, IllegalStateException("could not open $secret at https://zebra.example", java.io.IOException("/sdcard/$secret.txt")))

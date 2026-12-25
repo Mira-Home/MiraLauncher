@@ -46,10 +46,16 @@ class Icons(private val app: App) {
         const val MARGIN = 1 / 15f
         /** So many icons at most are drawn ahead, to go easy on memory. */
         private const val MOST = 400
+        /** How much of an icon, from its middle to its edge, may be shaded. */
+        private const val RIM = .035f
+        /** How long to look for an example among the apps, in milliseconds. */
+        private const val LOOK = 150
         /** So many filled pictures are kept. */
         private const val KEPT = 600
         private val WORKERS = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(1, 3)
         private val workers = Executors.newFixedThreadPool(WORKERS) { r -> Thread({ android.os.Process.setThreadPriority(5); r.run() }, "icons").apply { isDaemon = true } }
+        /** For pictures in the settings, which someone is waiting for. They are not to queue behind the icons of all apps. */
+        private val soon = Executors.newFixedThreadPool(WORKERS) { r -> Thread({ android.os.Process.setThreadPriority(1); r.run() }, "examples").apply { isDaemon = true } }
     }
 
     val size = (app.resources.displayMetrics.density * 72).toInt()
@@ -69,9 +75,12 @@ class Icons(private val app: App) {
             "Apps it has icons for: ${pack?.let { x -> app.apps.all.count { x.has(it.component, app.apps.alone(it)) } } ?: 0} of ${app.apps.all.size}")
     }
 
-    /** How the phone hands out icons, for the problem report. Null if in layers, as it should. */
-    fun aboutPhone(): String? = if (!layers.baked) null else app.apps.all.take(40).let { l ->
-        "App icons: the phone only hands out pictures, its shape ${if (layers.outline == null) "is not known" else "was found"}, layers read from ${l.count { layers.of(it) != null }} of ${l.size} apps"
+    /** How the phone hands out icons, for the problem report. All of them should come in layers, but for those of older apps. */
+    fun aboutPhone(): List<String> {
+        val all = app.apps.all.take(24); val given = all.map { try { it.info.getIcon(0) } catch (_: RuntimeException) { null } }; val pictures = all.filterIndexed { i, _ -> given[i] !is AdaptiveIconDrawable }
+        val one = if (Build.VERSION.SDK_INT >= 33) ", ${given.count { (it as? AdaptiveIconDrawable)?.monochrome != null }} of them for themed icons too" else ""
+        return listOf("App icons, of ${all.size}: ${all.size - pictures.size} come in layers$one, ${pictures.size} as pictures, of which ${pictures.count { layers.of(it) != null }} have layers in the app",
+            "Mira's own icon: ${if (!layers.baked) "in layers" else "as a picture, its shape ${if (layers.outline == null) "is not known" else "was found"}"}")
     }
 
     /** Drops everything if a setting that affects icons has changed. */
@@ -276,7 +285,7 @@ class Icons(private val app: App) {
     }
 
     /** An app in each of these [shapes], one after another, on the main thread. The names are looked up late, as the outline of the pack may have to be found first. */
-    fun inShapes(apps: List<AppEntry>, shapes: List<() -> String>, pack: Boolean, each: (Int, Bitmap) -> Unit) = workers.execute {
+    fun inShapes(apps: List<AppEntry>, shapes: List<() -> String>, pack: Boolean, each: (Int, Bitmap) -> Unit) = soon.execute {
         if (pack) measure(true)
         val d = adaptable(apps)
         shapes.forEachIndexed { i, s -> val b = try { shape(d, s()) } catch (_: RuntimeException) { return@forEachIndexed }; main.post { each(i, b) } }
@@ -285,8 +294,10 @@ class Icons(private val app: App) {
     /** An icon that can take on any shape: best the first with a background that is easily seen on light and dark. */
     internal fun adaptable(apps: List<AppEntry>): AdaptiveIconDrawable {
         var any: AdaptiveIconDrawable? = null
-        for (e in apps.take(120)) {
-            val d = try { layers.of(e) ?: e.info.getIcon(0) } catch (_: RuntimeException) { null } as? AdaptiveIconDrawable ?: continue
+        val end = android.os.SystemClock.uptimeMillis() + LOOK
+        for (e in apps) {
+            if (android.os.SystemClock.uptimeMillis() > end) break
+            val d = try { layers.icon(e) } catch (_: RuntimeException) { null } as? AdaptiveIconDrawable ?: continue
             val ground = d.background ?: continue
             val c = createBitmap(1, 1).also { b -> ground.setBounds(-1, -1, 2, 2); ground.draw(Canvas(b)) }.getPixel(0, 0)
             if (Color.alpha(c) == 255 && androidx.core.graphics.ColorUtils.calculateLuminance(c) in .11.. .57) return d
@@ -296,12 +307,12 @@ class Icons(private val app: App) {
     }
 
     internal val layers = Layers(app)
-    init { IconShapes.phone = lazy { layers.outline } }
+    init { IconShapes.phone = { layers.outline } }
 
     /** Whether anything is done with icons that takes their layers. If not, a phone's own pictures of them stay as they are. */
     private fun apart() = app.prefs.let { p -> pack != null || p[P.iconShape] != "DEFAULT" || p[P.iconStyle] != "NORMAL" || p[P.monochrome] }
 
-    private fun raw(e: AppEntry): Drawable? = (if (apart()) layers.of(e) else null) ?: e.info.getIcon(0)
+    private fun raw(e: AppEntry): Drawable? = if (apart()) layers.icon(e) else e.info.getIcon(0)
 
     internal fun flat(d: Drawable) = draw { c -> d.fit(c) }
 
@@ -350,12 +361,12 @@ class Icons(private val app: App) {
             while (id == 0 && x.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) if (x.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && x.name == "application")
                 { id = x.getAttributeResourceValue("http://schemas.android.com/apk/res/android", "roundIcon", 0); break }
             // A newer kind of icon fits any shape already.
-            if (id == 0) null else androidx.core.content.res.ResourcesCompat.getDrawable(r, id, null).takeIf { it !is AdaptiveIconDrawable && !(layers.baked && Layers.read(r, id) != null) }
+            if (id == 0) null else androidx.core.content.res.ResourcesCompat.getDrawable(r, id, null).takeIf { it !is AdaptiveIconDrawable && Layers.read(r, id) == null }
         }
     } catch (_: Exception) { null } // Whatever is wrong with another app's files, its usual icon will do.
 
     /** What [name], or no pack if that is empty, makes of these apps. Comes to [done] on the main thread. */
-    fun sample(name: String, apps: List<AppEntry>, done: (List<Bitmap>) -> Unit) = workers.execute {
+    fun sample(name: String, apps: List<AppEntry>, done: (List<Bitmap>) -> Unit) = soon.execute {
         val read = if (name.isEmpty()) null else pack?.takeIf { it.pkg == name } ?: IconPack.load(app, name)
         val all = apps.map { try { shaded(render(it, read)) } catch (_: RuntimeException) { of(it) } } // Whatever is wrong with a pack, it can still be left alone.
         main.post { done(all) }
@@ -428,7 +439,7 @@ class Icons(private val app: App) {
     }
 
     fun of(d: Drawable?): Bitmap = shape(d ?: app.packageManager.defaultActivityIcon)
-    fun of(i: android.content.pm.ActivityInfo): Bitmap = of((if (apart()) layers.of(i) else null) ?: i.loadIcon(app.packageManager))
+    fun of(i: android.content.pm.ActivityInfo): Bitmap = of(if (apart()) layers.icon(i) else i.loadIcon(app.packageManager))
 
     /** One of Mira's drawings as an icon, in the colours that the icon of the app drawer has. */
     fun signed(@androidx.annotation.DrawableRes id: Int): Bitmap = cache.getOrPut("sign#$id") {
@@ -555,10 +566,28 @@ class Icons(private val app: App) {
         c.drawBitmap(layer, 0f, 0f, paint)
     }
 
-    /** Draws the part [from] of a picture all over [to]. Larger copies below fill the gaps at its corners with its own colours. Any other colour would show as a rim. */
+    /** Draws the part [from] of a picture all over [to]. Its corners, if they are open, take on the colours next to them. Any other colour would show as a rim. */
     private fun Canvas.spread(b: Bitmap, from: android.graphics.Rect, to: android.graphics.Rect) {
-        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-        for (more in listOf(.24f, .16f, .08f, 0f)) { val x = (to.width() * more).toInt(); val y = (to.height() * more).toInt(); drawBitmap(b, from, android.graphics.Rect(to.left - x, to.top - y, to.right + x, to.bottom + y), paint) }
+        val w = to.width(); val h = to.height()
+        val whole = createBitmap(w, h).also { Canvas(it).drawBitmap(b, from, android.graphics.Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG)) }
+        val px = IntArray(w * h).also { whole.getPixels(it, 0, w, 0, 0, w, h) }
+        if (px.any { Color.alpha(it) < 250 }) whole.setPixels(continued(px, w, h), 0, w, 0, 0, w, h)
+        drawBitmap(whole, to.left.toFloat(), to.top.toFloat(), null)
+    }
+
+    /** Continues a picture from its middle outwards, beginning a little inside its edge, which is often shaded. */
+    private fun continued(px: IntArray, w: Int, h: Int): IntArray {
+        val cx = w / 2f; val cy = h / 2f; val steps = 360; val far = kotlin.math.hypot(cx, cy)
+        fun at(d: Float, a: Double): Int { val x = (cx + d * kotlin.math.cos(a)).toInt(); val y = (cy + d * kotlin.math.sin(a)).toInt(); return if (x in 0 until w && y in 0 until h) px[y * w + x] else 0 }
+        val reach = FloatArray(steps) { i -> val a = i * 2 * Math.PI / steps; var d = far; while (d > 0 && Color.alpha(at(d, a)) <= 200) d -= .5f; (d - maxOf(2f, d * RIM)).coerceAtLeast(0f) }
+        val near = reach.min(); val out = px.copyOf()
+        for (y in 0 until h) for (x in 0 until w) {
+            val dx = x + .5f - cx; val dy = y + .5f - cy; val d = kotlin.math.hypot(dx, dy); if (d <= near) continue
+            val a = kotlin.math.atan2(dy, dx).toDouble().let { if (it < 0) it + 2 * Math.PI else it }; val t = (a / (2 * Math.PI) * steps).toFloat(); val i = t.toInt()
+            val r = reach[i % steps] + (reach[(i + 1) % steps] - reach[i % steps]) * (t - i)
+            if (d > r) out[y * w + x] = at(r, a)
+        }
+        return out
     }
 
     /** Where the picture is, if it is a square, with or without rounded corners, that has hardly any gaps. */
@@ -567,8 +596,8 @@ class Icons(private val app: App) {
         val row = IntArray(size)
         for (y in 0 until size) { b.getPixels(row, 0, size, 0, y, size, 1); for (x in 0 until size) if (Color.alpha(row[x]) > 200) { n++; r.union(x, y, x + 1, y + 1) } }
         if (n == 0 || r.width() < size / 2 || minOf(r.width(), r.height()) < .94f * maxOf(r.width(), r.height())) return null
-        // A circle covers 79 % of its square, and would leave the corners of most shapes empty.
-        return r.takeIf { n >= .88f * r.width() * r.height() }
+        // A circle covers 79 % of its square, and would leave the corners of most shapes empty. The very round squares of Samsung cover 86 %.
+        return r.takeIf { n >= .83f * r.width() * r.height() }
     }
 
     /** Pale tint of the icon's average colour, so a reshaped legacy icon still reads clearly. */

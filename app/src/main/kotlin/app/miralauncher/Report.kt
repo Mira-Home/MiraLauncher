@@ -22,6 +22,8 @@ object Report {
     private const val LINES = 24
     /** From here on, in milliseconds, coming home can be felt to take its time. */
     private const val SLOW = 300
+    /** [ApplicationExitInfo.REASON_PACKAGE_UPDATED], which only newer versions of Android tell apart. */
+    private const val UPDATED = 16
     const val FORM = "https://github.com/Mira-Home/MiraLauncher/issues/new"
 
     // ---- What Mira notes as it runs -------------------------------------------------------------------------------
@@ -49,6 +51,9 @@ object Report {
         took("Coming home, once Android says so", since); busy.removeLast()
         if (now - from >= SLOW) { slow.addLast("${LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)}: ${now - from} ms" + doing.joinToString("") { ", ${it.first} ${it.third - it.second} ms" }); while (slow.size > 8) slow.removeFirst() }
     }
+
+    /** Notes how long Mira took to start, until something showed. If it was [ready] long before a home screen was wanted [at], it was there for something else, such as after an update, and only what came then counts. */
+    fun started(ready: Long, at: Long, began: Long = android.os.Process.getStartUptimeMillis()) = if (at - ready > 1000) took("Starting, until something shows, with Mira there already", at) else took("Starting, until something shows", began)
 
     /** For tests, whose clocks start over. */
     internal fun forget() = synchronized(times) { times.clear(); busy.clear(); slow.clear() }
@@ -115,7 +120,7 @@ object Report {
             "Pages: ${p[P.pageCount]}", "On the pages: ${s.items.count { it.container == Box.DESKTOP }}", "In the dock: ${s.items.count { it.container == Box.DOCK }}", "Widgets: ${s.items.count { it.type == ItemType.WIDGET }}",
             "Folders on the home screen: ${folders.size}", "Folders in the drawer: ${s.groups.count { it.type == GroupType.FOLDER }}", "Tabs in the drawer: ${s.groups.count { it.type != GroupType.FOLDER }}", "Levels of folders: ${deepest(s)}",
             "Apps: ${app.apps.all.size}, of those in other profiles: ${app.apps.all.count { it.profile != -1L }}", "Hidden apps: ${s.hidden.size}", "Apps with a name or icon of their own: ${s.overrides.size}",
-        ) + (app.icons.aboutPack() ?: listOf("Icon pack: none")) + listOfNotNull(app.icons.aboutPhone()))
+        ) + (app.icons.aboutPack() ?: listOf("Icon pack: none")) + app.icons.aboutPhone())
 
         val saved = p.snapshot()
         part("Settings that were changed", P.all.sortedBy { it.key }.mapNotNull { x -> saved[x.key]?.takeIf { it != x.default }?.let { "${x.key}: ${shown(x, it)}" } }.ifEmpty { listOf("none") })
@@ -157,6 +162,7 @@ object Report {
             ApplicationExitInfo.REASON_LOW_MEMORY -> "Android needed the memory"
             ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "used too much"
             ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "closed by hand or updated"
+            UPDATED -> "updated"
             else -> "other reason ${it.reason}"
         }
     }.eachCount().map { (why, times) -> "$why: $times" }

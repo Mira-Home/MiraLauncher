@@ -87,7 +87,7 @@ class IconTest {
         TestPhone.install("t.a" to "Aa"); val app = TestPhone.app; val e = app.apps.all.single { it.component.packageName == "t.a" }
         e.info.activityInfo.run { icon = R.mipmap.ic_launcher; applicationInfo.packageName = app.packageName }
         assertTrue(e.info.getIcon(0) is android.graphics.drawable.BitmapDrawable)
-        assertTrue(app.icons.aboutPhone(), "of 1 apps" in app.icons.aboutPhone()!! && "read from 1 " in app.icons.aboutPhone()!!)
+        val told = app.icons.aboutPhone().toString(); assertTrue(told, "of 1: 0 come in layers" in told && "1 as pictures, of which 1 have layers in the app" in told && "Mira's own icon: as a picture, its shape was found" in told)
         fun shown(shape: String): Bitmap { app.prefs[P.iconShape] = shape; app.icons.forgetAll(); return app.icons.of(e) }
         assertTrue("not a pale frame", corner(shown("SQUARE")).let { it ushr 24 == 255 && androidx.core.graphics.ColorUtils.calculateLuminance(it) < .1 })
         assertEquals("round", 0, corner(shown("DEFAULT")) ushr 24); assertEquals("round", 0, corner(shown("CIRCLE")) ushr 24)
@@ -97,15 +97,55 @@ class IconTest {
         app.icons.let { i -> i.javaClass.getDeclaredField("pack").apply { isAccessible = true }.set(i, pack("")) }; assertFalse("it is no older icon", app.icons.continues(e))
     }
 
+    /** This phone steps in only when a launcher asks for the icon of an app. What Mira finds among its own files is as it should be. Each takes a while. */
+    @org.robolectric.annotation.Implements(android.content.pm.LauncherActivityInfo::class) class Flattening {
+        @org.robolectric.annotation.Implementation fun getIcon(density: Int): Drawable {
+            asked++; android.os.SystemClock.sleep(30)
+            val b = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888); Canvas(b).drawPath(IconShapes.path("CIRCLE", 120f), Paint().apply { color = Color.GREEN })
+            return BitmapDrawable(RuntimeEnvironment.getApplication().resources, b)
+        }
+        companion object { var asked = 0 }
+    }
+
+    @Config(shadows = [Flattening::class]) @Test fun eachAppIsLookedAtByItself() {
+        TestPhone.install("t.a" to "Aa", "t.old" to "Old"); val app = TestPhone.app; val (e, old) = listOf("t.a", "t.old").map { p -> app.apps.all.single { it.component.packageName == p } }
+        e.info.activityInfo.run { icon = R.mipmap.ic_launcher; applicationInfo.packageName = app.packageName }
+        assertTrue(androidx.core.content.res.ResourcesCompat.getDrawable(app.resources, R.mipmap.ic_launcher, null) is android.graphics.drawable.AdaptiveIconDrawable); assertTrue(e.info.getIcon(0) is BitmapDrawable)
+        app.prefs[P.iconShape] = "SQUARE"; app.icons.forgetAll()
+        assertTrue("not the green picture", corner(app.icons.of(e)).let { it ushr 24 == 255 && ColorUtils.calculateLuminance(it) < .1 }); assertEquals("has nothing else", Color.GREEN, app.icons.of(old).let { it.getPixel(it.width / 2, it.height / 2) })
+        val told = app.icons.aboutPhone().toString(); assertTrue(told, "of 2: 0 come in layers" in told && "2 as pictures, of which 1 have layers in the app" in told)
+    }
+
+    /** Someone is waiting for the pictures of the shapes. */
+    @Config(shadows = [Flattening::class]) @Test fun anExampleIsFoundSoon() {
+        TestPhone.install(*(0 until 100).map { "t.a$it" to "App $it" }.toTypedArray()); val app = TestPhone.app; val icons = app.icons
+        Flattening.asked = 0; assertNotNull(icons.adaptable(app.apps.all.toList())); assertTrue("asked for ${Flattening.asked}", Flattening.asked < 10)
+        // Nor does it wait for the icons of all apps, which are drawn anew after each change.
+        val go = java.util.concurrent.CountDownLatch(1); val drawing = Icons.Companion::class.java.enclosingClass!!.getDeclaredField("workers").apply { isAccessible = true }.get(null) as java.util.concurrent.ExecutorService
+        repeat(8) { drawing.execute { go.await() } }
+        try {
+            var got = 0; icons.inShapes(app.apps.all.toList(), listOf({ "CIRCLE" }, { "SQUARE" }), false) { _, _ -> got++ }
+            val end = System.currentTimeMillis() + 5000; while (got < 2 && System.currentTimeMillis() < end) { settle(); Thread.sleep(5) }
+            assertEquals(2, got)
+        } finally { go.countDown() }
+    }
+
     /** Nova keeps the icons chosen there as pictures, cut to the shape it had at the time. */
     @Test fun chosenIconsFollowTheShape() {
         fun cut(shape: String) = Bitmap.createBitmap(150, 150, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).drawPath(IconShapes.path(shape, 150f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3568D4.toInt() }) }
         fun shown(b: Bitmap, shape: String): Bitmap { app.prefs[P.iconShape] = shape; return app.icons.unstyled(Icons.png(b), app.prefs.shape(P.iconShape))!! }
+        fun blue(b: Bitmap) = corner(b).let { c -> intArrayOf(255 - (c ushr 24), Color.red(c) - 0x35, Color.green(c) - 0x68, Color.blue(c) - 0xD4).all { d -> kotlin.math.abs(d) < 3 } }
         fun Bitmap.side() = getPixel(width / 11, height / 4) ushr 24 // Outside a hexagon with its sides at the left and right cut off, inside a square.
         val tile = cut("SQUIRCLE")
         assertEquals("inside the squircle", 255, shown(tile, "SQUIRCLE").side()); assertEquals("cut to the hexagon", 0, shown(tile, "HEXAGON").side())
-        assertEquals("reaches the corner of a square", 0xFF3568D4.toInt(), corner(shown(tile, "SQUARE")))
+        assertTrue("reaches the corner of a square: ${Integer.toHexString(corner(shown(tile, "SQUARE")))}", blue(shown(tile, "SQUARE")))
         assertEquals("no shape was chosen", 255, shown(tile, "DEFAULT").side())
+        for (round in listOf("SQUIRCLE:62", "SQUIRCLE:70")) { // The squares of Samsung are rounder yet.
+            val b = cut(round); val n = (0 until 150).sumOf { y -> (0 until 150).count { x -> b.getPixel(x, y) ushr 24 > 200 } } / 22500f; assertTrue("$round covers $n", n in .85f.. .89f)
+            assertEquals("cut to the hexagon", 0, shown(b, "HEXAGON").side()); assertTrue("$round reaches the corner of a square: ${Integer.toHexString(corner(shown(b, "SQUARE")))}", blue(shown(b, "SQUARE")))
+        }
+        val rim = cut("SQUIRCLE:70").also { b -> Canvas(b).drawPath(IconShapes.path("SQUIRCLE:70", 150f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x60000000; style = Paint.Style.STROKE; strokeWidth = 3f }) }
+        shown(rim, "SQUARE").let { b -> val m = b.width / 10; for (i in m until b.width - m) b.getPixel(i, i).let { c -> assertTrue("the old edge shows at $i: ${Integer.toHexString(c)}", kotlin.math.abs(Color.blue(c) - 0xD4) < 6) } }
         assertEquals("a picture with an outline of its own keeps it", 0, corner(shown(cut("CIRCLE"), "SQUARE")) ushr 24)
         app.prefs[P.iconPack] = "some.pack"; assertEquals("next to the icons of a pack", 255, shown(tile, "HEXAGON").side())
         app.prefs[P.iconPack] = ""; app.prefs[P.reshapeLegacy] = false; assertEquals("nothing is to be reshaped", 255, shown(tile, "HEXAGON").side())

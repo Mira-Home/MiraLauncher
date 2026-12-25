@@ -17,7 +17,7 @@ import kotlin.math.sin
 /** Icon outlines, for a square of the given size. */
 object IconShapes {
     /** What the phone's own shape is, where it cannot be asked: see [Layers.outline]. */
-    @Volatile var phone: Lazy<String?> = lazyOf(null)
+    @Volatile var phone: () -> String? = { null }
 
     /**
      * [shape] is a name from [Shapes.names], `CORNERS=` and what each corner is, or `OUTLINE=` and a measured outline.
@@ -69,7 +69,7 @@ object IconShapes {
                 }
                 close()
             }
-            else -> phone.value?.let { addPath(outline(it, size)) } ?: run { // the device's own shape
+            else -> phone()?.let { addPath(outline(it, size)) } ?: run { // the device's own shape
                 val m = Matrix().apply { setScale(size / MASK, size / MASK) }
                 AdaptiveIconDrawable(null, null).iconMask.transform(m, this)
             }

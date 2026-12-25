@@ -87,6 +87,7 @@ class LauncherActivity : AppCompatActivity() {
     val sideways get() = resources.configuration.run { screenWidthDp > screenHeightDp && smallestScreenWidthDp < 600 } && app.prefs[P.orientation] != "LANDSCAPE"
     private var dirty = false
     private var inFront = false
+    private var madeAt = 0L
     private val iconViews = LinkedHashMap<IconView, Item>()
     private val heard: () -> Unit = { runOnUiThread { bindBadges() } }
     private val added: (AppEntry) -> Unit = ::newApp
@@ -111,7 +112,7 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        val made = android.os.SystemClock.uptimeMillis(); if (started) window.decorView.post { Report.took("Making the home screen anew", made) }
+        val made = android.os.SystemClock.uptimeMillis(); madeAt = made; if (started) window.decorView.post { Report.took("Making the home screen anew", made) }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         look = Look(this, app.prefs)
         root = DragRoot()
@@ -418,7 +419,7 @@ class LauncherActivity : AppCompatActivity() {
         applyBars(); shade()
         root.removeCallbacks(prepare); root.post(prepare)
         Report.took("Building the home screen", began)
-        if (!started) { started = true; root.post { Report.took("Starting, until something shows", android.os.Process.getStartUptimeMillis()) } }
+        if (!started) { started = true; val at = madeAt; root.post { Report.started(app.ready, at) } }
     }
 
     private fun viewFor(item: Item): View = when (item.type) {
