@@ -360,7 +360,9 @@
     <string name="pages">頁面</string>
     <string name="feed">動態消息</string>
     <string name="feed_from">動態消息來源</string>
-    <string name="feed_about">滑過第一頁即可開啟。Google Discover 和開放原始碼的動態消息應用程式可以為它提供內容。你選擇的應用程式會自行繪製這個頁面並自行連上網際網路。</string>
+    <string name="feed_swipe">滑過第一頁即可開啟。</string>
+    <string name="feed_about">開放原始碼的動態消息應用程式也可以為它提供內容。你選擇的應用程式會自行繪製這個頁面並自行連上網際網路。Google Discover 只支援手機內建的啟動器。</string>
+    <string name="feed_own_about">Mira 專屬頁面會顯示時間、你的卡片、你最常用的應用程式和通知。</string>
     <string name="no_feed">這個頁面尚未設定，或是其應用程式沒有回應。請依序前往「設定」&gt;「主畫面」查看。</string>
     <string name="background">背景</string>
     <string name="vertical_padding">垂直邊界</string>

@@ -360,7 +360,9 @@
     <string name="pages">Páginas</string>
     <string name="feed">Feed</string>
     <string name="feed_from">Provedor do feed</string>
-    <string name="feed_about">Deslize além da primeira página para abrir. O Google Discover e apps de feed livres podem preenchê-lo. O app escolhido desenha a página e tem seu próprio acesso à Internet.</string>
+    <string name="feed_swipe">Deslize além da primeira página para abrir.</string>
+    <string name="feed_about">Apps de feed livres também podem preenchê-lo. O app escolhido desenha a página e tem seu próprio acesso à Internet. O Google Discover só funciona com launchers que vieram com o celular.</string>
+    <string name="feed_own_about">A página própria do Mira mostra a hora, seus cards, os apps que você mais usa e suas notificações.</string>
     <string name="no_feed">Nenhuma página está configurada, ou o app dela não responde. Veja Configurações, Tela inicial.</string>
     <string name="background">Fundo</string>
     <string name="vertical_padding">Margem vertical</string>

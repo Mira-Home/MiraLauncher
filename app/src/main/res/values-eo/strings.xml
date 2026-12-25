@@ -360,7 +360,9 @@
     <string name="pages">Paĝoj</string>
     <string name="feed">Fluo</string>
     <string name="feed_from">Provizanto de la fluo</string>
-    <string name="feed_about">Ŝovu preter la unuan paĝon por malfermi ĝin. Google Discover kaj liberaj fluaplikaĵoj povas plenigi ĝin. La elektita aplikaĵo mem desegnas la paĝon kaj mem iras interreten.</string>
+    <string name="feed_swipe">Ŝovu preter la unuan paĝon por malfermi ĝin.</string>
+    <string name="feed_about">Anstataŭe liberaj fluaplikaĵoj povas plenigi ĝin. La elektita aplikaĵo mem desegnas la paĝon kaj mem iras interreten. Google Discover funkcias nur kun lanĉiloj, kiuj venis kun la telefono.</string>
+    <string name="feed_own_about">La propra paĝo de Mira montras la horon, viajn kartojn, la aplikaĵojn, kiujn vi plej uzas, kaj viajn sciigojn.</string>
     <string name="no_feed">La paĝo ne estas agordita, aŭ ĝia aplikaĵo ne respondas. Vidu: Agordoj, Hejmekrano.</string>
     <string name="background">Fono</string>
     <string name="vertical_padding">Vertikala spaco</string>

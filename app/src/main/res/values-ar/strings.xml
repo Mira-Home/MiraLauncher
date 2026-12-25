@@ -360,7 +360,9 @@
     <string name="pages">الصفحات</string>
     <string name="feed">الخلاصة</string>
     <string name="feed_from">مصدر الخلاصة</string>
-    <string name="feed_about">مرِّر سريعًا إلى ما بعد الصفحة الأولى لفتحها. يمكن أن تملأها خدمة Google Discover وتطبيقات الخلاصات الحرة. التطبيق الذي تختاره يرسم الصفحة بنفسه ويتصل بالإنترنت بنفسه.</string>
+    <string name="feed_swipe">مرِّر سريعًا إلى ما بعد الصفحة الأولى لفتحها.</string>
+    <string name="feed_about">يمكن لتطبيقات الخلاصات الحرة أن تملأها بدلًا من ذلك. التطبيق الذي تختاره يرسم الصفحة بنفسه ويتصل بالإنترنت بنفسه. أما Google Discover فلا يعمل إلا مع مشغّلات التطبيقات التي تأتي مع الهاتف.</string>
+    <string name="feed_own_about">تعرض صفحة Mira الخاصة الوقت وبطاقاتك والتطبيقات التي تستخدمها أكثر من غيرها وإشعاراتك.</string>
     <string name="no_feed">لم يتم إعداد هذه الصفحة، أو أن تطبيقها لا يستجيب. راجِع الإعدادات، الشاشة الرئيسية.</string>
     <string name="background">الخلفية</string>
     <string name="vertical_padding">المسافة العمودية</string>

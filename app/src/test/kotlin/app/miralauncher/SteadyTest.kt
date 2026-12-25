@@ -1,6 +1,10 @@
 package app.miralauncher
 
+import android.content.ComponentName
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import android.content.pm.ServiceInfo
 import android.view.View
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -18,10 +22,12 @@ import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.settings.ShadedActivity
+import app.miralauncher.ui.OwnFeed
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -37,6 +43,22 @@ class SteadyTest {
         ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, name)).use { s -> s.onActivity { settle(); out += f(it) } }
         return out.single()
     }
+    /** Whoever chooses Mira's own feed page finds out what is on it and gets to its cards. An app that fills the page has its own settings. */
+    @Test fun theFeedPageLeadsToItsCards() {
+        val service = ServiceInfo().apply { packageName = "some.feed"; name = "some.feed.Page"; exported = true; applicationInfo = ApplicationInfo().apply { packageName = "some.feed"; nonLocalizedLabel = "Some feed" } }
+        shadowOf(app.packageManager).apply { addOrUpdateService(service); addIntentFilterForService(ComponentName(service.packageName, service.name), IntentFilter("com.android.launcher3.WINDOW_OVERLAY").apply { addDataScheme("app") }) }
+        val own = app.getString(R.string.feed_own_about); val other = app.getString(R.string.feed_about); val cards = app.getString(R.string.page_notes)
+        fun check(from: String, saysOther: Boolean, leads: Boolean) {
+            app.prefs[P.feed] = from
+            page("home_feed") { a ->
+                val said = a.settings().mapNotNull { it.summary?.toString() }.joinToString("\n"); val link = a.settings().singleOrNull { it.title == cards }
+                assertEquals(listOf(true, saysOther, leads), listOf(own in said, other in said, link != null)); assertTrue(app.getString(R.string.feed_swipe) in said)
+                if (link != null) { link.performClick(); settle(); assertTrue(a.settings().any { it.title == app.getString(R.string.new_card) }) }
+            }
+        }
+        check("", saysOther = true, leads = false); check(OwnFeed.ID, saysOther = false, leads = true); check("some.feed", saysOther = true, leads = false)
+    }
+
     private val ShadedActivity.fragment get() = supportFragmentManager.fragments.last() as PreferenceFragmentCompat
     private val ShadedActivity.list: RecyclerView get() = fragment.listView
     private fun every(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { x -> listOf(x) + (if (x is PreferenceGroup) every(x) else emptyList()) }

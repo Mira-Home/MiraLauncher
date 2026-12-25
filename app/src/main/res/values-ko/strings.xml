@@ -360,7 +360,9 @@
     <string name="pages">페이지</string>
     <string name="feed">피드</string>
     <string name="feed_from">피드 제공 앱</string>
-    <string name="feed_about">첫 페이지를 지나 스와이프하면 열립니다. Google Discover와 오픈소스 피드 앱이 내용을 채울 수 있습니다. 선택한 앱이 직접 페이지를 그리고 직접 인터넷에 연결합니다.</string>
+    <string name="feed_swipe">첫 페이지를 지나 스와이프하면 열립니다.</string>
+    <string name="feed_about">대신 오픈소스 피드 앱이 내용을 채울 수도 있습니다. 선택한 앱이 직접 페이지를 그리고 직접 인터넷에 연결합니다. Google Discover는 휴대전화에 기본으로 설치된 런처에서만 작동합니다.</string>
+    <string name="feed_own_about">Mira 자체 페이지에는 시각, 카드, 자주 쓰는 앱, 알림이 표시됩니다.</string>
     <string name="no_feed">페이지가 설정되지 않았거나 해당 앱이 응답하지 않습니다. 설정, 홈 화면을 확인하세요.</string>
     <string name="background">배경</string>
     <string name="vertical_padding">상하 여백</string>

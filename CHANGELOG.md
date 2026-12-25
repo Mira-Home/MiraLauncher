@@ -153,6 +153,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Problem reports always name your icon pack, and say more about your phone and the permissions Mira has. Your other apps are still
   left out.
 - The page about permissions no longer has the style of notification badges. It is under "Notifications and cards".
+- The settings page "Feed" says what Mira's own page before the first home page shows, and leads to its cards. It also says that Google
+  Discover only works with launchers that came with the phone.
 
 ### Fixed
 
@@ -204,6 +206,8 @@ lines that were added since the one before it, and a release lists all of its se
 - With "One color", glass and themed icons, no traces of the old background are left around the picture, such as on icons whose background goes from one color to another or has a bright line along its edge. Faint parts that belong to the picture, such as the index of an address book, come out as clean shapes.
 - With "One color", glass and themed icons, icons that are one full picture, such as those of many games, keep their light and dark, and dull ones get more contrast. Some of them used to come out as a tangle of lines.
 - With "One color", as in the themes Ink and Chalk, icons stay flat where they can be recognized that way. Others, such as a burger with all its layers, keep some light and dark.
+- With "One color" and themed icons, full pictures such as those of many games are now mostly dark in dark mode and mostly light in light
+  mode. Until now they looked much the same in both.
 - A folder in the preview of another folder has the shape, preview style, color and outline that you chose for folders. It was always a gray rounded square with four icons.
 - The pictures of the icon shapes in the settings are there at once. They could take several seconds.
 - The pictures of the icon shapes always use an app whose icon can take on any shape, so that the shapes can be told apart.

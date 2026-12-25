@@ -360,7 +360,9 @@
     <string name="pages">Halaman</string>
     <string name="feed">Feed</string>
     <string name="feed_from">Penyedia feed</string>
-    <string name="feed_about">Geser melewati halaman pertama untuk membukanya. Google Discover dan aplikasi feed bebas dapat mengisinya. Aplikasi yang Anda pilih menggambar halamannya sendiri dan terhubung ke internet sendiri.</string>
+    <string name="feed_swipe">Geser melewati halaman pertama untuk membukanya.</string>
+    <string name="feed_about">Aplikasi feed bebas juga dapat mengisinya. Aplikasi yang Anda pilih menggambar halamannya sendiri dan terhubung ke internet sendiri. Google Discover hanya berfungsi dengan peluncur bawaan ponsel.</string>
+    <string name="feed_own_about">Halaman Mira sendiri menampilkan jam, kartu Anda, aplikasi yang paling sering Anda pakai, dan notifikasi Anda.</string>
     <string name="no_feed">Halaman ini belum disiapkan, atau aplikasinya tidak merespons. Lihat Setelan, Layar utama.</string>
     <string name="background">Latar belakang</string>
     <string name="vertical_padding">Jarak vertikal</string>

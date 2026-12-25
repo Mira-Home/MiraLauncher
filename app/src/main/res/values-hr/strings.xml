@@ -360,7 +360,9 @@
     <string name="pages">Stranice</string>
     <string name="feed">Feed</string>
     <string name="feed_from">Davatelj feeda</string>
-    <string name="feed_about">Povucite dalje od prve stranice da biste ga otvorili. Mogu ga popuniti Google Discover i slobodne aplikacije za feed. Odabrana aplikacija iscrtava stranicu i ima vlastiti pristup internetu.</string>
+    <string name="feed_swipe">Povucite dalje od prve stranice da biste ga otvorili.</string>
+    <string name="feed_about">Umjesto toga mogu ga popuniti slobodne aplikacije za feed. Odabrana aplikacija iscrtava stranicu i ima vlastiti pristup internetu. Google Discover radi samo s pokretačima koji dolaze s telefonom.</string>
+    <string name="feed_own_about">Vlastita stranica Mire prikazuje točno vrijeme, vaše okvire, aplikacije koje najčešće koristite i vaše obavijesti.</string>
     <string name="no_feed">Nije postavljena nijedna stranica ili njezina aplikacija ne reagira. Pogledajte Postavke, Početni zaslon.</string>
     <string name="background">Pozadina</string>
     <string name="vertical_padding">Okomiti razmak</string>

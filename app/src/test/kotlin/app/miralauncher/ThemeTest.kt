@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.widget.CheckBox
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
@@ -185,6 +186,8 @@ class ThemeTest {
         val shield = icon(0xFFFFFFFF, 0xFFE8EEF8); assertEquals("flat", setOf(255), tones(shield, true)); assertTrue("unlike a themed icon: ${tones(shield, false)}", tones(shield, false) != setOf(255))
     }
 
+    private fun Bitmap.map(f: (Int) -> Int) = copy(Bitmap.Config.ARGB_8888, true).also { b -> for (y in 0 until height) for (x in 0 until width) b.setPixel(x, y, f(getPixel(x, y))) }
+
     /** The board of a game: its edge is as even as that of a tile, but hardly any of it can be seen between the fields. */
     @Test fun aPictureThatFillsTheIconKeepsItsLightAndDark() {
         val n = 200; val shape = IconShapes.path("SQUIRCLE", n.toFloat()); val q = Paint()
@@ -195,6 +198,11 @@ class ThemeTest {
         for ((tile, ink) in listOf(0xFF102040.toInt() to 0xFFE0E8FF.toInt(), 0xFFE0E8FF.toInt() to 0xFF102040.toInt())) {
             val g = IconStyle.glyph(b, null, null, shape, tile, ink, .7f); fun light(at: Pair<Int, Int>) = Color.green(g.getPixel(at.first, at.second))
             assertTrue("white on orange: ${light(white)}, ${light(orange)}", light(white) > light(orange) + 60); assertTrue("brown on pale: ${light(brown)}, ${light(pale)}", light(pale) > light(brown) + 60)
+        }
+        // On a dark tile it is dark, on a pale one it is pale, whatever it was itself.
+        for ((name, x) in listOf("the board" to b, "a bright one" to b.map { ColorUtils.blendARGB(it, Color.WHITE, .5f) }, "a dark one" to b.map { ColorUtils.blendARGB(it, Color.BLACK, .5f) })) {
+            fun mean(tile: Int, ink: Int) = IconStyle.glyph(x, null, null, shape, tile, ink, .7f).let { g -> (30..170 step 4).flatMap { u -> (30..170 step 4).map { v -> Color.green(g.getPixel(u, v)) } }.average() }
+            val dark = mean(Color.BLACK, Color.WHITE); val pale = mean(Color.WHITE, Color.BLACK); assertTrue("$name: $dark, $pale", dark < 105 && pale > 150)
         }
         // A dull one, all of it between two greys, uses more of what there is between the two colours.
         val dull = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { d -> for (y in 0 until n) for (x in 0 until n) d.setPixel(x, y, (100 + (x / 20 * 7 + y / 20 * 3) % 10 * 5).let { Color.rgb(it, it, it) }) }

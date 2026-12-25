@@ -360,7 +360,9 @@
     <string name="pages">页面</string>
     <string name="feed">信息流</string>
     <string name="feed_from">信息流来源</string>
-    <string name="feed_about">滑过第一页即可打开。Google Discover 和开源信息流应用可以为它提供内容。您选择的应用会自行绘制该页面并自行联网。</string>
+    <string name="feed_swipe">滑过第一页即可打开。</string>
+    <string name="feed_about">开源信息流应用也可以为它提供内容。您选择的应用会自行绘制该页面并自行联网。Google Discover 只支持手机自带的启动器。</string>
+    <string name="feed_own_about">Mira 自己的页面会显示时间、您的卡片、您最常用的应用和通知。</string>
     <string name="no_feed">此页面尚未设置，或其应用没有响应。请前往“设置”&gt;“主屏幕”查看。</string>
     <string name="background">背景</string>
     <string name="vertical_padding">垂直边距</string>

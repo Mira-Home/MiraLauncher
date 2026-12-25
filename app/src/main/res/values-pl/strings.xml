@@ -360,7 +360,9 @@
     <string name="pages">Strony</string>
     <string name="feed">Kanał</string>
     <string name="feed_from">Dostawca kanału</string>
-    <string name="feed_about">Przesuń palcem poza pierwszą stronę, aby go otworzyć. Może go wypełniać Google Discover albo wolne aplikacje z wiadomościami. Wybrana aplikacja rysuje stronę i ma własny dostęp do internetu.</string>
+    <string name="feed_swipe">Przesuń palcem poza pierwszą stronę, aby go otworzyć.</string>
+    <string name="feed_about">Zamiast tego mogą go wypełniać wolne aplikacje z wiadomościami. Wybrana aplikacja rysuje stronę i ma własny dostęp do internetu. Google Discover działa tylko z launcherami dostarczonymi z telefonem.</string>
+    <string name="feed_own_about">Własna strona Miry pokazuje godzinę, kafelki, najczęściej używane aplikacje i powiadomienia.</string>
     <string name="no_feed">Nie ustawiono żadnej strony albo jej aplikacja nie odpowiada. Zobacz: Ustawienia, Ekran główny.</string>
     <string name="background">Tło</string>
     <string name="vertical_padding">Odstęp w pionie</string>

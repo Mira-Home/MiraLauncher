@@ -13,6 +13,7 @@ import android.graphics.Shader
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import kotlin.math.abs
+import kotlin.math.pow
 
 /** Redraws finished icons in another style. To do so it first tells the picture on an icon from the plain tile behind it. */
 object IconStyle {
@@ -204,9 +205,9 @@ object IconStyle {
             val px = pixels(icon); val x = parts(px, back?.let(::pixels), w); found = x
             if (!x.photo) x.depth?.takeIf { shaded > 0 && !(flat && lost(px, x.part, w) < LOST) }?.let { d -> FloatArray(px.size) { x.part[it] * (1 - shaded * (1 - d[it])) } } ?: x.part
             else {
-                // A photo keeps its light and dark, from all of the one colour to all of the other.
+                // A photo keeps its light and dark, from all of the one colour to all of the other, but there is more of the tile than of the other.
                 val from = lights(px); val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5
-                FloatArray(px.size) { val l = ((light(px[it]) - from.start) / (from.endInclusive - from.start)).coerceIn(0f, 1f); (if (pale) l else 1 - l) * x.part[it] }
+                lean(FloatArray(px.size) { val l = ((light(px[it]) - from.start) / (from.endInclusive - from.start)).coerceIn(0f, 1f); if (pale) l else 1 - l }, x.part, w)
             }
         }
         val front = createBitmap(w, icon.height)
@@ -227,6 +228,37 @@ object IconStyle {
         fun end(order: IntProgression): Float { var n = 0; for (l in order) { n += many[l]; if (n > few) return l / 255f }; return order.last / 255f }
         val low = end(0..255); val high = end(255 downTo 0); val more = (.45f - (high - low)).coerceAtLeast(0f) / 2
         return low - more..high + more
+    }
+
+    /**
+     * A full picture would look much the same on a dark tile as on a pale one, as light stays light and dark stays dark. So its broad tones lean
+     * towards the tile until that has most of the icon, while what is fine in it, such as a face or a word, stands out as before and a little more.
+     * [a]: how much of the ink there is at each point. [solid]: how much of the point there is at all, which comes out with it.
+     */
+    private fun lean(a: FloatArray, solid: FloatArray, w: Int): FloatArray {
+        val broad = FloatArray(a.size) { a[it] * solid[it] }; val near = solid.copyOf(); val r = maxOf(1, w / 26)
+        repeat(2) { smooth(broad, w, r); smooth(near, w, r) }
+        for (i in broad.indices) broad[i] = if (near[i] > .001f) (broad[i] / near[i]).coerceIn(0f, 1f) else 0f
+        // Where there is much that is fine, it needs room to both sides, or a pale word on a pale tile would be gone.
+        val fine = FloatArray(a.size) { abs(a[it] - broad[it]) * solid[it] }; repeat(2) { smooth(fine, w, r) }
+        val many = DoubleArray(1024); var all = 0.0
+        for (i in a.indices) { many[(broad[i] * 1023).toInt()] += solid[i].toDouble(); all += solid[i] }
+        // The more there is of the other colour, the more it takes. One that leans that way by itself stays as it is.
+        var low = 1.0; var high = 4.0
+        repeat(12) { val by = (low + high) / 2; if ((0..1023).sumOf { many[it] * (it / 1023.0).pow(by) } > all / 3) low = by else high = by }
+        val curve = FloatArray(1024) { (it / 1023.0).pow(low).toFloat() }
+        return FloatArray(a.size) { (maxOf(curve[(broad[it] * 1023).toInt()], minOf(broad[it], 1.6f * fine[it])) + 1.3f * (a[it] - broad[it])).coerceIn(0f, 1f) * solid[it] }
+    }
+
+    /** Each point becomes the mean of those up to [r] away, first along the rows, then along the columns. */
+    private fun smooth(a: FloatArray, w: Int, r: Int) {
+        val h = a.size / w; val line = FloatArray(maxOf(w, h))
+        fun go(n: Int, first: Int, step: Int) {
+            for (k in 0 until n) line[k] = a[first + k * step]
+            var sum = 0f; for (k in -r..r) sum += line[k.coerceIn(0, n - 1)]
+            for (k in 0 until n) { a[first + k * step] = sum / (2 * r + 1); sum += line[(k + r + 1).coerceAtMost(n - 1)] - line[(k - r).coerceAtLeast(0)] }
+        }
+        for (y in 0 until h) go(w, y * w, 1); for (x in 0 until w) go(h, x, w)
     }
 
     private fun light(c: Int) = (.3f * Color.red(c) + .59f * Color.green(c) + .11f * Color.blue(c)) / 255f

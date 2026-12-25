@@ -360,7 +360,9 @@
     <string name="pages">Trang</string>
     <string name="feed">Bảng tin</string>
     <string name="feed_from">Nguồn bảng tin</string>
-    <string name="feed_about">Vuốt qua trang đầu tiên để mở. Google Discover và các ứng dụng bảng tin tự do có thể cung cấp nội dung cho trang này. Ứng dụng bạn chọn tự vẽ trang và tự kết nối Internet.</string>
+    <string name="feed_swipe">Vuốt qua trang đầu tiên để mở.</string>
+    <string name="feed_about">Các ứng dụng bảng tin tự do cũng có thể cung cấp nội dung cho trang này. Ứng dụng bạn chọn tự vẽ trang và tự kết nối Internet. Google Discover chỉ hoạt động với các trình chạy có sẵn trên điện thoại.</string>
+    <string name="feed_own_about">Trang riêng của Mira hiển thị giờ, các tấm thẻ của bạn, những ứng dụng bạn dùng nhiều nhất và thông báo.</string>
     <string name="no_feed">Trang này chưa được thiết lập, hoặc ứng dụng của trang không phản hồi. Hãy xem Cài đặt, Màn hình chính.</string>
     <string name="background">Nền</string>
     <string name="vertical_padding">Khoảng đệm dọc</string>

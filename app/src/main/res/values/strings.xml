@@ -466,7 +466,9 @@
     <string name="feed">Feed</string>
     <!-- A choice between installed apps that can fill this page -->
     <string name="feed_from">Feed provider</string>
-    <string name="feed_about">Swipe past the first page to open it. Google Discover and free feed apps can fill it. The chosen app draws the page and has its own internet access.</string>
+    <string name="feed_swipe">Swipe past the first page to open it.</string>
+    <string name="feed_about">Free feed apps can fill it instead. The chosen app draws the page and has its own internet access. Google Discover only works with launchers that came with the phone.</string>
+    <string name="feed_own_about">Mira\'s own page shows the time, your cards, the apps you use most and your notifications.</string>
     <string name="no_feed">No page is set up, or its app is not responding. See Settings, Home screen.</string>
     <string name="background">Background</string>
     <string name="vertical_padding">Vertical padding</string>

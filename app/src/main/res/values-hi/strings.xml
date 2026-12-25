@@ -360,7 +360,9 @@
     <string name="pages">पेज</string>
     <string name="feed">फ़ीड</string>
     <string name="feed_from">फ़ीड देने वाला ऐप</string>
-    <string name="feed_about">इसे खोलने के लिए, पहले पेज से आगे स्वाइप करें। Google Discover और मुफ़्त सॉफ़्टवेयर वाले फ़ीड ऐप इसमें सामग्री दिखा सकते हैं। आपका चुना हुआ ऐप खुद यह पेज बनाता है और खुद इंटरनेट से जुड़ता है।</string>
+    <string name="feed_swipe">इसे खोलने के लिए, पहले पेज से आगे स्वाइप करें।</string>
+    <string name="feed_about">इसकी जगह मुफ़्त सॉफ़्टवेयर वाले फ़ीड ऐप भी इसमें सामग्री दिखा सकते हैं। आपका चुना हुआ ऐप खुद यह पेज बनाता है और खुद इंटरनेट से जुड़ता है। Google Discover सिर्फ़ उन लॉन्चर के साथ काम करता है जो फ़ोन के साथ आते हैं।</string>
+    <string name="feed_own_about">Mira का अपना पेज समय, आपके कार्ड, सबसे ज़्यादा इस्तेमाल होने वाले ऐप और आपकी सूचनाएं दिखाता है।</string>
     <string name="no_feed">यह पेज सेट अप नहीं है या इसका ऐप जवाब नहीं दे रहा। सेटिंग, होम स्क्रीन देखें।</string>
     <string name="background">बैकग्राउंड</string>
     <string name="vertical_padding">ऊपर-नीचे की खाली जगह</string>

@@ -503,7 +503,10 @@ class Page : PreferenceFragmentCompat() {
         "indicator" -> { choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none))) { reload() }
             only(p[P.indicator] != "NONE", str(R.string.page_indicator)) { color(P.indicatorColor, str(R.string.indicator_color)) } }
         "feed" -> { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(ctx)) { reload() }
-            only(p[P.feed].isNotEmpty(), str(R.string.feed_from)) { switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)) }; note(str(R.string.feed_about)) }
+            only(p[P.feed].isNotEmpty(), str(R.string.feed_from)) { switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)) }
+            val own = p[P.feed] == OwnFeed.ID
+            only(own, str(R.string.feed_from)) { link(str(R.string.page_notes), str(R.string.page_notes_about)) { go("badges") } }
+            note(listOfNotNull(R.string.feed_swipe, R.string.feed_own_about, R.string.feed_about.takeIf { !own }).joinToString("\n\n") { str(it) }) }
         else -> {
             sample(P.desktopCell)
             section(str(R.string.layout)) { sub("home_grid"); sub("home_edges"); sub("home_widgets"); sub("home_cell"); sub("home_bar") }

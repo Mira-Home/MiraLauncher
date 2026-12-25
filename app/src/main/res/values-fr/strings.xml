@@ -360,7 +360,9 @@
     <string name="pages">Pages</string>
     <string name="feed">Flux</string>
     <string name="feed_from">Fournisseur du flux</string>
-    <string name="feed_about">Balayez au-delà de la première page pour l’ouvrir. Google Discover et des applis de flux libres peuvent l’alimenter. L’appli choisie dessine la page et a son propre accès à Internet.</string>
+    <string name="feed_swipe">Balayez au-delà de la première page pour l’ouvrir.</string>
+    <string name="feed_about">Des applis de flux libres peuvent aussi l’alimenter. L’appli choisie dessine la page et a son propre accès à Internet. Google Discover ne fonctionne qu’avec les lanceurs fournis avec le téléphone.</string>
+    <string name="feed_own_about">La page de Mira affiche l’heure, vos cartes, les applis que vous utilisez le plus et vos notifications.</string>
     <string name="no_feed">Aucune page n’est configurée, ou son appli ne répond pas. Voir Paramètres, Écran d’accueil.</string>
     <string name="background">Arrière-plan</string>
     <string name="vertical_padding">Marge verticale</string>

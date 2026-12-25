@@ -360,7 +360,9 @@
     <string name="pages">Sayfalar</string>
     <string name="feed">Akış</string>
     <string name="feed_from">Akış sağlayıcısı</string>
-    <string name="feed_about">Açmak için ilk sayfanın ötesine kaydırın. Google Discover ve özgür akış uygulamaları burayı doldurabilir. Seçtiğiniz uygulama sayfayı kendisi çizer ve internete kendisi bağlanır.</string>
+    <string name="feed_swipe">Açmak için ilk sayfanın ötesine kaydırın.</string>
+    <string name="feed_about">Bunun yerine özgür akış uygulamaları da burayı doldurabilir. Seçtiğiniz uygulama sayfayı kendisi çizer ve internete kendisi bağlanır. Google Discover yalnızca telefonla birlikte gelen launcher’larla çalışır.</string>
+    <string name="feed_own_about">Mira’nın kendi sayfası saati, kartlarınızı, en çok kullandığınız uygulamaları ve bildirimlerinizi gösterir.</string>
     <string name="no_feed">Bu sayfa ayarlanmamış veya uygulaması yanıt vermiyor. Bkz. Ayarlar, Ana ekran.</string>
     <string name="background">Arka plan</string>
     <string name="vertical_padding">Dikey boşluk</string>

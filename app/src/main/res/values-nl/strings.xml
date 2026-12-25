@@ -360,7 +360,9 @@
     <string name="pages">Pagina\'s</string>
     <string name="feed">Feed</string>
     <string name="feed_from">Feedaanbieder</string>
-    <string name="feed_about">Veeg voorbij de eerste pagina om deze te openen. Google Discover en vrije feed-apps kunnen hem vullen. De gekozen app tekent de pagina en heeft eigen internettoegang.</string>
+    <string name="feed_swipe">Veeg voorbij de eerste pagina om deze te openen.</string>
+    <string name="feed_about">In plaats daarvan kunnen vrije feed-apps hem vullen. De gekozen app tekent de pagina en heeft eigen internettoegang. Google Discover werkt alleen met launchers die bij de telefoon zijn geleverd.</string>
+    <string name="feed_own_about">Mira\'s eigen pagina toont de tijd, je kaarten, de apps die je het meest gebruikt en je meldingen.</string>
     <string name="no_feed">Er is geen pagina ingesteld, of de app ervan reageert niet. Zie Instellingen, Startscherm.</string>
     <string name="background">Achtergrond</string>
     <string name="vertical_padding">Verticale ruimte</string>

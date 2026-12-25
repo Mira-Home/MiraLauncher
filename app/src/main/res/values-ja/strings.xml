@@ -360,7 +360,9 @@
     <string name="pages">ページ</string>
     <string name="feed">フィード</string>
     <string name="feed_from">フィードの提供元</string>
-    <string name="feed_about">最初のページを越えてスワイプすると開きます。Google Discoverや、オープンソースのフィードアプリの内容を表示できます。選んだアプリがそのページを描画し、自らインターネットに接続します。</string>
+    <string name="feed_swipe">最初のページを越えてスワイプすると開きます。</string>
+    <string name="feed_about">代わりに、オープンソースのフィードアプリの内容を表示することもできます。選んだアプリがそのページを描画し、自らインターネットに接続します。Google Discoverは、スマートフォンに最初から入っているランチャーでのみ動作します。</string>
+    <string name="feed_own_about">Mira独自のページには、時刻、カード、よく使うアプリ、通知が表示されます。</string>
     <string name="no_feed">ページが設定されていないか、そのアプリが応答していません。[設定]、[ホーム画面] をご確認ください。</string>
     <string name="background">背景</string>
     <string name="vertical_padding">上下の余白</string>
