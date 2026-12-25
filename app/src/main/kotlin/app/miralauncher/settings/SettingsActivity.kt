@@ -47,7 +47,7 @@ import app.miralauncher.ui.Actions
 import app.miralauncher.ui.Feed
 import androidx.core.widget.doAfterTextChanged
 import app.miralauncher.overwrite
-import app.miralauncher.ui.privateKeyboard
+import app.miralauncher.ui.searchKeyboard
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.Match
 import app.miralauncher.ui.Searches
@@ -416,7 +416,7 @@ class Page : PreferenceFragmentCompat() {
             addView(android.widget.EditText(c).apply {
                 id = R.id.settings_search; hint = str(R.string.search_settings); setSingleLine(); textSize = 16f; setPadding(c.dp(16), 0, c.dp(16), 0); compoundDrawablePadding = c.dp(12)
                 setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_page_search, 0, 0, 0)
-                background = Look.rounded(currentTextColor and 0x14FFFFFF, c.dp(24).toFloat()); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or privateKeyboard(p)
+                background = Look.rounded(currentTextColor and 0x14FFFFFF, c.dp(24).toFloat()); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or searchKeyboard(p)
                 setText(query)
                 doAfterTextChanged { t -> val q = t.toString().trim(); if (q != query) { query = q; if (isAdded) results(q) } }
             }, android.widget.LinearLayout.LayoutParams(-1, c.dp(48)).apply { setMargins(c.dp(16), c.dp(14), c.dp(16), c.dp(6)) })

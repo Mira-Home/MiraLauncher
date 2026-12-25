@@ -248,7 +248,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         hint = str(R.string.search_apps); setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
         val fg = searchInk(bg); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt())
         background = null
-        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO or privateKeyboard(prefs)
+        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO or searchKeyboard(prefs)
         setOnEditorActionListener { _, _, _ -> matches(text.toString()).firstOrNull()?.let { l.actions.open(it.target) } ?: l.actions.webSearch(text.toString()); true }
         addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit

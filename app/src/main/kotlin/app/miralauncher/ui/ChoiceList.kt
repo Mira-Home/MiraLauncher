@@ -39,7 +39,7 @@ class Choice(
 fun searchField(c: Context, hint: String, changed: (String) -> Unit) = EditText(c).apply {
     textAlignment = View.TEXT_ALIGNMENT_VIEW_START
     id = R.id.choice_search; this.hint = hint; textSize = 16f; isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-    imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI or privateKeyboard(App.of(c).prefs)
+    imeOptions = EditorInfo.IME_ACTION_SEARCH or searchKeyboard(App.of(c).prefs)
     val ink = currentTextColor; val faint = ColorUtils.setAlphaComponent(ink, 0x99); setHintTextColor(faint)
     background = Look.rounded(ColorUtils.setAlphaComponent(ink, 0x12), c.dp(24).toFloat()); setPaddingRelative(c.dp(16), 0, c.dp(16), 0); compoundDrawablePadding = c.dp(12); minHeight = c.dp(48)
     setCompoundDrawablesRelative(c.getDrawable(R.drawable.ic_search)!!.mutate().apply { setTint(faint); setBounds(0, 0, c.dp(20), c.dp(20)) }, null, null, null)

@@ -182,7 +182,7 @@ class WidgetPanel(l: LauncherActivity, only: String? = null) : LinearLayout(l) {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             hint = str(R.string.search_widgets); contentDescription = hint; setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
             val fg = Look.textOn(bg); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt()); background = Look.rounded(fg and 0x14FFFFFF, dp(22).toFloat())
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or privateKeyboard(l.app.prefs)
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or searchKeyboard(l.app.prefs)
             doAfterTextChanged { list.filter(it.toString()) }
         }, LayoutParams(LayoutParams.MATCH_PARENT, dp(44)).apply { setMargins(dp(16), dp(4), dp(16), dp(8)) })
         addView(list, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))

@@ -28,7 +28,7 @@ import app.miralauncher.ui.Choice
 import app.miralauncher.ui.ChoiceList
 import app.miralauncher.ui.Makers
 import app.miralauncher.ui.dp
-import app.miralauncher.ui.privateKeyboard
+import app.miralauncher.ui.searchKeyboard
 
 /** Chooses either something to open (action, app or shortcut) or an icon. */
 class PickerActivity : ShadedActivity() {
@@ -183,7 +183,7 @@ class PickerActivity : ShadedActivity() {
         val grid = icons ?: return false
         val field = SearchView(supportActionBar?.themedContext ?: this).apply {
             queryHint = str(R.string.search_icons); maxWidth = Int.MAX_VALUE
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or privateKeyboard(this@PickerActivity.app.prefs)
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or searchKeyboard(this@PickerActivity.app.prefs)
             setOnQueryTextListener(object : SearchView.OnQueryTextListener {
                 override fun onQueryTextSubmit(q: String) = false.also { clearFocus() }
                 override fun onQueryTextChange(q: String) = true.also { grid.filter(q) }

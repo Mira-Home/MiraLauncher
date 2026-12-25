@@ -6,6 +6,8 @@ import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
@@ -72,6 +74,9 @@ class LandscapeTest(private val name: String, private val size: String, private 
                 if (l.height > v.height + 2 && v.maxLines != 1) bad += "$what is higher than its room: ${l.height} in ${v.height}"
             }
         }
+        // Many keyboards take the whole screen here, unless asked not to: then nobody sees what is found.
+        for (v in root.all().filterIsInstance<EditText>().filter { it.imeOptions and EditorInfo.IME_MASK_ACTION in setOf(EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_GO) })
+            if (v.imeOptions and EditorInfo.IME_FLAG_NO_EXTRACT_UI == 0) bad += "the keyboard hides what \"${v.hint}\" finds"
         val icons = root.all().filterIsInstance<IconView>().filter { it.isShown && it.width > 0 && it.parent !is Hole }.groupBy { it.parent }
         for (row in icons.values) for (i in row.indices) for (j in 0 until i) if (Rect.intersects(place(row[i]).apply { inset(2, 2) }, place(row[j]))) bad += "${row[i].label} lies on ${row[j].label}"
         for (l in icons.values) for (v in l) if (v.iconBounds().height() < 32 * place(v).width() / v.width * v.resources.displayMetrics.density) bad += "the icon of ${v.label} is tiny: ${v.iconBounds()}"

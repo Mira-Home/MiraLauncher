@@ -27,8 +27,12 @@ import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
 import app.miralauncher.str
 
-/** Asks the keyboard not to learn from what is typed. Not every keyboard listens. */
-fun privateKeyboard(p: Prefs) = if (p[P.searchPrivate]) EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING else 0
+/**
+ * What every search field asks of the keyboard: to leave the results in sight, where on a phone on its side many keyboards take the
+ * whole screen, and not to learn from what is typed if so set. Not every keyboard listens.
+ */
+fun searchKeyboard(p: Prefs) = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN or
+    if (p[P.searchPrivate]) EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING else 0
 
 /** Full-screen search over apps, app shortcuts, contacts, events, sums and the web. Nothing typed is sent anywhere until a web result is tapped. */
 @SuppressLint("ViewConstructor")
@@ -59,7 +63,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     }.apply {
         hint = str(R.string.search); setSingleLine(); textSize = 18f; setTextColor(fg); setHintTextColor(fg and 0x80FFFFFF.toInt())
         background = if (prefs[P.searchWindow]) null else Look.rounded(fg and 0x14FFFFFF, dp(26).toFloat()); setPaddingRelative(dp(20), 0, dp(56), 0)
-        imeOptions = EditorInfo.IME_ACTION_SEARCH or privateKeyboard(prefs)
+        imeOptions = EditorInfo.IME_ACTION_SEARCH or searchKeyboard(prefs)
     }
 
     private val panel = LinearLayout(l).apply { orientation = VERTICAL }

@@ -153,6 +153,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- With the phone on its side, the keyboard no longer covers the results when searching apps, widgets, icons and settings.
 - With "Starts a search" as the pull-down action, the app drawer no longer stays half-way down the screen.
 - The clock and the battery can be read above the settings again on Android 15 and newer.
 - Gestures from Nova that lock the screen, open the quick settings, the assistant or Nova Now work in Mira too, and a gesture you had set to
