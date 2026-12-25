@@ -11,6 +11,7 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -18,6 +19,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.miralauncher.model.P
 import app.miralauncher.ui.LauncherActivity
+import org.junit.Assert.assertEquals
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowLauncherApps
@@ -90,8 +92,12 @@ object TestPhone {
 
     /** Pictures to look at, only when asked for: PICTURES=/some/folder ./gradlew test */
     fun Activity.picture(name: String) = window.decorView.picture(name)
+    /** An alignment goes before the gravity: one that starts where reading does makes nothing of a gravity in the middle or at the end. */
+    private fun TextView.contradicts() = textAlignment == View.TEXT_ALIGNMENT_VIEW_START && (gravity and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK).let { it == Gravity.CENTER_HORIZONTAL || it == Gravity.END }
+
     /** Always draws, as some things only happen then, and keeps the picture if there is a place for it. */
     fun View.picture(name: String) {
+        assertEquals("$name: meant to be in the middle or at the end", emptyList<String>(), all().filterIsInstance<TextView>().filter { it.isShown && it.contradicts() }.map { it.text.toString() })
         val b = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         Canvas(b).run { drawColor(0xFF3A4668.toInt()); draw(this) }
         val dir = System.getenv("PICTURES") ?: return

@@ -180,6 +180,8 @@
     <string name="actions_phone">Telefoon</string>
     <string name="app_word">App</string>
     <string name="shortcuts_to_make">Er een maken met</string>
+    <string name="own_action">Launcheractie</string>
+    <string name="own_screen">Scherm in een app</string>
     <string name="shortcuts_ready">Uit je apps</string>
     <string name="icon_packs">Icoonpakketten</string>
     <string name="choose_action">Kies een actie</string>

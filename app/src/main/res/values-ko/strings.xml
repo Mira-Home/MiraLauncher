@@ -180,6 +180,8 @@
     <string name="actions_phone">휴대전화</string>
     <string name="app_word">앱</string>
     <string name="shortcuts_to_make">만들 때 사용할 앱</string>
+    <string name="own_action">런처 동작</string>
+    <string name="own_screen">앱 안의 화면</string>
     <string name="shortcuts_ready">내 앱에서</string>
     <string name="icon_packs">아이콘 팩</string>
     <string name="choose_action">동작 선택</string>

@@ -180,6 +180,8 @@
     <string name="actions_phone">फ़ोन</string>
     <string name="app_word">ऐप</string>
     <string name="shortcuts_to_make">इससे नया बनाएं</string>
+    <string name="own_action">लॉन्चर की कार्रवाई</string>
+    <string name="own_screen">किसी ऐप की स्क्रीन</string>
     <string name="shortcuts_ready">आपके ऐप से</string>
     <string name="icon_packs">आइकॉन पैक</string>
     <string name="choose_action">कार्रवाई चुनें</string>

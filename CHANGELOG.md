@@ -13,6 +13,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Backups hold your saved themes too.
 - Apps that can make a shortcut, such as to a contact, a route or a setting, offer it in the list of widgets, next to their widgets. Tap it, or
   drag it into place.
+- Put an icon on the home screen that does something Mira can do, such as "Lock screen" or "Recent apps", or one that opens a certain
+  screen inside an app: hold an empty spot, then Widgets, Mira Launcher. Gestures and swipes can open such a screen too.
 - The menu of a held icon can have other entries in the app drawer than on the home screen.
 - Notification badges can be anything from square to round, and have an outline.
 - The search bar of the app drawer has corners, an outline, a shadow and buttons of its own, and the search window can have other corners.

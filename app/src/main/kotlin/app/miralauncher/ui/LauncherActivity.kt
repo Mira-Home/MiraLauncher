@@ -497,7 +497,7 @@ class LauncherActivity : AppCompatActivity() {
             v.setOnClickListener {
                 if (offered(item)) { actions.install((t as Launchable.App).component.packageName); return@setOnClickListener }
                 // Mira was ended before the other app had answered.
-                if (Makers.of(item) != null) return@setOnClickListener widgets.make(item)
+                if (Makers.of(this, item) != null) return@setOnClickListener widgets.make(item)
                 actions.open(t, v)
                 if (item.container == 0L && p[P.drawerCloseOnLaunch] && t !is Launchable.Do) root.postDelayed({ closeFolders(); drawer.close(false); closeSearch(); fadeHome(false) }, 400)
             }
@@ -1309,7 +1309,7 @@ class LauncherActivity : AppCompatActivity() {
             if (zone != null) (zone.tag as (Item) -> Unit)(i)
             else if (!drop(i, x, y)) toast(str(R.string.no_room))
             val open = if (zone == null) folders.filter { it.folder != null } else emptyList()
-            val connect = i.takeIf { zone == null && isNew && (it.type == ItemType.WIDGET || Makers.of(it) != null) && it.id != 0L }
+            val connect = i.takeIf { zone == null && isNew && (it.type == ItemType.WIDGET || Makers.of(context, it) != null) && it.id != 0L }
             reset(); rebuild()
             // Sorting a folder usually takes more than one move, so it stays open.
             open.forEach { if (it.folder in app.store.items) openFolder(it.folder!!, null, it) }

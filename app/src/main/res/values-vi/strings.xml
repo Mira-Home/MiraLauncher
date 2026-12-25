@@ -180,6 +180,8 @@
     <string name="actions_phone">Điện thoại</string>
     <string name="app_word">Ứng dụng</string>
     <string name="shortcuts_to_make">Tạo bằng</string>
+    <string name="own_action">Thao tác của trình chạy</string>
+    <string name="own_screen">Màn hình trong ứng dụng</string>
     <string name="shortcuts_ready">Từ các ứng dụng của bạn</string>
     <string name="icon_packs">Gói biểu tượng</string>
     <string name="choose_action">Chọn thao tác</string>

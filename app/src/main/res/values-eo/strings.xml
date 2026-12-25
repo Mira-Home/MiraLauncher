@@ -180,6 +180,8 @@
     <string name="actions_phone">Telefono</string>
     <string name="app_word">Aplikaĵo</string>
     <string name="shortcuts_to_make">Krei per</string>
+    <string name="own_action">Ago de la lanĉilo</string>
+    <string name="own_screen">Ekrano en aplikaĵo</string>
     <string name="shortcuts_ready">El viaj aplikaĵoj</string>
     <string name="icon_packs">Piktogramaroj</string>
     <string name="choose_action">Elektu agon</string>

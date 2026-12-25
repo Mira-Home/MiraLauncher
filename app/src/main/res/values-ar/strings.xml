@@ -180,6 +180,8 @@
     <string name="actions_phone">الهاتف</string>
     <string name="app_word">التطبيق</string>
     <string name="shortcuts_to_make">الإنشاء باستخدام</string>
+    <string name="own_action">إجراء للمشغّل</string>
+    <string name="own_screen">شاشة داخل تطبيق</string>
     <string name="shortcuts_ready">من تطبيقاتك</string>
     <string name="icon_packs">حزم الرموز</string>
     <string name="choose_action">اختيار إجراء</string>

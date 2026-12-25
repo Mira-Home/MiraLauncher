@@ -180,6 +180,8 @@
     <string name="actions_phone">Телефон</string>
     <string name="app_word">Приложение</string>
     <string name="shortcuts_to_make">Создать с помощью</string>
+    <string name="own_action">Действие лаунчера</string>
+    <string name="own_screen">Экран внутри приложения</string>
     <string name="shortcuts_ready">Из ваших приложений</string>
     <string name="icon_packs">Наборы значков</string>
     <string name="choose_action">Выберите действие</string>

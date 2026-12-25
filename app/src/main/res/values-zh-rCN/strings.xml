@@ -180,6 +180,8 @@
     <string name="actions_phone">手机</string>
     <string name="app_word">应用</string>
     <string name="shortcuts_to_make">使用以下应用创建</string>
+    <string name="own_action">启动器操作</string>
+    <string name="own_screen">应用内的页面</string>
     <string name="shortcuts_ready">来自您的应用</string>
     <string name="icon_packs">图标包</string>
     <string name="choose_action">选择操作</string>

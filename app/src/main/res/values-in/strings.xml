@@ -180,6 +180,8 @@
     <string name="actions_phone">Ponsel</string>
     <string name="app_word">Aplikasi</string>
     <string name="shortcuts_to_make">Buat dengan</string>
+    <string name="own_action">Tindakan peluncur</string>
+    <string name="own_screen">Layar di dalam aplikasi</string>
     <string name="shortcuts_ready">Dari aplikasi Anda</string>
     <string name="icon_packs">Paket ikon</string>
     <string name="choose_action">Pilih tindakan</string>

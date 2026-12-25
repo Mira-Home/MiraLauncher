@@ -180,6 +180,8 @@
     <string name="actions_phone">Telefon</string>
     <string name="app_word">Aplikacija</string>
     <string name="shortcuts_to_make">Izradi pomoću</string>
+    <string name="own_action">Radnja pokretača</string>
+    <string name="own_screen">Zaslon unutar aplikacije</string>
     <string name="shortcuts_ready">Iz vaših aplikacija</string>
     <string name="icon_packs">Paketi ikona</string>
     <string name="choose_action">Odaberite radnju</string>

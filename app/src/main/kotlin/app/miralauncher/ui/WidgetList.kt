@@ -82,7 +82,7 @@ class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null)
 
     private fun bind(h: Head, s: Source) {
         val shown = s === open || query.isNotEmpty()
-        h.name.text = s.name; h.count.text = s.widgets.count { it.maker != null }.let { n -> listOf(R.plurals.n_widgets to s.widgets.size - n, R.plurals.n_shortcuts to n) }.filter { it.second > 0 }.joinToString(" · ") { (words, n) -> l.count(words, n) }; h.arrow.text = if (shown) "▴" else "▾"
+        h.name.text = s.name; h.count.text = s.widgets.count { it.asked != null }.let { n -> listOf(R.plurals.n_widgets to s.widgets.size - n, R.plurals.n_shortcuts to n) }.filter { it.second > 0 }.joinToString(" · ") { (words, n) -> l.count(words, n) }; h.arrow.text = if (shown) "▴" else "▾"
         h.box.contentDescription = "${s.name}, ${h.count.text}"; h.box.isSelected = shown
         h.icon.setImageBitmap(l.app.apps.all.firstOrNull { it.component.packageName == s.pkg }?.let(l.app.icons::of) ?: l.app.icons.of(
             try { l.packageManager.getApplicationIcon(s.pkg) } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }))
@@ -96,7 +96,7 @@ class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null)
 
     private fun card(): Card {
         val preview = object : FrameLayout(l) { override fun onInterceptTouchEvent(e: MotionEvent) = true } // a preview is only to look at
-        val name = text(14f).apply { gravity = Gravity.CENTER; setPadding(0, dp(8), 0, 0) }; val size = text(12f, true).apply { gravity = Gravity.CENTER }
+        val name = text(14f).apply { textAlignment = TEXT_ALIGNMENT_CENTER; setPadding(0, dp(8), 0, 0) }; val size = text(12f, true).apply { textAlignment = TEXT_ALIGNMENT_CENTER }
         val box = row(true).apply {
             gravity = Gravity.CENTER; setPadding(dp(16), dp(12), dp(16), dp(12))
             background = Look.pressable(fg and 0x0AFFFFFF, dp(14).toFloat())
@@ -106,7 +106,7 @@ class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null)
     }
 
     private fun bind(h: Card, w: WidgetChoice) {
-        h.name.text = w.label; h.size.text = if (w.maker != null) l.str(R.string.shortcut) else l.str(R.string.widget_cells, w.cols, w.rows)
+        h.name.text = w.label; h.size.text = if (w.asked != null) l.str(R.string.shortcut) else l.str(R.string.widget_cells, w.cols, w.rows)
         h.box.contentDescription = "${w.label}, ${h.size.text}"
         h.box.setOnClickListener { l.closeWidgets(); l.closeDrawer(); l.widgets.add(w) }
         h.box.setOnLongClickListener {
@@ -117,6 +117,7 @@ class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null)
             val d = try { w.maker.loadIcon(l.packageManager) } catch (_: RuntimeException) { null } catch (_: OutOfMemoryError) { null }
             main.post { if (h.preview.tag === w) h.preview.addView(ImageView(l).apply { setImageBitmap(l.app.icons.of(d)) }, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER)) }
         }
+        if (w.sign != 0) return h.preview.addView(ImageView(l).apply { setImageResource(w.sign); setColorFilter(fg); setPadding(dp(14), dp(14), dp(14), dp(14)); background = Look.rounded(fg and 0x1FFFFFFF, dp(28).toFloat()) }, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
         if (w.info == null) return picture(h.preview, android.graphics.drawable.BitmapDrawable(resources, l.app.icons.of(l.applicationInfo.loadIcon(l.packageManager))))
         live(w.info)?.let { v ->
             val p = l.app.prefs; val m = resources.displayMetrics

@@ -180,6 +180,8 @@
     <string name="actions_phone">Telefon</string>
     <string name="app_word">Uygulama</string>
     <string name="shortcuts_to_make">Şununla oluştur</string>
+    <string name="own_action">Launcher işlemi</string>
+    <string name="own_screen">Uygulama içindeki ekran</string>
     <string name="shortcuts_ready">Uygulamalarınızdan</string>
     <string name="icon_packs">Simge paketleri</string>
     <string name="choose_action">İşlem seçin</string>

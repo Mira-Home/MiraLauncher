@@ -250,6 +250,9 @@
     <string name="app_word">App</string>
     <!-- Heading above apps that can create a shortcut, such as to a contact -->
     <string name="shortcuts_to_make">Create one with</string>
+    <!-- Two shortcuts that Mira makes itself, in the list of widgets: an icon that does something the launcher can do, and one that opens a screen inside another app. -->
+    <string name="own_action">Launcher action</string>
+    <string name="own_screen">Screen inside an app</string>
     <string name="shortcuts_ready">From your apps</string>
     <string name="icon_packs">Icon packs</string>
     <string name="choose_action">Choose an action</string>

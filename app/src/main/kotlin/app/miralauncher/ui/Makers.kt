@@ -7,6 +7,8 @@ import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.core.content.IntentCompat
@@ -16,12 +18,20 @@ import app.miralauncher.R
 import app.miralauncher.icons.Icons
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
+import app.miralauncher.settings.PickerActivity
 import app.miralauncher.str
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /** Screens of other apps that make a shortcut when asked, such as to a contact, a route or a setting. */
 object Makers {
+    /** What Mira makes itself: an icon for one of its own actions, or for a screen inside an app. */
+    enum class Own(@StringRes val label: Int, @DrawableRes val sign: Int, private val mode: String) {
+        ACTION(R.string.own_action, R.drawable.ic_page_gestures, PickerActivity.ACTION), SCREEN(R.string.own_screen, R.drawable.ic_box, PickerActivity.SCREEN);
+        fun ask(c: Context): Intent = Makers.ask(ComponentName(c, PickerActivity::class.java)).putExtra(PickerActivity.EXTRA_MODE, mode).putExtra(PickerActivity.EXTRA_TITLE, c.str(label))
+        internal fun fits(i: Intent) = i.getStringExtra(PickerActivity.EXTRA_MODE) == mode
+    }
+
     private fun ask() = Intent(Intent.ACTION_CREATE_SHORTCUT)
     fun ask(m: ComponentName): Intent = ask().setComponent(m)
 
@@ -29,13 +39,19 @@ object Makers {
     fun all(c: Context, pkg: String? = null): List<ResolveInfo> = c.packageManager.queryIntentActivities(ask().setPackage(pkg), 0).filter { it.activityInfo.exported }
     fun name(r: ResolveInfo) = ComponentName(r.activityInfo.packageName, r.activityInfo.name)
 
-    /** Something dropped on a page that still has to be made, or null. */
-    fun of(i: Item): ComponentName? = (i.target as? Launchable.Launch)?.intent?.takeIf { it.action == Intent.ACTION_CREATE_SHORTCUT }?.component
+    /** What to ask for something dropped on a page that still has to be made, or null. It can come from a backup, so that nothing else in it is passed on. */
+    fun of(c: Context, i: Item): Intent? {
+        val q = (i.target as? Launchable.Launch)?.intent?.takeIf { it.action == Intent.ACTION_CREATE_SHORTCUT } ?: return null; val m = q.component ?: return null
+        return if (m.packageName != c.packageName) ask(m) else Own.entries.firstOrNull { it.fits(q) }?.ask(c)
+    }
 
     @VisibleForTesting val reader: ExecutorService = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     /** Turns what such a screen has answered into a shortcut, or null if there is nothing in it. Its picture can take a moment, so that [then] comes later. */
-    fun made(app: App, answer: Intent?, then: (Item?) -> Unit) = reader.execute { val item = read(app, answer); main.post { then(item) } }
+    fun made(app: App, answer: Intent?, /** Whether Mira itself was asked. */ own: Boolean = false, then: (Item?) -> Unit) {
+        if (own) return then(Launchable.parse(answer?.getStringExtra(PickerActivity.RESULT_TARGET))?.let { Item(target = it, title = PickerActivity.describe(app, it)) })
+        reader.execute { val item = read(app, answer); main.post { then(item) } }
+    }
 
     /** Newer apps have Android pin a shortcut, older ones send all of it along. */
     @Suppress("DEPRECATION", "TooGenericExceptionCaught") // the answer is another app's, and can be wrong in any way

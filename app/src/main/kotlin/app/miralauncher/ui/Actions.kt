@@ -264,3 +264,15 @@ class Actions(private val l: LauncherActivity) {
         )
     }
 }
+
+/** A drawing in one colour that stands for an action. */
+internal val Action.sign get() = when (this) {
+    Action.APP_DRAWER -> R.drawable.ic_page_drawer; Action.APP_SEARCH -> R.drawable.ic_search; Action.WEB_SEARCH -> R.drawable.ic_globe
+    Action.VOICE_SEARCH -> R.drawable.ic_mic; Action.ASSISTANT -> R.drawable.ic_assistant
+    Action.EXPAND_NOTIFICATIONS -> R.drawable.ic_bell; Action.EXPAND_QUICK_SETTINGS -> R.drawable.ic_sliders; Action.LOCK_SCREEN -> R.drawable.ic_lock
+    Action.RECENT_APPS -> R.drawable.ic_recents; Action.PREVIOUS_APP -> R.drawable.ic_back; Action.POWER_MENU -> R.drawable.ic_power; Action.SCREENSHOT -> R.drawable.ic_screenshot
+    Action.SHOW_PREVIEWS -> R.drawable.ic_pages; Action.DEFAULT_PAGE -> R.drawable.ic_page_home; Action.NEXT_PAGE -> R.drawable.ic_chevron; Action.PREVIOUS_PAGE -> R.drawable.ic_left
+    Action.GO_TO_PAGE -> R.drawable.ic_hash; Action.FEED -> R.drawable.ic_page_cards; Action.TOGGLE_DOCK -> R.drawable.ic_page_dock; Action.TOGGLE_STATUS_BAR -> R.drawable.ic_topbar
+    Action.TOGGLE_NIGHT_MODE -> R.drawable.ic_page_night; Action.TOGGLE_LOCK -> R.drawable.ic_unlock; Action.WIDGETS -> R.drawable.ic_widgets; Action.WALLPAPER -> R.drawable.ic_wallpaper
+    Action.SETTINGS -> R.drawable.ic_settings; Action.RESTART -> R.drawable.ic_restart
+}

@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
@@ -26,6 +27,7 @@ import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.online.Weather
 import app.miralauncher.ui.Look
+import app.miralauncher.ui.sign
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.concurrent.ConcurrentHashMap
@@ -414,12 +416,19 @@ class Icons(private val app: App) {
             val d = s?.let { app.apps.launcherApps.getShortcutIconDrawable(it, 0) }
             if (d != null) shaded(shape(d)) else return app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.let(::of)
         }
-        is Launchable.Do -> (t.action == Action.APP_DRAWER).let { drawer -> cache.getOrPut("action#$drawer") { shape(ContextCompat.getDrawable(app, if (drawer) (if (night()) R.drawable.ic_drawer_night else R.drawable.ic_drawer) else R.mipmap.ic_launcher)!!) } }
+        is Launchable.Do -> if (t.action == Action.APP_DRAWER) cache.getOrPut("action#drawer") { shape(ContextCompat.getDrawable(app, if (night()) R.drawable.ic_drawer_night else R.drawable.ic_drawer)!!) } else signed(t.action.sign)
         is Launchable.Launch -> t.intent.resolveActivityInfo(app.packageManager, 0)?.let { i -> cache.getOrPut("${i.packageName}/${i.name}#opens") { of(i.loadIcon(app.packageManager)) } }
         null -> null
     }
 
     fun of(d: Drawable?): Bitmap = shape(d ?: app.packageManager.defaultActivityIcon)
+
+    /** One of Mira's drawings as an icon, in the colours that the icon of the app drawer has. */
+    fun signed(@androidx.annotation.DrawableRes id: Int): Bitmap = cache.getOrPut("sign#$id") {
+        fun drawing(color: Int) = android.graphics.drawable.InsetDrawable(ContextCompat.getDrawable(app, id)!!.mutate().apply { setTint(color) }, .31f)
+        val ground = ColorDrawable(if (night()) 0xFF2A2E3D.toInt() else 0xFFF2F2F2.toInt()); val ink = drawing(if (night()) 0xFFDDE3F7.toInt() else 0xFF3A4672.toInt())
+        shape(if (Build.VERSION.SDK_INT >= 33) AdaptiveIconDrawable(ground, ink, drawing(-1)) else AdaptiveIconDrawable(ground, ink))
+    }
 
     /** A stored icon, made to match the others. One that fills its whole square is cut to the icon shape. */
     private fun stored(b: ByteArray): Bitmap? = stored(b, cache)

@@ -180,6 +180,8 @@
     <string name="actions_phone">Телефон</string>
     <string name="app_word">Додаток</string>
     <string name="shortcuts_to_make">Створити за допомогою</string>
+    <string name="own_action">Дія лаунчера</string>
+    <string name="own_screen">Екран усередині додатка</string>
     <string name="shortcuts_ready">З ваших додатків</string>
     <string name="icon_packs">Набори значків</string>
     <string name="choose_action">Виберіть дію</string>

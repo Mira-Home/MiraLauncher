@@ -171,7 +171,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     }
 
     /** Who the data is from, which they ask to be told wherever it shows. */
-    private fun LinearLayout.source(name: Int, url: String) = addView(words(str(name), 11f, true).apply { gravity = Gravity.END; setOnClickListener { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)), "")) } })
+    private fun LinearLayout.source(name: Int, url: String) = addView(words(str(name), 11f, true).apply { textAlignment = TEXT_ALIGNMENT_VIEW_END; setOnClickListener { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)), "")) } })
 
     /** The widget is asked for its number once, on the card itself. A widget can be in one place only: where it can be seen. */
     private fun LinearLayout.widget(c: Card, i: Int) {

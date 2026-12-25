@@ -29,6 +29,7 @@ import app.miralauncher.ui.ChoiceList
 import app.miralauncher.ui.Makers
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.searchKeyboard
+import app.miralauncher.ui.sign
 
 /** Chooses either something to open (action, app or shortcut) or an icon. */
 class PickerActivity : ShadedActivity() {
@@ -51,7 +52,7 @@ class PickerActivity : ShadedActivity() {
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (shown?.clear() == true) return; icons = null; invalidateOptionsMenu(); before.removeLastOrNull()?.invoke() ?: finish() }
         })
-        if (intent.getStringExtra(EXTRA_MODE) == ICON) iconSources() else targets()
+        when (intent.getStringExtra(EXTRA_MODE)) { ICON -> iconSources(); ACTION -> actions(); SCREEN -> screens(); else -> targets() }
     }
 
     private var shown: ChoiceList? = null
@@ -74,7 +75,7 @@ class PickerActivity : ShadedActivity() {
     }
 
     private fun action(a: Action, name: String, section: String, now: Boolean) =
-        Choice(name, section, sign(a), chosen = now, opens = a == Action.GO_TO_PAGE) { if (a == Action.GO_TO_PAGE) pageNumber() else done(Launchable.Do(a)) }
+        Choice(name, section, a.sign, chosen = now, opens = a == Action.GO_TO_PAGE) { if (a == Action.GO_TO_PAGE) pageNumber() else done(Launchable.Do(a)) }
 
     private fun targets() {
         title(null); before.clear()
@@ -86,11 +87,38 @@ class PickerActivity : ShadedActivity() {
         all += Choice(str(R.string.none), sign = R.drawable.ic_none, chosen = any && now == null) { done(null) }
         all += Choice(str(R.string.open_app), sign = R.drawable.ic_page_drawer, opens = true) { before += ::targets; title(str(R.string.choose_app)); list(appChoices(now, false), str(R.string.search_apps)) }
         all += Choice(str(R.string.open_shortcut), sign = R.drawable.ic_share, opens = true) { before += ::targets; shortcuts(now) }
-        for ((section, actions) in Support.actions.groupBy { part(it) }.toSortedMap()) for (a in actions)
-            if (a != (now as? Launchable.Do)?.action) all += action(a, str(a.label), str(PARTS[section]), false)
+        all += ownActions((now as? Launchable.Do)?.action)
         val list = list(all + appChoices(now, true).filterNot { it.chosen }, str(R.string.search_actions))
         // Asking every app for its shortcuts takes a moment.
         IconGrid.loader.execute { val more = try { shortcutChoices(now, true).filterNot { it.chosen } } catch (_: RuntimeException) { emptyList() }; IconGrid.main.post { list.more(more) } }
+    }
+
+    private fun ownActions(but: Action? = null) = Support.actions.groupBy { part(it) }.toSortedMap().flatMap { (section, l) -> (l - setOfNotNull(but)).map { action(it, str(it.label), str(PARTS[section]), false) } }
+    /** Only what Mira itself can do, for an icon of its own. */
+    private fun actions() { title(null); list(ownActions()) }
+
+    /** The apps whose screens can be opened. Those of a work profile open only as a whole. */
+    private fun screens() {
+        title(str(R.string.choose_app))
+        list(app.apps.all.filter { it.profile <= 0 && it.component.packageName != packageName }.distinctBy { it.component.packageName }.map { a ->
+            Choice(a.label, words = listOf(a.original), opens = true, picture = { app.icons.of(a) }) { before += ::screens; screensOf(a.component.packageName, a.label) }
+        }, str(R.string.search_apps))
+    }
+
+    /** The screens of an app that it lets others open. Large apps have hundreds, and their names take a moment. */
+    private fun screensOf(pkg: String, name: String) {
+        title(name); list(emptyList()); val here = shown; val pm = packageManager
+        IconGrid.loader.execute {
+            val found = try {
+                pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_ACTIVITIES).activities.orEmpty()
+                    .filter { it.exported && (it.permission == null || checkSelfPermission(it.permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) }.map { it to it.loadLabel(pm).toString() }
+            } catch (_: android.content.pm.PackageManager.NameNotFoundException) { emptyList() } catch (_: RuntimeException) { emptyList() }
+            val all = found.sortedWith(compareBy(java.text.Collator.getInstance(), Pair<android.content.pm.ActivityInfo, String>::second).thenBy { it.first.name }).map { (i, label) ->
+                val own = i.name.substringAfterLast('.')
+                Choice(label, about = own, words = listOf(own), picture = { app.icons.of(i.loadIcon(pm)) }) { done(Launchable.Launch(Intent(Intent.ACTION_MAIN).setClassName(pkg, i.name), label)) }
+            }
+            IconGrid.main.post { if (!isDestroyed && shown === here) list(all, str(R.string.search)) }
+        }
     }
 
     private fun pageNumber() {
@@ -101,7 +129,8 @@ class PickerActivity : ShadedActivity() {
     private fun shortcuts(now: Launchable?) {
         title(str(R.string.choose_shortcut))
         val makers = Makers.all(this).map { it to it.loadLabel(packageManager).toString() }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.second })
-        val list = list(makers.map { (m, name) ->
+        val screens = Choice(str(Makers.Own.SCREEN.label), sign = Makers.Own.SCREEN.sign, opens = true) { before += { shortcuts(now) }; screens() }
+        val list = list(listOf(screens) + makers.map { (m, name) ->
             Choice(str(R.string.with_ellipsis, name), str(R.string.shortcuts_to_make), opens = true, picture = { app.icons.of(m.loadIcon(packageManager)) }) {
                 try { shortcut.launch(Makers.ask(Makers.name(m))) }
                 catch (_: SecurityException) { android.widget.Toast.makeText(this, str(R.string.app_disallows), android.widget.Toast.LENGTH_SHORT).show() }
@@ -212,7 +241,7 @@ class PickerActivity : ShadedActivity() {
     }
 
     companion object {
-        const val EXTRA_MODE = "mode"; const val TARGET = "target"; const val ICON = "icon"
+        const val EXTRA_MODE = "mode"; const val TARGET = "target"; const val ICON = "icon"; const val ACTION = "action"; const val SCREEN = "screen"
         /** What the choice is for, and what is set now. */
         const val EXTRA_TITLE = "title"; const val EXTRA_NOW = "now"
         fun target(c: Context, title: String, now: String?) = Intent(c, PickerActivity::class.java).putExtra(EXTRA_MODE, TARGET).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_NOW, now.orEmpty())
@@ -221,16 +250,6 @@ class PickerActivity : ShadedActivity() {
             Action.APP_DRAWER, Action.APP_SEARCH, Action.WEB_SEARCH, Action.VOICE_SEARCH, Action.ASSISTANT -> 0
             Action.EXPAND_NOTIFICATIONS, Action.EXPAND_QUICK_SETTINGS, Action.LOCK_SCREEN, Action.RECENT_APPS, Action.PREVIOUS_APP, Action.POWER_MENU, Action.SCREENSHOT -> 2
             else -> 1
-        }
-        private fun sign(a: Action) = when (a) {
-            Action.APP_DRAWER -> R.drawable.ic_page_drawer; Action.APP_SEARCH -> R.drawable.ic_search; Action.WEB_SEARCH -> R.drawable.ic_globe
-            Action.VOICE_SEARCH -> R.drawable.ic_mic; Action.ASSISTANT -> R.drawable.ic_assistant
-            Action.EXPAND_NOTIFICATIONS -> R.drawable.ic_bell; Action.EXPAND_QUICK_SETTINGS -> R.drawable.ic_sliders; Action.LOCK_SCREEN -> R.drawable.ic_lock
-            Action.RECENT_APPS -> R.drawable.ic_recents; Action.PREVIOUS_APP -> R.drawable.ic_back; Action.POWER_MENU -> R.drawable.ic_power; Action.SCREENSHOT -> R.drawable.ic_screenshot
-            Action.SHOW_PREVIEWS -> R.drawable.ic_pages; Action.DEFAULT_PAGE -> R.drawable.ic_page_home; Action.NEXT_PAGE -> R.drawable.ic_chevron; Action.PREVIOUS_PAGE -> R.drawable.ic_left
-            Action.GO_TO_PAGE -> R.drawable.ic_hash; Action.FEED -> R.drawable.ic_page_cards; Action.TOGGLE_DOCK -> R.drawable.ic_page_dock; Action.TOGGLE_STATUS_BAR -> R.drawable.ic_topbar
-            Action.TOGGLE_NIGHT_MODE -> R.drawable.ic_page_night; Action.TOGGLE_LOCK -> R.drawable.ic_unlock; Action.WIDGETS -> R.drawable.ic_widgets; Action.WALLPAPER -> R.drawable.ic_wallpaper
-            Action.SETTINGS -> R.drawable.ic_settings; Action.RESTART -> R.drawable.ic_restart
         }
         const val RESULT_TARGET = "target"; const val RESULT_ICON = "icon"
 

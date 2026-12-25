@@ -180,6 +180,8 @@
     <string name="actions_phone">Telefon</string>
     <string name="app_word">Aplikacja</string>
     <string name="shortcuts_to_make">Utwórz za pomocą</string>
+    <string name="own_action">Działanie launchera</string>
+    <string name="own_screen">Ekran w aplikacji</string>
     <string name="shortcuts_ready">Z Twoich aplikacji</string>
     <string name="icon_packs">Pakiety ikon</string>
     <string name="choose_action">Wybierz działanie</string>

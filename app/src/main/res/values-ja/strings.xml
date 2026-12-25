@@ -180,6 +180,8 @@
     <string name="actions_phone">スマートフォン</string>
     <string name="app_word">アプリ</string>
     <string name="shortcuts_to_make">作成に使うアプリ</string>
+    <string name="own_action">ランチャーの操作</string>
+    <string name="own_screen">アプリ内の画面</string>
     <string name="shortcuts_ready">お使いのアプリから</string>
     <string name="icon_packs">アイコンパック</string>
     <string name="choose_action">操作を選択</string>

@@ -39,6 +39,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Gestures | Swipe up tested; other touch gestures: unit tests; Home and Menu buttons: Built |
 | Per-icon swipe actions | Built |
 | Actions needing accessibility (lock, recents, screenshot, power) | Built |
+| An icon for one of Mira's actions or for a screen inside an app | Unit tests |
 | Notification badges: number, dot, notification icon | Number tested; dot, notification icon: Built |
 | Search: apps, folders, web, app store | Tested; contacts, app shortcuts: Built; calendar events: Tested; sums: unit tests |
 | Long-press menu with app shortcuts | Tested |

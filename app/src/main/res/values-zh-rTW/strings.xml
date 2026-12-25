@@ -180,6 +180,8 @@
     <string name="actions_phone">手機</string>
     <string name="app_word">應用程式</string>
     <string name="shortcuts_to_make">用來建立的應用程式</string>
+    <string name="own_action">啟動器動作</string>
+    <string name="own_screen">應用程式內的畫面</string>
     <string name="shortcuts_ready">來自你的應用程式</string>
     <string name="icon_packs">圖示包</string>
     <string name="choose_action">選擇動作</string>

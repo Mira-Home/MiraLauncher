@@ -180,6 +180,8 @@
     <string name="actions_phone">Teléfono</string>
     <string name="app_word">Aplicación</string>
     <string name="shortcuts_to_make">Crear uno con</string>
+    <string name="own_action">Acción del launcher</string>
+    <string name="own_screen">Pantalla de una aplicación</string>
     <string name="shortcuts_ready">De tus aplicaciones</string>
     <string name="icon_packs">Paquetes de iconos</string>
     <string name="choose_action">Elegir una acción</string>
