@@ -62,6 +62,26 @@ class DrawerTest {
     }
     private fun png(color: Int) = java.io.ByteArrayOutputStream().also { android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
 
+    @Test fun pullingTheDrawerDown() {
+        install(*('a'..'h').map { "t.$it" to "App $it" }.toTypedArray())
+        launcher { a ->
+            val drawer = a.window.decorView.all().filterIsInstance<app.miralauncher.ui.AppDrawer>().single()
+            /** Down by [far], as a finger does it, and let go. */
+            fun pull(far: Float) {
+                val began = android.os.SystemClock.uptimeMillis()
+                fun touch(what: Int, y: Float) { android.view.MotionEvent.obtain(began, android.os.SystemClock.uptimeMillis(), what, 300f, 500f + y, 0).let { drawer.dispatchTouchEvent(it); it.recycle() }; shadowOf(android.os.Looper.getMainLooper()).idleFor(20, java.util.concurrent.TimeUnit.MILLISECONDS) }
+                touch(android.view.MotionEvent.ACTION_DOWN, 0f); for (i in 1..12) touch(android.view.MotionEvent.ACTION_MOVE, far * i / 12); touch(android.view.MotionEvent.ACTION_UP, far); settle()
+            }
+            for (follow in listOf(true, false)) {
+                app.prefs[P.drawerFollow] = follow
+                app.prefs[P.drawerPull] = "SEARCH"; a.openDrawer(); settle(); drawer.clearFocus(); pull(700f)
+                assertTrue("stays", drawer.isOpen); assertTrue("searches", drawer.findFocus() is android.widget.EditText); assertEquals("where it was", 0f, drawer.translationY, 0f)
+                assertEquals(1f, drawer.alpha, 0f)
+                app.prefs[P.drawerPull] = "CLOSE"; pull(900f); assertFalse("closes", drawer.isOpen)
+            }
+        }
+    }
+
     @Test fun aDrawerFolderCanHaveAnIconOfItsOwn() {
         install("t.a" to "Aa", "t.b" to "Bb")
         app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.a")))); app.store.save(Group(2, "Shops", GroupType.FOLDER, 2, apps = listOf(key("t.b"), Group.ref(1))))

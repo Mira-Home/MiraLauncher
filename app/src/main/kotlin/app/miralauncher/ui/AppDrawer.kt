@@ -369,6 +369,8 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
 
     /** Circle and None have no half-way state worth holding, so with those the drawer opens once the swipe is clear. */
     val follows get() = prefs[P.drawerFollow] && l.look.ms(100) > 0 && prefs[P.drawerAnimation] in setOf("SLIDE", "FADE", "ZOOM")
+    /** Whether it also goes down with the finger, rather than stay where it is and search. */
+    private val pulls get() = follows && prefs[P.drawerPull] != "SEARCH"
     private val travel get() = l.root.height * if (prefs[P.drawerAnimation] == "SLIDE") 1f else .5f
 
     fun beginFollow() { ready(); opening = true; reveal(0f) }
@@ -434,8 +436,8 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                 val c = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
                 super.dispatchTouchEvent(c); c.recycle()
                 if (follows) { settling?.cancel(); opening = false; y0 = e.rawY } else l.closeDrawer()
-            } else if (taken && follows && !closing) reveal(1 - dy / travel)
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (taken && follows && !closing && prefs[P.drawerPull] != "SEARCH") {
+            } else if (taken && pulls && !closing) reveal(1 - dy / travel)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (taken && pulls && !closing) {
                 track(e)
                 if (e.actionMasked == MotionEvent.ACTION_UP) reveal(1 - dy / travel)
                 val v = speed?.run { computeCurrentVelocity(1000); -yVelocity } ?: 0f
