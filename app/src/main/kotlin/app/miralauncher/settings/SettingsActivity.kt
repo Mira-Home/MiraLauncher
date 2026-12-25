@@ -55,8 +55,9 @@ import app.miralauncher.ui.OwnFeed
 
 /** Pads content clear of the system bars, which apps now draw behind. */
 fun AppCompatActivity.fitSystemBars(v: View) {
-    // From Android 15 the page itself shows behind the status bar, so a light page needs dark status icons.
-    val night = (this as? ShadedActivity)?.shades?.page?.dark ?: (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+    // From Android 15 what is at the top of the screen reaches behind the status bar: the title bar, which is dark blue by day too unless the
+    // user has other colours, or a page without one. On a light page the status icons need to be dark.
+    val night = (this as? ShadedActivity)?.shades?.page?.dark ?: (supportActionBar?.isShowing == true || resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES)
     if (android.os.Build.VERSION.SDK_INT >= 35) androidx.core.view.WindowInsetsControllerCompat(window, v).isAppearanceLightStatusBars = !night
     ViewCompat.setOnApplyWindowInsetsListener(v) { x, i ->
         val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()); x.setPadding(b.left, b.top, b.right, b.bottom); WindowInsetsCompat.CONSUMED

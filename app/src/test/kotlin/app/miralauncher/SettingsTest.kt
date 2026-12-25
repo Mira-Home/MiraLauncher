@@ -59,6 +59,23 @@ class SettingsTest {
         } }
     }
 
+    /** From Android 15 whatever is at the top of a screen is also behind the clock and the battery. */
+    private fun statusIconsStandOut() {
+        if (android.os.Build.VERSION.SDK_INT < 35) return
+        val mira = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+        for (drawer in listOf(P.drawerColor.default, 0xFFF4F1EA.toInt(), 0xFF101318.toInt())) for (c in listOf(SettingsActivity::class.java, app.miralauncher.settings.ImportActivity::class.java,
+            app.miralauncher.settings.SetupActivity::class.java, app.miralauncher.settings.GroupsActivity::class.java, app.miralauncher.settings.PickerActivity::class.java)) {
+            mira.prefs[P.drawerColor] = drawer
+            ActivityScenario.launch<Activity>(android.content.Intent(mira, c)).use { s -> s.onActivity { a ->
+                settle(); val v = a.window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b))
+                val light = androidx.core.graphics.ColorUtils.calculateLuminance(b.getPixel(v.width / 2, 3) or (0xFF shl 24)) > .4
+                assertEquals("${c.simpleName} ${Integer.toHexString(drawer)} ${Integer.toHexString(b.getPixel(v.width / 2, 3))}", light, androidx.core.view.WindowInsetsControllerCompat(a.window, v).isAppearanceLightStatusBars)
+            } }
+        }
+    }
+    @Test fun statusIconsStandOutByDay() = statusIconsStandOut()
+    @Test @Config(qualifiers = "w360dp-h720dp-night-xhdpi") fun statusIconsStandOutAtNight() = statusIconsStandOut()
+
     @Test fun iconPagesShowASample() {
         for (page in listOf("home", "home_grid", "dock", "drawer", "folders", "icons")) {
             val i = android.content.Intent(App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)

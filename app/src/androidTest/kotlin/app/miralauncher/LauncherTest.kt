@@ -73,6 +73,12 @@ class LauncherTest {
     private fun tap(name: String) = tap(By.desc(name))
     private fun centre(name: String): Point = on(By.desc(name)) { it.visibleCenter }
     private fun see(name: String) = see(By.desc(name))
+    /** For what may be further down a list, which is as long as the apps of the phone make it. */
+    private fun further(s: BySelector): BySelector {
+        device.wait(Until.findObject(s), 3000)
+        repeat(12) { if (device.hasObject(s)) return s; device.swipe(w / 2, h * 8 / 10, w / 2, h * 5 / 10, 80); device.waitForIdle() }
+        return s
+    }
     private fun gone(name: String) = assertTrue("$name is still on screen", device.wait(Until.gone(By.desc(name)), LONG))
     private fun text(id: Int) = ins.targetContext.getString(id)
 
@@ -177,7 +183,7 @@ class LauncherTest {
         onMain { app.prefs[P.drawerWidgets] = true; app.changed() }
         device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15)
         tap(By.text(text(R.string.menu_widgets)))
-        tap(By.descStartsWith("Mira Launcher, "))
+        tap(further(By.descStartsWith("Mira Launcher, ")))
         see(By.text("${app.prefs[P.desktopCols]} × 1")) // the search bar, as wide as the grid
     }
 
@@ -186,7 +192,7 @@ class LauncherTest {
         tap(By.text(text(R.string.menu_widgets)))
         see(By.text(text(R.string.widgets_about)))
         assertFalse("widgets show before their app is opened", device.hasObject(By.text(text(R.string.search_bar))))
-        tap(By.descStartsWith("Mira Launcher, ")); tap(By.descStartsWith(text(R.string.search_bar) + ", "))
+        tap(further(By.descStartsWith("Mira Launcher, "))); tap(By.descStartsWith(text(R.string.search_bar) + ", "))
         assertTrue("the panel stayed open", device.wait(Until.gone(By.text(text(R.string.widgets_about))), LONG))
         assertEquals(ItemType.SEARCH_BAR, onMain { app.store.items.single().type })
         device.swipe(w / 2, h / 2, w / 2, h / 2, 200); tap(By.text(text(R.string.menu_widgets))); see(By.text(text(R.string.widgets_about)))
