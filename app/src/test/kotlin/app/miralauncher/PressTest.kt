@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.model.*
+import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import org.junit.Assert.*
@@ -25,6 +26,26 @@ import java.util.concurrent.TimeUnit
 class PressTest {
     private fun settle(ms: Long = 600) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
     private fun View.all(): List<View> = listOf(this) + if (this is ViewGroup) (0 until childCount).flatMap { getChildAt(it).all() } else emptyList()
+
+    /** Android tells a home screen that is in front about the home button in this order. */
+    private fun LauncherActivity.homeButton() {
+        val i = android.app.Instrumentation(); val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+        i.callActivityOnPause(this); i.callActivityOnNewIntent(this, home); i.callActivityOnResume(this); settle()
+    }
+
+    @Test fun theHomeButtonAtHomeIsAGesture() {
+        val app = TestPhone.app
+        TestPhone.install("t.a" to "One", "t.b" to "Two")
+        app.prefs[P.gestures.getValue(Gesture.HOME)] = "action:APP_DRAWER"; app.prefs[P.pageCount] = 2
+        TestPhone.launcher { a ->
+            fun open() = a.window.decorView.all().filterIsInstance<AppDrawer>().single().isOpen
+            a.homeButton(); assertTrue("opens the drawer", open())
+            a.homeButton(); assertFalse("closes it", open())
+            a.homeButton(); assertTrue("and opens it again", open())
+            a.homeButton(); a.workspace.jumpTo(1); a.homeButton(); assertFalse("the way back to the first page comes first", open()); assertEquals(0, a.workspace.page)
+            app.prefs[P.homeOnlyOnDefault] = false; a.workspace.jumpTo(1); a.homeButton(); assertTrue("unless it is for every page", open())
+        }
+    }
 
     /** The list of apps can finish loading, or an app be updated, at the moment an icon is held. */
     @Test fun aRedrawDoesNotEndAPress() {
