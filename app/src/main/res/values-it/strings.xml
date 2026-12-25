@@ -439,7 +439,7 @@
     <string name="fill">Riempimento in base al contenuto</string>
     <string name="fill_experimental">Riempimento in base al contenuto (sperimentale)</string>
     <string name="fill_tune">Opzioni del riempimento in base al contenuto</string>
-    <string name="fill_tune_about">Sperimentale. Dimensioni, bordi, grana e sfondo</string>
+    <string name="fill_tune_about">Sperimentale. Dimensioni, bordi, texture e sfondo</string>
     <string name="fill_about">Sperimentale. Le icone vecchio stile sono immagini singole che di rado stanno bene in una cornice. Mira calcola cosa potrebbe esserci oltre i loro bordi e lo dipinge, sul tuo telefono e senza IA. Le icone molto piene possono apparire strane.</string>
     <string name="fill_size">Scala delle icone</string>
     <string name="fill_border">Bordi integrati</string>

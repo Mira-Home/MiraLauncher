@@ -439,7 +439,7 @@
     <string name="fill">Relleno según el contenido</string>
     <string name="fill_experimental">Relleno según el contenido (experimental)</string>
     <string name="fill_tune">Opciones del relleno según el contenido</string>
-    <string name="fill_tune_about">Experimental. Tamaño, bordes, grano y fondo</string>
+    <string name="fill_tune_about">Experimental. Tamaño, bordes, textura y fondo</string>
     <string name="fill_about">Experimental. Los iconos antiguos son imágenes sueltas que rara vez encajan en un marco. Mira calcula qué podría haber más allá de sus bordes y lo pinta, en tu teléfono y sin IA. Los iconos muy cargados pueden verse raros.</string>
     <string name="fill_size">Escala de los iconos</string>
     <string name="fill_border">Bordes integrados</string>

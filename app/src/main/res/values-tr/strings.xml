@@ -439,7 +439,7 @@
     <string name="fill">İçeriğe duyarlı dolgu</string>
     <string name="fill_experimental">İçeriğe duyarlı dolgu (deneysel)</string>
     <string name="fill_tune">İçeriğe duyarlı dolgu seçenekleri</string>
-    <string name="fill_tune_about">Deneysel. Boyut, kenarlar, gren ve arka plan</string>
+    <string name="fill_tune_about">Deneysel. Boyut, kenarlar, doku ve arka plan</string>
     <string name="fill_about">Deneysel. Eski simgeler, bir çerçeveye nadiren uyan tek parça resimlerdir. Mira, kenarlarının ötesinde neler olabileceğini hesaplayıp resmi sürdürür; bunu telefonunuzda ve yapay zeka kullanmadan yapar. Çok ayrıntılı simgeler tuhaf görünebilir.</string>
     <string name="fill_size">Simge ölçeği</string>
     <string name="fill_border">Simgenin kendi kenarları</string>

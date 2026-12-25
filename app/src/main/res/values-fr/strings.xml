@@ -439,7 +439,7 @@
     <string name="fill">Remplissage d’après le contenu</string>
     <string name="fill_experimental">Remplissage d’après le contenu (expérimental)</string>
     <string name="fill_tune">Options du remplissage d’après le contenu</string>
-    <string name="fill_tune_about">Expérimental. Taille, bordures, grain et arrière-plan</string>
+    <string name="fill_tune_about">Expérimental. Taille, bordures, texture et arrière-plan</string>
     <string name="fill_about">Expérimental. Les anciennes icônes sont de simples images qui entrent rarement dans un cadre. Mira devine ce qui pourrait se trouver au-delà de leurs bords et le peint, sur votre téléphone et sans IA. Les icônes chargées peuvent paraître étranges.</string>
     <string name="fill_size">Échelle des icônes</string>
     <string name="fill_border">Bordures intégrées</string>

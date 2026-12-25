@@ -439,7 +439,7 @@
     <string name="fill">Preenchimento com base no conteúdo</string>
     <string name="fill_experimental">Preenchimento com base no conteúdo (experimental)</string>
     <string name="fill_tune">Opções do preenchimento com base no conteúdo</string>
-    <string name="fill_tune_about">Experimental. Tamanho, bordas, granulação e fundo</string>
+    <string name="fill_tune_about">Experimental. Tamanho, bordas, textura e fundo</string>
     <string name="fill_about">Experimental. Ícones antigos são imagens únicas que raramente cabem em uma moldura. O Mira calcula o que poderia haver além das bordas e pinta, no seu telefone e sem IA. Ícones muito cheios podem ficar estranhos.</string>
     <string name="fill_size">Escala dos ícones</string>
     <string name="fill_border">Bordas embutidas</string>

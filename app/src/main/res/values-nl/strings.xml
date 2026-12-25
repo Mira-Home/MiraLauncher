@@ -439,7 +439,7 @@
     <string name="fill">Vulling op basis van de inhoud</string>
     <string name="fill_experimental">Vulling op basis van de inhoud (experimenteel)</string>
     <string name="fill_tune">Opties voor vulling op basis van de inhoud</string>
-    <string name="fill_tune_about">Experimenteel. Grootte, randen, korrel en achtergrond</string>
+    <string name="fill_tune_about">Experimenteel. Grootte, randen, textuur en achtergrond</string>
     <string name="fill_about">Experimenteel. Oudere iconen zijn losse afbeeldingen die zelden in een kader passen. Mira berekent wat er voorbij de randen zou kunnen zitten en schildert dat, op je telefoon en zonder AI. Drukke iconen kunnen er vreemd uitzien.</string>
     <string name="fill_size">Icoonschaal</string>
     <string name="fill_border">Ingebouwde randen</string>

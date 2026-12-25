@@ -439,7 +439,7 @@
     <string name="fill">Ispuna prema sadržaju</string>
     <string name="fill_experimental">Ispuna prema sadržaju (eksperimentalno)</string>
     <string name="fill_tune">Opcije ispune prema sadržaju</string>
-    <string name="fill_tune_about">Eksperimentalno. Veličina, obrubi, zrnatost i pozadina</string>
+    <string name="fill_tune_about">Eksperimentalno. Veličina, obrubi, tekstura i pozadina</string>
     <string name="fill_about">Eksperimentalno. Starije ikone pojedinačne su slike koje rijetko pristaju u okvir. Mira izračuna što bi moglo biti izvan njihovih rubova i to naslika, na vašem telefonu i bez umjetne inteligencije. Ikone s puno detalja mogu izgledati čudno.</string>
     <string name="fill_size">Mjerilo ikona</string>
     <string name="fill_border">Ugrađeni obrubi</string>

@@ -439,7 +439,7 @@
     <string name="fill">सामग्री के मुताबिक भरना</string>
     <string name="fill_experimental">सामग्री के मुताबिक भरना (प्रयोग के तौर पर)</string>
     <string name="fill_tune">सामग्री के मुताबिक भरने के विकल्प</string>
-    <string name="fill_tune_about">प्रयोग के तौर पर। साइज़, किनारे, दाने और बैकग्राउंड</string>
+    <string name="fill_tune_about">प्रयोग के तौर पर। साइज़, किनारे, बनावट और बैकग्राउंड</string>
     <string name="fill_about">प्रयोग के तौर पर। पुराने आइकॉन एक ही तस्वीर होते हैं, जो फ़्रेम में कम ही सही बैठते हैं। Mira हिसाब लगाता है कि उनके किनारों के बाहर क्या हो सकता था और तस्वीर को आगे बढ़ाता है। यह आपके फ़ोन पर और बिना AI के होता है। बहुत बारीकियों वाले आइकॉन अजीब दिख सकते हैं।</string>
     <string name="fill_size">आइकॉन का स्केल</string>
     <string name="fill_border">आइकॉन के अपने किनारे</string>

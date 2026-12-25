@@ -439,7 +439,7 @@
     <string name="fill">內容感知填滿</string>
     <string name="fill_experimental">內容感知填滿 (實驗性)</string>
     <string name="fill_tune">內容感知填滿選項</string>
-    <string name="fill_tune_about">實驗性。大小、邊緣、顆粒和背景</string>
+    <string name="fill_tune_about">實驗性。大小、邊緣、紋理和背景</string>
     <string name="fill_about">實驗性。舊式圖示是單張圖片，很少能與外框相稱。Mira 會推算邊緣以外可能的樣子並繼續畫下去，全部在你的手機上完成，不使用 AI。細節繁多的圖示看起來可能會很奇怪。</string>
     <string name="fill_size">圖示縮放</string>
     <string name="fill_border">內建邊緣</string>

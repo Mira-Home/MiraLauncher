@@ -59,7 +59,7 @@ class SetupActivity : ShadedActivity() {
     }
 
     private fun buttons(one: Int, first: () -> Unit, two: Int, second: () -> Unit) = LinearLayout(this).apply {
-        gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(12), dp(20), dp(12))
+        gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(16), dp(12), dp(20), dp(12))
         addView(Button(context, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply { text = str(one); isAllCaps = false; setOnClickListener { first() } })
         addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         addView(pill(str(two), true) { second() })

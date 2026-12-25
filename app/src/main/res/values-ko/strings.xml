@@ -439,7 +439,7 @@
     <string name="fill">내용 인식 채우기</string>
     <string name="fill_experimental">내용 인식 채우기(실험용)</string>
     <string name="fill_tune">내용 인식 채우기 옵션</string>
-    <string name="fill_tune_about">실험용. 크기, 테두리, 입자, 배경</string>
+    <string name="fill_tune_about">실험용. 크기, 테두리, 질감, 배경</string>
     <string name="fill_about">실험용. 오래된 아이콘은 그림 한 장으로 되어 있어 프레임에 잘 맞지 않습니다. Mira가 가장자리 너머에 있을 법한 그림을 계산해서 이어 그립니다. 모두 휴대전화에서 처리하며 AI는 사용하지 않습니다. 복잡한 아이콘은 이상하게 보일 수 있습니다.</string>
     <string name="fill_size">아이콘 비율</string>
     <string name="fill_border">아이콘 자체 테두리</string>

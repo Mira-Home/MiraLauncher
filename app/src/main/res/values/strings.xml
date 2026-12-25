@@ -558,7 +558,7 @@
     <string name="fill">Content-aware fill</string>
     <string name="fill_experimental">Content-aware fill (experimental)</string>
     <string name="fill_tune">Content-aware fill options</string>
-    <string name="fill_tune_about">Experimental. Size, borders, grain and background</string>
+    <string name="fill_tune_about">Experimental. Size, borders, texture and background</string>
     <string name="fill_about">Experimental. Older icons are single pictures that rarely fit a frame. Mira works out what could lie beyond their edges and paints it, on your phone and without AI. Busy icons may look odd.</string>
     <string name="fill_size">Icon scale</string>
     <!-- A border that is part of the icon\'s own picture -->

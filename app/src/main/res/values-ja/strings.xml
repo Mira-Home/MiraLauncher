@@ -439,7 +439,7 @@
     <string name="fill">コンテンツに応じた塗りつぶし</string>
     <string name="fill_experimental">コンテンツに応じた塗りつぶし(試験運用)</string>
     <string name="fill_tune">コンテンツに応じた塗りつぶしの設定</string>
-    <string name="fill_tune_about">試験運用。サイズ、縁、粒状感、背景</string>
+    <string name="fill_tune_about">試験運用。サイズ、縁、質感、背景</string>
     <string name="fill_about">試験運用。古いアイコンは1枚の画像でできているため、枠にうまく合わないことがよくあります。Miraは縁の外側に続くはずの絵を計算して描き足します。処理はデバイス上で行い、AIは使いません。細部の多いアイコンは不自然に見えることがあります。</string>
     <string name="fill_size">アイコンの倍率</string>
     <string name="fill_border">アイコン自体の縁取り</string>

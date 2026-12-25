@@ -439,7 +439,7 @@
     <string name="fill">الملء حسب المحتوى</string>
     <string name="fill_experimental">الملء حسب المحتوى (تجريبي)</string>
     <string name="fill_tune">خيارات الملء حسب المحتوى</string>
-    <string name="fill_tune_about">ميزة تجريبية. الحجم والحواف والحبيبات والخلفية</string>
+    <string name="fill_tune_about">ميزة تجريبية. الحجم والحواف والملمس والخلفية</string>
     <string name="fill_about">ميزة تجريبية. الرموز القديمة صور مفردة نادرًا ما تلائم إطارًا. يحسب Mira ما قد يوجد خارج حوافها ويرسمه، على هاتفك وبدون ذكاء اصطناعي. قد تبدو الرموز الكثيرة التفاصيل غريبة.</string>
     <string name="fill_size">مقياس الرموز</string>
     <string name="fill_border">الحواف الأصلية للرمز</string>

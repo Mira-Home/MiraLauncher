@@ -439,7 +439,7 @@
     <string name="fill">Lấp đầy theo nội dung</string>
     <string name="fill_experimental">Lấp đầy theo nội dung (thử nghiệm)</string>
     <string name="fill_tune">Tùy chọn lấp đầy theo nội dung</string>
-    <string name="fill_tune_about">Thử nghiệm. Kích thước, viền, độ hạt và nền</string>
+    <string name="fill_tune_about">Thử nghiệm. Kích thước, viền, họa tiết và nền</string>
     <string name="fill_about">Thử nghiệm. Biểu tượng cũ là những hình ảnh đơn lẻ hiếm khi vừa với khung. Mira tính toán những gì có thể nằm ngoài mép và vẽ tiếp, ngay trên điện thoại của bạn và không dùng AI. Những biểu tượng nhiều chi tiết có thể trông kỳ lạ.</string>
     <string name="fill_size">Tỷ lệ biểu tượng</string>
     <string name="fill_border">Viền có sẵn</string>

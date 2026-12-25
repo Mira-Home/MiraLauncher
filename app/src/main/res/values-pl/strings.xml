@@ -439,7 +439,7 @@
     <string name="fill">Wypełnianie na podstawie zawartości</string>
     <string name="fill_experimental">Wypełnianie na podstawie zawartości (eksperymentalne)</string>
     <string name="fill_tune">Opcje wypełniania na podstawie zawartości</string>
-    <string name="fill_tune_about">Eksperymentalne. Rozmiar, obramowanie, ziarno i tło</string>
+    <string name="fill_tune_about">Eksperymentalne. Rozmiar, obramowanie, tekstura i tło</string>
     <string name="fill_about">Eksperymentalne. Starsze ikony to pojedyncze obrazy, które rzadko pasują do ramki. Mira oblicza, co mogłoby być poza ich krawędziami, i to domalowuje – na Twoim telefonie i bez AI. Ikony z wieloma szczegółami mogą wyglądać dziwnie.</string>
     <string name="fill_size">Skala ikon</string>
     <string name="fill_border">Wbudowane obramowanie</string>

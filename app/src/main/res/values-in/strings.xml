@@ -439,7 +439,7 @@
     <string name="fill">Isian peka konten</string>
     <string name="fill_experimental">Isian peka konten (eksperimental)</string>
     <string name="fill_tune">Opsi isian peka konten</string>
-    <string name="fill_tune_about">Eksperimental. Ukuran, tepi, butiran, dan latar belakang</string>
+    <string name="fill_tune_about">Eksperimental. Ukuran, tepi, tekstur, dan latar belakang</string>
     <string name="fill_about">Eksperimental. Ikon lama berupa satu gambar yang jarang pas dengan bingkai. Mira menghitung apa yang mungkin ada di luar tepinya dan melanjutkan gambarnya, di ponsel Anda dan tanpa AI. Ikon yang ramai bisa terlihat aneh.</string>
     <string name="fill_size">Skala ikon</string>
     <string name="fill_border">Tepi bawaan</string>
