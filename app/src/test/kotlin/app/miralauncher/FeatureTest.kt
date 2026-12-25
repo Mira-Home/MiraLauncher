@@ -359,6 +359,17 @@ class FeatureTest {
         p[P.hideClock] = "ALWAYS"; Clock.update(app, false); assertEquals("nfc,clock", list()); p[P.hideClock] = "SHOW"; Clock.update(app, true); assertEquals("nfc", list())
     }
 
+    /** As long as nobody has chosen what the status bar leaves out, Android leaves out the signs for a locked rotation and for headphones. */
+    @Test fun theClockTakesNothingElseAlong() {
+        fun list(): String? = Settings.Secure.getString(app.contentResolver, "icon_blacklist")
+        shadowOf(app).grantPermissions(Manifest.permission.WRITE_SECURE_SETTINGS); p[P.hideClock] = "HOME"; assertNull(list())
+        Clock.update(app, true); assertEquals("rotate,headset,clock", list()); Clock.update(app, false); assertNull("as if nothing had been", list())
+        // All shown, as somebody chose in Android's own settings.
+        Settings.Secure.putString(app.contentResolver, "icon_blacklist", ""); Clock.update(app, true); assertEquals(",clock", list()); Clock.update(app, false); assertEquals("", list())
+        // Left by an older Mira.
+        Settings.Secure.putString(app.contentResolver, "icon_blacklist", "clock"); p[P.clockHidden] = true; Clock.update(app, false); assertNull(list())
+    }
+
     @Test fun shortcutsUsedOften() {
         install("t.chat" to "Chat")
         val s = Launchable.Shortcut("t.chat", "ann", -1, "Ann"); app.store.recordLaunch(s.serialize()); app.store.recordLaunch(Launchable.Shortcut("t.gone", "x", -1, "X").serialize()); app.store.recordLaunch(key("t.chat"))

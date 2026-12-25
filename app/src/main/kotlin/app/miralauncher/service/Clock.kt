@@ -10,19 +10,33 @@ import app.miralauncher.model.P
 /** Takes the clock off the status bar. Android allows it only after a command from a computer. */
 object Clock {
     private const val LIST = "icon_blacklist"
+    private const val SYSTEM_UI = "com.android.systemui"
 
     fun allowed(c: Context) = c.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
     fun command(c: Context) = "adb shell pm grant ${c.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS}"
+
+    /** What Android leaves out as long as nobody has chosen anything. A list with only the clock on it would bring all of that up. */
+    private fun usual(c: Context): List<String> = try {
+        c.packageManager.getResourcesForApplication(SYSTEM_UI).run {
+            listOf("config_statusBarIconsToExclude", "config_statusBarIconBlackList").map { getIdentifier(it, "array", SYSTEM_UI) }.firstOrNull { it != 0 }?.let { getStringArray(it).toList() }
+        }
+    } catch (_: PackageManager.NameNotFoundException) { null } catch (_: android.content.res.Resources.NotFoundException) { null } ?: listOf("rotate", "headset")
 
     /** [front] tells whether the home screen is showing. */
     fun update(c: Context, front: Boolean) {
         val p = App.of(c).prefs
         val hide = when (p[P.hideClock]) { "ALWAYS" -> true; "HOME" -> front; else -> false }
         if (hide == p[P.clockHidden] || !allowed(c)) return
-        val now = Settings.Secure.getString(c.contentResolver, LIST).orEmpty().split(',').filter { it.isNotEmpty() }
-        if (hide && "clock" in now) return
-        val next = if (hide) now + "clock" else now - "clock"
+        val now = Settings.Secure.getString(c.contentResolver, LIST); val list = now?.split(',') ?: usual(c)
+        if (hide && "clock" in list) return
+        val left = list - "clock"
+        val next = when {
+            hide -> (list + "clock").joinToString(",")
+            // Nothing was chosen before, or an older Mira, which noted the clock alone, has made it look so.
+            left.isEmpty() || left.toSet() == usual(c).toSet() -> null
+            else -> left.joinToString(",")
+        }
         // Android tidies unknown settings away on some versions, and may refuse the change.
-        if (try { Settings.Secure.putString(c.contentResolver, LIST, next.joinToString(",")) } catch (_: SecurityException) { false }) p[P.clockHidden] = hide
+        if (try { Settings.Secure.putString(c.contentResolver, LIST, next) } catch (_: SecurityException) { false }) p[P.clockHidden] = hide
     }
 }
