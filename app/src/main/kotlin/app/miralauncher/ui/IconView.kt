@@ -30,7 +30,7 @@ class FolderLook(val preview: String, val shape: String, val color: Int, val out
 
 /** Draws an app, shortcut or folder: icon, label and badge. */
 @SuppressLint("ViewConstructor")
-class IconView(context: Context, private val style: CellStyle, private val horizontal: Boolean = false) : View(context) {
+class IconView(context: Context, val style: CellStyle, private val horizontal: Boolean = false) : View(context) {
     var icon: Bitmap? = null; set(v) { field = v; invalidate() }
     var label: String = ""; set(v) { field = v; contentDescription = v; text = null; invalidate() }
     var faded = false

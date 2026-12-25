@@ -43,7 +43,7 @@ class MenuRow(val label: String, val icon: Bitmap? = null, val symbol: Int = 0, 
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility", "RtlHardcoded")
 class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private val x0: Int, private val top: Int, private val bottom: Int) : FrameLayout(l) {
     private val bg = l.look.popup
-    private val ink = Look.textOn(bg)
+    private val ink = Look.textOn(l.look.seen(bg, l.ground()))
     /** One or two buttons and nothing else would be a tiny menu: those get lines of their own instead. */
     private val lines = rows.size <= 2
     private val strip = if (lines) emptyList() else rows.filter { it.symbol != 0 }

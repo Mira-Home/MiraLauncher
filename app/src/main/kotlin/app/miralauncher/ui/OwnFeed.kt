@@ -57,8 +57,8 @@ class OwnFeed(private val l: LauncherActivity, private val onProgress: (Float) -
 
     private fun build() {
         removeAllViews()
-        val bg = l.look.drawer; val fg = Look.textOn(bg); val p = l.app.prefs
-        setBackgroundColor(bg)
+        val bg = l.look.seen(l.look.drawer); val fg = Look.textOn(bg); val p = l.app.prefs
+        setBackgroundColor(l.look.drawer)
         ViewCompat.getRootWindowInsets(l.root)?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())?.let { setPadding(it.left, it.top, it.right, it.bottom) }
         val column = LinearLayout(l).apply { orientation = LinearLayout.VERTICAL }
         fun clock(pattern12: String, pattern24: String, size: Float, top: Int) = column.addView(TextClock(l).apply {

@@ -101,13 +101,15 @@ class Look(private val c: Context, private val p: Prefs) {
         return panel(dock, (if (stands) listOf("TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT", "TOP_LEFT") else listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT")).flatMap { k -> List(2) { if (k in on) r else 0f } }.toFloatArray())
     }
 
-    /** Black or white, whichever reads better on this colour. If the [wallpaper] shows through, its main colour counts too. */
-    fun inkOn(color: Int, wallpaper: () -> Int?): Int = if (!seeThrough(color)) textOn(color) else textOn(ColorUtils.compositeColors(color, ColorUtils.setAlphaComponent(wallpaper() ?: 0xFF3A4668.toInt(), 255)))
+    /** This colour as it is seen. If what lies [behind] it shows through, that counts too: unless told otherwise, the main colour of the wallpaper. */
+    fun seen(color: Int, behind: Int? = null): Int = if (!seeThrough(color)) color else ColorUtils.compositeColors(color, ColorUtils.setAlphaComponent(behind ?: Wall.main(c) ?: 0xFF3A4668.toInt(), 255))
+    /** What is written in all the colours that may be see-through. */
+    fun inks(c: Context) = listOf(drawer, folder, popup, search, searchBar).map { textOn(seen(it)) } + drawerCell(c).color + folderCell(c).color + dock(c).color
 
     fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
-    fun dock(c: Context) = CellStyle(c, p, P.dockCell)
-    fun drawerCell(c: Context) = CellStyle(c, p, P.drawerCell, if (p[P.drawerCards]) drawerCard else drawer, asSet = if (p[P.drawerCards]) drawerCard == p[P.drawerCardColor] else drawer == p[P.drawerColor])
-    fun folderCell(c: Context) = CellStyle(c, p, P.folderCell, folder, asSet = folder == p[P.folderBackground])
+    fun dock(c: Context) = CellStyle(c, p, P.dockCell, if (seeThrough(dock)) null else dock, asSet = dock == p[P.dockColor])
+    fun drawerCell(c: Context) = CellStyle(c, p, P.drawerCell, seen(drawer).let { if (p[P.drawerCards]) seen(drawerCard, it) else it }, asSet = if (p[P.drawerCards]) drawerCard == p[P.drawerCardColor] else drawer == p[P.drawerColor])
+    fun folderCell(c: Context, behind: Int? = null) = CellStyle(c, p, P.folderCell, seen(folder, behind), asSet = folder == p[P.folderBackground])
 
     /** Animation length scaled by the user's speed setting. 0 % means no animation. */
     fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)

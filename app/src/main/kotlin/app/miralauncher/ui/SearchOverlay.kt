@@ -39,7 +39,9 @@ fun searchKeyboard(p: Prefs) = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.I
 class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private val prefs = l.app.prefs
     private val bg = l.look.search
-    private val fg = Look.textOn(bg)
+    /** The same as it is seen, on what lies behind it. */
+    private val ground = l.look.seen(bg, l.ground())
+    private val fg = Look.textOn(ground)
     /** What is found ends well before the round corners of the window. */
     private val results = LinearLayout(l).apply { orientation = VERTICAL; setPadding(0, 0, 0, dp(14)) }
     private var tab = prefs[P.searchTab]
@@ -221,7 +223,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private fun plain(s: CharSequence) = Match.fold(s.toString()).filter(Char::isLetterOrDigit)
     private fun logo(k: String) = Actions.LOGOS[k]?.first ?: 0
     /** A logo has its own colour, unless it could not be seen here. */
-    private fun colorOf(sign: Int) = Actions.LOGOS.values.firstOrNull { it.first == sign }?.second?.takeIf { it != 0 && androidx.core.graphics.ColorUtils.calculateContrast(it, bg or 0xFF000000.toInt()) >= 3 } ?: fg
+    private fun colorOf(sign: Int) = Actions.LOGOS.values.firstOrNull { it.first == sign }?.second?.takeIf { it != 0 && androidx.core.graphics.ColorUtils.calculateContrast(it, ground or 0xFF000000.toInt()) >= 3 } ?: fg
 
     private fun drawn(sign: Int) = androidx.core.content.ContextCompat.getDrawable(l, sign)!!.mutate().apply { setTint(colorOf(sign)) }
 
@@ -241,7 +243,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         results.addView(LinearLayout(l).apply {
             id = R.id.search_best; orientation = VERTICAL; background = Look.rounded(fg and 0x1AFFFFFF, dp(20).toFloat()); setPadding(dp(4), dp(8), dp(4), dp(8))
             addView(LinearLayout(l).apply {
-                addView(l.iconFor(i, CellStyle(l, prefs, P.drawerCell, bg, big = true), true).apply { label = e.inSearch(prefs) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                addView(l.iconFor(i, CellStyle(l, prefs, P.drawerCell, ground, big = true), true).apply { label = e.inSearch(prefs) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
                 addView(android.widget.ImageView(l).apply {
                     setImageResource(R.drawable.ic_info); imageTintList = android.content.res.ColorStateList.valueOf(fg); scaleType = android.widget.ImageView.ScaleType.CENTER; background = clear(24)
                     contentDescription = str(R.string.menu_app_info); setOnClickListener { l.actions.appInfo(e.target) }
@@ -274,7 +276,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
 
     /** With nothing typed: apps you are likely to want. */
     private fun idle() {
-        if ("SEARCH" in prefs[P.cardPlaces]) results.addView(CardsView(l, bg))
+        if ("SEARCH" in prefs[P.cardPlaces]) results.addView(CardsView(l, ground))
         lately()
         val tabs = linkedMapOf("FREQUENT" to str(R.string.tab_frequent), "RECENT" to str(R.string.tab_recent), "NEW" to str(R.string.tab_new))
         if (tab !in tabs) return
@@ -312,7 +314,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
 
     private fun icons(of: String, items: List<Item>) {
         val cols = prefs.drawerColumns(l)
-        val style = CellStyle(l, prefs, P.drawerCell, bg)
+        val style = CellStyle(l, prefs, P.drawerCell, ground)
         for (line in items.chunked(cols)) put(of, LinearLayout(l).apply {
             weightSum = cols.toFloat()
             line.forEach { addView(l.iconFor(it, style).apply { l.nameInSearch(it)?.let { n -> label = n } }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }

@@ -40,7 +40,7 @@ class FolderWindow(
         val cols = prefs[P.folderCols]
         // What the bars and a camera leave of the screen. On its side, a phone can have them left and right.
         val w = resources.displayMetrics.widthPixels - l.insets.left - l.insets.right; val h = resources.displayMetrics.heightPixels - l.insets.top - l.insets.bottom
-        val cell = look.folderCell(l)
+        val ground = l.ground(); val cell = look.folderCell(l, ground); val ink = Look.textOn(look.seen(look.folder, ground))
         val cellW = minOf((w - dp(56)) / cols, maxOf(dp(84), cell.iconSize + dp(12)))
         val probe = IconView(l, cell).apply { label = "x"; measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED) }
         val cellH = minOf(probe.measuredHeight, (h * 2 / 3) / prefs[P.folderRows])
@@ -76,7 +76,7 @@ class FolderWindow(
         if (prefs[P.folderTitle]) {
         val name = EditText(l).apply {
             setText(title); hint = str(R.string.unnamed_folder); setSingleLine(); gravity = Gravity.CENTER; background = null; textSize = 17f
-            setTextColor(Look.textOn(look.folder)); setHintTextColor(Look.textOn(look.folder) and 0x80FFFFFF.toInt())
+            setTextColor(ink); setHintTextColor(ink and 0x80FFFFFF.toInt())
             isEnabled = onRename != null; imeOptions = EditorInfo.IME_ACTION_DONE
             setOnFocusChangeListener { _, f -> if (!f && text.toString() != title) onRename?.invoke(text.toString()) }
             setOnEditorActionListener { v, _, _ -> v.clearFocus(); l.hideKeyboard(); true }
@@ -93,7 +93,7 @@ class FolderWindow(
                 addView(View(l), LinearLayout.LayoutParams(if (middle) side else dp(8), 1))
                 addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(android.widget.ImageView(l).apply {
-                    id = R.id.folder_menu; setImageResource(R.drawable.ic_more); setColorFilter(Look.textOn(look.folder)); scaleType = android.widget.ImageView.ScaleType.CENTER
+                    id = R.id.folder_menu; setImageResource(R.drawable.ic_more); setColorFilter(ink); scaleType = android.widget.ImageView.ScaleType.CENTER
                     contentDescription = str(R.string.more); background = Look.pressable(Color.TRANSPARENT, dp(20).toFloat()); setOnClickListener { more(it) }
                 }, LinearLayout.LayoutParams(side, dp(44)))
             }
@@ -103,7 +103,7 @@ class FolderWindow(
         if (above) heading?.let { panel.addView(it, headingSize) }
         panel.addView(body)
         (body as? PagedView)?.let { p ->
-            val dots = PageIndicator(l, "DOTS", Look.textOn(look.folder), p); p.onScroll = { dots.invalidate() }
+            val dots = PageIndicator(l, "DOTS", ink, p); p.onScroll = { dots.invalidate() }
             panel.addView(dots, LinearLayout.LayoutParams(gridW, dp(16)))
         }
         if (!above) heading?.let { panel.addView(it, headingSize) }

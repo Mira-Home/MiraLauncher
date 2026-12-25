@@ -166,8 +166,8 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val place = if (isOpen) Place() else null
         built = true
         column.removeAllViews()
-        val bg = l.look.drawer
-        setBackgroundColor(bg)
+        val bg = l.look.seen(l.look.drawer)
+        setBackgroundColor(l.look.drawer)
         val tabs = tabs(); tabsNow = tabs
         val cols = prefs.drawerColumns(l); val rows = prefs[if (l.wide) P.drawerRowsLand else P.drawerRows]
         val style = l.look.drawerCell(l)
@@ -312,7 +312,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val holder = pager.parent as FrameLayout
         results?.let(holder::removeView); results = null
         pager.visibility = if (q.isBlank()) VISIBLE else INVISIBLE
-        if (q.isNotBlank()) results = scroller(folders(q).map { Entry.F(it) } + matches(q).map { Entry.A(it) }, prefs.drawerColumns(l), l.look.drawerCell(l), dp(prefs[P.drawerPadW]), l.look.drawer, false, searching = true).also(holder::addView)
+        if (q.isNotBlank()) results = scroller(folders(q).map { Entry.F(it) } + matches(q).map { Entry.A(it) }, prefs.drawerColumns(l), l.look.drawerCell(l), dp(prefs[P.drawerPadW]), l.look.seen(l.look.drawer), false, searching = true).also(holder::addView)
     }
 
     private fun view(e: Entry, style: CellStyle, horizontal: Boolean): IconView = when (e) {

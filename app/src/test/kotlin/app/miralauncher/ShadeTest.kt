@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.app
 import app.miralauncher.TestPhone.install
@@ -18,8 +19,17 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
+import app.miralauncher.TestPhone.key
+import app.miralauncher.TestPhone.shown
+import app.miralauncher.model.Group
+import app.miralauncher.model.GroupType
+import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.BarWithButtons
+import app.miralauncher.ui.FolderWindow
+import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.MenuRow
+import app.miralauncher.ui.PopupMenu
 import app.miralauncher.ui.SearchBar
 import org.junit.Assert.*
 import org.junit.Test
@@ -92,6 +102,33 @@ class ShadeTest {
         }
         app.prefs[P.searchBarColor] = Color.WHITE
         launcher { a -> a.wallpaperIs(paper(0xFF101018.toInt())); settle(); for (v in words(a)) { assertEquals("a solid bar hides the wallpaper", 0xFF202124.toInt(), v.currentTextColor); assertEquals(0f, v.shadowRadius) } }
+    }
+
+    /** The same goes for everything else that lets the wallpaper through, unless it lies on something that does not. */
+    @Test fun theWordsOnSeeThroughColors() {
+        val veil = 0x50FFFFFF; fun on(ground: Int) = ColorUtils.compositeColors(veil, ground)
+        install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc"); app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.a"))))
+        for (solid in listOf(false, true)) {
+            for (c in listOf(P.drawerColor, P.folderBackground, P.popupColor, P.searchColor)) app.prefs[c] = if (solid && c === P.drawerColor) 0xFFFFFFFF.toInt() else veil
+            launcher { a ->
+                for (paper in listOf(0xFF101018.toInt(), 0xFFE4E8F2.toInt())) {
+                    a.wallpaperIs(WallpaperColors(Color.valueOf(paper), null, null)); settle()
+                    fun check(what: String, ground: Int, root: View) {
+                        val icons = root.all().filterIsInstance<IconView>().filter { it.isShown }.map { it.style.color }
+                        val words = root.all().filterIsInstance<TextView>().filter { it.isShown && it.text.isNotBlank() }.map { it.currentTextColor or (0xFF shl 24) }
+                        a.picture("see-through-$what-${Integer.toHexString(paper)}-$solid"); assertTrue("$what has something to read", icons.isNotEmpty() || words.isNotEmpty())
+                        for (c in icons + words) ColorUtils.calculateContrast(c, ground).let { assertTrue("$what on ${Integer.toHexString(paper)}, a solid drawer: $solid. ${Integer.toHexString(c)} on ${Integer.toHexString(ground)} is $it", it >= 3) }
+                    }
+                    fun menu(what: String, ground: Int) { a.menu(listOf(MenuRow("One") {}, MenuRow("Two") {}, MenuRow("Three") {}), 300, 500, 600); settle(); check(what, on(ground), a.shown().filterIsInstance<PopupMenu>().single()); a.closePopup() }
+                    val drawer = if (solid) Color.WHITE else on(paper)
+                    menu("menu", paper)
+                    a.openDrawer(); settle(); check("drawer", drawer, a.shown().filterIsInstance<AppDrawer>().single()); menu("menu-in-the-drawer", drawer)
+                    a.shown().filterIsInstance<IconView>().first { it.label == "Money" }.performClick(); settle(); check("folder-in-the-drawer", on(drawer), a.shown().filterIsInstance<FolderWindow>().single())
+                    a.closeFolders(); settle(); a.closeDrawer(); settle()
+                    a.openSearch("a"); settle(); check("search", on(paper), a.search!!); a.closeSearch(false); settle()
+                }
+            }
+        }
     }
 
     /** What moves takes its shadow along, and what is gone leaves none. */
