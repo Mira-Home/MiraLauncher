@@ -30,14 +30,16 @@ def update(apk, name, front, want, shows):
         if there: ok += 1; slow.append(round(time.time() - t, 1))
         else:
             miss += 1; say('  MISSED', name, i, 'Success' in o or o[-200:], '| in front:', focus())
-            if miss < 4: open(f'out/{os.path.basename(apk)[:-4]}_{name}_{i}.txt', 'w').write('\n'.join(x for x in adb('logcat', '-d', '-v', 'time', '-b', 'main,system,events,crash').splitlines() if re.search(r'miralauncher|HOME|am_|wm_|ActivityManager|ActivityTaskManager|Background|FATAL', x) and 'REPLACED, but' not in x)[-120000:])
+        if miss < 4 and not there or there and ok < 3: open(f'out/{os.path.basename(apk)[:-4]}_{name}_{i}{"" if there else "_missed"}.txt', 'w').write('\n'.join(x for x in adb('logcat', '-d', '-v', 'time', '-b', 'main,system,events,crash').splitlines() if re.search(r'miralauncher|I/Mira|HOME|am_|wm_|ActivityManager|ActivityTaskManager|Background|FATAL', x) and 'REPLACED, but' not in x)[-120000:])
     say(apk, name, 'there', ok, 'missed', miss, 'seconds', slow)
 def settings(): home(); sh(f'am start -n {N}/.settings.SettingsActivity'); time.sleep(1.5)
 def other(): home(); sh('am start -a android.settings.SETTINGS'); time.sleep(2)
 say('Android', sh('getprop ro.build.version.release').strip())
-for apk in ('before.apk', 'mira.apk'):
+def able(on): sh(f'settings put secure enabled_accessibility_services {N + "/" + N + ".service.ActionService" if on else chr(34) * 2}; settings put secure accessibility_enabled {int(on)}'); time.sleep(2)
+for apk in ('mira.apk',):
     ready(apk)
     update(apk, 'home', home, 'LauncherActivity', 'LauncherActivity')
     update(apk, 'settings', settings, 'LauncherActivity', 'miralauncher')
     update(apk, 'other', other, 'com.android.settings', 'com.android.settings')
+    able(True); update(apk, 'able', home, 'LauncherActivity', 'LauncherActivity'); say(re.findall(r'Bound services:.*|Enabled services:.*', sh('dumpsys accessibility'))[:3]); able(False)
 c = adb('logcat', '-d', '-b', 'crash'); say('done in', int(time.time() - T0), 's', 'CRASH ' + c[:2000] if N in c else '')

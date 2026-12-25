@@ -72,6 +72,9 @@ def base(more, s):
     return bases[k]
 
 def pickable(n): return any(n.get('class', '').endswith(k) for k in ('CheckedTextView', 'RadioButton', 'CheckBox'))
+def called(n, r):
+    """What stands next to a box to tick that has no name of its own."""
+    y = mid(box(n))[1]; return label(n) or next((label(x) for x in mine(r) if x.get('class', '').endswith('TextView') and label(x) and box(x)[1] <= y <= box(x)[3]), '')
 def options(p, g, more):
     """What can be chosen: tap it once and look."""
     x = reach(p, g)
@@ -93,10 +96,10 @@ def options(p, g, more):
     if L:
         names = []; multi = False
         for _ in range(6):
-            r = tree(); new = [label(n) for n in mine(r) if pickable(n) and label(n) not in names]; names += new
-            if not new: break
+            r = tree(); new = [called(n, r) for n in mine(r) if pickable(n) and called(n, r) not in names]; bare = any(pickable(n) and not label(n) for n in mine(r)); names += new
+            if not new or bare: break
             d.swipe(W // 2, int(H * .65), W // 2, int(H * .42), .3); time.sleep(.5)
-        multi = any(rid(n) == 'button1' for n in mine(r)); g['choices'] = names; return [('many' if multi else 'one', n) for n in names]
+        multi = any(rid(n) == 'button1' for n in mine(r)); g['choices'] = names; return [('many' if multi else 'one', n) for n in (names[:3] if bare else names)]
     if any(n.get('class', '').endswith('EditText') and label(n).startswith('#') for n in mine(r)): return [('color', '#FFD02090'), ('color', '#8020C040')]
     g['leads'] = 'dialog: ' + ' / '.join(texts(r))[:200]; return []
 def tap_row(x): b = x['b']; d.click(b[0] + (b[2] - b[0]) // 3, (b[1] + b[3]) // 2)
@@ -113,7 +116,7 @@ def choose(p, g, kind, what):
     tap_row(x); time.sleep(.8)
     if kind == 'color': fill(what); r = tree(); tap(next(n for n in mine(r) if rid(n) == 'button1')); return True
     for i in range(8):
-        r = tree(); n = next((n for n in mine(r) if pickable(n) and label(n) == what), None)
+        r = tree(); n = next((n for n in mine(r) if pickable(n) and called(n, r) == what), None)
         if n is not None:
             if kind == 'one' and n.get('checked') == 'true': return None
             tap(n); time.sleep(.3)
