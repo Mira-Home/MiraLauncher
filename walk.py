@@ -181,7 +181,7 @@ for p in PAGES.get(name, [name]):
         for g in L:
             seen.add((p, g['head'], g['title'])); turn += 1
             if turn % M == K - 1: one(p, g, w)
-        for v in VARIANTS.get(p, []):
+        for j, v in enumerate(VARIANTS.get(p, [])):
             turn += 1
             if turn % M != K - 1: continue
             reset(v)
