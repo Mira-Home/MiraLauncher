@@ -24,7 +24,7 @@ for l in hidden(): say('  log', l)
 f = f'/data/data/{N}/shared_prefs/{N}_preferences.xml'; say('stored', [l for l in sh(f'grep -rh wallpaper_zoom /data/data/{N}/shared_prefs').splitlines()])
 for v in ('false', 'true'):
     files = sh(f'grep -rl "<map" /data/data/{N}/shared_prefs').split(); main = f if f in files else max(files, key=lambda x: int(sh(f'stat -c %s {x}').strip() or 0)); say('file', main)
-    sh(f"am force-stop {N}; sed -i '/wallpaper_zoom_effects/d; s#</map>#<boolean name=\\"wallpaper_zoom_effects\\" value=\\"{v}\\" /></map>#' {main}; kill -9 $(pidof {N}) 2>/dev/null"); time.sleep(3); d.press('home'); time.sleep(5)
+    sh(f"am force-stop {N}; sed -i '/wallpaper_zoom_effects/d; s#</map>#<boolean name=\"wallpaper_zoom_effects\" value=\"{v}\" /></map>#' {main}; kill -9 $(pidof {N}) 2>/dev/null"); time.sleep(3); d.press('home'); time.sleep(5)
     say('stored', sh(f'grep -h wallpaper_zoom {main}').strip()); subprocess.run(['adb', 'logcat', '-c']); step(lambda: look('switch_' + v))
     for l in hidden(): say('  log', l)
 say('all hidden calls of Nova'); 
