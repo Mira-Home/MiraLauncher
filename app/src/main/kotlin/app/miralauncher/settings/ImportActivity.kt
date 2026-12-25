@@ -27,6 +27,7 @@ import app.miralauncher.backup.*
 import app.miralauncher.model.*
 import app.miralauncher.str
 import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.Widgets
 import app.miralauncher.ui.dp
 
 /** Shows what a backup contains and applies only the parts the user keeps ticked. */
@@ -176,13 +177,16 @@ class ImportActivity : ShadedActivity() {
         text(str(R.string.import_replaces), 13f)
         button(str(R.string.import_button)) {
             val undo = File(filesDir, UNDO)
-            try { undo.outputStream().use { MiraBackup.write(app.store.snapshot(app.prefs), it) } } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
+            // Widgets that only the import before this one could still have brought back.
+            Widgets.forget(this, app.store.widgetIds(app.prefs))
+            try { undo.outputStream().use { MiraBackup.write(app.store.snapshot(app.prefs), it, here = true) } } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
             val gone = setOf(AppRepo.Missing.NOT_INSTALLED, AppRepo.Missing.ARCHIVED)
             val known = s.overrides.filter { !it.remembered || app.apps.whyMissing(it.key.drop(1)) in gone }
             val keep = if (icons.isChecked) known else known.filter { it.title != null }.map { AppOverride(it.key, it.title, null) }
             try {
                 val prefs = if (r.partial && settings.isChecked) app.prefs.snapshot() + s.prefs else s.prefs
                 app.store.apply(Snapshot(s.items, s.groups, s.hidden, keep, prefs), app.prefs, layout.isChecked, drawer.isChecked, settings.isChecked)
+                if (settings.isChecked) try { Themes(app).add(r.themes) } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
             } catch (e: android.database.SQLException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
             READS.filter { (k, v) -> app.prefs[k] && checkSelfPermission(v) != PackageManager.PERMISSION_GRANTED }.values.let { if (it.isNotEmpty()) reads.launch(it.toTypedArray()) }
             done(str(R.string.import_done))
@@ -220,7 +224,7 @@ class ImportActivity : ShadedActivity() {
         if (f.exists()) button(str(R.string.undo_button)) {
             try {
                 val app = App.of(this)
-                app.store.apply(MiraBackup.readAny(this, f.inputStream()).snapshot, app.prefs, layout = true, drawer = true, settings = true)
+                app.store.apply(MiraBackup.readAny(this, f.inputStream(), here = true).snapshot, app.prefs, layout = true, drawer = true, settings = true)
                 done(str(R.string.undo_done))
             } catch (e: IOException) { text(str(R.string.undo_failed, e.message.orEmpty())) }
         }

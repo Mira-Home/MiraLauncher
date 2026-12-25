@@ -203,7 +203,7 @@ class Page : PreferenceFragmentCompat() {
     private var part = MiraBackup.Part.ALL
     private val save = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) try {
-            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { MiraBackup.write(app.store.snapshot(p), it, part) }
+            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { MiraBackup.write(app.store.snapshot(p), it, part, Themes(app).files()) }
             toast(str(R.string.backup_saved))
         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
@@ -1058,7 +1058,7 @@ class Page : PreferenceFragmentCompat() {
             .setNeutralButton(str(R.string.share)) { _, _ ->
                 try {
                     val f = java.io.File(c.cacheDir, "shared").run { deleteRecursively(); mkdirs(); java.io.File(this, name()) }
-                    f.outputStream().use { MiraBackup.write(app.store.snapshot(p), it, chosen) }
+                    f.outputStream().use { MiraBackup.write(app.store.snapshot(p), it, chosen, Themes(app).files()) }
                     val send = Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(c, "${c.packageName}.files", f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     if (isAdded) startActivity(Intent.createChooser(send, null))
                 } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }

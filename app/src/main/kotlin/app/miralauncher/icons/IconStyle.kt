@@ -129,7 +129,8 @@ object IconStyle {
         for (k in 3 downTo 1) { p.color = 0x09000000; p.strokeWidth = size * (.036f + .012f * k); c.drawPath(shape, p) }
         // Clockwise from the right: brightest at the top left, then at the bottom right.
         p.color = Color.BLACK; p.strokeWidth = size * .036f
-        p.shader = android.graphics.SweepGradient(b.centerX(), b.centerY(), intArrayOf(0x4DFFFFFF, 0xD9FFFFFF.toInt(), 0x38FFFFFF, 0x4DFFFFFF, 0xFFFFFFFF.toInt(), 0x66FFFFFF, 0x4DFFFFFF), floatArrayOf(0f, .125f, .27f, .5f, .625f, .77f, 1f))
+        // The circle of colours closes where it is white: graphics chips can leave a bright dot at the joint.
+        p.shader = android.graphics.SweepGradient(b.centerX(), b.centerY(), intArrayOf(0xFFFFFFFF.toInt(), 0x66FFFFFF, 0x4DFFFFFF, 0xD9FFFFFF.toInt(), 0x38FFFFFF, 0x4DFFFFFF, 0xFFFFFFFF.toInt()), floatArrayOf(0f, .145f, .375f, .5f, .645f, .875f, 1f)).apply { setLocalMatrix(android.graphics.Matrix().apply { setRotate(225f, b.centerX(), b.centerY()) }) }
         c.drawPath(shape, p)
         // A layer that keeps only what lies under the shape. Clearing all that is outside of it, in one go, left steps on newer versions.
         p.reset(); p.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)

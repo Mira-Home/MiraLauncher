@@ -64,7 +64,7 @@ object ThemeFile {
 
     fun read(context: Context, b: ByteArray): Theme = try {
         val text = entries(b, context) { it == NOVA || it == MIRA }
-        val o = JSONObject(String((text[MIRA] ?: text[NOVA])!!))
+        val o = JSONObject(String(text[MIRA] ?: text[NOVA] ?: throw BackupException(context.str(R.string.error_theme_damaged))))
         val picture = (if (MIRA in text) o.optString("wallpaper") else o.optJSONObject("wallpaper")?.optString("file").orEmpty())
             .takeIf { it.isNotEmpty() }?.let { n -> entries(b, context) { it == n }[n] }
         if (MIRA in text) mira(context, o, picture) else Nova(o).read(context, picture)
@@ -163,6 +163,9 @@ class Themes(private val app: App) {
     /** Kept themes by file name, in alphabetical order. */
     fun all(): Map<String, Theme> = dir.listFiles().orEmpty().mapNotNull { f -> try { f.name to ThemeFile.read(app, f.readBytes()) } catch (_: IOException) { null } }.sortedBy { it.second.name.lowercase() }.toMap()
 
+    /** The files themselves, for a backup. */
+    fun files(): Map<String, ByteArray> = dir.listFiles().orEmpty().sortedBy { it.name }.mapNotNull { f -> try { f.name to f.readBytes() } catch (_: IOException) { null } }.toMap()
+
     /** Mira's own. */
     fun ready(): List<Theme> {
         fun night(vararg c: Pair<String, Int>) = c.associate { (k, v) -> P.nightOwn.getValue(k).key to v }
@@ -185,7 +188,14 @@ class Themes(private val app: App) {
     fun keep(t: Theme): String {
         dir.mkdirs()
         val same = all().entries.firstOrNull { it.value.name == t.name }?.key
-        return (same ?: "${System.currentTimeMillis()}.miratheme").also { File(dir, it).writeBytes(ThemeFile.write(t)) }
+        return (same ?: fresh().name).also { File(dir, it).writeBytes(ThemeFile.write(t)) }
+    }
+    private fun fresh() = generateSequence(System.currentTimeMillis()) { it + 1 }.map { File(dir, "$it.miratheme") }.first { !it.exists() }
+
+    /** Adds themes from a backup, as they are: an icon pack may be installed later. One with the name of a theme that is here already is left out. */
+    fun add(files: List<ByteArray>) {
+        val names = all().values.mapTo(HashSet()) { it.name }
+        for (f in files) { val t = try { ThemeFile.read(app, f) } catch (_: IOException) { continue }; if (names.add(t.name)) { dir.mkdirs(); fresh().writeBytes(f) } }
     }
     fun drop(file: String) { File(dir, File(file).name).delete() }
 

@@ -12,7 +12,8 @@ import app.miralauncher.model.*
 import app.miralauncher.str
 
 /** [partial]: the file does not claim to hold every setting, so the others stay as they are. */
-class ImportResult(val snapshot: Snapshot, val hasLayout: Boolean, val hasSettings: Boolean, val notes: List<String>, val unmapped: Map<String, String>, val hasDrawer: Boolean = hasLayout, val partial: Boolean = false)
+class ImportResult(val snapshot: Snapshot, val hasLayout: Boolean, val hasSettings: Boolean, val notes: List<String>, val unmapped: Map<String, String>, val hasDrawer: Boolean = hasLayout, val partial: Boolean = false,
+    /** The files of the themes that the user kept. */ val themes: List<ByteArray> = emptyList())
 
 /** Translates Nova's schema and settings into Mira's. See docs/NOVA_FORMAT.md for the format. */
 object NovaMapper {

@@ -17,9 +17,10 @@ import app.miralauncher.backup.NovaReader.readLimited
 import app.miralauncher.model.*
 import app.miralauncher.str
 
-/** Mira's own backup: a zip holding one documented JSON file. */
+/** Mira's own backup: a zip holding one documented JSON file, followed by the themes the user keeps. */
 object MiraBackup {
     private const val ENTRY = "mira.json"
+    private const val THEMES = "themes/"
     /** Older versions of Mira take a file for a whole backup, and would empty what it leaves out. The higher number makes them refuse it. */
     private const val VERSION = 2
 
@@ -32,17 +33,18 @@ object MiraBackup {
         Part.SETTINGS -> Snapshot(emptyList(), emptyList(), emptySet(), emptyList(), prefs.filterKeys { it !in Store.LAYOUT_KEYS && it !in Store.DRAWER_KEYS })
     }
 
-    fun write(s: Snapshot, out: OutputStream, part: Part = Part.ALL) = ZipOutputStream(out).use { zip ->
-        zip.putNextEntry(ZipEntry(ENTRY))
-        zip.write(toJson(s.only(part), part).toString(1).toByteArray())
-        zip.closeEntry()
+    /** [here] is for a file that never leaves this phone, where widgets can keep the numbers that Android gave them. */
+    fun write(s: Snapshot, out: OutputStream, part: Part = Part.ALL, themes: Map<String, ByteArray> = emptyMap(), here: Boolean = false) = ZipOutputStream(out).use { zip ->
+        fun entry(name: String, body: ByteArray) { zip.putNextEntry(ZipEntry(name)); zip.write(body); zip.closeEntry() }
+        entry(ENTRY, toJson(s.only(part), part, here).toString(1).toByteArray())
+        if (part != Part.LAYOUT) themes.forEach { (name, body) -> entry(THEMES + name, body) }
     }
 
     /** Opens either format, deciding by content rather than by file extension. */
-    fun readAny(context: Context, input: InputStream): ImportResult {
+    fun readAny(context: Context, input: InputStream, here: Boolean = false): ImportResult {
         val bytes = input.use { it.readLimited(context) }
         return try {
-            read(context, bytes)
+            read(context, bytes, here)
         } catch (e: BackupException) {
             throw e
         } catch (e: IOException) {
@@ -52,20 +54,25 @@ object MiraBackup {
         }
     }
 
-    private fun read(context: Context, bytes: ByteArray): ImportResult {
+    private fun read(context: Context, bytes: ByteArray, here: Boolean): ImportResult {
         if (NovaReader.isZip(bytes)) ZipInputStream(bytes.inputStream()).use { zip ->
             val first = zip.nextEntry
             if (first?.name == ENTRY) {
                 val part: Part
                 val s = try {
                     val o = JSONObject(String(zip.readLimited(context)))
-                    part = Part.valueOf(o.optString("part", Part.ALL.name)); fromJson(context, o)
+                    part = Part.valueOf(o.optString("part", Part.ALL.name)); fromJson(context, o, here)
                 } catch (e: JSONException) {
                     throw BackupException(context.str(R.string.error_mira_damaged), e)
                 } catch (e: IllegalArgumentException) {
                     throw BackupException(context.str(R.string.error_mira_damaged), e)
                 }
-                return ImportResult(s, hasLayout = part != Part.SETTINGS, hasSettings = part != Part.LAYOUT, notes = emptyList(), unmapped = emptyMap())
+                val themes = ArrayList<ByteArray>()
+                while (true) {
+                    val e = zip.nextEntry ?: break
+                    if (e.name.startsWith(THEMES)) themes += zip.readLimited(context)
+                }
+                return ImportResult(s, hasLayout = part != Part.SETTINGS, hasSettings = part != Part.LAYOUT, notes = emptyList(), unmapped = emptyMap(), themes = themes)
             }
         }
         LawnchairBackup.read(context, bytes)?.let { return it }
@@ -79,7 +86,7 @@ object MiraBackup {
     private fun <T> JSONArray.map(f: (JSONObject) -> T) = (0 until length()).map { f(getJSONObject(it)) }
     private fun JSONArray.strings() = (0 until length()).map { getString(it) }
 
-    private fun toJson(s: Snapshot, part: Part) = JSONObject().apply {
+    private fun toJson(s: Snapshot, part: Part, here: Boolean) = JSONObject().apply {
         put("version", if (part == Part.ALL) 1 else VERSION); if (part != Part.ALL) put("part", part.name)
         put("items", JSONArray(s.items.map { i ->
             JSONObject().apply {
@@ -88,7 +95,7 @@ object MiraBackup {
                 put("rank", i.rank); put("title", i.title); put("customTitle", i.customTitle)
                 put("target", i.target?.serialize()); put("icon", b64(i.icon)); put("customIcon", i.customIcon)
                 put("swipeUp", i.swipeUp?.serialize()); put("swipeDown", i.swipeDown?.serialize()); put("swipeToOpen", i.swipeToOpen)
-                put("provider", i.provider?.flattenToString()); put("profile", i.profile); put("link", i.link); i.side?.let { put("side", it.toString()) }
+                put("provider", i.provider?.flattenToString()); put("profile", i.profile); put("link", i.link); i.side?.let { put("side", it.toString()) }; if (here) put("widgetId", i.widgetId)
             }
         }))
         put("groups", JSONArray(s.groups.map { g ->
@@ -99,10 +106,10 @@ object MiraBackup {
         }))
         put("hidden", JSONArray(s.hidden.toList()))
         put("overrides", JSONArray(s.overrides.map { JSONObject().apply { put("app", it.key); put("title", it.title); put("icon", b64(it.icon)) } }))
-        put("settings", JSONObject().apply { s.prefs.forEach { (k, v) -> put(k, if (v is Set<*>) JSONArray(v) else if (k == P.cards.key) Card.unbound(v as String) else v) } })
+        put("settings", JSONObject().apply { s.prefs.forEach { (k, v) -> put(k, if (v is Set<*>) JSONArray(v) else if (k == P.cards.key && !here) Card.unbound(v as String) else v) } })
     }
 
-    private fun fromJson(context: Context, o: JSONObject): Snapshot {
+    private fun fromJson(context: Context, o: JSONObject, here: Boolean): Snapshot {
         if (o.getInt("version") > VERSION) throw BackupException(context.str(R.string.error_newer))
         val items = o.getJSONArray("items").map { j ->
             Item(
@@ -110,7 +117,7 @@ object MiraBackup {
                 j.getDouble("x").toFloat(), j.getDouble("y").toFloat(), j.getDouble("w").toFloat(), j.getDouble("h").toFloat(),
                 j.getInt("rank"), j.getString("title"), j.getBoolean("customTitle"), Launchable.parse(j.strOrNull("target")),
                 j.bytes("icon"), j.getBoolean("customIcon"), Launchable.parse(j.strOrNull("swipeUp")), Launchable.parse(j.strOrNull("swipeDown")),
-                j.getBoolean("swipeToOpen"), -1, j.strOrNull("provider")?.let(ComponentName::unflattenFromString), j.getLong("profile"), j.optLong("link"), Seat.read(j.strOrNull("side")),
+                j.getBoolean("swipeToOpen"), if (here) j.optInt("widgetId", -1) else -1, j.strOrNull("provider")?.let(ComponentName::unflattenFromString), j.getLong("profile"), j.optLong("link"), Seat.read(j.strOrNull("side")),
             )
         }
         val groups = o.getJSONArray("groups").map { j ->

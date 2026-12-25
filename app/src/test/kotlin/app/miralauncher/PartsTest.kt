@@ -17,6 +17,8 @@ import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.texts
 import app.miralauncher.backup.MiraBackup
+import app.miralauncher.backup.Theme
+import app.miralauncher.backup.Themes
 import app.miralauncher.model.Card
 import app.miralauncher.model.Effects
 import app.miralauncher.model.Item
@@ -66,6 +68,17 @@ class PartsTest {
         @Suppress("DEPRECATION") val send = shadowOf(a).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!; assertEquals(Intent.ACTION_SEND, send.action); assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         @Suppress("DEPRECATION") val u = send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!; assertTrue("$u", u.toString().endsWith(".mirabackup"))
         assertTrue(app.contentResolver.openInputStream(u)!!.use { MiraBackup.readAny(app, it) }.hasLayout)
+    }
+
+    @Test fun themesAreInABackup() {
+        val themes = Themes(app); fun names() = themes.all().values.map { it.name to it.settings[P.dockRadius.key] }
+        fun theme(name: String, r: Int) = Theme(name, "", mapOf(P.dockRadius.key to r, P.iconPack.key to "not.installed.yet"), byteArrayOf(5, 6)).also { java.io.File(app.filesDir, "themes").mkdirs() }
+        themes.keep(theme("One", 3)); themes.keep(theme("Two", 4))
+        val out = java.io.ByteArrayOutputStream(); MiraBackup.write(app.store.snapshot(p), out, themes = themes.files()); val r = MiraBackup.readAny(app, out.toByteArray().inputStream())
+        themes.all().keys.forEach(themes::drop); themes.keep(theme("Two", 9)); themes.add(r.themes); themes.add(r.themes)
+        assertEquals("what is here already stays", listOf("One" to 3, "Two" to 9), names())
+        assertTrue("an icon pack can be installed later", themes.files().values.any { f -> "not.installed.yet" in java.util.zip.ZipInputStream(f.inputStream()).run { nextEntry; String(readBytes()) } })
+        val layout = java.io.ByteArrayOutputStream(); MiraBackup.write(app.store.snapshot(p), layout, MiraBackup.Part.LAYOUT, themes.files()); assertEquals(0, MiraBackup.readAny(app, layout.toByteArray().inputStream()).themes.size)
     }
 
     @Test fun theTestNotificationAsksFirst() { p[P.badgeStyle] = "DOT"; page("badges") { _, tap ->

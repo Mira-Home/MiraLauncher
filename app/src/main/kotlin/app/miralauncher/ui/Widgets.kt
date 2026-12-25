@@ -211,6 +211,8 @@ class Widgets(private val l: LauncherActivity) {
     }
 
     companion object {
+        /** Gives back every widget number but [kept], so that apps no longer update widgets that nobody can see. */
+        fun forget(c: Context, kept: Set<Int>) = AppWidgetHost(c.applicationContext, HOST_ID).run { appWidgetIds.filter { it !in kept }.forEach(::deleteAppWidgetId) }
         const val HOST_ID = 0x0B7A
         /** Rough size in cells, for when no home page is on screen to measure. */
         fun span(c: Context, i: AppWidgetProviderInfo, p: Prefs): Pair<Int, Int> {

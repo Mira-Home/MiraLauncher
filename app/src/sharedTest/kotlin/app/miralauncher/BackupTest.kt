@@ -1,5 +1,6 @@
 package app.miralauncher
 
+import android.content.ComponentName
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
@@ -372,6 +373,49 @@ class BackupTest {
         assertEquals(before.prefs, after.prefs); assertEquals(before.hidden, after.hidden); assertEquals(before.groups, after.groups)
         assertEquals(before.items.map { it.toString().replace(Regex("icon=\\[B@\\w+"), "") }, after.items.map { it.toString().replace(Regex("icon=\\[B@\\w+"), "") })
         assertArrayEquals(before.items.first { it.id == 1L }.icon, after.items.first { it.id == 1L }.icon)
+    }
+
+    /** Every setting there is, each with a value that is not its usual one. */
+    @Suppress("UNCHECKED_CAST") private fun changed(): Map<String, Any> = P.all.associate { p -> p.key to when (val d = p.default) { is Boolean -> !d; is Int -> d xor 5; is Set<*> -> d as Set<String> + "x\ny \u05d0" else -> "$d \"é\n" } } +
+        mapOf(P.cards.key to Card.write(listOf(Card("c", widget = "a/.B", widgetId = 9))), P.clockHidden.key to false)
+
+    @Test fun everythingComesBack() {
+        val prefs = Prefs(ctx); val store = Store(ctx, null); val pic = byteArrayOf(1, -2, 3)
+        prefs.putAll(changed(), clearFirst = true)
+        val name = ComponentName("a.b", "a.b.C"); val go = Launchable.Do(Action.GO_TO_PAGE, 3); val app = Launchable.App(name, 10)
+        val folder = Item(type = ItemType.FOLDER, title = "f|ü", customTitle = true, icon = pic, customIcon = true, swipeUp = go, swipeDown = app, swipeToOpen = true).also(store::save)
+        for (t in listOf(app, go, Launchable.Shortcut("a.b", "id|1", 10, "l|\n", "a.b.D"), Launchable.Launch(android.content.Intent("x").setClassName("a", "b").putExtra("n", 5L).putExtra("s", "ß;="), "w|")))
+            store.save(Item(container = folder.id, target = t, title = "t", rank = store.items.size, profile = 10))
+        store.save(Item(type = ItemType.WIDGET, provider = name, widgetId = 7, screen = 2, x = 1.5f, y = .5f, w = 2.5f, h = 3f, side = Seat(1, 2f, 1f, 3f, 2f))); store.save(Item(type = ItemType.SEARCH_BAR, w = 4f))
+        store.save(Item(type = ItemType.FOLDER, link = folder.id, container = Box.DOCK)); store.save(Item(type = ItemType.FOLDER, link = -2, y = 3f))
+        for (t in GroupType.entries) store.save(Group(0, "g$t", t, t.ordinal, t.ordinal % 2 == 1, listOf("a.b/a.b.C#10", "folder:2").take(t.ordinal), pic))
+        store.setHidden("h/h.I#-1", true); store.setOverride(AppOverride("a.b/a.b.C#10", null, pic)); store.setOverride(AppOverride("o/p#-1", "name", null))
+        fun state() = store.snapshot(prefs).let { s ->
+            fun b(x: ByteArray?) = x?.toList()
+            fun t(x: Launchable?) = x?.serialize()
+            listOf(s.items.sortedBy { it.id }.map { listOf(it.copy(icon = null, target = null, swipeUp = null, swipeDown = null).toString(), b(it.icon), t(it.target), t(it.swipeUp), t(it.swipeDown)) }, s.groups.map { listOf(it.id, it.title, it.type, it.order, it.hideFromAll, it.apps, b(it.icon)) },
+                s.hidden, s.overrides.sortedBy { it.key }.map { listOf(it.key, it.title, b(it.icon)) }, s.prefs.toSortedMap())
+        }
+        val was = state()
+        val file = ByteArrayOutputStream().also { MiraBackup.write(store.snapshot(prefs), it, here = true) }.toByteArray(); val moved = ByteArrayOutputStream().also { MiraBackup.write(store.snapshot(prefs), it) }.toByteArray()
+        fun back(s: Snapshot) { store.items.toList().forEach(store::delete); store.apply(Snapshot(emptyList(), emptyList(), emptySet(), emptyList(), emptyMap()), prefs, layout = true, drawer = true, settings = true); store.apply(s, prefs, layout = true, drawer = true, settings = true) }
+        back(MiraBackup.readAny(ctx, file.inputStream(), here = true).snapshot); was.zip(state()).forEach { (a, b) -> assertEquals(a, b) }
+        assertEquals(setOf(7, 9), store.widgetIds(prefs))
+        back(import(moved).snapshot); assertEquals("widgets have other numbers elsewhere", emptySet<Int>(), store.widgetIds(prefs))
+        val numbers = Regex("\"widgetId\\\\?\":-?\\d+")
+        assertEquals(was[4].toString().replace(numbers, ""), state()[4].toString().replace(numbers, "")); was.subList(1, 4).zip(state().subList(1, 4)).forEach { (a, b) -> assertEquals(a, b) }
+        // What Mira did to the status bar of one phone is no business of another.
+        prefs[P.clockHidden] = true; back(import(moved).snapshot); assertTrue(prefs[P.clockHidden])
+    }
+
+    @Test fun halfABackupLinksToNoOtherFolder() {
+        fun one(title: String, app: String) = Snapshot(listOf(Item(id = 1, type = ItemType.FOLDER, link = -4), Item(id = 2, type = ItemType.FOLDER, link = -5, y = 1f)), listOf(Group(4, title, GroupType.FOLDER, 0, apps = listOf(app)), Group(5, "Both", GroupType.FOLDER, 1)), emptySet(), emptyList(), emptyMap())
+        val prefs = Prefs(ctx); val store = Store(ctx, null)
+        fun links(layout: Boolean, title: String, app: String): List<Long> { store.apply(one("Games", "a/b#-1"), prefs, layout = true, drawer = true, settings = false); store.apply(one(title, app), prefs, layout = layout, drawer = !layout, settings = false); return store.items.map { it.link } }
+        for (layout in listOf(true, false)) {
+            assertEquals("another folder that has the same number", listOf(-5L), links(layout, "Work", "c/d#-1"))
+            assertEquals(listOf(-4L, -5L), links(layout, "Games", "c/d#-1")); assertEquals("renamed since", listOf(-4L, -5L), links(layout, "Play", "a/b#-1"))
+        }
     }
 
     @Test fun layoutOnlyImportKeepsOtherSettings() {

@@ -300,21 +300,28 @@ class Store(context: Context, name: String? = "mira.db") {
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    /** The numbers of all widgets, on the home screen and on cards. */
+    fun widgetIds(prefs: Prefs): Set<Int> = (items.filter { it.type == ItemType.WIDGET }.map { it.widgetId } + Card.read(prefs[P.cards]).map { it.widgetId }).filterTo(HashSet()) { it >= 0 }
+
     fun snapshot(prefs: Prefs) =
         Snapshot(items.map { i -> i.copy().apply { if (turned && container == Box.DESKTOP) side?.let { up -> side = seat; seat = up } } }, groups.map { it.copy() }, hidden.toSet(), overrides.values.toList(), prefs.snapshot())
 
     /** Replaces the chosen parts atomically: a failure leaves the previous layout intact. */
     fun apply(s: Snapshot, prefs: Prefs, layout: Boolean, drawer: Boolean, settings: Boolean) {
         val d = db
+        // Numbers of drawer folders say nothing between two phones: a link to one that is another folder there would show the wrong apps.
+        val mine = groups.associateBy { it.id }; val theirs = s.groups.associateBy { it.id }
+        val astray = if (layout == drawer) emptySet() else (mine.keys + theirs.keys).filterTo(HashSet()) { val a = mine[it]; val b = theirs[it]; a == null || b == null || a.title != b.title && a.apps.none(b.apps::contains) }
         turned = false // as a backup has it; what is here now is read again below
         try {
             d.beginTransaction()
             try {
                 if (layout) {
                     d.delete("items", null, null)
-                    s.items.forEach { d.insertOrThrow("items", null, values(it)) }
+                    s.items.filter { -it.link !in astray }.forEach { d.insertOrThrow("items", null, values(it)) }
                 }
                 if (drawer) {
+                    if (!layout) astray.forEach { d.delete("items", "link=?", arrayOf((-it).toString())) }
                     listOf("groups", "hidden", "overrides").forEach { d.delete(it, null, null) }
                     s.groups.forEach { d.insertOrThrow("groups", null, values(it)) }
                     s.hidden.forEach { d.insertOrThrow("hidden", null, ContentValues().apply { put("app", it) }) }
@@ -334,7 +341,9 @@ class Store(context: Context, name: String? = "mira.db") {
         // Which folders the main list shows is about the folders, and means nothing to others that happen to have the same numbers.
         val from = if (drawer) s.prefs else prefs.snapshot()
         val places = DRAWER_KEYS.associateWith { from[it] ?: emptySet<String>() }
-        prefs.putAll(grid + chosen + places, clearFirst = settings)
+        // What Mira has done to this phone's status bar is no setting.
+        val done = mapOf(P.clockHidden.key to prefs[P.clockHidden])
+        prefs.putAll(grid + chosen + places + done, clearFirst = settings)
         prefs[P.onboarded] = true
         onEdit()
     }
