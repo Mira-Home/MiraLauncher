@@ -107,9 +107,9 @@ def choose(p, g, kind, what):
     if kind == 'chips': tap(next(n for n in x['node'].iter('node') if n.get('class', '').endswith('RadioButton') and label(n) == what)); return True
     if kind == 'step': n = next((n for n in x['node'].iter('node') if n.get('content-desc', '').lower().startswith(('more', 'increase', 'larger'))), None); n = n if n is not None else [n for n in x['node'].iter('node') if n.get('class', '').endswith('ImageView')][-1]; tap(n); return True
     if kind == 'slider':
-        tap(next(n for n in x['node'].iter('node') if rid(n) == 'seekbar_value')); time.sleep(.7); d.send_keys(what, clear=True); time.sleep(.2); tap(find('ok')); return True
+        tap(next(n for n in x['node'].iter('node') if rid(n) == 'seekbar_value')); time.sleep(.7); fill(what); tap(find('ok')); return True
     tap_row(x); time.sleep(.8)
-    if kind == 'color': d.send_keys(what, clear=True); time.sleep(.2); r = tree(); tap(next(n for n in mine(r) if rid(n) == 'button1')); return True
+    if kind == 'color': fill(what); r = tree(); tap(next(n for n in mine(r) if rid(n) == 'button1')); return True
     for i in range(8):
         r = tree(); n = next((n for n in mine(r) if pickable(n) and label(n) == what), None)
         if n is not None:

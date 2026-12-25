@@ -62,6 +62,11 @@ def find(t, r=None, pkg=N):
     for n in (r if r is not None else tree()).iter('node'):
         if (pkg is None or n.get('package') == pkg) and re.fullmatch(t, label(n), re.I) and box(n)[2] > box(n)[0]: return n
 def tap(n): d.click(*mid(box(n)))
+def fill(what):
+    """Into the field that has the cursor, without a keyboard: that of the tool cannot clear every field."""
+    f = d(focused=True, className='android.widget.EditText')
+    if not f.exists: f = d(className='android.widget.EditText')
+    f.set_text(what); time.sleep(.3)
 def focus(): m = re.search(r'mCurrentFocus=Window\{\S+ \S+ (.*?)\}', sh('dumpsys window | grep mCurrentFocus')); return m[1] if m else ''
 def shot(): return d.screenshot().convert('RGB')
 def small(p): return p.resize((p.width // 3, p.height // 3))
