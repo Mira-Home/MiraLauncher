@@ -18,6 +18,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import androidx.core.graphics.ColorUtils
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.model.Item
 import kotlin.math.PI
@@ -26,7 +27,18 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int, /** 1 is a circle, 0 a square. */ val round: Float = 1f, val outline: Boolean = false)
-class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false, val glass: Boolean = false)
+class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false, val glass: Boolean = false, /** How thick the outline is. */ private val line: Float = 1f) {
+    /**
+     * That of a folder in the preview of this one: the same, but it has to stand out from it. A colour that lets something through does, as there is
+     * twice as much of it. An outline that is made as small as the folder would hardly be seen.
+     */
+    val inner by lazy {
+        val same = glass || Color.alpha(color) < 230 || outline && ColorUtils.calculateContrast(ColorUtils.compositeColors(OUTLINE, color or Color.BLACK), color or Color.BLACK) > 1.3
+        FolderLook(preview, shape, if (same) color else ColorUtils.blendARGB(color, Look.textOn(color), .14f), outline, glass, 2f)
+    }
+    fun line(c: Context) = c.dp(1) * line
+    companion object { const val OUTLINE = 0x80FFFFFF.toInt() }
+}
 
 /** Draws an app, shortcut or folder: icon, label and badge. */
 @SuppressLint("ViewConstructor")
@@ -167,7 +179,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
             c.drawPath(path, paint); paint.shader = null
             if (look.glass) app.miralauncher.icons.IconStyle.edge(c, path, b, s)
             if (look.outline) {
-                paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1).toFloat(); paint.color = 0x80FFFFFF.toInt()
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = look.line(context); paint.color = FolderLook.OUTLINE
                 c.drawPath(path, paint); paint.style = Paint.Style.FILL
             }
             paint.color = Color.BLACK

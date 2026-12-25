@@ -490,8 +490,8 @@ class LauncherActivity : AppCompatActivity() {
         v.label = nameOf(item)
         if (item.type == ItemType.FOLDER) {
             if (v.label.isEmpty()) v.contentDescription = str(R.string.folder_with, contentsOf(item).joinToString { nameOf(it).ifEmpty { str(R.string.folder_word) } })
-            v.refill = { FolderShape.pick(contentsOf(item), FolderShape.room(p[P.folderPreview]), ::previewRank).map(::miniature) }; v.folder = v.refill!!()
-            v.folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), p[P.folderIconOutline], p[P.glass])
+            val folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), p[P.folderIconOutline], p[P.glass])
+            v.folderLook = folderLook; v.refill = { preview(item, folderLook, style, 3) }; v.folder = v.refill!!()
             v.icon = ownIcon(item)
             v.setOnClickListener {
                 val first = contentsOf(item).firstOrNull { it.type == ItemType.ITEM }
@@ -645,25 +645,14 @@ class LauncherActivity : AppCompatActivity() {
     /** Folder previews show apps first, then folders, then what is not installed. */
     private fun previewRank(item: Item) = if (item.type == ItemType.FOLDER) 1 else if (offered(item)) 2 else 0
 
-    /** Small picture of anything in a folder. A folder in a folder shows its own contents, down to [depth] levels. */
-    private fun miniature(item: Item): Bitmap = miniature(item, 2)
-    private fun miniature(item: Item, depth: Int): Bitmap {
-        val o = app.store.owner(item)
-        if (item.type != ItemType.FOLDER) return app.icons.of(o)
-        ownIcon(item)?.let { return it }
-        val inside = contentsOf(item)
-        val s = app.icons.size
-        return createBitmap(s, s).also { b ->
-            val c = Canvas(b); val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            paint.color = 0x59707890
-            c.drawRoundRect(0f, 0f, s.toFloat(), s.toFloat(), s * .26f, s * .26f, paint)
-            paint.color = Color.BLACK
-            if (depth > 0) FolderShape.pick(inside, 4, ::previewRank).forEachIndexed { i, x ->
-                val l = s * (if (i % 2 == 0) .13f else .53f); val t = s * (if (i < 2) .13f else .53f)
-                c.drawBitmap(miniature(x, depth - 1), null, android.graphics.RectF(l, t, l + s * .34f, t + s * .34f), paint)
+    /** Small pictures of the first things in a folder that looks like this. One in it looks the same and shows its own contents, down to [depth] levels. */
+    private fun preview(folder: Item, look: FolderLook, style: CellStyle, depth: Int): List<Bitmap> = if (depth == 0) emptyList() else
+        FolderShape.pick(contentsOf(folder), FolderShape.room(look.preview), ::previewRank).map { x ->
+            if (x.type != ItemType.FOLDER) app.icons.of(app.store.owner(x))
+            else ownIcon(x) ?: createBitmap(app.icons.size, app.icons.size).also { b ->
+                IconView(this, style).run { alone = true; this.folder = preview(x, look.inner, style, depth - 1); folderLook = look.inner; layout(0, 0, b.width, b.height); draw(Canvas(b)) }
             }
         }
-    }
 
     private fun showFolder(f: FolderWindow) { folders += f; inset(f); root.addView(f, FrameLayout.LayoutParams(MATCH, MATCH)); showInnermost() }
 

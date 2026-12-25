@@ -175,13 +175,34 @@ object IconStyle {
 
     private fun photo(px: IntArray, rim: Int) = Parts(FloatArray(px.size) { Color.alpha(px[it]) / 255f }, rim, true)
 
-    /** Everything in one colour on a plain tile. [mono] is the one-colour picture that some apps bring for this. [shaded]: how much weaker what hardly stands out from its tile may be. */
-    fun glyph(icon: Bitmap, back: Bitmap?, mono: Bitmap?, shape: Path, tile: Int, ink: Int, shaded: Float = 0f): Bitmap {
+    /**
+     * How much of the picture nobody would see if all of it were drawn in one flat colour: where one colour ends and another begins in the middle of
+     * what is to be filled, such as between the layers of a burger. As a part of the whole icon.
+     */
+    private fun lost(px: IntArray, part: FloatArray, w: Int): Float {
+        val h = px.size / w; val far = maxOf(2, w / 60); var n = 0
+        // Filled well past both sides, or it is the edge of the picture itself.
+        for (y in far until h - 2 * far) for (x in far until w - 2 * far) {
+            val i = y * w + x; if (part[i] < FULL) continue
+            fun ends(step: Int): Boolean { for (k in -far..2 * far) if (part[i + k * step] < FULL) return false; return apart(px[i], px[i + far * step]) > 40 }
+            if (ends(1) || ends(w)) n++
+        }
+        return n / px.size.toFloat()
+    }
+    private const val FULL = .95f
+    /** From this much on, an icon is not drawn flat. */
+    private const val LOST = .01f
+
+    /**
+     * Everything in one colour on a plain tile. [mono] is the one-colour picture that some apps bring for this. [shaded]: how much weaker what hardly
+     * stands out from its tile may be. [flat]: only where the picture could not be told otherwise.
+     */
+    fun glyph(icon: Bitmap, back: Bitmap?, mono: Bitmap?, shape: Path, tile: Int, ink: Int, shaded: Float = 0f, flat: Boolean = false): Bitmap {
         val w = icon.width
         var found: Parts? = null
         val amount = if (mono != null) pixels(mono).let { p -> FloatArray(p.size) { Color.alpha(p[it]) / 255f } } else {
             val px = pixels(icon); val x = parts(px, back?.let(::pixels), w); found = x
-            if (!x.photo) x.depth?.takeIf { shaded > 0 }?.let { d -> FloatArray(px.size) { x.part[it] * (1 - shaded * (1 - d[it])) } } ?: x.part
+            if (!x.photo) x.depth?.takeIf { shaded > 0 && !(flat && lost(px, x.part, w) < LOST) }?.let { d -> FloatArray(px.size) { x.part[it] * (1 - shaded * (1 - d[it])) } } ?: x.part
             else {
                 // A photo keeps its light and dark, from all of the one colour to all of the other.
                 val from = lights(px); val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5

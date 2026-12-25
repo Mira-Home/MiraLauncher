@@ -173,6 +173,18 @@ class ThemeTest {
         assertTrue("hardly any shadow: ${strong(100, 148)}", strong(100, 148) < .2f); assertEquals(ink, index.getPixel(100, 100))
     }
 
+    /** In "One colour", a picture is flat, unless nobody could tell what it is then. */
+    @Test fun aPictureIsFlatWherePossible() {
+        val n = 200; val s = n.toFloat(); val shape = IconShapes.path("SQUIRCLE", s); val tile = Color.BLACK; val ink = Color.WHITE
+        fun icon(vararg layers: Long) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b); val q = Paint(); c.clipPath(shape); c.drawColor(0xFF6090FF.toInt())
+            val tall = 100f / layers.size; layers.forEachIndexed { i, x -> q.color = x.toInt(); c.drawRect(50f, 50 + i * tall, 150f, 50 + (i + 1) * tall, q) }
+        }
+        fun tones(b: Bitmap, flat: Boolean) = IconStyle.glyph(b, null, null, shape, tile, ink, .7f, flat).let { g -> (55..145 step 2).map { Color.red(g.getPixel(100, it)) }.groupingBy { it }.eachCount().filterValues { it > 3 }.keys }
+        val burger = icon(0xFFF2A03D, 0xFFB03020, 0xFF7BC043, 0xFF5A2E1A, 0xFFF2A03D); assertTrue("its layers can be told apart: ${tones(burger, true)}", tones(burger, true).size >= 3); assertEquals("as they are in themed icons", tones(burger, false), tones(burger, true))
+        val shield = icon(0xFFFFFFFF, 0xFFE8EEF8); assertEquals("flat", setOf(255), tones(shield, true)); assertTrue("unlike a themed icon: ${tones(shield, false)}", tones(shield, false) != setOf(255))
+    }
+
     /** The board of a game: its edge is as even as that of a tile, but hardly any of it can be seen between the fields. */
     @Test fun aPictureThatFillsTheIconKeepsItsLightAndDark() {
         val n = 200; val shape = IconShapes.path("SQUIRCLE", n.toFloat()); val q = Paint()

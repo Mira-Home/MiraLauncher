@@ -54,7 +54,7 @@ object ThemePicture {
                 p.color = if (tile == Color.WHITE) 0xFFE4572E.toInt() else Color.WHITE; val f = s / 100f
                 when (i % 3) { 0 -> drawCircle(50 * f, 50 * f, 19 * f, p); 1 -> drawRoundRect(31 * f, 34 * f, 69 * f, 66 * f, 8 * f, 8 * f, p); else -> drawPath(Path().apply { moveTo(40 * f, 30 * f); lineTo(70 * f, 50 * f); lineTo(40 * f, 70 * f); close() }, p) }
             }
-            val done = if (theirs != null && !restyle) b else when (style) { "LIQUID", "GLASS", "GLASS_COLOR" -> IconStyle.glass(b, null, null, path, style); "GLYPH" -> IconStyle.glyph(b, null, null, path, get(P.iconTile), get(P.iconGlyph))
+            val done = if (theirs != null && !restyle) b else when (style) { "LIQUID", "GLASS", "GLASS_COLOR" -> IconStyle.glass(b, null, null, path, style); "GLYPH" -> IconStyle.glyph(b, null, null, path, get(P.iconTile), get(P.iconGlyph), Icons.SHADED, flat = true)
                 else -> tones?.let { (t, i) -> IconStyle.glyph(b, null, null, path, t, i, Icons.SHADED) } ?: b }
             v.drawBitmap(done, x, y, null)
         }

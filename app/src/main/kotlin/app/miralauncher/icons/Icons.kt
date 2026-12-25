@@ -532,7 +532,7 @@ class Icons(private val app: App) {
         val path = at ?: IconShapes.path(p.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }
         return when (style) {
             THEMED -> tones().let { (tile, ink) -> IconStyle.glyph(b, back, glyph, path, tile, ink, SHADED) }
-            "GLYPH" -> IconStyle.glyph(b, back, glyph, path, p[P.iconTile], p[P.iconGlyph])
+            "GLYPH" -> IconStyle.glyph(b, back, glyph, path, p[P.iconTile], p[P.iconGlyph], SHADED, flat = true)
             else -> IconStyle.glass(b, back, glyph, path, style)
         }
     }
