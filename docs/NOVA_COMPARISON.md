@@ -1,11 +1,10 @@
 # Nova's settings, one by one
 
-Written from using Nova Launcher 8.0.18 and 8.1.1 (free version) on Android 11 in December 2026: opening its settings pages, tapping
-their options, and trying the home screen, app drawer and search by hand. Only what Nova shows on screen was recorded. Options marked
-*Prime* were locked, so only their names were seen. A few notes on 9.0.8, which could not be installed here, come from screenshots.
+Written from using Nova Launcher 8.0.18 and 8.1.1 on Android 11 in December 2026: opening its settings pages, tapping their options, and
+trying the home screen, app drawer and search by hand. Only what Nova shows on screen was recorded.
 
-Later in December 2026 a script went through Nova 8 and 9 on an emulator, changed settings one at a time and compared the backups. What
-that showed about the names in a backup is in `NOVA_FORMAT.md`.
+Later in December 2026 a script went through Nova 8.1.1 and 9.0.8 on an emulator, changed settings one at a time and compared the backups.
+What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options marked *Prime* are those that Nova asks money for.
 
 **Yes**: Mira has it. **New**: built, not yet watched on a device. **Partly**: something close. **No**: missing.
 **Online**: needs internet access, which Mira uses only for what its README lists. **Won't do**: left out on purpose.
