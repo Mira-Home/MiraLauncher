@@ -2,7 +2,7 @@ import sys; sys.argv = ['walk.py', 'none']
 exec(open('walk.py').read().split('\nfor p in PAGES')[0])
 # Do the buttons and the value of a slider answer to every tap?
 for wait in (.6, 2.5):
-    for p, t in [('drawer', 'Columns'), ('drawer', 'Columns in landscape'), ('drawer', 'Rows in landscape'), ('home', 'Columns')]:
+    for p, t in [('drawer_grid', 'Columns'), ('drawer_grid', 'Columns in landscape'), ('drawer_grid', 'Rows in landscape'), ('home_grid', 'Columns')]:
         try:
             reset({}); G = [g for g in listing(p) if g['title'] == t]; g = G[0]; res = []
             for i in range(6):

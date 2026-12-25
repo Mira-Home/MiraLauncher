@@ -11,7 +11,7 @@ for pack in ('me.iacn.mbestyle', 'com.mookie.circo', 'de.moooon.acrylicons'):
     # Dragged, as a finger does.
     b = next((box(n) for n in mine(tree()) if rid(n) == 'seekbar'), None)
     if b: d.swipe(b[0] + 60, mid(b)[1], b[2] - 60, mid(b)[1], .8); time.sleep(3.5); new = shot(); say(pack, 'dragged to', prefs().get('icon_fill_size'), 'changed by', round(differ(top(old), top(new)), 5)); old = new
-    for row, words in (('An icon.s own border', 'remove.*'), ('Grain.*|.*grain', 'off|none')):
+    for row, words in (('Built-in borders', 'remove.*'), ('Texture', 'off|none')):
         n = find(row)
         if n is None: say('no', row); continue
         tap(n); time.sleep(1); o = find(words); tap(o) if o is not None else say('no', words, texts(tree())); time.sleep(3.5); new = shot(); say(pack, row, 'changed by', round(differ(top(old), top(new)), 5)); save(new, f'preview {pack} {row}'); old = new
