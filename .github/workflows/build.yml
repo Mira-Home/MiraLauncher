@@ -222,8 +222,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # mira-launcher-0.3.0-dev.65-universal.apk
+          # mira-launcher-0.4.0-dev.65-universal.apk
           VERSION=$(basename apk/*.apk .apk); VERSION=${VERSION#mira-launcher-}; VERSION=${VERSION%-*}
+          # A tag is published from the tag itself. When main gets to the same commit, there is nothing left to do.
+          if [ "$GITHUB_REF_TYPE" != tag ] && gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "::notice::v$VERSION is published already"; exit 0; fi
           kind=--prerelease
           case "$GITHUB_REF_TYPE:$VERSION" in tag:*-*) ;; tag:*) kind=--latest ;; esac
           # The lines of CHANGELOG.md that the last release did not have yet. GitHub adds its link to all changes below them.
@@ -232,5 +234,12 @@ jobs:
           [ -z "$before" ] || bash .github/same-key.sh "$before"
           { [ -n "$before" ] && git show "$before:CHANGELOG.md"; } > "$RUNNER_TEMP/before.md" 2>/dev/null || true
           python3 .github/notes.py "$VERSION" "$RUNNER_TEMP/before.md" | tee "$RUNNER_TEMP/notes.md"
+          # A release is compared with the last release. The pre-releases on the way there are of no interest to those who skipped them.
+          link=(--generate-notes ${before:+--notes-start-tag "$before"})
+          if [ $kind = --latest ]; then
+            before=$(git tag -l 'v*' --sort=-creatordate | grep -vx "v$VERSION" | grep -v -- - | head -1 || true)
+            if [ -n "$before" ]; then link=(--generate-notes --notes-start-tag "$before")
+            else link=(); printf '\n\n**Everything up to here**: %s/%s/commits/v%s' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$VERSION" >> "$RUNNER_TEMP/notes.md"; fi
+          fi
           gh release create "v$VERSION" apk/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" \
-            --notes "$(cat "$RUNNER_TEMP/notes.md")"$'\n\n' --generate-notes ${before:+--notes-start-tag "$before"} $kind
+            --notes "$(cat "$RUNNER_TEMP/notes.md")"$'\n\n' "${link[@]}" $kind

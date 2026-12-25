@@ -195,7 +195,6 @@
     <string name="icon_of_app">Icona di un\'altra app…</string>
     <string name="not_installed_suffix">%1$s (non installata)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (lavoro)</string>
     <string name="opacity">Opacità</string>
     <string name="red">Rosso</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Dipende da “%1$s”</string>
     <string name="chosen">selezionato</string>
     <string name="look">Stile</string>
-    <string name="content">Contenuto</string>
     <string name="behaviour">Comportamento</string>
     <string name="changes">Modifiche</string>
     <string name="colours">Colori</string>
@@ -824,9 +822,12 @@
     <string name="open_address">Apri %1$s</string>
     <string name="gesture_swipe_left">Scorri verso sinistra sull\'ultima pagina</string>
     <string name="gesture_swipe_right">Scorri verso destra sulla prima pagina</string>
+    <string name="swipe_vibrate">Vibrazione quando scorri</string>
     <string name="sideways_about">Per scorrere verso sinistra o destra, “Scorrimento infinito” deve essere disattivato. Il feed, se c\'è, prende il posto dello scorrimento verso destra.</string>
     <string name="match_home_size">Stesse dimensioni delle icone della schermata Home</string>
     <string name="widget_radius">Raggio degli angoli dei widget</string>
+    <string name="drop_targets">Destinazioni durante il trascinamento</string>
+    <string name="drop_targets_about">Rimuovi, Informazioni app e Disinstalla compaiono in alto mentre trascini un\'icona</string>
     <string name="undo_bar">Proponi di annullare</string>
     <string name="undo_bar_about">Per alcuni secondi dopo aver rimosso qualcosa dalla schermata Home</string>
     <string name="edge_shadow">Ombra della barra di stato e del dock</string>
@@ -844,6 +845,10 @@
     <string name="convert_units_about">Per esempio “70F” o “1/2 pounds in grams”</string>
     <string name="more_providers">Altri servizi di ricerca</string>
     <string name="one_row">Limita le app trovate a una riga</string>
+    <string name="search_history">Ricorda le ricerche</string>
+    <string name="search_history_about">Ripropone le ultime ricerche prima che tu scriva. Restano su questo telefono e non sono in nessun backup.</string>
+    <string name="recent_searches">Ricerche recenti</string>
+    <string name="forget_searches">Dimentica le ricerche recenti</string>
     <string name="private_keyboard">Tastiera in incognito</string>
     <string name="private_keyboard_about">Chiede alla tastiera di non imparare da ciò che scrivi nella ricerca. Non tutte le tastiere lo rispettano</string>
     <string name="feed_anywhere">Apri il feed da qualsiasi pagina</string>

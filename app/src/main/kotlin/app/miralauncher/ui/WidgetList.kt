@@ -23,8 +23,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.miralauncher.R
 import app.miralauncher.count
-import app.miralauncher.model.Item
-import app.miralauncher.model.ItemType
 import app.miralauncher.model.P
 import app.miralauncher.str
 import java.util.concurrent.Executors
@@ -34,7 +32,7 @@ import java.util.concurrent.Executors
 class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null) : RecyclerView(l) {
     private val fg = Look.textOn(bg)
     private class Source(val pkg: String, val name: String, val widgets: List<WidgetChoice>)
-    private val apps = l.widgets.available().groupBy { it.info?.provider?.packageName ?: l.packageName }.map { (p, w) -> Source(p, w.first().app, w) }.filter { only == null || it.pkg == only }
+    private val apps = l.widgets.available().groupBy { it.pkg ?: l.packageName }.map { (p, w) -> Source(p, w.first().app, w) }.filter { only == null || it.pkg == only }
     private var open: Source? = if (only == null) null else apps.singleOrNull()
     /** An app's row, or a widget of the app that is open. */
     private var rows: List<Any> = apps.flatMap { if (it === open) listOf<Any>(it) + it.widgets else listOf(it) }
@@ -84,7 +82,7 @@ class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null)
 
     private fun bind(h: Head, s: Source) {
         val shown = s === open || query.isNotEmpty()
-        h.name.text = s.name; h.count.text = l.count(R.plurals.n_widgets, s.widgets.size); h.arrow.text = if (shown) "▴" else "▾"
+        h.name.text = s.name; h.count.text = s.widgets.count { it.maker != null }.let { n -> listOf(R.plurals.n_widgets to s.widgets.size - n, R.plurals.n_shortcuts to n) }.filter { it.second > 0 }.joinToString(" · ") { (words, n) -> l.count(words, n) }; h.arrow.text = if (shown) "▴" else "▾"
         h.box.contentDescription = "${s.name}, ${h.count.text}"; h.box.isSelected = shown
         h.icon.setImageBitmap(l.app.apps.all.firstOrNull { it.component.packageName == s.pkg }?.let(l.app.icons::of) ?: l.app.icons.of(
             try { l.packageManager.getApplicationIcon(s.pkg) } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }))
@@ -108,15 +106,17 @@ class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null)
     }
 
     private fun bind(h: Card, w: WidgetChoice) {
-        h.name.text = w.label; h.size.text = l.str(R.string.widget_cells, w.cols, w.rows)
+        h.name.text = w.label; h.size.text = if (w.maker != null) l.str(R.string.shortcut) else l.str(R.string.widget_cells, w.cols, w.rows)
         h.box.contentDescription = "${w.label}, ${h.size.text}"
         h.box.setOnClickListener { l.closeWidgets(); l.closeDrawer(); l.widgets.add(w) }
         h.box.setOnLongClickListener {
-            // The search bar is Mira's own, so there is no provider to connect to.
-            val item = Item(type = if (w.info == null) ItemType.SEARCH_BAR else ItemType.WIDGET, container = 0, w = w.cols.toFloat(), h = w.rows.toFloat(), provider = w.info?.provider)
-            l.beginPress(item, h.box, true); true
+            l.beginPress(w.item(), h.box, true); true
         }
         h.preview.removeAllViews(); h.preview.tag = w
+        if (w.maker != null) return loader.execute {
+            val d = try { w.maker.loadIcon(l.packageManager) } catch (_: RuntimeException) { null } catch (_: OutOfMemoryError) { null }
+            main.post { if (h.preview.tag === w) h.preview.addView(ImageView(l).apply { setImageBitmap(l.app.icons.of(d)) }, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER)) }
+        }
         if (w.info == null) return picture(h.preview, android.graphics.drawable.BitmapDrawable(resources, l.app.icons.of(l.applicationInfo.loadIcon(l.packageManager))))
         live(w.info)?.let { v ->
             val p = l.app.prefs; val m = resources.displayMetrics

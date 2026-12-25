@@ -23,23 +23,32 @@ import app.miralauncher.str
 
 /** The search bar on the home screen: a logo, the words, and buttons. One that [stands] beside the dock has no room for words. */
 @SuppressLint("ViewConstructor")
-class SearchBar(private val l: LauncherActivity, private val stands: Boolean = false) : LinearLayout(l) {
-    private val p = l.app.prefs
-    private val bg = l.look.searchBar
-    private val ink = l.look.inkOn(bg)
-
+class SearchBar(l: LauncherActivity, stands: Boolean = false) : BarWithButtons(l, l.app.prefs[P.searchBarButtons], l.look.inkOn(l.look.searchBar), stands) {
     init {
+        val p = l.app.prefs; val bg = l.look.searchBar
         orientation = if (stands) VERTICAL else HORIZONTAL; gravity = if (stands) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL; isClickable = true; alpha = .95f; contentDescription = str(R.string.search)
         val radius = dp(p[P.searchBarRadius]).toFloat()
-        background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 40)), l.look.panel(bg, radius), Look.rounded(Color.WHITE, radius))
-        if (p[P.searchBarOutline]) foreground = Look.rounded(Color.TRANSPARENT, radius).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 110)) }
-        if (p[P.searchBarShadow]) { elevation = dp(4).toFloat(); outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, minOf(radius, v.height / 2f)) } }
+        dress(android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 40)), l.look.panel(bg, radius), Look.rounded(Color.WHITE, radius)), radius, p[P.searchBarOutline], p[P.searchBarShadow])
         setOnClickListener { l.actions.open(Launchable.parse(p[P.searchBarAction]) ?: Launchable.Do(Action.APP_SEARCH)) }
         val logo = when (p[P.searchBarLogo]) { "SEARCH" -> R.drawable.ic_search; "MIRA" -> R.drawable.ic_fg; else -> if (stands) R.drawable.ic_search else 0 }
         if (logo != 0) addView(ImageView(l).apply { setImageResource(logo); if (logo == R.drawable.ic_search) setColorFilter(ink) }, LayoutParams(dp(24), dp(24)).apply { if (stands) topMargin = dp(16) else marginStart = dp(16) })
-        val on = p[P.searchBarButtons]
-        val date = "DATE" in on && !stands
         if (stands) addView(View(l), LayoutParams(1, 0, 1f)) else addView(TextView(l).apply { text = str(R.string.search); textSize = 16f; setTextColor(ink); setPaddingRelative(dp(if (logo == 0) 20 else 12), 0, dp(8), 0); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addButtons()
+    }
+}
+
+/** A bar with what the user wants at its end: the date, the weather and buttons. */
+@SuppressLint("ViewConstructor")
+open class BarWithButtons(protected val l: LauncherActivity, private val on: Set<String>, protected val ink: Int, protected val stands: Boolean = false) : LinearLayout(l) {
+    /** [outline] is a line around it, in the colour of the words. */
+    fun dress(ground: android.graphics.drawable.Drawable, radius: Float, outline: Boolean, shadow: Boolean) {
+        background = ground
+        if (outline) foreground = Look.rounded(Color.TRANSPARENT, radius).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 110)) }
+        if (shadow) { elevation = dp(4).toFloat(); outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, minOf(radius, v.height / 2f)) } }
+    }
+
+    fun addButtons() {
+        val p = l.app.prefs; val date = "DATE" in on && !stands
         if (date) addView(TextClock(l).apply {
             val pattern = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEMMMd")
             format12Hour = pattern; format24Hour = pattern; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setPaddingRelative(0, 0, dp(12), 0)
@@ -47,9 +56,9 @@ class SearchBar(private val l: LauncherActivity, private val stands: Boolean = f
         })
         if ("WEATHER" in on && Online.WEATHER.allowed(l)) Place.read(p[P.weatherPlace])?.let { at ->
             val w = LinearLayout(l).apply {
-                orientation = this@SearchBar.orientation; gravity = Gravity.CENTER; visibility = GONE; if (stands) setPadding(0, dp(8), 0, dp(8)) else setPadding(dp(8), 0, dp(8), 0)
+                orientation = this@BarWithButtons.orientation; gravity = Gravity.CENTER; visibility = GONE; if (stands) setPadding(0, dp(8), 0, dp(8)) else setPadding(dp(8), 0, dp(8), 0)
                 addView(ImageView(l), LayoutParams(dp(22), dp(22))); addView(TextView(l).apply { textSize = 14f; setTextColor(ink); maxLines = 1; if (!stands) setPaddingRelative(dp(4), 0, 0, 0) })
-                setOnClickListener { l.actions.webSearch(str(R.string.weather_in, at.name.substringBefore(","))) }; setOnLongClickListener { this@SearchBar.performLongClick() }
+                setOnClickListener { l.actions.webSearch(str(R.string.weather_in, at.name.substringBefore(","))) }; setOnLongClickListener { this@BarWithButtons.performLongClick() }
             }
             weather = w; addView(w); weatherNow()
         }

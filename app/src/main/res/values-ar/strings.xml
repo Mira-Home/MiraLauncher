@@ -195,7 +195,6 @@
     <string name="icon_of_app">رمز تطبيق آخر…</string>
     <string name="not_installed_suffix">%1$s (غير مثبَّت)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (للعمل)</string>
     <string name="opacity">درجة العتامة</string>
     <string name="red">أحمر</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">يعتمد على “%1$s”</string>
     <string name="chosen">محدّد</string>
     <string name="look">النمط</string>
-    <string name="content">المحتوى</string>
     <string name="behaviour">السلوك</string>
     <string name="changes">التغييرات</string>
     <string name="colours">الألوان</string>
@@ -875,9 +873,12 @@
     <string name="open_address">فتح %1$s</string>
     <string name="gesture_swipe_left">التمرير سريعًا لليسار في الصفحة الأخيرة</string>
     <string name="gesture_swipe_right">التمرير سريعًا لليمين في الصفحة الأولى</string>
+    <string name="swipe_vibrate">الاهتزاز عند التمرير السريع</string>
     <string name="sideways_about">يجب إيقاف “تمرير لا نهائي” ليعمل التمرير السريع لليسار أو اليمين. وإذا كانت هناك خلاصة، تحلّ محل التمرير السريع لليمين.</string>
     <string name="match_home_size">مطابقة حجم رموز الشاشة الرئيسية</string>
     <string name="widget_radius">نصف قطر زوايا التطبيقات المصغّرة</string>
+    <string name="drop_targets">أهداف أثناء السحب</string>
+    <string name="drop_targets_about">تظهر «إزالة» و«معلومات عن التطبيق» و«إلغاء التثبيت» في الأعلى أثناء سحب رمز</string>
     <string name="undo_bar">عرض خيار التراجع</string>
     <string name="undo_bar_about">لبضع ثوانٍ بعد إزالة عنصر من الشاشة الرئيسية</string>
     <string name="edge_shadow">ظل شريط الحالة وشريط الإرساء</string>
@@ -895,6 +896,10 @@
     <string name="convert_units_about">مثل “70F” أو “1/2 pounds in grams”</string>
     <string name="more_providers">خدمات بحث أخرى</string>
     <string name="one_row">عرض التطبيقات التي تم العثور عليها في صف واحد</string>
+    <string name="search_history">تذكّر عمليات البحث</string>
+    <string name="search_history_about">يعرض آخر عمليات البحث مجددًا قبل أن تكتب. تبقى على هذا الهاتف ولا توجد في أي نسخة احتياطية.</string>
+    <string name="recent_searches">عمليات البحث الأخيرة</string>
+    <string name="forget_searches">نسيان عمليات البحث الأخيرة</string>
     <string name="private_keyboard">لوحة مفاتيح متخفّية</string>
     <string name="private_keyboard_about">يطلب من لوحة المفاتيح عدم تذكُّر ما تكتبه في البحث. لا تلتزم كل لوحات المفاتيح بذلك</string>
     <string name="feed_anywhere">فتح الخلاصة من أي صفحة</string>

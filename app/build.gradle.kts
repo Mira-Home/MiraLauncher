@@ -63,6 +63,9 @@ android {
         abortOnError = true
         // Translations arrive bit by bit, so gaps and leftovers are normal. A wrong placeholder would crash, so that still fails.
         disable += listOf("MissingTranslation", "MissingQuantity", "ImpliedQuantity", "ExtraTranslation", "UnusedQuantity")
+        // These follow every call out of a fragment, and every call out of those, over and over, which hardly comes to an end with a page as
+        // large as the settings. They are about LiveData, menus and the back button in fragments, and Mira only handles "back" in activities.
+        disable += listOf("FragmentLiveDataObserve", "FragmentAddMenuProvider", "FragmentBackPressedCallback")
         error += listOf("StringFormatInvalid", "StringFormatMatches", "StringFormatCount", "HardcodedText")
     }
 }

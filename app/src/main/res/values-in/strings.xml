@@ -195,7 +195,6 @@
     <string name="icon_of_app">Ikon aplikasi lain…</string>
     <string name="not_installed_suffix">%1$s (tidak terinstal)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (kerja)</string>
     <string name="opacity">Opasitas</string>
     <string name="red">Merah</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Bergantung pada “%1$s”</string>
     <string name="chosen">dipilih</string>
     <string name="look">Gaya</string>
-    <string name="content">Konten</string>
     <string name="behaviour">Perilaku</string>
     <string name="changes">Perubahan</string>
     <string name="colours">Warna</string>
@@ -790,9 +788,12 @@
     <string name="open_address">Buka %1$s</string>
     <string name="gesture_swipe_left">Geser ke kiri di halaman terakhir</string>
     <string name="gesture_swipe_right">Geser ke kanan di halaman pertama</string>
+    <string name="swipe_vibrate">Bergetar saat menggeser</string>
     <string name="sideways_about">“Scroll tanpa batas” harus nonaktif agar geser ke kiri atau ke kanan dapat digunakan. Feed, jika ada, menggantikan geser ke kanan.</string>
     <string name="match_home_size">Samakan dengan ukuran ikon layar utama</string>
     <string name="widget_radius">Radius sudut widget</string>
+    <string name="drop_targets">Tujuan saat menarik</string>
+    <string name="drop_targets_about">Singkirkan, Info aplikasi, dan Uninstal muncul di atas saat Anda menarik ikon</string>
     <string name="undo_bar">Tawarkan urungkan</string>
     <string name="undo_bar_about">Selama beberapa detik setelah sesuatu disingkirkan dari layar utama</string>
     <string name="edge_shadow">Bayangan status bar dan dok</string>
@@ -810,6 +811,10 @@
     <string name="convert_units_about">Misalnya “70F” atau “1/2 pounds in grams”</string>
     <string name="more_providers">Penyedia penelusuran tambahan</string>
     <string name="one_row">Tampilkan aplikasi yang ditemukan dalam satu baris</string>
+    <string name="search_history">Ingat pencarian</string>
+    <string name="search_history_about">Menawarkan lagi pencarian terakhir sebelum Anda mengetik. Semuanya tetap di ponsel ini dan tidak ada di cadangan mana pun.</string>
+    <string name="recent_searches">Pencarian terbaru</string>
+    <string name="forget_searches">Lupakan pencarian terbaru</string>
     <string name="private_keyboard">Keyboard samaran</string>
     <string name="private_keyboard_about">Meminta keyboard agar tidak mengingat yang Anda ketik di penelusuran. Tidak semua keyboard mematuhinya</string>
     <string name="feed_anywhere">Buka feed dari halaman mana pun</string>

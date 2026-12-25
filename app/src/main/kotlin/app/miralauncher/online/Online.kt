@@ -45,7 +45,7 @@ object Net {
 
     /** Fetches [url] and tells [then] on the main thread; null if that is not allowed or did not work. */
     fun get(c: Context, what: Online, url: String, since: Long = 0, same: () -> Unit = {}, then: (ByteArray?) -> Unit) {
-        val u = URL(url)
+        val u = try { URL(url) } catch (_: java.net.MalformedURLException) { return then(null) } // an address the user wrote
         if (u.protocol != "https" || !(what.allowed(c) && u.host in what.hosts || what.allowed(c, u.host))) return then(null)
         val app = app(c)
         worker.execute {

@@ -65,6 +65,8 @@ object P {
     val widgetRadius = pref("widget_corner_radius", 16, SPACE)
     val edgeShadow = pref("desktop_edge_shadow", false)
     val undoBar = pref("desktop_undo_bar", true)
+    /** Places at the top to drop something on while it is dragged. */
+    val dropTargets = pref("drag_targets", true)
     val searchBar = pref("search_bar_placement", "WIDGET")
     val searchBarColor = pref("search_bar_color", 0xF2FFFFFF.toInt())
     val searchBarRadius = pref("search_bar_radius", 28, SPACE)
@@ -110,6 +112,10 @@ object P {
     val drawerSearch = pref("drawer_search_bar", "TOP")
     /** The drawer's search field. Fully clear means that it goes by the drawer's own colour. */
     val drawerSearchColor = pref("drawer_search_color", 0)
+    val drawerSearchRadius = pref("drawer_search_radius", 23, SPACE)
+    val drawerSearchOutline = pref("drawer_search_outline", false)
+    val drawerSearchShadow = pref("drawer_search_shadow", false)
+    val drawerSearchButtons = pref("drawer_search_buttons", emptySet<String>())
     val drawerPersistentSearch = pref("drawer_search_autofocus", false)
     val drawerTabs = pref("drawer_tabs", true)
     val drawerTabStyle = pref("drawer_tab_style", "PLAIN")
@@ -231,6 +237,9 @@ object P {
     val popupColor = pref("popup_background", 0xFFFFFFFF.toInt())
     val popupItems = pref("popup_items", setOf("NOTIFICATIONS", "SHORTCUTS", "WIDGETS", "EDIT", "REMOVE", "INFO", "UNINSTALL"))
 
+    /** The same for the drawer, where nothing can be removed, but apps can be hidden. */
+    val popupItemsDrawer = pref("popup_items_drawer", inDrawer(popupItems.default))
+    internal fun inDrawer(home: Set<String>) = home - "REMOVE" + "HIDE"
     val popupGroup = pref("popup_group_shortcuts", false)
 
     // Night mode
@@ -263,6 +272,9 @@ object P {
     /** The same at night. A little lighter than black, so that cards and shadows still show. */
     val searchNightColor = pref("search_background_night", 0xFF16181D.toInt())
     val searchWindow = pref("search_window", false)
+    val searchRadius = pref("search_corner_radius", 24, SPACE)
+    /** Whether the last searches are offered again. They themselves are kept by [app.miralauncher.ui.Searches]. */
+    val searchHistory = pref("search_history", false)
     val searchCards = pref("search_cards", false)
     val searchParcels = pref("search_parcels", true)
     /** Places to search the user added, each a name and an address with %s, with a tab between. */
@@ -274,6 +286,9 @@ object P {
     val badgeStyle = pref("badge_style", "OFF")
     val badgePosition = pref("badge_position", "TOP_RIGHT")
     val badgeSize = pref("badge_size", 100, 10..400)
+    /** In percent of a circle. */
+    val badgeRadius = pref("badge_corner_radius", 100, 0..100)
+    val badgeOutline = pref("badge_outline", false)
     val badgeColor = pref("badge_color", 0xFFD93025.toInt())
     val badgeAutoColor = pref("badge_auto_color", true)
     val badgeOngoing = pref("badge_ongoing", false)
@@ -281,6 +296,8 @@ object P {
     // Gestures. Values are serialized Launchables.
     val gestures: Map<Gesture, Pref<String>> =
         Gesture.entries.associateWith { pref("gesture_${it.name.lowercase()}", it.default) }
+    /** Which swipes on the home screen can be felt: UP and DOWN. */
+    val swipeVibrate = pref("swipe_vibrate", emptySet<String>())
     val homeOnlyOnDefault = pref("home_button_default_page_only", true)
 
     // Advanced
@@ -310,6 +327,10 @@ enum class Gesture(@StringRes val label: Int, val default: String) {
 
 class Prefs(context: Context) {
     val sp: SharedPreferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    init { catchUp() }
+
+    /** Both menus used to be one. Whoever chose what is in that finds the same in both. */
+    private fun catchUp() { if (sp.contains(P.popupItems.key) && !sp.contains(P.popupItemsDrawer.key)) this[P.popupItemsDrawer] = P.inDrawer(this[P.popupItems]) }
 
     operator fun <T : Any> get(p: Pref<T>): T = read(sp, p)
 
@@ -337,7 +358,7 @@ class Prefs(context: Context) {
             if (!sameType(p.default, v)) continue
             put(e, k, v); n++
         }
-        e.commit()
+        e.commit(); catchUp()
         return n
     }
 

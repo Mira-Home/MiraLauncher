@@ -165,7 +165,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         search = null
         if (searching) {
             val s = searchField(bg); search = s
-            column.addView(withButtons(s, bg), if (top) 0 else -1, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(dp(12), dp(8), dp(12), dp(4)) })
+            column.addView(withButtons(searchBar(s, bg), bg), if (top) 0 else -1, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(dp(12), dp(8), dp(12), dp(4)) })
         }
         pager.jumpTo(0)
     }
@@ -235,12 +235,19 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         (strip.parent as? HorizontalScrollView)?.let { it.smoothScrollTo((at.left + at.right - it.width) / 2, 0) }
     }
 
+    /** What is written in the search field, on its own colour or on the drawer's. */
+    private fun searchInk(bg: Int) = Look.textOn(l.look.drawerSearch?.let { androidx.core.graphics.ColorUtils.compositeColors(it, androidx.core.graphics.ColorUtils.setAlphaComponent(bg, 255)) } ?: bg)
+    private fun searchBar(field: EditText, bg: Int) = searchInk(bg).let { fg -> BarWithButtons(l, prefs[P.drawerSearchButtons], fg).apply {
+        gravity = Gravity.CENTER_VERTICAL; val r = dp(prefs[P.drawerSearchRadius]).toFloat()
+        dress(l.look.drawerSearch?.let { l.look.panel(it, r) } ?: Look.rounded(fg and 0x14FFFFFF, r), r, prefs[P.drawerSearchOutline], prefs[P.drawerSearchShadow])
+        addView(field, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)); addButtons()
+    } }
+
     private fun searchField(bg: Int) = EditText(l).apply {
         textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         hint = str(R.string.search_apps); setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
-        val own = l.look.drawerSearch
-        val fg = Look.textOn(if (own == null) bg else androidx.core.graphics.ColorUtils.compositeColors(own, androidx.core.graphics.ColorUtils.setAlphaComponent(bg, 255))); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt())
-        background = if (own == null) Look.rounded(fg and 0x14FFFFFF, dp(23).toFloat()) else l.look.panel(own, dp(23).toFloat())
+        val fg = searchInk(bg); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt())
+        background = null
         imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO or privateKeyboard(prefs)
         setOnEditorActionListener { _, _, _ -> matches(text.toString()).firstOrNull()?.let { l.actions.open(it.target) } ?: l.actions.webSearch(text.toString()); true }
         addTextChangedListener(object : TextWatcher {

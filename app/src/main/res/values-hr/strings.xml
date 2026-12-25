@@ -195,7 +195,6 @@
     <string name="icon_of_app">Ikona druge aplikacije…</string>
     <string name="not_installed_suffix">%1$s (nije instalirano)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (posao)</string>
     <string name="opacity">Neprozirnost</string>
     <string name="red">Crvena</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Ovisi o „%1$s”</string>
     <string name="chosen">odabrano</string>
     <string name="look">Stil</string>
-    <string name="content">Sadržaj</string>
     <string name="behaviour">Ponašanje</string>
     <string name="changes">Promjene</string>
     <string name="colours">Boje</string>
@@ -824,9 +822,12 @@
     <string name="open_address">Otvori: %1$s</string>
     <string name="gesture_swipe_left">Povlačenje ulijevo na zadnjoj stranici</string>
     <string name="gesture_swipe_right">Povlačenje udesno na prvoj stranici</string>
+    <string name="swipe_vibrate">Vibriraj pri povlačenju prstom</string>
     <string name="sideways_about">Za povlačenje ulijevo ili udesno „Beskonačno pomicanje” mora biti isključeno. Ako postoji feed, on zamjenjuje povlačenje udesno.</string>
     <string name="match_home_size">Ista veličina ikona kao na početnom zaslonu</string>
     <string name="widget_radius">Polumjer kutova widgeta</string>
+    <string name="drop_targets">Odredišta tijekom povlačenja</string>
+    <string name="drop_targets_about">Ukloni, Podaci o aplikaciji i Deinstaliraj pojavljuju se na vrhu dok povlačiš ikonu</string>
     <string name="undo_bar">Ponudi poništavanje</string>
     <string name="undo_bar_about">Nekoliko sekundi nakon uklanjanja nečega s početnog zaslona</string>
     <string name="edge_shadow">Sjena trake statusa i doka</string>
@@ -844,6 +845,10 @@
     <string name="convert_units_about">Na primjer „70F” ili „1/2 pounds in grams”</string>
     <string name="more_providers">Dodatne usluge pretraživanja</string>
     <string name="one_row">Ograniči rezultate aplikacija na jedan redak</string>
+    <string name="search_history">Pamti pretraživanja</string>
+    <string name="search_history_about">Ponovno nudi posljednja pretraživanja prije nego što počneš tipkati. Ostaju na ovom telefonu i nema ih ni u jednoj sigurnosnoj kopiji.</string>
+    <string name="recent_searches">Nedavna pretraživanja</string>
+    <string name="forget_searches">Zaboravi nedavna pretraživanja</string>
     <string name="private_keyboard">Anonimna tipkovnica</string>
     <string name="private_keyboard_about">Traži od tipkovnice da ne uči iz onoga što upisujete u pretraživanje. Ne poštuje to svaka tipkovnica</string>
     <string name="feed_anywhere">Otvori feed s bilo koje stranice</string>

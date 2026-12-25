@@ -15,6 +15,7 @@ import app.miralauncher.apps.Names
 import app.miralauncher.icons.Frame
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.IconShapes
+import app.miralauncher.icons.Pictures
 import app.miralauncher.model.P
 import app.miralauncher.model.Shapes
 import app.miralauncher.settings.IconChoice
@@ -49,6 +50,34 @@ class IconTest {
         val end = System.currentTimeMillis() + 5000; while (got.size < 2 && System.currentTimeMillis() < end) TestPhone.run { settle() }
         fun corner(b: android.graphics.Bitmap) = b.getPixel(b.width / 9, b.height / 9) ushr 24
         assertEquals("round", 0, corner(got.getValue(0))); assertEquals("reaches the corner of a square", 255, corner(got.getValue(1)))
+    }
+
+    /** Whatever is wrong with an icon, the home screen has to come up. */
+    @Test fun aBrokenIconHurtsNobody() {
+        TestPhone.install("t.bad" to "Bad"); val app = TestPhone.app; val e = app.apps.all.single { it.component.packageName == "t.bad" }
+        val pack = object : IconPack("t.pack", app.resources) { override val hasMask get() = true; override fun back(seed: Int): Drawable = throw IllegalArgumentException("a picture that cannot be drawn") }; app.prefs[P.maskUnthemed] = true
+        app.icons.let { i -> i.javaClass.getDeclaredField("pack").apply { isAccessible = true }.set(i, pack); i.forget("t.bad"); assertEquals(i.size, i.of(e).width) }
+    }
+
+    @Test fun aListThatBreaksOffIsGoodUpToThere() {
+        val p = IconPack(app.packageName, app.resources); fun read(s: String) = p.parse(XmlPullParserFactory.newInstance().newPullParser().apply { setInput(s.reader()) })
+        assertThrows(org.xmlpull.v1.XmlPullParserException::class.java) { read("<resources><item component=") }
+        read("<resources>" + item("t.a/t.a.Main", "ic_lock") + "<item></resources>"); assertNotNull(p.icon(ComponentName("t.a", "t.a.Main"), true))
+    }
+
+    @Test fun aLargePhotoIsReadSmall() {
+        val b = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(4000, 1000, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        fun read(open: () -> java.io.InputStream?) = Pictures.older(open) { w, h -> maxOf(w, h) / 512 }
+        assertTrue(read { b.inputStream() }.width in 512..1024)
+        for (bad in listOf<() -> java.io.InputStream?>({ null }, { "text".byteInputStream() })) assertThrows(java.io.IOException::class.java) { read(bad) }
+    }
+
+    /** A camera lays a photo on its side and notes how to turn it. */
+    @Test fun aPhotoStandsUpright() {
+        val flat = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+        fun note(way: Int) = "Exif\u0000\u0000MM\u0000*\u0000\u0000\u0000\b\u0000\u0001".toByteArray(Charsets.ISO_8859_1) + byteArrayOf(1, 0x12, 0, 3, 0, 0, 0, 1, 0, way.toByte(), 0, 0, 0, 0, 0, 0)
+        fun photo(way: Int) = note(way).let { n -> flat.copyOf(2) + byteArrayOf(-1, 0xE1.toByte(), 0, (n.size + 2).toByte()) + n + flat.drop(2) + ByteArray(5000) } // Android 8 does not look at files smaller than that
+        for ((way, size) in listOf(1 to (80 to 40), 6 to (40 to 80), 3 to (80 to 40), 8 to (40 to 80))) assertEquals("$way", size, Pictures.older({ photo(way).inputStream() }) { _, _ -> 1 }.run { width to height })
     }
 
     @Test fun aRenamedStartScreenKeepsItsIcon() {

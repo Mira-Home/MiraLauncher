@@ -50,9 +50,14 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     /** Nothing is fetched for a card that nobody sees. */
     private var seen = false
     private val callback = object : MediaController.Callback() {
-        override fun onPlaybackStateChanged(state: PlaybackState?) = refresh()
+        /** Some apps report how far they are every second, which no card shows. */
+        override fun onPlaybackStateChanged(state: PlaybackState?) { if (players.map(::plays) != shown) refresh() }
         override fun onMetadataChanged(data: MediaMetadata?) = refresh()
     }
+
+    /** Whether each player played, paused or was quiet when the cards were made. */
+    private var shown = emptyList<Boolean?>()
+    private fun plays(c: MediaController): Boolean? = (c.playbackState?.state ?: PlaybackState.STATE_NONE).let { if (it in QUIET) null else it == PlaybackState.STATE_PLAYING }
 
     init { orientation = VERTICAL; refresh() }
 
@@ -77,9 +82,9 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     }
 
     fun refresh() {
-        removeAllViews()
-        // What plays comes before what is paused.
-        if (p[P.cardMedia]) players.filter { (it.playbackState?.state ?: 0) !in QUIET && it.metadata != null }.minByOrNull { if (it.playbackState?.state == PlaybackState.STATE_PLAYING) 0 else 1 }?.let(::media)
+        removeAllViews(); shown = players.map(::plays)
+        // What plays comes before what is paused. A player can stop at any moment, so each is asked only once.
+        if (p[P.cardMedia]) players.zip(shown).filter { it.second != null }.sortedBy { it.second != true }.firstNotNullOfOrNull { (c, on) -> c.metadata?.let { Triple(c, it, on == true) } }?.let { (c, m, on) -> media(c, m, on) }
         weather(); map()
         val all = Card.read(p[P.cards]); if (all.isEmpty()) return
         val now = Card.Now(LocalTime.now().run { hour * 60 + minute }, headphones(), charging(), wifi(), Card.devices(l), if (all.any { it.shown == Card.SKY }) forecast()?.sky?.name else null)
@@ -100,12 +105,11 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         setImageResource(icon); setColorFilter(fg); contentDescription = str(name); setPadding(dp(size / 4), dp(size / 4), dp(size / 4), dp(size / 4)); background = Look.pressable(Color.TRANSPARENT, dp(size).toFloat()); setOnClickListener { act() }
     }, LayoutParams(dp(size), dp(size)))
 
-    private fun media(c: MediaController) = card {
-        val m = c.metadata!!; val small = p[P.cardMediaCompact]
+    private fun media(c: MediaController, m: MediaMetadata, playing: Boolean) = card {
+        val small = p[P.cardMediaCompact]
         val title = (m.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: m.getText(MediaMetadata.METADATA_KEY_TITLE) ?: "").toString()
         val by = (m.getText(MediaMetadata.METADATA_KEY_ARTIST) ?: m.getText(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: m.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: "").toString()
         val what = listOf(title, by).filter { it.isNotBlank() }.joinToString(" – ")
-        val playing = c.playbackState?.state == PlaybackState.STATE_PLAYING
         setOnClickListener { l.app.apps.all.firstOrNull { it.component.packageName == c.packageName }?.let { l.actions.open(it.target) } }
         val controls: LinearLayout.() -> Unit = {
             val s = if (small) 40 else 48

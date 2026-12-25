@@ -52,6 +52,13 @@ class SettingsTest {
         }
     }
 
+    @Test @org.robolectric.annotation.Config(qualifiers = "fr-rFR") fun settingsAreFoundWithoutAccents() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { s -> s.onActivity { a ->
+            settle(); val name = a.getString(R.string.infinite_scroll); assertTrue(name, name.startsWith("D\u00e9filement"))
+            for (q in listOf("defilement infini", "DÉFILEMENT inf")) { a.findViewById<android.widget.EditText>(R.id.settings_search).setText(q); settle(); assertTrue("$q ${a.texts()}", name in a.texts()) }
+        } }
+    }
+
     @Test fun iconPagesShowASample() {
         for (page in listOf("home", "home_grid", "dock", "drawer", "folders", "icons")) {
             val i = android.content.Intent(App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)

@@ -268,7 +268,6 @@
     <!-- %1$s is the name of an app that asks more questions when opened -->
     <string name="with_ellipsis">%1$s…</string>
     <!-- App name: name of one of its shortcuts -->
-    <string name="name_pair">%1$s: %2$s</string>
     <!-- %1$s is an app in the work profile -->
     <string name="work_suffix">%1$s (work)</string>
     <string name="opacity">Opacity</string>
@@ -393,7 +392,6 @@
     <!-- Read aloud after the name of the option that is chosen -->
     <string name="chosen">chosen</string>
     <string name="look">Look</string>
-    <string name="content">Content</string>
     <string name="behaviour">Behaviour</string>
     <!-- Heading: what may change the layout of the home screen -->
     <string name="changes">Changes</string>
@@ -970,9 +968,12 @@
     <string name="open_address">Open %1$s</string>
     <string name="gesture_swipe_left">Swipe left on the last page</string>
     <string name="gesture_swipe_right">Swipe right on the first page</string>
+    <string name="swipe_vibrate">Vibrate on swipes</string>
     <string name="sideways_about">Swiping left or right needs infinite scroll to be off. The feed, if there is one, takes the place of swiping right.</string>
     <string name="match_home_size">Match home screen icon size</string>
     <string name="widget_radius">Widget corner radius</string>
+    <string name="drop_targets">Targets while dragging</string>
+    <string name="drop_targets_about">Remove, App info and Uninstall appear at the top while you drag an icon</string>
     <string name="undo_bar">Offer to undo</string>
     <string name="undo_bar_about">For a few seconds after something is removed from the home screen</string>
     <string name="edge_shadow">Status bar and dock shadow</string>
@@ -990,6 +991,10 @@
     <string name="convert_units_about">For example “70F” or “1/2 pounds in grams”</string>
     <string name="more_providers">Additional search providers</string>
     <string name="one_row">Limit app results to one row</string>
+    <string name="search_history">Remember searches</string>
+    <string name="search_history_about">Offers your last searches again before you type. They stay on this phone and are in no backup.</string>
+    <string name="recent_searches">Recent searches</string>
+    <string name="forget_searches">Forget recent searches</string>
     <string name="private_keyboard">Incognito keyboard</string>
     <string name="private_keyboard_about">Asks the keyboard not to learn from what you type in search. Not every keyboard listens</string>
     <string name="feed_anywhere">Open the feed from any page</string>

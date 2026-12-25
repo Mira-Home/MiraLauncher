@@ -195,7 +195,6 @@
     <string name="icon_of_app">Icône d’une autre appli…</string>
     <string name="not_installed_suffix">%1$s (non installée)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s : %2$s</string>
     <string name="work_suffix">%1$s (pro)</string>
     <string name="opacity">Opacité</string>
     <string name="red">Rouge</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Dépend de « %1$s »</string>
     <string name="chosen">sélectionné</string>
     <string name="look">Aspect</string>
-    <string name="content">Contenu</string>
     <string name="behaviour">Comportement</string>
     <string name="changes">Modifications</string>
     <string name="colours">Couleurs</string>
@@ -824,9 +822,12 @@
     <string name="open_address">Ouvrir %1$s</string>
     <string name="gesture_swipe_left">Balayer vers la gauche sur la dernière page</string>
     <string name="gesture_swipe_right">Balayer vers la droite sur la première page</string>
+    <string name="swipe_vibrate">Vibrer en balayant</string>
     <string name="sideways_about">Pour balayer vers la gauche ou la droite, l’option « Défilement infini » doit être désactivée. S’il y a un flux, il remplace le balayage vers la droite.</string>
     <string name="match_home_size">Même taille d’icônes que l’écran d’accueil</string>
     <string name="widget_radius">Rayon des coins des widgets</string>
+    <string name="drop_targets">Cibles pendant le déplacement</string>
+    <string name="drop_targets_about">Retirer, Infos sur l’appli et Désinstaller apparaissent en haut pendant que vous déplacez une icône</string>
     <string name="undo_bar">Proposer d’annuler</string>
     <string name="undo_bar_about">Pendant quelques secondes après un retrait de l’écran d’accueil</string>
     <string name="edge_shadow">Ombre de la barre d’état et du dock</string>
@@ -844,6 +845,10 @@
     <string name="convert_units_about">Par exemple « 70F » ou « 1/2 pounds in grams »</string>
     <string name="more_providers">Autres services de recherche</string>
     <string name="one_row">Limiter les applis trouvées à une ligne</string>
+    <string name="search_history">Se souvenir des recherches</string>
+    <string name="search_history_about">Propose à nouveau vos dernières recherches avant la saisie. Elles restent sur ce téléphone et ne figurent dans aucune sauvegarde.</string>
+    <string name="recent_searches">Recherches récentes</string>
+    <string name="forget_searches">Oublier les recherches récentes</string>
     <string name="private_keyboard">Clavier en navigation privée</string>
     <string name="private_keyboard_about">Demande au clavier de ne pas retenir ce que vous tapez dans la recherche. Tous les claviers n’en tiennent pas compte</string>
     <string name="feed_anywhere">Ouvrir le flux depuis n’importe quelle page</string>

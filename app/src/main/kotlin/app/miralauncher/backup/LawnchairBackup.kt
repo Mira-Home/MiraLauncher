@@ -32,7 +32,7 @@ object LawnchairBackup {
         }
         if ("info.pb" !in files || LAYOUT !in files) return null
         val old = files[XML]?.let { NovaReader.readPrefs(c, it) }.orEmpty()
-        val new = files[STORE]?.let { try { store(it) } catch (_: IndexOutOfBoundsException) { throw BackupException(c.str(R.string.error_settings_damaged)) } }.orEmpty()
+        val new = files[STORE]?.let { try { store(it) } catch (_: RuntimeException) { throw BackupException(c.str(R.string.error_settings_damaged)) } }.orEmpty()
 
         val rows = NovaReader.readDb(c, files.getValue(LAYOUT))["favorites"].orEmpty()
         val r = NovaMapper.map(c, NovaRaw(mapOf("favorites" to rows.map(LauncherSource::dock)), emptyMap()))

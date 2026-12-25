@@ -10,7 +10,7 @@ class Engine(val name: String, val url: String, val icon: ByteArray? = null, val
     fun write() = "$name\t$url" + (if (icon != null || suggest.isNotEmpty()) "\t" + (icon?.let { Base64.encodeToString(it, Base64.NO_WRAP) } ?: "") else "") + (if (suggest.isNotEmpty()) "\t$suggest" else "")
 
     companion object {
-        fun all(p: Prefs): List<Engine> = p[P.searchOwn].mapNotNull(::read).sortedBy { it.name.lowercase() }
+        fun all(p: Prefs): List<Engine> = p[P.searchOwn].mapNotNull(::read).sortedWith(compareBy(java.text.Collator.getInstance()) { it.name })
         fun of(p: Prefs, key: String) = all(p).firstOrNull { it.key == key }
         fun read(s: String): Engine? = s.split('\t').takeIf { it.size in 2..4 }?.let { x ->
             Engine(x[0], x[1], x.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { try { Base64.decode(it, Base64.NO_WRAP) } catch (_: IllegalArgumentException) { null } }, x.getOrNull(3).orEmpty())

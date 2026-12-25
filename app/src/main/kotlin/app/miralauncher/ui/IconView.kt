@@ -25,7 +25,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int)
+class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int, /** 1 is a circle, 0 a square. */ val round: Float = 1f, val outline: Boolean = false)
 class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false, val glass: Boolean = false)
 
 /** Draws an app, shortcut or folder: icon, label and badge. */
@@ -228,8 +228,12 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
         val cx = if (left) b.left + d else b.right - d
         val cy = if (top) b.top + d else b.bottom - d
         paint.color = l.color
-        c.drawCircle(cx, cy, r, paint)
+        c.drawRoundRect(cx - r, cy - r, cx + r, cy + r, r * l.round, r * l.round, paint)
         paint.color = Look.textOn(l.color)
+        if (l.outline) {
+            val w = dp(1) * l.scale; val at = r - w / 2; val s = paint.style; paint.style = Paint.Style.STROKE; paint.strokeWidth = w
+            c.drawRoundRect(cx - at, cy - at, cx + at, cy + at, at * l.round, at * l.round, paint); paint.style = s
+        }
         val i = badgeIcon
         if (l.style == "DYNAMIC" && i != null) {
             val s = (r * .72f).toInt()

@@ -195,7 +195,6 @@
     <string name="icon_of_app">Icoon van een andere app…</string>
     <string name="not_installed_suffix">%1$s (niet geïnstalleerd)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (werk)</string>
     <string name="opacity">Dekking</string>
     <string name="red">Rood</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Hangt af van “%1$s”</string>
     <string name="chosen">gekozen</string>
     <string name="look">Stijl</string>
-    <string name="content">Inhoud</string>
     <string name="behaviour">Gedrag</string>
     <string name="changes">Wijzigingen</string>
     <string name="colours">Kleuren</string>
@@ -807,9 +805,12 @@
     <string name="open_address">%1$s openen</string>
     <string name="gesture_swipe_left">Naar links vegen op de laatste pagina</string>
     <string name="gesture_swipe_right">Naar rechts vegen op de eerste pagina</string>
+    <string name="swipe_vibrate">Trillen bij vegen</string>
     <string name="sideways_about">Om naar links of rechts te vegen moet “Oneindig scrollen” uit staan. Als er een feed is, komt die in de plaats van naar rechts vegen.</string>
     <string name="match_home_size">Zelfde icoongrootte als het startscherm</string>
     <string name="widget_radius">Hoekradius van widgets</string>
+    <string name="drop_targets">Doelen tijdens het slepen</string>
+    <string name="drop_targets_about">Verwijderen, App-info en Deïnstalleren verschijnen bovenaan terwijl je een pictogram sleept</string>
     <string name="undo_bar">Ongedaan maken aanbieden</string>
     <string name="undo_bar_about">Een paar seconden lang nadat iets van het startscherm is verwijderd</string>
     <string name="edge_shadow">Schaduw van statusbalk en dock</string>
@@ -827,6 +828,10 @@
     <string name="convert_units_about">Bijvoorbeeld “70F” of “1/2 pounds in grams”</string>
     <string name="more_providers">Extra zoekdiensten</string>
     <string name="one_row">App-resultaten beperken tot één rij</string>
+    <string name="search_history">Zoekopdrachten onthouden</string>
+    <string name="search_history_about">Biedt je laatste zoekopdrachten weer aan voordat je typt. Ze blijven op deze telefoon en staan in geen enkele back-up.</string>
+    <string name="recent_searches">Recente zoekopdrachten</string>
+    <string name="forget_searches">Recente zoekopdrachten vergeten</string>
     <string name="private_keyboard">Incognitotoetsenbord</string>
     <string name="private_keyboard_about">Vraagt het toetsenbord niet te leren van wat je in de zoekfunctie typt. Niet elk toetsenbord luistert daarnaar</string>
     <string name="feed_anywhere">De feed vanaf elke pagina openen</string>

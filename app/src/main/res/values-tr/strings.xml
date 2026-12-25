@@ -195,7 +195,6 @@
     <string name="icon_of_app">Başka bir uygulamanın simgesi…</string>
     <string name="not_installed_suffix">%1$s (yüklü değil)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (iş)</string>
     <string name="opacity">Opaklık</string>
     <string name="red">Kırmızı</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">“%1$s” ayarına bağlı</string>
     <string name="chosen">seçili</string>
     <string name="look">Stil</string>
-    <string name="content">İçerik</string>
     <string name="behaviour">Davranış</string>
     <string name="changes">Değişiklikler</string>
     <string name="colours">Renkler</string>
@@ -807,9 +805,12 @@
     <string name="open_address">Aç: %1$s</string>
     <string name="gesture_swipe_left">Son sayfada sola kaydırma</string>
     <string name="gesture_swipe_right">İlk sayfada sağa kaydırma</string>
+    <string name="swipe_vibrate">Kaydırınca titreşim</string>
     <string name="sideways_about">Sola veya sağa kaydırabilmek için “Sonsuz kaydırma” kapalı olmalıdır. Akış varsa sağa kaydırmanın yerini alır.</string>
     <string name="match_home_size">Ana ekrandaki simge boyutuna uydur</string>
     <string name="widget_radius">Widget köşe yarıçapı</string>
+    <string name="drop_targets">Sürüklerken hedefler</string>
+    <string name="drop_targets_about">Bir simgeyi sürüklerken üstte Kaldır, Uygulama bilgileri ve Yüklemeyi kaldır görünür</string>
     <string name="undo_bar">Geri alma seçeneği sun</string>
     <string name="undo_bar_about">Ana ekrandan bir şey kaldırıldıktan sonra birkaç saniye boyunca</string>
     <string name="edge_shadow">Durum çubuğu ve rıhtım gölgesi</string>
@@ -827,6 +828,10 @@
     <string name="convert_units_about">Örneğin “70F” veya “1/2 pounds in grams”</string>
     <string name="more_providers">Diğer arama hizmetleri</string>
     <string name="one_row">Bulunan uygulamaları tek satırda göster</string>
+    <string name="search_history">Aramaları hatırla</string>
+    <string name="search_history_about">Siz yazmadan önce son aramalarınızı yeniden önerir. Bu telefonda kalırlar ve hiçbir yedekte bulunmazlar.</string>
+    <string name="recent_searches">Son aramalar</string>
+    <string name="forget_searches">Son aramaları unut</string>
     <string name="private_keyboard">Gizli klavye</string>
     <string name="private_keyboard_about">Klavyeden, aramada yazdıklarınızı hatırlamamasını ister. Her klavye buna uymaz</string>
     <string name="feed_anywhere">Akışı her sayfadan aç</string>

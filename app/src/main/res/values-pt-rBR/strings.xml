@@ -195,7 +195,6 @@
     <string name="icon_of_app">Ícone de outro app…</string>
     <string name="not_installed_suffix">%1$s (não instalado)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (trabalho)</string>
     <string name="opacity">Opacidade</string>
     <string name="red">Vermelho</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Depende de “%1$s”</string>
     <string name="chosen">escolhido</string>
     <string name="look">Estilo</string>
-    <string name="content">Conteúdo</string>
     <string name="behaviour">Comportamento</string>
     <string name="changes">Mudanças</string>
     <string name="colours">Cores</string>
@@ -824,9 +822,12 @@
     <string name="open_address">Abrir %1$s</string>
     <string name="gesture_swipe_left">Deslizar para a esquerda na última página</string>
     <string name="gesture_swipe_right">Deslizar para a direita na primeira página</string>
+    <string name="swipe_vibrate">Vibrar ao deslizar</string>
     <string name="sideways_about">Para deslizar para a esquerda ou direita, a “Rolagem infinita” precisa estar desativada. Se houver um feed, ele toma o lugar do deslize para a direita.</string>
     <string name="match_home_size">Igualar o tamanho dos ícones da tela inicial</string>
     <string name="widget_radius">Raio dos cantos dos widgets</string>
+    <string name="drop_targets">Alvos ao arrastar</string>
+    <string name="drop_targets_about">Remover, Informações do app e Desinstalar aparecem no topo enquanto você arrasta um ícone</string>
     <string name="undo_bar">Oferecer desfazer</string>
     <string name="undo_bar_about">Por alguns segundos depois que algo é removido da tela inicial</string>
     <string name="edge_shadow">Sombra da barra de status e da dock</string>
@@ -844,6 +845,10 @@
     <string name="convert_units_about">Por exemplo, “70F” ou “1/2 pounds in grams”</string>
     <string name="more_providers">Outros serviços de pesquisa</string>
     <string name="one_row">Limitar os apps encontrados a uma linha</string>
+    <string name="search_history">Lembrar pesquisas</string>
+    <string name="search_history_about">Oferece suas últimas pesquisas de novo antes de você digitar. Elas ficam neste telefone e não estão em nenhum backup.</string>
+    <string name="recent_searches">Pesquisas recentes</string>
+    <string name="forget_searches">Esquecer pesquisas recentes</string>
     <string name="private_keyboard">Teclado anônimo</string>
     <string name="private_keyboard_about">Pede ao teclado que não aprenda com o que você digita na pesquisa. Nem todo teclado obedece</string>
     <string name="feed_anywhere">Abrir o feed em qualquer página</string>

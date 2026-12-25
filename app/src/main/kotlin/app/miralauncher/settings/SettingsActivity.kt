@@ -46,8 +46,11 @@ import app.miralauncher.ui.dp
 import app.miralauncher.ui.Actions
 import app.miralauncher.ui.Feed
 import androidx.core.widget.doAfterTextChanged
+import app.miralauncher.overwrite
 import app.miralauncher.ui.privateKeyboard
 import app.miralauncher.ui.Look
+import app.miralauncher.ui.Match
+import app.miralauncher.ui.Searches
 import app.miralauncher.ui.OwnFeed
 
 /** Pads content clear of the system bars, which apps now draw behind. */
@@ -203,7 +206,7 @@ class Page : PreferenceFragmentCompat() {
     private var part = MiraBackup.Part.ALL
     private val save = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) try {
-            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { MiraBackup.write(app.store.snapshot(p), it, part, Themes(app).files()) }
+            ctx.contentResolver.overwrite(uri) { MiraBackup.write(app.store.snapshot(p), it, part, Themes(app).files()) }
             toast(str(R.string.backup_saved))
         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
@@ -220,7 +223,7 @@ class Page : PreferenceFragmentCompat() {
     }
     private val saveReport = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) try {
-            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Report.write(app).toByteArray()) }; toast(str(R.string.report_saved))
+            ctx.contentResolver.overwrite(uri) { it.write(Report.write(app).toByteArray()) }; toast(str(R.string.report_saved))
         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
     private val contacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchContacts] = false; reload() } }
@@ -387,7 +390,8 @@ class Page : PreferenceFragmentCompat() {
     private class Found(val page: String, val section: String?, val name: String, val about: String?, /** The setting it depends on, if that is not set so that this one is shown. */ val needs: String?)
 
     /** Every setting there is, found by building each page without showing it. */
-    private val everything by lazy {
+    private var every: List<Found>? = null
+    private fun everything() = every ?: run {
         val before = target; indexing = true
         TITLES.keys.filter { !it.endsWith("_names") }.flatMap { id ->
             val screen = preferenceManager.createPreferenceScreen(ctx)
@@ -396,7 +400,7 @@ class Page : PreferenceFragmentCompat() {
                 if (x is PreferenceGroup) walk(x, x.title?.toString()) else listOfNotNull(x.title?.toString()?.takeIf { it.isNotBlank() }?.let { Found(id, section, it, x.takeIf { it.summaryProvider == null }?.summary?.toString(), needed[x]) })
             }
             walk(screen, null)
-        }.also { target = before; indexing = false; needed.clear() }
+        }.also { target = before; indexing = false; needed.clear(); every = it }
     }
 
     /** The search field above the list of sections. It keeps its text while a page found with it is open. */
@@ -423,12 +427,12 @@ class Page : PreferenceFragmentCompat() {
 
     private fun results(q: String) {
         if (q.isEmpty()) return reload()
-        val words = q.lowercase().split(' ').filter { it.isNotEmpty() }
+        val typed = Match.fold(q); val words = typed.split(' ').filter { it.isNotEmpty() }
         fun score(f: Found): Int? {
-            val name = f.name.lowercase(); val all = (listOfNotNull(name, f.section, f.about) + path(f.page) + str(OLD[f.page.substringBefore('_')] ?: TITLES.getValue(f.page))).joinToString(" ").lowercase()
-            return if (words.any { it !in all }) null else if (name.startsWith(q.lowercase())) 0 else if (words.all { it in name }) 1 else 2
+            val name = Match.fold(f.name); val all = Match.fold( (listOfNotNull(name, f.section, f.about) + path(f.page) + str(OLD[f.page.substringBefore('_')] ?: TITLES.getValue(f.page))).joinToString(" "))
+            return if (words.any { it !in all }) null else if (name.startsWith(typed)) 0 else if (words.all { it in name }) 1 else 2
         }
-        val hits = everything.mapNotNull { f -> score(f)?.let { it to f } }.sortedBy { it.first }.map { it.second }
+        val hits = everything().mapNotNull { f -> score(f)?.let { it to f } }.sortedBy { it.first }.map { it.second }
         found = true; target = preferenceManager.createPreferenceScreen(ctx).also { preferenceScreen = it }
         for (f in hits.take(40)) link(f.name, (path(f.page) + listOfNotNull(f.section)).distinct().joinToString(" › ") + f.needs?.let { "\n" + str(R.string.needs_other, it) }.orEmpty()) { go(f.page, f.needs ?: f.name) }.apply { setIcon(ICONS.getValue(f.page.substringBefore('_'))); isIconSpaceReserved = true }
         if (hits.isEmpty()) note(str(R.string.no_settings_found))
@@ -468,6 +472,9 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.app_name)) { page("backup", str(R.string.page_backup_about)); page("permissions", str(R.string.page_permissions_about)); page("about", str(R.string.page_help_about)) }
     }
 
+    /** What a search bar can have at its end. The weather only once the user has agreed to fetch it. */
+    private fun barButtons() = mapOf("DATE" to str(R.string.date)) + (if (Online.WEATHER.allowed(ctx)) mapOf("WEATHER" to str(R.string.weather)) else emptyMap()) + mapOf( "VOICE" to str(R.string.action_voice_search), "ASSISTANT" to str(R.string.action_assistant), "GOOGLE" to "Google", "STORE" to str(R.string.app_store), "DRAWER" to str(R.string.action_app_drawer))
+
     private fun home(part: String) { when (part) {
         "grid" -> { slider(P.desktopRows, str(R.string.rows), 2, 16); slider(P.desktopCols, str(R.string.columns), 2, 12); switch(P.subgrid, str(R.string.half_cell), str(R.string.half_cell_about))
             section(str(R.string.landscape)) {
@@ -482,7 +489,7 @@ class Page : PreferenceFragmentCompat() {
             color(P.searchBarColor, str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, 28, "dp")
             switch(P.searchBarOutline, str(R.string.outline)); switch(P.searchBarShadow, str(R.string.shadow))
             choice(P.searchBarLogo, str(R.string.logo), mapOf("NONE" to str(R.string.none), "SEARCH" to str(R.string.logo_glass), "MIRA" to str(R.string.app_name)))
-            many(P.searchBarButtons, str(R.string.bar_buttons), mapOf("DATE" to str(R.string.date)) + (if (Online.WEATHER.allowed(ctx)) mapOf("WEATHER" to str(R.string.weather)) else emptyMap()) + mapOf( "VOICE" to str(R.string.action_voice_search), "ASSISTANT" to str(R.string.action_assistant), "GOOGLE" to "Google", "STORE" to str(R.string.app_store), "DRAWER" to str(R.string.action_app_drawer)))
+            many(P.searchBarButtons, str(R.string.bar_buttons), barButtons())
             open(P.searchBarAction, str(R.string.bar_opens))
             goOnline(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace) { p[P.searchBarButtons] = p[P.searchBarButtons] + "WEATHER" }
         }
@@ -497,7 +504,7 @@ class Page : PreferenceFragmentCompat() {
             sample(P.desktopCell)
             section(str(R.string.layout)) { sub("home_grid"); sub("home_edges"); sub("home_widgets"); sub("home_cell"); sub("home_bar") }
             section(str(R.string.pages)) { sub("home_scroll"); sub("home_indicator"); sub("home_feed") }
-            section(str(R.string.changes)) { switch(P.desktopLock, str(R.string.lock_layout), str(R.string.lock_about)); switch(P.autoAddApps, str(R.string.auto_add)); switch(P.undoBar, str(R.string.undo_bar), str(R.string.undo_bar_about)) }
+            section(str(R.string.changes)) { switch(P.desktopLock, str(R.string.lock_layout), str(R.string.lock_about)); switch(P.autoAddApps, str(R.string.auto_add)); switch(P.undoBar, str(R.string.undo_bar), str(R.string.undo_bar_about)); switch(P.dropTargets, str(R.string.drop_targets), str(R.string.drop_targets_about)) }
         }
     } }
 
@@ -542,7 +549,10 @@ class Page : PreferenceFragmentCompat() {
         }
         "search" -> {
             choice(P.drawerSearch, str(R.string.search_bar_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }
-            only(p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { switch(P.drawerPersistentSearch, str(R.string.open_keyboard)) }
+            only(p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { 
+                switch(P.drawerPersistentSearch, str(R.string.open_keyboard)); slider(P.drawerSearchRadius, str(R.string.corner_radius), 0, 28, "dp"); switch(P.drawerSearchOutline, str(R.string.outline)); switch(P.drawerSearchShadow, str(R.string.shadow))
+                many(P.drawerSearchButtons, str(R.string.bar_buttons), barButtons() - "DRAWER")
+            }
             many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu)))
         }
         "scroll" -> { switch(P.drawerFastScroll, str(R.string.fast_scrollbar)); choice(P.drawerEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.drawerInfinite, str(R.string.infinite_scroll)); switch(P.drawerKeepPosition, str(R.string.remember_position)) }
@@ -556,7 +566,7 @@ class Page : PreferenceFragmentCompat() {
             section(str(R.string.apps)) {
                 link(str(R.string.tabs_and_folders), str(R.string.tabs_and_folders_about)) { startActivity(Intent(ctx, GroupsActivity::class.java)) }
                 link(str(R.string.hidden_apps), count(R.plurals.n_hidden, app.store.hidden.size)) {
-                    Pickers.apps(ctx, str(R.string.hide_apps), app.store.hidden, original = true) { chosen -> app.apps.all.forEach { app.store.setHidden(it.key, it.key in chosen) }; reload() }
+                    Pickers.apps(ctx, str(R.string.hide_apps), app.store.hidden, original = true) { chosen -> app.apps.all.map { it.key }.filter { (it in chosen) != (it in app.store.hidden) }.forEach { app.store.setHidden(it, it in chosen) }; reload() }
                 }
                 sub("drawer_order"); switch(P.drawerSmart, str(R.string.smart_folders), str(R.string.smart_folders_about)) { if (it) toast(count(R.plurals.n_sorted, SmartFolders.fill(app))) }
                 sub("drawer_missing"); sub("drawer_tabs"); sub("drawer_rows")
@@ -674,8 +684,8 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun longPress() {
-        section(str(R.string.content)) { many(P.popupItems, str(R.string.entries), mapOf("NOTIFICATIONS" to str(R.string.notifications), "SHORTCUTS" to str(R.string.app_shortcuts), "WIDGETS" to str(R.string.menu_widgets), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall), "STORE" to str(R.string.app_store), "RELAUNCH" to str(R.string.relaunch), "CLOSE" to str(R.string.close_app), "SAVE" to str(R.string.save_apk)).filterKeys { it != "CLOSE" || Support.closeApps })
-            switch(P.popupGroup, str(R.string.group_shortcuts)) }
+        val all = mapOf("NOTIFICATIONS" to str(R.string.notifications), "SHORTCUTS" to str(R.string.app_shortcuts), "WIDGETS" to str(R.string.menu_widgets), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall), "STORE" to str(R.string.app_store), "RELAUNCH" to str(R.string.relaunch), "CLOSE" to str(R.string.close_app), "SAVE" to str(R.string.save_apk), "HIDE" to str(R.string.menu_hide)).filterKeys { it != "CLOSE" || Support.closeApps }
+        section(str(R.string.entries)) { many(P.popupItems, str(R.string.page_home), all - "HIDE"); many(P.popupItemsDrawer, str(R.string.action_app_drawer), all - "REMOVE"); switch(P.popupGroup, str(R.string.group_shortcuts)) }
         section(str(R.string.look)) { color(P.popupColor, str(R.string.background_color)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp") }
     }
 
@@ -739,7 +749,7 @@ class Page : PreferenceFragmentCompat() {
         else -> listOf(p.snapshot() - P.packShape.key)
     }
     private var builtWith = emptyList<Any?>()
-    override fun onResume() { super.onResume(); if (builtWith != shows()) reload() }
+    override fun onResume() { super.onResume(); if (builtWith != shows()) { every = null; reload() } }
 
     /** At the end of the page about themes, as a theme sets all of it. */
     private fun colours() {
@@ -774,7 +784,8 @@ class Page : PreferenceFragmentCompat() {
         if (ActionService.instance == null) link(str(R.string.enable_actions), str(R.string.enable_actions_about)) { ask(Access.ACTIONS) }
         fun row(g: Gesture) = open(P.gestures.getValue(g), str(g.label))
         section(str(R.string.buttons)) { row(Gesture.HOME); switch(P.homeOnlyOnDefault, str(R.string.home_only_default)); row(Gesture.LONG_MENU).apply { summary = "$summary\n${str(R.string.gesture_menu_about)}" } }
-        section(str(R.string.gestures)) { note(str(R.string.sideways_about)); Gesture.entries.filter { it != Gesture.HOME && it != Gesture.LONG_MENU }.forEach(::row) }
+        section(str(R.string.gestures)) { note(str(R.string.sideways_about)); Gesture.entries.filter { it != Gesture.HOME && it != Gesture.LONG_MENU }.forEach(::row)
+            many(P.swipeVibrate, str(R.string.swipe_vibrate), mapOf("UP" to str(R.string.gesture_swipe_up), "DOWN" to str(R.string.gesture_swipe_down))) }
     }
 
     private fun search() {
@@ -796,10 +807,13 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.look)) {
             choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing))) { reload() }
             only(p[P.searchTab] != "NONE", str(R.string.before_typing)) { slider(P.searchTabRows, str(R.string.before_typing_rows), 1, 10) }
-            switch(P.searchWindow, str(R.string.search_window)); switch(P.searchCards, str(R.string.search_cards)); switch(P.searchOneRow, str(R.string.one_row))
+            switch(P.searchWindow, str(R.string.search_window)) { reload() }; only(p[P.searchWindow], str(R.string.search_window)) { slider(P.searchRadius, str(R.string.corner_radius), 0, 40, "dp") }; switch(P.searchCards, str(R.string.search_cards)); switch(P.searchOneRow, str(R.string.one_row))
             color(P.searchColor, str(R.string.background_color)); only(p[P.nightMode] != "OFF", str(R.string.page_night)) { color(P.searchNightColor, str(R.string.background_night)).summary = str(R.string.background_night_about) }
         }
-        section(str(R.string.keyboard)) { switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about)) }
+        section(str(R.string.keyboard)) {
+            switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about))
+            switch(P.searchHistory, str(R.string.search_history), str(R.string.search_history_about)) { if (!it) Searches.forget(ctx) }
+        }
     }
 
     /** Offered for the engine chosen for the web, if it has suggestions. Every engine needs a yes of its own. */
@@ -901,7 +915,7 @@ class Page : PreferenceFragmentCompat() {
     private fun chooseWidget(then: (String) -> Unit) {
         val c = ctx; val pm = c.packageManager
         val all = android.appwidget.AppWidgetManager.getInstance(c).installedProviders.filter { it.widgetCategory and android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 }.groupBy { it.provider.packageName }
-            .map { (pkg, w) -> (try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg }) to w }.sortedBy { it.first.lowercase() }
+            .map { (pkg, w) -> (try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg }) to w }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.first })
         Question(c).setTitle(str(R.string.card_widget)).setItems((listOf(str(R.string.none)) + all.map { it.first }).toTypedArray()) { _, i ->
             if (i == 0) then("") else { val (name, w) = all[i - 1]; if (w.size == 1) then(w[0].provider.flattenToString()) else Question(c).setTitle(name).setItems(w.map { it.loadLabel(pm) }.toTypedArray()) { _, k -> then(w[k].provider.flattenToString()) }.show() }
         }.show()
@@ -1042,7 +1056,7 @@ class Page : PreferenceFragmentCompat() {
             badgeStyle(str(R.string.badge_style)) { reload() }
             only(p[P.badgeStyle] != "OFF", str(R.string.badge_style)) {
                 choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)))
-                slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
+                slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); slider(P.badgeRadius, str(R.string.corner_radius), 0, 100, str(R.string.percent), 5); switch(P.badgeOutline, str(R.string.outline)); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
                 link(str(R.string.test_notification), str(R.string.test_notification_about)) { if (Access.SEND.allowed(ctx)) testBadge() else ask(Access.SEND) }
             }
         }

@@ -30,7 +30,7 @@ class FolderWindow(
     private var perPage = 1
     /** Opens the same folder again after everything was laid out anew, in place of the window it had if that is given. */
     var again: ((FolderWindow?) -> Unit)? = null
-    private lateinit var body: View
+    private val body: View
     private var closing = false
 
     init {

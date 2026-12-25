@@ -24,6 +24,8 @@ import app.miralauncher.ui.dp
 /** Themes side by side, each a small home screen with its name below. */
 class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
     class Entry(val theme: Theme, val worn: Boolean, val open: () -> Unit)
+    /** Drawn once, not each time the shelf scrolls into sight. */
+    private val pictures = HashMap<Entry, Bitmap>()
     init { layoutResource = R.layout.shelf; isSelectable = false }
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
@@ -41,7 +43,7 @@ class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = R.id.theme_card
         val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent); val name = e.theme.name.ifEmpty { context.str(R.string.unnamed_theme) }
         addView(Hole(context).apply {
-            part = null; addView(ImageView(context).apply { setImageBitmap(ThemePicture.draw(context, e.theme, w, tall, clear = true)) }, LinearLayout.LayoutParams(-1, -1))
+            part = null; addView(ImageView(context).apply { setImageBitmap(pictures.getOrPut(e) { ThemePicture.draw(context, e.theme, w, tall, clear = true) }) }, LinearLayout.LayoutParams(-1, -1))
             foreground = GradientDrawable().apply { cornerRadius = radius; if (e.worn) setStroke(context.dp(3), accent) else setStroke(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF) }
         }, LinearLayout.LayoutParams(w, tall))
         fun line(s: String, size: Float, color: Int) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })

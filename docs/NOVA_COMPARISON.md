@@ -19,6 +19,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Search bar: persistent | New |
 | Wallpaper scrolling: on, off, reverse | Yes |
 | Widget corner radius | New |
+| Shortcuts that other apps make, in the list of widgets | New |
 | Transition effects | Yes; "Flip vertical" and "In and out" made after their names only |
 | Infinite scroll | Yes |
 | Page indicator: none, dot, line / circle | Yes / New |
@@ -43,6 +44,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 |---|---|
 | Vertical, list, horizontal; grid for each orientation | Yes |
 | Search bar and tab bar position | Yes |
+| Look of the search bar in the drawer, and its buttons | New |
 | Frequently used apps | Yes |
 | Frequently used shortcuts | New |
 | Smart folders: sorts apps into folders by itself, on by default | New; off by default |
@@ -78,8 +80,9 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Unit conversion, web addresses | New |
 | Parcel tracking numbers | New: UPS, FedEx, USPS, DHL and international post |
 | One row of apps, private keyboard | New |
+| Remembering searches | New: off until turned on, and only on the phone |
 | More providers | New, and your own |
-| Search in a window; cards for results | New |
+| Search in a window, with adjustable corners; cards for results | New |
 | Web suggestions; Spotify, Slack, GitHub and other accounts | Online |
 | Search bar colour and radius | Yes |
 | Search bar outline, shadow, logo | New |
@@ -104,7 +107,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | App animations: slide left | New |
 | App animations: circle, blink | New |
 | App animations: adaptive icon | Partly, new: the icon bounces when tapped |
-| Places to drop icons while dragging: remove, uninstall, app info | Yes; without zooming out |
+| Places to drop icons while dragging: remove, uninstall, app info | Yes, and they can be turned off; without zooming out |
 | Undo bar | New |
 | Disable animations | Yes, by setting the speed to 0 |
 | Hide the clock (needs a permission granted from a computer) | New |
@@ -116,7 +119,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Nova | Mira |
 |---|---|
 | Colours, corner radius, uninstall, hide | Yes |
-| Notifications in the menu; grouped shortcuts | New |
+| Notifications in the menu; grouped shortcuts; other entries in the app drawer than on the home screen | New |
 | App store, relaunch, save APK | New |
 | Close app | Yes, up to Android 13; later versions do not allow it, so it is not shown there |
 
@@ -127,7 +130,8 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Home button action, only on the main page | Yes |
 | Swipes, double tap, two fingers, pinch, rotate (*Prime*) | Yes |
 | Swipe left and right (*Prime*) | New |
-| Notification badges (*Prime*) | Yes |
+| Notification badges (*Prime*) | Yes; size, roundness and outline: New |
+| Swipes up and down can be felt | New |
 | Holding the menu button, on phones that have one | Yes |
 | Feed page | Yes, see `FEATURES.md` for Google Discover; edge swipe: New |
 | Nova Now, a feed page of its own with cards | New: time, cards, notifications and frequent apps, and weather and a map if you turn them on |

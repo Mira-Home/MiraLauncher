@@ -14,3 +14,9 @@ fun Fragment.str(@StringRes id: Int, vararg a: Any): String = requireContext().s
 /** Text with a count in it, in the right plural form. */
 fun Context.count(@PluralsRes id: Int, n: Int): String = resources.getQuantityString(id, n, n)
 fun Fragment.count(@PluralsRes id: Int, n: Int): String = requireContext().count(id, n)
+
+/** Opens a file that the user has chosen, to write to. The app that keeps it can fail in any way, which always comes as an IOException. */
+@Suppress("TooGenericExceptionCaught")
+fun android.content.ContentResolver.overwrite(to: android.net.Uri, write: (java.io.OutputStream) -> Unit) = try {
+    (openOutputStream(to, "wt") ?: throw java.io.IOException("nothing there")).use(write)
+} catch (e: RuntimeException) { throw java.io.IOException(e.message, e) }

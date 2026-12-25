@@ -25,7 +25,7 @@ class Event(val id: Long, val title: String, val place: String, val begin: Long,
     fun about(c: Context): String {
         val day = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL
         // Days are stored as midnight in UTC, wherever the phone is.
-        val time = if (allDay) DateUtils.formatDateTime(c, begin, day or DateUtils.FORMAT_UTC) else DateUtils.formatDateTime(c, begin, day or DateUtils.FORMAT_SHOW_TIME)
+        val time = if (allDay) DateUtils.formatDateRange(c, java.util.Formatter(), begin, begin, day, "UTC").toString() else DateUtils.formatDateTime(c, begin, day or DateUtils.FORMAT_SHOW_TIME)
         return listOf(time, place).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
@@ -42,7 +42,7 @@ class Event(val id: Long, val title: String, val place: String, val begin: Long,
         }
 
         internal fun read(c: Context, now: Long): List<Event> {
-            val uri = Instances.CONTENT_URI.buildUpon().also { ContentUris.appendId(it, now - DateUtils.DAY_IN_MILLIS); ContentUris.appendId(it, now + DateUtils.YEAR_IN_MILLIS) }.build()
+            val uri = Instances.CONTENT_URI.buildUpon().also { ContentUris.appendId(it, now - DateUtils.DAY_IN_MILLIS); ContentUris.appendId(it, now + 365 * DateUtils.DAY_IN_MILLIS) }.build()
             val columns = arrayOf(Instances.EVENT_ID, Instances.TITLE, Instances.EVENT_LOCATION, Instances.BEGIN, Instances.END, Instances.ALL_DAY, Instances.STATUS, Instances.SELF_ATTENDEE_STATUS)
             val found = ArrayList<Event>()
             c.contentResolver.query(uri, columns, "${Instances.VISIBLE} = 1", null, "${Instances.BEGIN} ASC")?.use { r ->

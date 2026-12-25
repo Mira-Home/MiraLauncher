@@ -14,7 +14,7 @@ body:
     attributes:
       label: Mira version
       description: In Mira's settings, under "Help and about"
-      placeholder: 0.3.0-dev.65
+      placeholder: 0.4.0
     validations:
       required: true
   - type: input

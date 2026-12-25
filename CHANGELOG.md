@@ -7,6 +7,18 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### New
 
+- Almost everything that Nova can export now comes along: colors by day and by night, those Nova took from your wallpaper, the look of
+  badges, menus, search bars and the dock, which buttons and entries they have, your own search engines, and the place for the weather.
+  Settings you never touched in Nova now look the way Nova has them, not the way Mira does.
+- Backups hold your saved themes too.
+- Apps that can make a shortcut, such as to a contact, a route or a setting, offer it in the list of widgets, next to their widgets. Tap it, or
+  drag it into place.
+- The menu of a held icon can have other entries in the app drawer than on the home screen.
+- Notification badges can be anything from square to round, and have an outline.
+- The search bar of the app drawer has corners, an outline, a shadow and buttons of its own, and the search window can have other corners.
+- Swiping up or down can make the phone vibrate.
+- Search can remember what you searched for. This is off until you turn it on, stays on your phone, and is forgotten when you turn it off.
+- The places at the top of the screen where you can drop an icon, such as "Remove", can be turned off.
 - The wallpaper zooms when you open the app drawer or edit the home screen, on Android 11 and newer. "Scrolling" in the home screen settings turns it
   off.
 - An app icon can show the weather, in three looks of its own or with the pictures of an icon pack for Breezy Weather, Geometric Weather or
@@ -95,6 +107,12 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- What you type in search is no longer held up on phones with many contacts: they are looked up on the side.
+- When you take only a part of a backup, the rows and columns that belong to it come along, and the rest stays.
+- Icons and names from a backup can be restored without the app drawer.
+- Apps, tabs and folders are sorted the way your language does it, also right after you change it.
+- Searching the settings ignores accents.
+- You can type a color without the "#".
 - Before Android's own switch for accessibility and for notification access, Mira says what it does with them and asks whether you agree.
 - Mira has a privacy policy: miralauncher.app/privacy, also under Help and about.
 - Everything that was still in English in the other 20 languages is translated.
@@ -134,6 +152,22 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Undoing an import or a removed page brings back widgets, folders that are in several places, and the layout for landscape.
+- Android's own backup, which moves Mira to a new phone, no longer mixes up widgets.
+- Values in a backup that make no sense are left out instead of leading to a crash.
+- After "Reset settings", the clock in the status bar no longer stays hidden.
+- The page for restoring keeps its place when you turn the phone or the colors change.
+- An open folder stays open while an app in it is updated.
+- An app or icon pack with a broken icon can no longer keep the home screen from coming up, and an icon pack whose list has an error near
+  its end is used as far as it goes.
+- Large photos can be used as icons on Android 8 too, and no longer lie on their side there.
+- The card of a music player is no longer drawn anew every second, and a player that ends at the wrong moment no longer makes Mira crash.
+- No more crash of the fast scrollbar in a very low window, and of search with absurdly large numbers.
+- No more bright dot at the right end of the glass search bar.
+- A shortcut that comes from another app or from a backup can no longer open pages that only Mira itself may open.
+- Hiding apps no longer takes a moment on phones with many apps.
+- The names of widgets are in the middle again, below their pictures.
+- Files that cannot be written, such as on a full or disconnected drive, are reported instead of making Mira crash.
 - The pictures of the icon shapes always use an app whose icon can take on any shape, so that the shapes can be told apart.
 - The menu of a held icon and its arrow are one piece, with one line around both, and show glass all over with the glass theme.
 - Smooth corners on that menu, and on the bright edge of glass, on Android 13 and newer.

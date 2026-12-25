@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import java.io.ByteArrayOutputStream
-import java.io.IOException
 
 /** The wallpapers of Mira's own themes, painted in any size, and pictures that the user gives to theirs. */
 object Wallpapers {
@@ -34,15 +33,7 @@ object Wallpapers {
 
     /** A picture from the user, no larger than a wallpaper needs to be. */
     fun read(from: ContentResolver, uri: Uri, tall: Int): ByteArray {
-        val b = try {
-            // This one also turns photos the right way up.
-            if (android.os.Build.VERSION.SDK_INT >= 28) ImageDecoder.decodeBitmap(ImageDecoder.createSource(from, uri)) { d, i, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; if (i.size.height > tall) d.setTargetSampleSize(i.size.height / tall) }
-            else {
-                fun <T> open(f: (java.io.InputStream) -> T): T = (from.openInputStream(uri) ?: throw IOException()).use(f)
-                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; open { BitmapFactory.decodeStream(it, null, o) }
-                o.inSampleSize = maxOf(1, o.outHeight / tall); o.inJustDecodeBounds = false; open { BitmapFactory.decodeStream(it, null, o) } ?: throw IOException()
-            }
-        } catch (e: SecurityException) { throw IOException(e) }
+        val b = app.miralauncher.icons.Pictures.read(from, uri) { _, h -> h / tall }
         return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
     }
 }

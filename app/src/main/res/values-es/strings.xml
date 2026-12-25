@@ -195,7 +195,6 @@
     <string name="icon_of_app">Icono de otra aplicación…</string>
     <string name="not_installed_suffix">%1$s (no instalada)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (trabajo)</string>
     <string name="opacity">Opacidad</string>
     <string name="red">Rojo</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Depende de «%1$s»</string>
     <string name="chosen">elegido</string>
     <string name="look">Estilo</string>
-    <string name="content">Contenido</string>
     <string name="behaviour">Comportamiento</string>
     <string name="changes">Cambios</string>
     <string name="colours">Colores</string>
@@ -824,9 +822,12 @@
     <string name="open_address">Abrir %1$s</string>
     <string name="gesture_swipe_left">Deslizar a la izquierda en la última página</string>
     <string name="gesture_swipe_right">Deslizar a la derecha en la primera página</string>
+    <string name="swipe_vibrate">Vibrar al deslizar</string>
     <string name="sideways_about">Para deslizar a la izquierda o a la derecha, «Desplazamiento infinito» debe estar desactivado. Si hay un feed, ocupa el lugar de deslizar a la derecha.</string>
     <string name="match_home_size">Igualar el tamaño de los iconos de la pantalla de inicio</string>
     <string name="widget_radius">Radio de las esquinas de los widgets</string>
+    <string name="drop_targets">Destinos al arrastrar</string>
+    <string name="drop_targets_about">Quitar, Información de la aplicación y Desinstalar aparecen arriba mientras arrastras un icono</string>
     <string name="undo_bar">Ofrecer deshacer</string>
     <string name="undo_bar_about">Durante unos segundos después de quitar algo de la pantalla de inicio</string>
     <string name="edge_shadow">Sombra de la barra de estado y del dock</string>
@@ -844,6 +845,10 @@
     <string name="convert_units_about">Por ejemplo, «70F» o «1/2 pounds in grams»</string>
     <string name="more_providers">Más proveedores de búsqueda</string>
     <string name="one_row">Limitar las aplicaciones encontradas a una fila</string>
+    <string name="search_history">Recordar búsquedas</string>
+    <string name="search_history_about">Vuelve a ofrecer tus últimas búsquedas antes de que escribas. Se quedan en este teléfono y no están en ninguna copia de seguridad.</string>
+    <string name="recent_searches">Búsquedas recientes</string>
+    <string name="forget_searches">Olvidar las búsquedas recientes</string>
     <string name="private_keyboard">Teclado de incógnito</string>
     <string name="private_keyboard_about">Pide al teclado que no aprenda de lo que escribes en la búsqueda. No todos los teclados hacen caso</string>
     <string name="feed_anywhere">Abrir el feed desde cualquier página</string>

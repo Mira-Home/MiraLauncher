@@ -88,6 +88,23 @@ class CardTest {
         launcher { a -> a.openDrawer(); settle(); assertFalse("left out", "A song" in a.texts()) }
     }
 
+    /** Some players tell every second how far they are, and one can end just as its card is made. */
+    @Test fun aCardIsMadeAnewOnlyForWhatItShows() {
+        phone(); p[P.cards] = ""; p[P.cardPlaces] = setOf("DRAWER")
+        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", ComponentName(app, BadgeService::class.java).flattenToString())
+        val c = MediaSession(app, "test").controller; val s = shadowOf(c)
+        fun plays(state: Int, at: Long) = PlaybackState.Builder().setState(state, at, 1f).build().also { s.setPlaybackState(it) }
+        s.setPackageName("t.music"); plays(PlaybackState.STATE_PLAYING, 0); s.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "A song").build())
+        shadowOf(app.getSystemService(MediaSessionManager::class.java)).addController(c)
+        launcher { a ->
+            a.openDrawer(); settle(); fun card() = a.window.decorView.all().filterIsInstance<CardsView>().first().getChildAt(0)
+            val was = card(); assertNotNull(was)
+            for (at in 1..3) s.executeOnPlaybackStateChanged(plays(PlaybackState.STATE_PLAYING, at * 1000L)); settle(); assertSame("further into the song", was, card())
+            s.executeOnPlaybackStateChanged(plays(PlaybackState.STATE_PAUSED, 4000)); settle(); assertNotSame("paused", was, card())
+            s.setMetadata(null); s.executeOnPlaybackStateChanged(plays(PlaybackState.STATE_PLAYING, 0)); settle(); assertNull("nothing to show", card())
+        }
+    }
+
     @Test fun theOwnFeedOpensAndCloses() {
         phone(); p[P.feed] = OwnFeed.ID; app.store.recordLaunch(key("t.music"))
         launcher { a ->

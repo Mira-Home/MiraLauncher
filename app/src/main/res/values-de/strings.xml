@@ -195,7 +195,6 @@
     <string name="icon_of_app">Symbol einer anderen App …</string>
     <string name="not_installed_suffix">%1$s (nicht installiert)</string>
     <string name="with_ellipsis">%1$s …</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (geschäftlich)</string>
     <string name="opacity">Deckkraft</string>
     <string name="red">Rot</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Hängt von „%1$s“ ab</string>
     <string name="chosen">ausgewählt</string>
     <string name="look">Aussehen</string>
-    <string name="content">Inhalt</string>
     <string name="behaviour">Verhalten</string>
     <string name="changes">Änderungen</string>
     <string name="colours">Farben</string>
@@ -807,9 +805,12 @@
     <string name="open_address">%1$s öffnen</string>
     <string name="gesture_swipe_left">Auf der letzten Seite nach links wischen</string>
     <string name="gesture_swipe_right">Auf der ersten Seite nach rechts wischen</string>
+    <string name="swipe_vibrate">Beim Wischen vibrieren</string>
     <string name="sideways_about">Für das Wischen nach links oder rechts muss „Endlos scrollen“ aus sein. Gibt es einen Feed, ersetzt er das Wischen nach rechts.</string>
     <string name="match_home_size">Symbolgröße des Startbildschirms übernehmen</string>
     <string name="widget_radius">Eckenradius der Widgets</string>
+    <string name="drop_targets">Ziele beim Ziehen</string>
+    <string name="drop_targets_about">Entfernen, App-Info und Deinstallieren erscheinen oben, während du ein Symbol ziehst</string>
     <string name="undo_bar">Rückgängig anbieten</string>
     <string name="undo_bar_about">Einige Sekunden lang, nachdem etwas vom Startbildschirm entfernt wurde</string>
     <string name="edge_shadow">Schatten für Statusleiste und Dock</string>
@@ -827,6 +828,10 @@
     <string name="convert_units_about">Zum Beispiel „70F“ oder „1/2 pounds in grams“</string>
     <string name="more_providers">Weitere Suchanbieter</string>
     <string name="one_row">App-Ergebnisse auf eine Zeile begrenzen</string>
+    <string name="search_history">Suchen merken</string>
+    <string name="search_history_about">Bietet deine letzten Suchen wieder an, bevor du tippst. Sie bleiben auf diesem Gerät und stehen in keiner Sicherung.</string>
+    <string name="recent_searches">Letzte Suchen</string>
+    <string name="forget_searches">Letzte Suchen vergessen</string>
     <string name="private_keyboard">Inkognito-Tastatur</string>
     <string name="private_keyboard_about">Bittet die Tastatur, nicht aus deinen Sucheingaben zu lernen. Nicht jede Tastatur hält sich daran</string>
     <string name="feed_anywhere">Feed von jeder Seite aus öffnen</string>

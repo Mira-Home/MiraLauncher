@@ -195,7 +195,6 @@
     <string name="icon_of_app">其他应用的图标…</string>
     <string name="not_installed_suffix">%1$s（未安装）</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s：%2$s</string>
     <string name="work_suffix">%1$s（工作）</string>
     <string name="opacity">不透明度</string>
     <string name="red">红</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">取决于“%1$s”</string>
     <string name="chosen">已选择</string>
     <string name="look">样式</string>
-    <string name="content">内容</string>
     <string name="behaviour">行为</string>
     <string name="changes">变化</string>
     <string name="colours">颜色</string>
@@ -790,9 +788,12 @@
     <string name="open_address">打开%1$s</string>
     <string name="gesture_swipe_left">在最后一页向左滑动</string>
     <string name="gesture_swipe_right">在第一页向右滑动</string>
+    <string name="swipe_vibrate">滑动时振动</string>
     <string name="sideways_about">如需使用向左或向右滑动，必须关闭“无限滚动”。如果有信息流，它会取代向右滑动。</string>
     <string name="match_home_size">与主屏幕图标大小一致</string>
     <string name="widget_radius">微件圆角半径</string>
+    <string name="drop_targets">拖动时的目标</string>
+    <string name="drop_targets_about">拖动图标时，顶部会显示“移除”、“应用信息”和“卸载”</string>
     <string name="undo_bar">提供撤消选项</string>
     <string name="undo_bar_about">从主屏幕移除内容后显示几秒钟</string>
     <string name="edge_shadow">状态栏和停靠栏阴影</string>
@@ -810,6 +811,10 @@
     <string name="convert_units_about">例如“70F”或“1/2 pounds in grams”</string>
     <string name="more_providers">其他搜索服务</string>
     <string name="one_row">将找到的应用显示在一行中</string>
+    <string name="search_history">记住搜索</string>
+    <string name="search_history_about">在您输入之前再次显示最近的搜索。它们只保存在这部手机上，不会出现在任何备份中。</string>
+    <string name="recent_searches">最近的搜索</string>
+    <string name="forget_searches">忘记最近的搜索</string>
     <string name="private_keyboard">无痕键盘</string>
     <string name="private_keyboard_about">要求键盘不要记住您在搜索中输入的内容。并非所有键盘都会遵从</string>
     <string name="feed_anywhere">从任意页面打开信息流</string>

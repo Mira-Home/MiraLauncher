@@ -17,6 +17,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Widget list by app, with previews | Tested; live previews (Android 12+): Built |
 | Icons move aside while dragging, on pages and in folders | Tested |
 | Widgets that other apps ask to pin | Tested |
+| Shortcuts that other apps make, chosen from the list of widgets | Unit tests |
 | Search bar on the home screen | Tested; dock placement: Built |
 | Desktop lock, add new apps automatically | Built |
 | App drawer: vertical, cards, tabs, landscape grid | Tested |
@@ -53,7 +54,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Landscape, with the dock at the side | Every screen is tested on its side, and turning the phone there and back |
 | Right-to-left layout | Every screen is tested to be the mirror image of the other direction |
 | Automation (Tasker and similar) | Built |
-| Nova import: layout, dock, folders, drawer, icons, settings | Tested with one real backup and one made by hand |
+| Nova import: layout, dock, folders, drawer, icons, settings | Tested with one real backup and one made by hand; settings: unit tests, written after changing each option in Nova 9 |
 | Liquid glass: clear icons and panels with lit edges, blur behind open folders (Android 12 and newer) | Pictures in unit tests; the blur is untested |
 | Icons bounce in the direction of a swipe on them | Unit tests |
 | Folder animations: grow, pop, circle, fade, slide, unfold, flip, with an adjustable length | Unit tests |
@@ -61,7 +62,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Apps that are not installed have a shape of their own (hexagon, or your choice) | Unit tests |
 | Lawnchair import (`.lawnchairbackup`): layout, folders, names, hidden apps, settings | Unit tests with a made-up backup; not tried with a real one |
 | Import straight from another launcher | Tested with a stand-in launcher, and with one that refuses |
-| Own backup, restore, undo last import | Tested |
+| Own backup, restore, undo last import | Tested; unit tests take every setting and every kind of thing in the layout there and back, also from damaged files |
 
 ## Not possible, or not there
 
@@ -78,4 +79,4 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 ## Import: what is uncertain
 
 See the end of `NOVA_FORMAT.md`. In short: drawer folders nested inside drawer folders could not be confirmed against a
-real backup, and notification badge settings are not carried over.
+real backup.

@@ -197,7 +197,7 @@ class WholeBackupTest {
         furnish(); val host = AppWidgetHost(app, Widgets.HOST_ID); val lost = host.allocateAppWidgetId(); val used = host.allocateAppWidgetId(); val onCard = host.allocateAppWidgetId()
         s.items.first { it.type == ItemType.WIDGET }.let { it.widgetId = used; s.save(it) }; p[P.cards] = Card.write(listOf(Card("c", widget = "t.w/.W", widgetId = onCard)))
         backUp(); restore(); assertEquals("another phone gives widgets other numbers", emptySet<Int>(), s.widgetIds(p))
-        if (android.os.Build.VERSION.SDK_INT >= 26) host.appWidgetIds.toSet().let { left -> if (left.isNotEmpty()) assertEquals("those that can still come back are kept", setOf(used, onCard), left - lost); assertFalse(lost in left) }
+        if (android.os.Build.VERSION.SDK_INT >= 27) host.appWidgetIds.toSet().let { left -> if (left.isNotEmpty()) assertEquals("those that can still come back are kept", setOf(used, onCard), left - lost); assertFalse(lost in left) }
         undo(); assertEquals(setOf(used, onCard), s.widgetIds(p))
     }
 

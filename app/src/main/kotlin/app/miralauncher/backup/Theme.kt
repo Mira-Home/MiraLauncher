@@ -43,12 +43,12 @@ object ThemeFile {
         fun add(vararg x: Pref<*>) { x.forEach { add(it.key) } }
         for (c in listOf(P.desktopCell, P.dockCell, P.drawerCell, P.folderCell)) add(c.iconScale, c.label, c.labelSize, c.labelColor, c.labelShadow, c.labelFont, c.singleLine, c.matchDesktop)
         add(P.indicator, P.indicatorColor, P.searchBarColor, P.searchBarRadius, P.searchBarOutline, P.searchBarShadow, P.dockColor, P.dockRadius, P.dockCorners, P.dockShadow)
-        add(P.drawerColor, P.drawerCards, P.drawerCardColor, P.drawerSearchColor, P.drawerTabStyle)
+        add(P.drawerColor, P.drawerCards, P.drawerCardColor, P.drawerSearchColor, P.drawerSearchRadius, P.drawerSearchOutline, P.drawerSearchShadow, P.drawerTabStyle)
         add(P.folderPreview, P.folderIconShape, P.folderIconColor, P.folderMatch, P.folderIconOutline, P.folderBackground, P.folderRadius, P.folderShadow)
         add(P.iconPack, P.iconShape, P.missingShape, P.iconShadow, P.roundLegacy, P.reshapeLegacy, P.maskUnthemed, P.iconFrames, P.fillSize, P.fillBorder, P.fillGrain, P.fillPaper, P.fillColor, P.normalizeIcons, P.monochrome, P.iconStyle, P.iconTile, P.iconGlyph, P.glass, P.wallpaperColors)
         P.corners.forEach { add(it) }; P.iconDials.values.forEach { add(it) }; P.folderDials.values.forEach { add(it) }
         add(P.popupRadius, P.popupColor, P.nightMode, P.nightColor, P.nightStart, P.nightEnd, P.nightTargets); P.nightOwn.values.forEach { add(it) }
-        add(P.searchColor, P.searchNightColor, P.badgeStyle, P.badgePosition, P.badgeSize, P.badgeColor, P.badgeAutoColor)
+        add(P.searchColor, P.searchNightColor, P.searchRadius, P.badgeStyle, P.badgePosition, P.badgeSize, P.badgeRadius, P.badgeOutline, P.badgeColor, P.badgeAutoColor)
     }
 
     /** The look as it is now. */
@@ -161,7 +161,7 @@ class Themes(private val app: App) {
     fun kept() = dir.listFiles().orEmpty().map { it.name to it.lastModified() }.toSet()
 
     /** Kept themes by file name, in alphabetical order. */
-    fun all(): Map<String, Theme> = dir.listFiles().orEmpty().mapNotNull { f -> try { f.name to ThemeFile.read(app, f.readBytes()) } catch (_: IOException) { null } }.sortedBy { it.second.name.lowercase() }.toMap()
+    fun all(): Map<String, Theme> = dir.listFiles().orEmpty().mapNotNull { f -> try { f.name to ThemeFile.read(app, f.readBytes()) } catch (_: IOException) { null } }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.second.name }).toMap()
 
     /** The files themselves, for a backup. */
     fun files(): Map<String, ByteArray> = dir.listFiles().orEmpty().sortedBy { it.name }.mapNotNull { f -> try { f.name to f.readBytes() } catch (_: IOException) { null } }.toMap()

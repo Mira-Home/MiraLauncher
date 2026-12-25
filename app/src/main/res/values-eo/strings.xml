@@ -195,7 +195,6 @@
     <string name="icon_of_app">Piktogramo de alia aplikaĵo…</string>
     <string name="not_installed_suffix">%1$s (ne instalita)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (labora)</string>
     <string name="opacity">Opakeco</string>
     <string name="red">Ruĝo</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Dependas de “%1$s”</string>
     <string name="chosen">elektita</string>
     <string name="look">Stilo</string>
-    <string name="content">Enhavo</string>
     <string name="behaviour">Konduto</string>
     <string name="changes">Ŝanĝoj</string>
     <string name="colours">Koloroj</string>
@@ -807,9 +805,12 @@
     <string name="open_address">Malfermi %1$s</string>
     <string name="gesture_swipe_left">Ŝovi maldekstren en la lasta paĝo</string>
     <string name="gesture_swipe_right">Ŝovi dekstren en la unua paĝo</string>
+    <string name="swipe_vibrate">Vibri ĉe glitoj</string>
     <string name="sideways_about">Por ŝovi maldekstren aŭ dekstren, “Senfina rulumado” devas esti malŝaltita. La fluo, se ĝi ekzistas, anstataŭas la dekstren-ŝovon.</string>
     <string name="match_home_size">Sama grando kiel sur la hejmekrano</string>
     <string name="widget_radius">Radiuso de anguloj de fenestraĵoj</string>
+    <string name="drop_targets">Celoj dum ŝovado</string>
+    <string name="drop_targets_about">Forigi, Informoj pri la aplikaĵo kaj Malinstali aperas supre, dum vi ŝovas piktogramon</string>
     <string name="undo_bar">Proponi malfaron</string>
     <string name="undo_bar_about">Dum kelkaj sekundoj, post kiam io estas forigita de la hejmekrano</string>
     <string name="edge_shadow">Ombro de la statobreto kaj la doko</string>
@@ -827,6 +828,10 @@
     <string name="convert_units_about">Ekzemple “70F” aŭ “1/2 pounds in grams”</string>
     <string name="more_providers">Aliaj serĉoservoj</string>
     <string name="one_row">Montri trovitajn aplikaĵojn en unu vico</string>
+    <string name="search_history">Memori serĉojn</string>
+    <string name="search_history_about">Proponas viajn lastajn serĉojn denove, antaŭ ol vi tajpas. Ili restas en ĉi tiu telefono kaj estas en neniu sekurkopio.</string>
+    <string name="recent_searches">Lastaj serĉoj</string>
+    <string name="forget_searches">Forgesi la lastajn serĉojn</string>
     <string name="private_keyboard">Inkognita klavaro</string>
     <string name="private_keyboard_about">Petas la klavaron ne memori, kion vi tajpas en la serĉo. Ne ĉiu klavaro obeas</string>
     <string name="feed_anywhere">Malfermi fluon de iu ajn paĝo</string>

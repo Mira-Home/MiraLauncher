@@ -195,7 +195,6 @@
     <string name="icon_of_app">他のアプリのアイコン…</string>
     <string name="not_installed_suffix">%1$s(未インストール)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s(仕事用)</string>
     <string name="opacity">不透明度</string>
     <string name="red">赤</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">「%1$s」によって決まります</string>
     <string name="chosen">選択済み</string>
     <string name="look">見た目</string>
-    <string name="content">内容</string>
     <string name="behaviour">動作</string>
     <string name="changes">変更点</string>
     <string name="colours">色</string>
@@ -790,9 +788,12 @@
     <string name="open_address">%1$sを開く</string>
     <string name="gesture_swipe_left">最後のページで左にスワイプ</string>
     <string name="gesture_swipe_right">最初のページで右にスワイプ</string>
+    <string name="swipe_vibrate">スワイプ時に振動</string>
     <string name="sideways_about">左右のスワイプを使うには、「無限スクロール」をOFFにする必要があります。フィードがある場合は、右スワイプの代わりにフィードが開きます。</string>
     <string name="match_home_size">ホーム画面のアイコン サイズに合わせる</string>
     <string name="widget_radius">ウィジェットの角の丸み</string>
+    <string name="drop_targets">ドラッグ中の移動先</string>
+    <string name="drop_targets_about">アイコンをドラッグしている間、上部に「取り除く」「アプリ情報」「アンインストール」を表示します</string>
     <string name="undo_bar">元に戻すボタンを表示</string>
     <string name="undo_bar_about">ホーム画面から何かを取り除いた後、数秒間表示します</string>
     <string name="edge_shadow">ステータスバーとドックの影</string>
@@ -810,6 +811,10 @@
     <string name="convert_units_about">「70F」や「1/2 pounds in grams」など</string>
     <string name="more_providers">その他の検索サービス</string>
     <string name="one_row">見つかったアプリを1行で表示</string>
+    <string name="search_history">検索を記憶</string>
+    <string name="search_history_about">入力する前に、最近の検索をもう一度表示します。検索はこのスマートフォンにのみ残り、バックアップには含まれません。</string>
+    <string name="recent_searches">最近の検索</string>
+    <string name="forget_searches">最近の検索を消去</string>
     <string name="private_keyboard">シークレット キーボード</string>
     <string name="private_keyboard_about">検索で入力した内容を記憶しないよう、キーボードに要求します。従わないキーボードもあります</string>
     <string name="feed_anywhere">どのページからでもフィードを開く</string>

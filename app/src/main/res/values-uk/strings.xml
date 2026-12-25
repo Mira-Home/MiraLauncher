@@ -195,7 +195,6 @@
     <string name="icon_of_app">Значок іншого додатка…</string>
     <string name="not_installed_suffix">%1$s (не встановлено)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (робочий)</string>
     <string name="opacity">Непрозорість</string>
     <string name="red">Червоний</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Залежить від налаштування «%1$s»</string>
     <string name="chosen">вибрано</string>
     <string name="look">Стиль</string>
-    <string name="content">Вміст</string>
     <string name="behaviour">Поведінка</string>
     <string name="changes">Зміни</string>
     <string name="colours">Кольори</string>
@@ -841,9 +839,12 @@
     <string name="open_address">Відкрити: %1$s</string>
     <string name="gesture_swipe_left">Провести вліво на останній сторінці</string>
     <string name="gesture_swipe_right">Провести вправо на першій сторінці</string>
+    <string name="swipe_vibrate">Вібрація під час проведення</string>
     <string name="sideways_about">Щоб проводити вліво чи вправо, «Нескінченне прокручування» має бути вимкнено. Якщо є стрічка, вона займає місце проведення вправо.</string>
     <string name="match_home_size">Розмір значків як на головному екрані</string>
     <string name="widget_radius">Радіус кутів віджетів</string>
+    <string name="drop_targets">Цілі під час перетягування</string>
+    <string name="drop_targets_about">«Прибрати», «Про додаток» і «Видалити» з’являються вгорі, поки ви перетягуєте значок</string>
     <string name="undo_bar">Пропонувати скасування</string>
     <string name="undo_bar_about">Кілька секунд після того, як щось прибрано з головного екрана</string>
     <string name="edge_shadow">Тінь рядка стану й дока</string>
@@ -861,6 +862,10 @@
     <string name="convert_units_about">Наприклад, «70F» або «1/2 pounds in grams»</string>
     <string name="more_providers">Інші пошукові служби</string>
     <string name="one_row">Показувати знайдені додатки в один рядок</string>
+    <string name="search_history">Запам’ятовувати пошуки</string>
+    <string name="search_history_about">Знову пропонує останні пошуки, поки ви нічого не ввели. Вони залишаються на цьому телефоні й не потрапляють до резервних копій.</string>
+    <string name="recent_searches">Нещодавні пошуки</string>
+    <string name="forget_searches">Забути нещодавні пошуки</string>
     <string name="private_keyboard">Клавіатура в анонімному режимі</string>
     <string name="private_keyboard_about">Просить клавіатуру не запам’ятовувати те, що ви вводите в пошуку. Не кожна клавіатура на це зважає</string>
     <string name="feed_anywhere">Відкривати стрічку з будь-якої сторінки</string>

@@ -17,14 +17,15 @@ class FastScroller(private val rv: RecyclerView, private val color: Int, private
 
     override fun onDrawOver(c: Canvas, p: RecyclerView, s: RecyclerView.State) {
         val range = p.computeVerticalScrollRange(); val extent = p.computeVerticalScrollExtent()
-        if (range <= extent) return
-        val h = p.height.toFloat(); val thumb = p.dp(44).toFloat(); val w = p.dp(if (active) 6 else 3).toFloat() * thick
+        val h = p.height.toFloat(); val thumb = p.dp(44).toFloat()
+        if (range <= extent || h <= thumb) return
+        val w = p.dp(if (active) 6 else 3).toFloat() * thick
         val top = if (active) (y - thumb / 2).coerceIn(0f, h - thumb) else (h - thumb) * p.computeVerticalScrollOffset() / (range - extent)
         paint.color = color; paint.alpha = if (active) 230 else 90
         val left = if (p.rtl) p.dp(3).toFloat() else p.width - w - p.dp(3)
         c.drawRoundRect(left, top, left + w, top + thumb, w, w, paint)
         if (active && letter.isNotEmpty()) {
-            val r = p.dp(28).toFloat(); val cx = if (p.rtl) p.dp(56).toFloat() else p.width - p.dp(56).toFloat(); val cy = (top + thumb / 2).coerceIn(r, h - r)
+            val r = p.dp(28).toFloat(); val cx = if (p.rtl) p.dp(56).toFloat() else p.width - p.dp(56).toFloat(); val cy = (top + thumb / 2).coerceIn(r, maxOf(r, h - r))
             paint.alpha = 230; c.drawCircle(cx, cy, r, paint)
             paint.color = Look.textOn(color); paint.textAlign = Paint.Align.CENTER; paint.textSize = r
             c.drawText(letter, cx, cy + r * .36f, paint)

@@ -34,6 +34,7 @@ object Units {
         if (from.kind != to.kind || from === to) return null
         val n = m.groupValues[1].trim().let { it.replace(',', '.').toDoubleOrNull() ?: Calculator.eval(it) } ?: return null
         val v = (n * from.size + from.offset - to.offset) / to.size
+        if (v.isInfinite() || v.isNaN()) return null
         if (from.kind == 't' && n * from.size + from.offset < -1e-9) return null // colder than possible
         return java.math.BigDecimal(v).round(java.math.MathContext(6)).stripTrailingZeros().let { if (it.signum() == 0) "0" else it.toPlainString() } + " " + to.symbol
     }

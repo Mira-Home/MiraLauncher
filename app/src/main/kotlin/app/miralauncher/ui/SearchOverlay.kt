@@ -1,13 +1,10 @@
 package app.miralauncher.ui
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
-import android.provider.ContactsContract
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -78,11 +75,13 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     /** Adds a result. It goes on the last card if that is of the same [of]. */
     private fun put(of: String, v: android.view.View) {
         if (!cards) return results.addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (of == APPS || of == FOLDERS) setMargins(dp(SIDE), 0, dp(SIDE), 0) })
-        val on = card?.takeIf { kind == of && results.indexOfChild(it) == results.childCount - 1 } ?: LinearLayout(l).apply {
-            orientation = VERTICAL; background = Look.rounded(cardColor, dp(16).toFloat()); clipToOutline = true
-            results.addView(this, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(4)) })
-        }
+        val on = card?.takeIf { kind == of && results.indexOfChild(it) == results.childCount - 1 } ?: sheet()
         kind = of; card = on; on.addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    }
+    /** A place for results of one kind: a card, if they are to have one. */
+    private fun sheet() = LinearLayout(l).apply {
+        orientation = VERTICAL; if (cards) { background = Look.rounded(cardColor, dp(16).toFloat()); clipToOutline = true }
+        results.addView(this, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (cards) setMargins(dp(12), dp(4), dp(12), dp(4)) })
     }
 
     /** The pictures at the start of the rows, and whether one of them is an icon. */
@@ -96,7 +95,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (prefs[P.searchWindow]) {
             clipToPadding = false // the shadow of the window goes on under the bars
             setOnClickListener { l.closeSearch() }
-            panel.background = l.look.panel(bg, dp(24).toFloat()); panel.elevation = dp(8).toFloat(); panel.isClickable = true; panel.clipToOutline = true
+            panel.background = l.look.panel(bg, dp(prefs[P.searchRadius]).toFloat()); panel.elevation = dp(8).toFloat(); panel.isClickable = true; panel.clipToOutline = true
             super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
         } else { setBackgroundColor(bg); super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
         panel.addView(android.widget.FrameLayout(l).apply {
@@ -115,6 +114,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             true
         }
         show("")
+        // The first letter needs them. There can be hundreds, so they are fetched while the window opens.
+        warm.execute { shortcuts }
         if (Event.allowed(l, prefs)) Event.coming(l) { events = it; val q = field.text.toString().trim(); if (it.isNotEmpty() && q.isNotEmpty() && isAttachedToWindow) show(q) }
     }
 
@@ -270,6 +271,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     /** With nothing typed: apps you are likely to want. */
     private fun idle() {
         if ("SEARCH" in prefs[P.cardPlaces]) results.addView(CardsView(l, bg))
+        lately()
         val tabs = linkedMapOf("FREQUENT" to str(R.string.tab_frequent), "RECENT" to str(R.string.tab_recent), "NEW" to str(R.string.tab_new))
         if (tab !in tabs) return
         results.addView(LinearLayout(l).apply {
@@ -284,6 +286,23 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (apps.isEmpty()) results.addView(TextView(l).apply { text = str(R.string.nothing_opened); setTextColor(fg); alpha = .7f; gravity = Gravity.CENTER; setPadding(dp(24), dp(32), dp(24), 0) })
         grid(apps)
     }
+
+    /** The last searches, if the user wants them kept. */
+    private fun lately() {
+        val all = if (prefs[P.searchHistory]) Searches.all(l) else emptyList(); if (all.isEmpty()) return
+        results.addView(LinearLayout(l).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(l).apply { text = str(R.string.recent_searches); textSize = 13f; setTextColor(fg); alpha = .7f }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(20) })
+            addView(android.widget.ImageView(l).apply {
+                setImageResource(R.drawable.ic_remove); imageTintList = android.content.res.ColorStateList.valueOf(fg); scaleType = android.widget.ImageView.ScaleType.CENTER; background = clear(22)
+                contentDescription = str(R.string.forget_searches); setOnClickListener { Searches.forget(l); show("") }
+            }, LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(8) })
+        })
+        results.addView(side(all.map { q -> Triple(q, null) { field.setText(q); field.setSelection(field.length()) } }, 12))
+    }
+
+    /** What was typed is being looked for elsewhere. */
+    fun used() { if (prefs[P.searchHistory] && !leaving) Searches.add(l, field.text.toString()) }
 
     private fun grid(apps: List<AppEntry>) = icons(APPS, apps.map { Item(target = it.target, title = it.label, container = 0, profile = it.profile) })
 
@@ -318,19 +337,23 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         }, LayoutParams(dp(48), dp(48)))
     }
 
+    private var people = emptyList<Person>()
+    /** They are looked up while the rest is already there, and have a place kept for them that takes no room until somebody is found. */
     private fun contacts(q: String) {
-        if (!prefs[P.searchContacts] || q.length < 2 || l.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return
-        val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_FILTER_URI, Uri.encode(q))
-        l.contentResolver.query(uri, arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.LOOKUP_KEY, ContactsContract.Contacts.DISPLAY_NAME_PRIMARY), null, null, null)?.use { c ->
-            var n = 0
-            while (c.moveToNext() && n++ < 4) {
-                val u = ContactsContract.Contacts.getLookupUri(c.getLong(0), c.getString(1))
-                row("CONTACTS", c.getString(2) ?: continue, str(R.string.contact), null, R.drawable.ic_person) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, u), "")) }
-            }
+        if (q.length < 2 || !Person.allowed(l, prefs)) return
+        val box = sheet()
+        fun fill() {
+            box.removeAllViews(); box.visibility = if (people.isEmpty()) GONE else VISIBLE
+            for (p in people) box.addView(line(Match.bold(p.name, q), str(R.string.contact), null, R.drawable.ic_person) { l.actions.open(Launchable.Launch(p.open(), "")) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            align()
         }
+        // As with suggestions: who still fits stays while the others are looked up.
+        people = people.filter { Match.score(it.name, q) >= 60 }; fill()
+        Person.find(l, q) { r -> if (box.isAttachedToWindow) { people = r; fill() } }
     }
 
     private companion object {
+        val warm: java.util.concurrent.Executor = java.util.concurrent.Executors.newSingleThreadExecutor()
         const val ACCENT = 0xFFE08A3C.toInt()
         /** Room at the sides of the tabs and icons. */
         const val SIDE = 12

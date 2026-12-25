@@ -163,7 +163,7 @@ class BackupTest {
         assertEquals("com.example.pack", r[P.iconPack]); assertEquals("SQUIRCLE", r[P.iconShape]); assertEquals(true, r[P.reshapeLegacy])
         assertEquals("theme colour at night", 0xFF121212.toInt(), r[P.folderIconColor]); assertEquals(0x9A121212.toInt(), r[P.drawerColor])
         assertEquals(-1, r[P.drawerCell.labelColor]); assertEquals(true, r[P.dockCell.matchDesktop]); assertEquals(false, r[P.drawerCell.matchDesktop])
-        assertEquals("DOT", r[P.badgeStyle]); assertEquals(0xF0F44235.toInt(), r[P.badgeColor]); assertEquals(false, r[P.drawerWorkTab]); assertEquals("CLASSIC", r[P.drawerTabStyle])
+        assertEquals("a number", "COUNT", r[P.badgeStyle]); assertEquals(0xF0F44235.toInt(), r[P.badgeColor]); assertEquals(100, r[P.badgeRadius]); assertEquals(true, r[P.badgeOutline]); assertEquals(false, r[P.drawerWorkTab]); assertEquals("CLASSIC", r[P.drawerTabStyle])
         assertEquals(4, r[P.drawerRowsLand]); assertEquals(9, r[P.drawerColsLand])
         assertTrue(r.unmapped.toString(), r.unmapped.isEmpty())
     }
@@ -190,8 +190,8 @@ class BackupTest {
         assertTrue(r.hasSettings && r.partial); assertTrue(!r.hasLayout && !r.hasDrawer)
         assertEquals(9, r[P.drawerRows]); assertEquals("CLASSIC", r[P.drawerTabStyle]); assertEquals(setOf("SEARCH"), r[P.drawerMenu])
         assertEquals(128, r[P.drawerCell.iconScale]); assertEquals(13, r[P.drawerCell.labelSize]); assertEquals("sans-serif-condensed", r[P.drawerCell.labelFont])
-        assertEquals("at night, the night's colours", 0x9A121212.toInt(), r[P.drawerColor]); assertEquals(0, r[P.dockColor]); assertEquals(0xFF121212.toInt(), r[P.folderIconColor])
-        assertEquals("RADIAL_9", r[P.folderPreview]); assertEquals("ALWAYS", r[P.nightMode]); assertEquals("DOT", r[P.badgeStyle])
+        assertEquals(0xC8FFFFFF.toInt(), r[P.drawerColor]); assertEquals("at night, the night's colours", 0x9A121212.toInt(), r[P.nightOwn.getValue("DRAWER")]); assertEquals(0, r[P.dockColor]); assertEquals(0xFF121212.toInt(), r[P.nightOwn.getValue("FOLDER_ICON")])
+        assertEquals("RADIAL_9", r[P.folderPreview]); assertEquals("ALWAYS", r[P.nightMode]); assertEquals("COUNT", r[P.badgeStyle])
         assertEquals("Nova's own services are left out quietly, the rest is reported", setOf("brand.new"), r.unmapped.keys)
     }
 

@@ -62,6 +62,7 @@ class OnlineTest {
         launcher { a -> a.openDrawer(); settle(); Thread.sleep(50); settle(); assertFalse("Berlin" in a.texts()) }
         var r: ByteArray? = ByteArray(0); Net.get(app, Online.WEATHER, Weather.url(berlin, false)) { r = it }; assertNull(r)
         Online.WEATHER.allow(app, true); r = ByteArray(0); Net.get(app, Online.WEATHER, "https://example.com/") { r = it }; assertNull("another server", r)
+        for (wrong in listOf("", "https", "htt ps://a.b", "https://a.b:port/")) { r = ByteArray(0); Net.get(app, Online.SUGGEST, wrong) { r = it }; assertNull(wrong, r) }
         r = ByteArray(0); Net.get(app, Online.WEATHER, "http://api.open-meteo.com/v1/forecast") { r = it }; assertNull("not encrypted", r)
         assertEquals(emptyList<String>(), asked)
     }

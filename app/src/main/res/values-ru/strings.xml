@@ -195,7 +195,6 @@
     <string name="icon_of_app">Значок другого приложения…</string>
     <string name="not_installed_suffix">%1$s (не установлено)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (рабочее)</string>
     <string name="opacity">Непрозрачность</string>
     <string name="red">Красный</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Зависит от настройки «%1$s»</string>
     <string name="chosen">выбрано</string>
     <string name="look">Стиль</string>
-    <string name="content">Содержимое</string>
     <string name="behaviour">Поведение</string>
     <string name="changes">Изменения</string>
     <string name="colours">Цвета</string>
@@ -841,9 +839,12 @@
     <string name="open_address">Открыть: %1$s</string>
     <string name="gesture_swipe_left">Провести влево на последней странице</string>
     <string name="gesture_swipe_right">Провести вправо на первой странице</string>
+    <string name="swipe_vibrate">Вибрация при проведении</string>
     <string name="sideways_about">Чтобы проводить влево или вправо, «Бесконечная прокрутка» должна быть выключена. Если есть лента, она занимает место проведения вправо.</string>
     <string name="match_home_size">Размер значков как на главном экране</string>
     <string name="widget_radius">Радиус углов виджетов</string>
+    <string name="drop_targets">Цели при перетаскивании</string>
+    <string name="drop_targets_about">«Убрать», «О приложении» и «Удалить» появляются вверху, пока вы перетаскиваете значок</string>
     <string name="undo_bar">Предлагать отмену</string>
     <string name="undo_bar_about">Несколько секунд после того, как что-то убрано с главного экрана</string>
     <string name="edge_shadow">Тень строки состояния и дока</string>
@@ -861,6 +862,10 @@
     <string name="convert_units_about">Например, «70F» или «1/2 pounds in grams»</string>
     <string name="more_providers">Другие поисковые службы</string>
     <string name="one_row">Показывать найденные приложения в одну строку</string>
+    <string name="search_history">Запоминать поиски</string>
+    <string name="search_history_about">Снова предлагает последние поиски, пока вы ничего не ввели. Они остаются на этом телефоне и не попадают в резервные копии.</string>
+    <string name="recent_searches">Недавние поиски</string>
+    <string name="forget_searches">Забыть недавние поиски</string>
     <string name="private_keyboard">Клавиатура инкогнито</string>
     <string name="private_keyboard_about">Просит клавиатуру не запоминать то, что вы вводите в поиске. Не каждая клавиатура её слушается</string>
     <string name="feed_anywhere">Открывать ленту с любой страницы</string>

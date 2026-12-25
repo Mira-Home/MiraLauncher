@@ -25,6 +25,7 @@ import app.miralauncher.backup.MiraBackup
 import app.miralauncher.count
 import app.miralauncher.backup.*
 import app.miralauncher.model.*
+import app.miralauncher.overwrite
 import app.miralauncher.str
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Widgets
@@ -43,7 +44,7 @@ class ImportActivity : ShadedActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); showWallpaper()
-        @Suppress("DEPRECATION") from = state?.getParcelable("from") ?: intent.data
+        from = state?.let { androidx.core.os.BundleCompat.getParcelable(it, "from", Uri::class.java) } ?: intent.data
         box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(16), dp(20), dp(16)) }
         setContentView(ScrollView(this).apply { addView(box); overScrollMode = android.view.View.OVER_SCROLL_NEVER })
         fitSystemBars(findViewById(android.R.id.content))
@@ -96,7 +97,7 @@ class ImportActivity : ShadedActivity() {
     private var exported: Theme? = null
     private val export = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val t = exported
-        if (uri != null && t != null) try { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(ThemeFile.write(t)) }; toast(str(R.string.theme_saved)) } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
+        if (uri != null && t != null) try { contentResolver.overwrite(uri) { it.write(ThemeFile.write(t)) }; toast(str(R.string.theme_saved)) } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
     private fun toast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
 

@@ -304,7 +304,8 @@ class Icons(private val app: App) {
     /** Waits a moment, as changes often come one after another. */
     private fun start(with: Map<String, Bitmap>) { cache = ConcurrentHashMap(with); main.removeCallbacks(begin); main.postDelayed(begin, 150) }
 
-    fun of(e: AppEntry): Bitmap = cache.getOrPut(e.key) { make(e) }
+    /** Whatever is wrong with the files of another app or an icon pack, the home screen has to come up. */
+    fun of(e: AppEntry): Bitmap = cache.getOrPut(e.key) { try { make(e) } catch (x: RuntimeException) { android.util.Log.w("Mira", "The icon of ${e.key} cannot be drawn", x); shape(app.packageManager.defaultActivityIcon) } }
 
     private fun make(e: AppEntry): Bitmap {
         val own = app.store.overrides[e.key]?.icon
@@ -413,8 +414,8 @@ class Icons(private val app: App) {
             val d = s?.let { app.apps.launcherApps.getShortcutIconDrawable(it, 0) }
             if (d != null) shaded(shape(d)) else return app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.let(::of)
         }
-        is Launchable.Do -> shape(ContextCompat.getDrawable(app, if (t.action == Action.APP_DRAWER) (if (night()) R.drawable.ic_drawer_night else R.drawable.ic_drawer) else R.mipmap.ic_launcher)!!)
-        is Launchable.Launch -> t.intent.resolveActivityInfo(app.packageManager, 0)?.loadIcon(app.packageManager)?.let(::shape)
+        is Launchable.Do -> (t.action == Action.APP_DRAWER).let { drawer -> cache.getOrPut("action#$drawer") { shape(ContextCompat.getDrawable(app, if (drawer) (if (night()) R.drawable.ic_drawer_night else R.drawable.ic_drawer) else R.mipmap.ic_launcher)!!) } }
+        is Launchable.Launch -> t.intent.resolveActivityInfo(app.packageManager, 0)?.let { i -> cache.getOrPut("${i.packageName}/${i.name}#opens") { of(i.loadIcon(app.packageManager)) } }
         null -> null
     }
 

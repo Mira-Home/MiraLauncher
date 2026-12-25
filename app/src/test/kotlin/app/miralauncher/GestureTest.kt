@@ -76,6 +76,15 @@ class GestureTest {
         got.clear(); swipe(200f, 900f, 800f, 900f); assertEquals(emptyList<Gesture>(), got); assertEquals(1, pager.page)
     }
 
+    /** Up and down each on their own, and only if there is something to do. */
+    @Test fun swipesCanBeFelt() {
+        fun felt(y1: Float, y2: Float): Boolean { layer.performHapticFeedback(-7); swipe(500f, y1, 500f, y2); return shadowOf(layer).lastHapticFeedbackPerformed() != -7 }
+        assertEquals(listOf(false, false), listOf(felt(1500f, 700f), felt(500f, 1300f)))
+        layer.vibrates = setOf("UP"); assertEquals(listOf(true, false), listOf(felt(1500f, 700f), felt(500f, 1300f)))
+        layer.vibrates = setOf("UP", "DOWN"); assertEquals(listOf(true, true), listOf(felt(1500f, 700f), felt(500f, 1300f)))
+        layer.isAssigned = { it != Gesture.SWIPE_UP }; assertEquals("nothing to do", false, felt(1500f, 700f))
+    }
+
     @Test fun swipesUpAndDown() {
         swipe(500f, 1500f, 500f, 700f); swipe(500f, 500f, 500f, 1400f)
         assertEquals(listOf(Gesture.SWIPE_UP, Gesture.SWIPE_DOWN), got)

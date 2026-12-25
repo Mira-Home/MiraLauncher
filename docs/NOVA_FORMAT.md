@@ -27,7 +27,7 @@ A `.novabackup` file is a zip holding `nova.db` (SQLite) and `nova.xml` (Android
 - `desktop_grid` is `ROWSxCOLS`, optionally followed by ` subgrid`. It overrides older separate row and column keys.
 - Gestures are `Label$#Intent;…;S.LAUNCHER_ACTION=NAME;end`.
 - Cell specs are `scale:label:size:color:shadow:font:singleLine:…`.
-- `folder_window_config` is `style:alpha:color:radius:cards:title:rows:cols:scroll`.
+- `folder_window_config` is `style:alpha:color:radius:cards:title:rows:cols:scroll:shadow`, with two more at the end.
 - `folder_icon_config` is `shape:preview:clip:color:alpha:outline:first`.
 
 ## Nova 9
@@ -39,10 +39,35 @@ Seen in a backup from 9.0.8:
 - `appgroups` lists the members, `favorites` the same ones in order. Group -100 is not understood and ignored.
 - `drawer_groups.flags & 128`: a folder Nova filled by app category, shown only when `drawer_smart_folders` is on.
 - `allapps.title` is only filled in for renamed apps, whatever the flags say.
-- Colours that follow the theme are small numbers, such as `#40302` or `262914`. What they stand for is not in the file.
+- Colours that follow the theme are small numbers, such as `#40302` or `262914`. The real ones are in the colour schemes, see below.
 - `adaptive_icon_shape` is `{SHAPE:{4:SQUIRCLE}:…}`, once per corner. `theme_icon_pack` is `name:GO:package:…`.
 - `drawer_background_color` holds its own transparency; `drawer_transparency` is left over from before.
-- `unread_count_badge_style` is `border:colour:text colour:size:text size`.
+- `unread_count_badge_style` is `outline:colour:text colour:size:corner radius`. The size is 12, 14 or 16, and an outline of `#0` is none.
+- `popup_menu_item_visibility`: seven pairs of `{home:drawer}`, for *Uninstall*, *Play Store*, *Close app*, *Relaunch*, *Save APK*, one that
+  has not been seen to change, and *Hide*. `popup_menu_style_config` is `card background:grouped shortcuts:corner radius:colour:sign colour`.
+- `desktop_searchbar_style` and `drawer_searchbar_style` are `{outline only:shadow:colour:roundness}:monochrome:{logo}:{buttons}`. The
+  roundness goes from 0 to 1. The logo can be a picture of its own, whose address holds colons too, so split only outside of braces.
+- `dock_background` is `on:{{radius:shape}:…:…}:padding at the sides:behind the navigation bar`, one `{radius:shape}` for each corner.
+- `drawer_search_providers` is a JSON list, such as `[["PLAY"],["DDG"],["name","picture","https://…%s"]]`.
+- `weather_fixed_location` is `id:town:region:country:latitude:longitude:…`.
+- Two names mislead: `icon_normalization_shadows` is the switch for shadows behind icons, and `dock_show_shadow` is the one for the shadows
+  at the top and bottom of the screen.
+
+### Colour schemes
+
+`color_scheme_day` and `color_scheme_night` are blocks of `{kind:background:…:padding:radius}`, separated by colons. Some are empty. Counted
+from 0, block 2 is the drawer, 3 the dock, 4 the folder window, 5 the search bar on the home screen, 6 the one in the drawer, 7 the search
+window, 8 the popup menu and 9 the folder icon. A colour is one long number: the top byte is 0 for a plain ARGB colour and 1 for a place in
+the palette. For the latter, the fourth byte from the right is the opacity and the last three are the place, from 0 to 59: five families of
+twelve tones each, from white to black. The families are accent 1, 2 and 3 and neutral 1 and 2 of Android's own wallpaper colours. The JSON
+export writes the same as `palette:14`.
+
+### What is not in the file
+
+Nova stores only what was changed, apart from a few settings that a new installation writes by itself. So what is missing is as Nova has it,
+which is often not how Mira has it: icons in the dock, the drawer and folders follow the size on the home screen, there are no margins, and
+colours come from the wallpaper. `NovaMapper.USUAL` lists these values, as seen in Nova 8.1.1 and 9.0.8. It is used from
+`preference_version` 80000 on. What was usual before that has not been looked at, so there Mira's own values stay.
 - Cell spec field 8: same icon size as the home screen.
 
 ## JSON exports
@@ -50,9 +75,12 @@ Seen in a backup from 9.0.8:
 Nova 9 also writes two JSON files. Mira accepts both.
 
 - "Export settings": `{"kind": "preferences", "version": 1, "values": {"drawer.grid.portrait.rows": 9, …}}`. Gestures, the icon
-  pack and hidden apps are not in it, so Mira leaves those as they are. Colours come as a day set and a night set.
+  pack and hidden apps are not in it, so Mira leaves those as they are. The one exception is `drawer.open.swipe`, which only says
+  whether swiping up opens the drawer. Colours come as a day set and a night set.
 - "Export home layout": `{"kind": "home", "columns": 5, "rows": 5, "subgrid": true, "items": […]}`. With `subgrid`, positions
   count half cells. Only personal apps have been seen as items; folders, widgets and shortcuts are reported, not guessed at.
+
+Nova 9.0.8 can write these files, but not read them: its *Import* shows a preview of the file, and changes nothing.
 
 A `.novabackup` holds everything in both, and the drawer as well.
 
@@ -67,9 +95,6 @@ Corrections from anyone with a real backup are welcome.
 - Action names other than `APP_DRAWER`, `APP_SEARCH`, `TEXT_SEARCH`, `EXPAND_STATUS_BAR`, `SHOW_RECENT_APPS`, `SHOW_PREVIEWS`,
   `GOTO_SCREEN` and `GOTO_DEFAULT_SCREEN`, which are the only ones that Nova has been seen to write. `GOTO_SCREEN` has the page in
   `PAGE_NUMBER`, counted from 0.
-- `popup_menu_item_visibility`: seven pairs of `{home:drawer}`. The first is *Uninstall*; the order of the others is not known, so
-  it is listed as not carried over.
-- `drawer_searchbar_style`: `{false:true:#ffdae2ff:1.0}:false:{APP_SEARCH}:`, of which only the colour is clear.
 - How versions before 9 store nested *drawer* folders. Likely forms are handled; anything else is listed under "Nova
   settings not carried over", with the folder it was in.
 - `drawer_menu_action_set`: a set of `MARKET`, `SEARCH` and `MENU`, shown as buttons beside the drawer's search bar.

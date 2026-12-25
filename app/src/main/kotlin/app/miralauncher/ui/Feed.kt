@@ -93,7 +93,7 @@ class Feed(private val l: LauncherActivity, private val pkg: String, private val
     override fun close(): Boolean { if (progress <= 0f) return false; call { closeOverlay(1) }; return true }
 
     companion object {
-        private const val GOOGLE = "com.google.android.googlequicksearchbox"
+        const val GOOGLE = "com.google.android.googlequicksearchbox"
         private const val TRUSTED = android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
         private const val STARTED = 1
         private const val RESUMED = 2

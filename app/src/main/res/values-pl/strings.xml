@@ -195,7 +195,6 @@
     <string name="icon_of_app">Ikona innej aplikacji…</string>
     <string name="not_installed_suffix">%1$s (nie zainstalowano)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (służbowe)</string>
     <string name="opacity">Krycie</string>
     <string name="red">Czerwony</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Zależy od „%1$s”</string>
     <string name="chosen">wybrano</string>
     <string name="look">Styl</string>
-    <string name="content">Zawartość</string>
     <string name="behaviour">Zachowanie</string>
     <string name="changes">Zmiany</string>
     <string name="colours">Kolory</string>
@@ -841,9 +839,12 @@
     <string name="open_address">Otwórz: %1$s</string>
     <string name="gesture_swipe_left">Przesunięcie w lewo na ostatniej stronie</string>
     <string name="gesture_swipe_right">Przesunięcie w prawo na pierwszej stronie</string>
+    <string name="swipe_vibrate">Wibracja przy przesuwaniu</string>
     <string name="sideways_about">Aby działały przesunięcia w lewo lub w prawo, „Przewijanie bez końca” musi być wyłączone. Jeśli jest kanał, zastępuje on przesunięcie w prawo.</string>
     <string name="match_home_size">Rozmiar ikon jak na ekranie głównym</string>
     <string name="widget_radius">Promień rogów widżetów</string>
+    <string name="drop_targets">Cele podczas przeciągania</string>
+    <string name="drop_targets_about">Usuń, O aplikacji i Odinstaluj pojawiają się u góry podczas przeciągania ikony</string>
     <string name="undo_bar">Proponuj cofnięcie</string>
     <string name="undo_bar_about">Przez kilka sekund po usunięciu czegoś z ekranu głównego</string>
     <string name="edge_shadow">Cień paska stanu i doku</string>
@@ -861,6 +862,10 @@
     <string name="convert_units_about">Na przykład „70F” lub „1/2 pounds in grams”</string>
     <string name="more_providers">Dodatkowe wyszukiwarki</string>
     <string name="one_row">Ogranicz wyniki aplikacji do jednego wiersza</string>
+    <string name="search_history">Zapamiętuj wyszukiwania</string>
+    <string name="search_history_about">Podsuwa ostatnie wyszukiwania, zanim zaczniesz pisać. Zostają na tym telefonie i nie trafiają do żadnej kopii zapasowej.</string>
+    <string name="recent_searches">Ostatnie wyszukiwania</string>
+    <string name="forget_searches">Zapomnij ostatnie wyszukiwania</string>
     <string name="private_keyboard">Klawiatura incognito</string>
     <string name="private_keyboard_about">Prosi klawiaturę, aby nie uczyła się z tego, co wpisujesz w wyszukiwaniu. Nie każda klawiatura to respektuje</string>
     <string name="feed_anywhere">Otwieraj kanał z dowolnej strony</string>

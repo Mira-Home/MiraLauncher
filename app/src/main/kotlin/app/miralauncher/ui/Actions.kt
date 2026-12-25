@@ -22,6 +22,7 @@ import app.miralauncher.icons.Icons
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.overwrite
 import app.miralauncher.service.ActionService
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.str
@@ -32,6 +33,9 @@ import kotlin.concurrent.thread
 /** Runs launcher actions and opens apps, shortcuts and intents. */
 class Actions(private val l: LauncherActivity) {
     private val prefs get() = l.app.prefs
+
+    /** What was typed is being looked for elsewhere. Words that only led to an app are not worth keeping. */
+    private fun searched() { l.search?.used() }
 
     fun open(t: Launchable?, from: View? = null) {
         when (t) {
@@ -51,6 +55,9 @@ class Actions(private val l: LauncherActivity) {
             }
             is Launchable.Launch -> guard {
                 val i = Intent(t.intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // Many come from other apps or from a file. They may open only what those could open themselves, and get at none of Mira's own files.
+                i.removeFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+                if (i.resolveActivityInfo(l.packageManager, 0)?.let { it.packageName == l.packageName && !it.exported } == true) throw SecurityException("not for others")
                 if (i.action == Intent.ACTION_CALL && l.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED)
                     return l.requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), 0)
                 l.startActivity(i, options(from))
@@ -149,6 +156,7 @@ class Actions(private val l: LauncherActivity) {
     }
 
     fun webSearch(q: String) {
+        searched()
         if (prefs[P.searchProvider] == QUICK) { if (quick(l)) return quickSearch(q) else if (q.isEmpty()) return l.openSearch() }
         val url = if (prefs[P.searchProvider] == QUICK) PROVIDERS.getValue(P.searchProvider.default).second else PROVIDERS[prefs[P.searchProvider]]?.second ?: Engine.of(prefs, prefs[P.searchProvider])?.url ?: prefs[P.searchProviderUrl]
         if (q.isEmpty() && prefs[P.searchProvider] == "SYSTEM") return guard { l.startActivity(Intent(SearchManager.INTENT_ACTION_GLOBAL_SEARCH).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -162,13 +170,14 @@ class Actions(private val l: LauncherActivity) {
     }
 
     /** With [ask] Android asks which store, even if one is set to open always. */
-    fun storeSearch(q: String, ask: Boolean = false) = guard { l.startActivity(store(q).let { if (ask) Intent.createChooser(it, null) else it }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    fun storeSearch(q: String, ask: Boolean = false) = guard { searched(); l.startActivity(store(q).let { if (ask) Intent.createChooser(it, null) else it }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     fun store(q: String) = Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(q)))
 
     /** Quick Search is an app of its own, which takes what was typed and shows what it finds itself. */
     private fun quickSearch(q: String) = guard { l.startActivity(Intent(if (q.isEmpty()) "$QUICK_APP.action.OPEN_OVERLAY" else Intent.ACTION_SEARCH).setPackage(QUICK_APP).apply { if (q.isNotEmpty()) putExtra(SearchManager.QUERY, q) }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     fun searchMore(where: String, q: String): Unit = guard {
+        searched()
         if (where == QUICK) return quickSearch(q)
         val url = MORE[where]?.second ?: return
         l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.replace("%s", Uri.encode(q)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -182,7 +191,8 @@ class Actions(private val l: LauncherActivity) {
 
     fun openNotice(n: app.miralauncher.service.Notice) {
         val o = ActivityOptions.makeBasic()
-        if (Build.VERSION.SDK_INT >= 34) o.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+        @Suppress("DEPRECATION") // since Android 16 there is a narrower one, which says that Mira has to be on the screen
+        if (Build.VERSION.SDK_INT >= 34) o.setPendingIntentBackgroundActivityStartMode(if (Build.VERSION.SDK_INT >= 36) ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE else ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
         try { n.open?.send(l, 0, null, null, null, null, o.toBundle()) } catch (_: android.app.PendingIntent.CanceledException) { return toast(l.str(R.string.no_app_opens)) }
         if (n.leaves) app.miralauncher.service.BadgeService.instance?.cancelNotification(n.key)
     }
@@ -205,7 +215,7 @@ class Actions(private val l: LauncherActivity) {
         guard { l.startForResult(ask) { code, d ->
             val to = d?.data
             if (code == android.app.Activity.RESULT_OK && to != null) thread {
-                val said = try { l.contentResolver.openOutputStream(to, "wt")!!.use { copyApk(files, it) }; R.string.apk_saved } catch (_: IOException) { R.string.apk_failed }
+                val said = try { l.contentResolver.overwrite(to) { copyApk(files, it) }; R.string.apk_saved } catch (_: IOException) { R.string.apk_failed }
                 l.runOnUiThread { toast(l.str(said)) }
             }
         } }

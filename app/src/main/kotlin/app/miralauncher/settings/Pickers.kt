@@ -42,7 +42,7 @@ object Pickers {
         hex.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, n: Int) = Unit
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, n: Int) = Unit
-            override fun afterTextChanged(s: android.text.Editable) { if (!busy && Regex("#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})").matches(s)) { color = Color.parseColor(s.toString()); sync(false) } }
+            override fun afterTextChanged(s: android.text.Editable) { if (!busy && Regex("#?([0-9a-fA-F]{6}|[0-9a-fA-F]{8})").matches(s)) { color = Color.parseColor("#" + s.toString().removePrefix("#")); sync(false) } }
         })
         box.addView(hex); box.addView(show, 0, LinearLayout.LayoutParams(c.dp(48), c.dp(48)))
         sync(true)

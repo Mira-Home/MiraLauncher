@@ -82,7 +82,7 @@ object Report {
     private val WORDS: Set<Pref<*>> by lazy {
         P.run { setOf(scrollEffect, wallpaperScroll, indicator, searchBar, searchBarLogo, searchBarButtons, searchBarAction, dockCorners, drawerStyle, drawerSearch, drawerTabStyle, drawerTabPosition, cardPlaces, cardMediaButtons,
             drawerPull, drawerMenu, drawerSort, drawerAnimation, drawerEffect, folderStyle, folderPreview, folderIconShape, folderTitleAt, folderScroll, folderAnimation, iconShape, iconFrames, fillBorder, fillGrain, fillPaper, missingShape, hideClock, iconStyle, appAnimation,
-            orientation, nightMode, settingsColors, popupItems, nightTargets, searchProvider, searchTab, badgeStyle, badgePosition) + corners + gestures.values }
+            orientation, nightMode, settingsColors, popupItems, popupItemsDrawer, swipeVibrate, drawerSearchButtons, nightTargets, searchProvider, searchTab, badgeStyle, badgePosition) + corners + gestures.values }
     }
     /** Even those only as long as they look like a word of Mira's own. */
     private val WORD = Regex("(action:)?[A-Z][A-Z0-9_]*(:\\d{1,3})?")

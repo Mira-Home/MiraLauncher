@@ -5,9 +5,6 @@ import app.miralauncher.LongScreenshots
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SearchView
@@ -18,6 +15,7 @@ import app.miralauncher.R
 import app.miralauncher.apps.Names
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.Moving
+import app.miralauncher.icons.Pictures
 import app.miralauncher.icons.WeatherIcons
 import app.miralauncher.icons.WeatherPack
 import app.miralauncher.model.Action
@@ -28,6 +26,7 @@ import app.miralauncher.model.Support
 import app.miralauncher.str
 import app.miralauncher.ui.Choice
 import app.miralauncher.ui.ChoiceList
+import app.miralauncher.ui.Makers
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.privateKeyboard
 
@@ -37,20 +36,13 @@ class PickerActivity : ShadedActivity() {
 
     private val image = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) try {
-            val b = if (Build.VERSION.SDK_INT >= 28) ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, i, _ ->
-                d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; d.setTargetSampleSize(maxOf(1, maxOf(i.size.width, i.size.height) / 512))
-            } else contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it) } ?: throw IOException("not an image")
-            finishIcon(b)
+            finishIcon(Pictures.read(contentResolver, uri) { w, h -> maxOf(w, h) / 512 })
         } catch (_: IOException) { android.widget.Toast.makeText(this, str(R.string.image_unreadable), android.widget.Toast.LENGTH_SHORT).show() }
     }
 
     @Suppress("DEPRECATION")
     private val shortcut = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        val i = r.data?.getParcelableExtra<Intent>(Intent.EXTRA_SHORTCUT_INTENT)
-        if (r.resultCode == RESULT_OK && i != null) done(Launchable.Launch(i, r.data?.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) ?: str(R.string.shortcut)))
-        else if (r.resultCode == RESULT_OK) app.apps.launcherApps.getPinItemRequest(r.data)?.let { q ->
-            q.shortcutInfo?.let { s -> if (q.isValid && q.accept()) done(Launchable.Shortcut(s.`package`, s.id, app.apps.profileOf(s.userHandle), (s.shortLabel ?: s.id).toString())) }
-        }
+        if (r.resultCode == RESULT_OK) Makers.made(app, r.data) { made -> if (!isDestroyed) made?.target?.let(::done) }
     }
 
     override fun onCreate(state: Bundle?) {
@@ -108,14 +100,18 @@ class PickerActivity : ShadedActivity() {
 
     private fun shortcuts(now: Launchable?) {
         title(str(R.string.choose_shortcut))
-        val makers = packageManager.queryIntentActivities(Intent(Intent.ACTION_CREATE_SHORTCUT), 0).sortedBy { it.loadLabel(packageManager).toString().lowercase() }
-        list(makers.map { m ->
-            Choice(str(R.string.with_ellipsis, m.loadLabel(packageManager)), str(R.string.shortcuts_to_make), opens = true, picture = { app.icons.of(m.loadIcon(packageManager)) }) {
-                try { shortcut.launch(Intent(Intent.ACTION_CREATE_SHORTCUT).setClassName(m.activityInfo.packageName, m.activityInfo.name)) }
+        val makers = Makers.all(this).map { it to it.loadLabel(packageManager).toString() }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.second })
+        val list = list(makers.map { (m, name) ->
+            Choice(str(R.string.with_ellipsis, name), str(R.string.shortcuts_to_make), opens = true, picture = { app.icons.of(m.loadIcon(packageManager)) }) {
+                try { shortcut.launch(Makers.ask(Makers.name(m))) }
                 catch (_: SecurityException) { android.widget.Toast.makeText(this, str(R.string.app_disallows), android.widget.Toast.LENGTH_SHORT).show() }
                 catch (_: android.content.ActivityNotFoundException) { }
             }
-        } + shortcutChoices(now, false).map { c -> Choice(c.name, str(R.string.shortcuts_ready), about = c.about, words = c.words, chosen = c.chosen, picture = c.picture, act = c.act) }, str(R.string.search_shortcuts))
+        }, str(R.string.search_shortcuts))
+        IconGrid.loader.execute {
+            val more = try { shortcutChoices(now, false) } catch (_: RuntimeException) { emptyList() }.map { c -> Choice(c.name, str(R.string.shortcuts_ready), about = c.about, words = c.words, chosen = c.chosen, picture = c.picture, act = c.act) }
+            IconGrid.main.post { if (!isDestroyed) list.more(more) }
+        }
     }
 
     private fun done(t: Launchable?) { setResult(RESULT_OK, Intent().putExtra(RESULT_TARGET, t?.serialize().orEmpty())); finish() }

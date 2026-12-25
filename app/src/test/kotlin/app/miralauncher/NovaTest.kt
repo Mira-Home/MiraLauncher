@@ -1,0 +1,162 @@
+package app.miralauncher
+
+import android.graphics.Color
+import androidx.test.core.app.ApplicationProvider
+import app.miralauncher.backup.*
+import app.miralauncher.model.*
+import app.miralauncher.online.Online
+import app.miralauncher.online.Place
+import app.miralauncher.ui.Look
+import app.miralauncher.ui.OwnFeed
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** What is set in Nova is set in Mira afterwards. The names and values are those that Nova 8 and 9 were seen to write when each thing was changed by hand. */
+@RunWith(RobolectricTestRunner::class)
+class NovaTest {
+    private val app = App.of(ApplicationProvider.getApplicationContext())
+    private operator fun <T : Any> ImportResult.get(p: Pref<T>): T = (snapshot.prefs[p.key] ?: p.default) as T
+    private fun file(vararg x: Pair<String, Any>) = NovaMapper.map(app, NovaRaw(emptyMap(), mapOf(*x)))
+    private fun export(vararg x: Pair<String, Any>) = NovaJson.read(app, JSONObject(mapOf("kind" to "preferences", "values" to JSONObject(mapOf(*x)))).toString().toByteArray())
+    private fun <T : Any> ImportResult.has(p: Pref<T>, v: T) = apply { assertEquals(p.key, v, this[p]); assertTrue("reported: $unmapped", unmapped.isEmpty()) }
+
+    private fun use(r: ImportResult) = app.store.apply(r.snapshot, app.prefs, layout = false, drawer = false, settings = true)
+
+    @Test fun badges() {
+        fun badge(kind: String, look: String) = file("unread_count" to true, "unread_count_provider" to kind, "unread_count_badge_style" to look)
+        val a = badge("NUMERIC", "#dcffffff:#dcffffff:#ff535353:16:4")
+        a.has(P.badgeStyle, "COUNT").has(P.badgeSize, 115).has(P.badgeRadius, 50).has(P.badgeOutline, true).has(P.badgeColor, 0xDCFFFFFF.toInt())
+        badge("COUNTLESS", "#0:#dcffffff:#ff535353:12:8").has(P.badgeStyle, "DYNAMIC").has(P.badgeSize, 85).has(P.badgeRadius, 100).has(P.badgeOutline, false)
+        badge("DOTS", "#dcffffff:#dcffffff:#ff535353:14:3").has(P.badgeStyle, "DOT").has(P.badgeSize, 100).has(P.badgeRadius, 100).has(P.badgeOutline, false)
+        export("badges.enabled" to true, "badges.type" to "countless", "badges.size" to "large", "badges.corner_radius" to 4, "badges.outline" to true, "badges.position" to "bottom_left")
+            .has(P.badgeStyle, "DYNAMIC").has(P.badgeSize, 115).has(P.badgeRadius, 50).has(P.badgeOutline, true).has(P.badgePosition, "BOTTOM_LEFT")
+    }
+
+    @Test fun animationsOfApps() {
+        for ((nova, mira) in mapOf("SYSTEM" to "SYSTEM", "PSEUDO_PIE" to "CIRCLE", "CIRCLE" to "CIRCLE", "MARSHMALLOW" to "REVEAL", "SLIDE_UP" to "SLIDE_UP", "JELLYBEAN" to "SCALE", "ICS" to "BLINK", "SLIDE" to "SLIDE_LEFT", "NONE" to "NONE")) {
+            file("activity_animation" to nova).has(P.appAnimation, mira); export("lookfeel.app_animation" to nova.lowercase()).has(P.appAnimation, mira)
+        }
+    }
+
+    @Test fun marginsAndBars() {
+        file("desktop_width_margin" to "XMEDIUM", "dock_width_margin" to "AUTO", "dock_height_margin" to "NONE").has(P.desktopPadW, 20).has(P.dockPadW, P.dockPadW.default).has(P.dockPadH, 0)
+        for ((nova, mira) in mapOf("DOCK_BELOW_ICONS" to "DOCK_BELOW", "DOCK_ABOVE_ICONS" to "DOCK_ABOVE", "NONE" to "NONE", "WIDGET" to "WIDGET")) { file("searchbar_placement" to nova).has(P.searchBar, mira); export("search.desktop_bar.placement" to nova.lowercase()).has(P.searchBar, mira) }
+    }
+
+    @Test fun searchBars() {
+        val a = file("desktop_searchbar_style" to "{false:true:#fcdde2f9:1.0}:false:{APP_SEARCH}:{{DATE}:{APP_DRAWER}:{APP_SEARCH}:{PLAY_STORE}:{VOICE_SEARCH}:{WEATHER}}", "drawer_searchbar_style" to "{false:false:#fcdae2ff:0.5}:true:{APP_SEARCH}:{ASSIST}")
+        a.has(P.searchBarShadow, true).has(P.searchBarOutline, false).has(P.searchBarColor, 0xFCDDE2F9.toInt()).has(P.searchBarRadius, P.searchBarRadius.default).has(P.searchBarLogo, "SEARCH")
+            .has(P.searchBarButtons, setOf("DATE", "DRAWER", "STORE", "VOICE", "WEATHER")).has(P.drawerSearchColor, 0xFCDAE2FF.toInt()).has(P.drawerSearchRadius, 11).has(P.drawerSearchButtons, setOf("ASSISTANT"))
+        assertFalse("nothing goes online because of a file", Online.WEATHER.allowed(app))
+        // One with a picture of its own, whose address holds colons as well.
+        file("desktop_searchbar_style" to "{false:true:#ff121212:1.0}:false:{{APP_SEARCH:{android.resource://com.example/drawable/a?monochrome=true}}}:{DATE:WEATHER}").has(P.searchBarButtons, setOf("DATE", "WEATHER"))
+        val bare = file("desktop_searchbar_style" to "{true:false:#fcdde2f9:0.95454544}:false:{APP_SEARCH}:{NONE}").has(P.searchBarOutline, true).has(P.searchBarShadow, false).has(P.searchBarButtons, emptySet()).has(P.searchBarRadius, 21)
+        assertEquals("only the line is drawn", 0, Color.alpha(bare[P.searchBarColor]))
+        export("search.desktop_bar.wireframe" to false, "search.desktop_bar.shadow" to true, "search.desktop_bar.corner_radius" to 22, "search.drawer_bar.corner_radius" to 9, "search.drawer_bar.wireframe" to true, "search.window.corner_radius" to 16)
+            .has(P.searchBarShadow, true).has(P.searchBarRadius, 28).has(P.drawerSearchRadius, 9).has(P.drawerSearchOutline, true).has(P.searchRadius, 16)
+    }
+
+    @Test fun placesToSearch() {
+        fun all(v: String) = file("drawer_search_providers" to v)
+        all("""[["PLAY"],["WIKI"],["MAPS"],["YOUTUBE"]]""").has(P.searchMore, setOf("STORE", "WIKIPEDIA", "MAPS", "YOUTUBE")).has(P.searchProvider, P.searchProvider.default)
+        all("[]").has(P.searchMore, emptySet())
+        val a = all("""[["GOOGLE_WEB"],["DDG"],["YouTube Music","android.resource://com.example/1","https://music.youtube.com/search?q=%s"]]""").has(P.searchProvider, "GOOGLE")
+        assertEquals("one of them is the main one, and the others are there as well", setOf("DuckDuckGo" to "https://duckduckgo.com/?q=%s", "YouTube Music" to "https://music.youtube.com/search?q=%s"), a[P.searchOwn].map { Engine.read(it)!!.run { name to url } }.toSet())
+        val own = all("""[["Mine","","https://example.org/?q=%s"],["PLAY"]]"""); own.has(P.searchMore, setOf("STORE"))
+        use(own); assertEquals("one's own can be the main one", "Mine", Engine.of(app.prefs, app.prefs[P.searchProvider])?.name)
+    }
+
+    @Test fun folders() {
+        file("folder_window_config" to "WINDOW:255:#ffffffff:24:true:true:3:4:HORIZONTAL:false:false:true").has(P.folderShadow, false); file("folder_window_config" to "WINDOW:255:#ffffffff:24:true:true:3:4:HORIZONTAL:true:false:true").has(P.folderShadow, true)
+        fun shape(s: String) = file("folder_icon_config" to "$s:GRID:true:#ff202020:160:true:false")[P.folderIconShape]
+        assertEquals("the shape of the icons", "SAME", shape("DEFAULT")); assertEquals("the device's own", "DEFAULT", shape("FOLDER_PLATFORM")); assertEquals("NONE", shape("NONE")); assertEquals("ROUNDED", shape("ROUNDED_SQUARE"))
+        export("folder.icon.shape" to "match_icons", "folder.window.shadow" to false).has(P.folderIconShape, "SAME").has(P.folderShadow, false)
+    }
+
+    @Test fun switches() {
+        file("adaptive_icon_anim" to true, "icon_normalization_shadows" to true, "dock_show_shadow" to true, "show_drop_targets" to false, "save_search_history" to true, "gesture_swipe_down_haptic" to true, "immersive_drawer_search" to true)
+            .has(P.wiggle, true).has(P.iconShadow, true).has(P.edgeShadow, true).has(P.dockShadow, false).has(P.dropTargets, false).has(P.searchHistory, true).has(P.swipeVibrate, setOf("DOWN")).has(P.searchWindow, false).has(P.iconBounce, P.iconBounce.default)
+        file("drawer_swipe_haptic" to true, "gesture_swipe_down_haptic" to true).has(P.swipeVibrate, setOf("UP", "DOWN"))
+        file("theme_icon_pack" to "System:BUILTIN:com.teslacoilsw.launcher:false").has(P.iconPack, "")
+        file("nova_search_inline_providers" to setOf("BRANCH", "GOOGLE")).has(P.searchCalculator, false).has(P.searchUnits, false).has(P.searchParcels, false); file("nova_search_inline_providers" to setOf("MICRO")).has(P.searchCalculator, true)
+        export("lookfeel.drop_targets" to false, "drawer.open.haptic" to true, "gestures.swipe_down.haptic" to false, "drawer.pull_to_search" to true, "drawer.tabs.position" to "none", "drawer.suggested_shortcuts" to true, "dock.overlay.enabled" to true,
+            "dock.overlay.close_after_launch" to false, "dock.remember_position" to false, "dock.background.under_nav_bar" to true, "desktop.wallpaper.zoom_effects" to true, "desktop.widgets.overlap" to false, "desktop.widgets.overlap_when_placing" to true,
+            "lookfeel.animations.disabled" to true, "lookfeel.icons.adaptive_animation" to true, "lookfeel.icons.shadow" to true, "lookfeel.icons.shape" to "system_default", "lookfeel.glass.surfaces" to true, "misc.search.immersive" to false,
+            "misc.search.save_history" to true, "misc.weather.units" to "fahrenheit", "novanow.enabled" to true)
+            .has(P.dropTargets, false).has(P.swipeVibrate, setOf("UP")).has(P.drawerPull, "SEARCH").has(P.drawerTabs, false).has(P.drawerShortcuts, true).has(P.dockOverlay, true).has(P.dockAutoClose, false).has(P.dockKeepPage, false).has(P.dockBehindBar, true)
+            .has(P.wallpaperZoom, true).has(P.overlapWidgets, true).has(P.animSpeed, 0).has(P.wiggle, true).has(P.iconShadow, true).has(P.iconShape, "DEFAULT").has(P.glass, true).has(P.searchWindow, true).has(P.searchHistory, true).has(P.weatherFahrenheit, true)
+            .has(P.feed, OwnFeed.ID)
+    }
+
+    /** The export says only whether a swipe opens the drawer, not what else it may do. */
+    @Test fun aSwipeToTheDrawer() {
+        val up = P.gestures.getValue(Gesture.SWIPE_UP); app.prefs[up] = ""
+        export("drawer.open.swipe" to true).has(up, "action:APP_DRAWER"); assertNull(export("drawer.open.swipe" to false).snapshot.prefs[up.key])
+        app.prefs[up] = "action:APP_DRAWER"; export("drawer.open.swipe" to false).has(up, "")
+        app.prefs[P.cardPlaces] = setOf("SEARCH"); export("misc.media.in_drawer" to true).has(P.cardPlaces, setOf("SEARCH", "DRAWER")).has(P.cardMedia, true)
+    }
+
+    @Test fun weatherOfAPlace() {
+        val a = file("weather_fixed_location" to "123:Springfield:Oregon:US:44.046:-123.022:false", "weather_units" to "FAHRENHEIT").has(P.weatherFahrenheit, true)
+        assertEquals(Place("Springfield, Oregon", 44.046, -123.022), Place.read(a[P.weatherPlace]))
+        file("weather_fixed_location" to "nonsense").has(P.weatherPlace, "")
+    }
+
+    @Test fun menusOfIcons() {
+        export("lookfeel.popup.items.uninstall.desktop" to false, "lookfeel.popup.items.uninstall.drawer" to true, "lookfeel.popup.items.play_store.desktop" to true, "lookfeel.popup.items.play_store.drawer" to false, "lookfeel.popup.items.hide_app.drawer" to false, "badges.notifications_in_popup" to false)
+            .has(P.popupItems, P.popupItems.default - "UNINSTALL" - "NOTIFICATIONS" + "STORE").has(P.popupItemsDrawer, P.popupItemsDrawer.default - "HIDE" - "NOTIFICATIONS")
+        file("popup_menu_include_notifications" to false).has(P.popupItems, P.popupItems.default - "NOTIFICATIONS").has(P.popupItemsDrawer, P.popupItemsDrawer.default - "NOTIFICATIONS")
+    }
+
+    /** Colours that are places in a palette: 72057598316118028 is the thirteenth, and fully solid. */
+    private fun block(v: String) = "{0:$v:288230376151711744:72057598316118023:72057598316118023:40:20}"
+    private fun scheme(vararg at: Pair<Int, String>) = (0..12).joinToString(":") { i -> at.toMap()[i]?.let(::block) ?: "" }
+
+    @Test fun coloursByDayAndByNight() {
+        val a = file("night_mode" to "ALWAYS", "color_scheme_day" to scheme(2 to "2584875538", 3 to "4282339765", 4 to "4279374354", 5 to "4279374354", 6 to "4294967295", 7 to "4279374354", 8 to "4294967295", 9 to "4279374354"),
+            "color_scheme_night" to scheme(2 to "0", 4 to "4280295456", 8 to "4279374354"))
+        a.has(P.drawerColor, 0x9A121212.toInt()).has(P.dockColor, 0xFF3F51B5.toInt()).has(P.folderBackground, 0xFF121212.toInt()).has(P.drawerSearchColor, -1).has(P.popupColor, -1).has(P.searchColor, 0xFF121212.toInt()).has(P.wallpaperColors, false)
+            .has(P.nightOwn.getValue("POPUP"), 0xFF121212.toInt()).has(P.nightColor, 0xFF202020.toInt())
+        use(a); val look = Look(app, app.prefs)
+        assertTrue(look.night); assertEquals("seen through at night, and not taken for unset", 0, Color.alpha(look.drawer)); assertEquals(0xFF121212.toInt(), look.popup)
+        assertEquals("a number that stands for nothing known is no colour", P.drawerColor.default, file("color_scheme_day" to scheme(2 to "262914", 4 to "4279374354"))[P.drawerColor])
+    }
+
+    @Test fun coloursOfTheWallpaper() {
+        val palette = NovaColors(app)
+        for (n in listOf(0, 12, 24, 36, 48)) assertEquals("the lightest of family ${n / 12}", Color.WHITE, palette.palette(n)); for (n in listOf(11, 23, 35, 47, 59)) assertEquals(Color.BLACK, palette.palette(n)); assertNull(palette.palette(60)); assertNull(palette.palette(-1))
+        for (f in 0..4) { val light = (0..11).map { androidx.core.graphics.ColorUtils.calculateLuminance(palette.palette(f * 12 + it)!!) }; assertEquals("each darker than the one before", light.sortedDescending(), light) }
+        val all = listOf(2, 4, 5, 8).associateWith { "72057598316118030" } // the palette's 14, solid
+        val a = file("color_scheme_day" to scheme(*all.toList().toTypedArray())).has(P.wallpaperColors, true).has(P.drawerColor, palette.palette(14)!!)
+        assertEquals(255, Color.alpha(a[P.popupColor]))
+        file("color_scheme_day" to scheme(*(all + (4 to "4279374354")).toList().toTypedArray())).has(P.wallpaperColors, false).has(P.folderBackground, 0xFF121212.toInt())
+        val j = export("lookfeel.palette.source" to "custom", "lookfeel.palette.seed" to "#FF0000", "lookfeel.colors.day.drawer.background" to "palette:5", "lookfeel.colors.day.drawer.opacity" to 128, "lookfeel.colors.day.popup_menu.background" to "iconPalette:12", "lookfeel.colors.day.folder.background" to "#102030")
+        assertEquals("made from a colour of the user's", 0x80FF3333.toInt(), j[P.drawerColor]); assertEquals(-1, j[P.popupColor]); assertEquals(0xFF102030.toInt(), j[P.folderBackground]); assertTrue(j.unmapped.toString(), j.unmapped.isEmpty())
+    }
+
+    /** Neither the dock's background nor a folder's transparency is lost to the colours of the day. */
+    @Test fun coloursAndTheRest() {
+        export("dock.background.enabled" to false, "lookfeel.colors.day.dock.background" to "#3F51B5", "lookfeel.colors.night.dock.background" to "#3F51B5").has(P.dockColor, 0)
+        file("folder_icon_config" to "CIRCLE:GRID:true:#40302:160:true:false", "color_scheme_day" to scheme(4 to "4279374354", 9 to "4279374354")).has(P.folderIconColor, 0xA0121212.toInt())
+        file("desktop_searchbar_style" to "{true:false:#fcdde2f9:1.0}:false:{APP_SEARCH}:{NONE}", "color_scheme_day" to scheme(4 to "4279374354", 5 to "4279374354")).let { assertEquals("still only an outline", 0, Color.alpha(it[P.searchBarColor])) }
+    }
+
+    /** Nova stores only what was changed. The rest is to look like Nova as well, and not like Mira. */
+    @Test fun whatIsNotStoredIsAsInNova() {
+        val a = file("preference_version" to 90800)
+        a.has(P.dockCell.matchDesktop, true).has(P.drawerCell.matchDesktop, true).has(P.folderCell.matchDesktop, true).has(P.desktopPadW, 0).has(P.desktopPadH, 0).has(P.dockPadH, 16).has(P.indicator, "LINE").has(P.dropTargets, false)
+            .has(P.dockColor, 0).has(P.drawerTabs, false).has(P.drawerCloseOnLaunch, false).has(P.drawerMenu, emptySet()).has(P.folderIconShape, "SAME").has(P.folderScroll, "HORIZONTAL").has(P.iconShadow, true).has(P.wiggle, true)
+            .has(P.appAnimation, "CIRCLE").has(P.popupRadius, 8).has(P.popupItems, P.popupItems.default - "UNINSTALL").has(P.popupItemsDrawer, P.popupItemsDrawer.default).has(P.searchHistory, true).has(P.searchCards, true).has(P.searchOneRow, true)
+            .has(P.swipeVibrate, setOf("UP", "DOWN")).has(P.searchBarShadow, true).has(P.wallpaperColors, true).has(P.badgeStyle, "OFF").has(P.feed, OwnFeed.ID).has(P.nightStart, 1320).has(P.nightEnd, 360)
+        val b = file("preference_version" to 81001, "dock_cellspecs" to "1.1:false:13.0:262914:true:sans-serif-condensed:true:false", "folder_window_config" to "WINDOW:255:#ffffffff:24:true:true:3:4:VERTICAL:true:false:true", "nova_now" to false, "drawer_tabbar_position" to "TOP", "drawer_swipe_haptic" to false)
+        b.has(P.dockCell.matchDesktop, false).has(P.dockCell.iconScale, 110).has(P.folderScroll, "VERTICAL").has(P.feed, "").has(P.drawerTabs, true).has(P.swipeVibrate, setOf("DOWN"))
+        // Nobody has looked at how older ones do things, so nothing is made up.
+        assertEquals(file().snapshot.prefs, file("preference_version" to 70057).snapshot.prefs)
+    }
+
+    /** What Nova notes down for itself is neither imported nor held against anyone. */
+    @Test fun bookkeeping() = assertEquals(emptySet<String>(), file("advertisingId" to "x", "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed" to "x", "beta_group" to "x", "has_been_opened" to true, "win_back_shown" to 4, "integrations_x" to true, "lastSessionPauseTime" to 5).unmapped.keys)
+}

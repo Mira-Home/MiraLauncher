@@ -38,8 +38,13 @@ import app.miralauncher.str
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.Prefs
 
-/** A widget that can be added. Without [info] it is Mira's search bar. */
-class WidgetChoice(val info: AppWidgetProviderInfo?, val app: String, val label: String, val cols: Int, val rows: Int)
+/** A widget that can be added, or a shortcut that [maker] makes. Without either it is Mira's search bar. */
+class WidgetChoice(val info: AppWidgetProviderInfo?, val app: String, val label: String, val cols: Int, val rows: Int, val maker: android.content.pm.ActivityInfo? = null) {
+    val pkg get() = info?.provider?.packageName ?: maker?.packageName
+    /** What is dragged to a page. */
+    fun item() = maker?.let { ComponentName(it.packageName, it.name) }?.let { Item(target = Launchable.Launch(Makers.ask(it), label), title = label, container = 0) }
+        ?: Item(type = if (info == null) ItemType.SEARCH_BAR else ItemType.WIDGET, container = 0, w = cols.toFloat(), h = rows.toFloat(), provider = info?.provider)
+}
 
 /**
  * Hosts app widgets, and walks new or imported ones through Android's permission and setup screens.
@@ -133,17 +138,16 @@ class Widgets(private val l: LauncherActivity) {
         (android.os.Build.VERSION.SDK_INT < 28 || i.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0)
 
     /** Every widget on offer, by app, starting with Mira's own search bar. */
-    fun has(pkg: String) = manager.installedProviders.any { it.provider.packageName == pkg && offered(it) }
+    fun has(pkg: String) = manager.installedProviders.any { it.provider.packageName == pkg && offered(it) } || Makers.all(l, pkg).isNotEmpty()
 
     fun available(): List<WidgetChoice> {
         val pm = l.packageManager
         val apps = HashMap<String, String>()
-        return listOf(WidgetChoice(null, l.str(R.string.app_name), l.str(R.string.search_bar), l.app.store.cols(l.app.prefs), 1)) + manager.installedProviders.filter(::offered).map { i ->
-            val pkg = i.provider.packageName
-            val app = apps.getOrPut(pkg) { try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg } }
+        fun app(pkg: String) = apps.getOrPut(pkg) { try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg } }
+        return (listOf(WidgetChoice(null, l.str(R.string.app_name), l.str(R.string.search_bar), l.app.store.cols(l.app.prefs), 1)) + manager.installedProviders.filter(::offered).map { i ->
             val (w, h) = span(i)
-            WidgetChoice(i, app, i.loadLabel(pm), w, h)
-        }.let { all -> val o = l.app.apps.byName; all.sortedWith(compareBy(o, WidgetChoice::app).thenBy(o, WidgetChoice::label)) }
+            WidgetChoice(i, app(i.provider.packageName), i.loadLabel(pm), w, h)
+        } + Makers.all(l).map { WidgetChoice(null, app(it.activityInfo.packageName), it.loadLabel(pm).toString(), 1, 1, it.activityInfo) }).let { all -> val o = l.app.apps.byName; all.sortedWith(compareBy(o, WidgetChoice::app).thenBy(o, WidgetChoice::label)) }
     }
 
     /** A preview the app has drawn for this very phone, if any. */
@@ -153,8 +157,24 @@ class Widgets(private val l: LauncherActivity) {
         else manager.getWidgetPreview(i.provider, i.profile, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
 
     fun add(w: WidgetChoice) {
-        if (w.info == null) { l.app.store.save(place(Item(type = ItemType.SEARCH_BAR), w.cols, w.rows)); l.rebuild() }
+        if (w.maker != null) make(w.item())
+        else if (w.info == null) { l.app.store.save(place(Item(type = ItemType.SEARCH_BAR), w.cols, w.rows)); l.rebuild() }
         else bind(place(Item(type = ItemType.WIDGET, provider = w.info.provider), w.cols, w.rows), w.info)
+    }
+
+    /** Has another app make a shortcut in the place of [item], which goes if the user backs out. One that is not on a page yet gets a place then. */
+    fun make(item: Item) {
+        val placed = item.id != 0L
+        fun back() { if (placed) { val f = l.app.store.parent(item); l.app.store.delete(item); f?.let(l.app.store::tidyFolder); if (!l.isDestroyed) l.rebuild() } }
+        try {
+            l.startForResult(Makers.ask(Makers.of(item) ?: return)) { code, answer ->
+                if (code != Activity.RESULT_OK) back() else Makers.made(l.app, answer) { made ->
+                    if (made == null) return@made back()
+                    item.target = made.target; item.title = made.title; item.icon = made.icon; item.customIcon = made.customIcon
+                    l.app.store.save(if (placed) item else place(item.copy(container = Box.DESKTOP), 1, 1)); if (!l.isDestroyed) l.rebuild()
+                }
+            }
+        } catch (_: ActivityNotFoundException) { back() } catch (_: SecurityException) { back() }
     }
 
     /** Connects a widget that was just dropped on a page. It is taken away again if the user backs out. */

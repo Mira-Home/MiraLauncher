@@ -91,7 +91,7 @@ class GestureLayer(context: Context) : FrameLayout(context) {
             val dx = e.x - x0; val dy = e.y - y0
             if (!moved && hypot(dx, dy) > slop) { moved = true; stopTimer() }
             if (moved && dy < -slop && -dy > 1.6f * abs(dx) && !claimUp && !(second && isAssigned(Gesture.DOUBLE_TAP_SWIPE_UP)) && follower?.begin() == true) {
-                take(); following = true; follower?.move(-dy - slop)
+                feel(true); take(); following = true; follower?.move(-dy - slop)
             } else if (abs(dy) > dp(40) && abs(dy) > 1.6f * abs(dx)) vertical(dy)
             else if (abs(dx) > dp(40) && abs(dx) > 1.6f * abs(dy) && atEdge((dx < 0) != rtl)) fire(if (dx < 0) Gesture.SWIPE_LEFT else Gesture.SWIPE_RIGHT)
         }
@@ -126,8 +126,14 @@ class GestureLayer(context: Context) : FrameLayout(context) {
             else -> Gesture.SWIPE_DOWN
         }
         // An unassigned double-tap swipe behaves like the plain swipe.
-        fire(if (isAssigned(g)) g else if (up) Gesture.SWIPE_UP else Gesture.SWIPE_DOWN)
+        val does = if (isAssigned(g)) g else if (up) Gesture.SWIPE_UP else Gesture.SWIPE_DOWN
+        if (isAssigned(does)) feel(up)
+        fire(does)
     }
+
+    /** Which swipes can be felt: see [app.miralauncher.model.P.swipeVibrate]. */
+    var vibrates = emptySet<String>()
+    private fun feel(up: Boolean) { if ((if (up) "UP" else "DOWN") in vibrates) performHapticFeedback(if (android.os.Build.VERSION.SDK_INT >= 30) android.view.HapticFeedbackConstants.GESTURE_START else android.view.HapticFeedbackConstants.VIRTUAL_KEY) }
 
     private fun twoFingers(e: MotionEvent) {
         val ratio = span(e) / span0.coerceAtLeast(1f)

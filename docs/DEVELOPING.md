@@ -51,10 +51,10 @@ When every test passes, the APK is also published on the **Releases** page:
 
 - Each push to `main` publishes a pre-release such as `v0.2.0-dev.25`, if a signing key is set up (below).
 - What a release says about itself comes from [CHANGELOG.md](../CHANGELOG.md). Add a line there for whatever a user would notice.
-- A tag publishes a release, or a pre-release if it has a hyphen, such as `v0.3.0-beta.1`:
+- A tag publishes a release, or a pre-release if it has a hyphen, such as `v0.5.0-rc.1`:
 
 ```bash
-git tag v0.3.0-beta.1 && git push origin v0.3.0-beta.1
+git tag v0.5.0-rc.1 && git push origin v0.5.0-rc.1
 ```
 
 Each run also makes the bundles that Google Play takes, with and without the wallpaper zoom (`-Pzoom=false`). Mira is not there yet:

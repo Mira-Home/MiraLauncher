@@ -195,7 +195,6 @@
     <string name="icon_of_app">किसी दूसरे ऐप का आइकॉन…</string>
     <string name="not_installed_suffix">%1$s (इंस्टॉल नहीं है)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (वर्क)</string>
     <string name="opacity">अपारदर्शिता</string>
     <string name="red">लाल</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">“%1$s” पर निर्भर करता है</string>
     <string name="chosen">चुना गया</string>
     <string name="look">स्टाइल</string>
-    <string name="content">सामग्री</string>
     <string name="behaviour">काम करने का तरीका</string>
     <string name="changes">बदलाव</string>
     <string name="colours">रंग</string>
@@ -807,9 +805,12 @@
     <string name="open_address">%1$s खोलें</string>
     <string name="gesture_swipe_left">आखिरी पेज पर बाईं ओर स्वाइप करना</string>
     <string name="gesture_swipe_right">पहले पेज पर दाईं ओर स्वाइप करना</string>
+    <string name="swipe_vibrate">स्वाइप करने पर वाइब्रेट करें</string>
     <string name="sideways_about">बाईं या दाईं ओर स्वाइप करने के लिए, “कभी न खत्म होने वाला स्क्रोल” बंद होना चाहिए। अगर फ़ीड है, तो वह दाईं ओर स्वाइप करने की जगह ले लेता है।</string>
     <string name="match_home_size">होम स्क्रीन के आइकॉन के साइज़ से मिलाएं</string>
     <string name="widget_radius">विजेट के कोनों की गोलाई</string>
+    <string name="drop_targets">खींचते समय लक्ष्य</string>
+    <string name="drop_targets_about">आइकॉन खींचते समय सबसे ऊपर हटाएं, ऐप की जानकारी और अनइंस्टॉल करें दिखते हैं</string>
     <string name="undo_bar">पहले जैसा करने का विकल्प दें</string>
     <string name="undo_bar_about">होम स्क्रीन से कुछ हटाने के बाद कुछ सेकंड तक</string>
     <string name="edge_shadow">स्टेटस बार और डॉक की परछाई</string>
@@ -827,6 +828,10 @@
     <string name="convert_units_about">जैसे, “70F” या “1/2 pounds in grams”</string>
     <string name="more_providers">खोज की दूसरी सेवाएं</string>
     <string name="one_row">मिले हुए ऐप एक ही पंक्ति में दिखाएं</string>
+    <string name="search_history">खोजें याद रखें</string>
+    <string name="search_history_about">आपके टाइप करने से पहले पिछली खोजें फिर से दिखाता है। वे इसी फ़ोन पर रहती हैं और किसी बैकअप में नहीं होतीं।</string>
+    <string name="recent_searches">हाल की खोजें</string>
+    <string name="forget_searches">हाल की खोजें भूल जाएं</string>
     <string name="private_keyboard">गुप्त कीबोर्ड</string>
     <string name="private_keyboard_about">कीबोर्ड से कहता है कि आप खोज में जो टाइप करते हैं उसे याद न रखे। हर कीबोर्ड यह बात नहीं मानता</string>
     <string name="feed_anywhere">फ़ीड किसी भी पेज से खोलें</string>

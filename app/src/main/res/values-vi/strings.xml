@@ -195,7 +195,6 @@
     <string name="icon_of_app">Biểu tượng của ứng dụng khác…</string>
     <string name="not_installed_suffix">%1$s (chưa cài đặt)</string>
     <string name="with_ellipsis">%1$s…</string>
-    <string name="name_pair">%1$s: %2$s</string>
     <string name="work_suffix">%1$s (công việc)</string>
     <string name="opacity">Độ mờ đục</string>
     <string name="red">Đỏ</string>
@@ -296,7 +295,6 @@
     <string name="needs_other">Phụ thuộc vào “%1$s”</string>
     <string name="chosen">đã chọn</string>
     <string name="look">Kiểu</string>
-    <string name="content">Nội dung</string>
     <string name="behaviour">Hoạt động</string>
     <string name="changes">Thay đổi</string>
     <string name="colours">Màu sắc</string>
@@ -790,9 +788,12 @@
     <string name="open_address">Mở %1$s</string>
     <string name="gesture_swipe_left">Vuốt sang trái ở trang cuối cùng</string>
     <string name="gesture_swipe_right">Vuốt sang phải ở trang đầu tiên</string>
+    <string name="swipe_vibrate">Rung khi vuốt</string>
     <string name="sideways_about">“Cuộn vô tận” phải tắt thì mới dùng được thao tác vuốt sang trái hoặc phải. Nếu có bảng tin, bảng tin sẽ thay cho thao tác vuốt sang phải.</string>
     <string name="match_home_size">Theo kích thước biểu tượng trên màn hình chính</string>
     <string name="widget_radius">Bán kính góc của tiện ích</string>
+    <string name="drop_targets">Đích khi kéo</string>
+    <string name="drop_targets_about">Gỡ bỏ, Thông tin ứng dụng và Gỡ cài đặt hiện ở trên cùng khi bạn kéo một biểu tượng</string>
     <string name="undo_bar">Cho phép hoàn tác</string>
     <string name="undo_bar_about">Trong vài giây sau khi gỡ bỏ thứ gì đó khỏi màn hình chính</string>
     <string name="edge_shadow">Bóng của thanh trạng thái và thanh dock</string>
@@ -810,6 +811,10 @@
     <string name="convert_units_about">Ví dụ: “70F” hoặc “1/2 pounds in grams”</string>
     <string name="more_providers">Dịch vụ tìm kiếm khác</string>
     <string name="one_row">Giới hạn ứng dụng tìm được trong một hàng</string>
+    <string name="search_history">Nhớ các lần tìm kiếm</string>
+    <string name="search_history_about">Gợi ý lại các lần tìm kiếm gần nhất trước khi bạn gõ. Chúng ở lại trên điện thoại này và không có trong bản sao lưu nào.</string>
+    <string name="recent_searches">Tìm kiếm gần đây</string>
+    <string name="forget_searches">Quên các lần tìm kiếm gần đây</string>
     <string name="private_keyboard">Bàn phím ẩn danh</string>
     <string name="private_keyboard_about">Yêu cầu bàn phím không ghi nhớ những gì bạn nhập khi tìm kiếm. Không phải bàn phím nào cũng tuân theo</string>
     <string name="feed_anywhere">Mở bảng tin từ mọi trang</string>

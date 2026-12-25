@@ -74,7 +74,7 @@ class LauncherActivity : AppCompatActivity() {
     private val folders = ArrayList<FolderWindow>()
     private val folder get() = folders.lastOrNull()
     private var popup: PopupMenu? = null
-    private var search: SearchOverlay? = null
+    var search: SearchOverlay? = null; private set
     private var previews: Previews? = null
     private var editor: HomeEditor? = null
     private var widgetPanel: WidgetPanel? = null
@@ -359,7 +359,7 @@ class LauncherActivity : AppCompatActivity() {
 
         val scroll = look.ms(320, p[P.scrollSpeed])
         workspace = PagedView(this).apply { effect = p[P.scrollEffect]; infinite = p[P.infiniteScroll] && p[P.feed].isEmpty(); durationMs = scroll }
-        useFeed(p[P.feed]); workspace.edgeAnywhere = p[P.feedAnywhere]
+        home.vibrates = p[P.swipeVibrate]; useFeed(p[P.feed]); workspace.edgeAnywhere = p[P.feedAnywhere]
         for (s in 0 until app.store.pages(p)) workspace.addView(CellLayout(this, app.store.cols(p), app.store.rows(p)).apply {
             setPadding(dp(p[P.desktopPadW]), dp(p[P.desktopPadH]), dp(p[P.desktopPadW]), dp(p[P.desktopPadH]))
             app.store.inBox(Box.DESKTOP, s).forEach { put(viewFor(it), it.x, it.y, it.w, it.h, it) }
@@ -496,6 +496,8 @@ class LauncherActivity : AppCompatActivity() {
             if (offered(item)) v.contentDescription = str(R.string.not_installed_suffix, item.title)
             v.setOnClickListener {
                 if (offered(item)) { actions.install((t as Launchable.App).component.packageName); return@setOnClickListener }
+                // Mira was ended before the other app had answered.
+                if (Makers.of(item) != null) return@setOnClickListener widgets.make(item)
                 actions.open(t, v)
                 if (item.container == 0L && p[P.drawerCloseOnLaunch] && t !is Launchable.Do) root.postDelayed({ closeFolders(); drawer.close(false); closeSearch(); fadeHome(false) }, 400)
             }
@@ -523,7 +525,7 @@ class LauncherActivity : AppCompatActivity() {
         v.badge = b.sumOf { it.count }
         v.badgeIcon = if (p[P.badgeStyle] == "DYNAMIC") b.firstOrNull()?.icon?.loadDrawable(this) else null
         val color = if (p[P.badgeAutoColor] && v.badge > 0) v.icon?.let(::dominant) ?: p[P.badgeColor] else p[P.badgeColor]
-        v.badgeLook = BadgeLook(p[P.badgeStyle], p[P.badgePosition], p[P.badgeSize] / 100f, color)
+        v.badgeLook = BadgeLook(p[P.badgeStyle], p[P.badgePosition], p[P.badgeSize] / 100f, color, p[P.badgeRadius] / 100f, p[P.badgeOutline])
     }
 
     /** The most saturated colour of the icon, for a badge that matches it. */
@@ -740,7 +742,7 @@ class LauncherActivity : AppCompatActivity() {
     fun beginPress(item: Item, v: View, fromDrawer: Boolean) {
         val locked = app.prefs[P.desktopLock]
         val b = boundsInRoot(v).let { r -> if (v is IconView) v.iconBounds().let { Rect(r.left + it.left.toInt(), r.top + it.top.toInt(), r.left + it.right.toInt(), r.top + it.bottom.toInt()) } else r }
-        val show = app.prefs[P.popupItems]
+        val show = app.prefs[if (fromDrawer) P.popupItemsDrawer else P.popupItems]
         val t = item.target
         val rows = ArrayList<MenuRow>()
         val offers = ArrayList<MenuRow>()
@@ -762,7 +764,7 @@ class LauncherActivity : AppCompatActivity() {
         if (group != null) {
             if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editFolder(group) }
             // Inside a folder or on another tab it would be unclear where it is hidden from.
-            if (fromDrawer && folders.isEmpty() && drawer.inMain) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { hideFolder(group) }
+            if (fromDrawer && "HIDE" in show && folders.isEmpty() && drawer.inMain) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { hideFolder(group) }
         }
         if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { if (fromDrawer && t is Launchable.App) editApp(item) else editItem(item) }
         if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow(str(R.string.menu_resize), symbol = R.drawable.ic_resize) {
@@ -770,7 +772,7 @@ class LauncherActivity : AppCompatActivity() {
             (v.parent as? CellLayout)?.let { c -> resize = ResizeFrame(this, item, c, v).also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) } }
         }
         if (!locked && !fromDrawer && "REMOVE" in show) rows += MenuRow(str(R.string.remove), symbol = R.drawable.ic_remove) { removeItem(item); rebuild() }
-        if (fromDrawer && t is Launchable.App) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
+        if (fromDrawer && "HIDE" in show && t is Launchable.App) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
         if (!locked && t is Launchable.App && "WIDGETS" in show && widgets.has(t.component.packageName)) rows += MenuRow(str(R.string.menu_widgets), symbol = R.drawable.ic_widgets) { closeFolders(); openWidgets(t.component.packageName) }
         if (t is Launchable.App && "INFO" in show) rows += MenuRow(str(R.string.menu_info), symbol = R.drawable.ic_info) { actions.appInfo(t) }
         if (t is Launchable.App && "STORE" in show) rows += MenuRow(str(R.string.app_store), symbol = R.drawable.ic_store) { actions.install(t.component.packageName) }
@@ -1261,6 +1263,7 @@ class LauncherActivity : AppCompatActivity() {
                 duration = 130; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.REVERSE
                 addUpdateListener { a -> eachIcon { n, icon -> icon.rotation = (a.animatedValue as Float) * if (n % 2 == 0) 1.8f else -1.8f } }; start()
             }
+            if (!app.prefs[P.dropTargets]) return
             val rows = ArrayList<Pair<String, (Item) -> Unit>>()
             rows += (if (isNew) str(R.string.cancel_drag) else str(R.string.remove)) to { x -> if (!isNew) removeItem(x) }
             (i.target as? Launchable.App)?.let { t -> rows += str(R.string.drag_info) to { actions.appInfo(t) }; rows += str(R.string.menu_uninstall) to { actions.uninstall(t) } }
@@ -1306,11 +1309,11 @@ class LauncherActivity : AppCompatActivity() {
             if (zone != null) (zone.tag as (Item) -> Unit)(i)
             else if (!drop(i, x, y)) toast(str(R.string.no_room))
             val open = if (zone == null) folders.filter { it.folder != null } else emptyList()
-            val connect = i.takeIf { zone == null && isNew && it.type == ItemType.WIDGET && it.id != 0L }
+            val connect = i.takeIf { zone == null && isNew && (it.type == ItemType.WIDGET || Makers.of(it) != null) && it.id != 0L }
             reset(); rebuild()
             // Sorting a folder usually takes more than one move, so it stays open.
             open.forEach { if (it.folder in app.store.items) openFolder(it.folder!!, null, it) }
-            connect?.let(widgets::connect)
+            connect?.let { if (it.type == ItemType.WIDGET) widgets.connect(it) else widgets.make(it) }
         }
 
         private fun eachIcon(f: (Int, View) -> Unit) { for (pages in listOf(workspace, dock)) (pages.getChildAt(pages.page) as? ViewGroup)?.let { c -> for (i in 0 until c.childCount) (c.getChildAt(i) as? IconView)?.let { f(i, it) } } }

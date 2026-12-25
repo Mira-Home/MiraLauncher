@@ -29,6 +29,11 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
 
     internal fun parse(p: XmlPullParser? = xml("appfilter")) {
         p ?: return
+        // Some lists have a slip far down. What stands above it is good, and better than no pack at all.
+        try { read(p) } catch (e: XmlPullParserException) { if (icons.isEmpty()) throw e else android.util.Log.w("Mira", "The list of $pkg ends early", e) }
+    }
+
+    private fun read(p: XmlPullParser) {
         while (p.next() != XmlPullParser.END_DOCUMENT) {
             if (p.eventType != XmlPullParser.START_TAG) continue
             fun a(n: String): String? = p.getAttributeValue(null, n)
@@ -52,7 +57,7 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
         val id = res.getIdentifier(name, "xml", pkg)
         if (id != 0) return res.getXml(id)
         return try {
-            XmlPullParserFactory.newInstance().newPullParser().apply { setInput(res.assets.open("$name.xml"), null) }
+            XmlPullParserFactory.newInstance().newPullParser().apply { setInput(res.assets.open("$name.xml").use { it.readBytes() }.inputStream(), null) }
         } catch (_: IOException) { null }
     }
 
