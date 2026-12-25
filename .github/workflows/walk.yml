@@ -12,7 +12,7 @@ jobs:
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk mira.apk && git rev-parse HEAD > built.txt && cat built.txt
-      - run: git checkout -q HEAD~1 && ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk before.apk
+      - run: git checkout -q ce7e115~1 && ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk before.apk
       - uses: actions/upload-artifact@v7
         with: { name: app, path: "*.apk", retention-days: 3 }
   walk:
@@ -21,8 +21,8 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        part: [clock]
-        api: [26, 28, 31, 34, 36]
+        part: [updated]
+        api: [28, 31, 35]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
