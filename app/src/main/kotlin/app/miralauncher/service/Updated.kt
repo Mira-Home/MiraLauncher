@@ -13,9 +13,9 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * An update ends Mira, and Android then sometimes shows the launcher that was used before it, until Home is pressed. If Mira was on the
- * screen, it comes back by itself. Newer versions of Android let the default launcher start its home screen for that. Android 10 and 11
- * refuse it while the other launcher runs, unless Mira's accessibility service is on: so Mira tries again as soon as that is connected.
+ * An update ends Mira, and Android then shows the launcher that was used before it, if that still runs, until Home is pressed. If Mira was
+ * on the screen, it comes back by itself. Most versions of Android let the default launcher start its home screen for that. Android 10 and
+ * 11 refuse it, unless Mira's accessibility service is on: so Mira tries again as soon as that is connected.
  */
 class Updated : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) { if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) { at = SystemClock.elapsedRealtime(); back(c) } }

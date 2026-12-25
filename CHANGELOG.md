@@ -183,15 +183,17 @@ lines that were added since the one before it, and a release lists all of its se
 - The names of widgets are in the middle again, below their pictures.
 - A color that is "Automatic" starts as what you see when you change it, can no longer stay invisible once you choose one, and "Automatic" can
   be chosen again.
+- The shadow of the search bar on the home screen and in the drawer lies around it, and no longer turns a see-through bar gray.
+- With the glass effect, the settings no longer offer a shadow for the dock and for folders, which glass does not have.
 - Taking the clock off the status bar no longer brings up the signs for a locked rotation and for headphones, which then stayed there.
 - The box for the address of your own search engine has a title and says what belongs in it.
 - The pages "About" and "Feed" no longer say that Mira cannot go online. It does so only for what you turn on yourself.
-- After an update that was installed while Mira was on the screen, Mira is there again, not the launcher you used before it.
+- After an update that was installed while Mira was on the screen, Mira is there again, not the launcher you used before it. Android 10 and 11 allow that only with Mira's accessibility service on; without it, press Home once.
 - Files that cannot be written, such as on a full or disconnected drive, are reported instead of making Mira crash.
 - The pictures of the icon shapes always use an app whose icon can take on any shape, so that the shapes can be told apart.
 - The menu of a held icon and its arrow are one piece, with one line around both, and show glass all over with the glass theme.
 - Smooth corners on that menu, and on the bright edge of glass, on Android 13 and newer.
-- No more faint grey box behind menus and folders: their shadow was cut off in a straight line.
+- No more faint gray box behind menus and folders: their shadow was cut off in a straight line.
 - The lines between settings follow when a page is pulled past its end.
 - A card with nothing on it is no longer shown.
 - The app icons of calendars that show the date in the way Nova asks for now do so in Mira too.

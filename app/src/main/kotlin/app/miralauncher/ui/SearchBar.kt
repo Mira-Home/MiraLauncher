@@ -7,6 +7,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextClock
@@ -44,8 +45,17 @@ open class BarWithButtons(protected val l: LauncherActivity, private val on: Set
     fun dress(ground: android.graphics.drawable.Drawable, radius: Float, outline: Boolean, shadow: Boolean) {
         background = ground
         if (outline) foreground = Look.rounded(Color.TRANSPARENT, radius).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 110)) }
-        if (shadow) { elevation = dp(4).toFloat(); outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, minOf(radius, v.height / 2f)) } }
+        shade = if (shadow) radius else null
     }
+    /** How round the shadow is, if there is one. */
+    private var shade: Float? = null
+    private var shadow: Shade? = null
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow(); val r = shade ?: return
+        // The page that it is on or the whole home screen or drawer, as what is closer ends right beside it.
+        generateSequence(parent as? ViewGroup) { it.parent as? ViewGroup }.firstOrNull { it is CellLayout || it is GestureLayer || it.parent is AppDrawer }?.let { shadow = Shade(this, it, r).apply { show() } }
+    }
+    override fun onDetachedFromWindow() { shadow?.remove(); shadow = null; super.onDetachedFromWindow() }
 
     fun addButtons() {
         val p = l.app.prefs; val date = "DATE" in on && !stands

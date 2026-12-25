@@ -516,7 +516,7 @@ class Page : PreferenceFragmentCompat() {
             sample(P.dockCell); switch(P.dockEnabled, str(R.string.show_dock)) { again() }
             only(p[P.dockEnabled], str(R.string.show_dock)) {
                 section(str(R.string.layout)) { slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll)); switch(P.dockKeepPage, str(R.string.remember_position)); sub("dock_cell") }
-                section(str(R.string.background)) { color(P.dockColor, str(R.string.background_color)); sub("dock_corners"); switch(P.dockShadow, str(R.string.shadow)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); sub("dock_space") }
+                section(str(R.string.background)) { color(P.dockColor, str(R.string.background_color)); sub("dock_corners"); if (!p[P.glass]) switch(P.dockShadow, str(R.string.shadow)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); sub("dock_space") }
                 section(str(R.string.behaviour)) {
                     switch(P.dockOverlay, str(R.string.dock_overlay), str(R.string.dock_overlay_about)) { again() }
                     only(p[P.dockOverlay], str(R.string.dock_overlay)) { switch(P.dockAutoClose, str(R.string.dock_auto_close)) }
@@ -591,7 +591,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.folderScroll, str(R.string.scroll_direction), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal))) }
         "window" -> {
             sample(P.folderCell); color(P.folderBackground, str(R.string.background_color))
-            only(p[P.folderStyle] == "WINDOW", str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp"); switch(P.folderShadow, str(R.string.shadow)) }
+            only(p[P.folderStyle] == "WINDOW", str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp"); if (!p[P.glass]) switch(P.folderShadow, str(R.string.shadow)) }
         }
         "name" -> { switch(P.folderTitle, str(R.string.show_name)) { again() }; only(p[P.folderTitle], str(R.string.show_name)) { choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom))) } }
         "animation" -> {
