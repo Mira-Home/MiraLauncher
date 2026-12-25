@@ -212,6 +212,10 @@ lines that were added since the one before it, and a release lists all of its se
 - With "One color", as in the themes Ink and Chalk, icons stay flat where they can be recognized that way. Others, such as a burger with all its layers, keep some light and dark.
 - With "One color" and themed icons, full pictures such as those of many games are now mostly dark in dark mode and mostly light in light
   mode. Until now they looked much the same in both.
+- With "One color", glass and themed icons, games whose icon is a scene with a word or a number in front of it no longer lose the scene. Only
+  the word was left of some.
+- With "One color" and themed icons, detailed pictures such as faces and camera lenses no longer look like the negative of a photo, and
+  smiles, envelopes and other details no longer vanish into the shape around them.
 - A folder in the preview of another folder has the shape, preview style, color and outline that you chose for folders. It was always a gray rounded square with four icons.
 - The pictures of the icon shapes in the settings are there at once. They could take several seconds.
 - The pictures of the icon shapes always use an app whose icon can take on any shape, so that the shapes can be told apart.

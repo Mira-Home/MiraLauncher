@@ -560,17 +560,17 @@ class Icons(private val app: App) {
         else if (dark) app.getColor(android.R.color.system_accent2_800) to app.getColor(android.R.color.system_accent1_200)
         else app.getColor(android.R.color.system_accent1_100) to app.getColor(android.R.color.system_accent1_700)
 
-    /** The icon in the chosen style. [back] is its background alone, if that is known, and [glyph] the one-colour picture that some apps bring. */
-    private fun styled(b: Bitmap, back: Bitmap? = null, glyph: Bitmap? = null, at: android.graphics.Path? = null): Bitmap {
+    /** The icon in the chosen style. [layers] are what the app made it of, if that is known, and [glyph] the one-colour picture that some apps bring. */
+    private fun styled(b: Bitmap, layers: IconStyle.Layers? = null, glyph: Bitmap? = null, at: android.graphics.Path? = null): Bitmap {
         val p = app.prefs
         val style = style()
         if (style == "NORMAL" || style == THEMED && glyph == null && !p[P.themeAll]) return b
         val inset = size * MARGIN
         val path = at ?: IconShapes.path(p.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }
         return when (style) {
-            THEMED -> tones().let { (tile, ink) -> IconStyle.glyph(b, back, glyph, path, tile, ink, SHADED) }
-            "GLYPH" -> IconStyle.glyph(b, back, glyph, path, p[P.iconTile], p[P.iconGlyph], SHADED, flat = true)
-            else -> IconStyle.glass(b, back, glyph, path, style)
+            THEMED -> tones().let { (tile, ink) -> IconStyle.glyph(b, layers, glyph, path, tile, ink, SHADED) }
+            "GLYPH" -> IconStyle.glyph(b, layers, glyph, path, p[P.iconTile], p[P.iconGlyph], SHADED, flat = true)
+            else -> IconStyle.glass(b, layers, glyph, path, style)
         }
     }
 
@@ -581,7 +581,7 @@ class Icons(private val app: App) {
         // Layers are 108 units wide of which the middle 72 are visible.
         fun layer(x: Drawable) = draw { c -> x.setBounds(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed); x.draw(c) }
         val glyph = if (Build.VERSION.SDK_INT >= 33 && style != "GLASS_COLOR") d.monochrome?.let { layer(it.mutate()) } else null
-        return styled(plain(d, cut), d.background?.let(::layer), glyph, IconShapes.path(cut, size - 2 * size * MARGIN).apply { offset(size * MARGIN, size * MARGIN) })
+        return styled(plain(d, cut), d.background?.let { IconStyle.Layers(layer(it), d.foreground?.let(::layer)) }, glyph, IconShapes.path(cut, size - 2 * size * MARGIN).apply { offset(size * MARGIN, size * MARGIN) })
     }
 
     /** Cut to the shape, as the app has it. */

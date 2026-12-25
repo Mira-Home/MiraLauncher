@@ -186,6 +186,48 @@ class ThemeTest {
         val shield = icon(0xFFFFFFFF, 0xFFE8EEF8); assertEquals("flat", setOf(255), tones(shield, true)); assertTrue("unlike a themed icon: ${tones(shield, false)}", tones(shield, false) != setOf(255))
     }
 
+    /** Apps give their icon as something behind and something in front of it, but which of the two is the picture is up to them. */
+    @Test fun aSceneIsNoTile() {
+        val n = 200; val shape = IconShapes.path("SQUIRCLE", n.toFloat()); val tile = Color.BLACK; val ink = Color.WHITE
+        fun layer(f: (Canvas, Paint) -> Unit) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { f(Canvas(it), Paint()) }
+        fun icon(vararg of: Bitmap) = layer { c, _ -> c.clipPath(shape); of.forEach { c.drawBitmap(it, 0f, 0f, null) } }
+        // Hills, a road and a car, and the "2" of the second part.
+        val scene = layer { c, q -> c.drawColor(0xFF58C8F0.toInt()); for (x in 0..9) { q.color = if (x % 2 == 0) 0xFF3C8A30.toInt() else 0xFFE8D060.toInt(); c.drawRect(x * 20f, 60f + x % 3 * 15, x * 20f + 20, 200f, q) }
+            q.color = 0xFFD02020.toInt(); c.drawRect(50f, 90f, 150f, 140f, q); q.color = 0xFF202020.toInt(); c.drawCircle(70f, 140f, 16f, q); c.drawCircle(130f, 140f, 16f, q) }
+        val word = layer { c, q -> q.color = 0xFFFFC020.toInt(); c.drawRect(130f, 130f, 160f, 175f, q) }
+        val plain = layer { c, _ -> c.drawColor(Color.WHITE) }; val disc = layer { c, q -> q.color = 0xFF2060E0.toInt(); c.drawCircle(100f, 100f, 45f, q) }
+        fun one(back: Bitmap, front: Bitmap, known: Boolean = true) = IconStyle.glyph(icon(back, front), if (known) IconStyle.Layers(back, front) else null, null, shape, tile, ink, .7f)
+        fun differ(b: Bitmap) = (30..170 step 4).flatMap { y -> (30..170 step 4).map { Color.red(b.getPixel(it, y)) } }.toSet().size
+        assertTrue("the scene behind is all there: ${differ(one(scene, word))}", differ(one(scene, word)) > 20 && one(scene, word).sameAs(one(scene, word, known = false)))
+        assertTrue("so is one in front of something nobody sees", one(plain, scene).sameAs(one(plain, scene, known = false)))
+        val g = one(plain, disc); assertEquals("a tile is a tile", tile, g.getPixel(100, 30)); assertEquals("with a picture on it", ink, g.getPixel(100, 100))
+        // Such as a pattern that hardly shows, or colours that go from the middle outwards.
+        val soft = layer { c, q -> q.shader = android.graphics.RadialGradient(60f, 40f, 190f, 0xFFFFE070.toInt(), 0xFFE04060.toInt(), android.graphics.Shader.TileMode.CLAMP); c.drawPaint(q); q.shader = null; q.color = 0x18FFFFFF; for (x in 0..9) c.drawRect(x * 20f, 0f, x * 20f + 10, 200f, q) }
+        val h = one(soft, disc); for ((x, y) in listOf(100 to 30, 30 to 100, 170 to 100, 100 to 170)) assertEquals("nothing at $x, $y", tile, h.getPixel(x, y))
+        assertTrue("glass too", IconStyle.glass(icon(scene, word), IconStyle.Layers(scene, word), null, shape, "GLASS").sameAs(IconStyle.glass(icon(scene, word), null, null, shape, "GLASS")))
+    }
+
+    /** A lens, a face or a smile on a tile keeps its light and dark, whichever way round the tile is. */
+    @Test fun nothingLooksLikeANegative() {
+        val n = 200; val shape = IconShapes.path("SQUIRCLE", n.toFloat()); val both = listOf(0xFF102040.toInt() to 0xFFE0E8FF.toInt(), 0xFFE0E8FF.toInt() to 0xFF102040.toInt())
+        fun icon(tile: Int, f: (Canvas, Paint) -> Unit) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { val c = Canvas(it); c.clipPath(shape); c.drawColor(tile); f(c, Paint(Paint.ANTI_ALIAS_FLAG)) }
+        val lens = icon(0xFFD0D2D6.toInt()) { c, q ->
+            for (k in 0..11) { q.color = Color.rgb(20 + k % 4 * 26, 24 + k % 3 * 18, 34 + k % 5 * 28); c.drawCircle(100f, 100f, 74f - 5 * k, q) }
+            q.color = 0xFFD0D2D6.toInt(); c.drawCircle(80f, 80f, 11f, q) // a reflection as bright as the tile
+        }
+        for ((tile, ink) in both) {
+            val g = IconStyle.glyph(lens, null, null, shape, tile, ink, .7f); fun light(x: Int, y: Int) = Color.green(g.getPixel(x, y))
+            val body = (30..170 step 3).filter { it !in 60..100 }.map { light(it, 100) }.average()
+            assertTrue("the reflection is the brightest: ${light(80, 80)}, $body", light(80, 80) > body + 40); assertNotEquals("the lens can be told from the tile", tile, g.getPixel(100, 170))
+        }
+        // Green on white: the dark smile stands out from the tile as much as the face does.
+        val smile = icon(Color.WHITE) { c, q -> q.color = 0xFF50C878.toInt(); c.drawCircle(100f, 100f, 60f, q); q.color = 0xFF101010.toInt(); c.drawRect(70f, 115f, 130f, 125f, q); c.drawCircle(80f, 85f, 8f, q); c.drawCircle(120f, 85f, 8f, q) }
+        for ((tile, ink) in both) {
+            val g = IconStyle.glyph(smile, null, null, shape, tile, ink, .7f); fun much(x: Int, y: Int) = (Color.green(g.getPixel(x, y)) - Color.green(tile)) / (Color.green(ink) - Color.green(tile)).toFloat()
+            assertTrue("the face is seen first: ${much(100, 60)}", much(100, 60) > .9f); assertTrue("and its smile too: ${much(100, 120)}", much(100, 120) < .6f && much(80, 85) < .6f)
+        }
+    }
+
     private fun Bitmap.map(f: (Int) -> Int) = copy(Bitmap.Config.ARGB_8888, true).also { b -> for (y in 0 until height) for (x in 0 until width) b.setPixel(x, y, f(getPixel(x, y))) }
 
     /** The board of a game: its edge is as even as that of a tile, but hardly any of it can be seen between the fields. */

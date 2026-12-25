@@ -20,6 +20,19 @@ object IconStyle {
     /** The picture on an icon: how much of each point belongs to it, and the colour of the tile, or null if it has none. */
     private class Parts(val part: FloatArray, val tile: Int?, val photo: Boolean, /** How much each point stands out from the tile, from 0 to 1. */ val depth: FloatArray? = null)
 
+    /** What an app gives for its icon: something behind, and something in front of it. */
+    class Layers(val back: Bitmap, val front: Bitmap?)
+
+    /**
+     * What is behind, if it is the tile that the picture is on. Many games have the picture itself there, and only a word in front of it. With others
+     * all of it is in front, and nobody ever sees what is behind.
+     */
+    private fun Layers.tile(px: IntArray, w: Int): IntArray? {
+        val b = pixels(back); if (b.count { Color.alpha(it) > 200 } <= .5f * b.size) return null
+        if (front != null) { val f = pixels(front); val all = px.count { Color.alpha(it) > 200 }; if (px.indices.count { Color.alpha(px[it]) > 200 && Color.alpha(f[it]) < 128 } < .04f * all) return null }
+        return b.takeIf { lost(b, FloatArray(b.size) { i -> if (Color.alpha(b[i]) > 200) 1f else 0f }, w) < PICTURE }
+    }
+
     /** A plain tile, or one that goes evenly from one colour to another, as most do. For each channel: the colour in the middle, and what is added to the right and down. */
     private class Tile(private val of: Array<FloatArray>) {
         fun at(x: Float, y: Float) = Color.rgb(value(0, x, y), value(1, x, y), value(2, x, y))
@@ -62,7 +75,8 @@ object IconStyle {
     private fun apart(a: Int, b: Int) = maxOf(abs(Color.red(a) - Color.red(b)), abs(Color.green(a) - Color.green(b)), abs(Color.blue(a) - Color.blue(b)))
     private fun mean(of: List<Int>) = Color.rgb(of.sumOf { Color.red(it) } / of.size, of.sumOf { Color.green(it) } / of.size, of.sumOf { Color.blue(it) } / of.size)
 
-    private fun parts(px: IntArray, back: IntArray?, w: Int): Parts {
+    private fun parts(px: IntArray, layers: Layers?, w: Int): Parts {
+        val back = layers?.tile(px, w)
         val h = px.size / w
         val solid = px.count { Color.alpha(it) > 200 }
         // Just inside the edge, all the way round, there is only tile, if there is a tile.
@@ -78,7 +92,7 @@ object IconStyle {
         // Something else may lie along one side, or along the top or bottom. What tells most of its own edge best is right.
         val (ground, _, told) = listOf(sides, ends, sides + ends).map { it.tile() }.maxBy { it.second }
         val even = told > .75f
-        val own = back != null && back.count { Color.alpha(it) > 200 } > .5f * back.size
+        val own = back != null
         if (!own && solid < .5f * px.size) return Parts(FloatArray(px.size) { Color.alpha(px[it]) / 255f }, null, false)
         if (!own && !even) return photo(px, rim)
         val off = IntArray(px.size) { i -> if (Color.alpha(px[i]) < 128) 0 else apart(px[i], if (own && Color.alpha(back[i]) > 200) back[i] else ground?.at((i % w).toFloat() / w - .5f, (i / w).toFloat() / h - .5f) ?: rim) }
@@ -178,36 +192,72 @@ object IconStyle {
 
     /**
      * How much of the picture nobody would see if all of it were drawn in one flat colour: where one colour ends and another begins in the middle of
-     * what is to be filled, such as between the layers of a burger. As a part of the whole icon.
+     * what is to be filled, such as between the layers of a burger. As a part of the whole icon. With [drawn], how much is lost if it is drawn that way.
      */
-    private fun lost(px: IntArray, part: FloatArray, w: Int): Float {
+    private fun lost(px: IntArray, part: FloatArray, w: Int, drawn: FloatArray? = null): Float {
         val h = px.size / w; val far = maxOf(2, w / 60); var n = 0
         // Filled well past both sides, or it is the edge of the picture itself.
         for (y in far until h - 2 * far) for (x in far until w - 2 * far) {
             val i = y * w + x; if (part[i] < FULL) continue
-            fun ends(step: Int): Boolean { for (k in -far..2 * far) if (part[i + k * step] < FULL) return false; return apart(px[i], px[i + far * step]) > 40 }
+            fun ends(step: Int): Boolean {
+                for (k in -far..2 * far) if (part[i + k * step] < FULL) return false
+                return apart(px[i], px[i + far * step]) > 40 && (drawn == null || abs(drawn[i] - drawn[i + far * step]) < .1f)
+            }
             if (ends(1) || ends(w)) n++
         }
         return n / px.size.toFloat()
     }
+
+    /** The picture without holes. What has the colour of the tile in the middle of it, such as a reflection or teeth, belongs to it. */
+    private fun whole(px: IntArray, part: FloatArray, w: Int): FloatArray {
+        val out = part.copyOf(); val inside = inside(px, w)
+        pieces(BooleanArray(px.size) { part[it] < FULL }, w) { at, n -> if ((0 until n).all { inside[at[it]] }) for (k in 0 until n) out[at[k]] = 1f }
+        return out
+    }
+
+    /** The mean of [a] over the picture. */
+    private fun mean(a: FloatArray, part: FloatArray): Float { var sum = 0f; var of = 0f; for (i in a.indices) { sum += a[i] * part[i]; of += part[i] }; return if (of > 0) sum / of else 0f }
+
+    /** How much of the picture has one of its four most common colours. A symbol has hardly any others. */
+    private fun few(px: IntArray, part: FloatArray): Float {
+        val many = IntArray(4096); var all = 0
+        for (i in px.indices) if (part[i] >= FULL) { val c = px[i]; many[(c shr 20 and 15 shl 8) or (c shr 12 and 15 shl 4) or (c shr 4 and 15)]++; all++ }
+        many.sort(); return (1..4).sumOf { many[many.size - it] } / all.coerceAtLeast(1).toFloat()
+    }
     private const val FULL = .95f
     /** From this much on, an icon is not drawn flat. */
     private const val LOST = .01f
+    /** How much weaker the darkest or the lightest of a picture on a tile may be. */
+    private const val DEEP = .8f
+    /** And from this much on, what is behind an icon is a picture rather than a tile. */
+    private const val PICTURE = .02f
 
     /**
      * Everything in one colour on a plain tile. [mono] is the one-colour picture that some apps bring for this. [shaded]: how much weaker what hardly
      * stands out from its tile may be. [flat]: only where the picture could not be told otherwise.
      */
-    fun glyph(icon: Bitmap, back: Bitmap?, mono: Bitmap?, shape: Path, tile: Int, ink: Int, shaded: Float = 0f, flat: Boolean = false): Bitmap {
+    fun glyph(icon: Bitmap, layers: Layers?, mono: Bitmap?, shape: Path, tile: Int, ink: Int, shaded: Float = 0f, flat: Boolean = false): Bitmap {
         val w = icon.width
         var found: Parts? = null
         val amount = if (mono != null) pixels(mono).let { p -> FloatArray(p.size) { Color.alpha(p[it]) / 255f } } else {
-            val px = pixels(icon); val x = parts(px, back?.let(::pixels), w); found = x
-            if (!x.photo) x.depth?.takeIf { shaded > 0 && !(flat && lost(px, x.part, w) < LOST) }?.let { d -> FloatArray(px.size) { x.part[it] * (1 - shaded * (1 - d[it])) } } ?: x.part
-            else {
-                // A photo keeps its light and dark, from all of the one colour to all of the other, but there is more of the tile than of the other.
-                val from = lights(px); val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5
-                lean(FloatArray(px.size) { val l = ((light(px[it]) - from.start) / (from.endInclusive - from.start)).coerceIn(0f, 1f); if (pale) l else 1 - l }, x.part, w)
+            val px = pixels(icon); val x = parts(px, layers, w); found = x
+            val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5
+            /** How much of the ink each point gets if light stays light and dark stays dark, from none to all of it. */
+            fun natural(part: FloatArray): FloatArray { val from = lights(px, part); return FloatArray(px.size) { val l = ((light(px[it]) - from.start) / (from.endInclusive - from.start)).coerceIn(0f, 1f); if (pale) l else 1 - l } }
+            val detail = if (x.photo || x.depth == null || shaded <= 0) 0f else lost(px, x.part, w)
+            // Next to a tile, what stands out most from it gets the most ink.
+            val usual = if (x.photo || x.depth == null || shaded <= 0 || flat && detail < LOST) x.part else FloatArray(px.size) { x.part[it] * (1 - shaded * (1 - x.depth[it])) }
+            val symbol = detail < LOST || few(px, x.part) >= .5f
+            when {
+                // A photo keeps its light and dark, but there is more of the tile than of the other colour.
+                x.photo -> lean(natural(x.part), x.part, w)
+                // So does a picture on a tile. A face on a white tile would look like a negative, and a smile in it could be gone.
+                detail >= LOST && usual !== x.part && (lost(px, x.part, w, usual) >= LOST || detail >= 2 * LOST && !symbol) -> {
+                    val part = if (symbol) x.part else whole(px, x.part, w)
+                    val n = natural(part); val turned = symbol && mean(n, part) < .5f // the main thing about a symbol is its shape
+                    FloatArray(px.size) { part[it] * (1 - DEEP * if (turned) n[it] else 1 - n[it]) }
+                }
+                else -> usual
             }
         }
         val front = createBitmap(w, icon.height)
@@ -222,8 +272,8 @@ object IconStyle {
     }
 
     /** The darkest and the lightest that there is more than a little of, but no closer together than would make a dull picture harsh. */
-    private fun lights(px: IntArray): ClosedFloatingPointRange<Float> {
-        val many = IntArray(256); for (c in px) if (Color.alpha(c) > 200) many[(light(c) * 255).toInt()]++
+    private fun lights(px: IntArray, part: FloatArray): ClosedFloatingPointRange<Float> {
+        val many = IntArray(256); for (i in px.indices) if (part[i] > .78f) many[(light(px[i]) * 255).toInt()]++
         val few = many.sum() * .03f
         fun end(order: IntProgression): Float { var n = 0; for (l in order) { n += many[l]; if (n > few) return l / 255f }; return order.last / 255f }
         val low = end(0..255); val high = end(255 downTo 0); val more = (.45f - (high - low)).coerceAtLeast(0f) / 2
@@ -267,11 +317,11 @@ object IconStyle {
      * The picture on see-through glass. LIQUID: white on clear glass that catches the light at its edge.
      * GLASS_COLOR: in its own colours on glass tinted like the tile it had. GLASS: white on smoky glass.
      */
-    fun glass(icon: Bitmap, back: Bitmap?, mono: Bitmap?, shape: Path, kind: String): Bitmap {
+    fun glass(icon: Bitmap, layers: Layers?, mono: Bitmap?, shape: Path, kind: String): Bitmap {
         val w = icon.width; val h = icon.height; val px = pixels(icon)
         val colored = kind == "GLASS_COLOR"; val smoky = kind == "GLASS"
         val brought = if (colored) null else mono?.let(::pixels)
-        val x = if (brought != null) Parts(FloatArray(px.size) { Color.alpha(brought[it]) / 255f }, 0, false) else parts(px, back?.let(::pixels), w)
+        val x = if (brought != null) Parts(FloatArray(px.size) { Color.alpha(brought[it]) / 255f }, 0, false) else parts(px, layers, w)
         val front = createBitmap(w, h)
         front.setPixels(IntArray(px.size) { i ->
             if (colored) ColorUtils.setAlphaComponent(px[i], ((if (x.photo) .82f else 1f) * 255 * x.part[i]).toInt())
