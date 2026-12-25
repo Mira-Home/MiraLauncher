@@ -3,6 +3,7 @@ PAGES = {'all': ['home', 'home_grid', 'home_edges', 'home_widgets', 'home_cell',
     'drawer', 'drawer_order', 'drawer_missing', 'drawer_tabs', 'drawer_rows', 'drawer_grid', 'drawer_cell', 'drawer_names', 'drawer_colours', 'drawer_search', 'drawer_scroll', 'drawer_open',
     'folders', 'folders_icon', 'folders_grid', 'folders_window', 'folders_name', 'folders_cell', 'folders_names', 'folders_animation', 'icons', 'icons_uncovered', 'icons_older', 'icons_move', 'packs', 'fill',
     'themes', 'themes_night', 'bars', 'gestures', 'search', 'menu', 'badges', 'permissions', 'backup', 'report', 'about', 'versions']}
+AGAIN = set(json.load(open('walked.json'))) if sys.argv[1].startswith('again') else None # these have been seen to work
 PART = sys.argv[1]; name, _, share = PART.partition(' '); K, M = map(int, share.split('/')) if share else (1, 1)
 pack = {'icon_pack': 'me.iacn.mbestyle'}
 # What has to be on for a setting to show, by the start of its key.
@@ -19,6 +20,7 @@ SCENES = [('landscape_', 'sidehome'), ('orientation', 'sidehome home'), ('settin
 def scenes(k):
     if k.endswith('_landscape'): return ['landscape']
     return next((s.split() for p, s in SCENES if k.startswith(p)), ['home'])
+def first(c): return min(c, key=lambda k: (not needs(k), k))
 def needs(k): return next((v for p, v in NEEDS if k.startswith(p)), {})
 found = []; seen = set(); bases = {}
 def write(): json.dump(found, open('out/found.json', 'w'), indent=1)
@@ -135,7 +137,7 @@ def attempt(p, g, kind, what, more):
     return e
 def judge(e, g, more):
     """Looks at the places the setting is about: at once, then after a restart."""
-    key = next(iter(e['changed'])); e['key'] = key; e['scenes'] = {}; S = scenes(key)
+    key = first(e['changed']); e['key'] = key; e['scenes'] = {}; S = scenes(key)
     live = {s: SEE[s]() for s in S}; stop()
     for s in S:
         SEE[s]() if s in ('drawer', 'search') else None; after = SEE[s](); b = None; b = base_cached(more, s)
@@ -156,13 +158,13 @@ def one(p, g, more):
         try:
             e = attempt(p, g, kind, what, mode)
             if e is None or 'problem' in e: say('   ', what, e and e['problem']); continue
-            key = next(iter(e['changed'])); want = {**needs(key), **more}
+            key = first(e['changed']); want = {**needs(key), **more}
             if want != mode: # now that its key is known, once more with everything it needs
                 found.pop(); mode = want
                 if want.get(key) is not None and kind == 'one' and want[key] == e['changed'][key][1]: continue
                 e = attempt(p, g, kind, what, mode)
                 if e is None or 'problem' in e: say('   ', what, e and e['problem'], 'with', mode); continue
-                key = next(iter(e['changed']))
+                key = first(e['changed'])
             missing = [s for s in scenes(key) if json.dumps([mode, s], sort_keys=True) not in bases]
             if missing: # pictures of how it was; then choose again
                 for s in missing: base(mode, s)
@@ -175,18 +177,22 @@ def one(p, g, more):
 
 begin(); turn = 0
 WHOLE = {'icons_uncovered': pack, 'fill': {**pack, 'icon_frames': 'CONTINUE'}, 'dock_names': {'dock_label': True}, 'dock_corners': {'dock_background': 0xFF336699 - 2**32, 'dock_corner_radius': 40}, 'folders_names': {'folder_label': True}}
-for p in PAGES.get(name, [name]):
+def mine_to_do(p, g): return turn % M == K - 1 if AGAIN is None else f'{p}|{g["head"]}|{g["title"]}' not in AGAIN
+for i, p in enumerate(PAGES['all'] if AGAIN is not None else PAGES.get(name, [name])):
+    if AGAIN is not None and i % M != K - 1: continue
     try:
         w = WHOLE.get(p, {}); reset(w); L = listing(p)
         for g in L:
             seen.add((p, g['head'], g['title'])); turn += 1
-            if turn % M == K - 1: one(p, g, w)
+            if mine_to_do(p, g): one(p, g, w)
         for j, v in enumerate(VARIANTS.get(p, [])):
             turn += 1
-            if turn % M != K - 1: continue
+            if AGAIN is None and turn % M != K - 1: continue
             reset(v)
             for g in listing(p, f' variant{j}'):
-                if (p, g['head'], g['title']) not in seen: seen.add((p, g['head'], g['title'])); one(p, g, v)
+                if (p, g['head'], g['title']) not in seen:
+                    seen.add((p, g['head'], g['title']))
+                    if AGAIN is None or mine_to_do(p, g): one(p, g, v)
     except Exception: say('PAGE FAILED', p, traceback.format_exc()[-900:])
     write()
 say('done in', int(time.time() - T0), 's')

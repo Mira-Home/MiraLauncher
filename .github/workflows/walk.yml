@@ -1,7 +1,7 @@
 name: Mira walkthrough
 on: { push: { branches: [claude/mira-walkthrough-2] } }
 permissions: { contents: read }
-concurrency: { group: mira-walk-2f, cancel-in-progress: true }
+concurrency: { group: mira-walk-2g, cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,7 +12,6 @@ jobs:
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk mira.apk && git rev-parse HEAD > built.txt && cat built.txt
-      - run: git checkout -q ce7e115~1 && ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk before.apk
       - uses: actions/upload-artifact@v7
         with: { name: app, path: "*.apk", retention-days: 3 }
   walk:
@@ -21,8 +20,8 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        part: [updated]
-        api: [26, 29, 30, 33, 34, 36]
+        part: ["again 1/12", "again 2/12", "again 3/12", "again 4/12", "again 5/12", "again 6/12", "again 7/12", "again 8/12", "again 9/12", "again 10/12", "again 11/12", "again 12/12"]
+        api: [36]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
