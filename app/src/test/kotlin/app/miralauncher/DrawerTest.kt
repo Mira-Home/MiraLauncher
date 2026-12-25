@@ -21,6 +21,8 @@ import app.miralauncher.TestPhone.texts
 import app.miralauncher.apps.Names
 import app.miralauncher.backup.MiraBackup
 import app.miralauncher.model.*
+import app.miralauncher.service.Badge
+import app.miralauncher.service.BadgeService
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.PickerActivity
@@ -630,5 +632,35 @@ class DrawerTest {
             if (rows != null) app.prefs[P.searchTabRows] = rows
             launcher { a -> a.openSearch(); settle(); assertEquals("$rows rows", apps, a.window.decorView.all().filterIsInstance<app.miralauncher.ui.SearchOverlay>().last().all().count { it is IconView }) }
         }
+    }
+
+    private fun notified(vararg pkg: String) {
+        org.robolectric.util.ReflectionHelpers.setStaticField(BadgeService::class.java, "badges", pkg.associate { "$it#-1" to Badge(1, null) })
+        BadgeService.onChange?.invoke(); settle()
+    }
+
+    /** An icon that is scrolled away for a moment is kept as it is, and hears nothing of notifications meanwhile. */
+    @Test fun noBadgeStaysBehind() {
+        install(*(0 until 60).map { "t.a$it" to "App %02d".format(it) }.toTypedArray()); app.prefs[P.badgeStyle] = "COUNT"
+        launcher { a ->
+            val names = (0 until 5).map { "App %02d".format(it) }; val all = Array(5) { "t.a$it" }; fun row() = names.map { a.icon(it) }
+            a.openDrawer(); settle(); notified(*all); val before = row(); assertEquals("have a notification", List(5) { 1 }, before.map { it.badge })
+            val list = generateSequence(before[0] as View) { it.parent as? View }.filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
+            // Just far enough for the first row to wait off the screen. A phone reads ahead while a list moves, and keeps a row more for that.
+            list.setItemViewCacheSize(7)
+            var n = 0; while (before.any { it.isAttachedToWindow } && n++ < 40) { list.scrollBy(0, 20); settle() }
+            assertFalse(before.any { it.isAttachedToWindow }); notified(); while (list.canScrollVertically(-1)) { list.scrollBy(0, -20); settle() }
+            assertTrue("some were kept", row().any { it in before }); assertEquals("which are gone", List(5) { 0 }, row().map { it.badge })
+            notified(*all); assertEquals("hear of the next ones", List(5) { 1 }, row().map { it.badge }); notified(); assertEquals(List(5) { 0 }, row().map { it.badge })
+        }
+    }
+
+    /** The home screen that goes comes to its end after the next one is there. */
+    @Test fun theNextHomeScreenHearsOfNotifications() {
+        install("t.a" to "Aa"); app.prefs[P.badgeStyle] = "COUNT"
+        app.prefs[P.onboarded] = true; fun home() = org.robolectric.Robolectric.buildActivity(LauncherActivity::class.java).setup().also { settle() }
+        val old = home(); val next = home(); old.pause().stop().destroy()
+        val a = next.get(); a.openDrawer(); settle(); notified("t.a"); assertEquals(1, a.icon("Aa").badge); notified(); assertEquals(0, a.icon("Aa").badge)
+        assertNotNull(app.apps.onInstalled); next.pause().stop().destroy(); assertNull(app.apps.onInstalled); assertNull(BadgeService.onChange)
     }
 }

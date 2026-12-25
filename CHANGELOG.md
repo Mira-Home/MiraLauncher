@@ -156,6 +156,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Notification badges no longer stay behind in the app drawer after the notifications are gone. Icons that had just been scrolled off the screen came back with the badge they had before, and after Android had made the home screen anew, badges could stop changing.
 - The search bar page of the app drawer had two settings called "Search bar buttons". The one for the menu button is now "Buttons next to the search bar".
 - In the settings, an icon pack is chosen by a tap on its icons too, not only on its name.
 - The long-press menu gets wider for long names of shortcuts, and with large text, instead of cutting them off.

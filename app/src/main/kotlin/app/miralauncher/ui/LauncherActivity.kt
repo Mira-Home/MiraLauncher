@@ -88,6 +88,8 @@ class LauncherActivity : AppCompatActivity() {
     private var dirty = false
     private var inFront = false
     private val iconViews = LinkedHashMap<IconView, Item>()
+    private val heard: () -> Unit = { runOnUiThread { bindBadges() } }
+    private val added: (AppEntry) -> Unit = ::newApp
     /** Something was changed on another screen, such as in settings: get ready behind it, so that coming home takes no time. */
     private val onEdit: () -> Unit = { if (!inFront) { edited = true; soon() } }
     private fun soon() { dirty = true; root.removeCallbacks(behind); root.postDelayed(behind, 500) }
@@ -149,8 +151,8 @@ class LauncherActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (wayBack != null) wayBack!!.performClick() else closeTop() } })
         app.listeners += onAppChanged; app.editListeners += onEdit
         Wall.tells(this); if (android.os.Build.VERSION.SDK_INT >= 27) WallpaperManager.getInstance(this).addOnColorsChangedListener(onWallpaper!!, android.os.Handler(mainLooper))
-        app.apps.onInstalled = ::newApp
-        BadgeService.onChange = { runOnUiThread { bindBadges() } }
+        app.apps.onInstalled = added
+        BadgeService.onChange = heard
         rebuild()
         workspace.jumpTo(app.prefs[P.defaultPage])
         if (!app.prefs[P.onboarded]) firstRun() else if (state == null) intent.getStringExtra(EXTRA_PREVIEW)?.let { page -> root.post { preview(page, intent.getIntExtra(EXTRA_AT, 0)) } }
@@ -267,8 +269,9 @@ class LauncherActivity : AppCompatActivity() {
         Wall.leaves(this); if (android.os.Build.VERSION.SDK_INT >= 27) WallpaperManager.getInstance(this).removeOnColorsChangedListener(onWallpaper!!)
         root.removeCallbacks(resized)
         app.listeners -= onAppChanged; app.editListeners -= onEdit; root.removeCallbacks(behind); root.removeCallbacks(catchUp); root.removeCallbacks(prepare)
-        app.apps.onInstalled = null
-        BadgeService.onChange = null
+        // The next home screen may be there already.
+        if (app.apps.onInstalled === added) app.apps.onInstalled = null
+        if (BadgeService.onChange === heard) BadgeService.onChange = null
         super.onDestroy()
     }
 
@@ -511,6 +514,11 @@ class LauncherActivity : AppCompatActivity() {
         v.setOnLongClickListener { beginPress(item, v, item.container == 0L); true }
         v.bounces = p[P.iconBounce]
         iconViews[v] = item; if (p[P.badgeStyle] != "OFF") badge(item, v)
+        // A list keeps icons that have just left the screen, and brings them back as they are. Notifications may have come or gone meanwhile.
+        v.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(x: View) { if (iconViews.put(v, item) == null && app.prefs[P.badgeStyle] != "OFF") badge(item, v) }
+            override fun onViewDetachedFromWindow(x: View) = Unit
+        })
         return v
     }
 
