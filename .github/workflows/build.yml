@@ -1,7 +1,7 @@
 # Tests, checks and builds the app on every push and pull request. The APK is attached to the run.
 # The same APK is then tried on real Android systems, from the oldest supported version to the newest.
 # A commit with [release] in its message is tried on all of them right on its branch. Once it is on main, that same APK is published,
-# without testing it a second time.
+# without testing it a second time. With [release 0.4.0] or [release 0.4.0-rc.1] it is published as just that.
 # When all of that passes, a push to main publishes a pre-release and a tag such as v0.2.0 publishes a release
 # (v0.2.0-beta.1: a pre-release).
 # See docs/DEVELOPING.md.
@@ -104,10 +104,14 @@ jobs:
 
       - name: Choose the version
         id: version
+        env:
+          MESSAGE: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
         run: |
           version=$(sed -n 's/.*?: "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)
           test -n "$version"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version="$version-dev.$GITHUB_RUN_NUMBER"; fi
+          named=$(printf '%s' "$MESSAGE" | sed -n 's/.*\[release \([0-9][0-9A-Za-z.-]*\)\].*/\1/p' | head -1)
+          case "$named" in ''|"$version"|"$version"-*) ;; *) echo "::error::The commit says $named, but build.gradle.kts says $version"; exit 1 ;; esac
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version=${named:-$version-dev.$GITHUB_RUN_NUMBER}; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "MIRA_VERSION=$version" >> "$GITHUB_ENV"; echo "MIRA_BUILD=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
@@ -224,10 +228,9 @@ jobs:
         run: |
           # mira-launcher-0.4.0-dev.65-universal.apk
           VERSION=$(basename apk/*.apk .apk); VERSION=${VERSION#mira-launcher-}; VERSION=${VERSION%-*}
-          # A tag is published from the tag itself. When main gets to the same commit, there is nothing left to do.
+          # Such as when a tag was pushed for the same commit.
           if [ "$GITHUB_REF_TYPE" != tag ] && gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "::notice::v$VERSION is published already"; exit 0; fi
-          kind=--prerelease
-          case "$GITHUB_REF_TYPE:$VERSION" in tag:*-*) ;; tag:*) kind=--latest ;; esac
+          case "$VERSION" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
           # The lines of CHANGELOG.md that the last release did not have yet. GitHub adds its link to all changes below them.
           # From the tags, as GitHub's list of releases can be out of date by an hour and more.
           before=$(git tag -l 'v*' --sort=-creatordate | grep -vx "v$VERSION" | head -1 || true)

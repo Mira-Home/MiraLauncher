@@ -6,7 +6,7 @@ all='["26","27","28","29","30","31","32","33","34","35","36","37.0"]'
 # Other pushes get the oldest, a middle and the newest, to be done sooner, unless the commit is meant to be published.
 some='["26","33","37.0"]'
 case "$GITHUB_REF_TYPE:$GITHUB_REF:$GITHUB_EVENT_NAME:${MESSAGE:-}" in
-  tag:*|*:refs/heads/main:*|*:workflow_dispatch:*|*:push:*"[release]"*) android=$all ;;
+  tag:*|*:refs/heads/main:*|*:workflow_dispatch:*|*:push:*"[release]"*|*:push:*"[release "*) android=$all ;;
   *) android=$some ;;
 esac
 run=
