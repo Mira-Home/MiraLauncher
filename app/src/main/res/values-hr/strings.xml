@@ -655,6 +655,14 @@
     <string name="theme_glass">Staklo</string>
     <string name="theme_ink">Tinta</string>
     <string name="theme_chalk">Kreda</string>
+    <string name="theme_aurora">Aurora</string>
+    <string name="theme_dune">Dina</string>
+    <string name="theme_forest">Šuma</string>
+    <string name="theme_blossom">Cvat</string>
+    <string name="theme_lagoon">Laguna</string>
+    <string name="theme_neon">Neon</string>
+    <string name="theme_blueprint">Nacrt</string>
+    <string name="theme_retro">Retro</string>
     <string name="missing_shape">Oblik aplikacija koje nedostaju</string>
     <string name="missing_shape_same">Isti kao kod ostalih ikona</string>
     <string name="icon_style">Stil ikona</string>

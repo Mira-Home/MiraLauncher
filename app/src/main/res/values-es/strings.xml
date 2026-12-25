@@ -655,6 +655,14 @@
     <string name="theme_glass">Cristal</string>
     <string name="theme_ink">Tinta</string>
     <string name="theme_chalk">Tiza</string>
+    <string name="theme_aurora">Aurora</string>
+    <string name="theme_dune">Duna</string>
+    <string name="theme_forest">Bosque</string>
+    <string name="theme_blossom">Flor de cerezo</string>
+    <string name="theme_lagoon">Laguna</string>
+    <string name="theme_neon">Neón</string>
+    <string name="theme_blueprint">Plano técnico</string>
+    <string name="theme_retro">Retro</string>
     <string name="missing_shape">Forma de las aplicaciones que faltan</string>
     <string name="missing_shape_same">Igual que los demás iconos</string>
     <string name="icon_style">Estilo de los iconos</string>

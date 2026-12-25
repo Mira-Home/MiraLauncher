@@ -655,6 +655,14 @@
     <string name="theme_glass">زجاج</string>
     <string name="theme_ink">حبر</string>
     <string name="theme_chalk">طباشير</string>
+    <string name="theme_aurora">شفق</string>
+    <string name="theme_dune">كثبان</string>
+    <string name="theme_forest">غابة</string>
+    <string name="theme_blossom">أزهار</string>
+    <string name="theme_lagoon">بحيرة</string>
+    <string name="theme_neon">نيون</string>
+    <string name="theme_blueprint">مخطط هندسي</string>
+    <string name="theme_retro">ريترو</string>
     <string name="missing_shape">شكل التطبيقات الناقصة</string>
     <string name="missing_shape_same">مثل الرموز الأخرى</string>
     <string name="icon_style">نمط الرموز</string>

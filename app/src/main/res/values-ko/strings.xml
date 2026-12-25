@@ -655,6 +655,14 @@
     <string name="theme_glass">유리</string>
     <string name="theme_ink">잉크</string>
     <string name="theme_chalk">분필</string>
+    <string name="theme_aurora">오로라</string>
+    <string name="theme_dune">사구</string>
+    <string name="theme_forest">숲</string>
+    <string name="theme_blossom">벚꽃</string>
+    <string name="theme_lagoon">석호</string>
+    <string name="theme_neon">네온</string>
+    <string name="theme_blueprint">청사진</string>
+    <string name="theme_retro">레트로</string>
     <string name="missing_shape">없는 앱의 모양</string>
     <string name="missing_shape_same">다른 아이콘과 같게</string>
     <string name="icon_style">아이콘 스타일</string>

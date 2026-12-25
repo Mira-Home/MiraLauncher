@@ -8,9 +8,13 @@ lines that were added since the one before it, and a release lists all of its se
 ### Added
 
 - With the phone on its side, the dock can be at the right, at the left, or along the whole bottom: Settings › Dock › Position in landscape.
+- Nine more built-in themes, each with a wallpaper of its own: Mira, Aurora, Dune, Forest, Blossom, Lagoon, Neon, Blueprint and Retro.
 
 ### Changed
 
+- The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
+- Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.
+- The page with the themes opens at once, and their pictures follow.
 - The list of label fonts shows each name in its own font.
 - The question for the icon style shows one of your apps in each style. Those for page transitions and for how the app drawer, folders and
   apps open play each animation on a small phone.
@@ -18,6 +22,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- The search bar on the home screen always let a little of the wallpaper through, even in a solid color.
+- In the theme Ink, tiles could not be told apart from the folder that they were in.
 - In landscape, a dock whose background goes on behind the navigation bar and that has no padding left a gap at the corners.
 - Turning the weather off and on again while it was still being fetched left it empty for a while.
 

@@ -39,7 +39,7 @@ class WidgetList(
     private val none: (() -> Unit)? = null, private val held: ((WidgetChoice, View) -> Unit)? = null, private val chosen: (WidgetChoice) -> Unit,
 ) : RecyclerView(c) {
     private val app = App.of(c)
-    private val fg = Look.textOn(bg)
+    private val fg = Look.textOn(bg); private val tone = Look.tone(bg)
     private class Source(val pkg: String, val name: String, val widgets: List<WidgetChoice>)
     private val apps = all.groupBy { it.pkg ?: c.packageName }.map { (p, w) -> Source(p, w.first().app, w) }.sortedBy { it.pkg != opened }
     private var open: Source? = apps.firstOrNull { it.pkg == opened }
@@ -83,7 +83,7 @@ class WidgetList(
     private fun head(): Head {
         val icon = ImageView(c); val name = text(16f); val count = text(13f, true); val arrow = text(18f, true)
         val box = row(false).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(12), dp(10), dp(16), dp(10)); background = Look.pressable(fg and 0x12FFFFFF, dp(14).toFloat())
+            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(12), dp(10), dp(16), dp(10)); background = Look.pressable(tone and 0x12FFFFFF, dp(14).toFloat())
             addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)))
             addView(LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; addView(name); addView(count) }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
             addView(arrow)
@@ -190,11 +190,11 @@ fun homeWidgets(l: LauncherActivity, bg: Int, only: String? = null) = WidgetList
 /** The list with a search above it, and with [words] a heading and what to do. */
 @SuppressLint("ViewConstructor")
 class WidgetPanel(c: Context, bg: Int, list: WidgetList, words: Boolean = true, search: Boolean = true) : LinearLayout(c) {
-    private val fg = Look.textOn(bg)
+    private val fg = Look.textOn(bg); private val tone = Look.tone(bg)
     private val field = if (!search) null else android.widget.EditText(c).apply {
         id = R.id.choice_search; textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         hint = c.str(R.string.search_widgets); contentDescription = hint; setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
-        setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt()); background = Look.rounded(fg and 0x14FFFFFF, dp(22).toFloat())
+        setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt()); background = Look.rounded(tone and 0x14FFFFFF, dp(22).toFloat())
         imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or searchKeyboard(App.of(c).prefs)
         doAfterTextChanged { list.filter(it.toString()) }
     }

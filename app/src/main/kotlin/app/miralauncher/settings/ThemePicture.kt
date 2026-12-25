@@ -17,6 +17,12 @@ import app.miralauncher.ui.Look
 object ThemePicture {
     private val APPS = intArrayOf(0xFFE4572E.toInt(), 0xFF2E86AB.toInt(), 0xFFF2B134.toInt(), 0xFF4CB963.toInt(), 0xFF8E5BD0.toInt(), 0xFFFFFFFF.toInt(), 0xFF22577A.toInt())
 
+    /** Two that have this in common look the same, for a theme and the settings that it leaves to the user. */
+    fun sameness(c: Context, t: Theme): Any {
+        val now = app.miralauncher.App.of(c).prefs; val uses = listOf(P.iconShape, P.folderIconShape, P.nightMode, P.glass, P.iconStyle, P.monochrome, P.iconTile, P.iconGlyph, P.searchBarColor, P.searchBarRadius, P.folderIconColor, P.drawerColor, P.dockColor, P.dockRadius, P.nightColor) + P.nightOwn.values
+        return listOf(t.painted, t.wallpaper?.contentHashCode(), Look.systemNight()) + uses.map { t.settings[it.key] ?: now[it] }
+    }
+
     @Suppress("UNCHECKED_CAST")
     fun draw(c: Context, t: Theme, w: Int, h: Int, /** Without a wallpaper of its own, leaves the background open. */ clear: Boolean = false,
         /** Off if the user does not want the theme's wallpaper. */ hang: Boolean = true, /** Icons that the user has chosen, which come first. */ own: List<ByteArray> = emptyList(), restyle: Boolean = false): Bitmap {

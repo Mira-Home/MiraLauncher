@@ -282,7 +282,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     private fun searchInk(bg: Int) = Look.textOn(l.look.drawerSearch?.let { androidx.core.graphics.ColorUtils.compositeColors(it, androidx.core.graphics.ColorUtils.setAlphaComponent(bg, 255)) } ?: bg)
     private fun searchBar(field: EditText, bg: Int) = searchInk(bg).let { fg -> BarWithButtons(l, prefs[P.drawerSearchButtons], fg).apply {
         gravity = Gravity.CENTER_VERTICAL; val r = dp(prefs[P.drawerSearchRadius]).toFloat()
-        dress(l.look.drawerSearch?.let { l.look.panel(it, r) } ?: Look.rounded(fg and 0x14FFFFFF, r), r, prefs[P.drawerSearchOutline], prefs[P.drawerSearchShadow])
+        dress(l.look.drawerSearch?.let { l.look.panel(it, r) } ?: Look.rounded(Look.tone(bg) and 0x14FFFFFF, r), r, prefs[P.drawerSearchOutline], prefs[P.drawerSearchShadow])
         addView(field, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)); addButtons()
     } }
 

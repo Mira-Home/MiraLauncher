@@ -655,6 +655,14 @@
     <string name="theme_glass">玻璃</string>
     <string name="theme_ink">墨水</string>
     <string name="theme_chalk">粉笔</string>
+    <string name="theme_aurora">极光</string>
+    <string name="theme_dune">沙丘</string>
+    <string name="theme_forest">森林</string>
+    <string name="theme_blossom">樱花</string>
+    <string name="theme_lagoon">潟湖</string>
+    <string name="theme_neon">霓虹</string>
+    <string name="theme_blueprint">蓝图</string>
+    <string name="theme_retro">复古</string>
     <string name="missing_shape">缺少的应用的形状</string>
     <string name="missing_shape_same">与其他图标相同</string>
     <string name="icon_style">图标样式</string>

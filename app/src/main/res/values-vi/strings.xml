@@ -655,6 +655,14 @@
     <string name="theme_glass">Kính</string>
     <string name="theme_ink">Mực</string>
     <string name="theme_chalk">Phấn</string>
+    <string name="theme_aurora">Cực quang</string>
+    <string name="theme_dune">Cồn cát</string>
+    <string name="theme_forest">Rừng</string>
+    <string name="theme_blossom">Hoa anh đào</string>
+    <string name="theme_lagoon">Đầm phá</string>
+    <string name="theme_neon">Neon</string>
+    <string name="theme_blueprint">Bản vẽ kỹ thuật</string>
+    <string name="theme_retro">Retro</string>
     <string name="missing_shape">Hình dạng của ứng dụng còn thiếu</string>
     <string name="missing_shape_same">Giống các biểu tượng khác</string>
     <string name="icon_style">Kiểu biểu tượng</string>

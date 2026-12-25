@@ -655,6 +655,14 @@
     <string name="theme_glass">Стекло</string>
     <string name="theme_ink">Чернила</string>
     <string name="theme_chalk">Мел</string>
+    <string name="theme_aurora">Северное сияние</string>
+    <string name="theme_dune">Дюна</string>
+    <string name="theme_forest">Лес</string>
+    <string name="theme_blossom">Цветение</string>
+    <string name="theme_lagoon">Лагуна</string>
+    <string name="theme_neon">Неон</string>
+    <string name="theme_blueprint">Чертёж</string>
+    <string name="theme_retro">Ретро</string>
     <string name="missing_shape">Форма отсутствующих приложений</string>
     <string name="missing_shape_same">Как у других значков</string>
     <string name="icon_style">Стиль значков</string>

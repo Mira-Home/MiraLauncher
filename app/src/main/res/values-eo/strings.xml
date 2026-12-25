@@ -655,6 +655,14 @@
     <string name="theme_glass">Vitro</string>
     <string name="theme_ink">Inko</string>
     <string name="theme_chalk">Kreto</string>
+    <string name="theme_aurora">Polusa lumo</string>
+    <string name="theme_dune">Duno</string>
+    <string name="theme_forest">Arbaro</string>
+    <string name="theme_blossom">Florado</string>
+    <string name="theme_lagoon">Laguno</string>
+    <string name="theme_neon">Neono</string>
+    <string name="theme_blueprint">Blukopio</string>
+    <string name="theme_retro">Retro</string>
     <string name="missing_shape">Formo de mankantaj aplikaĵoj</string>
     <string name="missing_shape_same">Kiel aliaj piktogramoj</string>
     <string name="icon_style">Stilo de piktogramoj</string>

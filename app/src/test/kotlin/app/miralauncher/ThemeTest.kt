@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.widget.CheckBox
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ActivityScenario
@@ -24,6 +25,7 @@ import app.miralauncher.icons.IconShapes
 import app.miralauncher.icons.IconStyle
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
+import app.miralauncher.model.Pref
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SettingsActivity
@@ -387,6 +389,35 @@ class ThemeTest {
             settle(); a.window.decorView.all().first { (it as? TextView)?.text == a.getString(R.string.theme_remove_wallpaper) }.performClick(); settle()
             assertNull(themes.all().values.single().wallpaper); assertTrue(a.window.decorView.all().any { (it as? TextView)?.text == a.getString(R.string.theme_add_wallpaper) })
         } }
+    }
+
+    /** In each of Mira's own themes, what is written can be read where it is written, and tiles stand out from what they lie on. */
+    @Test fun everyThemeCanBeRead() {
+        val faults = ArrayList<String>()
+        for (t in Themes(app).ready()) { val s = t.settings; fun <T : Any> get(p: Pref<T>): T { @Suppress("UNCHECKED_CAST") return (s[p.key] ?: p.default) as T }
+            if (get(P.glass)) continue // there a panel takes on what is behind it
+            val night = get(P.nightMode) == "ALWAYS"; fun ground(p: Pref<Int>, own: String) = if (night) get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: get(P.nightColor) else get(p)
+            fun need(what: String, a: Int, b: Int, least: Double) { val c = androidx.core.graphics.ColorUtils.calculateContrast(a, b or Color.BLACK); if (c < least) faults += "${t.name}: $what, $c" }
+            val drawer = ground(P.drawerColor, "DRAWER"); val folder = ground(P.folderBackground, "FOLDER"); assertEquals("nothing shines through", 255, Color.alpha(drawer) and Color.alpha(folder) and Color.alpha(get(P.searchBarColor)))
+            need("names in the drawer", get(P.drawerCell.labelColor), drawer, 6.0); need("names in folders", get(P.folderCell.labelColor), folder, 6.0)
+            if (get(P.iconStyle) == "GLYPH") { need("symbols", get(P.iconGlyph), get(P.iconTile), 3.0); need("tiles in the drawer", get(P.iconTile), drawer, 1.1); need("tiles in folders", get(P.iconTile), folder, 1.08); need("tiles in a folder's icon", get(P.iconTile), get(P.folderIconColor), 1.08) }
+            // On the wallpaper, where names usually are. White ones have a shadow to stand out from.
+            val b = Wallpapers.paint(t.painted!!, 270, 600); val ink = get(P.desktopCell.labelColor); val soft = get(P.desktopCell.labelShadow)
+            fun part(rows: IntRange, color: Int) = rows.step(4).flatMap { y -> (12..257 step 5).map { x -> androidx.core.graphics.ColorUtils.calculateContrast(color, b.getPixel(x, y)) } }.sorted()
+            part(90..500, ink).let { if (it[it.size / 10] < (if (soft) 1.4 else 3.0)) faults += "${t.name}: names on the wallpaper, ${it[it.size / 10]}" }
+            part(505..540, get(P.indicatorColor)).let { if (it[it.size / 10] < 1.6) faults += "${t.name}: dots that tell the pages, ${it[it.size / 10]}" }
+        }
+        assertEquals(emptyList<String>(), faults)
+    }
+
+    /** The pictures of the themes come one after the other, and are there at once the next time. */
+    @Test fun themesAreShownOnceTheyAreDrawn() {
+        fun open(f: (List<ImageView>) -> Unit) = ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a -> settle()
+            f(a.window.decorView.all().filter { it.id == R.id.theme_card }.map { c -> c.all().filterIsInstance<ImageView>().first() }); TestPhone.run { a.picture("themes-page") } } }
+        val n = Themes(app).ready().size; assertTrue(n > 3)
+        open { all -> assertEquals(n, all.size); val end = System.currentTimeMillis() + 20_000; while (all.any { it.drawable == null } && System.currentTimeMillis() < end) { Thread.sleep(30); settle() }
+            val looks = all.map { v -> (v.drawable as android.graphics.drawable.BitmapDrawable).bitmap.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList() } }; assertEquals("each has its own", n, looks.toSet().size) }
+        open { all -> assertTrue("there at once", all.all { it.drawable != null }) }
     }
 
     /** A page that is drawn anew right after it opens jumps before the user's eyes. */

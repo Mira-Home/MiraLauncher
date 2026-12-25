@@ -124,7 +124,7 @@ class Look(private val c: Context, private val p: Prefs) {
             else -> ColorUtils.setAlphaComponent(get(P.nightColor), Color.alpha(get(DAY.getValue(target))))
         }
         /** A search field without a colour of its own, as it looks on this ground. */
-        fun field(ground: Int) = ColorUtils.compositeColors(textOn(ground) and 0x14FFFFFF, ColorUtils.setAlphaComponent(ground, 255))
+        fun field(ground: Int) = ColorUtils.compositeColors(tone(ground) and 0x14FFFFFF, ColorUtils.setAlphaComponent(ground, 255))
 
         /** Not from the screen that asks: the settings may be dark or light by themselves. */
         fun systemNight() = android.content.res.Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
@@ -138,6 +138,15 @@ class Look(private val c: Context, private val p: Prefs) {
         }
 
         fun textOn(bg: Int): Int = if (ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(bg, 255)) > .35) 0xFF202124.toInt() else Color.WHITE
+
+        /** What to darken a pale ground with, or to lighten a dark one: near black or white if it is grey, or else of its hue, as plain grey on a coloured ground looks dull. */
+        fun tone(ground: Int): Int {
+            val hsl = FloatArray(3); ColorUtils.colorToHSL(ground or Color.BLACK, hsl); val dark = textOn(ground) == Color.WHITE
+            // How much colour there is in it. The saturation alone is as high for a white that is hardly tinted.
+            val much = (maxOf(Color.red(ground), Color.green(ground), Color.blue(ground)) - minOf(Color.red(ground), Color.green(ground), Color.blue(ground))) / 255f
+            val k = (much * 10).coerceAtMost(1f)
+            return if (much < .02f) textOn(ground) else ColorUtils.HSLToColor(floatArrayOf(hsl[0], .9f * k, if (dark) .9f - .2f * k else .17f + .22f * k))
+        }
 
         fun rounded(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = radius }
         fun pressable(color: Int, radius: Float) =

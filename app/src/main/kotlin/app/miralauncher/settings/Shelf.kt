@@ -3,6 +3,9 @@ package app.miralauncher.settings
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -15,17 +18,17 @@ import androidx.preference.PreferenceViewHolder
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.backup.Theme
-import app.miralauncher.model.P
 import app.miralauncher.str
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
+import java.lang.ref.SoftReference
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 /** Themes side by side, each a small home screen with its name below. */
 class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
     class Entry(val theme: Theme, val worn: Boolean, val open: () -> Unit)
-    /** Drawn once, not each time the shelf scrolls into sight. */
-    private val pictures = HashMap<Entry, Bitmap>()
     init { layoutResource = R.layout.shelf; isSelectable = false }
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
@@ -43,13 +46,26 @@ class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = R.id.theme_card
         val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent); val name = e.theme.name.ifEmpty { context.str(R.string.unnamed_theme) }
         addView(Hole(context).apply {
-            part = null; addView(ImageView(context).apply { setImageBitmap(pictures.getOrPut(e) { ThemePicture.draw(context, e.theme, w, tall, clear = true) }) }, LinearLayout.LayoutParams(-1, -1))
+            part = null; addView(ImageView(context).apply { show(e.theme, w, tall) }, LinearLayout.LayoutParams(-1, -1))
             foreground = GradientDrawable().apply { cornerRadius = radius; if (e.worn) setStroke(context.dp(3), accent) else setStroke(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF) }
         }, LinearLayout.LayoutParams(w, tall))
         fun line(s: String, size: Float, color: Int) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
         line(name, 14f, context.colorOf(android.R.attr.textColorPrimary))
         if (e.worn) line(context.str(R.string.theme_in_use), 12f, accent) else if (e.theme.author.isNotEmpty()) line(context.str(R.string.theme_by, e.theme.author), 12f, context.colorOf(android.R.attr.textColorSecondary))
         isClickable = true; setOnClickListener { e.open() }
+    }
+
+    /** One that was drawn before is there at once. The page does not wait for the others, as a wallpaper takes a moment to paint. */
+    private fun ImageView.show(t: Theme, w: Int, tall: Int) {
+        val key = listOf(w, tall, ThemePicture.sameness(context, t)); drawn[key]?.get()?.let { return setImageBitmap(it) }
+        val c = context.applicationContext
+        painter.execute { val b = drawn[key]?.get() ?: ThemePicture.draw(c, t, w, tall, clear = true).also { if (drawn.size > 60) drawn.clear(); drawn[key] = SoftReference(it) }
+            main.post { setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } }
+    }
+
+    private companion object {
+        val painter = Executors.newSingleThreadExecutor(); val main = Handler(Looper.getMainLooper())
+        val drawn = ConcurrentHashMap<Any, SoftReference<Bitmap>>()
     }
 }
 

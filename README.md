@@ -30,7 +30,8 @@ are no ads, accounts or tracking.
 
 - **Your Nova setup comes with you.** Mira reads `.novabackup` files and shows a summary before it changes anything.
   Settings it has no match for are listed, not silently dropped, and one tap undoes the import.
-- **Themes.** Save your look, switch between looks and share them. Nova's `.novatheme` files work too.
+- **Themes.** Pick a built-in one, or save your own look, switch between looks and share them. Nova's `.novatheme`
+  files work too.
 - **Flexible folders.** A folder can hold other folders. An app or a folder can be in any number of
   places: change it once, and it changes everywhere.
 - **A drawer that works your way.** Tabs, folders, hidden apps, and vertical, horizontal or list layouts. Apps can sort

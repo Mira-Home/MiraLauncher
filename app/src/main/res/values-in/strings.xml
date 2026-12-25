@@ -655,6 +655,14 @@
     <string name="theme_glass">Kaca</string>
     <string name="theme_ink">Tinta</string>
     <string name="theme_chalk">Kapur</string>
+    <string name="theme_aurora">Aurora</string>
+    <string name="theme_dune">Bukit pasir</string>
+    <string name="theme_forest">Hutan</string>
+    <string name="theme_blossom">Bunga sakura</string>
+    <string name="theme_lagoon">Laguna</string>
+    <string name="theme_neon">Neon</string>
+    <string name="theme_blueprint">Cetak biru</string>
+    <string name="theme_retro">Retro</string>
     <string name="missing_shape">Bentuk aplikasi yang tidak ada</string>
     <string name="missing_shape_same">Sama seperti ikon lain</string>
     <string name="icon_style">Gaya ikon</string>

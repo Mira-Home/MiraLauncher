@@ -27,7 +27,7 @@ import app.miralauncher.str
 class SearchBar(l: LauncherActivity, stands: Boolean = false) : BarWithButtons(l, l.app.prefs[P.searchBarButtons], Look.textOn(l.look.seen(l.look.searchBar)), stands) {
     init {
         val p = l.app.prefs; val bg = l.look.searchBar
-        orientation = if (stands) VERTICAL else HORIZONTAL; gravity = if (stands) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL; isClickable = true; alpha = .95f; contentDescription = str(R.string.search)
+        orientation = if (stands) VERTICAL else HORIZONTAL; gravity = if (stands) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL; isClickable = true; contentDescription = str(R.string.search)
         val radius = dp(p[P.searchBarRadius]).toFloat()
         dress(android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 40)), l.look.panel(bg, radius), Look.rounded(Color.WHITE, radius)), radius, p[P.searchBarOutline], p[P.searchBarShadow])
         setOnClickListener { l.actions.open(Launchable.parse(p[P.searchBarAction]) ?: Launchable.Do(Action.APP_SEARCH)) }

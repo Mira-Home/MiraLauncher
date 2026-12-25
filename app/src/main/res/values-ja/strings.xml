@@ -655,6 +655,14 @@
     <string name="theme_glass">ガラス</string>
     <string name="theme_ink">インク</string>
     <string name="theme_chalk">チョーク</string>
+    <string name="theme_aurora">オーロラ</string>
+    <string name="theme_dune">砂丘</string>
+    <string name="theme_forest">森</string>
+    <string name="theme_blossom">桜</string>
+    <string name="theme_lagoon">ラグーン</string>
+    <string name="theme_neon">ネオン</string>
+    <string name="theme_blueprint">青写真</string>
+    <string name="theme_retro">レトロ</string>
     <string name="missing_shape">見つからないアプリの形</string>
     <string name="missing_shape_same">他のアイコンと同じ</string>
     <string name="icon_style">アイコンのスタイル</string>

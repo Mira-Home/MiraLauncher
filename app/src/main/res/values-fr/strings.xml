@@ -655,6 +655,14 @@
     <string name="theme_glass">Verre</string>
     <string name="theme_ink">Encre</string>
     <string name="theme_chalk">Craie</string>
+    <string name="theme_aurora">Aurore</string>
+    <string name="theme_dune">Dune</string>
+    <string name="theme_forest">Forêt</string>
+    <string name="theme_blossom">Fleurs de cerisier</string>
+    <string name="theme_lagoon">Lagon</string>
+    <string name="theme_neon">Néon</string>
+    <string name="theme_blueprint">Plan d’architecte</string>
+    <string name="theme_retro">Rétro</string>
     <string name="missing_shape">Forme des applis manquantes</string>
     <string name="missing_shape_same">Comme les autres icônes</string>
     <string name="icon_style">Style des icônes</string>

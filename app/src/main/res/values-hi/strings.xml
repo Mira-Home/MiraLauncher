@@ -655,6 +655,14 @@
     <string name="theme_glass">कांच</string>
     <string name="theme_ink">स्याही</string>
     <string name="theme_chalk">चॉक</string>
+    <string name="theme_aurora">ध्रुवीय ज्योति</string>
+    <string name="theme_dune">रेत का टीला</string>
+    <string name="theme_forest">जंगल</string>
+    <string name="theme_blossom">फूल</string>
+    <string name="theme_lagoon">लैगून</string>
+    <string name="theme_neon">नियॉन</string>
+    <string name="theme_blueprint">ब्लूप्रिंट</string>
+    <string name="theme_retro">रेट्रो</string>
     <string name="missing_shape">गायब ऐप का आकार</string>
     <string name="missing_shape_same">दूसरे आइकॉन जैसा</string>
     <string name="icon_style">आइकॉन का स्टाइल</string>

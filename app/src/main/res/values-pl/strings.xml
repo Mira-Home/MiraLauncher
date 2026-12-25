@@ -655,6 +655,14 @@
     <string name="theme_glass">Szkło</string>
     <string name="theme_ink">Atrament</string>
     <string name="theme_chalk">Kreda</string>
+    <string name="theme_aurora">Zorza</string>
+    <string name="theme_dune">Wydma</string>
+    <string name="theme_forest">Las</string>
+    <string name="theme_blossom">Kwiat wiśni</string>
+    <string name="theme_lagoon">Laguna</string>
+    <string name="theme_neon">Neon</string>
+    <string name="theme_blueprint">Rysunek techniczny</string>
+    <string name="theme_retro">Retro</string>
     <string name="missing_shape">Kształt brakujących aplikacji</string>
     <string name="missing_shape_same">Taki sam jak innych ikon</string>
     <string name="icon_style">Styl ikon</string>
