@@ -35,6 +35,7 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.model.shownGroups
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.str
 
@@ -94,7 +95,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
 
     private fun tabs(): List<Tab> {
         val store = l.app.store
-        val tree = GroupTree(store.groups)
+        val tree = GroupTree(l.app.shownGroups()); val byName = l.app.apps.byName
         val hiddenFromAll = tree.hiddenFromMain().mapNotNull { l.app.apps.find(it)?.key }.toSet() - prefs[P.drawerKeep]
         var main = l.app.apps.visible().filter { it.key !in hiddenFromAll }
         when (prefs[P.drawerSort]) {
@@ -106,10 +107,10 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         main = main - work.toSet()
         val folders: List<Entry> = tree.top(prefs[P.drawerKeep], prefs[P.drawerAway], prefs[P.drawerHide]).filter { f -> tree.appsIn(f.id).any(::here) }.map { Entry.F(it) }
         val apps: List<Entry> = main.map { Entry.A(it) }
-        val all = if (prefs[P.drawerFoldersFirst]) folders + apps
-            else (folders + apps).sortedWith { a, b -> String.CASE_INSENSITIVE_ORDER.compare(name(a), name(b)) }
+        // Folders are neither installed nor used themselves, so among apps they only have a place by name.
+        val all = if (prefs[P.drawerFoldersFirst] || prefs[P.drawerSort] != "NAME") folders + apps else (folders + apps).sortedWith { a, b -> byName.compare(name(a), name(b)) }
         val tabs = store.groups.filter { it.type != GroupType.FOLDER }.map { g ->
-            if (g.type == GroupType.ALL_APPS) Tab(g.title, all, g) else Tab(g.title, contents(g, tree).sortedWith(compareBy({ it !is Entry.F && prefs[P.drawerFoldersFirst] }, { name(it).lowercase() })), g)
+            if (g.type == GroupType.ALL_APPS) Tab(g.title, all, g) else Tab(g.title, contents(g, tree).sortedWith(compareBy<Entry> { it !is Entry.F && prefs[P.drawerFoldersFirst] }.thenBy(byName) { name(it) }), g)
         }
         val main0 = if (store.groups.any { it.type == GroupType.ALL_APPS }) emptyList() else listOf(Tab(str(R.string.apps), all))
         val widgets = if (prefs[P.drawerWidgets]) listOf(Tab(str(R.string.menu_widgets), emptyList(), widgets = true)) else emptyList()
@@ -294,7 +295,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                 override fun getItemCount() = data.size
                 override fun onCreateViewHolder(p: ViewGroup, t: Int) = Holder(AppList.Row(this@apply).apply { layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT) })
                 override fun onBindViewHolder(h: Holder, i: Int) {
-                    h.box.removeAllViews()
+                    (h.box.getChildAt(0) as? IconView)?.let(l::unbind); h.box.removeAllViews()
                     val single = !list && i in ends
                     h.box.addView(view(data[i], style, list).apply { if (searching) (data[i] as? Entry.A)?.let { label = it.app.inSearch(prefs) } }, LayoutParams(if (single) (this@apply.width - 2 * pad) / n else LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
                 }

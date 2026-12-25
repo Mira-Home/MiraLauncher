@@ -222,7 +222,7 @@ class Store(context: Context, name: String? = "mira.db") {
             return
         }
         inside.firstOrNull()?.let {
-            it.container = folder.container; it.screen = folder.screen; it.x = folder.x; it.y = folder.y; it.rank = folder.rank
+            it.container = folder.container; it.screen = folder.screen; it.x = folder.x; it.y = folder.y; it.rank = folder.rank; it.side = folder.side
             save(it)
         }
         delete(folder)
@@ -238,7 +238,8 @@ class Store(context: Context, name: String? = "mira.db") {
 
     fun delete(group: Group) {
         groups.removeAll { it === group }
-        items.filter { it.link == -group.id }.forEach(::delete)
+        val links = items.filter { it.link == -group.id }; val around = links.mapNotNull(::parent)
+        links.forEach(::delete); around.forEach { f -> if (items.any { it === f }) tidyFolder(f) }
         groups.filter { group.ref in it.apps }.forEach { it.apps = it.apps - group.ref; save(it) }
         db.delete("groups", "id=?", arrayOf(group.id.toString()))
         onEdit()

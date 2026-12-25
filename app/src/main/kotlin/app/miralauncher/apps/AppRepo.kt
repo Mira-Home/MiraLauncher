@@ -17,6 +17,7 @@ import app.miralauncher.model.GroupType
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.model.shownGroups
 import java.text.Collator
 
 /** [label] is what the user calls the app, [original] what it calls itself. */
@@ -33,7 +34,9 @@ class AppEntry(val info: LauncherActivityInfo, val profile: Long, val label: Str
 class AppRepo(private val app: App) {
     val launcherApps: LauncherApps = app.getSystemService(LauncherApps::class.java)
     private val users: UserManager = app.getSystemService(UserManager::class.java)
-    private val collator = Collator.getInstance()
+    private var collator = Collator.getInstance()
+    /** Names in the order of a dictionary in the user's language. */
+    val byName: Comparator<String> get() = Comparator(collator::compare)
 
     /** The list and its indexes, always replaced together, so that no thread sees half of an update. */
     private class Listing(val all: List<AppEntry>) {
@@ -114,7 +117,7 @@ class AppRepo(private val app: App) {
     /** Reads every app and its name, which takes a while with many of them. */
     fun reload() {
         val began = android.os.SystemClock.uptimeMillis()
-        offered.clear()
+        offered.clear(); collator = Collator.getInstance()
         val read = launcherApps.profiles.flatMap { u -> val p = profileOf(u); launcherApps.getActivityList(null, u).map { it to p } }
         follow(read); show(read.map { (i, p) -> entry(i, p) })
         Report.took("Reading all apps", began)
@@ -192,7 +195,7 @@ class AppRepo(private val app: App) {
     /** All but the apps that are really hidden: taken off the main list, and in no folder or tab either. Those in one were only put away. */
     fun known(): List<AppEntry> {
         val s = app.store; val p = app.prefs; if (s.hidden.isEmpty()) return all
-        val tree = GroupTree(s.groups); val tabs = if (p[P.drawerTabs]) s.groups.filter { it.type != GroupType.FOLDER } else emptyList()
+        val shown = app.shownGroups(); val tree = GroupTree(shown); val tabs = shown.filter { p[P.drawerTabs] && it.type != GroupType.FOLDER }
         val put = (tree.top(p[P.drawerKeep], p[P.drawerAway]) + tabs).flatMap { tree.appsIn(it.id) }.mapNotNullTo(HashSet()) { find(it)?.key }
         val home = s.items.filter { it.type == ItemType.FOLDER }.mapTo(HashSet()) { it.id }
         s.items.filter { it.container in home }.mapNotNullTo(put) { (it.target as? Launchable.App)?.let(::find)?.key }

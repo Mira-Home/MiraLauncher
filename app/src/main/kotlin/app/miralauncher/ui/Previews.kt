@@ -74,15 +74,7 @@ class Previews(private val l: LauncherActivity) : ScrollView(l) {
 
     private fun remove(i: Int) {
         val items = l.app.store.inBox(Box.DESKTOP, i)
-        fun go() {
-            items.forEach(l::removeItem)
-            val rest = l.app.store.inBox(Box.DESKTOP)
-            if (rest.none { it.side?.screen == i }) rest.forEach { x -> x.side?.let { o -> if (o.screen > i) { x.side = o.on(o.screen - 1); l.app.store.save(x) } } }
-            l.app.store.inBox(Box.DESKTOP).filter { it.screen > i }.forEach { it.screen--; l.app.store.save(it) }
-            prefs[P.pageCount] = maxOf(1, prefs[P.pageCount] - 1)
-            if (prefs[P.defaultPage] > i || prefs[P.defaultPage] >= prefs[P.pageCount]) prefs[P.defaultPage] = maxOf(0, prefs[P.defaultPage] - 1)
-            reload()
-        }
+        fun go() { l.removePage(i); reload() }
         if (items.isEmpty()) go() else Card(l).setMessage(l.count(R.plurals.remove_page_question, items.size))
             .setPositiveButton(str(R.string.remove)) { _, _ -> go() }.setNegativeButton(android.R.string.cancel, null).show()
     }

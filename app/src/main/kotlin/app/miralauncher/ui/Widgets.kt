@@ -143,7 +143,7 @@ class Widgets(private val l: LauncherActivity) {
             val app = apps.getOrPut(pkg) { try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg } }
             val (w, h) = span(i)
             WidgetChoice(i, app, i.loadLabel(pm), w, h)
-        }.sortedWith(compareBy({ it.app.lowercase() }, { it.label.lowercase() }))
+        }.let { all -> val o = l.app.apps.byName; all.sortedWith(compareBy(o, WidgetChoice::app).thenBy(o, WidgetChoice::label)) }
     }
 
     /** A preview the app has drawn for this very phone, if any. */

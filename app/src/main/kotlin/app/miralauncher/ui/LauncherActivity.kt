@@ -86,14 +86,14 @@ class LauncherActivity : AppCompatActivity() {
     val sideways get() = resources.configuration.run { screenWidthDp > screenHeightDp && smallestScreenWidthDp < 600 } && app.prefs[P.orientation] != "LANDSCAPE"
     private var dirty = false
     private var inFront = false
-    private val iconViews = ArrayList<Pair<Item, IconView>>()
+    private val iconViews = LinkedHashMap<IconView, Item>()
     /** Something was changed on another screen, such as in settings: get ready behind it, so that coming home takes no time. */
     private val onEdit: () -> Unit = { if (!inFront) { edited = true; soon() } }
     private fun soon() { dirty = true; root.removeCallbacks(behind); root.postDelayed(behind, 500) }
     /** What is out of date was changed by the user, and not just an app that was updated. */
     private var edited = false
     /** Coming home must not wait for an app that was updated a moment ago: first the home screen as it was, then as it is. */
-    private val catchUp: Runnable = Runnable { if (dirty && inFront && !isDestroyed) { if (root.touched) root.postDelayed(this.catchUp, 200) else rebuild() } }
+    private val catchUp: Runnable = Runnable { if (dirty && inFront && !isDestroyed) { if (root.touched) root.postDelayed(this.catchUp, 200) else refresh() } }
     private val behind: Runnable = Runnable {
         if (!dirty || inFront || isDestroyed || lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return@Runnable
         // Another feed app is connected to only when the home screen is there to show it.
@@ -104,7 +104,7 @@ class LauncherActivity : AppCompatActivity() {
         if (isDestroyed) return@Runnable
         if (!app.icons.ready) root.postDelayed(this.prepare, 100) else android.os.Looper.myQueue().addIdleHandler { if (!isDestroyed) drawer.prepare(); false }
     }
-    private val onAppChanged: () -> Unit = { if (inFront && !root.touched) rebuild() else { dirty = true; if (!inFront) soon() } } // apps are often updated while another is in use
+    private val onAppChanged: () -> Unit = { if (inFront && !root.touched) refresh() else { dirty = true; if (!inFront) soon() } } // apps are often updated while another is in use
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -197,7 +197,7 @@ class LauncherActivity : AppCompatActivity() {
         rebuild()
         if (drawn) fadeHome(false)
         if (text != null) openSearch(text)
-        if (fromFolder) root.post { if (!isDestroyed && folders.isEmpty()) again.forEach { it!!() } }
+        if (fromFolder) root.post { if (!isDestroyed && folders.isEmpty()) again.forEach { it!!(null) } }
     }
 
     /** Coming from an app on its side, the screen may turn twice before it rests. Only where it ends up counts, which often is where it was. */
@@ -328,6 +328,13 @@ class LauncherActivity : AppCompatActivity() {
         return app.store.turn(wide && p[P.sideGrid], p).also { if (it && Themes.trying == null) app.store.gather(p) }
     }
 
+    /** After a change that was not made here, such as an app that was updated: folders that are open stay open. */
+    private fun refresh() {
+        val open = folders.filter { it.again != null }
+        rebuild()
+        open.forEach { it.again!!(it) }
+    }
+
     fun rebuild() {
         val began = android.os.SystemClock.uptimeMillis()
         if (inFront || !::workspace.isInitialized) turnGrid()
@@ -400,7 +407,7 @@ class LauncherActivity : AppCompatActivity() {
         workspace.jumpTo(page)
         bindBadges()
         drawer.invalidateContent()
-        folders.forEach(root::removeView); folders.clear(); greyBehind()
+        folders.forEach(root::removeView); folders.clear(); greyBehind(); closeResize()
         applyBars(); shade()
         root.removeCallbacks(prepare); root.post(prepare)
         Report.took("Building the home screen", began)
@@ -497,11 +504,16 @@ class LauncherActivity : AppCompatActivity() {
         owner.swipeDown?.let { s -> v.onSwipeDown = { actions.open(s, v) } }
         v.setOnLongClickListener { beginPress(item, v, item.container == 0L); true }
         v.bounces = p[P.iconBounce]
-        if (p[P.badgeStyle] != "OFF") { badge(item, v); iconViews += item to v }
+        iconViews[v] = item; if (p[P.badgeStyle] != "OFF") badge(item, v)
         return v
     }
 
-    private fun bindBadges() { iconViews.retainAll { it.second.isAttachedToWindow || !inFront }; iconViews.forEach { (i, v) -> badge(i, v); v.invalidate() } }
+    private fun bindBadges() {
+        iconViews.keys.retainAll { it.isAttachedToWindow || !inFront }
+        if (app.prefs[P.badgeStyle] != "OFF") iconViews.forEach { (v, i) -> badge(i, v); v.invalidate() }
+    }
+    /** A list needs this icon no longer. */
+    fun unbind(v: IconView) { iconViews -= v }
 
     private fun badge(item: Item, v: IconView) {
         val p = app.prefs
@@ -577,15 +589,15 @@ class LauncherActivity : AppCompatActivity() {
             val locked = app.prefs[P.desktopLock]
             folderMenu(v, if (locked) null else ({ editItem(o) }), if (locked) null else ({ linkFolder(o) }))
         }, was)
-        f.again = { openFolder(item, iconViews.firstOrNull { it.first.id == item.id && item.id != 0L && it.second.isShown }?.second) }
+        f.again = { was -> openFolder(app.store.items.firstOrNull { it.id == item.id } ?: item, iconViews.entries.firstOrNull { (v, i) -> i.id == item.id && item.id != 0L && v.isShown }?.key, was) }
         showFolder(f)
     }
 
-    fun openGroup(g: Group, anchor: View?): Unit =
+    fun openGroup(g: Group, anchor: View?, was: FolderWindow? = null): Unit =
         showFolder(FolderWindow(this, g.title, drawer.itemsIn(g), null, anchor, null, { v ->
             val locked = app.prefs[P.desktopLock]
             folderMenu(v, if (locked) null else ({ editFolder(g) }), if (locked) null else ({ nestGroup(g) }))
-        }).also { it.again = { openGroup(g, null) } })
+        }, was).also { it.again = { was -> openGroup(g, null, was) } })
 
     private fun folderMenu(v: View, edit: (() -> Unit)?, places: (() -> Unit)?) {
         val b = boundsInRoot(v)
@@ -780,13 +792,30 @@ class LauncherActivity : AppCompatActivity() {
 
     fun removeItem(item: Item) {
         endUndo()
-        val before = app.store.items.map { it.copy() }
+        val before = app.store.snapshot(app.prefs).items
         val parent = app.store.parent(item)
         app.store.delete(item)
         parent?.let(app.store::tidyFolder)
         // Android forgets a widget's setup once its ID is given back, so that waits until undoing is no longer possible.
-        val forget = { if (item.type == ItemType.WIDGET && app.store.items.none { it.widgetId == item.widgetId }) widgets.delete(item) }
-        if (app.prefs[P.undoBar]) offerUndo(str(R.string.removed), { app.store.apply(Snapshot(before, emptyList(), emptySet(), emptyList(), emptyMap()), app.prefs, layout = true, drawer = false, settings = false) }, forget) else forget()
+        val forget = { forget(listOf(item)) }
+        if (app.prefs[P.undoBar]) offerUndo(str(R.string.removed), { putBack(before) }, forget) else forget()
+    }
+    private fun forget(gone: List<Item>) = gone.filter { g -> g.type == ItemType.WIDGET && app.store.items.none { it.widgetId == g.widgetId } }.forEach(widgets::delete)
+    private fun putBack(before: List<Item>) = app.store.apply(Snapshot(before, app.store.groups.toList(), emptySet(), emptyList(), emptyMap()), app.prefs, layout = true, drawer = false, settings = false)
+
+    /** Takes a page away, with everything on it. */
+    fun removePage(n: Int) {
+        endUndo()
+        val s = app.store; val p = app.prefs; val before = s.snapshot(p).items; val was = listOf(P.pageCount, P.defaultPage).map { it to p[it] }
+        val gone = s.inBox(Box.DESKTOP, n)
+        gone.forEach(s::delete)
+        val rest = s.inBox(Box.DESKTOP)
+        if (rest.none { it.side?.screen == n }) rest.forEach { x -> x.side?.let { o -> if (o.screen > n) { x.side = o.on(o.screen - 1); s.save(x) } } }
+        rest.filter { it.screen > n }.forEach { it.screen--; s.save(it) }
+        p[P.pageCount] = maxOf(1, p[P.pageCount] - 1)
+        if (p[P.defaultPage] > n || p[P.defaultPage] >= p[P.pageCount]) p[P.defaultPage] = maxOf(0, p[P.defaultPage] - 1)
+        val forget = { forget(gone) }
+        if (p[P.undoBar] && gone.isNotEmpty()) offerUndo(str(R.string.removed), { was.forEach { (k, v) -> p[k] = v }; putBack(before) }, forget) else forget()
     }
 
     /** While the settings show what they have changed: the button that leads back to them. */
@@ -856,7 +885,7 @@ class LauncherActivity : AppCompatActivity() {
                 text = str(R.string.undo); setTextColor(0xFFFFCC80.toInt()); textSize = 15f; paint.isFakeBoldText = true; gravity = Gravity.CENTER
                 setPadding(dp(16), 0, dp(16), 0); background = Look.pressable(0xFF323232.toInt(), dp(8).toFloat())
                 setOnClickListener {
-                    back(); endUndo(); rebuild()
+                    back(); endUndo(); rebuild(); previews?.let { v -> v.post(v::fill) }
                 }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)))
         }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply { setMargins(insets.left + dp(16), 0, insets.right + dp(16), insets.bottom + dp(16)) }) }

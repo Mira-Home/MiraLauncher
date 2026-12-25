@@ -12,7 +12,8 @@ import app.miralauncher.model.Store
 class App : Application() {
     val prefs by lazy { Prefs(this) }
     val store by lazy { Store(this).also { it.onEdit = ::edited } }
-    val apps by lazy { AppRepo(this) }
+    private val repo = lazy { AppRepo(this) }
+    val apps by repo
     val icons by lazy { Icons(this) }
 
     /** Called when settings or layout were changed outside the launcher screen. */
@@ -30,7 +31,14 @@ class App : Application() {
         if (key != P.clockHidden.key) edited() // that one notes what is, not what the user wants
     }
 
-    override fun onCreate() { super.onCreate(); Report.watch(this); app.miralauncher.backup.Themes(this).endTrial(); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
+    override fun onCreate() { super.onCreate(); languages = resources.configuration.locales.toLanguageTags(); Report.watch(this); app.miralauncher.backup.Themes(this).endTrial(); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
+
+    private var languages = ""
+    override fun onConfigurationChanged(c: android.content.res.Configuration) {
+        super.onConfigurationChanged(c)
+        // Apps can have another name in another language, and names another order.
+        if (languages != c.locales.toLanguageTags()) { languages = c.locales.toLanguageTags(); if (repo.isInitialized()) { apps.reload(); changed() } }
+    }
 
     // Every window is made with one of these.
     override fun createConfigurationContext(o: android.content.res.Configuration) = LongScreenshots.guard(super.createConfigurationContext(o))

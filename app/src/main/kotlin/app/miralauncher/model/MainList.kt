@@ -2,8 +2,11 @@ package app.miralauncher.model
 
 import app.miralauncher.App
 
+/** The groups that the drawer shows. With tabs switched off, a tab neither shows nor hides anything. */
+fun App.shownGroups() = if (prefs[P.drawerTabs]) store.groups else store.groups.filter { it.type != GroupType.TAB }
+
 /** Whether the main list of the drawer shows this folder. */
-fun App.inMain(g: Group) = GroupTree(store.groups).top(prefs[P.drawerKeep], prefs[P.drawerAway], prefs[P.drawerHide]).any { it.id == g.id }
+fun App.inMain(g: Group) = GroupTree(shownGroups()).top(prefs[P.drawerKeep], prefs[P.drawerAway], prefs[P.drawerHide]).any { it.id == g.id }
 
 /** Shows a folder in the main list, wherever else it may be, or hides it from there. */
 fun App.putInMain(g: Group, on: Boolean) {

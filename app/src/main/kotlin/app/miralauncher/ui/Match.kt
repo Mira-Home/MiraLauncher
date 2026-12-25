@@ -85,7 +85,7 @@ object Match {
 
     /** What only fits loosely is a guess, of use when nothing else fits. */
     fun apps(all: List<AppEntry>, q: String): List<AppEntry> {
-        val fits = all.map { it to maxOf(score(it.label, q), score(it.original, q)) }.filter { it.second > 0 }.sortedByDescending { it.second }
+        val fits = all.map { it to score(it.label, q).let { s -> if (it.original == it.label) s else maxOf(s, score(it.original, q)) } }.filter { it.second > 0 }.sortedByDescending { it.second }
         return fits.filter { it.second > LOOSE || fits[0].second == LOOSE }.map { it.first }
     }
 }
