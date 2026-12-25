@@ -936,7 +936,7 @@
     <string name="notification_settings">Postavke obavijesti</string>
     <string name="shape_custom">Svaki kut na svoj način</string>
     <string name="shape_cut">Odrezano</string>
-    <string name="feed_own">Vlastita stranica Mire</string>
+    <string name="feed_own">Ugrađeno</string>
     <string name="prefer_round">Radije okrugle starije ikone</string>
     <string name="page_cards">Okviri</string>
     <string name="card_places">Mjesta za okvire</string>
@@ -1031,7 +1031,10 @@
     <string name="place_source">Mjesta s GeoNamesa</string>
     <string name="no_answer">Nema odgovora. Jeste li povezani s internetom?</string>
     <string name="no_place">Takvo mjesto nije pronađeno</string>
+    <string name="temperature_unit">Jedinica temperature</string>
+    <string name="celsius">Celzij</string>
     <string name="fahrenheit">Fahrenheit</string>
+    <string name="kelvin">Kelvin</string>
     <string name="weather_waiting">Još nema prognoze</string>
     <string name="weather_source">Podaci o vremenu: Open-Meteo.com</string>
     <string name="map_of">Karta: %1$s</string>

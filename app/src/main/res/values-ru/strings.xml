@@ -955,7 +955,7 @@
     <string name="notification_settings">Настройки уведомлений</string>
     <string name="shape_custom">Каждый угол по-своему</string>
     <string name="shape_cut">Срезанный</string>
-    <string name="feed_own">Собственная страница Mira</string>
+    <string name="feed_own">Встроенный</string>
     <string name="prefer_round">Предпочитать круглые старые значки</string>
     <string name="page_cards">Карточки</string>
     <string name="card_places">Где показывать карточки</string>
@@ -1051,7 +1051,10 @@
     <string name="place_source">Места из GeoNames</string>
     <string name="no_answer">Нет ответа. Есть ли подключение к интернету?</string>
     <string name="no_place">Такое место не найдено</string>
+    <string name="temperature_unit">Единица температуры</string>
+    <string name="celsius">Градусы Цельсия</string>
     <string name="fahrenheit">Градусы Фаренгейта</string>
+    <string name="kelvin">Кельвины</string>
     <string name="weather_waiting">Прогноза пока нет</string>
     <string name="weather_source">Данные о погоде: Open-Meteo.com</string>
     <string name="map_of">Карта: %1$s</string>

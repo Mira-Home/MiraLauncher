@@ -993,7 +993,7 @@
     <string name="notification_settings">إعدادات الإشعارات</string>
     <string name="shape_custom">كل زاوية على حدة</string>
     <string name="shape_cut">مقطوعة</string>
-    <string name="feed_own">صفحة Mira الخاصة</string>
+    <string name="feed_own">مدمجة في Mira</string>
     <string name="prefer_round">تفضيل الرموز القديمة المستديرة</string>
     <string name="page_cards">البطاقات</string>
     <string name="card_places">مكان عرض البطاقات</string>
@@ -1091,7 +1091,10 @@
     <string name="place_source">الأماكن من GeoNames</string>
     <string name="no_answer">لا توجد استجابة. هل أنت متصل بالإنترنت؟</string>
     <string name="no_place">لم يتم العثور على هذا المكان</string>
+    <string name="temperature_unit">وحدة الحرارة</string>
+    <string name="celsius">سيلزيوس</string>
     <string name="fahrenheit">فهرنهايت</string>
+    <string name="kelvin">كلفن</string>
     <string name="weather_waiting">لا توجد توقعات بعد</string>
     <string name="weather_source">بيانات الطقس من Open-Meteo.com</string>
     <string name="map_of">خريطة %1$s</string>

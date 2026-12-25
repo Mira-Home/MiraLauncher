@@ -955,7 +955,7 @@
     <string name="notification_settings">Ustawienia powiadomień</string>
     <string name="shape_custom">Każdy róg inaczej</string>
     <string name="shape_cut">Ścięty</string>
-    <string name="feed_own">Własna strona Miry</string>
+    <string name="feed_own">Wbudowany</string>
     <string name="prefer_round">Preferuj okrągłe starsze ikony</string>
     <string name="page_cards">Kafelki</string>
     <string name="card_places">Miejsca kafelków</string>
@@ -1051,7 +1051,10 @@
     <string name="place_source">Miejsca z GeoNames</string>
     <string name="no_answer">Brak odpowiedzi. Czy masz połączenie z internetem?</string>
     <string name="no_place">Nie znaleziono takiego miejsca</string>
+    <string name="temperature_unit">Jednostka temperatury</string>
+    <string name="celsius">Celsjusz</string>
     <string name="fahrenheit">Fahrenheit</string>
+    <string name="kelvin">Kelwin</string>
     <string name="weather_waiting">Nie ma jeszcze prognozy</string>
     <string name="weather_source">Dane pogodowe z Open-Meteo.com</string>
     <string name="map_of">Mapa: %1$s</string>

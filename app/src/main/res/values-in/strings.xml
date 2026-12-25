@@ -898,7 +898,7 @@
     <string name="notification_settings">Setelan notifikasi</string>
     <string name="shape_custom">Setiap sudut berbeda</string>
     <string name="shape_cut">Terpotong</string>
-    <string name="feed_own">Halaman Mira sendiri</string>
+    <string name="feed_own">Bawaan</string>
     <string name="prefer_round">Utamakan ikon bulat lama</string>
     <string name="page_cards">Kartu</string>
     <string name="card_places">Tempat menampilkan kartu</string>
@@ -991,7 +991,10 @@
     <string name="place_source">Tempat dari GeoNames</string>
     <string name="no_answer">Tidak ada respons. Apakah Anda online?</string>
     <string name="no_place">Tempat itu tidak ditemukan</string>
+    <string name="temperature_unit">Satuan suhu</string>
+    <string name="celsius">Celsius</string>
     <string name="fahrenheit">Fahrenheit</string>
+    <string name="kelvin">Kelvin</string>
     <string name="weather_waiting">Belum ada prakiraan</string>
     <string name="weather_source">Data cuaca dari Open-Meteo.com</string>
     <string name="map_of">Peta %1$s</string>

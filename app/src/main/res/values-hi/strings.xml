@@ -917,7 +917,7 @@
     <string name="notification_settings">सूचना की सेटिंग</string>
     <string name="shape_custom">हर कोना अलग</string>
     <string name="shape_cut">कटा हुआ</string>
-    <string name="feed_own">Mira का अपना पेज</string>
+    <string name="feed_own">अंतर्निहित</string>
     <string name="prefer_round">पुराने गोल आइकॉन को प्राथमिकता दें</string>
     <string name="page_cards">कार्ड</string>
     <string name="card_places">कार्ड कहां दिखाने हैं</string>
@@ -1011,7 +1011,10 @@
     <string name="place_source">जगहें GeoNames से</string>
     <string name="no_answer">कोई जवाब नहीं मिला। क्या आप ऑनलाइन हैं?</string>
     <string name="no_place">ऐसी कोई जगह नहीं मिली</string>
+    <string name="temperature_unit">तापमान की इकाई</string>
+    <string name="celsius">सेल्सियस</string>
     <string name="fahrenheit">फ़ारेनहाइट</string>
+    <string name="kelvin">केल्विन</string>
     <string name="weather_waiting">अभी कोई पूर्वानुमान नहीं है</string>
     <string name="weather_source">मौसम का डेटा Open-Meteo.com से</string>
     <string name="map_of">%1$s का नक्शा</string>

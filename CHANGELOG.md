@@ -193,6 +193,8 @@ Your icon packs stay installed and Mira finds them. Your wallpaper is not in Nov
 - Problem reports always name your icon pack, and say more about your phone and the permissions Mira has. Your other apps are still
   left out.
 - "Notification badges" and "Cards" are settings pages of their own. The media controls are under "Cards".
+- Temperatures can be in Celsius, Fahrenheit or Kelvin: "Temperature unit", under "Cards", takes the place of a switch for Fahrenheit.
+- Mira's own feed page is called "Built-in" where you choose a feed provider.
 - The widget on a card is chosen from the same list as on the home screen, with pictures, sizes and a search, and starts out as high as it
   needs to be. It used to be chosen from plain lists of names.
 - Clocks and calendars are right from the first moment you see them: when you come back to the home screen, or open the app drawer, a folder or

@@ -30,6 +30,7 @@ import app.miralauncher.count
 import app.miralauncher.icons.IconPack
 import app.miralauncher.model.*
 import app.miralauncher.online.Net
+import app.miralauncher.online.Degrees
 import app.miralauncher.online.Online
 import app.miralauncher.online.SiteIcon
 import app.miralauncher.online.Suggest
@@ -912,7 +913,7 @@ class Page : PreferenceFragmentCompat() {
     private fun online() = section(str(R.string.online_cards)) {
         note(str(R.string.online_about))
         goOnline(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace)
-        if (Online.WEATHER.allowed(ctx)) switch(P.weatherFahrenheit, str(R.string.fahrenheit))
+        if (Online.WEATHER.allowed(ctx)) choice(P.weatherUnit, str(R.string.temperature_unit), Degrees.entries.associate { it.name to str(it.label) })
         goOnline(Online.MAP, R.string.map, R.string.map_tells, P.mapPlace)
     }
 

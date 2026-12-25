@@ -103,7 +103,7 @@ object WeatherIcons {
             val y = if (w == null) 54f else 46f
             fun put(d: Drawable, x: Float, y: Float, side: Float) { d.setBounds((x - side / 2).toInt(), (y - side / 2).toInt(), (x + side / 2).toInt(), (y + side / 2).toInt()); d.draw(s) }
             put(sign ?: SkySign(c, w?.code ?: SkySign.PARTLY, w?.day ?: true, ink, sun, cloud, moon, t), 54f, y, if (sign != null) 38f else 40f)
-            if (w != null) degrees(s, p, c.getString(R.string.degrees, w.now), ink)
+            if (w != null) degrees(s, p, w.text(c).replace(" ", ""), ink)
         }
         // What the picture of a pack looks like in one colour has to be found out from its picture.
         return Moving.layered(back, front(ink, sun, if (ground == "light") 0xFF66717E.toInt() else ink, if (ground == "light") 0xFF6F7FB5.toInt() else 0xFFF5EBC4.toInt()), if (sign == null) front(-1, -1, -1, -1) else null)
@@ -111,12 +111,12 @@ object WeatherIcons {
 
     private fun degrees(c: Canvas, p: Paint, text: String, ink: Int) {
         p.color = ink; p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); p.textSize = 20f; p.textAlign = Paint.Align.LEFT
-        // The number is in the middle; the small sign after it, or a minus before it, would pull it aside.
-        val digits = text.filter(Char::isDigit); val before = text.substringBefore(digits, ""); val after = text.substringAfter(digits, "")
-        val wide = p.measureText(digits) / 2 + maxOf(p.measureText(before), p.measureText(after)); if (wide > ROOM) p.textSize *= ROOM / wide
+        // The number is in the middle; the small sign after it, or a minus before it, would pull it aside. A letter after it is a part of it.
+        val letter = text.last().isLetter(); val digits = if (letter) text else text.filter(Char::isDigit); val before = text.substringBefore(digits, ""); val after = text.substringAfter(digits, "")
+        val wide = p.measureText(digits) / 2 + maxOf(p.measureText(before), p.measureText(after)); val room = if (letter) ROOM - 4 else ROOM; if (wide > room) p.textSize *= room / wide
         c.drawText(text, 54f - p.measureText(before) - p.measureText(digits) / 2, 81f, p)
     }
 
-    /** To either side of the middle. Icons are narrower down there in most shapes. */
+    /** To either side of the middle. Icons are narrower down there in most shapes, and a letter reaches further down than a small sign. */
     private const val ROOM = 19f
 }

@@ -87,7 +87,7 @@ class NovaTest {
             "lookfeel.animations.disabled" to true, "lookfeel.icons.adaptive_animation" to true, "lookfeel.icons.shadow" to true, "lookfeel.icons.shape" to "system_default", "lookfeel.glass.surfaces" to true, "misc.search.immersive" to false,
             "misc.search.save_history" to true, "misc.weather.units" to "fahrenheit", "novanow.enabled" to true)
             .has(P.dropTargets, false).has(P.swipeVibrate, setOf("UP")).has(P.drawerPull, "SEARCH").has(P.drawerTabs, false).has(P.drawerShortcuts, true).has(P.dockOverlay, true).has(P.dockAutoClose, false).has(P.dockKeepPage, false).has(P.dockBehindBar, true)
-            .has(P.wallpaperZoom, true).has(P.overlapWidgets, true).has(P.animSpeed, 0).has(P.wiggle, true).has(P.iconShadow, true).has(P.iconShape, "DEFAULT").has(P.glass, true).has(P.searchWindow, true).has(P.searchHistory, true).has(P.weatherFahrenheit, true)
+            .has(P.wallpaperZoom, true).has(P.overlapWidgets, true).has(P.animSpeed, 0).has(P.wiggle, true).has(P.iconShadow, true).has(P.iconShape, "DEFAULT").has(P.glass, true).has(P.searchWindow, true).has(P.searchHistory, true).has(P.weatherUnit, "FAHRENHEIT")
             .has(P.feed, OwnFeed.ID)
     }
 
@@ -100,7 +100,7 @@ class NovaTest {
     }
 
     @Test fun weatherOfAPlace() {
-        val a = file("weather_fixed_location" to "123:Springfield:Oregon:US:44.046:-123.022:false", "weather_units" to "FAHRENHEIT").has(P.weatherFahrenheit, true)
+        val a = file("weather_fixed_location" to "123:Springfield:Oregon:US:44.046:-123.022:false", "weather_units" to "FAHRENHEIT").has(P.weatherUnit, "FAHRENHEIT")
         assertEquals(Place("Springfield, Oregon", 44.046, -123.022), Place.read(a[P.weatherPlace]))
         file("weather_fixed_location" to "nonsense").has(P.weatherPlace, "")
     }

@@ -16,6 +16,7 @@ import app.miralauncher.model.AppOverride
 import app.miralauncher.model.Card
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
+import app.miralauncher.model.Prefs
 import app.miralauncher.model.Shapes
 import app.miralauncher.online.*
 import app.miralauncher.settings.PickerActivity
@@ -85,6 +86,35 @@ class OnlineTest {
         Online.WEATHER.allow(app, true); launcher { a -> wait { "0\u00b0" in a.texts() }; a.picture("bar-weather"); assertEquals(1, asked.size) }
     }
 
+    /** One line in the settings that opens a list. Open-Meteo knows two of the three; the third is worked out here. */
+    @Test fun theTemperatureHasAUnit() {
+        install("t.a1" to "One"); p[P.cardPlaces] = setOf("DRAWER"); p[P.weatherPlace] = berlin.write(); p[P.searchBar] = "TOP"; p[P.searchBarButtons] = setOf("WEATHER"); Online.WEATHER.allow(app, true)
+        val names = listOf(R.string.celsius, R.string.fahrenheit, R.string.kelvin).map(app::getString)
+        fun choose(name: String?): String { var now = ""
+            androidx.test.core.app.ActivityScenario.launch<SettingsActivity>(android.content.Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "cards")).use { s -> s.onActivity { a ->
+                settle(); val f = a.supportFragmentManager.fragments.last() as androidx.preference.PreferenceFragmentCompat; val x = f.findPreference<androidx.preference.ListPreference>(P.weatherUnit.key)!!
+                assertEquals(app.getString(R.string.temperature_unit), x.title); assertEquals(names, x.entries.map { it.toString() })
+                if (name != null) { f.scrollToPreference(x); settle(); a.picture("cards-unit"); x.performClick(); settle(); val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog; d.window!!.decorView.picture("weather-unit")
+                    d.listView.performItemClick(null, names.indexOf(name), 0); settle() }
+                now = x.summary.toString() } }
+            return now
+        }
+        fun shown(now: String, range: String) = launcher { a -> wait { now in a.texts() }; a.openDrawer(); wait { range in a.texts() }; assertTrue("${a.texts()}", now in a.texts()); a.picture("card-weather-" + p[P.weatherUnit].lowercase()) }
+        assertEquals("Celsius unless you say otherwise", names[0], choose(null)); shown("0\u00b0", "1\u00b0 / -3\u00b0"); assertFalse("fahrenheit" in asked.single())
+        assertEquals(names[2], choose(names[2])); shown("273 K", "275 / 270 K"); assertEquals("nothing new has to be fetched for it", 1, asked.size)
+        assertEquals(names[1], choose(names[1])); shown("0\u00b0", "1\u00b0 / -3\u00b0"); assertTrue(asked.last().endsWith("&temperature_unit=fahrenheit"))
+    }
+
+    /** It used to be a switch for Fahrenheit, on the phone as well as in backups. */
+    @Test fun whoeverHadFahrenheitKeepsIt() {
+        fun now() = Prefs(app).let { x -> assertFalse(x.sp.contains("weather_fahrenheit")); x[P.weatherUnit] }
+        p.sp.edit().putBoolean("weather_fahrenheit", true).commit(); assertEquals("FAHRENHEIT", now()); assertEquals("FAHRENHEIT", now())
+        p.sp.edit().clear().putBoolean("weather_fahrenheit", false).commit(); assertEquals("CELSIUS", now())
+        p[P.weatherUnit] = "KELVIN"; p.putAll(mapOf("weather_fahrenheit" to true), clearFirst = false); assertEquals("a backup with it", "FAHRENHEIT", now())
+        p.putAll(mapOf("weather_fahrenheit" to false), clearFirst = true); assertEquals("CELSIUS", now()); p.putAll(mapOf("weather_fahrenheit" to true, "weather_unit" to "KELVIN"), clearFirst = true); assertEquals("KELVIN", now())
+        p[P.weatherUnit] = "RANKINE"; assertEquals("something from later on", Degrees.CELSIUS, Degrees.of(p))
+    }
+
     private fun look(b: android.graphics.Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList()
 
     @Test fun anIconShowsTheWeather() {
@@ -124,13 +154,14 @@ class OnlineTest {
     /** Whatever the shape cuts off, it must not be a part of the number. */
     @Test fun theWidestNumberFitsInEveryShape() {
         p[P.weatherPlace] = berlin.write(); Online.WEATHER.allow(app, true); val all = ArrayList<android.graphics.Bitmap>()
-        for (now in listOf(-888, 888, -88, 0)) { weather(now, 61, true); val m = WeatherIcons.of(app, "dark", null)!!
+        for ((now, unit) in listOf(-888 to "CELSIUS", 888 to "CELSIUS", -88 to "CELSIUS", 0 to "CELSIUS", 50 to "KELVIN")) { p[P.weatherUnit] = "CELSIUS"; weather(now, 61, true); p[P.weatherUnit] = unit; val m = WeatherIcons.of(app, "dark", null)!!
             // Bright spots below the sign are the number.
             fun ink(b: android.graphics.Bitmap) = look(b).let { l -> (b.width * b.height * 6 / 10 until l.size).filterTo(HashSet()) { android.graphics.Color.red(l[it]) > 200 && android.graphics.Color.alpha(l[it]) > 200 } }
             val whole = ink(app.icons.unstyled(m.bytes(), "SQUARE")!!); assertTrue("$now", whole.size > 40)
-            for (shape in Shapes.names - setOf("CUSTOM", "PACK")) { val b = app.icons.unstyled(m.bytes(), shape)!!; if (now == -888) all += b; assertEquals("$now in $shape", 0, (whole - ink(b)).size) }
+            for (shape in Shapes.names - setOf("CUSTOM", "PACK")) { val b = app.icons.unstyled(m.bytes(), shape)!!; if (now == -888 || now == 50) all += b; assertEquals("$now in $shape", 0, (whole - ink(b)).size) }
         }
         sheet("weather-wide", 8, all)
+        p[P.weatherUnit] = "CELSIUS"
         // In the search bar and on the card as well, however large the text.
         install("t.a1" to "One"); p[P.searchBar] = "TOP"; p[P.searchBarButtons] = setOf("WEATHER", "DATE", "VOICE", "ASSISTANT", "STORE", "DRAWER"); p[P.cardPlaces] = setOf("DRAWER"); weather(-888, 61, false)
         for (upright in listOf(true, false)) launcher { a ->

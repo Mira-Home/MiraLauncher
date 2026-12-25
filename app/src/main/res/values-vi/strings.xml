@@ -898,7 +898,7 @@
     <string name="notification_settings">Cài đặt thông báo</string>
     <string name="shape_custom">Mỗi góc một kiểu</string>
     <string name="shape_cut">Cắt</string>
-    <string name="feed_own">Trang riêng của Mira</string>
+    <string name="feed_own">Tích hợp sẵn</string>
     <string name="prefer_round">Ưu tiên biểu tượng cũ hình tròn</string>
     <string name="page_cards">Tấm thẻ</string>
     <string name="card_places">Nơi hiện tấm thẻ</string>
@@ -991,7 +991,10 @@
     <string name="place_source">Địa điểm từ GeoNames</string>
     <string name="no_answer">Không có phản hồi. Bạn có đang kết nối Internet không?</string>
     <string name="no_place">Không tìm thấy địa điểm nào như vậy</string>
+    <string name="temperature_unit">Đơn vị nhiệt độ</string>
+    <string name="celsius">Độ C</string>
     <string name="fahrenheit">Độ F</string>
+    <string name="kelvin">Độ K</string>
     <string name="weather_waiting">Chưa có dự báo</string>
     <string name="weather_source">Dữ liệu thời tiết từ Open-Meteo.com</string>
     <string name="map_of">Bản đồ %1$s</string>

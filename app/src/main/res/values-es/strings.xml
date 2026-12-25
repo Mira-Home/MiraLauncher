@@ -936,7 +936,7 @@
     <string name="notification_settings">Ajustes de notificaciones</string>
     <string name="shape_custom">Cada esquina a su manera</string>
     <string name="shape_cut">Cortada</string>
-    <string name="feed_own">La página propia de Mira</string>
+    <string name="feed_own">Integrado</string>
     <string name="prefer_round">Preferir iconos antiguos redondos</string>
     <string name="page_cards">Tarjetas</string>
     <string name="card_places">Ubicación de las tarjetas</string>
@@ -1031,7 +1031,10 @@
     <string name="place_source">Lugares de GeoNames</string>
     <string name="no_answer">Sin respuesta. ¿Tienes conexión?</string>
     <string name="no_place">No se encontró ese lugar</string>
+    <string name="temperature_unit">Unidad de temperatura</string>
+    <string name="celsius">Celsius</string>
     <string name="fahrenheit">Fahrenheit</string>
+    <string name="kelvin">Kelvin</string>
     <string name="weather_waiting">Aún no hay previsión</string>
     <string name="weather_source">Datos del tiempo de Open-Meteo.com</string>
     <string name="map_of">Mapa de %1$s</string>

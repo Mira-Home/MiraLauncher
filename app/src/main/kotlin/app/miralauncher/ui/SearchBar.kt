@@ -92,7 +92,7 @@ open class BarWithButtons(protected val l: LauncherActivity, private val on: Set
     private fun weatherNow() {
         val v = weather ?: return; val w = Weather.at(l, seen, ::weatherNow)
         v.visibility = if (w == null) GONE else VISIBLE; if (w == null) return
-        val now = str(R.string.degrees, w.now); (v.getChildAt(0) as ImageView).setImageDrawable(SkySign(l, w.code, w.day, ink)); (v.getChildAt(1) as TextView).text = now
+        val now = w.text(l); (v.getChildAt(0) as ImageView).setImageDrawable(SkySign(l, w.code, w.day, ink)); (v.getChildAt(1) as TextView).text = now
         v.contentDescription = "${str(Signs.SKY.getValue(w.sky))}, $now"
     }
 

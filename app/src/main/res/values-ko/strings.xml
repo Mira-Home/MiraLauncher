@@ -898,7 +898,7 @@
     <string name="notification_settings">알림 설정</string>
     <string name="shape_custom">모서리마다 다르게</string>
     <string name="shape_cut">잘린 모서리</string>
-    <string name="feed_own">Mira 자체 페이지</string>
+    <string name="feed_own">기본 제공</string>
     <string name="prefer_round">오래된 둥근 아이콘 우선 사용</string>
     <string name="page_cards">카드</string>
     <string name="card_places">카드 표시 위치</string>
@@ -991,7 +991,10 @@
     <string name="place_source">장소 정보: GeoNames</string>
     <string name="no_answer">응답이 없습니다. 인터넷에 연결되어 있나요?</string>
     <string name="no_place">해당 장소를 찾지 못했습니다</string>
+    <string name="temperature_unit">온도 단위</string>
+    <string name="celsius">섭씨</string>
     <string name="fahrenheit">화씨</string>
+    <string name="kelvin">켈빈</string>
     <string name="weather_waiting">아직 예보가 없습니다</string>
     <string name="weather_source">날씨 데이터: Open-Meteo.com</string>
     <string name="map_of">%1$s 지도</string>

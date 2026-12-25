@@ -143,14 +143,14 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
                 gravity = Gravity.CENTER_VERTICAL
                 if (w != null) addView(ImageView(l).apply { setImageDrawable(SkySign(l, w.code, w.day, fg)) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
                 addView(LinearLayout(l).apply { orientation = VERTICAL; addView(words(at.name.substringBefore(","), 16f)); addView(words(sky, 13f, true)) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-                if (w != null) addView(words(str(R.string.degrees, w.now), 28f))
+                if (w != null) addView(words(w.text(l), 28f))
             })
             val days = w?.days.orEmpty().filter { !it.date.isBefore(java.time.LocalDate.now().minusDays(1)) }
             if (days.isNotEmpty()) addView(LinearLayout(l).apply {
                 setPadding(0, dp(10), 0, dp(4))
                 for (d in days) addView(LinearLayout(l).apply {
                     orientation = VERTICAL; gravity = Gravity.CENTER; val name = d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
-                    val range = str(R.string.low_high, d.high, d.low); contentDescription = "$name, ${str(Signs.SKY.getValue(d.sky))}, $range"
+                    val range = w!!.range(l, d); contentDescription = "$name, ${str(Signs.SKY.getValue(d.sky))}, $range"
                     addView(words(name, 12f, true).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER }); addView(ImageView(l).apply { setImageDrawable(SkySign(l, d.code, true, fg)) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER })
                 }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })

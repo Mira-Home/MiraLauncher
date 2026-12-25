@@ -917,7 +917,7 @@
     <string name="notification_settings">Benachrichtigungseinstellungen</string>
     <string name="shape_custom">Jede Ecke anders</string>
     <string name="shape_cut">Abgeschnitten</string>
-    <string name="feed_own">Miras eigene Seite</string>
+    <string name="feed_own">Integriert</string>
     <string name="prefer_round">Runde ältere Symbole bevorzugen</string>
     <string name="page_cards">Karten</string>
     <string name="card_places">Orte für Karten</string>
@@ -1011,7 +1011,10 @@
     <string name="place_source">Orte von GeoNames</string>
     <string name="no_answer">Keine Antwort. Bist du online?</string>
     <string name="no_place">Kein solcher Ort gefunden</string>
+    <string name="temperature_unit">Temperatureinheit</string>
+    <string name="celsius">Celsius</string>
     <string name="fahrenheit">Fahrenheit</string>
+    <string name="kelvin">Kelvin</string>
     <string name="weather_waiting">Noch keine Vorhersage</string>
     <string name="weather_source">Wetterdaten von Open-Meteo.com</string>
     <string name="map_of">Landkarte von %1$s</string>

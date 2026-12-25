@@ -14,6 +14,7 @@ import androidx.preference.SwitchPreferenceCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.model.Group
 import app.miralauncher.model.GroupType
@@ -57,6 +58,7 @@ class SteadyTest {
             }
         }
         check("", saysOther = true, leads = false); check(OwnFeed.ID, saysOther = false, leads = true); check("some.feed", saysOther = true, leads = false)
+        app.prefs[P.feed] = OwnFeed.ID; page("home_feed") { a -> assertEquals(app.getString(R.string.feed_own), a.settings().single { it.key == P.feed.key }.summary); a.window.decorView.picture("feed-inbuilt") }
         // What is left out needs no settings.
         app.prefs[P.feedParts] = setOf("CLOCK", "APPS"); check(OwnFeed.ID, saysOther = false, leads = false)
     }

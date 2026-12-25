@@ -898,7 +898,7 @@
     <string name="notification_settings">通知設定</string>
     <string name="shape_custom">每個角個別設定</string>
     <string name="shape_cut">切角</string>
-    <string name="feed_own">Mira 專屬頁面</string>
+    <string name="feed_own">內建</string>
     <string name="prefer_round">優先使用舊式圓形圖示</string>
     <string name="page_cards">卡片</string>
     <string name="card_places">卡片顯示位置</string>
@@ -991,7 +991,10 @@
     <string name="place_source">地點資料來自 GeoNames</string>
     <string name="no_answer">沒有回應。你是否已連上網路？</string>
     <string name="no_place">找不到這個地點</string>
+    <string name="temperature_unit">溫度單位</string>
+    <string name="celsius">攝氏</string>
     <string name="fahrenheit">華氏</string>
+    <string name="kelvin">克耳文</string>
     <string name="weather_waiting">尚無預報</string>
     <string name="weather_source">天氣資料來自 Open-Meteo.com</string>
     <string name="map_of">%1$s的地圖</string>

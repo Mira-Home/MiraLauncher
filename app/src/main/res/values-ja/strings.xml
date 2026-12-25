@@ -898,7 +898,7 @@
     <string name="notification_settings">通知の設定</string>
     <string name="shape_custom">角ごとに設定</string>
     <string name="shape_cut">カット</string>
-    <string name="feed_own">Mira独自のページ</string>
+    <string name="feed_own">内蔵</string>
     <string name="prefer_round">古い丸形アイコンを優先</string>
     <string name="page_cards">カード</string>
     <string name="card_places">カードの表示場所</string>
@@ -991,7 +991,10 @@
     <string name="place_source">地名データ: GeoNames</string>
     <string name="no_answer">応答がありません。インターネットに接続していますか？</string>
     <string name="no_place">該当する場所が見つかりません</string>
+    <string name="temperature_unit">温度の単位</string>
+    <string name="celsius">摂氏</string>
     <string name="fahrenheit">華氏</string>
+    <string name="kelvin">ケルビン</string>
     <string name="weather_waiting">まだ予報がありません</string>
     <string name="weather_source">気象データ: Open-Meteo.com</string>
     <string name="map_of">%1$sの地図</string>

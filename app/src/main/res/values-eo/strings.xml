@@ -917,7 +917,7 @@
     <string name="notification_settings">Agordoj de sciigoj</string>
     <string name="shape_custom">Ĉiu angulo laŭ sia maniero</string>
     <string name="shape_cut">Tranĉita</string>
-    <string name="feed_own">La propra paĝo de Mira</string>
+    <string name="feed_own">Enkonstruita</string>
     <string name="prefer_round">Preferi rondajn malnovajn piktogramojn</string>
     <string name="page_cards">Kartoj</string>
     <string name="card_places">Kie montri kartojn</string>
@@ -1011,7 +1011,10 @@
     <string name="place_source">Lokoj de GeoNames</string>
     <string name="no_answer">Neniu respondo. Ĉu vi estas konektita?</string>
     <string name="no_place">Neniu tia loko troviĝis</string>
+    <string name="temperature_unit">Temperaturunuo</string>
+    <string name="celsius">Celsio</string>
     <string name="fahrenheit">Farenhejto</string>
+    <string name="kelvin">Kelvino</string>
     <string name="weather_waiting">Ankoraŭ neniu prognozo</string>
     <string name="weather_source">Veterdatenoj de Open-Meteo.com</string>
     <string name="map_of">Mapo de %1$s</string>

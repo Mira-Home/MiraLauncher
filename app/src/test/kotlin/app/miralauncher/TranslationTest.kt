@@ -61,7 +61,7 @@ class TranslationTest {
     /** American English has only the texts that differ. A new text with "colour" in it, or a changed one, needs its line there too. */
     @Test fun americanEnglishFollowsEnglish() {
         val words = listOf("colour" to "color", "grey" to "gray", "behaviour" to "behavior", "licence" to "license", "normalise" to "normalize", "recognise" to "recognize",
-            "counter-clockwise" to "counterclockwise", "parcel tracking" to "package tracking", "parcel number" to "package number", "kilometre" to "kilometer", "Town or postcode" to "City or ZIP code", "international post" to "international mail")
+            "counter-clockwise" to "counterclockwise", "parcel tracking" to "package tracking", "parcel number" to "package number", "kilometre" to "kilometer", "Town or postcode" to "City or ZIP code", "international post" to "international mail", "inbuilt" to "built-in")
         fun american(t: String) = words.fold(t) { s, (a, b) -> s.replace(Regex(a, RegexOption.IGNORE_CASE)) { if (it.value[0].isUpperCase()) b.replaceFirstChar(Char::uppercase) else b } }
         val wanted = english.mapValues { american(it.value) }; val us = texts(File(res, "values-en-rUS/strings.xml"))
         val differ = wanted.filter { (k, v) -> v != english[k] }.keys.map { it.substringBefore('/') }.toSet()

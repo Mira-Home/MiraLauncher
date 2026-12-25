@@ -137,7 +137,8 @@ object P {
     val cards = pref("cards", "")
     /** Places chosen for the online cards, as [app.miralauncher.online.Place] writes them. Whether Mira may go online for them is not kept here. */
     val weatherPlace = pref("weather_place", "")
-    val weatherFahrenheit = pref("weather_fahrenheit", false)
+    /** The name of a [app.miralauncher.online.Degrees]. */
+    val weatherUnit = pref("weather_unit", "CELSIUS")
     val mapPlace = pref("map_place", "")
     val drawerPull = pref("drawer_pull_down", "CLOSE")
     val drawerWidgets = pref("drawer_widgets_tab", false)
@@ -334,8 +335,12 @@ class Prefs(context: Context) {
     val sp: SharedPreferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     init { catchUp() }
 
-    /** Both menus used to be one. Whoever chose what is in that finds the same in both. */
-    private fun catchUp() { if (sp.contains(P.popupItems.key) && !sp.contains(P.popupItemsDrawer.key)) this[P.popupItemsDrawer] = P.inDrawer(this[P.popupItems]) }
+    private fun catchUp() {
+        // Both menus used to be one. Whoever chose what is in that finds the same in both.
+        if (sp.contains(P.popupItems.key) && !sp.contains(P.popupItemsDrawer.key)) this[P.popupItemsDrawer] = P.inDrawer(this[P.popupItems])
+        // Fahrenheit used to be on or off, before there were other units.
+        if (sp.contains(FAHRENHEIT)) { if (!sp.contains(P.weatherUnit.key) && sp.all[FAHRENHEIT] == true) this[P.weatherUnit] = "FAHRENHEIT"; sp.edit().remove(FAHRENHEIT).apply() }
+    }
 
     operator fun <T : Any> get(p: Pref<T>): T = read(sp, p)
 
@@ -363,6 +368,7 @@ class Prefs(context: Context) {
             if (!sameType(p.default, v)) continue
             put(e, k, v); n++
         }
+        if (values[FAHRENHEIT] == true && P.weatherUnit.key !in values) { put(e, FAHRENHEIT, true); e.remove(P.weatherUnit.key); n++ }
         e.commit(); catchUp()
         return n
     }
@@ -378,6 +384,7 @@ class Prefs(context: Context) {
 
     companion object {
         const val FILE = "mira"
+        private const val FAHRENHEIT = "weather_fahrenheit"
 
         private fun sameType(a: Any, b: Any) = when (a) {
             is Int -> b is Int

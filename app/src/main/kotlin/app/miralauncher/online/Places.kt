@@ -2,8 +2,11 @@ package app.miralauncher.online
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
 import app.miralauncher.App
+import app.miralauncher.R
 import app.miralauncher.model.P
+import app.miralauncher.model.Prefs
 import org.json.JSONException
 import org.json.JSONObject
 import java.util.Locale
@@ -39,9 +42,19 @@ data class Place(val name: String, val lat: Double, val lon: Double) {
     }
 }
 
+/** What temperatures are given in. */
+enum class Degrees(@StringRes val label: Int, @StringRes val written: Int) {
+    CELSIUS(R.string.celsius, R.string.degrees), FAHRENHEIT(R.string.fahrenheit, R.string.degrees), KELVIN(R.string.kelvin, R.string.kelvins);
+    companion object { fun of(p: Prefs) = entries.firstOrNull { it.name == p[P.weatherUnit] } ?: CELSIUS }
+}
+
 /** The weather at a place, from Open-Meteo. */
-class Weather(val now: Int, /** Says more than [sky]. */ val code: Int, val day: Boolean, val days: List<Day>) {
+class Weather(val now: Int, /** Says more than [sky]. */ val code: Int, val day: Boolean, val days: List<Day>, val unit: Degrees) {
     val sky get() = sky(code)
+    /** Such as 21°, or 294 K. */
+    fun text(c: Context, t: Int = now): String = c.getString(unit.written, t)
+    /** The highest and the lowest of a day: 21° / 12°, or 294 / 285 K. */
+    fun range(c: Context, d: Day): String = c.getString(R.string.low_high, text(c, d.high).let { if (unit == Degrees.KELVIN) it.substringBefore(' ') else it }, text(c, d.low))
     class Day(val date: java.time.LocalDate, val code: Int, val low: Int, val high: Int) { val sky get() = sky(code) }
     enum class Sky { CLEAR, CLOUDS, FOG, RAIN, SNOW, STORM }
 
@@ -51,7 +64,7 @@ class Weather(val now: Int, /** Says more than [sky]. */ val code: Int, val day:
         /** At the place the user has chosen, as far as it is known. Asks for something newer only while somebody is [looking]. */
         fun at(c: Context, looking: Boolean, changed: () -> Unit): Weather? {
             val p = App.of(c).prefs; val at = Place.read(p[P.weatherPlace]) ?: return null
-            return Net.kept(c, Online.WEATHER, url(at, p[P.weatherFahrenheit]), HOUR, looking, 6 * HOUR, changed)?.let(::parse)
+            val unit = Degrees.of(p); return Net.kept(c, Online.WEATHER, url(at, unit == Degrees.FAHRENHEIT), HOUR, looking, 6 * HOUR, changed)?.let { parse(it, unit) }
         }
 
         /** To about a kilometre: enough for the weather, and it says no more about the user than it has to. */
@@ -65,12 +78,13 @@ class Weather(val now: Int, /** Says more than [sky]. */ val code: Int, val day:
             else -> Sky.CLOUDS
         }
 
-        fun parse(r: ByteArray): Weather? = try {
+        /** Open-Meteo does not know kelvins, so they are worked out here, from degrees Celsius. */
+        fun parse(r: ByteArray, unit: Degrees = Degrees.CELSIUS): Weather? = try {
             val o = JSONObject(String(r)); val c = o.getJSONObject("current"); val d = o.getJSONObject("daily"); val dates = d.getJSONArray("time")
-            fun round(x: Double) = Math.round(x).toInt()
+            fun round(x: Double) = Math.round(if (unit == Degrees.KELVIN) x + 273.15 else x).toInt()
             Weather(round(c.getDouble("temperature_2m")), c.getInt("weather_code"), c.optInt("is_day", 1) == 1, (0 until dates.length()).map { i ->
                 Day(java.time.LocalDate.parse(dates.getString(i)), d.getJSONArray("weather_code").getInt(i), round(d.getJSONArray("temperature_2m_min").getDouble(i)), round(d.getJSONArray("temperature_2m_max").getDouble(i)))
-            })
+            }, unit)
         } catch (_: JSONException) { null } catch (_: java.time.DateTimeException) { null }
     }
 }

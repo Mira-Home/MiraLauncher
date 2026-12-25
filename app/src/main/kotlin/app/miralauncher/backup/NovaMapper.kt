@@ -620,7 +620,7 @@ object NovaMapper {
 
         /** The place that Nova shows the weather of. Mira asks before it fetches any. */
         private fun weather() {
-            str("weather_units")?.let { set(P.weatherFahrenheit, it == "FAHRENHEIT") }
+            str("weather_units")?.let { set(P.weatherUnit, if (it == "FAHRENHEIT") it else P.weatherUnit.default) }
             val f = str("weather_fixed_location")?.split(':')?.takeIf { it.size >= 6 } ?: return
             val at = Place(listOf(f[1], f[2]).filter(String::isNotBlank).joinToString(", "), f[4].toDoubleOrNull() ?: return, f[5].toDoubleOrNull() ?: return)
             if (Place.read(at.write()) != null) set(P.weatherPlace, at.write())

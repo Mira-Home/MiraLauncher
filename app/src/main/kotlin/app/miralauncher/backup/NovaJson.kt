@@ -145,7 +145,7 @@ internal object NovaJson {
             num("search.window.corner_radius", P.searchRadius, 0..40)
             used += "misc.search.immersive"; out[P.searchWindow.key] = v.opt("misc.search.immersive") != true
             bool("misc.search.save_history", P.searchHistory); bool("misc.search.contact_card_view", P.searchCards)
-            word("misc.weather.units")?.let { set("misc.weather.units", P.weatherFahrenheit, it == "FAHRENHEIT") }
+            word("misc.weather.units")?.let { set("misc.weather.units", P.weatherUnit, if (it == "FAHRENHEIT") it else P.weatherUnit.default) }
             bool("search.results.apps_one_row", P.searchOneRow); bool("misc.search.app_shortcuts", P.searchShortcuts)
 
             for ((k, cell) in mapOf("desktop" to P.desktopCell, "dock" to P.dockCell, "drawer" to P.drawerCell, "folder" to P.folderCell)) {

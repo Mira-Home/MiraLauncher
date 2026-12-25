@@ -917,7 +917,7 @@
     <string name="notification_settings">Bildirim ayarları</string>
     <string name="shape_custom">Her köşe ayrı</string>
     <string name="shape_cut">Kesik</string>
-    <string name="feed_own">Mira’nın kendi sayfası</string>
+    <string name="feed_own">Yerleşik</string>
     <string name="prefer_round">Eski yuvarlak simgeleri tercih et</string>
     <string name="page_cards">Kartlar</string>
     <string name="card_places">Kartların gösterileceği yer</string>
@@ -1011,7 +1011,10 @@
     <string name="place_source">Yerler: GeoNames</string>
     <string name="no_answer">Yanıt yok. İnternete bağlı mısınız?</string>
     <string name="no_place">Böyle bir yer bulunamadı</string>
+    <string name="temperature_unit">Sıcaklık birimi</string>
+    <string name="celsius">Santigrat</string>
     <string name="fahrenheit">Fahrenhayt</string>
+    <string name="kelvin">Kelvin</string>
     <string name="weather_waiting">Henüz tahmin yok</string>
     <string name="weather_source">Hava durumu verileri: Open-Meteo.com</string>
     <string name="map_of">Harita: %1$s</string>

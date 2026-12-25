@@ -1082,7 +1082,8 @@
     <string name="notification_settings">Notification settings</string>
     <string name="shape_custom">Each corner its own way</string>
     <string name="shape_cut">Cut off</string>
-    <string name="feed_own">Mira\'s own page</string>
+    <!-- One of the feed providers: the page that Mira has itself -->
+    <string name="feed_own">Inbuilt</string>
     <string name="prefer_round">Prefer round legacy icons</string>
     <string name="page_cards">Cards</string>
     <string name="card_places">Card locations</string>
@@ -1184,11 +1185,16 @@
     <string name="place_source">Places from GeoNames</string>
     <string name="no_answer">No answer. Are you online?</string>
     <string name="no_place">No such place found</string>
+    <string name="temperature_unit">Temperature unit</string>
+    <string name="celsius">Celsius</string>
     <string name="fahrenheit">Fahrenheit</string>
+    <string name="kelvin">Kelvin</string>
     <!-- A temperature, such as 21° -->
     <string name="degrees" translatable="false">%1$d°</string>
+    <!-- The same in kelvins, such as 294 K -->
+    <string name="kelvins" translatable="false">%1$d K</string>
     <!-- The highest and the lowest temperature of a day, such as 21° / 12° -->
-    <string name="low_high" translatable="false">%1$d° / %2$d°</string>
+    <string name="low_high" translatable="false">%1$s / %2$s</string>
     <string name="weather_waiting">No forecast yet</string>
     <string name="weather_source">Weather data by Open-Meteo.com</string>
     <!-- The invisible sign after © keeps phones from showing it as a picture -->
