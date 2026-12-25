@@ -50,7 +50,7 @@ def actions():
             sh(f'settings delete secure enabled_accessibility_services; sleep 1; settings put secure enabled_accessibility_services {N}/.service.ActionService; settings put secure accessibility_enabled 1'); time.sleep(3); pid = sh(f'pidof {N}').strip()
             if a in ('DEFAULT_PAGE', 'GO_TO_PAGE:1', 'PREVIOUS_PAGE'): swipe(-350, 0); time.sleep(1)
             if a == 'RESTART': sh('logcat -b events -c')
-            b = shot(); d.double_click(*EMPTY, .08); time.sleep(2); x = differ(b, shot()); return (w() if w else 'LauncherActivity' in sh('logcat -d -b events | grep -i relaunch_resume') if a == 'RESTART' else x > (.0004 if a == 'TOGGLE_STATUS_BAR' else .001)) and find('Permission needed') is None, f'{focus()} changed {x:.4f}'
+            b = shot(); d.double_click(*EMPTY, .08); time.sleep(2); x = differ(b, shot()); return (w() if w else 'LauncherActivity' in sh('logcat -d -b events | grep wm_on_create_called') if a == 'RESTART' else x > (.0004 if a == 'TOGGLE_STATUS_BAR' else .001)) and find('Permission needed') is None, f'{focus()} changed {x:.4f}'
         check('action ' + a, {'gesture_double_tap': A + a}, do); d.screen_on(); sh('wm dismiss-keyguard'); d.press('back')
     def auto(): sh(f'am start -a app.miralauncher.ACTION --es action APP_DRAWER'); time.sleep(2); return drawer_open()
     check('automation allowed', {'allow_automation': True}, auto); check('automation refused', {'allow_automation': False}, lambda: not auto())
