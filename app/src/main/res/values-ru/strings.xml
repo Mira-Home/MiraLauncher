@@ -464,6 +464,8 @@
     <string name="reshape_older">Менять форму старых значков</string>
     <string name="even_sizes">Выравнивать размеры значков</string>
     <string name="themed_icons">Тематические значки</string>
+    <string name="theme_all_icons">Тема для всех приложений</string>
+    <string name="theme_all_icons_about">Приложения без тематического значка получают его на основе обычного. Если выключено, они остаются как есть</string>
     <string name="screen">Экран</string>
     <string name="hide_status_bar">Скрывать строку состояния</string>
     <string name="dark_status_icons">Тёмные значки в строке состояния</string>

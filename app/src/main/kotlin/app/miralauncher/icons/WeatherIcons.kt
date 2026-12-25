@@ -98,13 +98,15 @@ object WeatherIcons {
     private fun tile(c: Context, ground: String, w: Weather?, sign: Drawable?, t: java.time.LocalDateTime): Drawable {
         val ink = if (ground == "light") 0xFF23262E.toInt() else 0xFFFFFFFF.toInt(); val sun = if (ground == "light") 0xFFF0A020.toInt() else 0xFFFFD257.toInt()
         val back = when (ground) { "light" -> ColorDrawable(0xFFFAFAF7.toInt()); "dark" -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, Moving.DARK); else -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors(w)) }
-        return AdaptiveIconDrawable(back, Moving.Sketch { s, p ->
+        fun front(ink: Int, sun: Int, cloud: Int, moon: Int) = Moving.Sketch { s, p ->
             // With no temperature below it, the sign goes to the middle.
             val y = if (w == null) 54f else 46f
             fun put(d: Drawable, x: Float, y: Float, side: Float) { d.setBounds((x - side / 2).toInt(), (y - side / 2).toInt(), (x + side / 2).toInt(), (y + side / 2).toInt()); d.draw(s) }
-            put(sign ?: SkySign(c, w?.code ?: SkySign.PARTLY, w?.day ?: true, ink, sun, if (ground == "light") 0xFF66717E.toInt() else ink, if (ground == "light") 0xFF6F7FB5.toInt() else 0xFFF5EBC4.toInt(), t), 54f, y, if (sign != null) 38f else 40f)
+            put(sign ?: SkySign(c, w?.code ?: SkySign.PARTLY, w?.day ?: true, ink, sun, cloud, moon, t), 54f, y, if (sign != null) 38f else 40f)
             if (w != null) degrees(s, p, c.getString(R.string.degrees, w.now), ink)
-        })
+        }
+        // What the picture of a pack looks like in one colour has to be found out from its picture.
+        return Moving.layered(back, front(ink, sun, if (ground == "light") 0xFF66717E.toInt() else ink, if (ground == "light") 0xFF6F7FB5.toInt() else 0xFFF5EBC4.toInt()), if (sign == null) front(-1, -1, -1, -1) else null)
     }
 
     private fun degrees(c: Canvas, p: Paint, text: String, ink: Int) {

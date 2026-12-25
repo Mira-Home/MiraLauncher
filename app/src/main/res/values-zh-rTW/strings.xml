@@ -464,6 +464,8 @@
     <string name="reshape_older">變更舊式圖示的形狀</string>
     <string name="even_sizes">統一圖示大小</string>
     <string name="themed_icons">主題圖示</string>
+    <string name="theme_all_icons">為所有應用程式套用主題</string>
+    <string name="theme_all_icons_about">沒有主題圖示的應用程式會以其一般圖示產生一個。如果關閉，這些應用程式會維持原樣</string>
     <string name="screen">螢幕</string>
     <string name="hide_status_bar">隱藏狀態列</string>
     <string name="dark_status_icons">深色狀態列圖示</string>

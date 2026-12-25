@@ -464,6 +464,8 @@
     <string name="reshape_older">오래된 아이콘 모양 바꾸기</string>
     <string name="even_sizes">아이콘 크기 고르게 맞추기</string>
     <string name="themed_icons">테마 아이콘</string>
+    <string name="theme_all_icons">모든 앱에 테마 적용</string>
+    <string name="theme_all_icons_about">테마 아이콘이 없는 앱에는 원래 아이콘으로 만들어 줍니다. 끄면 원래대로 유지됩니다</string>
     <string name="screen">화면</string>
     <string name="hide_status_bar">상태 표시줄 숨기기</string>
     <string name="dark_status_icons">상태 표시줄 아이콘 어둡게</string>

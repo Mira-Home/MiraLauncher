@@ -464,6 +464,8 @@
     <string name="reshape_older">Preoblikuj starije ikone</string>
     <string name="even_sizes">Ujednači veličine ikona</string>
     <string name="themed_icons">Tematske ikone</string>
+    <string name="theme_all_icons">Tema za sve aplikacije</string>
+    <string name="theme_all_icons_about">Aplikacije bez tematske ikone dobivaju je iz svoje uobičajene ikone. Kad je isključeno, ostaju kakve jesu</string>
     <string name="screen">Zaslon</string>
     <string name="hide_status_bar">Sakrij traku statusa</string>
     <string name="dark_status_icons">Tamne ikone na traci statusa</string>

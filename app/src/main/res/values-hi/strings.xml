@@ -464,6 +464,8 @@
     <string name="reshape_older">पुराने आइकॉन का आकार बदलें</string>
     <string name="even_sizes">आइकॉन के साइज़ एक जैसे करें</string>
     <string name="themed_icons">थीम वाले आइकॉन</string>
+    <string name="theme_all_icons">हर ऐप पर थीम लगाएँ</string>
+    <string name="theme_all_icons_about">जिन ऐप का थीम वाला आइकॉन नहीं है, उनके सामान्य आइकॉन से एक बनाया जाता है। बंद होने पर वे वैसे ही रहते हैं</string>
     <string name="screen">स्क्रीन</string>
     <string name="hide_status_bar">स्टेटस बार छिपाएं</string>
     <string name="dark_status_icons">स्टेटस बार के आइकॉन गहरे रंग के</string>

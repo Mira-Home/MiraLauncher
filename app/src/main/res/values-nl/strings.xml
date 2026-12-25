@@ -464,6 +464,8 @@
     <string name="reshape_older">Oude iconen omvormen</string>
     <string name="even_sizes">Icoongroottes gelijkmaken</string>
     <string name="themed_icons">Iconen in themastijl</string>
+    <string name="theme_all_icons">Alle apps in themastijl</string>
+    <string name="theme_all_icons_about">Apps zonder icoon in themastijl krijgen er een, gemaakt van hun gewone icoon. Als dit uit staat, blijven die zoals ze zijn</string>
     <string name="screen">Scherm</string>
     <string name="hide_status_bar">Statusbalk verbergen</string>
     <string name="dark_status_icons">Donkere iconen in de statusbalk</string>

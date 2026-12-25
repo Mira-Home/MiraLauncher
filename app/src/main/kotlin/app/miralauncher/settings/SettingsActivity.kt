@@ -661,7 +661,9 @@ class Page : PreferenceFragmentCompat() {
             isPersistent = false; value = if (Support.themedIcons && p[P.iconStyle] == "NORMAL" && p[P.monochrome]) themed else p[P.iconStyle]
             setOnPreferenceChangeListener { _, v -> p[P.monochrome] = v == themed; p[P.iconStyle] = if (v == themed) "NORMAL" else v.toString(); again(); true }
         }
-        only(p[P.iconStyle] != "NORMAL", str(R.string.icon_style)) { switch(P.styleOwnIcons, str(R.string.style_own_icons), str(R.string.style_own_icons_about)) }
+        val now = Support.themedIcons && p[P.iconStyle] == "NORMAL" && p[P.monochrome]
+        only(now, str(R.string.icon_style)) { switch(P.themeAll, str(R.string.theme_all_icons), str(R.string.theme_all_icons_about)) }
+        only(now || p[P.iconStyle] != "NORMAL", str(R.string.icon_style)) { switch(P.styleOwnIcons, str(R.string.style_own_icons), str(R.string.style_own_icons_about)) }
         only(p[P.iconStyle] == "GLYPH", str(R.string.icon_style)) { color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph)) }
     }
 

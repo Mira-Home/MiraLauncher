@@ -45,7 +45,7 @@ object ThemeFile {
         add(P.indicator, P.indicatorColor, P.searchBarColor, P.searchBarRadius, P.searchBarOutline, P.searchBarShadow, P.dockColor, P.dockRadius, P.dockCorners, P.dockShadow)
         add(P.drawerColor, P.drawerCards, P.drawerCardColor, P.drawerSearchColor, P.drawerSearchRadius, P.drawerSearchOutline, P.drawerSearchShadow, P.drawerTabStyle)
         add(P.folderPreview, P.folderIconShape, P.folderIconColor, P.folderMatch, P.folderIconOutline, P.folderBackground, P.folderRadius, P.folderShadow)
-        add(P.iconPack, P.iconShape, P.missingShape, P.iconShadow, P.roundLegacy, P.reshapeLegacy, P.maskUnthemed, P.iconFrames, P.fillSize, P.fillBorder, P.fillGrain, P.fillPaper, P.fillColor, P.normalizeIcons, P.monochrome, P.iconStyle, P.iconTile, P.iconGlyph, P.glass, P.wallpaperColors)
+        add(P.iconPack, P.iconShape, P.missingShape, P.iconShadow, P.roundLegacy, P.reshapeLegacy, P.maskUnthemed, P.iconFrames, P.fillSize, P.fillBorder, P.fillGrain, P.fillPaper, P.fillColor, P.normalizeIcons, P.monochrome, P.themeAll, P.iconStyle, P.iconTile, P.iconGlyph, P.glass, P.wallpaperColors)
         P.corners.forEach { add(it) }; P.iconDials.values.forEach { add(it) }; P.folderDials.values.forEach { add(it) }
         add(P.popupRadius, P.popupColor, P.nightMode, P.nightColor, P.nightStart, P.nightEnd, P.nightTargets); P.nightOwn.values.forEach { add(it) }
         add(P.searchColor, P.searchNightColor, P.searchRadius, P.badgeStyle, P.badgePosition, P.badgeSize, P.badgeRadius, P.badgeOutline, P.badgeColor, P.badgeAutoColor)

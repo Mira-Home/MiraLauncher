@@ -17,7 +17,45 @@ import kotlin.math.abs
 /** Redraws finished icons in another style. To do so it first tells the picture on an icon from the plain tile behind it. */
 object IconStyle {
     /** The picture on an icon: how much of each point belongs to it, and the colour of the tile, or null if it has none. */
-    private class Parts(val part: FloatArray, val tile: Int?, val photo: Boolean)
+    private class Parts(val part: FloatArray, val tile: Int?, val photo: Boolean, /** How much each point stands out from the tile, from 0 to 1. */ val depth: FloatArray? = null)
+
+    /** A plain tile, or one that goes evenly from one colour to another, as most do. For each channel: the colour in the middle, and what is added to the right and down. */
+    private class Tile(private val of: Array<FloatArray>) {
+        fun at(x: Float, y: Float) = Color.rgb(value(0, x, y), value(1, x, y), value(2, x, y))
+        private fun value(k: Int, x: Float, y: Float) = (of[k][0] + of[k][1] * x + of[k][2] * y).toInt().coerceIn(0, 255)
+
+        companion object {
+            /** The one that is closest to these colours. [x] and [y] are where each is, counted from their middle. */
+            fun through(x: FloatArray, y: FloatArray, colors: IntArray, use: (Int) -> Boolean): Tile? {
+                val i = colors.indices.filter(use); if (i.size < 8) return null
+                val n = i.size.toFloat(); val mx = i.sumOf { x[it].toDouble() } / n; val my = i.sumOf { y[it].toDouble() } / n
+                val xx = i.sumOf { (x[it] - mx) * (x[it] - mx) }; val yy = i.sumOf { (y[it] - my) * (y[it] - my) }; val xy = i.sumOf { (x[it] - mx) * (y[it] - my) }
+                val det = xx * yy - xy * xy; if (det < 1e-3 * xx * yy || det == 0.0) return null
+                return Tile(Array(3) { k ->
+                    val v = { c: Int -> (c shr (16 - 8 * k) and 255).toDouble() }; val mean = i.sumOf { v(colors[it]) } / n
+                    val xv = i.sumOf { (x[it] - mx) * (v(colors[it]) - mean) }; val yv = i.sumOf { (y[it] - my) * (v(colors[it]) - mean) }
+                    val a = (xv * yy - yv * xy) / det; val b = (yv * xx - xv * xy) / det
+                    floatArrayOf((mean - a * mx - b * my).toFloat(), a.toFloat(), b.toFloat())
+                })
+            }
+        }
+    }
+
+    /** Points along the edge of an icon, with where they are counted from its middle. */
+    private class Edge(val colors: ArrayList<Int> = ArrayList(), private val x: ArrayList<Float> = ArrayList(), private val y: ArrayList<Float> = ArrayList()) {
+        fun add(color: Int, atX: Float, atY: Float) { colors += color; x += atX; y += atY }
+        operator fun plus(e: Edge) = Edge(ArrayList(colors + e.colors), ArrayList(x + e.x), ArrayList(y + e.y))
+
+        /** The tile that these belong to, how many of them match it closely, and how many do more or less, from 0 to 1. */
+        fun tile(): Triple<Tile?, Float, Float> {
+            val xs = x.toFloatArray(); val ys = y.toFloatArray(); val c = colors.toIntArray()
+            fun far(t: Tile, i: Int) = apart(c[i], t.at(xs[i], ys[i]))
+            var t = Tile.through(xs, ys, c) { true } ?: return Triple(null, 0f, 0f)
+            // Found again without what is something else, such as a stripe at one side.
+            repeat(3) { val was = t; val most = c.indices.map { far(was, it) }.sorted()[c.size * 6 / 10]; t = Tile.through(xs, ys, c) { far(was, it) <= maxOf(most, 6) } ?: was }
+            return Triple(t, c.indices.count { far(t, it) < 12 } / c.size.toFloat(), c.indices.count { far(t, it) < 32 } / c.size.toFloat())
+        }
+    }
 
     private fun pixels(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
     private fun apart(a: Int, b: Int) = maxOf(abs(Color.red(a) - Color.red(b)), abs(Color.green(a) - Color.green(b)), abs(Color.blue(a) - Color.blue(b)))
@@ -27,36 +65,70 @@ object IconStyle {
         val h = px.size / w
         val solid = px.count { Color.alpha(it) > 200 }
         // Just inside the edge, all the way round, there is only tile, if there is a tile.
-        val edge = ArrayList<Int>()
-        for (y in 0 until h step 2) {
-            val from = (0 until w).firstOrNull { Color.alpha(px[y * w + it]) > 200 } ?: continue
-            val to = (w - 1 downTo 0).first { Color.alpha(px[y * w + it]) > 200 }
-            if (to - from > w / 12) { edge += px[y * w + from + w / 40]; edge += px[y * w + to - w / 40] }
+        val sides = Edge(); val ends = Edge()
+        fun look(n: Int, into: Edge, at: (Int) -> Int) {
+            val from = (0 until n).firstOrNull { Color.alpha(px[at(it)]) > 200 } ?: return
+            val to = (n - 1 downTo 0).first { Color.alpha(px[at(it)]) > 200 }
+            if (to - from > n / 12) for (i in intArrayOf(at(from + n / 40), at(to - n / 40))) into.add(px[i], (i % w).toFloat() / w - .5f, (i / w).toFloat() / h - .5f)
         }
-        val rim = if (edge.isEmpty()) Color.WHITE else mean(edge)
-        val even = edge.isNotEmpty() && edge.count { apart(it, rim) < 48 } > .8f * edge.size
+        for (y in 0 until h step 2) look(w, sides) { y * w + it }
+        for (x in 0 until w step 2) look(h, ends) { it * w + x }
+        val rim = if (sides.colors.isEmpty()) Color.WHITE else mean(sides.colors)
+        // Something else may lie along one side, or along the top or bottom. What tells most of its own edge best is right.
+        val (ground, _, told) = listOf(sides, ends, sides + ends).map { it.tile() }.maxBy { it.second }
+        val even = told > .75f
         val own = back != null && back.count { Color.alpha(it) > 200 } > .5f * back.size
         if (!own && solid < .5f * px.size) return Parts(FloatArray(px.size) { Color.alpha(px[it]) / 255f }, null, false)
         if (!own && !even) return photo(px, rim)
-        val off = IntArray(px.size) { i -> if (Color.alpha(px[i]) < 128) 0 else apart(px[i], if (own && Color.alpha(back[i]) > 200) back[i] else rim) }
-        val clear = off.filter { it > 24 }.sorted()
+        val off = IntArray(px.size) { i -> if (Color.alpha(px[i]) < 128) 0 else apart(px[i], if (own && Color.alpha(back[i]) > 200) back[i] else ground?.at((i % w).toFloat() / w - .5f, (i / w).toFloat() / h - .5f) ?: rim) }
+        // How many points stand out by how much.
+        val many = IntArray(256); for (o in off) many[o]++
+        val clear = (25..255).sumOf { many[it] }
         // Hardly anything stands out: the whole icon is the picture.
-        if (clear.size < .015f * px.size) return photo(px, rim)
-        val full = (clear[clear.size / 2] * .6f).coerceAtLeast(40f)
+        if (clear < .015f * px.size) return photo(px, rim)
+        /** What [share] of those that stand out do not go beyond. */
+        fun amount(share: Float): Float { var left = clear * share; for (o in 25..255) { left -= many[o]; if (left < 0) return o.toFloat() }; return 255f }
+        val full = (amount(.5f) * .6f).coerceAtLeast(40f); val most = amount(.9f)
         val tile = if (own) mean(back.toList().filterIndexed { i, c -> i % 13 == 0 && Color.alpha(c) > 200 }.ifEmpty { listOf(rim) }) else rim
-        return Parts(FloatArray(px.size) { ((off[it] - 10) / full).coerceIn(0f, 1f) * Color.alpha(px[it]) / 255f }, tile, false)
+        // The more the picture stands out, the more of what hardly does is only an uneven tile.
+        val least = maxOf(10f, .16f * most)
+        val part = FloatArray(px.size) { ((off[it] - least) / (full - 10)).coerceIn(0f, 1f) * Color.alpha(px[it]) / 255f }
+        unlined(part, px, w)
+        return Parts(part, tile, false, FloatArray(px.size) { (off[it] / most).coerceAtMost(1f) })
+    }
+
+    /** Takes away what lies along the edge and nowhere else: the bright or dark line that many tiles have there, not a piece of the picture. */
+    private fun unlined(part: FloatArray, px: IntArray, w: Int) {
+        val h = px.size / w; val inside = BooleanArray(px.size)
+        fun span(n: Int, at: (Int) -> Int): IntRange {
+            val from = (0 until n).firstOrNull { Color.alpha(px[at(it)]) > 200 } ?: return IntRange.EMPTY
+            return from + n * 3 / 50..(n - 1 downTo 0).first { Color.alpha(px[at(it)]) > 200 } - n * 3 / 50
+        }
+        val rows = Array(h) { y -> span(w) { y * w + it } }; val columns = Array(w) { x -> span(h) { it * w + x } }
+        for (i in px.indices) inside[i] = i % w in rows[i / w] && i / w in columns[i % w]
+        val seen = BooleanArray(px.size); val todo = IntArray(px.size)
+        for (first in px.indices) {
+            if (seen[first] || part[first] <= 0) continue
+            var n = 0; var k = 0; var deep = false; todo[n++] = first; seen[first] = true
+            while (k < n) {
+                val i = todo[k++]; val x = i % w; if (inside[i]) deep = true
+                fun go(to: Int) { if (!seen[to] && part[to] > 0) { seen[to] = true; todo[n++] = to } }
+                if (x > 0) go(i - 1); if (x < w - 1) go(i + 1); if (i >= w) go(i - w); if (i + w < px.size) go(i + w)
+            }
+            if (!deep) for (j in 0 until n) part[todo[j]] = 0f
+        }
     }
 
     private fun photo(px: IntArray, rim: Int) = Parts(FloatArray(px.size) { Color.alpha(px[it]) / 255f }, rim, true)
 
-    /** Everything in one colour on a plain tile. [mono] is the one-colour picture that some apps bring for this. */
-    fun glyph(icon: Bitmap, back: Bitmap?, mono: Bitmap?, shape: Path, tile: Int, ink: Int): Bitmap {
+    /** Everything in one colour on a plain tile. [mono] is the one-colour picture that some apps bring for this. [shaded]: how much weaker what hardly stands out from its tile may be. */
+    fun glyph(icon: Bitmap, back: Bitmap?, mono: Bitmap?, shape: Path, tile: Int, ink: Int, shaded: Float = 0f): Bitmap {
         val w = icon.width
         var found: Parts? = null
         val amount = if (mono != null) pixels(mono).let { p -> FloatArray(p.size) { Color.alpha(p[it]) / 255f } } else {
             val px = pixels(icon); val x = parts(px, back?.let(::pixels), w); found = x
             // A photo keeps its light and dark.
-            if (!x.photo) x.part else FloatArray(px.size) { (if (ColorUtils.calculateLuminance(ink or Color.BLACK) > .5) light(px[it]) else 1 - light(px[it])) * x.part[it] }
+            if (!x.photo) x.depth?.takeIf { shaded > 0 }?.let { d -> FloatArray(px.size) { x.part[it] * (1 - shaded * (1 - d[it])) } } ?: x.part else FloatArray(px.size) { (if (ColorUtils.calculateLuminance(ink or Color.BLACK) > .5) light(px[it]) else 1 - light(px[it])) * x.part[it] }
         }
         val front = createBitmap(w, icon.height)
         front.setPixels(IntArray(amount.size) { ColorUtils.setAlphaComponent(ink, (Color.alpha(ink) * amount[it]).toInt()) }, 0, w, 0, 0, w, icon.height)

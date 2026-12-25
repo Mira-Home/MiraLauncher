@@ -464,6 +464,8 @@
     <string name="reshape_older">更改旧式图标的形状</string>
     <string name="even_sizes">统一图标大小</string>
     <string name="themed_icons">带主题的图标</string>
+    <string name="theme_all_icons">为所有应用设置主题</string>
+    <string name="theme_all_icons_about">没有主题图标的应用会用其常规图标生成一个。如果关闭，这些应用保持不变</string>
     <string name="screen">屏幕</string>
     <string name="hide_status_bar">隐藏状态栏</string>
     <string name="dark_status_icons">深色状态栏图标</string>

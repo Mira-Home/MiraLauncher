@@ -464,6 +464,8 @@
     <string name="reshape_older">Aliformigi malnovajn piktogramojn</string>
     <string name="even_sizes">Egaligi grandojn de piktogramoj</string>
     <string name="themed_icons">Etosaj piktogramoj</string>
+    <string name="theme_all_icons">Etosigi ĉiujn aplikaĵojn</string>
+    <string name="theme_all_icons_about">Aplikaĵoj sen etosa piktogramo ricevas unu faritan el sia kutima piktogramo. Kiam malŝaltita, tiuj restas kiaj ili estas</string>
     <string name="screen">Ekrano</string>
     <string name="hide_status_bar">Kaŝi statobreton</string>
     <string name="dark_status_icons">Malhelaj piktogramoj en la statobreto</string>

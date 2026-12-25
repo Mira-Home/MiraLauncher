@@ -464,6 +464,8 @@
     <string name="reshape_older">إعادة تشكيل الرموز القديمة</string>
     <string name="even_sizes">توحيد أحجام الرموز</string>
     <string name="themed_icons">رموز متوافقة مع المظهر</string>
+    <string name="theme_all_icons">توحيد مظهر كل التطبيقات</string>
+    <string name="theme_all_icons_about">التطبيقات التي ليس لها رمز متوافق مع المظهر تحصل على رمز مصنوع من رمزها المعتاد. عند الإيقاف، تبقى كما هي</string>
     <string name="screen">الشاشة</string>
     <string name="hide_status_bar">إخفاء شريط الحالة</string>
     <string name="dark_status_icons">رموز داكنة في شريط الحالة</string>

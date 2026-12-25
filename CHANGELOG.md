@@ -199,6 +199,9 @@ lines that were added since the one before it, and a release lists all of its se
 - Icons that you chose yourself, such as those that came along from Nova, take on a new icon shape too, instead of keeping their old outline.
 - Icons that you chose yourself also take on a new icon shape if they are very round, such as those from One UI, and their corners are filled without a thin line where the old edge was.
 - On phones that hand out every icon as a finished picture, Mira now looks into each app by itself. Before, some of these phones passed for ones that hand out icons as they should, so themed icons and the other styles did nothing there.
+- "Themed icons" now covers every app. Mira makes a themed icon for apps that bring none, for icons you chose yourself, and for its own clock, calendar and weather icons. "Theme every app" and "Apply style to custom icons", under Icon style, turn that off.
+- Themed icons take their colors from your wallpaper on Android 12 and newer, as they do in Android's own launcher.
+- With "One color", glass and themed icons, no traces of the old background are left around the picture, such as on icons whose background goes from one color to another or has a bright line along its edge.
 - The pictures of the icon shapes in the settings are there at once. They could take several seconds.
 - The pictures of the icon shapes always use an app whose icon can take on any shape, so that the shapes can be told apart.
 - The menu of a held icon and its arrow are one piece, with one line around both, and show glass all over with the glass theme.

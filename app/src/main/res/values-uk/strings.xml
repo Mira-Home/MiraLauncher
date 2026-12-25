@@ -464,6 +464,8 @@
     <string name="reshape_older">Змінювати форму старих значків</string>
     <string name="even_sizes">Вирівнювати розміри значків</string>
     <string name="themed_icons">Тематичні значки</string>
+    <string name="theme_all_icons">Тема для всіх додатків</string>
+    <string name="theme_all_icons_about">Додатки без тематичного значка отримують його на основі звичайного. Якщо вимкнено, вони залишаються як є</string>
     <string name="screen">Екран</string>
     <string name="hide_status_bar">Приховувати рядок стану</string>
     <string name="dark_status_icons">Темні значки в рядку стану</string>

@@ -587,6 +587,8 @@
     <string name="reshape_older">Reshape legacy icons</string>
     <string name="even_sizes">Normalise icon sizes</string>
     <string name="themed_icons">Themed icons</string>
+    <string name="theme_all_icons">Theme every app</string>
+    <string name="theme_all_icons_about">Apps without a themed icon get one made from their usual icon. When off, those stay as they are</string>
     <string name="screen">Screen</string>
     <string name="hide_status_bar">Hide status bar</string>
     <string name="dark_status_icons">Dark status bar icons</string>

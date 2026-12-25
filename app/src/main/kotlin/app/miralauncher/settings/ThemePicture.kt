@@ -10,6 +10,7 @@ import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Icons
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
+import app.miralauncher.model.Support
 import app.miralauncher.ui.Look
 
 /** A small home screen in the colours and shapes of a theme: search bar, icons, a folder and the dock. */
@@ -26,6 +27,7 @@ object ThemePicture {
         val night = get(P.nightMode).let { it == "ALWAYS" || it == "SYSTEM" && system }
         fun color(p: Pref<Int>, own: String) = if (!night) get(p) else get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: app.miralauncher.ui.Look.atNight(own, ::get)
         val glass = get(P.glass); val style = get(P.iconStyle)
+        val tones = if (style == "NORMAL" && get(P.monochrome) && Support.themedIcons) app.miralauncher.App.of(c).icons.tones(night) else null
         val out = createBitmap(w, h); val v = Canvas(out); val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); val u = w / 100f
         val picture = if (!hang) null else t.painted?.let { app.miralauncher.backup.Wallpapers.paint(it, w, h) } ?: t.wallpaper?.let { b ->
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(b, 0, b.size, o)
@@ -52,7 +54,8 @@ object ThemePicture {
                 p.color = if (tile == Color.WHITE) 0xFFE4572E.toInt() else Color.WHITE; val f = s / 100f
                 when (i % 3) { 0 -> drawCircle(50 * f, 50 * f, 19 * f, p); 1 -> drawRoundRect(31 * f, 34 * f, 69 * f, 66 * f, 8 * f, 8 * f, p); else -> drawPath(Path().apply { moveTo(40 * f, 30 * f); lineTo(70 * f, 50 * f); lineTo(40 * f, 70 * f); close() }, p) }
             }
-            val done = if (theirs != null && !restyle) b else when (style) { "LIQUID", "GLASS", "GLASS_COLOR" -> IconStyle.glass(b, null, null, path, style); "GLYPH" -> IconStyle.glyph(b, null, null, path, get(P.iconTile), get(P.iconGlyph)); else -> b }
+            val done = if (theirs != null && !restyle) b else when (style) { "LIQUID", "GLASS", "GLASS_COLOR" -> IconStyle.glass(b, null, null, path, style); "GLYPH" -> IconStyle.glyph(b, null, null, path, get(P.iconTile), get(P.iconGlyph))
+                else -> tones?.let { (t, i) -> IconStyle.glyph(b, null, null, path, t, i, Icons.SHADED) } ?: b }
             v.drawBitmap(done, x, y, null)
         }
         val gap = (w - 4 * size - 12 * u) / 3

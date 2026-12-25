@@ -25,6 +25,7 @@ import app.miralauncher.model.AppOverride
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.model.Support
 import app.miralauncher.online.Weather
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.sign
@@ -46,6 +47,10 @@ class Icons(private val app: App) {
         const val MARGIN = 1 / 15f
         /** So many icons at most are drawn ahead, to go easy on memory. */
         private const val MOST = 400
+        /** What [style] calls Android's themed icons. */
+        private const val THEMED = "THEMED"
+        /** How much weaker the faintest parts of a picture are on a themed icon that Mira makes. */
+        const val SHADED = .7f
         /** How much of an icon, from its middle to its edge, may be shaded. */
         private const val RIM = .035f
         /** How long to look for an example among the apps, in milliseconds. */
@@ -90,7 +95,7 @@ class Icons(private val app: App) {
         if (stamp.firstOrNull() != name) { val n = next; pack = if (name.isEmpty()) null else if (n?.first == name) n.second else IconPack.load(app, name) }
         next = null
         measure()
-        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.iconFrames], p[P.fillSize], p[P.fillBorder], p[P.fillGrain], p[P.fillPaper], p[P.fillColor], p[P.normalizeIcons], p[P.monochrome], p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph], p[P.clockSeconds],
+        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.iconFrames], p[P.fillSize], p[P.fillBorder], p[P.fillGrain], p[P.fillPaper], p[P.fillColor], p[P.normalizeIcons], p[P.monochrome], p[P.themeAll], if (style() == THEMED) tones() else 0, p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph], p[P.clockSeconds],
             night())
         if (now == stamp) return
         stamp = now
@@ -509,22 +514,36 @@ class Icons(private val app: App) {
         setBounds(x, y, x + w, y + h); draw(c)
     }
 
-    /** The icon in the chosen style. [back] is its background alone, if that is known. */
+    /** The style that icons have now. Android's own themed icons are one like the others. */
+    private fun style() = app.prefs.let { p -> if (p[P.iconStyle] == "NORMAL" && p[P.monochrome] && Support.themedIcons) THEMED else p[P.iconStyle] }
+
+    /** The tile and the picture on it of a themed icon: in the colours that Android draws from the wallpaper, and that its own launcher takes for this. */
+    internal fun tones(dark: Boolean = Look(app, app.prefs).night): Pair<Int, Int> =
+        if (Build.VERSION.SDK_INT < 31) (if (dark) 0xFF2A3354.toInt() to 0xFFDDE3F7.toInt() else 0xFFDDE3F7.toInt() to 0xFF2A3354.toInt())
+        else if (dark) app.getColor(android.R.color.system_accent2_800) to app.getColor(android.R.color.system_accent1_200)
+        else app.getColor(android.R.color.system_accent1_100) to app.getColor(android.R.color.system_accent1_700)
+
+    /** The icon in the chosen style. [back] is its background alone, if that is known, and [glyph] the one-colour picture that some apps bring. */
     private fun styled(b: Bitmap, back: Bitmap? = null, glyph: Bitmap? = null, at: android.graphics.Path? = null): Bitmap {
         val p = app.prefs
-        val style = p[P.iconStyle]
-        if (style == "NORMAL") return b
+        val style = style()
+        if (style == "NORMAL" || style == THEMED && glyph == null && !p[P.themeAll]) return b
         val inset = size * MARGIN
         val path = at ?: IconShapes.path(p.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }
-        return if (style != "GLYPH") IconStyle.glass(b, back, glyph, path, style) else IconStyle.glyph(b, back, glyph, path, p[P.iconTile], p[P.iconGlyph])
+        return when (style) {
+            THEMED -> tones().let { (tile, ink) -> IconStyle.glyph(b, back, glyph, path, tile, ink, SHADED) }
+            "GLYPH" -> IconStyle.glyph(b, back, glyph, path, p[P.iconTile], p[P.iconGlyph])
+            else -> IconStyle.glass(b, back, glyph, path, style)
+        }
     }
 
     private fun shape(d: Drawable, cut: String = app.prefs.shape(P.iconShape)): Bitmap {
-        if (app.prefs[P.iconStyle] == "NORMAL" || d !is AdaptiveIconDrawable) return styled(plain(d, cut))
+        val style = style()
+        if (style == "NORMAL" || d !is AdaptiveIconDrawable) return styled(plain(d, cut))
         val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset; val bleed = inner / 4
         // Layers are 108 units wide of which the middle 72 are visible.
         fun layer(x: Drawable) = draw { c -> x.setBounds(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed); x.draw(c) }
-        val glyph = if (Build.VERSION.SDK_INT >= 33 && app.prefs[P.iconStyle] != "GLASS_COLOR") d.monochrome?.let { layer(it.mutate()) } else null
+        val glyph = if (Build.VERSION.SDK_INT >= 33 && style != "GLASS_COLOR") d.monochrome?.let { layer(it.mutate()) } else null
         return styled(plain(d, cut), d.background?.let(::layer), glyph, IconShapes.path(cut, size - 2 * size * MARGIN).apply { offset(size * MARGIN, size * MARGIN) })
     }
 
@@ -535,16 +554,11 @@ class Icons(private val app: App) {
         val inner = size - 2 * inset
         val path = IconShapes.path(cut, inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
         if (d is AdaptiveIconDrawable) {
-            val mono = if (p[P.monochrome] && p[P.iconStyle] == "NORMAL" && Build.VERSION.SDK_INT >= 33) d.monochrome else null
             return clip(path) { c ->
                 // Layers are 108 units wide of which the middle 72 are visible.
                 val bleed = inner / 4
                 val b = intArrayOf(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed)
-                if (mono != null) {
-                    val dark = (app.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES)
-                    c.drawColor(if (dark) 0xFF2A3354.toInt() else 0xFFDDE3F7.toInt())
-                    mono.mutate().run { setTint(if (dark) 0xFFDDE3F7.toInt() else 0xFF2A3354.toInt()); setBounds(b[0], b[1], b[2], b[3]); draw(c) }
-                } else for (l in listOfNotNull(d.background, d.foreground)) { l.setBounds(b[0], b[1], b[2], b[3]); l.draw(c) }
+                for (l in listOfNotNull(d.background, d.foreground)) { l.setBounds(b[0], b[1], b[2], b[3]); l.draw(c) }
             }
         }
         if (!p[P.reshapeLegacy] || d is LayerDrawable && p[P.iconShape] == "DEFAULT") return draw { c -> d.fit(c, normalize(d)) }

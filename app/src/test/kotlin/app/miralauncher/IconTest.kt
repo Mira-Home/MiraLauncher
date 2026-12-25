@@ -18,7 +18,9 @@ import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.icons.Icons
 import app.miralauncher.icons.Layers
+import app.miralauncher.icons.Moving
 import app.miralauncher.icons.Pictures
+import app.miralauncher.model.AppOverride
 import app.miralauncher.model.P
 import app.miralauncher.model.Shapes
 import app.miralauncher.settings.IconChoice
@@ -95,6 +97,25 @@ class IconTest {
         app.prefs[P.monochrome] = false; assertEquals(corner(shown("SQUARE")), corner(app.icons.of(e.info.activityInfo)))
         app.prefs[P.iconFrames] = "CONTINUE"; app.prefs[P.maskUnthemed] = true
         app.icons.let { i -> i.javaClass.getDeclaredField("pack").apply { isAccessible = true }.set(i, pack("")) }; assertFalse("it is no older icon", app.icons.continues(e))
+    }
+
+    /** Apps that bring a picture for it, apps that do not, icons that the user has chosen and those that move. */
+    @Config(minSdk = 33) @Test fun everyIconCanBeThemed() {
+        TestPhone.install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc", "t.d" to "Dd"); val app = TestPhone.app; val p = app.prefs
+        fun one(l: String) = app.apps.all.single { it.label == l }
+        one("Aa").info.activityInfo.icon = R.mipmap.ic_launcher; one("Aa").info.activityInfo.applicationInfo.packageName = app.packageName
+        val red = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).also { val c = Canvas(it); c.drawColor(Color.RED); c.drawCircle(96f, 96f, 40f, Paint().apply { color = Color.WHITE }) }
+        app.store.setOverride(AppOverride(one("Cc").key, null, java.io.ByteArrayOutputStream().also { red.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()))
+        app.store.setOverride(AppOverride(one("Dd").key, null, Moving.own("calendar-blue").bytes()))
+        p[P.iconShape] = "SQUARE"; p[P.nightMode] = "ALWAYS"
+        fun tiles(): Map<String, Int> { app.icons.refresh(); app.icons.forgetAll(); return listOf("Aa", "Bb", "Cc", "Dd").associateWith { corner(app.icons.of(one(it))) } }
+        val usual = tiles(); assertEquals(Color.RED, usual["Cc"])
+        p[P.monochrome] = true; val (tile, ink) = app.icons.tones(); val all = tiles()
+        assertEquals("all have the same tile", setOf(tile), all.values.toSet())
+        val c = app.icons.of(one("Cc")); assertEquals("the disc", ink, c.getPixel(c.width / 2, c.height / 2))
+        p[P.styleOwnIcons] = false; tiles().let { assertEquals("as it was chosen", Color.RED, it["Cc"]); assertEquals(usual["Dd"], it["Dd"]); assertEquals(tile, it["Aa"]); assertEquals(tile, it["Bb"]) }
+        p[P.styleOwnIcons] = true; p[P.themeAll] = false; tiles().let { assertEquals("brings one", tile, it["Aa"]); assertEquals("does not", usual["Bb"], it["Bb"]); assertEquals(Color.RED, it["Cc"]); assertEquals("Mira's own bring one", tile, it["Dd"]) }
+        p[P.themeAll] = true; p[P.nightMode] = "NEVER"; assertNotEquals("light by day", tile, tiles()["Bb"]); assertEquals(app.icons.tones().first, tiles()["Bb"])
     }
 
     /** This phone steps in only when a launcher asks for the icon of an app. What Mira finds among its own files is as it should be. Each takes a while. */

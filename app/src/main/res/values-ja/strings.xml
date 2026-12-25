@@ -464,6 +464,8 @@
     <string name="reshape_older">古いアイコンの形を変える</string>
     <string name="even_sizes">アイコンの大きさをそろえる</string>
     <string name="themed_icons">テーマアイコン</string>
+    <string name="theme_all_icons">すべてのアプリをテーマに合わせる</string>
+    <string name="theme_all_icons_about">テーマアイコンがないアプリには、通常のアイコンから作成します。OFFにすると、元のままになります</string>
     <string name="screen">画面</string>
     <string name="hide_status_bar">ステータスバーを隠す</string>
     <string name="dark_status_icons">ステータスバーのアイコンを濃くする</string>

@@ -126,7 +126,7 @@ class ImportActivity : ShadedActivity() {
         // A look that the user keeps is put on as it is, unless they say otherwise. One from elsewhere leaves their shapes alone.
         val mine = themes.takes(t).associateWith { p -> tick(if (p === P.iconShape) R.id.theme_own_icon_shape else R.id.theme_own_folder_shape, if (p === P.iconShape) R.string.theme_own_icon_shape else R.string.theme_own_folder_shape, if (was != null) p in was.mine else file == null) }
         val picked = (app.store.items.filter { it.customIcon }.mapNotNull { it.icon } + app.store.overrides.filter { '/' in it.key }.mapNotNull { it.value.icon }).distinctBy { it.contentHashCode() }
-        val restyle = if (picked.isEmpty() || (t.settings[P.iconStyle.key] ?: "NORMAL") == "NORMAL") null else tick(R.id.theme_own_icons, R.string.style_own_icons, was?.restyle ?: app.prefs[P.styleOwnIcons])
+        val restyle = if (picked.isEmpty() || (t.settings[P.iconStyle.key] ?: "NORMAL") == "NORMAL" && !(Support.themedIcons && t.settings[P.monochrome.key] == true)) null else tick(R.id.theme_own_icons, R.string.style_own_icons, was?.restyle ?: app.prefs[P.styleOwnIcons])
         val wall = if (!t.hasWallpaper || !Paper.settable(this)) null else tick(R.id.theme_wallpaper, R.string.theme_wallpaper, was?.wallpaper ?: true)
         if (wall != null) text(str(R.string.theme_wallpaper_about), 13f)
         val saveFirst = tick(R.id.theme_save_first, R.string.save_look_first, was?.saveFirst == true)

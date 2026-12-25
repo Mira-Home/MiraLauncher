@@ -93,8 +93,14 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
             val dark = kind.endsWith("dark"); val back = if (dark) DARK[0] else if (kind.endsWith("blue")) 0xFF3568D4.toInt() else 0xFFFAFAF7.toInt()
             val ink = if (kind.endsWith("light")) 0xFF23262E.toInt() else 0xFFFFFFFF.toInt()
             val clock = kind.startsWith("clock"); val accent = if (dark) 0xFFFF7A63.toInt() else 0xFFE5533D.toInt()
-            return Moving("own|$kind", clock, false, clock) { t, seconds -> AdaptiveIconDrawable(if (dark) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, DARK) else ColorDrawable(back), if (clock) Sketch { c, p -> face(c, p, t, ink, accent, seconds) } else Sketch { c, p -> sheet(c, p, t.toLocalDate(), ink, if (kind.endsWith("blue")) ink else accent) }) }
+            return Moving("own|$kind", clock, false, clock) { t, seconds ->
+                fun front(ink: Int, accent: Int) = Sketch { c, p -> if (clock) face(c, p, t, ink, accent, seconds) else sheet(c, p, t.toLocalDate(), ink, accent) }
+                layered(if (dark) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, DARK) else ColorDrawable(back), front(ink, if (!clock && kind.endsWith("blue")) ink else accent), front(-1, -1))
+            }
         }
+
+        /** An icon in layers. [one]: the picture in one colour, for where Android knows of that. */
+        internal fun layered(back: Drawable, front: Drawable, one: Drawable?) = if (Build.VERSION.SDK_INT >= 33) AdaptiveIconDrawable(back, front, one) else AdaptiveIconDrawable(back, front)
 
         // Both are drawn on 108 by 108 units, of which the middle 72 are seen.
         private fun sheet(c: Canvas, p: Paint, d: LocalDate, ink: Int, accent: Int) {

@@ -464,6 +464,8 @@
     <string name="reshape_older">Remodeler les anciennes icônes</string>
     <string name="even_sizes">Uniformiser la taille des icônes</string>
     <string name="themed_icons">Icônes à thème</string>
+    <string name="theme_all_icons">Appliquer le thème à toutes les applis</string>
+    <string name="theme_all_icons_about">Les applis sans icône à thème en reçoivent une, créée à partir de leur icône habituelle. Si l’option est désactivée, celles-ci restent telles quelles</string>
     <string name="screen">Écran</string>
     <string name="hide_status_bar">Masquer la barre d’état</string>
     <string name="dark_status_icons">Icônes sombres dans la barre d’état</string>

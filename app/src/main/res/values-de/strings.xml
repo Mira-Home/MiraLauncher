@@ -464,6 +464,8 @@
     <string name="reshape_older">Ältere Symbole umformen</string>
     <string name="even_sizes">Symbolgrößen angleichen</string>
     <string name="themed_icons">Symbole im Design</string>
+    <string name="theme_all_icons">Alle Apps im Design</string>
+    <string name="theme_all_icons_about">Apps ohne Symbol im Design bekommen eines, das aus ihrem normalen Symbol gemacht wird. Wenn aus, bleiben diese, wie sie sind</string>
     <string name="screen">Bildschirm</string>
     <string name="hide_status_bar">Statusleiste ausblenden</string>
     <string name="dark_status_icons">Dunkle Statusleistensymbole</string>

@@ -464,6 +464,8 @@
     <string name="reshape_older">Eski simgeleri yeniden şekillendir</string>
     <string name="even_sizes">Simge boyutlarını eşitle</string>
     <string name="themed_icons">Temalı simgeler</string>
+    <string name="theme_all_icons">Tüm uygulamalara tema uygula</string>
+    <string name="theme_all_icons_about">Temalı simgesi olmayan uygulamalara, normal simgelerinden bir tane yapılır. Kapalıyken bunlar olduğu gibi kalır</string>
     <string name="screen">Ekran</string>
     <string name="hide_status_bar">Durum çubuğunu gizle</string>
     <string name="dark_status_icons">Koyu durum çubuğu simgeleri</string>

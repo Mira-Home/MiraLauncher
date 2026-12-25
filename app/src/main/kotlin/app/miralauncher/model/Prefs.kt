@@ -215,7 +215,10 @@ object P {
     /** The apps whose icons are not. */
     val fillNot = pref("icon_fill_not", emptySet<String>())
     val normalizeIcons = pref("icon_normalize", true)
+    /** Android's themed icons. Only for the style NORMAL. */
     val monochrome = pref("icon_monochrome", false)
+    /** Whether apps that bring no themed icon get one as well. */
+    val themeAll = pref("icon_monochrome_all", true)
     /** NORMAL, GLYPH (one colour on a plain tile), LIQUID (white on clear glass), GLASS (white on smoky glass) or GLASS_COLOR. */
     val iconStyle = pref("icon_style", "NORMAL")
     /** Whether icons that the user has picked take on the style too. */

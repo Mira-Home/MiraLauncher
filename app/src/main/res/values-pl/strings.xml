@@ -464,6 +464,8 @@
     <string name="reshape_older">Zmieniaj kształt starszych ikon</string>
     <string name="even_sizes">Wyrównaj rozmiary ikon</string>
     <string name="themed_icons">Ikony z motywem</string>
+    <string name="theme_all_icons">Motyw dla wszystkich aplikacji</string>
+    <string name="theme_all_icons_about">Aplikacje bez ikony z motywem otrzymują ikonę utworzoną ze swojej zwykłej. Gdy wyłączone, pozostają bez zmian</string>
     <string name="screen">Ekran</string>
     <string name="hide_status_bar">Ukryj pasek stanu</string>
     <string name="dark_status_icons">Ciemne ikony na pasku stanu</string>

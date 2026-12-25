@@ -39,6 +39,15 @@ class SupportTest {
 
     @Test fun themedIcons() = offered("themed icons", 33, "THEMED" in choices("icons", P.iconStyle))
 
+    /** What else there is to choose about them comes with them. */
+    @Test fun themedIconsForAllApps() {
+        val p = App.of(ctx).prefs; fun shown() = page("icons") { listOf(P.themeAll, P.styleOwnIcons).map { findPreference<Preference>(it.key)?.isVisible == true } }
+        try {
+            assertEquals(listOf(false, false), shown()); p[P.monochrome] = true; assertEquals(listOf(sdk >= 33, sdk >= 33), shown())
+            p[P.iconStyle] = "GLYPH"; assertEquals(listOf(false, true), shown())
+        } finally { p[P.monochrome] = false; p[P.iconStyle] = "NORMAL" }
+    }
+
     @Test fun automaticStatusBarIcons() = choices("bars", P.statusDarkIcons).let { offered("automatic status bar icons", 31, "AUTO" in it); assertTrue("ON" in it && "OFF" in it) }
 
     @Test fun nightModeFollowsTheSystem() = choices("themes", P.nightMode).let { offered("follow the system", 29, "SYSTEM" in it); assertTrue(it.containsAll(listOf("OFF", "ALWAYS", "TIME"))) }

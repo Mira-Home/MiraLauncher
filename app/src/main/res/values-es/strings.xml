@@ -464,6 +464,8 @@
     <string name="reshape_older">Dar forma a los iconos antiguos</string>
     <string name="even_sizes">Igualar el tamaño de los iconos</string>
     <string name="themed_icons">Iconos temáticos</string>
+    <string name="theme_all_icons">Aplicar el tema a todas las aplicaciones</string>
+    <string name="theme_all_icons_about">Las aplicaciones sin icono temático reciben uno hecho a partir de su icono habitual. Si está desactivado, esas se quedan como están</string>
     <string name="screen">Pantalla</string>
     <string name="hide_status_bar">Ocultar la barra de estado</string>
     <string name="dark_status_icons">Iconos oscuros en la barra de estado</string>

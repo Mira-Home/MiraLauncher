@@ -140,6 +140,26 @@ class ThemeTest {
         for (i in glyph + liquid + glass + clear) assertEquals("nothing outside the shape", 0, i.getPixel(1, 1))
     }
 
+    /** Tiles as makers draw them: from one colour to another, with a bright line round the edge, and with a stripe at one side. The picture is a white disc. */
+    @Test fun onlyThePictureIsLeftOfAnIcon() {
+        val n = 200; val s = n.toFloat(); val shape = IconShapes.path("SQUIRCLE", s); val tile = 0xFF102040.toInt(); val ink = 0xFFE0E8FF.toInt()
+        fun icon(stripe: Boolean = false, band: Boolean = false, line: Boolean = false) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b); val q = Paint(Paint.ANTI_ALIAS_FLAG); c.clipPath(shape)
+            c.drawPaint(Paint().apply { shader = android.graphics.LinearGradient(0f, 0f, 0f, s, 0xFF00E676.toInt(), 0xFF00A020.toInt(), android.graphics.Shader.TileMode.CLAMP) })
+            q.color = 0xFF006010.toInt(); if (stripe) c.drawRect(s * .86f, 0f, s, s, q); if (band) c.drawRect(0f, 0f, s, s * .12f, q)
+            q.color = Color.WHITE; c.drawCircle(s / 2, s / 2, s * .2f, q)
+            if (line) { q.style = Paint.Style.STROKE; q.strokeWidth = s * .04f; q.color = 0xFFB0FFC0.toInt(); c.drawPath(shape, q) }
+        }
+        fun one(b: Bitmap) = IconStyle.glyph(b, null, null, shape, tile, ink, .7f)
+        for ((name, b) in mapOf("plain" to icon(), "stripe" to icon(stripe = true), "band" to icon(band = true), "line" to icon(line = true))) {
+            val g = one(b); assertEquals("$name: the disc", ink, g.getPixel(n / 2, n / 2))
+            // All round the disc, and up to the edge where there is nothing else.
+            for ((x, y) in listOf(100 to 45, 100 to 155, 45 to 100, 155 to 100, 60 to 50, 60 to 150, 14 to 100, 100 to 186)) assertEquals("$name at $x, $y", tile, g.getPixel(x, y))
+        }
+        val line = one(icon(line = true)); for ((x, y) in listOf(2 to 100, 197 to 100, 100 to 2, 100 to 197)) assertEquals("no line at $x, $y", tile, line.getPixel(x, y))
+        assertNotEquals("a stripe is a piece of the picture", tile, one(icon(stripe = true)).getPixel(185, 100)); assertNotEquals("so is a band", tile, one(icon(band = true)).getPixel(100, 10))
+    }
+
     @Test fun everythingIsInSettings() {
         val f = File(app.cacheDir, "icy.novatheme").apply { writeBytes(nova(icy)) }
         fun texts(a: android.app.Activity) = a.window.decorView.all().filter { it.isShown }.mapNotNull { (it as? TextView)?.text?.toString() }

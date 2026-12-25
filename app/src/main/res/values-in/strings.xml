@@ -464,6 +464,8 @@
     <string name="reshape_older">Ubah bentuk ikon lama</string>
     <string name="even_sizes">Samakan ukuran ikon</string>
     <string name="themed_icons">Ikon bertema</string>
+    <string name="theme_all_icons">Terapkan tema ke semua aplikasi</string>
+    <string name="theme_all_icons_about">Aplikasi tanpa ikon bertema mendapat ikon yang dibuat dari ikon biasanya. Jika nonaktif, aplikasi tersebut tetap seperti semula</string>
     <string name="screen">Layar</string>
     <string name="hide_status_bar">Sembunyikan status bar</string>
     <string name="dark_status_icons">Ikon status bar gelap</string>

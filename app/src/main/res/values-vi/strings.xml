@@ -464,6 +464,8 @@
     <string name="reshape_older">Đổi hình dạng biểu tượng cũ</string>
     <string name="even_sizes">Cân bằng kích thước biểu tượng</string>
     <string name="themed_icons">Biểu tượng theo chủ đề</string>
+    <string name="theme_all_icons">Áp dụng chủ đề cho mọi ứng dụng</string>
+    <string name="theme_all_icons_about">Ứng dụng không có biểu tượng theo chủ đề sẽ được tạo một biểu tượng từ biểu tượng thường. Khi tắt, chúng giữ nguyên</string>
     <string name="screen">Màn hình</string>
     <string name="hide_status_bar">Ẩn thanh trạng thái</string>
     <string name="dark_status_icons">Biểu tượng tối trên thanh trạng thái</string>
