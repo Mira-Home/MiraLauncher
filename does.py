@@ -147,7 +147,7 @@ def editing():
 def keeping():
     def theme(): page('themes'); note('themes page', True); tap(find('Glass.*')); time.sleep(2.5); return 'ImportActivity' in focus(), names()
     check('a theme opens', {}, theme)
-    def save_backup(): page('backup'); tap(find('create backup')); time.sleep(3); b = find('save', pkg=None); f = focus(); (tap(b), time.sleep(2)) if b is not None else None; return b is not None and N in focus(), (f, sh('ls /sdcard/Download /sdcard/Documents'))
+    def save_backup(): page('backup'); tap(find('create backup')); [time.sleep(1) for _ in range(20) if N in focus()]; time.sleep(2); b = find('save', pkg=None); f = focus(); (tap(b), time.sleep(2)) if b is not None else None; return b is not None and N in focus(), (f, sh('ls /sdcard/Download /sdcard/Documents'))
     check('back up to a file', {}, save_backup)
     def reset_all(): page('backup'); tap(find('reset.*')); time.sleep(1); note('reset question', True); tap(next(n for n in mine(tree()) if rid(n) == 'button1')); time.sleep(1.5); return prefs().get('drawer_cols') is None and prefs().get('desktop_cols') == 7, prefs()
     check('reset settings', {'desktop_cols': 7, 'drawer_cols': 7}, reset_all)
