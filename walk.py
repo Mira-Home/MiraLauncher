@@ -114,7 +114,13 @@ def choose(p, g, kind, what):
     if kind == 'slider':
         tap(next(n for n in x['node'].iter('node') if rid(n) == 'seekbar_value')); time.sleep(.7); fill(what); tap(find('ok')); return True
     tap_row(x); time.sleep(.8)
-    if kind == 'color': fill(what); r = tree(); tap(next(n for n in mine(r) if rid(n) == 'button1')); return True
+    if kind == 'color':
+        fill(what); last = None
+        for _ in range(12): # the keyboard may push the dialog up, and what was there is then a key
+            time.sleep(.5); n = next((n for n in mine(tree()) if rid(n) == 'button1'), None); at = n is not None and box(n)
+            if at and at == last: break
+            last = at
+        tap(n); return True
     for i in range(8):
         r = tree(); n = next((n for n in mine(r) if pickable(n) and called(n, r) == what), None)
         if n is not None:
