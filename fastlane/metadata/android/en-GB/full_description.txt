@@ -6,9 +6,9 @@ YOUR HOME SCREEN
 • A dock with several pages, a search bar, and cards for music, events, weather, a map or a widget
 • More than a dozen page transitions
 
-FOLDERS WITHOUT LIMITS
-• Folders inside folders, as deep as you like
-• An app or folder can be in any number of places
+FOLDERS
+• Folders can hold other folders
+• The same app or folder can be in several places
 • Many shapes, previews and animations
 
 AN APP DRAWER THAT WORKS YOUR WAY
