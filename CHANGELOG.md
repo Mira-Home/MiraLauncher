@@ -190,7 +190,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Taking the clock off the status bar no longer brings up the signs for a locked rotation and for headphones, which then stayed there.
 - The box for the address of your own search engine has a title and says what belongs in it.
 - The pages "About" and "Feed" no longer say that Mira cannot go online. It does so only for what you turn on yourself.
-- After an update that was installed while Mira was on the screen, Mira is there again, not the launcher you used before it. Android 10 and 11 allow that only with Mira's accessibility service on; without it, press Home once.
+- After an update that was installed while Mira was on the screen, Mira is there again, not the launcher you used before it. Android 10, 11 and 12 allow that only with Mira's accessibility service on; without it, press Home once.
 - Files that cannot be written, such as on a full or disconnected drive, are reported instead of making Mira crash.
 - The pictures of the icon shapes always use an app whose icon can take on any shape, so that the shapes can be told apart.
 - The menu of a held icon and its arrow are one piece, with one line around both, and show glass all over with the glass theme.
