@@ -2,10 +2,10 @@
 import html
 from common import *
 D = f'/data/data/{N}'; subprocess.run(['adb', 'root']); time.sleep(5)
-part, parts = map(int, PART.split('/')); LIMIT = 50 * 60
+part, parts = map(int, PART.split('/')); LIMIT = 40 * 60
 def prefs():
     time.sleep(.8); out = {}
-    for m in re.finditer(r'<(boolean|int|long|float|string|set) name="([^"]+)"(?: value="([^"]*)"\s*/>|\s*/>|>(.*?)</\1>)', sh(f'cat {D}/shared_prefs/{N}_preferences.xml'), re.S):
+    for m in re.finditer(r'<(boolean|int|long|float|string|set) name="([^"]+)"(?: value="([^"]*)"\s*/>|\s*/>|>(.*?)</\1>)', sh(f'cat {D}/shared_prefs/*.xml'), re.S):
         out[m[2]] = html.unescape(m[3] if m[3] is not None else m[4] or '')
     return out
 NOISE = re.compile('last|_count$|timestamp|millis|session|_time$|agent|user_tier|^id$|screen_shown|advertisingId')
@@ -25,6 +25,16 @@ def boxes(r):
         out.append((own or ' / '.join(row[:2]) or ' / '.join(near), b, n.get('checked')))
     return out
 def title(r): return tuple(label(n) for n in mine(r) if label(n))[:2]
+def choices(path, x):
+    """What a row offers, each picked once."""
+    r = tree(); opts = [t for t in texts(r) if not re.fullmatch('(?i)cancel|ok|done|back|navigate up', t)]; record(f'choices {x}', r, wait=0); say('CHOICES', path, x, opts[:20]); a = prefs()
+    for o in [n for n in row_list(r) if not re.fullmatch('(?i)cancel|ok|done|back|navigate up|increase|decrease', n[0])][:14]:
+        if time.time() - T0 > LIMIT or not go(path + [x]): return
+        n = see(o[1], tree())
+        if not n: continue
+        d.click(*mid(n)); time.sleep(.6)
+        if find('OK') is not None: tap('OK')
+        a = diff(f'{path} {x} = {o[1]}', a)
 def page(path, depth):
     if time.time() - T0 > LIMIT: return say('OUT OF TIME before', path)
     if not go(path): return
@@ -51,11 +61,19 @@ def page(path, depth):
         if time.time() - T0 > LIMIT: return say('OUT OF TIME before', path, x)
         try:
             if not go(path + [x]) or N not in focus(): continue
-            if boxes(tree()) and x not in path: page(path + [x], depth + 1)
+            now = {b[0] for b in boxes(tree())}
+            if now and x not in path and not now & done: page(path + [x], depth + 1)
+            elif not now & done: choices(path, x)
         except Exception: say('FAILED', path, x, traceback.format_exc()[-300:])
 back_to_start()
 sh(f'am start --activity-clear-task -n {N}/.preferences.SettingsActivity'); time.sleep(2)
-P = [['Home screen'], ['Home screen', 'Dock'], ['App drawer'], ['Folders'], ['Look & feel'], ['Look & feel', 'Popup menu'], ['Night mode'], ['Gestures & inputs'], ['Search'], ['Notification badges']]
+P = [['Home screen'], ['Home screen', 'Dock'], ['App drawer'], ['Folders'], ['Look & feel'], ['Look & feel', 'Popup menu'], [], ['Gestures & inputs'], ['Search'], ['Notification badges'], ['Search', 'Desktop search bar'], ['Search', 'Drawer search bar'], ['Look & feel', 'Icon style']]
 for i, p in enumerate(P):
-    if i % parts == part: page(p, 0 if len(p) == 1 and p != ['Look & feel'] else 1)
+    if i % parts != part: continue
+    if p: page(p, 0 if len(p) == 1 and p != ['Look & feel'] else 1)
+    else:
+        go([])
+        for _ in range(4): record('settings'); d.swipe(W//2, int(H*.75), W//2, int(H*.3), .4)
+        for n in ('Night mode', 'Night mode.*', 'Nova Now', 'Integrations'):
+            if go([n.replace('.*', '')]): page([n.replace('.*', '')], 0)
 say('at last', prefs()); say('minutes', round((time.time() - T0) / 60, 1))
