@@ -403,7 +403,7 @@
     <string name="anim_flip">القلب</string>
     <string name="drawer_follow">الفتح التفاعلي</string>
     <string name="drawer_follow_about">يتحرّك درج التطبيقات مع إصبعك. يعمل ذلك مع حركات “الانزلاق” و“التلاشي” و“التكبير/التصغير”</string>
-    <string name="drawer_buttons">أزرار شريط البحث</string>
+    <string name="drawer_buttons">الأزرار بجانب شريط البحث</string>
     <string name="app_store">متجر التطبيقات</string>
     <string name="menu">القائمة</string>
     <string name="more">المزيد</string>

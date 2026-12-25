@@ -403,7 +403,7 @@
     <string name="anim_flip">Virar</string>
     <string name="drawer_follow">Abertura interativa</string>
     <string name="drawer_follow_about">A gaveta acompanha seu dedo. Funciona com as animações Deslizar, Esmaecer e Zoom</string>
-    <string name="drawer_buttons">Botões da barra de pesquisa</string>
+    <string name="drawer_buttons">Botões ao lado da barra de pesquisa</string>
     <string name="app_store">Loja de apps</string>
     <string name="menu">Menu</string>
     <string name="more">Mais</string>

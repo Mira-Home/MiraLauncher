@@ -403,7 +403,7 @@
     <string name="anim_flip">Переворот</string>
     <string name="drawer_follow">Интерактивное открытие</string>
     <string name="drawer_follow_about">Меню приложений движется вслед за пальцем. Работает с анимацией «Скольжение», «Появление» и «Масштаб»</string>
-    <string name="drawer_buttons">Кнопки строки поиска</string>
+    <string name="drawer_buttons">Кнопки рядом со строкой поиска</string>
     <string name="app_store">Магазин приложений</string>
     <string name="menu">Меню</string>
     <string name="more">Ещё</string>

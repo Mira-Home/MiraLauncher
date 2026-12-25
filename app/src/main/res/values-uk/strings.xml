@@ -403,7 +403,7 @@
     <string name="anim_flip">Перевертання</string>
     <string name="drawer_follow">Інтерактивне відкриття</string>
     <string name="drawer_follow_about">Меню додатків рухається за вашим пальцем. Працює з анімацією «Ковзання», «Поява» і «Масштаб»</string>
-    <string name="drawer_buttons">Кнопки рядка пошуку</string>
+    <string name="drawer_buttons">Кнопки поруч із рядком пошуку</string>
     <string name="app_store">Магазин додатків</string>
     <string name="menu">Меню</string>
     <string name="more">Більше</string>

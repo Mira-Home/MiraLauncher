@@ -513,7 +513,7 @@
     <!-- The app drawer moves along with a swipe -->
     <string name="drawer_follow">Interactive opening</string>
     <string name="drawer_follow_about">The drawer moves with your swipe. Works with the Slide, Fade and Zoom animations</string>
-    <string name="drawer_buttons">Search bar buttons</string>
+    <string name="drawer_buttons">Buttons next to the search bar</string>
     <string name="app_store">App store</string>
     <string name="menu">Menu</string>
     <!-- Name of the button with three dots, read aloud by screen readers -->

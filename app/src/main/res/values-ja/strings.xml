@@ -403,7 +403,7 @@
     <string name="anim_flip">反転</string>
     <string name="drawer_follow">指の動きに合わせて開く</string>
     <string name="drawer_follow_about">ドロワーが指の動きに付いてきます。アニメーションが「スライド」、「フェード」、「ズーム」のときに使えます</string>
-    <string name="drawer_buttons">検索バーのボタン</string>
+    <string name="drawer_buttons">検索バーの横のボタン</string>
     <string name="app_store">アプリストア</string>
     <string name="menu">メニュー</string>
     <string name="more">その他</string>

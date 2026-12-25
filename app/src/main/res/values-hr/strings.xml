@@ -403,7 +403,7 @@
     <string name="anim_flip">Preokretanje</string>
     <string name="drawer_follow">Interaktivno otvaranje</string>
     <string name="drawer_follow_about">Ladica prati vaše povlačenje. Radi s animacijama „Klizanje”, „Postupno” i „Zumiranje”</string>
-    <string name="drawer_buttons">Gumbi trake za pretraživanje</string>
+    <string name="drawer_buttons">Gumbi pokraj trake za pretraživanje</string>
     <string name="app_store">Trgovina aplikacija</string>
     <string name="menu">Izbornik</string>
     <string name="more">Više</string>

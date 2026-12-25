@@ -403,7 +403,7 @@
     <string name="anim_flip">पलटना</string>
     <string name="drawer_follow">उंगली के साथ खुलना</string>
     <string name="drawer_follow_about">ऐप ड्रॉअर आपकी उंगली के साथ चलता है। यह “स्लाइड”, “फ़ेड” और “ज़ूम” ऐनिमेशन के साथ काम करता है</string>
-    <string name="drawer_buttons">खोज बार के बटन</string>
+    <string name="drawer_buttons">खोज बार के पास के बटन</string>
     <string name="app_store">ऐप स्टोर</string>
     <string name="menu">मेन्यू</string>
     <string name="more">ज़्यादा</string>

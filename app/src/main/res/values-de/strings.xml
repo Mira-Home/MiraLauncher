@@ -403,7 +403,7 @@
     <string name="anim_flip">Umklappen</string>
     <string name="drawer_follow">Interaktives Öffnen</string>
     <string name="drawer_follow_about">Der Drawer folgt deinem Wischen. Funktioniert mit den Animationen „Gleiten“, „Einblenden“ und „Zoom“</string>
-    <string name="drawer_buttons">Schaltflächen der Suchleiste</string>
+    <string name="drawer_buttons">Schaltflächen neben der Suchleiste</string>
     <string name="app_store">App-Store</string>
     <string name="menu">Menü</string>
     <string name="more">Mehr</string>

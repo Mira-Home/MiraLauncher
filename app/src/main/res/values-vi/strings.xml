@@ -403,7 +403,7 @@
     <string name="anim_flip">Lật</string>
     <string name="drawer_follow">Mở theo ngón tay</string>
     <string name="drawer_follow_about">Ngăn ứng dụng đi theo ngón tay của bạn. Hoạt động với ảnh động “Trượt”, “Mờ dần” và “Thu phóng”</string>
-    <string name="drawer_buttons">Các nút trên thanh tìm kiếm</string>
+    <string name="drawer_buttons">Các nút bên cạnh thanh tìm kiếm</string>
     <string name="app_store">Cửa hàng ứng dụng</string>
     <string name="menu">Trình đơn</string>
     <string name="more">Thêm</string>

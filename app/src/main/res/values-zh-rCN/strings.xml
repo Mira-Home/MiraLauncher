@@ -403,7 +403,7 @@
     <string name="anim_flip">翻转</string>
     <string name="drawer_follow">跟手打开</string>
     <string name="drawer_follow_about">应用抽屉会跟随您的手指移动。适用于“滑动”“淡入淡出”和“缩放”动画</string>
-    <string name="drawer_buttons">搜索栏按钮</string>
+    <string name="drawer_buttons">搜索栏旁边的按钮</string>
     <string name="app_store">应用商店</string>
     <string name="menu">菜单</string>
     <string name="more">更多</string>

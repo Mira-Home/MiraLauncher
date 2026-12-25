@@ -403,7 +403,7 @@
     <string name="anim_flip">Se retourner</string>
     <string name="drawer_follow">Ouverture interactive</string>
     <string name="drawer_follow_about">Le tiroir suit votre balayage. Fonctionne avec les animations Glissement, Fondu et Zoom</string>
-    <string name="drawer_buttons">Boutons de la barre de recherche</string>
+    <string name="drawer_buttons">Boutons à côté de la barre de recherche</string>
     <string name="app_store">Boutique d’applis</string>
     <string name="menu">Menu</string>
     <string name="more">Plus</string>

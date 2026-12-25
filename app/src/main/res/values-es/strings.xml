@@ -403,7 +403,7 @@
     <string name="anim_flip">Voltearse</string>
     <string name="drawer_follow">Apertura interactiva</string>
     <string name="drawer_follow_about">El cajón se mueve con tu dedo. Funciona con las animaciones Deslizar, Fundido y Zoom</string>
-    <string name="drawer_buttons">Botones de la barra de búsqueda</string>
+    <string name="drawer_buttons">Botones junto a la barra de búsqueda</string>
     <string name="app_store">Tienda de aplicaciones</string>
     <string name="menu">Menú</string>
     <string name="more">Más</string>

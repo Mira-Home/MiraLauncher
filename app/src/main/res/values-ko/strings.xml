@@ -403,7 +403,7 @@
     <string name="anim_flip">뒤집기</string>
     <string name="drawer_follow">손가락을 따라 열기</string>
     <string name="drawer_follow_about">앱 서랍이 손가락을 따라 움직입니다. ‘슬라이드’, ‘페이드’, ‘확대/축소’ 애니메이션에서 작동합니다</string>
-    <string name="drawer_buttons">검색창 버튼</string>
+    <string name="drawer_buttons">검색창 옆 버튼</string>
     <string name="app_store">앱 스토어</string>
     <string name="menu">메뉴</string>
     <string name="more">더보기</string>

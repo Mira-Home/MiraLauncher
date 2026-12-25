@@ -403,7 +403,7 @@
     <string name="anim_flip">Si capovolge</string>
     <string name="drawer_follow">Apertura interattiva</string>
     <string name="drawer_follow_about">Il drawer segue il tuo dito. Funziona con le animazioni Scivola, Dissolvenza e Zoom</string>
-    <string name="drawer_buttons">Pulsanti della barra di ricerca</string>
+    <string name="drawer_buttons">Pulsanti accanto alla barra di ricerca</string>
     <string name="app_store">App store</string>
     <string name="menu">Menu</string>
     <string name="more">Altro</string>

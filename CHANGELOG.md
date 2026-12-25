@@ -154,6 +154,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- The search bar page of the app drawer had two settings called "Search bar buttons". The one for the menu button is now "Buttons next to the search bar".
 - In the settings, an icon pack is chosen by a tap on its icons too, not only on its name.
 - The long-press menu gets wider for long names of shortcuts, and with large text, instead of cutting them off.
 - Turning the phone while the app drawer is open, or updating an app meanwhile, no longer clears what was typed or goes back to the first tab.

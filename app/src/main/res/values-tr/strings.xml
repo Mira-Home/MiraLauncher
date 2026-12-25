@@ -403,7 +403,7 @@
     <string name="anim_flip">Çevrilme</string>
     <string name="drawer_follow">Etkileşimli açılış</string>
     <string name="drawer_follow_about">Çekmece parmağınızı izler. “Kayma”, “Solma” ve “Yakınlaştırma” animasyonlarıyla çalışır</string>
-    <string name="drawer_buttons">Arama çubuğu düğmeleri</string>
+    <string name="drawer_buttons">Arama çubuğunun yanındaki düğmeler</string>
     <string name="app_store">Uygulama mağazası</string>
     <string name="menu">Menü</string>
     <string name="more">Daha fazla</string>

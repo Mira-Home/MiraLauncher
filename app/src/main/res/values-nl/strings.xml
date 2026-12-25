@@ -403,7 +403,7 @@
     <string name="anim_flip">Omklappen</string>
     <string name="drawer_follow">Interactief openen</string>
     <string name="drawer_follow_about">De app-lade beweegt mee met je veeg. Werkt met de animaties Schuiven, Vervagen en Zoomen</string>
-    <string name="drawer_buttons">Knoppen van de zoekbalk</string>
+    <string name="drawer_buttons">Knoppen naast de zoekbalk</string>
     <string name="app_store">App-winkel</string>
     <string name="menu">Menu</string>
     <string name="more">Meer</string>

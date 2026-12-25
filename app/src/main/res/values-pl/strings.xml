@@ -403,7 +403,7 @@
     <string name="anim_flip">Odwracanie</string>
     <string name="drawer_follow">Interaktywne otwieranie</string>
     <string name="drawer_follow_about">Szuflada porusza się za Twoim palcem. Działa z animacjami „Wsuwanie”, „Zanikanie” i „Powiększanie”</string>
-    <string name="drawer_buttons">Przyciski paska wyszukiwania</string>
+    <string name="drawer_buttons">Przyciski obok paska wyszukiwania</string>
     <string name="app_store">Sklep z aplikacjami</string>
     <string name="menu">Menu</string>
     <string name="more">Więcej</string>

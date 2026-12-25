@@ -403,7 +403,7 @@
     <string name="anim_flip">Membalik</string>
     <string name="drawer_follow">Pembukaan interaktif</string>
     <string name="drawer_follow_about">Laci mengikuti jari Anda. Berfungsi dengan animasi “Geser”, “Memudar”, dan “Zoom”</string>
-    <string name="drawer_buttons">Tombol kotak penelusuran</string>
+    <string name="drawer_buttons">Tombol di samping kotak penelusuran</string>
     <string name="app_store">Toko aplikasi</string>
     <string name="menu">Menu</string>
     <string name="more">Lainnya</string>
