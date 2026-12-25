@@ -2,15 +2,15 @@
 
 For Nova's settings one by one, see `NOVA_COMPARISON.md`.
 
-**Tested** means it was seen working on an emulator (Android 11; the home screen, drawer and settings
-also on Android 15). **Built** means the code is there but nobody has watched it work yet. **Missing** means it is not there.
-**Unit tests** means automatic tests cover it, without a real device.
+**Tested** means it was seen working on an emulator (Android 11 at first, Android 16 since; some things also on others). **Built** means the
+code is there but nobody has watched it work yet. **Missing** means it is not there. **Unit tests** means automatic tests cover it, without a
+real device. Every page of the settings has been opened on an emulator too, upright and on its side.
 
 | Feature | State |
 |---|---|
 | Home grid size, half-cell positioning, padding | Tested |
-| Dock | Tested; several dock pages and dock background: Built |
-| Page scrolling | Tested (Simple effect); the other 10 effects, infinite scroll: Built |
+| Dock | Tested, also with several pages; dock background: Built |
+| Page scrolling | Tested (Simple effect, infinite scroll); the other effects: Built |
 | Page before the first (feed) | Tested with a stand-in app; Google Discover itself: only if Mira is part of the system |
 | Page previews and page editing | Previews tested; reorder, add, delete: Built |
 | Widgets: connect, resize | Tested; overlap: Built |
@@ -19,7 +19,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Widgets that other apps ask to pin | Tested |
 | Shortcuts that other apps make, chosen from the list of widgets | Unit tests |
 | Search bar on the home screen | Tested; dock placement: Built |
-| Desktop lock, add new apps automatically | Built |
+| Desktop lock, add new apps automatically | Tested |
 | App drawer: vertical, cards, tabs, landscape grid | Tested |
 | App drawer: horizontal pages, list, fast scrollbar, frequent row, sort orders | Built |
 | Drawer follows the finger, both ways | Tested (Slide); Fade, Zoom: Built |
@@ -36,15 +36,16 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Icon styles: one colour, glass; glass panels | Unit tests |
 | Themes: save, switch, share, undo; Nova's `.novatheme` files | Unit tests, and read with the six themes that come with Nova 9 |
 | Dark mode | Always-on tested; schedule and follow-system: Built |
-| Gestures | Swipe up tested; other touch gestures: unit tests; Home and Menu buttons: Built |
+| Gestures | Swipes, double taps, pinches, turns and the Home button: Tested; Menu button: Built |
 | Per-icon swipe actions | Built |
-| Actions needing accessibility (lock, recents, screenshot, power) | Built |
+| Actions needing accessibility (lock, recents, screenshot, power) | Tested |
 | An icon for one of Mira's actions or for a screen inside an app | Unit tests |
 | Notification badges: number, dot, notification icon | Number tested; dot, notification icon: Built |
-| Search: apps, folders, web, app store | Tested; contacts, app shortcuts: Built; calendar events: Tested; sums: unit tests |
+| Search: apps, folders, web, app store | Tested, also contacts, calendar events, sums, units and typing slips; app shortcuts: Built |
 | Long-press menu with app shortcuts | Tested |
 | Search bar with buttons, a dock that slides in, search in a window, cards | Unit tests |
-| Media controls, own cards, Mira's own feed page, guided setup | Unit tests |
+| Media controls, own cards, Mira's own feed page | Unit tests |
+| Guided setup | Tested |
 | Smart folders, frequent shortcuts, parcel numbers, clock hidden, saving an app as a file | Unit tests |
 | Wallpaper colours, wiggling icons, blink and circle animations, notifications in the menu | Built |
 | Rows and columns of its own for landscape, where things have places of their own | Unit tests |
@@ -54,7 +55,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Wallpaper zoom (Android 11 and newer) | Tested on emulators, which ask Android whether the wallpaper is zoomed |
 | Landscape, with the dock at the side | Every screen is tested on its side, and turning the phone there and back |
 | Right-to-left layout | Every screen is tested to be the mirror image of the other direction |
-| Automation (Tasker and similar) | Built |
+| Automation (Tasker and similar) | Tested with commands from outside Mira; not with Tasker itself |
 | Nova import: layout, dock, folders, drawer, icons, settings | Tested with one real backup and one made by hand; settings: unit tests, written after changing each option in Nova 9 |
 | Liquid glass: clear icons and panels with lit edges, blur behind open folders (Android 12 and newer) | Pictures in unit tests; the blur is untested |
 | Icons bounce in the direction of a swipe on them | Unit tests |

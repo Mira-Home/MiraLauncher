@@ -7,7 +7,7 @@
 *A star that fades and comes back.*
 
 [![Build](https://github.com/Mira-Home/MiraLauncher/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Mira-Home/MiraLauncher/actions/workflows/build.yml)
-[![Latest pre-release](https://img.shields.io/github/v/release/Mira-Home/MiraLauncher?include_prereleases&label=pre-release&color=E08A3C)](https://github.com/Mira-Home/MiraLauncher/releases)
+[![Latest release](https://img.shields.io/github/v/release/Mira-Home/MiraLauncher?label=release&color=E08A3C)](https://github.com/Mira-Home/MiraLauncher/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Mira-Home/MiraLauncher/total?color=1B2340)](https://github.com/Mira-Home/MiraLauncher/releases)
 [![Android 8.0 or newer](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#download)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](#license)
@@ -20,14 +20,11 @@ Mira is a free, open-source Android launcher for people who loved Nova Launcher.
 screen, dock, drawer, folders and most of your settings. The features Nova kept for Prime cost nothing here, and there
 are no ads, accounts or tracking.
 
-> [!WARNING]
-> **Mira is pre-alpha.** Expect bugs, rough edges and settings that change between builds. Many features have only been
-> tested automatically or on an emulator, not on real phones. Keep your current launcher installed and your Nova backup
-> safe.
+> [!NOTE]
+> Mira is young, and most of it has been tried on emulators rather than on many different phones. Keep your Nova backup safe, and
+> [say so](https://github.com/Mira-Home/MiraLauncher/issues) if something is off: Settings, Help and about, "Report a problem" gathers what is needed.
 >
-> **Not every Nova feature is supported yet.** See [what works and what is untested](docs/FEATURES.md), and
-> [what is still missing](docs/NOVA_COMPARISON.md). Is something you rely on not there?
-> [Ask for it](https://github.com/Mira-Home/MiraLauncher/issues).
+> See [what works and how it was tested](docs/FEATURES.md), and [what Nova has that Mira does not](docs/NOVA_COMPARISON.md).
 
 ## Why Mira
 
@@ -119,14 +116,14 @@ the link there:
 
 | | Universal |
 |---|---|
-| **Release** | *Not yet* |
-| **Pre-release** | [Download](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522app.miralauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FMira-Home%252FMiraLauncher%2522%252C%2522author%2522%253A%2522Mira-Home%2522%252C%2522name%2522%253A%2522Mira%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D) |
+| **Release** | [Download](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522app.miralauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FMira-Home%252FMiraLauncher%2522%252C%2522author%2522%253A%2522Mira-Home%2522%252C%2522name%2522%253A%2522Mira%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D) |
+| **Pre-release**, newer and less tested | [Download](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522app.miralauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FMira-Home%252FMiraLauncher%2522%252C%2522author%2522%253A%2522Mira-Home%2522%252C%2522name%2522%253A%2522Mira%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522-universal%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D) |
 
 Universal runs on every phone.
 
 ### APK
 
-Download the newest APK from [Releases](https://github.com/Mira-Home/MiraLauncher/releases) and open it on your phone. Android
+Download the APK of the [latest release](https://github.com/Mira-Home/MiraLauncher/releases/latest) and open it on your phone. Android
 may ask you to allow installing apps from your browser. To update, do the same again; your setup stays.
 
 ## Building

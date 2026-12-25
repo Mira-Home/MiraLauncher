@@ -3,7 +3,45 @@
 What changes in Mira for the people who use it. New lines go under "Unreleased", in the group they fit. Each pre-release lists the
 lines that were added since the one before it, and a release lists all of its section.
 
-## Unreleased
+## 0.4.0
+
+This is the first release of Mira, a free and open-source home screen for people who loved Nova Launcher.
+
+Bring your Nova backup, and your home screen, dock, app drawer, folders, icons and gestures come with you. The features Nova kept for
+Prime are simply part of Mira, and there are no ads, no accounts and no tracking.
+
+### What's inside
+
+- **Your Nova setup.** Open a backup and see what is in it before anything changes. Mira lists what it has no match for, and one tap takes
+  you back. Lawnchair backups work too.
+- **An app drawer in your order.** Tabs, folders and hidden apps, as one long scroll, as pages or as a list. Apps can sort themselves into
+  folders.
+- **Flexible folders.** A folder can hold other folders, and an app or a folder can be in several places at once: change it once, and it
+  changes everywhere.
+- **Your look.** Icon packs, icon shapes, themed and glass icons, and clocks and calendars that show the real time and date. Save it all as a
+  theme, share it, or try one on your own home screen before you keep it. Nova's themes work as well.
+- **Gestures.** Swipes, double taps, pinches and turns on the home screen, and a swipe of its own for every icon.
+- **Search.** Apps, shortcuts, contacts, your calendar and your phone's settings, along with sums and units. It forgives typos.
+- **Cards and badges.** Music, weather, a map or any widget at a glance, and notification badges the way you like them.
+- **Made for landscape too.** Turn the phone and the dock moves to the side. The home screen can even have a layout of its own there.
+- **Private by design.** Mira only goes online for things you turn on yourself, and tells you first what it sends. The README lists them all.
+- **In 21 languages**, on Android 8.0 and newer.
+
+### Moving from Nova
+
+1. In Nova, go to Settings, Backup & import, and back up to a file.
+2. Install Mira from the APK below, or with Obtainium, and choose "Import backup" when it starts.
+3. Tap each widget once to connect it again. Android does not let one launcher hand its widgets to another.
+
+Your icon packs stay installed and Mira finds them. Your wallpaper is not in Nova's backup, so you may have to set it once more.
+
+### Good to know
+
+- Mira is new and has not met many phones yet, so keep your Nova backup safe.
+- No native speaker has read the translations so far. If something sounds odd in your language, please say so.
+- If something is not right, "Report a problem" under Settings, Help and about gathers what is needed. You see all of it before you send it.
+
+## Test versions before 0.4.0
 
 ### New
 
