@@ -1,7 +1,7 @@
 name: Nova walkthrough
 on: { push: { branches: [claude/nova-walkthrough] } }
 permissions: { contents: write } # only so that it can see the draft release that holds Nova 9; nothing here writes
-concurrency: { group: walk, cancel-in-progress: true }
+concurrency: { group: more, cancel-in-progress: true }
 jobs:
   walk:
     strategy:
@@ -9,7 +9,7 @@ jobs:
       max-parallel: 13
       matrix:
         nova: [9]
-        part: ["0/13", "1/13", "2/13", "3/13", "4/13", "5/13", "6/13", "7/13", "8/13", "9/13", "10/13", "11/13", "12/13"]
+        part: ["0/5", "1/5", "2/5", "3/5", "4/5"]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -38,7 +38,7 @@ jobs:
             python3 -c "import json;json.dump(dict(l.rstrip('\n').split('\t') for l in open('names.tsv')),open('names.json','w'))"
             gh release download "$(gh api repos/$GITHUB_REPOSITORY/releases --jq '[.[]|select(.draft|not)][0].tag_name')" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' -O mira.apk
             echo "SCRIPT=packs.py" >> "$GITHUB_ENV"
-          else echo "SCRIPT=rest.py" >> "$GITHUB_ENV"; fi
+          else echo "SCRIPT=more.py" >> "$GITHUB_ENV"; fi
           echo "NAME=nova$NOVA-$(echo "$PART" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
