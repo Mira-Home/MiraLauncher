@@ -129,6 +129,8 @@ object MiraBackup {
             is JSONArray -> prefs[k] = v.strings().toSet()
             is Int, is Boolean, is String -> prefs[k] = v
         }
+        // What was never touched is not in the file, but the grid that things have their places on has to come with them all the same.
+        if (o.optString("part") != Part.SETTINGS.name) P.all.forEach { p -> if (p.key in Store.LAYOUT_KEYS) prefs.putIfAbsent(p.key, p.default) }
         return Snapshot(items, groups, o.getJSONArray("hidden").strings().toSet(),
             o.getJSONArray("overrides").map { AppOverride(it.getString("app"), it.strOrNull("title"), it.bytes("icon")) }, prefs)
     }

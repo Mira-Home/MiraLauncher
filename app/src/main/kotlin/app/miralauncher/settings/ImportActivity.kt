@@ -36,15 +36,21 @@ class ImportActivity : ShadedActivity() {
     private val other = registerForActivityResult(ActivityResultContracts.GetContent()) { if (it != null) load(it) else if (!shown) finish() }
     private lateinit var box: LinearLayout
     private var shown = false
+    /** The file on the screen and what has been done with it: new settings can bring new colours, and with them this screen starts anew. */
+    private var from: Uri? = null
+    private var said: String? = null
+    private var worn = false
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); showWallpaper()
+        @Suppress("DEPRECATION") from = state?.getParcelable("from") ?: intent.data
         box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(16), dp(20), dp(16)) }
         setContentView(ScrollView(this).apply { addView(box); overScrollMode = android.view.View.OVER_SCROLL_NEVER })
         fitSystemBars(findViewById(android.R.id.content))
-        val u = intent.data; decorated = state?.getString("decorated")
-        if (intent.getBooleanExtra(EXTRA_UNDO, false)) { text(str(R.string.undo_title), 20f); text(str(R.string.undo_text)); undoButton() }
-        else if (intent.getBooleanExtra(EXTRA_LAUNCHERS, false)) launchers()
+        val u = from; decorated = state?.getString("decorated"); val s = state?.getString("said")
+        if (s != null) finished(s) else if (state?.getBoolean("worn") == true) dressed()
+        else if (intent.getBooleanExtra(EXTRA_UNDO, false)) { text(str(R.string.undo_title), 20f); text(str(R.string.undo_text)); undoButton() }
+        else if (u == null && intent.getBooleanExtra(EXTRA_LAUNCHERS, false)) launchers()
         else if (intent.hasExtra(EXTRA_TRIED)) Themes.trying.let { c -> if (c != null) theme(c.theme, c.file, c.keep, c) else finish() }
         else if (intent.hasExtra(EXTRA_THEME)) { val f = intent.getStringExtra(EXTRA_THEME)!!; Themes(App.of(this)).all()[f]?.let { theme(it, f) } ?: finish() }
         else if (intent.hasExtra(EXTRA_READY)) Themes(App.of(this)).ready().getOrNull(intent.getStringExtra(EXTRA_READY)!!.toIntOrNull() ?: -1)?.let { theme(it, null, false) } ?: finish()
@@ -68,6 +74,7 @@ class ImportActivity : ShadedActivity() {
     }
 
     private fun load(uri: Uri) = load(::show) {
+        from = uri
         val bytes = (contentResolver.openInputStream(uri) ?: throw BackupException(str(R.string.file_not_opened))).use { with(NovaReader) { it.readLimited(this@ImportActivity) } }
         if (ThemeFile.looksLike(bytes)) ThemeFile.read(this, bytes) else MiraBackup.readAny(this, bytes.inputStream())
     }
@@ -101,7 +108,7 @@ class ImportActivity : ShadedActivity() {
             t.copy(wallpaper = Wallpapers.read(contentResolver, uri, resources.displayMetrics.run { maxOf(widthPixels, heightPixels) })).also(Themes(App.of(this))::keep)
         }
     }
-    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("decorated", decorated) }
+    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("decorated", decorated); o.putParcelable("from", from); o.putString("said", said); o.putBoolean("worn", worn) }
 
     /** What a theme looks like and what it changes. [file] is set for one that is kept already, and [keep] is off for Mira's own. [was] is what was ticked before. */
     private fun theme(t: Theme, file: String?, keep: Boolean = true, was: Choice? = null) {
@@ -134,9 +141,7 @@ class ImportActivity : ShadedActivity() {
         button(str(R.string.theme_apply)) {
             val c = choice()
             try { themes.use(c) } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
-            box.removeAllViews(); text(str(R.string.theme_applied), 20f)
-            button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
-            button(str(R.string.undo_theme)) { themes.undo(); finish() }
+            dressed()
             if (c.wallpaper) thread { if (!themes.hang(t)) runOnUiThread { if (!isDestroyed) toast(str(R.string.theme_wallpaper_failed)) } }
         }
         if (keep && file == null) button(str(R.string.theme_keep)) { try { themes.keep(t); finish() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) } }
@@ -146,6 +151,13 @@ class ImportActivity : ShadedActivity() {
             button(str(R.string.theme_export)) { exported = t; export.ask(this, t.name.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "theme" } + ".miratheme") }
             button(str(R.string.theme_delete)) { themes.drop(file); finish() }
         }
+    }
+
+    private fun dressed() {
+        worn = true; shown = true; title = str(R.string.page_themes)
+        box.removeAllViews(); text(str(R.string.theme_applied), 20f)
+        button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
+        button(str(R.string.undo_theme)) { Themes(App.of(this)).undo(); finish() }
     }
 
     private fun preview(r: ImportResult) {
@@ -186,6 +198,7 @@ class ImportActivity : ShadedActivity() {
             try {
                 val prefs = if (r.partial && settings.isChecked) app.prefs.snapshot() + s.prefs else s.prefs
                 app.store.apply(Snapshot(s.items, s.groups, s.hidden, keep, prefs), app.prefs, layout.isChecked, drawer.isChecked, settings.isChecked)
+                if (icons.isChecked && !drawer.isChecked) known.filter { it.icon != null }.forEach { app.store.setOverride(AppOverride(it.key, app.store.overrides[it.key]?.title ?: it.title, it.icon)) }
                 if (settings.isChecked) try { Themes(app).add(r.themes) } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
             } catch (e: android.database.SQLException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
             READS.filter { (k, v) -> app.prefs[k] && checkSelfPermission(v) != PackageManager.PERMISSION_GRANTED }.values.let { if (it.isNotEmpty()) reads.launch(it.toTypedArray()) }
@@ -232,7 +245,11 @@ class ImportActivity : ShadedActivity() {
 
     private fun done(s: String) {
         val app = App.of(this)
-        app.icons.forgetAll(); app.apps.reload(); app.changed()
+        app.icons.forgetAll(); app.apps.reload(); app.changed(); finished(s)
+    }
+
+    private fun finished(s: String) {
+        said = s; shown = true
         box.removeAllViews(); text(s, 20f)
         setResult(RESULT_OK)
         if (intent.getBooleanExtra(EXTRA_SETUP, false)) button(str(R.string.next)) { finish() } else button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }

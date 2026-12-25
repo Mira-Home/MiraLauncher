@@ -43,6 +43,22 @@ class Store(context: Context, name: String? = "mira.db") {
 
     init { load() }
 
+    /** A place that can be shown. Files from elsewhere can say anything. */
+    private fun sane(s: Seat): Seat {
+        fun n(v: Float, least: Float) = if (v.isFinite()) v.coerceIn(least, 100f) else least
+        return Seat(s.screen.coerceIn(0, MAX_PAGES - 1), n(s.x, 0f), n(s.y, 0f), n(s.w, .5f), n(s.h, .5f))
+    }
+
+    /** Leaves nothing that is nowhere, and no folder that contains itself, which would have no end when it is drawn. */
+    private fun repair() {
+        val home = items.filter { it.type == ItemType.FOLDER && it.link == 0L }.mapTo(HashSet()) { it.id }; val drawer = groups.mapTo(HashSet()) { -it.id }
+        items.filter { it.container > 0 && it.container !in home }.forEach { it.container = Box.DESKTOP; save(it) }
+        // Restoring only part of a backup can leave links to folders that no longer exist.
+        items.filter { it.link > 0 && it.link !in home || it.link < 0 && it.link !in drawer }.forEach(::delete)
+        for (f in items.filter { it.type == ItemType.FOLDER && it.container > 0 }) if (parent(f)?.let { wouldLoop(f, it) } == true) { if (f.link != 0L) delete(f) else { f.container = Box.DESKTOP; save(f) } }
+        if (GroupTree.repair(groups) > 0) groups.toList().forEach(::save)
+    }
+
     private fun load() {
         turned = false; items.clear(); groups.clear(); hidden.clear(); overrides.clear(); usage.clear()
         db.query("items", null, null, null, null, null, null).use { c ->
@@ -54,8 +70,8 @@ class Store(context: Context, name: String? = "mira.db") {
                 customIcon = c.int("customIcon") != 0, swipeUp = Launchable.parse(c.str("swipeUp")),
                 swipeDown = Launchable.parse(c.str("swipeDown")), swipeToOpen = c.int("swipeToOpen") != 0,
                 widgetId = c.int("widgetId"), provider = c.str("provider")?.let(ComponentName::unflattenFromString),
-                profile = c.long("profile"), link = c.long("link"), side = Seat.read(c.str("side")),
-            )
+                profile = c.long("profile"), link = c.long("link"), side = Seat.read(c.str("side"))?.let(::sane),
+            ).apply { seat = sane(seat) }
         }
         db.query("groups", null, null, null, null, null, "ord").use { c ->
             while (c.moveToNext()) groups += Group(
@@ -70,9 +86,7 @@ class Store(context: Context, name: String? = "mira.db") {
         db.query("usage", null, null, null, null, null, null).use { c ->
             while (c.moveToNext()) usage[c.getString(0)] = Usage(c.getInt(1), c.getLong(2))
         }
-        // Restoring only part of a backup can leave links to folders that no longer exist.
-        val home = items.filter { it.type == ItemType.FOLDER && it.link == 0L }.map { it.id }.toSet(); val drawer = groups.map { -it.id }.toSet()
-        items.filter { it.link > 0 && it.link !in home || it.link < 0 && it.link !in drawer }.forEach(::delete)
+        repair()
     }
 
     /** Things are in their places for landscape, which has a grid of its own. On disk and in backups, the upright ones come first all the same. */
@@ -319,7 +333,7 @@ class Store(context: Context, name: String? = "mira.db") {
             try {
                 if (layout) {
                     d.delete("items", null, null)
-                    s.items.filter { -it.link !in astray }.forEach { d.insertOrThrow("items", null, values(it)) }
+                    s.items.filter { -it.link !in astray }.forEach { i -> d.insertOrThrow("items", null, values(i.copy(side = i.side?.let(::sane)).apply { seat = sane(seat) })) }
                 }
                 if (drawer) {
                     if (!layout) astray.forEach { d.delete("items", "link=?", arrayOf((-it).toString())) }
@@ -336,15 +350,13 @@ class Store(context: Context, name: String? = "mira.db") {
             load()
         }
         // The grid belongs to the layout: without it, imported items could sit outside the page.
-        val chosen = if (settings) s.prefs else if (layout) s.prefs.filterKeys { it in LAYOUT_KEYS } else emptyMap()
+        val chosen = if (settings) s.prefs.filterKeys { layout || it !in LAYOUT_KEYS } else if (layout) s.prefs.filterKeys { it in LAYOUT_KEYS } else emptyMap()
         // Settings that come without a layout leave the grid of the one that stays.
         val grid = if (settings && !layout) prefs.snapshot().filterKeys { it in LAYOUT_KEYS } else emptyMap()
         // Which folders the main list shows is about the folders, and means nothing to others that happen to have the same numbers.
         val from = if (drawer) s.prefs else prefs.snapshot()
         val places = DRAWER_KEYS.associateWith { from[it] ?: emptySet<String>() }
-        // What Mira has done to this phone's status bar is no setting.
-        val done = mapOf(P.clockHidden.key to prefs[P.clockHidden])
-        prefs.putAll(grid + chosen + places + done, clearFirst = settings)
+        prefs.putAll(grid + chosen + places, clearFirst = settings)
         prefs[P.onboarded] = true
         onEdit()
     }
@@ -369,6 +381,8 @@ class Store(context: Context, name: String? = "mira.db") {
 
     companion object {
         const val SIDE_ROWS = 4
+        /** Far more than anyone can use, but few enough to be drawn. */
+        const val MAX_PAGES = 100
         val DRAWER_KEYS = setOf(P.drawerHide.key, P.drawerKeep.key, P.drawerAway.key)
         val LAYOUT_KEYS = setOf(
             P.desktopRows, P.desktopCols, P.sideGrid, P.sideRows, P.sideCols, P.subgrid, P.pageCount, P.defaultPage, P.dockCols, P.dockPages, P.dockEnabled,

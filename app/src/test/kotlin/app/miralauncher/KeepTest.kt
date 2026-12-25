@@ -49,7 +49,7 @@ class KeepTest {
     @Test fun undoingARemovalInLandscapeKeepsBothPlaces() {
         p[P.sideGrid] = true; p[P.sideRows] = 4; p[P.sideCols] = 7; put("a", 4, 4); val i = put("b", 0, 0); val up = places()
         launcher { a ->
-            turn(a, "land"); assertTrue(s.turned); val side = places(); assertFalse(up == side)
+            turn(a, "w720dp-h360dp-land-xhdpi"); assertTrue(s.turned); val side = places(); assertFalse(up == side)
             a.removeItem(i); a.rebuild(); a.press(R.string.undo); assertTrue(s.turned); assertEquals(side, places())
             s.turn(false, p); assertEquals(up, places())
         }
@@ -87,7 +87,7 @@ class KeepTest {
     }
 
     @Test fun theDrawerKeepsTheOrderThatWasChosen() {
-        install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc", "t.o" to "Öl", "t.z" to "Zz"); s.save(Group(1, "Oh", GroupType.FOLDER, 1, apps = listOf(key("t.a")), hideFromAll = false)); s.save(Group(2, "Tab", GroupType.TAB, 2, apps = listOf("t.z", "t.o", "t.b").map(::key), hideFromAll = false))
+        install("t.b" to "Bb", "t.c" to "Cc", "t.o" to "Öl", "t.z" to "Zz"); s.save(Group(1, "Oh", GroupType.FOLDER, 1, apps = listOf(key("t.a")), hideFromAll = false)); s.save(Group(2, "Tab", GroupType.TAB, 2, apps = listOf("t.z", "t.o", "t.b").map(::key), hideFromAll = false))
         p[P.drawerFoldersFirst] = false; p[P.drawerStyle] = "LIST"
         launcher { a -> a.openDrawer(); settle(); a.picture("order-by-name"); assertEquals(listOf("Aa", "Bb", "Cc", "Oh", "Öl", "Zz"), a.names().filter { it.length == 2 })
             a.shown().filterIsInstance<TextView>().first { it.text == "Tab" }.performClick(); settle(); settle(); assertEquals("in a tab too", listOf("Bb", "Öl", "Zz"), a.names().filter { it.length == 2 }) }
@@ -96,13 +96,13 @@ class KeepTest {
     }
 
     @Test fun withoutTabsNothingIsHiddenInOne() {
-        install("t.a" to "Aa", "t.b" to "Bb"); s.save(Group(1, "Fo", GroupType.FOLDER, 1, apps = listOf(key("t.b")))); s.save(Group(2, "Tab", GroupType.TAB, 2, apps = listOf(key("t.a"), Group.ref(1)), hideFromAll = true))
+        install("t.b" to "Bb"); s.save(Group(1, "Fo", GroupType.FOLDER, 1, apps = listOf(key("t.b")))); s.save(Group(2, "Tab", GroupType.TAB, 2, apps = listOf(key("t.a"), Group.ref(1)), hideFromAll = true))
         p[P.drawerTabs] = false; launcher { a -> a.openDrawer(); settle(); assertEquals(setOf("Aa", "Bb", "Fo"), a.names().toSet()) }
         p[P.drawerTabs] = true; launcher { a -> a.openDrawer(); settle(); assertEquals("only what the tab leaves", setOf("Bb"), a.names().toSet()) }
     }
 
     @Test fun appsAreReadAgainInAnotherLanguage() {
-        app.apps; install("t.a" to "Alarm"); val was = app.apps.all; RuntimeEnvironment.setQualifiers("+de"); settle()
-        assertTrue("names may have changed", app.apps.all !== was); val now = app.apps.all; RuntimeEnvironment.setQualifiers("+land"); settle(); assertTrue("but not from turning", app.apps.all === now)
+        val was = app.apps.all; RuntimeEnvironment.setQualifiers("+de"); app.onConfigurationChanged(app.resources.configuration)
+        assertTrue("names may have changed", app.apps.all !== was); val now = app.apps.all; RuntimeEnvironment.setQualifiers("+land"); app.onConfigurationChanged(app.resources.configuration); assertTrue("but not from turning", app.apps.all === now)
     }
 }

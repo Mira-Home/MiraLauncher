@@ -6,8 +6,11 @@ import android.graphics.Color
 import androidx.annotation.StringRes
 import app.miralauncher.R
 
-/** A typed setting. The key and the default live in exactly one place. */
-class Pref<T : Any>(val key: String, val default: T)
+/**
+ * A typed setting. The key and the default live in exactly one place. A number is never read as anything outside of [range], whatever a
+ * file from elsewhere says: with a page of no columns, or a million, there would be no home screen left to put it right on.
+ */
+class Pref<T : Any>(val key: String, val default: T, val range: IntRange? = null)
 
 /** Every user-visible setting. */
 object P {
@@ -15,15 +18,20 @@ object P {
     val all: Collection<Pref<*>> get() = registry.values
     fun byKey(key: String): Pref<*>? = registry[key]
 
-    private fun <T : Any> pref(key: String, default: T) = Pref(key, default).also {
+    private val GRID = 1..24
+    private val PAGES = 0 until Store.MAX_PAGES
+    private val SPACE = 0..200
+    private val SPEED = 0..1000
+
+    private fun <T : Any> pref(key: String, default: T, range: IntRange? = null) = Pref(key, default, range).also {
         check(registry.put(key, it) == null) { "duplicate pref $key" }
     }
 
     /** Icon size and label settings, one set per surface. */
     class Cell(prefix: String, labels: Boolean, labelColor: Int = Color.WHITE, shadow: Boolean = true) {
-        val iconScale = pref("${prefix}_icon_scale", 100)
+        val iconScale = pref("${prefix}_icon_scale", 100, 10..400)
         val label = pref("${prefix}_label", labels)
-        val labelSize = pref("${prefix}_label_size", 13)
+        val labelSize = pref("${prefix}_label_size", 13, 1..100)
         val labelColor = pref("${prefix}_label_color", labelColor)
         val labelShadow = pref("${prefix}_label_shadow", shadow)
         val labelFont = pref("${prefix}_label_font", "sans-serif-condensed")
@@ -33,18 +41,18 @@ object P {
     }
 
     // Home screen
-    val desktopRows = pref("desktop_rows", 5)
-    val desktopCols = pref("desktop_cols", 5)
+    val desktopRows = pref("desktop_rows", 5, GRID)
+    val desktopCols = pref("desktop_cols", 5, GRID)
     /** A grid of its own for landscape, on which things have places of their own. */
     val sideGrid = pref("landscape_grid", false)
-    val sideRows = pref("landscape_rows", 0)
-    val sideCols = pref("landscape_cols", 0)
+    val sideRows = pref("landscape_rows", 0, 0..24)
+    val sideCols = pref("landscape_cols", 0, 0..24)
     val subgrid = pref("desktop_subgrid", false)
     val desktopCell = Cell("desktop", true)
-    val desktopPadW = pref("desktop_padding_width", 8)
-    val desktopPadH = pref("desktop_padding_height", 8)
-    val pageCount = pref("desktop_pages", 2)
-    val defaultPage = pref("desktop_default_page", 0)
+    val desktopPadW = pref("desktop_padding_width", 8, SPACE)
+    val desktopPadH = pref("desktop_padding_height", 8, SPACE)
+    val pageCount = pref("desktop_pages", 2, 1..Store.MAX_PAGES)
+    val defaultPage = pref("desktop_default_page", 0, PAGES)
     val scrollEffect = pref("desktop_scroll_effect", "SIMPLE")
     val infiniteScroll = pref("desktop_infinite_scroll", false)
     val wallpaperScroll = pref("wallpaper_scroll", "ON")
@@ -54,12 +62,12 @@ object P {
     val desktopLock = pref("desktop_lock", false)
     val overlapWidgets = pref("widget_overlap", false)
     val autoAddApps = pref("auto_add_apps", false)
-    val widgetRadius = pref("widget_corner_radius", 16)
+    val widgetRadius = pref("widget_corner_radius", 16, SPACE)
     val edgeShadow = pref("desktop_edge_shadow", false)
     val undoBar = pref("desktop_undo_bar", true)
     val searchBar = pref("search_bar_placement", "WIDGET")
     val searchBarColor = pref("search_bar_color", 0xF2FFFFFF.toInt())
-    val searchBarRadius = pref("search_bar_radius", 28)
+    val searchBarRadius = pref("search_bar_radius", 28, SPACE)
     val searchBarOutline = pref("search_bar_outline", false)
     val searchBarShadow = pref("search_bar_shadow", false)
     val searchBarLogo = pref("search_bar_logo", "NONE")
@@ -73,32 +81,32 @@ object P {
 
     // Dock
     val dockEnabled = pref("dock_enabled", true)
-    val dockCols = pref("dock_cols", 5)
-    val dockPages = pref("dock_pages", 1)
+    val dockCols = pref("dock_cols", 5, GRID)
+    val dockPages = pref("dock_pages", 1, 1..Store.MAX_PAGES)
     val dockCell = Cell("dock", false)
     val dockInfinite = pref("dock_infinite_scroll", false)
     val dockColor = pref("dock_background", 0x00000000)
-    val dockRadius = pref("dock_corner_radius", 0)
+    val dockRadius = pref("dock_corner_radius", 0, SPACE)
     val dockCorners = pref("dock_rounded_corners", setOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT"))
     val dockBehindBar = pref("dock_behind_nav_bar", false)
     val dockShadow = pref("dock_shadow", false)
     val dockOverlay = pref("dock_overlay", false)
     val dockAutoClose = pref("dock_close_on_launch", true)
     val dockKeepPage = pref("dock_remember_page", true)
-    val dockPadW = pref("dock_padding_width", 8)
-    val dockPadH = pref("dock_padding_height", 4)
+    val dockPadW = pref("dock_padding_width", 8, SPACE)
+    val dockPadH = pref("dock_padding_height", 4, SPACE)
 
     // Drawer
     val drawerStyle = pref("drawer_style", "VERTICAL")
-    val drawerCols = pref("drawer_cols", 5)
-    val drawerRows = pref("drawer_rows", 6)
-    val drawerColsLand = pref("drawer_cols_landscape", 7)
-    val drawerRowsLand = pref("drawer_rows_landscape", 4)
+    val drawerCols = pref("drawer_cols", 5, GRID)
+    val drawerRows = pref("drawer_rows", 6, GRID)
+    val drawerColsLand = pref("drawer_cols_landscape", 7, GRID)
+    val drawerRowsLand = pref("drawer_rows_landscape", 4, GRID)
     val drawerCell = Cell("drawer", true, 0xFF202124.toInt(), false)
     val drawerColor = pref("drawer_background", 0xF5FFFFFF.toInt())
     val drawerCards = pref("drawer_cards", false)
     val drawerCardColor = pref("drawer_card_color", Color.WHITE)
-    val drawerPadW = pref("drawer_padding_width", 8)
+    val drawerPadW = pref("drawer_padding_width", 8, SPACE)
     val drawerSearch = pref("drawer_search_bar", "TOP")
     /** The drawer's search field. Fully clear means that it goes by the drawer's own colour. */
     val drawerSearchColor = pref("drawer_search_color", 0)
@@ -154,10 +162,10 @@ object P {
     val folderGrey = pref("folder_grey_behind", true)
     val folderIconOutline = pref("folder_icon_outline", false)
     val folderCell = Cell("folder", true, 0xFF202124.toInt(), false)
-    val folderCols = pref("folder_cols", 4)
-    val folderRows = pref("folder_rows", 3)
+    val folderCols = pref("folder_cols", 4, GRID)
+    val folderRows = pref("folder_rows", 3, GRID)
     val folderBackground = pref("folder_background", 0xF5FFFFFF.toInt())
-    val folderRadius = pref("folder_corner_radius", 24)
+    val folderRadius = pref("folder_corner_radius", 24, SPACE)
     val folderShadow = pref("folder_shadow", true)
     val folderTitle = pref("folder_show_title", true)
     /** Where in the window the name is: TOP or BOTTOM. */
@@ -165,7 +173,7 @@ object P {
     val folderScroll = pref("folder_scroll", "VERTICAL")
     val folderAnimation = pref("folder_animation", "ZOOM")
     /** How long a folder takes to open, in milliseconds. It closes a little faster. */
-    val folderAnimationMs = pref("folder_animation_ms", 340)
+    val folderAnimationMs = pref("folder_animation_ms", 340, 0..10000)
 
     // Look and feel
     val iconPack = pref("icon_pack", "")
@@ -193,7 +201,7 @@ object P {
     /** FILL, CONTINUE, MATCH, NONE or PACK: what becomes of the frames that an icon pack has for the icons of other apps. */
     val iconFrames = pref("icon_frames", "FILL")
     /** How an icon is continued past its edges: how large it stays, of 100, then what becomes of a border of its own, how much grain is added and what is behind an icon that has no background. */
-    val fillSize = pref("icon_fill_size", 90)
+    val fillSize = pref("icon_fill_size", 90, 10..100)
     val fillBorder = pref("icon_fill_border", "KEEP")
     val fillGrain = pref("icon_fill_grain", "FULL")
     val fillPaper = pref("icon_fill_paper", "PALE")
@@ -215,11 +223,11 @@ object P {
     val navBarClear = pref("nav_bar_transparent", true)
     val statusDarkIcons = pref("status_bar_dark_icons", if (Support.wallpaperContrast) "AUTO" else "OFF")
     val hideNavBar = pref("nav_bar_hide", false)
-    val scrollSpeed = pref("speed_scroll", 100)
-    val animSpeed = pref("speed_animation", 100)
+    val scrollSpeed = pref("speed_scroll", 100, SPEED)
+    val animSpeed = pref("speed_animation", 100, SPEED)
     val appAnimation = pref("app_open_animation", "SYSTEM")
     val orientation = pref("orientation", "NOSENSOR")
-    val popupRadius = pref("popup_radius", 16)
+    val popupRadius = pref("popup_radius", 16, SPACE)
     val popupColor = pref("popup_background", 0xFFFFFFFF.toInt())
     val popupItems = pref("popup_items", setOf("NOTIFICATIONS", "SHORTCUTS", "WIDGETS", "EDIT", "REMOVE", "INFO", "UNINSTALL"))
 
@@ -230,8 +238,8 @@ object P {
     val settingsColors = pref("settings_colors", "THEME")
     val nightMode = pref("night_mode", if (Support.systemNight) "SYSTEM" else "OFF")
     val nightColor = pref("night_background", 0xFF121212.toInt())
-    val nightStart = pref("night_start_minutes", 20 * 60)
-    val nightEnd = pref("night_end_minutes", 7 * 60)
+    val nightStart = pref("night_start_minutes", 20 * 60, 0 until 24 * 60)
+    val nightEnd = pref("night_end_minutes", 7 * 60, 0 until 24 * 60)
     val nightTargets = pref("night_targets", setOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"))
 
     /** A colour of its own at night for each surface. Fully clear means that [nightColor] does. */
@@ -260,12 +268,12 @@ object P {
     /** Places to search the user added, each a name and an address with %s, with a tab between. */
     val searchOwn = pref("search_own_providers", emptySet<String>())
     val searchTab = pref("search_default_tab", "FREQUENT")
-    val searchTabRows = pref("search_tab_rows", 3)
+    val searchTabRows = pref("search_tab_rows", 3, GRID)
 
     // Badges
     val badgeStyle = pref("badge_style", "OFF")
     val badgePosition = pref("badge_position", "TOP_RIGHT")
-    val badgeSize = pref("badge_size", 100)
+    val badgeSize = pref("badge_size", 100, 10..400)
     val badgeColor = pref("badge_color", 0xFFD93025.toInt())
     val badgeAutoColor = pref("badge_auto_color", true)
     val badgeOngoing = pref("badge_ongoing", false)
@@ -321,10 +329,11 @@ class Prefs(context: Context) {
     /** Only known keys whose type matches are accepted; returns how many were stored. */
     fun putAll(values: Map<String, Any>, clearFirst: Boolean): Int {
         val e = sp.edit()
-        if (clearFirst) e.clear()
+        // What Mira has done to the status bar of this phone is no setting. Without that note, the clock would stay away for good.
+        if (clearFirst) { val hidden = this[P.clockHidden]; e.clear(); put(e, P.clockHidden.key, hidden) }
         var n = 0
         for ((k, v) in values) {
-            val p = P.byKey(k) ?: continue
+            val p = P.byKey(k)?.takeIf { it !== P.clockHidden } ?: continue
             if (!sameType(p.default, v)) continue
             put(e, k, v); n++
         }
@@ -339,7 +348,7 @@ class Prefs(context: Context) {
         e.commit()
     }
 
-    fun snapshot(): Map<String, Any> = P.all.filter { sp.contains(it.key) }.associate { it.key to read(sp, it) }
+    fun snapshot(): Map<String, Any> = P.all.filter { sp.contains(it.key) && it !== P.clockHidden }.associate { it.key to read(sp, it) }
 
     companion object {
         const val FILE = "mira"
@@ -355,7 +364,7 @@ class Prefs(context: Context) {
         @Suppress("UNCHECKED_CAST")
         private fun <T : Any> read(sp: SharedPreferences, p: Pref<T>): T = try {
             when (val d = p.default) {
-                is Int -> sp.getInt(p.key, d) as T
+                is Int -> sp.getInt(p.key, d).let { n -> p.range?.let(n::coerceIn) ?: n } as T
                 is Boolean -> sp.getBoolean(p.key, d) as T
                 is String -> (sp.getString(p.key, d) ?: d) as T
                 is Set<*> -> (sp.getStringSet(p.key, null)?.toSet() ?: d) as T

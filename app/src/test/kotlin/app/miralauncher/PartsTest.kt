@@ -63,7 +63,7 @@ class PartsTest {
     } } }
 
     @Test fun aBackupIsSharedInOneStep() = page("backup") { a, tap ->
-        tap(app.getString(R.string.back_up)); val d = ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog; d.window!!.decorView.picture("back-up")
+        TestPhone.forgetFolders(); tap(app.getString(R.string.back_up)); val d = ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog; d.window!!.decorView.picture("back-up")
         d.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick(); settle()
         @Suppress("DEPRECATION") val send = shadowOf(a).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!; assertEquals(Intent.ACTION_SEND, send.action); assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         @Suppress("DEPRECATION") val u = send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!; assertTrue("$u", u.toString().endsWith(".mirabackup"))

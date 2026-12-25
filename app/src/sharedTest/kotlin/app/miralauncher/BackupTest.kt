@@ -370,13 +370,13 @@ class BackupTest {
         val before = store.snapshot(prefs)
         val out = ByteArrayOutputStream(); MiraBackup.write(before, out)
         val after = import(out.toByteArray()).snapshot
-        assertEquals(before.prefs, after.prefs); assertEquals(before.hidden, after.hidden); assertEquals(before.groups, after.groups)
+        assertEquals(P.all.filter { it.key in Store.LAYOUT_KEYS }.associate { it.key to it.default } + before.prefs, after.prefs); assertEquals(before.hidden, after.hidden); assertEquals(before.groups, after.groups)
         assertEquals(before.items.map { it.toString().replace(Regex("icon=\\[B@\\w+"), "") }, after.items.map { it.toString().replace(Regex("icon=\\[B@\\w+"), "") })
         assertArrayEquals(before.items.first { it.id == 1L }.icon, after.items.first { it.id == 1L }.icon)
     }
 
     /** Every setting there is, each with a value that is not its usual one. */
-    @Suppress("UNCHECKED_CAST") private fun changed(): Map<String, Any> = P.all.associate { p -> p.key to when (val d = p.default) { is Boolean -> !d; is Int -> d xor 5; is Set<*> -> d as Set<String> + "x\ny \u05d0" else -> "$d \"é\n" } } +
+    @Suppress("UNCHECKED_CAST") private fun changed(): Map<String, Any> = P.all.associate { p -> p.key to when (val d = p.default) { is Boolean -> !d; is Int -> p.range?.let { r -> if (d + 1 in r) d + 1 else d - 1 } ?: (d xor 5); is Set<*> -> d as Set<String> + "x\ny \u05d0" else -> "$d \"é\n" } } +
         mapOf(P.cards.key to Card.write(listOf(Card("c", widget = "a/.B", widgetId = 9))), P.clockHidden.key to false)
 
     @Test fun everythingComesBack() {
@@ -387,9 +387,13 @@ class BackupTest {
         for (t in listOf(app, go, Launchable.Shortcut("a.b", "id|1", 10, "l|\n", "a.b.D"), Launchable.Launch(android.content.Intent("x").setClassName("a", "b").putExtra("n", 5L).putExtra("s", "ß;="), "w|")))
             store.save(Item(container = folder.id, target = t, title = "t", rank = store.items.size, profile = 10))
         store.save(Item(type = ItemType.WIDGET, provider = name, widgetId = 7, screen = 2, x = 1.5f, y = .5f, w = 2.5f, h = 3f, side = Seat(1, 2f, 1f, 3f, 2f))); store.save(Item(type = ItemType.SEARCH_BAR, w = 4f))
-        store.save(Item(type = ItemType.FOLDER, link = folder.id, container = Box.DOCK)); store.save(Item(type = ItemType.FOLDER, link = -2, y = 3f))
-        for (t in GroupType.entries) store.save(Group(0, "g$t", t, t.ordinal, t.ordinal % 2 == 1, listOf("a.b/a.b.C#10", "folder:2").take(t.ordinal), pic))
+        store.save(Item(type = ItemType.FOLDER, link = folder.id, container = Box.DOCK)); store.save(Item(type = ItemType.FOLDER, link = -3, y = 3f))
+        for (t in GroupType.entries) store.save(Group(0, "g$t", t, t.ordinal, t.ordinal % 2 == 1, if (t == GroupType.TAB) listOf("a.b/a.b.C#10", "folder:3") else emptyList(), pic))
         store.setHidden("h/h.I#-1", true); store.setOverride(AppOverride("a.b/a.b.C#10", null, pic)); store.setOverride(AppOverride("o/p#-1", "name", null))
+        // Something added to these later has to come back too, so it has to be set here.
+        fun <T : Any> covered(all: List<T>, plain: T) = plain.javaClass.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) && !it.name.startsWith("$") }.forEach { f -> f.isAccessible = true
+            assertTrue("no ${plain.javaClass.simpleName} here has its own ${f.name}", all.any { val v = f.get(it); if (v is ByteArray) true else v != f.get(plain) }) }
+        covered(store.items, Item()); covered(store.groups, Group(0, "", GroupType.ALL_APPS)); covered(store.overrides.values.toList(), AppOverride("", null, null))
         fun state() = store.snapshot(prefs).let { s ->
             fun b(x: ByteArray?) = x?.toList()
             fun t(x: Launchable?) = x?.serialize()
@@ -406,6 +410,30 @@ class BackupTest {
         assertEquals(was[4].toString().replace(numbers, ""), state()[4].toString().replace(numbers, "")); was.subList(1, 4).zip(state().subList(1, 4)).forEach { (a, b) -> assertEquals(a, b) }
         // What Mira did to the status bar of one phone is no business of another.
         prefs[P.clockHidden] = true; back(import(moved).snapshot); assertTrue(prefs[P.clockHidden])
+    }
+
+    @Test fun anImpossibleBackupIsMadePossible() {
+        val prefs = Prefs(ctx); val store = Store(ctx, null)
+        fun folder(id: Long, box: Long, link: Long = 0) = Item(id, ItemType.FOLDER, box, link = link)
+        val items = listOf(folder(1, 1), folder(2, 3), folder(3, 2), folder(4, Box.DESKTOP), folder(5, 4, 4), Item(6, container = 99), Item(7, screen = Int.MAX_VALUE, x = Float.NaN, y = -5f, w = 0f, h = 1e9f, side = Seat(-3, 1f, 1f, 1f, 1f)))
+        val groups = listOf(Group(1, "a", GroupType.FOLDER, apps = listOf("folder:2")), Group(2, "b", GroupType.FOLDER, apps = listOf("folder:1", "folder:9")))
+        val wild = P.all.filter { it.default is Int }.associate { it.key to Int.MIN_VALUE }
+        store.apply(Snapshot(items, groups, emptySet(), emptyList(), wild), prefs, layout = true, drawer = true, settings = true)
+        for (f in store.items.filter { it.type == ItemType.FOLDER && it.container > 0 }) assertFalse("a folder in itself", store.wouldLoop(f, store.parent(f)!!))
+        assertTrue("nothing is nowhere", store.items.all { i -> i.container < 0 || store.items.any { it.id == i.container } }); assertEquals(setOf(1L, 2L, 3L, 4L, 6L, 7L), store.items.map { it.id }.toSet())
+        assertEquals("99,0.0,0.0,0.5,100.0", store.items.first { it.id == 7L }.seat.toString()); assertEquals(0, store.items.first { it.id == 7L }.side!!.screen)
+        assertEquals(0, GroupTree.repair(store.groups))
+        for (p in P.all) p.range?.let { r -> assertTrue(p.key, p.default as Int in r && prefs[p] as Int == r.first) }
+        for (p in listOf(P.desktopCols, P.desktopRows, P.dockCols, P.drawerCols, P.folderCols, P.pageCount, P.dockPages)) assertEquals(p.key, 1, prefs[p])
+        prefs.putAll(wild.mapValues { Int.MAX_VALUE }, clearFirst = true); assertTrue(P.all.all { p -> p.range?.let { prefs[p] as Int == it.last } ?: true })
+    }
+
+    /** Android's own backup copies the files themselves. */
+    @Test fun aNewPhoneHasOtherWidgets() {
+        val prefs = Prefs(ctx); Store(ctx).run { items.toList().forEach(::delete); save(Item(type = ItemType.WIDGET, provider = ComponentName("a", "a.B"), widgetId = 5)); close() }
+        prefs[P.cards] = Card.write(listOf(Card("c", widget = "a/.B", widgetId = 9))); prefs[P.clockHidden] = true
+        PhoneBackup.settleIn(ctx)
+        Store(ctx).run { assertEquals(-1, items.single().widgetId); assertEquals(emptySet<Int>(), widgetIds(prefs)); close() }; assertEquals("c", Card.read(prefs[P.cards]).single().title); assertFalse(prefs[P.clockHidden])
     }
 
     @Test fun halfABackupLinksToNoOtherFolder() {

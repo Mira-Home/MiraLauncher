@@ -33,6 +33,10 @@
     <application
         android:name=".App"
         android:allowBackup="true"
+        android:backupAgent=".backup.PhoneBackup"
+        android:fullBackupOnly="true"
+        android:fullBackupContent="@xml/phone_backup"
+        android:dataExtractionRules="@xml/data_extraction"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
