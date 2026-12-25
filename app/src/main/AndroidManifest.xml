@@ -152,5 +152,12 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/action_service" />
         </service>
+
+        <!-- Only Android itself can send this. -->
+        <receiver android:name=".service.Updated" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

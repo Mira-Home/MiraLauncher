@@ -40,6 +40,7 @@ import app.miralauncher.apps.AppEntry
 import app.miralauncher.apps.SmartFolders
 import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
+import app.miralauncher.service.Updated
 import app.miralauncher.service.Clock
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.PickerActivity
@@ -272,7 +273,7 @@ class LauncherActivity : AppCompatActivity() {
         super.onNewIntent(i)
         i.getStringExtra(EXTRA_TARGET)?.let { actions.open(Launchable.parse(it)); return }
         i.getStringExtra(EXTRA_PREVIEW)?.let { page -> return preview(page, i.getIntExtra(EXTRA_AT, 0)) }
-        if (i.action != Intent.ACTION_MAIN) return
+        if (i.action != Intent.ACTION_MAIN || i.hasExtra(Updated.EXTRA_BACK)) return
         endPreview()
         val wasFront = inFront || hasWindowFocus()
         if (closeAll()) return // Home leaves nested folders in one press; Back steps out one at a time.

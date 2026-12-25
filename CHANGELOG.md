@@ -181,6 +181,7 @@ lines that were added since the one before it, and a release lists all of its se
 - A shortcut that comes from another app or from a backup can no longer open pages that only Mira itself may open.
 - Hiding apps no longer takes a moment on phones with many apps.
 - The names of widgets are in the middle again, below their pictures.
+- After an update that was installed while Mira was on the screen, Mira is there again, not the launcher you used before it.
 - Files that cannot be written, such as on a full or disconnected drive, are reported instead of making Mira crash.
 - The pictures of the icon shapes always use an app whose icon can take on any shape, so that the shapes can be told apart.
 - The menu of a held icon and its arrow are one piece, with one line around both, and show glass all over with the glass theme.

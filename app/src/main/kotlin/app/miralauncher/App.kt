@@ -31,7 +31,7 @@ class App : Application() {
         if (key != P.clockHidden.key) edited() // that one notes what is, not what the user wants
     }
 
-    override fun onCreate() { super.onCreate(); languages = resources.configuration.locales.toLanguageTags(); Report.watch(this); app.miralauncher.backup.Themes(this).endTrial(); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
+    override fun onCreate() { super.onCreate(); languages = resources.configuration.locales.toLanguageTags(); Report.watch(this); app.miralauncher.service.Shown.watch(this); app.miralauncher.backup.Themes(this).endTrial(); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting) }
 
     private var languages = ""
     override fun onConfigurationChanged(c: android.content.res.Configuration) {
