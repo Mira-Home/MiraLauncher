@@ -1,7 +1,7 @@
 name: Mira walkthrough
 on: { push: { branches: [claude/mira-walkthrough-2] } }
 permissions: { contents: read }
-concurrency: { group: mira-walk-2, cancel-in-progress: true }
+concurrency: { group: mira-walk-2b, cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 13
       matrix:
-        part: [all 3/14, does editing, does searching]
+        part: [does gestures, does actions, does going, does editing, does keeping, looks, preview, taps, seconds, land tour, land variants]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:

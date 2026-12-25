@@ -104,21 +104,26 @@ def editing():
     def held(t, more=''):
         n = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and H * .5 < box(n)[1] < H * .8 and label(n) and label(n) != 'Things'][0]; a = mid(box(n)); d.touch.down(*a); time.sleep(.9)
         for i in range(1, 9): d.touch.move(a[0], a[1] - i * 45); time.sleep(.04)
-        time.sleep(.8); save(shot(), 'does dragging ' + t); r = names(); d.touch.move(*a); time.sleep(.5); d.touch.up(*a); time.sleep(1); return {'Remove', 'App info'} <= set(r), r[:25]
+        time.sleep(.8); save(shot(), 'does dragging ' + t); r = names(); d.touch.move(*a); time.sleep(.5); d.touch.up(*a); time.sleep(1); return {'Remove', 'Info'} <= set(r), r[:25]
     check('targets while dragging', {}, lambda: held('with targets')); check('no targets while dragging', {'drag_targets': False}, lambda: (lambda x: (not x[0], x[1]))(held('without targets')))
     def shortcut():
-        d.long_click(*EMPTY, .8); time.sleep(1.4); tap(find('widgets')); time.sleep(2.5); before = names()
+        # Contacts asks which one. Some others have only a single thing to offer and do not ask.
+        d.long_click(*EMPTY, .8); time.sleep(1.4); tap(find('widgets')); time.sleep(2.5)
         for i in range(12):
-            n = next((n for n in mine(tree()) if re.search('shortcut', label(n), re.I) and box(n)[3] < H * .93 and 'widget' not in label(n).split(',')[0][:0]), None)
+            n = next((n for n in mine(tree()) if re.match('Contacts, .*shortcut', label(n)) and box(n)[3] < H * .6), None)
             if n is not None: break
             d.swipe(W // 2, int(H * .8), W // 2, int(H * .35), .3); time.sleep(.6)
         if n is None: return False, 'no app offers a shortcut'
-        note('widget list with shortcuts', True); tap(n); time.sleep(1.5); r = tree(); note('shortcuts of an app', True, names(r)[:20]); m = next((m for m in mine(r) if label(m) == 'Shortcut' and box(m)[3] < H * .95), None)
+        note('widget list with shortcuts', True); tap(n); time.sleep(1.5); r = tree(); note('shortcuts of an app', True, names(r)[:20]); m = None
+        for i in range(8):
+            m = next((m for m in mine(r) if label(m) == 'Shortcut' and box(m)[3] < H * .95), None)
+            if m is not None: break
+            d.swipe(W // 2, int(H * .7), W // 2, int(H * .4), .3); time.sleep(.8); r = tree()
         if m is None: return False, names(r)[:25]
         b = box(m); d.click(b[0] + 60, b[1] - 60); time.sleep(3); f = focus(); note('the app asks what the shortcut is to', True, f); return N not in f, f
     check('shortcuts of other apps', {}, shortcut)
     def backs_out():
-        ok, f = shortcut(); d.press('back'); time.sleep(1.5); d.press('home'); time.sleep(1); return ok, (f, names()[:20])
+        was = len(names()); ok, f = shortcut(); d.press('back'); time.sleep(1.5); r = names(); d.press('home'); time.sleep(1); return ok and len(names()) == was, (f, r[:12], names()[:20])
     check('a shortcut that is given up', {}, backs_out)
     def menu(t, press): n = find(t); d.long_click(*mid(box(n)), .8); time.sleep(1); m = find(press); (tap(m), time.sleep(1.3)) if m is not None else None; return m is not None
     check('edit an app', {}, lambda: (lambda t: (menu(re.escape(t), 'edit'), names()))(next(label(n) for n in mine(tree()) if n.get('long-clickable') == 'true' and H * .5 < box(n)[1] < H * .75 and label(n) != 'Things')))
