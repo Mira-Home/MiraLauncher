@@ -2,7 +2,6 @@
 <!-- Hindi. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Mira की सेटिंग</string>
-    <string name="groups_name">ऐप ड्रॉअर के ग्रुप</string>
     <string name="badge_service">Mira की सूचनाएं और मीडिया कंट्रोल</string>
     <string name="action_service">Mira के जेस्चर की कार्रवाइयां</string>
     <string name="action_service_description">इससे जेस्चर की मदद से स्क्रीन लॉक की जा सकती है और हाल ही के ऐप, फटाफट सेटिंग और पावर मेन्यू खोले जा सकते हैं। स्क्रीन पर मौजूद चीज़ें नहीं पढ़ी जातीं।</string>

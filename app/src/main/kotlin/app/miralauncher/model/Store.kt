@@ -331,7 +331,10 @@ class Store(context: Context, name: String? = "mira.db") {
         val chosen = if (settings) s.prefs else if (layout) s.prefs.filterKeys { it in LAYOUT_KEYS } else emptyMap()
         // Settings that come without a layout leave the grid of the one that stays.
         val grid = if (settings && !layout) prefs.snapshot().filterKeys { it in LAYOUT_KEYS } else emptyMap()
-        prefs.putAll(grid + chosen, clearFirst = settings)
+        // Which folders the main list shows is about the folders, and means nothing to others that happen to have the same numbers.
+        val from = if (drawer) s.prefs else prefs.snapshot()
+        val places = DRAWER_KEYS.associateWith { from[it] ?: emptySet<String>() }
+        prefs.putAll(grid + chosen + places, clearFirst = settings)
         prefs[P.onboarded] = true
         onEdit()
     }
@@ -356,6 +359,7 @@ class Store(context: Context, name: String? = "mira.db") {
 
     companion object {
         const val SIDE_ROWS = 4
+        val DRAWER_KEYS = setOf(P.drawerHide.key, P.drawerKeep.key, P.drawerAway.key)
         val LAYOUT_KEYS = setOf(
             P.desktopRows, P.desktopCols, P.sideGrid, P.sideRows, P.sideCols, P.subgrid, P.pageCount, P.defaultPage, P.dockCols, P.dockPages, P.dockEnabled,
         ).map { it.key }.toSet()

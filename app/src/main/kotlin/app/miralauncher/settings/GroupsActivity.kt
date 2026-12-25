@@ -17,6 +17,10 @@ import app.miralauncher.count
 import app.miralauncher.model.Group
 import app.miralauncher.model.GroupTree
 import app.miralauncher.model.GroupType
+import app.miralauncher.model.P
+import app.miralauncher.model.forgetPlace
+import app.miralauncher.model.inMain
+import app.miralauncher.model.putInMain
 import app.miralauncher.str
 import app.miralauncher.ui.GroupPicker
 import app.miralauncher.ui.dp
@@ -57,7 +61,7 @@ class GroupList : PreferenceFragmentCompat() {
             store.groups.filter { it.type == type || type == GroupType.TAB && it.type == GroupType.ALL_APPS }.forEach { g ->
                 val inside = store.groups.filter { it.type == GroupType.FOLDER && g.ref in it.apps }.joinToString { it.title }
                 val n = g.subfolders.size
-                row(cat, g.title, if (g.type == GroupType.ALL_APPS) str(R.string.all_apps) else listOfNotNull(count(R.plurals.n_apps, g.apps.size - n), if (n > 0) count(R.plurals.n_folders, n) else null, if (inside.isEmpty()) null else str(R.string.inside_folders, inside)).joinToString(" · "), GroupPicker.icon(g)) { edit(g) }
+                row(cat, g.title, if (g.type == GroupType.ALL_APPS) str(R.string.all_apps) else listOfNotNull(count(R.plurals.n_apps, g.apps.size - n), if (n > 0) count(R.plurals.n_folders, n) else null, if (inside.isEmpty()) null else str(R.string.inside_folders, inside), if (g.type == GroupType.FOLDER && g.ref in App.of(c).prefs[P.drawerHide]) str(R.string.not_in_main) else null).joinToString(" · "), GroupPicker.icon(g)) { edit(g) }
             }
             row(cat, if (type == GroupType.TAB) str(R.string.add_tab) else str(R.string.add_folder), null, R.drawable.ic_plus) {
                 edit(Group(0, "", type, (store.groups.maxOfOrNull { it.order } ?: 0) + 1, hideFromAll = type == GroupType.FOLDER))
@@ -69,6 +73,7 @@ class GroupList : PreferenceFragmentCompat() {
         val c = ctx
         val name = EditText(c).apply { setText(g.title); hint = str(R.string.name_hint); setSingleLine() }
         val hide = CheckBox(c).apply { text = str(R.string.hide_from_main); isChecked = g.hideFromAll }
+        val main = CheckBox(c).apply { id = R.id.in_main; text = str(R.string.show_in_main); isChecked = g.id == 0L || App.of(c).inMain(g) }; val was = main.isChecked
         var apps = g.apps
         val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(name) }
         if (g.type != GroupType.ALL_APPS) {
@@ -89,7 +94,7 @@ class GroupList : PreferenceFragmentCompat() {
                         text = c.str(R.string.choose_folders_n, chosen(true))
                     }.show()
                 } })
-            box.addView(hide)
+            box.addView(hide); if (g.type == GroupType.FOLDER) box.addView(main)
         }
         fun swap(d: Int) {
             val same = store.groups.filter { (it.type == GroupType.FOLDER) == (g.type == GroupType.FOLDER) }
@@ -99,11 +104,14 @@ class GroupList : PreferenceFragmentCompat() {
             val t = g.order; g.order = o.order; o.order = t; store.groups.toList().forEach(store::save); reload()
         }
         val b = Question(c).setTitle(if (g.id == 0L) str(R.string.new_group) else g.title).setView(box).setPositiveButton(str(R.string.save)) { _, _ ->
-            g.title = name.text.toString().trim().ifEmpty { str(R.string.unnamed) }; g.apps = apps; g.hideFromAll = hide.isChecked && g.type != GroupType.ALL_APPS; store.save(g); reload()
+            g.title = name.text.toString().trim().ifEmpty { str(R.string.unnamed) }; g.apps = apps; g.hideFromAll = hide.isChecked && g.type != GroupType.ALL_APPS; val new = g.id == 0L; store.save(g)
+            if (new) App.of(c).forgetPlace(g)
+            if (g.type == GroupType.FOLDER && main.isChecked != was) App.of(c).putInMain(g, main.isChecked)
+            reload()
         }
         if (g.id != 0L) {
             b.setNeutralButton(str(R.string.move_earlier)) { _, _ -> swap(-1) }
-            if (g.type != GroupType.ALL_APPS) b.setNegativeButton(str(R.string.delete)) { _, _ -> store.delete(g); reload() }
+            if (g.type != GroupType.ALL_APPS) b.setNegativeButton(str(R.string.delete)) { _, _ -> App.of(c).forgetPlace(g); store.delete(g); reload() }
         }
         b.show()
     }

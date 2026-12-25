@@ -104,7 +104,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         // Work apps get a tab of their own, unless there are no tabs to put them in.
         val work = if (prefs[P.drawerWorkTab] && prefs[P.drawerTabs]) main.map { it.profile }.distinct().filter(l.app.apps::isWork).let { w -> main.filter { it.profile in w } } else emptyList()
         main = main - work.toSet()
-        val folders: List<Entry> = tree.top(prefs[P.drawerKeep], prefs[P.drawerAway]).filter { f -> tree.appsIn(f.id).any(::here) }.map { Entry.F(it) }
+        val folders: List<Entry> = tree.top(prefs[P.drawerKeep], prefs[P.drawerAway], prefs[P.drawerHide]).filter { f -> tree.appsIn(f.id).any(::here) }.map { Entry.F(it) }
         val apps: List<Entry> = main.map { Entry.A(it) }
         val all = if (prefs[P.drawerFoldersFirst]) folders + apps
             else (folders + apps).sortedWith { a, b -> String.CASE_INSENSITIVE_ORDER.compare(name(a), name(b)) }
@@ -124,7 +124,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         column.removeAllViews()
         val bg = l.look.drawer
         setBackgroundColor(bg)
-        val tabs = tabs()
+        val tabs = tabs(); tabsNow = tabs
         val land = resources.displayMetrics.run { widthPixels > heightPixels }
         val cols = prefs[if (land) P.drawerColsLand else P.drawerCols]; val rows = prefs[if (land) P.drawerRowsLand else P.drawerRows]
         val style = l.look.drawerCell(l)
@@ -216,6 +216,10 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             }
         }
     }
+
+    private var tabsNow = emptyList<Tab>()
+    /** Whether the main list is in view, not some other tab. */
+    val inMain get() = tabsNow.getOrNull(firstPageOfTab.indexOfLast { it <= pager.page })?.let { t -> !t.widgets && if (t.group != null) t.group.type == GroupType.ALL_APPS else t.title == str(R.string.apps) } ?: false
 
     private fun highlight() {
         val strip = tabStrip ?: return

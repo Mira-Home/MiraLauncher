@@ -2,7 +2,6 @@
 <!-- Brazilian Portuguese. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Configurações do Mira</string>
-    <string name="groups_name">Grupos da gaveta</string>
     <string name="badge_service">Notificações e controles de mídia do Mira</string>
     <string name="action_service">Ações por gestos do Mira</string>
     <string name="action_service_description">Permite que gestos bloqueiem a tela e abram os apps recentes, as configurações rápidas e o menu liga/desliga. Não lê o conteúdo da tela.</string>

@@ -2,7 +2,6 @@
 <!-- Italian. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Impostazioni di Mira</string>
-    <string name="groups_name">Gruppi del drawer</string>
     <string name="badge_service">Notifiche e controlli multimediali di Mira</string>
     <string name="action_service">Azioni dei gesti di Mira</string>
     <string name="action_service_description">Permette ai gesti di bloccare lo schermo e aprire le app recenti, le impostazioni rapide e il menu di accensione. Non legge il contenuto dello schermo.</string>

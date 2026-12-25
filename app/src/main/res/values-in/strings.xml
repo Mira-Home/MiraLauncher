@@ -2,7 +2,6 @@
 <!-- Indonesian. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Setelan Mira</string>
-    <string name="groups_name">Grup laci</string>
     <string name="badge_service">Notifikasi dan kontrol media Mira</string>
     <string name="action_service">Tindakan gestur Mira</string>
     <string name="action_service_description">Memungkinkan gestur mengunci layar dan membuka aplikasi terbaru, setelan cepat, dan menu daya. Isi layar tidak dibaca.</string>

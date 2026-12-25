@@ -2,7 +2,6 @@
 <!-- German. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Mira-Einstellungen</string>
-    <string name="groups_name">Drawer-Gruppen</string>
     <string name="badge_service">Mira: Benachrichtigungen und Mediensteuerung</string>
     <string name="action_service">Mira: Gestenaktionen</string>
     <string name="action_service_description">Damit können Gesten den Bildschirm sperren und die zuletzt verwendeten Apps, die Schnelleinstellungen und das Ein/Aus-Menü öffnen. Bildschirminhalte werden nicht gelesen.</string>

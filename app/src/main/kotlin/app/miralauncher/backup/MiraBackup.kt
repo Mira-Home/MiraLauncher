@@ -28,8 +28,8 @@ object MiraBackup {
 
     private fun Snapshot.only(part: Part) = when (part) {
         Part.ALL -> this
-        Part.LAYOUT -> with(prefs.filterKeys { it in Store.LAYOUT_KEYS })
-        Part.SETTINGS -> Snapshot(emptyList(), emptyList(), emptySet(), emptyList(), prefs.filterKeys { it !in Store.LAYOUT_KEYS })
+        Part.LAYOUT -> with(prefs.filterKeys { it in Store.LAYOUT_KEYS || it in Store.DRAWER_KEYS })
+        Part.SETTINGS -> Snapshot(emptyList(), emptyList(), emptySet(), emptyList(), prefs.filterKeys { it !in Store.LAYOUT_KEYS && it !in Store.DRAWER_KEYS })
     }
 
     fun write(s: Snapshot, out: OutputStream, part: Part = Part.ALL) = ZipOutputStream(out).use { zip ->

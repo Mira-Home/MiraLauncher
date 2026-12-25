@@ -45,6 +45,7 @@ class PicturesTest {
             setUp(night); device.pressHome(); device.wait(Until.hasObject(By.desc("Folder")), 15_000)
             take("$n-1-home")
             device.findObject(By.desc("Folder"))?.click(); take("$n-2-folder"); device.pressBack()
+            device.wait(Until.findObject(By.desc("Folder")), 5_000)?.longClick(); take("$n-2-folder-menu"); device.pressBack()
             val w = device.displayWidth; val h = device.displayHeight
             device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15); take("$n-3-drawer"); device.pressHome()
             device.waitForIdle(); device.swipe(w / 2, h * 6 / 10, w / 2, h * 6 / 10, 200)

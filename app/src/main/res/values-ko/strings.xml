@@ -2,7 +2,6 @@
 <!-- Korean. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Mira 설정</string>
-    <string name="groups_name">앱 서랍 그룹</string>
     <string name="badge_service">Mira 알림 및 미디어 제어</string>
     <string name="action_service">Mira 제스처 동작</string>
     <string name="action_service_description">제스처로 화면을 잠그고 최근 앱, 빠른 설정, 전원 메뉴를 열 수 있게 합니다. 화면 내용은 읽지 않습니다.</string>

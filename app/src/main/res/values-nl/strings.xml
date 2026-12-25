@@ -2,7 +2,6 @@
 <!-- Dutch. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Mira-instellingen</string>
-    <string name="groups_name">Groepen in de app-lade</string>
     <string name="badge_service">Meldingen en mediabediening van Mira</string>
     <string name="action_service">Gebaaracties van Mira</string>
     <string name="action_service_description">Hiermee kunnen gebaren het scherm vergrendelen en recente apps, snelle instellingen en het aan/uit-menu openen. De inhoud van het scherm wordt niet gelezen.</string>

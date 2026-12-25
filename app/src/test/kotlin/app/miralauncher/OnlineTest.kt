@@ -16,9 +16,11 @@ import app.miralauncher.model.AppOverride
 import app.miralauncher.model.Card
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
+import app.miralauncher.model.Shapes
 import app.miralauncher.online.*
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.ui.SkySign
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -99,16 +101,53 @@ class OnlineTest {
         Online.WEATHER.allow(app, false); launcher { wait { look(app.icons.of(a)) == before } }
     }
 
+    private fun weather(now: Int, code: Int, day: Boolean) {
+        Net.fetch = { _, _, _ -> """{"current":{"temperature_2m":$now,"weather_code":$code,"is_day":${if (day) 1 else 0}},"daily":{"time":["${java.time.LocalDate.now()}"],"weather_code":[$code],"temperature_2m_max":[$now],"temperature_2m_min":[$now]}}""".toByteArray() }
+        Net.forget(app, Online.WEATHER); wait { Weather.at(app, true) { }?.now == now }
+    }
+    private fun sheet(name: String, across: Int, all: List<android.graphics.Bitmap>) {
+        val s = all[0].width; val b = android.graphics.Bitmap.createBitmap(s * across, s * ((all.size + across - 1) / across), android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(b)
+        c.drawColor(0xFF6A7488.toInt()); all.forEachIndexed { i, x -> c.drawBitmap(x, i % across * s.toFloat(), i / across * s.toFloat(), null) }
+        System.getenv("PICTURES")?.let { f -> java.io.File(f, "$name.png").outputStream().use { o -> b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) } }
+    }
+
     @Test fun iconsInAnyWeather() {
-        p[P.weatherPlace] = berlin.write(); Online.WEATHER.allow(app, true); val seen = HashSet<Any>(); val all = ArrayList<android.graphics.Bitmap>()
-        for ((n, w) in listOf(Triple(0, 1, 31), Triple(0, 0, 9), Triple(2, 1, 18), Triple(3, 1, 12), Triple(45, 1, 4), Triple(61, 1, 8), Triple(75, 1, -12), Triple(95, 1, 101)).withIndex()) {
-            Net.fetch = { _, _, _ -> """{"current":{"temperature_2m":${w.third},"weather_code":${w.first},"is_day":${w.second}},"daily":{"time":[],"weather_code":[],"temperature_2m_max":[],"temperature_2m_min":[]}}""".toByteArray() }
-            Net.forget(app, Online.WEATHER); wait { Weather.at(app, true) { }?.now == w.third }
-            for (g in WeatherIcons.OWN.keys) { val m = WeatherIcons.of(app, g, null)!!; val b = app.icons.unstyled(m.bytes(), "CIRCLE")!!; all += b; assertTrue("$n $g", seen.add(look(b))); assertTrue(seen.add(m.moment(java.time.LocalDateTime.now()) to g)) }
+        p[P.weatherPlace] = berlin.write(); Online.WEATHER.allow(app, true); val seen = HashSet<Any>(); val all = WeatherIcons.OWN.keys.flatMap { listOf(it to true, it to false) }.associateWith { ArrayList<android.graphics.Bitmap>() }
+        for (day in listOf(true, false)) for (code in listOf(0, 2, 3, 45, 61, 75, 95)) {
+            weather(7, code, day)
+            for (g in WeatherIcons.OWN.keys) { val m = WeatherIcons.of(app, g, null)!!; val b = app.icons.unstyled(m.bytes(), "CIRCLE")!!; all.getValue(g to day) += b; assertTrue("$code $day $g", seen.add(look(b))) }
         }
-        val s = all[0].width; val sheet = android.graphics.Bitmap.createBitmap(s * 8, s * 3, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(sheet)
-        c.drawColor(0xFF6A7488.toInt()); all.forEachIndexed { i, b -> c.drawBitmap(b, i / 3 * s.toFloat(), i % 3 * s.toFloat(), null) }
-        System.getenv("PICTURES")?.let { f -> java.io.File(f, "weather-icons.png").outputStream().use { o -> sheet.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) } }
+        sheet("weather-icons", 7, all.values.flatten())
+    }
+
+    /** Whatever the shape cuts off, it must not be a part of the number. */
+    @Test fun theWidestNumberFitsInEveryShape() {
+        p[P.weatherPlace] = berlin.write(); Online.WEATHER.allow(app, true); val all = ArrayList<android.graphics.Bitmap>()
+        for (now in listOf(-888, 888, -88, 0)) { weather(now, 61, true); val m = WeatherIcons.of(app, "dark", null)!!
+            // Bright spots below the sign are the number.
+            fun ink(b: android.graphics.Bitmap) = look(b).let { l -> (b.width * b.height * 6 / 10 until l.size).filterTo(HashSet()) { android.graphics.Color.red(l[it]) > 200 && android.graphics.Color.alpha(l[it]) > 200 } }
+            val whole = ink(app.icons.unstyled(m.bytes(), "SQUARE")!!); assertTrue("$now", whole.size > 40)
+            for (shape in Shapes.names - setOf("CUSTOM", "PACK")) { val b = app.icons.unstyled(m.bytes(), shape)!!; if (now == -888) all += b; assertEquals("$now in $shape", 0, (whole - ink(b)).size) }
+        }
+        sheet("weather-wide", 8, all)
+        // In the search bar and on the card as well, however large the text.
+        install("t.a1" to "One"); p[P.searchBar] = "TOP"; p[P.searchBarButtons] = setOf("WEATHER", "DATE", "VOICE", "ASSISTANT", "STORE", "DRAWER"); p[P.cardPlaces] = setOf("DRAWER"); weather(-888, 61, false)
+        for (upright in listOf(true, false)) launcher { a ->
+            if (!upright) a.openDrawer(); wait { "-888\u00b0" in a.texts() }; a.picture(if (upright) "wide-bar" else "wide-card")
+            for (v in a.window.decorView.all().filterIsInstance<android.widget.TextView>().filter { "-888" in it.text && it.isShown }) { assertEquals(v.text.toString(), 0, v.layout.getEllipsisCount(0)); assertEquals("${v.text}", 1, v.lineCount); assertTrue("${v.text} is ${v.width} wide", v.layout.getLineWidth(0) <= v.width - v.paddingLeft - v.paddingRight + 1) }
+        }
+    }
+
+    @Test fun theMoonIsAsItReallyIs() {
+        p[P.weatherPlace] = berlin.write(); Online.WEATHER.allow(app, true); weather(7, 0, false)
+        sheet("moons", 9, listOf("sky", "light").flatMap { g -> (0..32 step 4).map { d -> app.icons.of(WeatherIcons.of(app, g, null)!!.draw(java.time.LocalDateTime.of(2026, 12, 9, 22, 0).plusDays(d.toLong()))) } })
+        fun at(y: Int, m: Int, d: Int, h: Int) = SkySign.phase(java.time.LocalDateTime.of(y, m, d, h, 0).atZone(java.time.ZoneId.of("UTC")).withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime())
+        // Two eclipses, which only happen at full and at new moon, and a half moon.
+        assertEquals("total eclipse of the moon in March 2025", .5f, at(2025, 3, 14, 7), .03f); assertEquals("total eclipse of the sun in August 2026", 0f, at(2026, 8, 12, 18).let { if (it > .5f) it - 1 else it }, .03f)
+        p[P.weatherPlace] = berlin.write(); assertFalse(SkySign.south(app)); p[P.weatherPlace] = Place("Sydney", -33.87, 151.21).write(); assertTrue(SkySign.south(app))
+        fun moon() = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888).also { SkySign(app, 0, false, -1).run { setBounds(0, 0, 96, 96); draw(android.graphics.Canvas(it)) } }
+        val south = moon(); p[P.weatherPlace] = berlin.write(); val north = moon()
+        if (SkySign.phase(java.time.LocalDateTime.now()) !in .47f.. .53f) assertNotEquals("the other way round", look(south), look(north))
     }
 
     @Test fun choosingAWeatherIconAsksFirst() {

@@ -3,7 +3,6 @@
 <resources>
     <string name="app_name" translatable="false">Mira Launcher</string>
     <string name="settings_name">Mira Settings</string>
-    <string name="groups_name">Drawer groups</string>
     <string name="badge_service">Mira notifications and media controls</string>
     <string name="action_service">Mira gesture actions</string>
     <string name="action_service_description">Lets gestures lock the screen, open recent apps, quick settings and the power menu. It does not read screen content.</string>
@@ -64,6 +63,7 @@
     <string name="menu_uninstall">Uninstall</string>
     <!-- Short for "App info". Shown on the bar at the top of the screen while an icon is dragged -->
     <string name="drag_info">Info</string>
+    <string name="folder_hidden">Hidden. To show it again: Settings, App drawer, Tabs and folders.</string>
     <string name="app_hidden">Hidden. Undo in Settings, App drawer.</string>
     <string name="unnamed_folder">Unnamed folder</string>
     <!-- Stands in for the name of a folder that has none -->
@@ -217,6 +217,8 @@
     <string name="name_hint">Name</string>
     <string name="card_title">Card title</string>
     <string name="folder_name">Folder name</string>
+    <string name="show_in_main">Show in the main list</string>
+    <string name="not_in_main">Not in the main list</string>
     <string name="hide_from_main">Hide these apps from the main list</string>
     <string name="choose_apps">Choose apps</string>
     <!-- %1$d is how many are chosen -->

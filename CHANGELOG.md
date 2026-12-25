@@ -9,6 +9,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 - An app icon can show the weather, in three looks of its own or with the pictures of an icon pack for Breezy Weather, Geometric Weather or
   Chronus: hold an app, then Edit, its icon, Moving icons. It needs the internet, so Mira asks first.
+- Weather signs know the night: the moon stands behind clouds, rain and snow, and on a clear night it has its real phase.
+- Hide a folder from the main list of the app drawer: hold it, then Hide. Settings, App drawer, Tabs and folders shows it again.
 - The question about the folder preview shows a picture of each choice, and so do those about the shapes of folders, icons and missing apps.
 - Landscape can have its own rows and columns, under Home screen, Grid. Icons and widgets then have places of their own there, and moving
   them does not change the upright home screen.
@@ -127,6 +129,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- The menu of a held icon and its arrow are one piece, with one line around both, and show glass all over with the glass theme.
+- No more faint grey box behind menus and folders: their shadow was cut off in a straight line.
 - The lines between settings follow when a page is pulled past its end.
 - A card with nothing on it is no longer shown.
 - The app icons of calendars that show the date in the way Nova asks for now do so in Mira too.

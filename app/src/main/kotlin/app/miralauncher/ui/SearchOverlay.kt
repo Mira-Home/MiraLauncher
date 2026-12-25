@@ -94,6 +94,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     init {
         orientation = VERTICAL; isClickable = true
         if (prefs[P.searchWindow]) {
+            clipToPadding = false // the shadow of the window goes on under the bars
             setOnClickListener { l.closeSearch() }
             panel.background = l.look.panel(bg, dp(24).toFloat()); panel.elevation = dp(8).toFloat(); panel.isClickable = true; panel.clipToOutline = true
             super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })

@@ -2,7 +2,6 @@
 <!-- Spanish. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Ajustes de Mira</string>
-    <string name="groups_name">Grupos del cajón</string>
     <string name="badge_service">Notificaciones y controles multimedia de Mira</string>
     <string name="action_service">Acciones de gestos de Mira</string>
     <string name="action_service_description">Permite que los gestos bloqueen la pantalla y abran las aplicaciones recientes, los ajustes rápidos y el menú de encendido. No lee el contenido de la pantalla.</string>

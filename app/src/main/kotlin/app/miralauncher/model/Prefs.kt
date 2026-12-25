@@ -133,6 +133,8 @@ object P {
     val drawerKeep = pref("drawer_keep_in_main", emptySet<String>())
     /** Folders taken off the main list although nothing hides them there. */
     val drawerAway = pref("drawer_away", emptySet<String>())
+    /** Folders the user hid from the main list. Other folders and tabs still show them, and searching still finds what is in them. */
+    val drawerHide = pref("drawer_hidden_folders", emptySet<String>())
     val drawerWorkTab = pref("drawer_work_tab", true)
     val drawerFoldersFirst = pref("drawer_folders_first", true)
     val drawerSort = pref("drawer_sort", "NAME")

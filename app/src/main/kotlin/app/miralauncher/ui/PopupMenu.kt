@@ -4,14 +4,20 @@ import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
+import android.os.Build
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -19,6 +25,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import app.miralauncher.R
+import app.miralauncher.icons.IconStyle
 import app.miralauncher.model.P
 import app.miralauncher.str
 
@@ -39,32 +46,43 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
     /** One or two buttons and nothing else would be a tiny menu: those get lines of their own instead. */
     private val lines = rows.size <= 2
     private val strip = if (lines) emptyList() else rows.filter { it.symbol != 0 }
-    private val stripColor = if (strip.size < rows.size) ColorUtils.blendARGB(bg, ink, .07f) else bg
+    /** Lies over the background, which may be glass. */
+    private val tint = if (strip.size < rows.size) ColorUtils.setAlphaComponent(ink, 18) else Color.TRANSPARENT
     private val beak = dp(8)
     private var below = false
     private var beakX = 0f
+    private val round = dp(l.app.prefs[P.popupRadius]).toFloat()
+    /** The menu and its arrow, in one piece: with one background, one line around it and one shadow. */
+    private val shape = Path()
+    private val body = RectF()
+    private var glass: Drawable? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val card = ScrollView(l).apply { foreground = Look.rounded(0, dp(l.app.prefs[P.popupRadius]).toFloat()).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 38)) } // a shadow alone does not show on a dark background
-        background = l.look.panel(bg, dp(l.app.prefs[P.popupRadius]).toFloat()); elevation = dp(10).toFloat(); clipToOutline = true; isVerticalScrollBarEnabled = false }
+    private val card = ScrollView(l).apply { isVerticalScrollBarEnabled = false }
 
     init {
-        setWillNotDraw(false); clipChildren = false; clipToPadding = false
+        setWillNotDraw(false)
+        // The shadow is that of the whole, not of a part in it, where it would be cut off at the edge.
+        elevation = dp(10).toFloat()
+        outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) {
+            if (Build.VERSION.SDK_INT >= 30) o.setPath(shape) else o.setRoundRect(body.left.toInt(), body.top.toInt(), body.right.toInt(), body.bottom.toInt(), round)
+            o.alpha = Color.alpha(bg) / 255f
+        } }
         val col = LinearLayout(l).apply { orientation = LinearLayout.VERTICAL }
         val names = strip.map { row -> NameText(l, 11f).apply { text = row.label; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(3), dp(1), 0) } }
         // As wide as the names need, and longer ones get more of it.
         val needs = names.map { maxOf(it.need(), dp(60)) }
         val width = minOf(maxOf(dp(230), needs.sum() + dp(8)), resources.displayMetrics.widthPixels - l.insets.left - l.insets.right - dp(16))
         if (strip.isNotEmpty()) col.addView(LinearLayout(l).apply {
-            setBackgroundColor(stripColor); setPadding(dp(4), 0, dp(4), 0)
+            setBackgroundColor(tint); setPadding(dp(4), 0, dp(4), 0)
             strip.forEachIndexed { i, row -> addView(LinearLayout(l).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = Look.pressable(stripColor, dp(8).toFloat())
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), dp(8).toFloat())
                 addView(ImageView(l).apply { setImageResource(row.symbol); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(dp(22), dp(22)))
                 addView(names[i], LinearLayout.LayoutParams(-1, -2))
                 setOnClickListener { l.closePopup(); row.act() }
             }, LinearLayout.LayoutParams(needs[i], dp(62), 1f)) }
         }, LinearLayout.LayoutParams(width, -2))
         for (row in rows) if (row !in strip) col.addView(LinearLayout(l).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(14), 0, dp(6), 0); background = Look.pressable(bg, 0f)
+            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(14), 0, dp(6), 0); background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), 0f)
             val icon = ImageView(l).apply { setImageBitmap(row.icon) }
             if (row.symbol != 0) { icon.setImageResource(row.symbol); icon.imageTintList = ColorStateList.valueOf(ink); addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) }) }
             else if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })
@@ -92,12 +110,12 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
         below = !above && bottom + dp(2) + beak + h <= root.height - insets.bottom - dp(8)
         val corner = dp(l.app.prefs[P.popupRadius]) + beak
         beakX = (x0 - left).toFloat().coerceIn(minOf(corner, w / 2).toFloat(), maxOf(w - corner, w / 2).toFloat())
-        paint.color = if (below && strip.isNotEmpty()) stripColor else bg
         addView(card, LayoutParams(w, h).apply { topMargin = beak; bottomMargin = beak })
         // Placed from the left, whichever way the language runs: x counts from there.
         root.addView(this, LayoutParams(w, h + 2 * beak, Gravity.TOP or Gravity.LEFT))
         x = left.toFloat()
         y = (when { above -> top - h - 2 * beak - dp(2); below -> bottom + dp(2); else -> { beakX = -1f; insets.top + dp(8) } }).toFloat()
+        draft(w, h)
         val ms = l.look.ms(140)
         if (ms > 0) {
             pivotX = maxOf(beakX, 0f); pivotY = if (below) 0f else h + 2f * beak
@@ -105,9 +123,31 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
         }
     }
 
+    private fun draft(w: Int, h: Int) {
+        val b = beak.toFloat()
+        body.set(0f, b, w.toFloat(), b + h); shape.reset(); shape.addRoundRect(body, round, round, Path.Direction.CW)
+        if (beakX >= 0) shape.op(arrow(w, h), Path.Op.UNION)
+        glass = if (l.look.glass) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape).apply { setBounds(0, 0, w, h + 2 * beak) } else null
+    }
+
+    /** The arrow, with a slightly rounded tip. It reaches a little into the menu, so that the two join without a seam. */
+    private fun arrow(w: Int, h: Int) = Path().apply {
+        val b = beak.toFloat(); val tip = if (below) 0f else h + 2 * b; val out = if (below) 1 else -1; val base = tip + out * (b + 2); val r = b * .3f
+        moveTo(beakX - b - 2, base); lineTo(beakX - r, tip + out * r); quadTo(beakX, tip - out * r * .4f, beakX + r, tip + out * r); lineTo(beakX + b + 2, base); close()
+    }
+
     override fun onDraw(c: Canvas) {
-        if (beakX < 0) return
-        val b = beak.toFloat(); val base = if (below) b + 1 else height - b - 1; val tip = if (below) 0f else height.toFloat()
-        c.drawPath(Path().apply { moveTo(beakX - b, base); lineTo(beakX, tip); lineTo(beakX + b, base); close() }, paint)
+        paint.style = Paint.Style.FILL
+        val g = glass
+        if (g != null) g.draw(c) else { paint.color = bg; c.drawPath(shape, paint) }
+        // Under the strip of buttons, the arrow continues that.
+        if (below && beakX >= 0 && strip.isNotEmpty()) { paint.color = tint; c.save(); c.clipRect(0f, 0f, width.toFloat(), beak.toFloat()); c.drawPath(shape, paint); c.restore() }
+    }
+
+    /** The line goes on top of everything, and all the way around: a shadow alone does not show on a dark background. */
+    override fun dispatchDraw(c: Canvas) {
+        c.save(); c.clipPath(shape); super.dispatchDraw(c)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 2f * dp(1); paint.color = ColorUtils.setAlphaComponent(ink, 38)
+        c.drawPath(shape, paint); c.restore() // the outer half is cut off
     }
 }

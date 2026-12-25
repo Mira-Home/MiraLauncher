@@ -2,7 +2,6 @@
 <!-- Esperanto. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Agordoj de Mira</string>
-    <string name="groups_name">Grupoj en la aplikaĵujo</string>
     <string name="badge_service">Sciigoj kaj aŭdvidaj regiloj de Mira</string>
     <string name="action_service">Gestaj agoj de Mira</string>
     <string name="action_service_description">Ebligas, ke gestoj ŝlosu la ekranon kaj malfermu lastajn aplikaĵojn, rapidajn agordojn kaj la ŝaltmenuon. La enhavo de la ekrano ne estas legata.</string>

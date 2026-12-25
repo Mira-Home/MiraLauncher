@@ -2,7 +2,6 @@
 <!-- Japanese. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Miraの設定</string>
-    <string name="groups_name">アプリドロワーのグループ</string>
     <string name="badge_service">Miraの通知とメディア操作</string>
     <string name="action_service">Miraのジェスチャー操作</string>
     <string name="action_service_description">ジェスチャーで画面をロックしたり、最近使ったアプリ、クイック設定、電源メニューを開いたりできるようにします。画面の内容は読み取りません。</string>

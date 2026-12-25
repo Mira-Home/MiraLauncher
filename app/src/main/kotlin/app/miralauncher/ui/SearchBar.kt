@@ -48,7 +48,7 @@ class SearchBar(private val l: LauncherActivity, private val stands: Boolean = f
         if ("WEATHER" in on && Online.WEATHER.allowed(l)) Place.read(p[P.weatherPlace])?.let { at ->
             val w = LinearLayout(l).apply {
                 orientation = this@SearchBar.orientation; gravity = Gravity.CENTER; visibility = GONE; if (stands) setPadding(0, dp(8), 0, dp(8)) else setPadding(dp(8), 0, dp(8), 0)
-                addView(ImageView(l).apply { setColorFilter(ink) }, LayoutParams(dp(22), dp(22))); addView(TextView(l).apply { textSize = 14f; setTextColor(ink); if (!stands) setPaddingRelative(dp(4), 0, 0, 0) })
+                addView(ImageView(l), LayoutParams(dp(22), dp(22))); addView(TextView(l).apply { textSize = 14f; setTextColor(ink); maxLines = 1; if (!stands) setPaddingRelative(dp(4), 0, 0, 0) })
                 setOnClickListener { l.actions.webSearch(str(R.string.weather_in, at.name.substringBefore(","))) }; setOnLongClickListener { this@SearchBar.performLongClick() }
             }
             weather = w; addView(w); weatherNow()
@@ -69,7 +69,7 @@ class SearchBar(private val l: LauncherActivity, private val stands: Boolean = f
     private fun weatherNow() {
         val v = weather ?: return; val w = Weather.at(l, seen, ::weatherNow)
         v.visibility = if (w == null) GONE else VISIBLE; if (w == null) return
-        val now = str(R.string.degrees, w.now); (v.getChildAt(0) as ImageView).setImageResource(Signs.of(w.sky, w.day)); (v.getChildAt(1) as TextView).text = now
+        val now = str(R.string.degrees, w.now); (v.getChildAt(0) as ImageView).setImageDrawable(SkySign(l, w.code, w.day, ink)); (v.getChildAt(1) as TextView).text = now
         v.contentDescription = "${str(Signs.SKY.getValue(w.sky))}, $now"
     }
 

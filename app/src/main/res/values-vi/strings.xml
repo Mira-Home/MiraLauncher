@@ -2,7 +2,6 @@
 <!-- Vietnamese. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Cài đặt Mira</string>
-    <string name="groups_name">Nhóm trong ngăn ứng dụng</string>
     <string name="badge_service">Thông báo và điều khiển nội dung nghe nhìn của Mira</string>
     <string name="action_service">Thao tác bằng cử chỉ của Mira</string>
     <string name="action_service_description">Cho phép các cử chỉ khóa màn hình và mở ứng dụng gần đây, cài đặt nhanh cũng như trình đơn nguồn. Nội dung trên màn hình không bị đọc.</string>

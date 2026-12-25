@@ -2,7 +2,6 @@
 <!-- Polish. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Ustawienia Miry</string>
-    <string name="groups_name">Grupy w szufladzie</string>
     <string name="badge_service">Powiadomienia i sterowanie multimediami Miry</string>
     <string name="action_service">Działania gestów Miry</string>
     <string name="action_service_description">Pozwala gestom blokować ekran oraz otwierać ostatnie aplikacje, szybkie ustawienia i menu zasilania. Nie odczytuje zawartości ekranu.</string>

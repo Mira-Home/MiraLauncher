@@ -3,10 +3,12 @@ package app.miralauncher
 import app.miralauncher.apps.AppEntry
 import app.miralauncher.apps.AppRepo
 import app.miralauncher.model.Store
+import android.content.Intent
 import android.view.View
 import android.widget.CheckedTextView
 import android.widget.EditText
 import android.widget.ListView
+import android.widget.TextView
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.install
 import app.miralauncher.TestPhone.key
@@ -30,6 +32,7 @@ import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.Match
+import app.miralauncher.ui.PopupMenu
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -204,6 +207,46 @@ class DrawerTest {
             assertTrue("in both, as asked", a.labels().containsAll(listOf("Aa", "Bb", "Money"))); assertTrue(key("t.a") in app.store.groups.first { it.id == 1L }.apps)
             choose(); assertEquals(true, dialogList().ticks()[apps]); dialogList().tap(apps); ok()
             assertFalse("${a.labels()}", "Aa" in a.labels()); assertTrue("not hidden, just elsewhere", app.store.hidden.isEmpty())
+        }
+    }
+
+    @Test fun aFolderCanBeHiddenAndShownAgain() {
+        install("t.a" to "Aa", "t.b" to "Bb")
+        app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.a")))); app.store.save(Group(2, "Shops", GroupType.FOLDER, 2, apps = listOf(key("t.b"), Group.ref(1))))
+        app.store.save(Group(3, "Tab", GroupType.TAB, 3, apps = listOf(Group.ref(2))))
+        launcher { a ->
+            fun hold() { a.openDrawer(); settle(); a.icon("Shops").performLongClick(); settle() }
+            hold(); a.picture("hold-folder"); a.press(R.string.menu_hide); a.picture("folder-hidden"); assertFalse("Shops" in a.labels())
+            a.press(R.string.undo); assertTrue("undone", "Shops" in a.labels())
+            hold(); a.press(R.string.menu_hide); assertFalse("Shops" in a.labels())
+            assertTrue("what is in it is still found", app.apps.searchable().any { it.label == "Bb" })
+            // The other tab still has it, and does not offer to hide it.
+            a.shown().filterIsInstance<TextView>().first { it.text == "Tab" }.performClick(); settle(); settle()
+            a.icon("Shops").performLongClick(); settle(); assertFalse(a.getString(R.string.menu_hide) in a.texts())
+        }
+        androidx.test.core.app.ActivityScenario.launch<GroupsActivity>(Intent(app, GroupsActivity::class.java).putExtra(GroupsActivity.EXTRA_GROUP, 2L)).use { s -> s.onActivity { a ->
+            settle(); val box = ShadowDialog.getLatestDialog().findViewById<android.widget.CheckBox>(R.id.in_main); box.rootView.picture("folder-in-main")
+            assertFalse(box.isChecked); box.performClick(); (ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog).getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); settle(); a.window.decorView.picture("folders-list")
+        } }
+        launcher { a -> a.openDrawer(); settle(); assertTrue("back", "Shops" in a.labels()) }
+        // Another drawer has other folders under the same numbers.
+        app.putInMain(app.store.groups.first { it.id == 2L }, false); val mine = app.store.snapshot(app.prefs)
+        app.store.apply(Snapshot(emptyList(), listOf(Group(2, "Other", GroupType.FOLDER, 1, apps = listOf(key("t.a")))), emptySet(), emptyList(), emptyMap()), app.prefs, layout = false, drawer = true, settings = false)
+        assertTrue(app.inMain(app.store.groups.first { it.id == 2L }))
+        app.store.apply(mine, app.prefs, layout = false, drawer = true, settings = false); assertFalse("a backup knows", app.inMain(app.store.groups.first { it.id == 2L }))
+    }
+
+    /** Shadow, line and background go around the menu and its arrow as one, and no shadow is cut off by what is around it. */
+    @Test fun theMenuIsOnePiece() {
+        install("t.a" to "Aa", "t.b" to "Bb"); app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.a"))))
+        for (glass in listOf(false, true)) { app.prefs[P.glass] = glass; app.prefs[P.nightMode] = "ALWAYS"; app.prefs[P.drawerColor] = 0xFF6A5A78.toInt()
+            launcher { a ->
+                a.openDrawer(); settle(); a.icon("Money").performLongClick(); settle(); a.picture("menu-one-$glass")
+                val menu = a.shown().filterIsInstance<PopupMenu>().first()
+                assertTrue(menu.elevation > 0); assertTrue("nothing in it casts a shadow of its own", menu.all().drop(1).none { it.elevation > 0 })
+                a.closePopup(); a.icon("Money").performClick(); settle(); a.picture("folder-one-$glass")
+                val f = a.shown().filterIsInstance<FolderWindow>().first(); assertTrue(f.panel.elevation > 0); assertFalse("it may reach under the bars", f.clipToPadding)
+            }
         }
     }
 

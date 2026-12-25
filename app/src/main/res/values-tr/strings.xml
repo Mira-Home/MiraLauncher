@@ -2,7 +2,6 @@
 <!-- Turkish. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Mira ayarları</string>
-    <string name="groups_name">Çekmece grupları</string>
     <string name="badge_service">Mira bildirimleri ve medya kontrolleri</string>
     <string name="action_service">Mira hareket işlemleri</string>
     <string name="action_service_description">Hareketlerin ekranı kilitlemesine ve son uygulamaları, hızlı ayarları ve güç menüsünü açmasına olanak tanır. Ekranın içeriği okunmaz.</string>

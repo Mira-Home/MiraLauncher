@@ -2,7 +2,6 @@
 <!-- Russian. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Настройки Mira</string>
-    <string name="groups_name">Группы в меню приложений</string>
     <string name="badge_service">Уведомления и управление мультимедиа в Mira</string>
     <string name="action_service">Действия по жестам Mira</string>
     <string name="action_service_description">Позволяет жестам блокировать экран и открывать недавние приложения, быстрые настройки и меню питания. Содержимое экрана не считывается.</string>

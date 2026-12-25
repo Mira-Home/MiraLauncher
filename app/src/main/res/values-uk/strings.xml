@@ -2,7 +2,6 @@
 <!-- Ukrainian. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Налаштування Mira</string>
-    <string name="groups_name">Групи в меню додатків</string>
     <string name="badge_service">Сповіщення та керування медіа в Mira</string>
     <string name="action_service">Дії за жестами Mira</string>
     <string name="action_service_description">Дає жестам змогу блокувати екран і відкривати нещодавні додатки, швидкі налаштування та меню живлення. Вміст екрана не зчитується.</string>

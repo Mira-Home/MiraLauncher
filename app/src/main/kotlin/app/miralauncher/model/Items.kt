@@ -116,12 +116,12 @@ class GroupTree(groups: Collection<Group>) {
 
     /**
      * Folders that sit in no other folder, nor in a tab that hides its contents from the rest, and so belong at the top level of the drawer.
-     * Those in [keep] are there anyway, and those in [away] are not, as long as they can be found somewhere else.
+     * Those in [keep] are there anyway, and those in [away] are not, as long as they can be found somewhere else. Those in [hide] never are.
      */
-    fun top(keep: Set<String> = emptySet(), away: Set<String> = emptySet()): List<Group> {
+    fun top(keep: Set<String> = emptySet(), away: Set<String> = emptySet(), hide: Set<String> = emptySet()): List<Group> {
         val held = byId.values.flatMap { it.subfolders }.toSet()
         val inside = byId.values.filter { it.type == GroupType.FOLDER || it.hideFromAll }.flatMap { it.subfolders }.toSet()
-        return byId.values.filter { it.type == GroupType.FOLDER && (it.ref in keep || it.id !in inside && !(it.ref in away && it.id in held)) }.sortedBy { it.order }
+        return byId.values.filter { it.type == GroupType.FOLDER && it.ref !in hide && (it.ref in keep || it.id !in inside && !(it.ref in away && it.id in held)) }.sortedBy { it.order }
     }
 
     /**

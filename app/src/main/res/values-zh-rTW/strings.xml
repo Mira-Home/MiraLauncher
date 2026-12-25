@@ -2,7 +2,6 @@
 <!-- Chinese, traditional. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Mira 設定</string>
-    <string name="groups_name">應用程式抽屜群組</string>
     <string name="badge_service">Mira 通知和媒體控制</string>
     <string name="action_service">Mira 手勢動作</string>
     <string name="action_service_description">讓手勢可以鎖定螢幕，以及開啟最近使用的應用程式、快速設定和電源選單。不會讀取螢幕內容。</string>

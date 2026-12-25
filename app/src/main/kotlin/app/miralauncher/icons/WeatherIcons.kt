@@ -12,11 +12,11 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import app.miralauncher.R
 import app.miralauncher.online.Weather
 import app.miralauncher.online.Weather.Sky
+import app.miralauncher.ui.SkySign
 import org.xmlpull.v1.XmlPullParser
 
 /** Pictures of the weather from another app: icon packs for Breezy Weather, for Geometric Weather that it grew out of, or for Chronus. */
@@ -72,7 +72,7 @@ class WeatherPack internal constructor(private val pkg: String, private val res:
     }
 }
 
-/** Icons that show the weather at the place the user has chosen, as far as it is known. */
+/** Icons that show the weather at the place the user has chosen, as far as it is known. Some sun and some clouds stand for weather that is not. */
 object WeatherIcons {
     /** Mira's own, by the ground they are on. */
     val OWN = mapOf("sky" to R.string.weather_icon_sky, "light" to R.string.weather_icon_light, "dark" to R.string.weather_icon_dark)
@@ -83,32 +83,26 @@ object WeatherIcons {
         if (ground !in OWN && (ground != ALONE || from == null)) return null
         val pack = from?.let { WeatherPack.load(c, it) ?: return null }
         fun now() = Weather.at(c, false) { }
-        return Moving(listOfNotNull("weather", ground, from).joinToString("|"), false, ground == ALONE, false, { now()?.run { Triple(this.now, code, day) } ?: "" }) { _, _ ->
-            val w = now(); val sign = pack?.sign(w?.code ?: PARTLY, w?.day ?: true)
-            if (ground == ALONE) sign else tile(c, ground, w, sign)
+        return Moving(listOfNotNull("weather", ground, from).joinToString("|"), false, ground == ALONE, false, { now()?.run { listOf(this.now, code, day, if (day || sky != Sky.CLEAR) 0 else java.time.LocalDate.now()) } ?: "" }) { t, _ ->
+            val w = now(); val sign = pack?.sign(w?.code ?: SkySign.PARTLY, w?.day ?: true)
+            if (ground == ALONE) sign else tile(c, ground, w, sign, t)
         }
     }
 
-    /** Some sun and some clouds stand for weather that is not known. */
-    private const val PARTLY = 2
-
     private fun colors(w: Weather?): IntArray = if (w?.day == false) intArrayOf(0xFF1B2447.toInt(), 0xFF3D4A7C.toInt()) else when (w?.sky) {
-        null, Sky.CLEAR -> intArrayOf(0xFF2F7DE1.toInt(), 0xFF6DB3F2.toInt()); Sky.CLOUDS -> if (w.code == PARTLY) intArrayOf(0xFF3F82CF.toInt(), 0xFF86B4DE.toInt()) else intArrayOf(0xFF5E7389.toInt(), 0xFF93A5B5.toInt())
+        null, Sky.CLEAR -> intArrayOf(0xFF2F7DE1.toInt(), 0xFF6DB3F2.toInt()); Sky.CLOUDS -> if (w.code == SkySign.PARTLY) intArrayOf(0xFF3F82CF.toInt(), 0xFF86B4DE.toInt()) else intArrayOf(0xFF5E7389.toInt(), 0xFF93A5B5.toInt())
         Sky.FOG -> intArrayOf(0xFF75808A.toInt(), 0xFFA0A9B0.toInt()); Sky.RAIN -> intArrayOf(0xFF3B5876.toInt(), 0xFF6C8AA8.toInt())
         Sky.SNOW -> intArrayOf(0xFF5B86AE.toInt(), 0xFF9DBDD6.toInt()); Sky.STORM -> intArrayOf(0xFF343A56.toInt(), 0xFF5D6485.toInt())
     }
 
-    private fun tile(c: Context, ground: String, w: Weather?, sign: Drawable?): Drawable {
+    private fun tile(c: Context, ground: String, w: Weather?, sign: Drawable?, t: java.time.LocalDateTime): Drawable {
         val ink = if (ground == "light") 0xFF23262E.toInt() else 0xFFFFFFFF.toInt(); val sun = if (ground == "light") 0xFFF0A020.toInt() else 0xFFFFD257.toInt()
         val back = when (ground) { "light" -> ColorDrawable(0xFFFAFAF7.toInt()); "dark" -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, Moving.DARK); else -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors(w)) }
         return AdaptiveIconDrawable(back, Moving.Sketch { s, p ->
             // With no temperature below it, the sign goes to the middle.
             val y = if (w == null) 54f else 46f
             fun put(d: Drawable, x: Float, y: Float, side: Float) { d.setBounds((x - side / 2).toInt(), (y - side / 2).toInt(), (x + side / 2).toInt(), (y + side / 2).toInt()); d.draw(s) }
-            fun own(id: Int, color: Int, x: Float, y: Float, side: Float) = put(ContextCompat.getDrawable(c, id)!!.mutate().apply { setTint(color) }, x, y, side)
-            if (sign != null) put(sign, 54f, y, 38f)
-            else if (w == null || w.code == PARTLY) { own(if (w?.day == false) R.drawable.ic_page_night else R.drawable.ic_sun, sun, 64f, y - 7, 26f); own(R.drawable.ic_cloud, if (ground == "light") 0xFF7C8894.toInt() else ink, 50f, y + 3, 38f) }
-            else own(app.miralauncher.ui.Signs.of(w.sky, w.day), if (w.sky == Sky.CLEAR) sun else ink, 54f, y, 36f)
+            put(sign ?: SkySign(c, w?.code ?: SkySign.PARTLY, w?.day ?: true, ink, sun, if (ground == "light") 0xFF66717E.toInt() else ink, if (ground == "light") 0xFF6F7FB5.toInt() else 0xFFF5EBC4.toInt(), t), 54f, y, if (sign != null) 38f else 40f)
             if (w != null) degrees(s, p, c.getString(R.string.degrees, w.now), ink)
         })
     }
@@ -116,7 +110,11 @@ object WeatherIcons {
     private fun degrees(c: Canvas, p: Paint, text: String, ink: Int) {
         p.color = ink; p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); p.textSize = 20f; p.textAlign = Paint.Align.LEFT
         // The number is in the middle; the small sign after it, or a minus before it, would pull it aside.
-        val digits = text.filter(Char::isDigit); val before = p.measureText(text.substringBefore(digits, ""))
-        c.drawText(text, 54f - before - p.measureText(digits) / 2, 82f, p)
+        val digits = text.filter(Char::isDigit); val before = text.substringBefore(digits, ""); val after = text.substringAfter(digits, "")
+        val wide = p.measureText(digits) / 2 + maxOf(p.measureText(before), p.measureText(after)); if (wide > ROOM) p.textSize *= ROOM / wide
+        c.drawText(text, 54f - p.measureText(before) - p.measureText(digits) / 2, 81f, p)
     }
+
+    /** To either side of the middle. Icons are narrower down there in most shapes. */
+    private const val ROOM = 19f
 }

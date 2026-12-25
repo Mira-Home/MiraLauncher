@@ -745,6 +745,8 @@ class LauncherActivity : AppCompatActivity() {
         val group = groupOf(item)
         if (group != null) {
             if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editFolder(group) }
+            // Inside a folder or on another tab it would be unclear where it is hidden from.
+            if (fromDrawer && folders.isEmpty() && drawer.inMain) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { hideFolder(group) }
         }
         if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { if (fromDrawer && t is Launchable.App) editApp(item) else editItem(item) }
         if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow(str(R.string.menu_resize), symbol = R.drawable.ic_resize) {
@@ -764,6 +766,14 @@ class LauncherActivity : AppCompatActivity() {
         if (!locked) root.arm(item, v, fromDrawer)
     }
 
+    /** Takes a folder off the main list of the drawer. */
+    private fun hideFolder(g: Group) {
+        endUndo()
+        val before = listOf(P.drawerHide, P.drawerKeep, P.drawerAway).map { it to app.prefs[it] }
+        app.putInMain(g, false); rebuild()
+        if (app.prefs[P.undoBar]) offerUndo(str(R.string.folder_hidden), { before.forEach { (p, v) -> app.prefs[p] = v } }) {} else toast(str(R.string.folder_hidden))
+    }
+
     fun removeItem(item: Item) {
         endUndo()
         val before = app.store.items.map { it.copy() }
@@ -772,7 +782,7 @@ class LauncherActivity : AppCompatActivity() {
         parent?.let(app.store::tidyFolder)
         // Android forgets a widget's setup once its ID is given back, so that waits until undoing is no longer possible.
         val forget = { if (item.type == ItemType.WIDGET && app.store.items.none { it.widgetId == item.widgetId }) widgets.delete(item) }
-        if (app.prefs[P.undoBar]) offerUndo(before, forget) else forget()
+        if (app.prefs[P.undoBar]) offerUndo(str(R.string.removed), { app.store.apply(Snapshot(before, emptyList(), emptySet(), emptyList(), emptyMap()), app.prefs, layout = true, drawer = false, settings = false) }, forget) else forget()
     }
 
     /** While the settings show what they have changed: the button that leads back to them. */
@@ -832,21 +842,20 @@ class LauncherActivity : AppCompatActivity() {
     private var afterUndo: (() -> Unit)? = null
     private val undoTimeout = Runnable { endUndo() }
 
-    private fun offerUndo(before: List<Item>, done: () -> Unit) {
+    private fun offerUndo(words: String, back: () -> Unit, done: () -> Unit) {
         afterUndo = done
         undoBar = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(20), 0, dp(8), 0); elevation = dp(6).toFloat(); isClickable = true
+            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(20), 0, dp(8), 0); elevation = dp(6).toFloat(); isClickable = true; minimumHeight = dp(52)
             background = Look.rounded(0xFF323232.toInt(), dp(12).toFloat())
-            addView(TextView(context).apply { text = str(R.string.removed); setTextColor(Color.WHITE); textSize = 15f }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(TextView(context).apply { text = words; setTextColor(Color.WHITE); textSize = if (words.length > 24) 14f else 15f; setPadding(0, dp(8), 0, dp(8)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(TextView(context).apply {
                 text = str(R.string.undo); setTextColor(0xFFFFCC80.toInt()); textSize = 15f; paint.isFakeBoldText = true; gravity = Gravity.CENTER
                 setPadding(dp(16), 0, dp(16), 0); background = Look.pressable(0xFF323232.toInt(), dp(8).toFloat())
                 setOnClickListener {
-                    app.store.apply(Snapshot(before, emptyList(), emptySet(), emptyList(), emptyMap()), app.prefs, layout = true, drawer = false, settings = false)
-                    endUndo(); rebuild()
+                    back(); endUndo(); rebuild()
                 }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)))
-        }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, dp(52), Gravity.BOTTOM).apply { setMargins(insets.left + dp(16), 0, insets.right + dp(16), insets.bottom + dp(16)) }) }
+        }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply { setMargins(insets.left + dp(16), 0, insets.right + dp(16), insets.bottom + dp(16)) }) }
         root.postDelayed(undoTimeout, 6000)
     }
 
@@ -916,7 +925,7 @@ class LauncherActivity : AppCompatActivity() {
         else {
             val main = s.groups.firstOrNull { it.type == GroupType.ALL_APPS } ?: Group(-1, str(R.string.apps), GroupType.ALL_APPS, Int.MIN_VALUE)
             fun holds(p: Group) = p !== main && (p.type == GroupType.FOLDER || p.hideFromAll)
-            val inMain = GroupTree(s.groups).top(app.prefs[P.drawerKeep], app.prefs[P.drawerAway]).any { it.id == g.id }
+            val inMain = app.inMain(g)
             // Going into a folder takes it off the main list, where it can be put back.
             val (list, result) = GroupPicker.list(b.context, listOf(main) + able, then = { p, on, ticked, tick ->
                 if (holds(p) && (on || ticked.none(::holds))) tick(main, !on)
@@ -929,7 +938,8 @@ class LauncherActivity : AppCompatActivity() {
                     else if (!on && g.ref in p.apps) { p.apps -= g.ref; s.save(p) }
                 }
                 val show = ticks.first { it.first === main }.second
-                if (!show && s.groups.none { g.ref in it.apps }) toast(str(R.string.only_place))
+                if (show) app.prefs[P.drawerHide] = app.prefs[P.drawerHide] - g.ref
+                if (!show && inMain && s.groups.none { g.ref in it.apps }) toast(str(R.string.only_place))
                 val keep = app.prefs[P.drawerKeep]; val away = app.prefs[P.drawerAway]
                 app.prefs[P.drawerKeep] = if (show && s.groups.any { holds(it) && g.ref in it.apps }) keep + g.ref else keep - g.ref
                 app.prefs[P.drawerAway] = if (show) away - g.ref else away + g.ref

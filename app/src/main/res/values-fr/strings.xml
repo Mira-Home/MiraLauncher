@@ -2,7 +2,6 @@
 <!-- French. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Paramètres de Mira</string>
-    <string name="groups_name">Groupes du tiroir</string>
     <string name="badge_service">Notifications et contrôles multimédias de Mira</string>
     <string name="action_service">Actions gestuelles de Mira</string>
     <string name="action_service_description">Permet aux gestes de verrouiller l’écran et d’ouvrir les applis récentes, les réglages rapides et le menu Marche/Arrêt. Ne lit pas le contenu de l’écran.</string>

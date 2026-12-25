@@ -133,11 +133,11 @@ object IconStyle {
         c.restore()
     }
 
-    /** A panel of glass. */
-    class Panel(private val color: Int, private val radii: FloatArray, private val size: Float) : android.graphics.drawable.Drawable() {
+    /** A panel of glass, with rounded corners or in a [shape] of its own. */
+    class Panel(private val color: Int, private val radii: FloatArray, private val size: Float, private val shape: Path? = null) : android.graphics.drawable.Drawable() {
         private val path = Path(); private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = this@Panel.color }; private val sheen = Paint(Paint.ANTI_ALIAS_FLAG)
         override fun onBoundsChange(b: android.graphics.Rect) {
-            path.reset(); path.addRoundRect(RectF(b), radii, Path.Direction.CW)
+            if (shape != null) path.set(shape) else { path.reset(); path.addRoundRect(RectF(b), radii, Path.Direction.CW) }
             sheen.shader = LinearGradient(b.left.toFloat(), b.top.toFloat(), b.left + b.width() * .4f, b.bottom.toFloat(), 0x30FFFFFF, 0x05FFFFFF, Shader.TileMode.CLAMP)
         }
         override fun draw(c: Canvas) { c.drawPath(path, fill); c.drawPath(path, sheen); edge(c, path, RectF(bounds), size) }

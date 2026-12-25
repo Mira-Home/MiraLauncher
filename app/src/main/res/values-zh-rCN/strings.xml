@@ -2,7 +2,6 @@
 <!-- Chinese, simplified. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Mira 设置</string>
-    <string name="groups_name">应用抽屉分组</string>
     <string name="badge_service">Mira 通知和媒体控制</string>
     <string name="action_service">Mira 手势操作</string>
     <string name="action_service_description">让手势可以锁定屏幕，以及打开最近用过的应用、快捷设置和电源菜单。不会读取屏幕内容。</string>

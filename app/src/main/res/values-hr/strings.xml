@@ -2,7 +2,6 @@
 <!-- Croatian. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">Postavke aplikacije Mira</string>
-    <string name="groups_name">Grupe u ladici</string>
     <string name="badge_service">Obavijesti i upravljanje medijima za Miru</string>
     <string name="action_service">Radnje pokreta za Miru</string>
     <string name="action_service_description">Omogućuje pokretima zaključavanje zaslona i otvaranje nedavnih aplikacija, brzih postavki i izbornika napajanja. Ne čita sadržaj zaslona.</string>

@@ -36,11 +36,6 @@ import java.time.LocalTime
 /** How the weather is shown and called. */
 object Signs {
     val SKY = mapOf(Weather.Sky.CLEAR to R.string.sky_clear, Weather.Sky.CLOUDS to R.string.sky_clouds, Weather.Sky.FOG to R.string.sky_fog, Weather.Sky.RAIN to R.string.sky_rain, Weather.Sky.SNOW to R.string.sky_snow, Weather.Sky.STORM to R.string.sky_storm)
-
-    fun of(s: Weather.Sky, day: Boolean) = when (s) {
-        Weather.Sky.CLEAR -> if (day) R.drawable.ic_sun else R.drawable.ic_page_night
-        Weather.Sky.CLOUDS -> R.drawable.ic_cloud; Weather.Sky.FOG -> R.drawable.ic_fog; Weather.Sky.RAIN -> R.drawable.ic_rain; Weather.Sky.SNOW -> R.drawable.ic_snow; Weather.Sky.STORM -> R.drawable.ic_storm
-    }
 }
 
 /** Media controls and the user's own cards, on a surface of colour [bg]. Takes no room when there is nothing to show. */
@@ -142,7 +137,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
             val sky = w?.let { str(Signs.SKY.getValue(it.sky)) } ?: str(R.string.weather_waiting)
             addView(LinearLayout(l).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                if (w != null) addView(ImageView(l).apply { setImageResource(Signs.of(w.sky, w.day)); setColorFilter(fg) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+                if (w != null) addView(ImageView(l).apply { setImageDrawable(SkySign(l, w.code, w.day, fg)) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
                 addView(LinearLayout(l).apply { orientation = VERTICAL; addView(words(at.name.substringBefore(","), 16f)); addView(words(sky, 13f, true)) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
                 if (w != null) addView(words(str(R.string.degrees, w.now), 28f))
             })
@@ -152,7 +147,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
                 for (d in days) addView(LinearLayout(l).apply {
                     orientation = VERTICAL; gravity = Gravity.CENTER; val name = d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
                     val range = str(R.string.low_high, d.high, d.low); contentDescription = "$name, ${str(Signs.SKY.getValue(d.sky))}, $range"
-                    addView(words(name, 12f, true).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER }); addView(ImageView(l).apply { setImageResource(Signs.of(d.sky, true)); setColorFilter(fg) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER })
+                    addView(words(name, 12f, true).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER }); addView(ImageView(l).apply { setImageDrawable(SkySign(l, d.code, true, fg)) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER })
                 }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
             source(R.string.weather_source, "https://open-meteo.com/")

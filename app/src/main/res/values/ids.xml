@@ -34,4 +34,5 @@
     <item name="tile_ground" type="id" />
     <item name="engine_suggest" type="id" />
     <item name="place_name" type="id" />
+    <item name="in_main" type="id" />
 </resources>

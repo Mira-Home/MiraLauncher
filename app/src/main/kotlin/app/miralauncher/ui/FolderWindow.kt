@@ -35,6 +35,7 @@ class FolderWindow(
 
     init {
         isClickable = true
+        clipToPadding = false // or the shadow of a folder that reaches the bars ends in a straight line there
         setOnClickListener { l.closeFolders() }
         val cols = prefs[P.folderCols]
         // What the bars and a camera leave of the screen. On its side, a phone can have them left and right.

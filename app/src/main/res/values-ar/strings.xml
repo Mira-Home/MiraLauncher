@@ -2,7 +2,6 @@
 <!-- Arabic. The English texts, with explanations, are in values/strings.xml; see docs/TRANSLATING.md. -->
 <resources>
     <string name="settings_name">إعدادات Mira</string>
-    <string name="groups_name">مجموعات درج التطبيقات</string>
     <string name="badge_service">إشعارات Mira وعناصر التحكّم في الوسائط</string>
     <string name="action_service">إجراءات إيماءات Mira</string>
     <string name="action_service_description">تتيح للإيماءات قفل الشاشة وفتح التطبيقات الأخيرة والإعدادات السريعة وقائمة التشغيل. لا تتم قراءة محتوى الشاشة.</string>
