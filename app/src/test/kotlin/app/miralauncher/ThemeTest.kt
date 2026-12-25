@@ -158,6 +158,36 @@ class ThemeTest {
         }
         val line = one(icon(line = true)); for ((x, y) in listOf(2 to 100, 197 to 100, 100 to 2, 100 to 197)) assertEquals("no line at $x, $y", tile, line.getPixel(x, y))
         assertNotEquals("a stripe is a piece of the picture", tile, one(icon(stripe = true)).getPixel(185, 100)); assertNotEquals("so is a band", tile, one(icon(band = true)).getPixel(100, 10))
+        // An index at the side in three greens much like the tile, as address books have, and a soft shadow under the disc.
+        val b = icon(); val c = Canvas(b); val q = Paint(); c.clipPath(shape)
+        for ((k, green) in listOf(0xFF15D000, 0xFF0AAF08, 0xFF0D8C06).withIndex()) { q.color = green.toInt(); c.drawRect(s * .85f, s * k / 3, s, s * (k + 1) / 3, q) }
+        q.shader = android.graphics.RadialGradient(100f, 100f, 64f, intArrayOf(0x40000000, 0x40000000, 0), floatArrayOf(0f, .62f, 1f), android.graphics.Shader.TileMode.CLAMP); c.drawCircle(100f, 100f, 64f, q)
+        q.shader = null; q.color = Color.WHITE; q.isAntiAlias = true; c.drawCircle(100f, 100f, 40f, q)
+        val index = one(b); fun strong(x: Int, y: Int) = (Color.red(index.getPixel(x, y)) - Color.red(tile)) / (Color.red(ink) - Color.red(tile)).toFloat()
+        System.getenv("PICTURES")?.let { d -> File(d, "icon-index.png").outputStream().use { index.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        // Even along each row, and from row to row only as much as the tile changes, up to where the next one begins.
+        for (y in 20..180) { val row = (174..184).map { strong(it, y) }; assertTrue("even at $y: $row", row.max() - row.min() < .02f); assertTrue("seen at $y: $row", row[5] in .25f.. .6f)
+            if (y % 67 in 4..62) assertTrue("no line at $y", abs(strong(180, y) - strong(180, y + 1)) < .02f) else assertTrue("no gap at $y", strong(180, y) > minOf(strong(180, y - 4), strong(180, y + 4)) - .02f) }
+        assertTrue("each by itself", abs(strong(182, 40) - strong(182, 100)) > .03f && abs(strong(182, 100) - strong(182, 160)) > .03f)
+        for ((x, y) in listOf(160 to 40, 160 to 100, 160 to 160, 100 to 170)) assertEquals("$x, $y", tile, index.getPixel(x, y))
+        assertTrue("hardly any shadow: ${strong(100, 148)}", strong(100, 148) < .2f); assertEquals(ink, index.getPixel(100, 100))
+    }
+
+    /** The board of a game: its edge is as even as that of a tile, but hardly any of it can be seen between the fields. */
+    @Test fun aPictureThatFillsTheIconKeepsItsLightAndDark() {
+        val n = 200; val shape = IconShapes.path("SQUIRCLE", n.toFloat()); val q = Paint()
+        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFFBBADA0.toInt())
+        for (x in 0..3) for (y in 0..3) { val l = 9f + x * 46; val t = 9f + y * 46; q.color = if ((x + y) % 2 == 0) 0xFFF2744E.toInt() else 0xFFEEE4DA.toInt(); c.drawRect(l, t, l + 44, t + 44, q)
+            q.color = if ((x + y) % 2 == 0) Color.WHITE else 0xFF6E655C.toInt(); c.drawRect(l + 15, t + 15, l + 30, t + 30, q) }
+        val orange = 62 to 62; val white = 77 to 77; val pale = 108 to 62; val brown = 123 to 77
+        for ((tile, ink) in listOf(0xFF102040.toInt() to 0xFFE0E8FF.toInt(), 0xFFE0E8FF.toInt() to 0xFF102040.toInt())) {
+            val g = IconStyle.glyph(b, null, null, shape, tile, ink, .7f); fun light(at: Pair<Int, Int>) = Color.green(g.getPixel(at.first, at.second))
+            assertTrue("white on orange: ${light(white)}, ${light(orange)}", light(white) > light(orange) + 60); assertTrue("brown on pale: ${light(brown)}, ${light(pale)}", light(pale) > light(brown) + 60)
+        }
+        // A dull one, all of it between two greys, uses more of what there is between the two colours.
+        val dull = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { d -> for (y in 0 until n) for (x in 0 until n) d.setPixel(x, y, (100 + (x / 20 * 7 + y / 20 * 3) % 10 * 5).let { Color.rgb(it, it, it) }) }
+        val g = IconStyle.glyph(dull, null, null, shape, Color.BLACK, Color.WHITE, .7f); val all = (30..170 step 5).flatMap { y -> (30..170 step 5).map { Color.red(g.getPixel(it, y)) } }
+        assertTrue("${all.min()} to ${all.max()}", all.max() - all.min() in 80..180)
     }
 
     @Test fun everythingIsInSettings() {

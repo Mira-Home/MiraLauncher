@@ -201,7 +201,8 @@ lines that were added since the one before it, and a release lists all of its se
 - On phones that hand out every icon as a finished picture, Mira now looks into each app by itself. Before, some of these phones passed for ones that hand out icons as they should, so themed icons and the other styles did nothing there.
 - "Themed icons" now covers every app. Mira makes a themed icon for apps that bring none, for icons you chose yourself, and for its own clock, calendar and weather icons. "Theme every app" and "Apply style to custom icons", under Icon style, turn that off.
 - Themed icons take their colors from your wallpaper on Android 12 and newer, as they do in Android's own launcher.
-- With "One color", glass and themed icons, no traces of the old background are left around the picture, such as on icons whose background goes from one color to another or has a bright line along its edge.
+- With "One color", glass and themed icons, no traces of the old background are left around the picture, such as on icons whose background goes from one color to another or has a bright line along its edge. Faint parts that belong to the picture, such as the index of an address book, come out as clean shapes.
+- With "One color", glass and themed icons, icons that are one full picture, such as those of many games, keep their light and dark, and dull ones get more contrast. Some of them used to come out as a tangle of lines.
 - The pictures of the icon shapes in the settings are there at once. They could take several seconds.
 - The pictures of the icon shapes always use an app whose icon can take on any shape, so that the shapes can be told apart.
 - The menu of a held icon and its arrow are one piece, with one line around both, and show glass all over with the glass theme.
@@ -226,6 +227,8 @@ lines that were added since the one before it, and a release lists all of its se
 - If Mira does not have your phone's first language, it now uses your second one rather than English.
 - Previews in the settings stay in one piece when a page is pulled past its end.
 - Choosing an icon pack, or how to fit in icons, no longer makes the page flash.
+- Settings no longer flash when one of them shows or hides others, such as "Show labels" or "Own grid for landscape". Only those come and go, and the rest stays where it is.
+- "Show search as a window" no longer looks as if it were still off after it was turned on.
 - An icon you drag is no longer smaller than it will be on the home screen, and its name no longer covers other names.
 - With large text, names in the long-press menu and the home screen editor are no longer cut or broken within a word.
 - With large text on a low screen, icons no longer shrink to dots to make room for their names.

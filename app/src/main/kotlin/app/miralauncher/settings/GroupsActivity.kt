@@ -3,6 +3,7 @@ package app.miralauncher.settings
 import android.content.Context
 import app.miralauncher.LongScreenshots
 import android.os.Bundle
+import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -51,10 +52,12 @@ class GroupList : PreferenceFragmentCompat() {
         if (state == null) store.groups.firstOrNull { it.id == id }?.let(::edit)
     }
 
+    override fun onViewCreated(view: View, state: Bundle?) { super.onViewCreated(view, state); listView.itemAnimator = calm() }
+
     private fun reload() {
         if (!isAdded) return
         val c = ctx
-        val s = preferenceManager.createPreferenceScreen(c); preferenceScreen = s
+        val s = emptied()
         fun row(to: androidx.preference.PreferenceGroup, name: String, about: String?, picture: Int, f: () -> Unit) = to.addPreference(Preference(c).apply { title = name; summary = about; setIcon(picture); isIconSpaceReserved = true; setOnPreferenceClickListener { if (this@GroupList.isAdded) f(); true } })
         for ((type, name) in listOf(GroupType.TAB to str(R.string.tabs), GroupType.FOLDER to str(R.string.folders))) {
             val cat = PreferenceCategory(c).apply { title = name; isIconSpaceReserved = false }; s.addPreference(cat)

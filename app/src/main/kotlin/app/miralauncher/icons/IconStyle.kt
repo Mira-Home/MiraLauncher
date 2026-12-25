@@ -81,6 +81,8 @@ object IconStyle {
         if (!own && solid < .5f * px.size) return Parts(FloatArray(px.size) { Color.alpha(px[it]) / 255f }, null, false)
         if (!own && !even) return photo(px, rim)
         val off = IntArray(px.size) { i -> if (Color.alpha(px[i]) < 128) 0 else apart(px[i], if (own && Color.alpha(back[i]) > 200) back[i] else ground?.at((i % w).toFloat() / w - .5f, (i / w).toFloat() / h - .5f) ?: rim) }
+        // A picture that fills the whole icon can have an even edge too. A tile can be seen around the picture on it.
+        if (!own && px.indices.count { Color.alpha(px[it]) > 200 && off[it] <= UNEVEN } < .24f * solid) return photo(px, rim)
         // How many points stand out by how much.
         val many = IntArray(256); for (o in off) many[o]++
         val clear = (25..255).sumOf { many[it] }
@@ -93,31 +95,83 @@ object IconStyle {
         // The more the picture stands out, the more of what hardly does is only an uneven tile.
         val least = maxOf(10f, .16f * most)
         val part = FloatArray(px.size) { ((off[it] - least) / (full - 10)).coerceIn(0f, 1f) * Color.alpha(px[it]) / 255f }
-        unlined(part, px, w)
-        return Parts(part, tile, false, FloatArray(px.size) { (off[it] / most).coerceAtMost(1f) })
+        val depth = FloatArray(px.size) { (off[it] / most).coerceAtMost(1f) }; val inside = inside(px, w)
+        unlined(part, inside, w)
+        faint(part, depth, off, px, inside, most, w)
+        return Parts(part, tile, false, depth)
     }
 
-    /** Takes away what lies along the edge and nowhere else: the bright or dark line that many tiles have there, not a piece of the picture. */
-    private fun unlined(part: FloatArray, px: IntArray, w: Int) {
-        val h = px.size / w; val inside = BooleanArray(px.size)
+    /** What is further from the edge of the icon than a line along it would be. */
+    private fun inside(px: IntArray, w: Int): BooleanArray {
+        val h = px.size / w
         fun span(n: Int, at: (Int) -> Int): IntRange {
             val from = (0 until n).firstOrNull { Color.alpha(px[at(it)]) > 200 } ?: return IntRange.EMPTY
             return from + n * 3 / 50..(n - 1 downTo 0).first { Color.alpha(px[at(it)]) > 200 } - n * 3 / 50
         }
         val rows = Array(h) { y -> span(w) { y * w + it } }; val columns = Array(w) { x -> span(h) { it * w + x } }
-        for (i in px.indices) inside[i] = i % w in rows[i / w] && i / w in columns[i % w]
-        val seen = BooleanArray(px.size); val todo = IntArray(px.size)
-        for (first in px.indices) {
-            if (seen[first] || part[first] <= 0) continue
-            var n = 0; var k = 0; var deep = false; todo[n++] = first; seen[first] = true
+        return BooleanArray(px.size) { it % w in rows[it / w] && it / w in columns[it % w] }
+    }
+
+    /** Goes over each piece of [of] that hangs together, by the places of its points: the first so many of the array. */
+    private inline fun pieces(of: BooleanArray, w: Int, each: (IntArray, Int) -> Unit) {
+        val seen = BooleanArray(of.size); val todo = IntArray(of.size)
+        for (first in of.indices) {
+            if (seen[first] || !of[first]) continue
+            var n = 0; var k = 0; todo[n++] = first; seen[first] = true
             while (k < n) {
-                val i = todo[k++]; val x = i % w; if (inside[i]) deep = true
-                fun go(to: Int) { if (!seen[to] && part[to] > 0) { seen[to] = true; todo[n++] = to } }
-                if (x > 0) go(i - 1); if (x < w - 1) go(i + 1); if (i >= w) go(i - w); if (i + w < px.size) go(i + w)
+                val i = todo[k++]; val x = i % w
+                if (x > 0 && !seen[i - 1] && of[i - 1]) { seen[i - 1] = true; todo[n++] = i - 1 }
+                if (x < w - 1 && !seen[i + 1] && of[i + 1]) { seen[i + 1] = true; todo[n++] = i + 1 }
+                if (i >= w && !seen[i - w] && of[i - w]) { seen[i - w] = true; todo[n++] = i - w }
+                if (i + w < of.size && !seen[i + w] && of[i + w]) { seen[i + w] = true; todo[n++] = i + w }
             }
-            if (!deep) for (j in 0 until n) part[todo[j]] = 0f
+            each(todo, n)
         }
     }
+
+    /** Takes away what lies along the edge and nowhere else: the bright or dark line that many tiles have there, not a piece of the picture. */
+    private fun unlined(part: FloatArray, inside: BooleanArray, w: Int) = pieces(BooleanArray(part.size) { part[it] > 0 }, w) { at, n ->
+        if ((0 until n).none { inside[at[it]] }) for (k in 0 until n) part[at[k]] = 0f
+    }
+
+    /**
+     * Shapes that hardly stand out from the tile, such as the index of an address book, would come out ragged or not at all if each point were
+     * looked at by itself. One that is even and ends sharply is meant to be seen, and gets one smooth tone. A shadow, which fades away, does not.
+     */
+    private fun faint(part: FloatArray, depth: FloatArray, off: IntArray, px: IntArray, inside: BooleanArray, most: Float, w: Int) {
+        val h = px.size / w; val r = maxOf(1, w / 110)
+        val weak = BooleanArray(px.size) { off[it] > UNEVEN && depth[it] < .5f }
+        /** Goes over the points up to [by] away from [i]. */
+        fun near(i: Int, by: Int, f: (Int) -> Unit) { val x = i % w; val y = i / w; for (v in maxOf(0, y - by)..minOf(h - 1, y + by)) for (u in maxOf(0, x - by)..minOf(w - 1, x + by)) f(v * w + u) }
+        // Without lines and single points.
+        val core = BooleanArray(px.size) { i -> if (!weak[i]) false else { var all = true; near(i, r) { if (!weak[it] && Color.alpha(px[it]) >= 128) all = false }; all } }
+        fun middle(many: IntArray): Int { var left = many.sum() / 2; for (o in many.indices) { left -= many[o]; if (left < 0) return o }; return 0 }
+        pieces(core, w) { at, n ->
+            if (n < .004f * px.size || (0 until n).none { inside[at[it]] }) return@pieces
+            val many = IntArray(256); for (k in 0 until n) many[off[at[k]]]++
+            val usual = middle(many); if (usual < .2f * most) return@pieces
+            val whole = BooleanArray(px.size); for (k in 0 until n) near(at[k], r) { if (weak[it]) whole[it] = true }
+            // Next to the tile, a shape that ends sharply is as strong as everywhere else.
+            val edge = IntArray(256); var ends = 0
+            for (i in px.indices) if (whole[i]) {
+                var bare = false; near(i, 1) { if (off[it] <= UNEVEN && Color.alpha(px[it]) >= 128) bare = true }
+                if (bare) { var top = 0; near(i, 2 + r) { if (whole[it] && off[it] > top) top = off[it] }; edge[top]++; ends++ }
+            }
+            if (ends > 8 && middle(edge) < .75f * usual) return@pieces
+            for (i in px.indices) {
+                if (Color.alpha(px[i]) < 128) continue
+                // How much of the point and those around it is covered, by this or by something else.
+                var own = 0; var full = 0; near(i, 1) { if (whole[it]) own++; if (off[it] > UNEVEN || Color.alpha(px[it]) < 128) full++ }
+                if (own == 0 && !(off[i] > UNEVEN && depth[i] < .7f)) continue
+                var sum = 0; var of = 0; near(i, 2) { if (whole[it]) { sum += off[it]; of++ } }; if (of == 0) continue
+                val tone = (.15f + sum / of / most) * if (own == 0) 1f else full / 9f
+                if (whole[i] || part[i] * (.3f + .7f * depth[i]) < tone) { part[i] = tone; depth[i] = 1f }
+            }
+        }
+    }
+
+    /** No tile is quite even. This much, of 255, says nothing. */
+    private const val UNEVEN = 12
 
     private fun photo(px: IntArray, rim: Int) = Parts(FloatArray(px.size) { Color.alpha(px[it]) / 255f }, rim, true)
 
@@ -127,8 +181,12 @@ object IconStyle {
         var found: Parts? = null
         val amount = if (mono != null) pixels(mono).let { p -> FloatArray(p.size) { Color.alpha(p[it]) / 255f } } else {
             val px = pixels(icon); val x = parts(px, back?.let(::pixels), w); found = x
-            // A photo keeps its light and dark.
-            if (!x.photo) x.depth?.takeIf { shaded > 0 }?.let { d -> FloatArray(px.size) { x.part[it] * (1 - shaded * (1 - d[it])) } } ?: x.part else FloatArray(px.size) { (if (ColorUtils.calculateLuminance(ink or Color.BLACK) > .5) light(px[it]) else 1 - light(px[it])) * x.part[it] }
+            if (!x.photo) x.depth?.takeIf { shaded > 0 }?.let { d -> FloatArray(px.size) { x.part[it] * (1 - shaded * (1 - d[it])) } } ?: x.part
+            else {
+                // A photo keeps its light and dark, from all of the one colour to all of the other.
+                val from = lights(px); val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5
+                FloatArray(px.size) { val l = ((light(px[it]) - from.start) / (from.endInclusive - from.start)).coerceIn(0f, 1f); (if (pale) l else 1 - l) * x.part[it] }
+            }
         }
         val front = createBitmap(w, icon.height)
         front.setPixels(IntArray(amount.size) { ColorUtils.setAlphaComponent(ink, (Color.alpha(ink) * amount[it]).toInt()) }, 0, w, 0, 0, w, icon.height)
@@ -139,6 +197,15 @@ object IconStyle {
     private inline fun settle(c: Canvas, x: Parts?, draw: () -> Unit) {
         c.save(); if (x != null && x.tile == null) c.scale(.68f, .68f, c.width / 2f, c.height / 2f)
         draw(); c.restore()
+    }
+
+    /** The darkest and the lightest that there is more than a little of, but no closer together than would make a dull picture harsh. */
+    private fun lights(px: IntArray): ClosedFloatingPointRange<Float> {
+        val many = IntArray(256); for (c in px) if (Color.alpha(c) > 200) many[(light(c) * 255).toInt()]++
+        val few = many.sum() * .03f
+        fun end(order: IntProgression): Float { var n = 0; for (l in order) { n += many[l]; if (n > few) return l / 255f }; return order.last / 255f }
+        val low = end(0..255); val high = end(255 downTo 0); val more = (.45f - (high - low)).coerceAtLeast(0f) / 2
+        return low - more..high + more
     }
 
     private fun light(c: Int) = (.3f * Color.red(c) + .59f * Color.green(c) + .11f * Color.blue(c)) / 255f

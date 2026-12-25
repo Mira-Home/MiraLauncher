@@ -262,14 +262,16 @@ class Page : PreferenceFragmentCompat() {
     private fun reload() {
         if (!isAdded) return // closed meanwhile
         if (query.isNotEmpty()) return results(query)
-        // A new list starts at the top, but the user is where they were.
-        val at = if (view == null || found) null else (listView.layoutManager as androidx.recyclerview.widget.LinearLayoutManager).let { m -> m.findFirstVisibleItemPosition().takeIf { it >= 0 }?.let { n -> Triple(m, n, m.findViewByPosition(n)!!.top - listView.paddingTop) } }
-        found = false
-        val screen = preferenceManager.createPreferenceScreen(ctx)
-        preferenceScreen = screen
-        target = screen
-        build(arguments?.getString("page")); builtWith = shows()
-        at?.let { (m, n, top) -> listView.post { if (view != null) m.scrollToPositionWithOffset(n, top) } }
+        val top = found; found = false
+        list(top) { build(arguments?.getString("page")); builtWith = shows() }
+    }
+    /** Builds into the list that is on the screen, of which only what differs changes. [top]: it is about something else now, so the user starts from the top. */
+    private fun list(top: Boolean, body: () -> Unit) {
+        target = emptied(); body()
+        if (view == null) return
+        // Something else does not grow out of what was there before.
+        if (top) listView.itemAnimator = null else if (listView.itemAnimator == null) listView.itemAnimator = calm()
+        if (top) listView.post { if (view != null) listView.scrollToPosition(0) }
     }
     /** Which theme waits for its picture. */
     private val HANG = "hang"
@@ -433,14 +435,16 @@ class Page : PreferenceFragmentCompat() {
             return if (words.any { it !in all }) null else if (name.startsWith(typed)) 0 else if (words.all { it in name }) 1 else 2
         }
         val hits = everything().mapNotNull { f -> score(f)?.let { it to f } }.sortedBy { it.first }.map { it.second }
-        found = true; target = preferenceManager.createPreferenceScreen(ctx).also { preferenceScreen = it }
-        for (f in hits.take(40)) link(f.name, (path(f.page) + listOfNotNull(f.section)).distinct().joinToString(" › ") + f.needs?.let { "\n" + str(R.string.needs_other, it) }.orEmpty()) { go(f.page, f.needs ?: f.name) }.apply { setIcon(ICONS.getValue(f.page.substringBefore('_'))); isIconSpaceReserved = true }
-        if (hits.isEmpty()) note(str(R.string.no_settings_found))
+        found = true
+        list(top = true) {
+            for (f in hits.take(40)) link(f.name, (path(f.page) + listOfNotNull(f.section)).distinct().joinToString(" › ") + f.needs?.let { "\n" + str(R.string.needs_other, it) }.orEmpty()) { go(f.page, f.needs ?: f.name) }.apply { setIcon(ICONS.getValue(f.page.substringBefore('_'))); isIconSpaceReserved = true }
+            if (hits.isEmpty()) note(str(R.string.no_settings_found))
+        }
     }
 
     /** Coming from a search: brings the setting into view. */
     override fun onViewCreated(view: View, state: Bundle?) {
-        super.onViewCreated(view, state); Bounce.on(listView)
+        super.onViewCreated(view, state); Bounce.on(listView); listView.itemAnimator = calm()
         if (state != null) return
         arguments?.getInt("at")?.takeIf { it > 0 }?.let { n -> view.post { if (this.view != null) (listView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.scrollToPositionWithOffset(n, 0) } }
         val name = arguments?.getString("find") ?: return
@@ -691,9 +695,12 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.look)) { color(P.popupColor, str(R.string.background_color)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp") }
     }
 
+    private var tried: FillRow? = null
     /** How icons are continued past their edges, with some of the user's own to look at. */
     private fun fill() {
-        note(str(R.string.fill_about)); target.addPreference(FillRow(ctx))
+        note(str(R.string.fill_about))
+        // The one that is there keeps its pictures: working them out takes a while.
+        target.addPreference(if (indexing || bare) FillRow(ctx) else (tried ?: FillRow(ctx).also { tried = it }).apply { order = Preference.DEFAULT_ORDER })
         slider(P.fillSize, str(R.string.fill_size), 75, 100, str(R.string.percent))
         choice(P.fillBorder, str(R.string.fill_border), mapOf("KEEP" to str(R.string.fill_border_keep), "REMOVE" to str(R.string.fill_border_remove), "CONTINUE" to str(R.string.fill_border_continue)))
         choice(P.fillGrain, str(R.string.fill_grain), mapOf("NONE" to str(R.string.off), "LIGHT" to str(R.string.fill_grain_light), "FULL" to str(R.string.fill_grain_full)))
@@ -809,7 +816,7 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.look)) {
             choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing))) { reload() }
             only(p[P.searchTab] != "NONE", str(R.string.before_typing)) { slider(P.searchTabRows, str(R.string.before_typing_rows), 1, 10) }
-            switch(P.searchWindow, str(R.string.search_window)) { reload() }; only(p[P.searchWindow], str(R.string.search_window)) { slider(P.searchRadius, str(R.string.corner_radius), 0, 40, "dp") }; switch(P.searchCards, str(R.string.search_cards)); switch(P.searchOneRow, str(R.string.one_row))
+            switch(P.searchWindow, str(R.string.search_window)) { again() }; only(p[P.searchWindow], str(R.string.search_window)) { slider(P.searchRadius, str(R.string.corner_radius), 0, 40, "dp") }; switch(P.searchCards, str(R.string.search_cards)); switch(P.searchOneRow, str(R.string.one_row))
             color(P.searchColor, str(R.string.background_color)); only(p[P.nightMode] != "OFF", str(R.string.page_night)) { color(P.searchNightColor, str(R.string.background_night)).summary = str(R.string.background_night_about) }
         }
         section(str(R.string.keyboard)) {
