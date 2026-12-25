@@ -22,7 +22,7 @@ jobs:
       max-parallel: 18
       matrix:
         part: [clock]
-        api: [28, 30, 33, 36]
+        api: [26, 28, 31, 34, 36]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
