@@ -69,6 +69,11 @@ class Icons(private val app: App) {
             "Apps it has icons for: ${pack?.let { x -> app.apps.all.count { x.has(it.component, app.apps.alone(it)) } } ?: 0} of ${app.apps.all.size}")
     }
 
+    /** How the phone hands out icons, for the problem report. Null if in layers, as it should. */
+    fun aboutPhone(): String? = if (!layers.baked) null else app.apps.all.take(40).let { l ->
+        "App icons: the phone only hands out pictures, its shape ${if (layers.outline == null) "is not known" else "was found"}, layers read from ${l.count { layers.of(it) != null }} of ${l.size} apps"
+    }
+
     /** Drops everything if a setting that affects icons has changed. */
     fun refresh() {
         val p = app.prefs
@@ -140,7 +145,7 @@ class Icons(private val app: App) {
 
     /** Whether the icon of this app is one that can be continued: an older one, which is a single picture, that the pack has none for. */
     fun continues(e: AppEntry): Boolean = app.prefs[P.iconFrames] == "CONTINUE" && app.prefs[P.maskUnthemed] && pack != null && app.store.overrides[e.key]?.icon == null && older(e)
-    private fun older(e: AppEntry) = pack?.icon(e.component, app.apps.alone(e)) == null && moving(e, pack) == null && e.info.getIcon(0).let { it != null && it !is AdaptiveIconDrawable }
+    private fun older(e: AppEntry) = pack?.icon(e.component, app.apps.alone(e)) == null && moving(e, pack) == null && raw(e).let { it != null && it !is AdaptiveIconDrawable }
 
     /** Up to [most] of [apps] that the icon pack has none for, those with an older icon first: their icons show what is done with such. Found in the background. */
     fun uncovered(apps: List<AppEntry>, most: Int, show: (List<AppEntry>, Int) -> Unit) = trier.execute {
@@ -162,7 +167,7 @@ class Icons(private val app: App) {
     fun eachWay(apps: List<AppEntry>, ways: List<String>, show: (String, List<Bitmap>) -> Unit) = uncovered(apps, 1) { l, old -> trier.execute {
         val pack = pack?.takeIf { it.hasMask } ?: Examples.pack(app)
         // Made anew each time: drawing one leaves its layers where they were last.
-        fun icons() = listOfNotNull(Examples.scene(app), Examples.block(app), (if (old > 0) l.firstOrNull()?.info?.getIcon(0) else null) ?: ContextCompat.getDrawable(app, R.mipmap.ic_launcher))
+        fun icons() = listOfNotNull(Examples.scene(app), Examples.block(app), (if (old > 0) l.firstOrNull()?.let(::raw) else null) ?: layers.own())
         // The one that takes long comes last.
         for (w in ways.sortedBy { it == "CONTINUE" }) { val all = icons().mapIndexedNotNull { i, d -> try { framed(pack, d, i, "example", w) { } } catch (_: RuntimeException) { null } catch (_: OutOfMemoryError) { null } }; main.post { show(w, all) } }
     } }
@@ -176,7 +181,7 @@ class Icons(private val app: App) {
             for (e in apps) {
                 if (turn != asked.get()) break
                 try { if (pack == null) continue; var ms = -1L
-                    val b = shaded(styled(themed(pack, e.info.getIcon(0)!!, e.key.hashCode(), e.key) { ms = it })); main.post { if (turn == asked.get()) show(e, b, ms) }
+                    val b = shaded(styled(themed(pack, raw(e)!!, e.key.hashCode(), e.key) { ms = it })); main.post { if (turn == asked.get()) show(e, b, ms) }
                 } catch (x: RuntimeException) { android.util.Log.w("Mira", "The icon of ${e.key} cannot be continued", x) } catch (_: OutOfMemoryError) { break }
             }
             main.post { if (turn == asked.get()) show(null, null, -1) }
@@ -274,30 +279,31 @@ class Icons(private val app: App) {
     fun inShapes(apps: List<AppEntry>, shapes: List<() -> String>, pack: Boolean, each: (Int, Bitmap) -> Unit) = workers.execute {
         if (pack) measure(true)
         val d = adaptable(apps)
-        shapes.forEachIndexed { i, s -> val b = try { inShape(d, s()) } catch (_: RuntimeException) { return@forEachIndexed }; main.post { each(i, b) } }
+        shapes.forEachIndexed { i, s -> val b = try { shape(d, s()) } catch (_: RuntimeException) { return@forEachIndexed }; main.post { each(i, b) } }
     }
 
-    /**
-     * An icon that can take on any shape: best the first with a background that is easily seen on light and dark. Some phones hand out
-     * a fixed picture for every app; Mira's own icon is then the one that can.
-     */
-    internal fun adaptable(apps: List<AppEntry>): Drawable {
-        var any: Drawable? = null
+    /** An icon that can take on any shape: best the first with a background that is easily seen on light and dark. */
+    internal fun adaptable(apps: List<AppEntry>): AdaptiveIconDrawable {
+        var any: AdaptiveIconDrawable? = null
         for (e in apps.take(120)) {
-            val d = try { e.info.getIcon(0) } catch (_: RuntimeException) { null } as? AdaptiveIconDrawable ?: continue
+            val d = try { layers.of(e) ?: e.info.getIcon(0) } catch (_: RuntimeException) { null } as? AdaptiveIconDrawable ?: continue
             val ground = d.background ?: continue
             val c = createBitmap(1, 1).also { b -> ground.setBounds(-1, -1, 2, 2); ground.draw(Canvas(b)) }.getPixel(0, 0)
             if (Color.alpha(c) == 255 && androidx.core.graphics.ColorUtils.calculateLuminance(c) in .11.. .57) return d
             if (any == null) any = d
         }
-        return any ?: androidx.core.content.res.ResourcesCompat.getDrawable(app.resources, R.mipmap.ic_launcher, null)!!
+        return any ?: layers.own()
     }
 
-    private fun inShape(d: Drawable, cut: String): Bitmap {
-        if (d is AdaptiveIconDrawable) return shape(d, cut)
-        val inset = size * MARGIN; val path = IconShapes.path(cut, size - 2 * inset).apply { offset(inset, inset) }; val flat = draw { c -> d.fit(c) }
-        return styled(clip(path) { c -> c.drawColor(backgroundFor(flat)); d.fit(c, .68f * normalize(d)) }, at = path)
-    }
+    internal val layers = Layers(app)
+    init { IconShapes.phone = lazy { layers.outline } }
+
+    /** Whether anything is done with icons that takes their layers. If not, a phone's own pictures of them stay as they are. */
+    private fun apart() = app.prefs.let { p -> pack != null || p[P.iconShape] != "DEFAULT" || p[P.iconStyle] != "NORMAL" || p[P.monochrome] }
+
+    private fun raw(e: AppEntry): Drawable? = (if (apart()) layers.of(e) else null) ?: e.info.getIcon(0)
+
+    internal fun flat(d: Drawable) = draw { c -> d.fit(c) }
 
     private fun night() = "DRAWER_ICON" in app.prefs[P.nightTargets] && Look(app, app.prefs).night
 
@@ -344,7 +350,7 @@ class Icons(private val app: App) {
             while (id == 0 && x.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) if (x.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && x.name == "application")
                 { id = x.getAttributeResourceValue("http://schemas.android.com/apk/res/android", "roundIcon", 0); break }
             // A newer kind of icon fits any shape already.
-            if (id == 0) null else androidx.core.content.res.ResourcesCompat.getDrawable(r, id, null).takeIf { it !is android.graphics.drawable.AdaptiveIconDrawable }
+            if (id == 0) null else androidx.core.content.res.ResourcesCompat.getDrawable(r, id, null).takeIf { it !is AdaptiveIconDrawable && !(layers.baked && Layers.read(r, id) != null) }
         }
     } catch (_: Exception) { null } // Whatever is wrong with another app's files, its usual icon will do.
 
@@ -358,7 +364,7 @@ class Icons(private val app: App) {
     private fun render(e: AppEntry, pack: IconPack? = this.pack, m: Moving? = moving(e, pack), t: LocalDateTime = LocalDateTime.now()): Bitmap {
         if (m?.packed == true) picture(m, t, true)?.let { return it }
         pack?.icon(e.component, app.apps.alone(e))?.let { return styled(draw { c -> it.fit(c, normalize(it)) }) }
-        val raw = m?.takeIf { !it.packed }?.draw(t, seconds()) ?: (if (app.prefs[P.roundLegacy]) round(e) else null) ?: e.info.getIcon(0) ?: app.packageManager.defaultActivityIcon
+        val raw = m?.takeIf { !it.packed }?.draw(t, seconds()) ?: (if (app.prefs[P.roundLegacy]) round(e) else null) ?: raw(e) ?: app.packageManager.defaultActivityIcon
         return framed(pack, raw, e)
     }
 
@@ -417,11 +423,12 @@ class Icons(private val app: App) {
             if (d != null) shaded(shape(d)) else return app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.let(::of)
         }
         is Launchable.Do -> if (t.action == Action.APP_DRAWER) cache.getOrPut("action#drawer") { shape(ContextCompat.getDrawable(app, if (night()) R.drawable.ic_drawer_night else R.drawable.ic_drawer)!!) } else signed(t.action.sign)
-        is Launchable.Launch -> t.intent.resolveActivityInfo(app.packageManager, 0)?.let { i -> cache.getOrPut("${i.packageName}/${i.name}#opens") { of(i.loadIcon(app.packageManager)) } }
+        is Launchable.Launch -> t.intent.resolveActivityInfo(app.packageManager, 0)?.let { i -> cache.getOrPut("${i.packageName}/${i.name}#opens") { of(i) } }
         null -> null
     }
 
     fun of(d: Drawable?): Bitmap = shape(d ?: app.packageManager.defaultActivityIcon)
+    fun of(i: android.content.pm.ActivityInfo): Bitmap = of((if (apart()) layers.of(i) else null) ?: i.loadIcon(app.packageManager))
 
     /** One of Mira's drawings as an icon, in the colours that the icon of the app drawer has. */
     fun signed(@androidx.annotation.DrawableRes id: Int): Bitmap = cache.getOrPut("sign#$id") {
@@ -430,7 +437,7 @@ class Icons(private val app: App) {
         shape(if (Build.VERSION.SDK_INT >= 33) AdaptiveIconDrawable(ground, ink, drawing(-1)) else AdaptiveIconDrawable(ground, ink))
     }
 
-    /** A stored icon, made to match the others. One that fills its whole square is cut to the icon shape. */
+    /** A stored icon, made to match the others. One that is a tile, with rounded corners or without, takes on the icon shape. */
     private fun stored(b: ByteArray): Bitmap? = stored(b, cache)
     private fun stored(b: ByteArray, into: ConcurrentHashMap<String, Bitmap>): Bitmap? = into["stored#${b.contentHashCode()}"] ?: (if (Moving.isOne(b)) stand(b) else unstyled(b, app.prefs.shape(P.iconShape))?.let { if (app.prefs[P.styleOwnIcons]) styled(it) else it })?.also { into["stored#${b.contentHashCode()}"] = it }
 
@@ -445,9 +452,11 @@ class Icons(private val app: App) {
         val e = 1 + minOf(raw.width, raw.height) / 100
         val full = listOf(e to e, raw.width - 1 - e to e, e to raw.height - 1 - e, raw.width - 1 - e to raw.height - 1 - e)
             .all { (x, y) -> x in 0 until raw.width && y in 0 until raw.height && Color.alpha(raw.getPixel(x, y)) > 250 }
-        if (full) { val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset
-            clip(IconShapes.path(shape, inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }) { c -> d.fit(c, inner / size.toFloat()) }
-        } else draw { c -> d.fit(c, normalize(d)) }
+        val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset; val path = IconShapes.path(shape, inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
+        if (full) return clip(path) { c -> d.fit(c, inner / size.toFloat()) }
+        // Such as one from Nova, which had cut it to the shape chosen there. Next to an icon pack it may well be one of the pack's, and those stay as they are.
+        val tile = if (shape != "DEFAULT" && app.prefs[P.reshapeLegacy] && app.prefs[P.iconPack].isEmpty()) flat(d).let { b -> filled(b)?.let { b to it } } else null
+        if (tile != null) clip(path) { c -> c.spread(tile.first, tile.second, android.graphics.Rect(inset, inset, inset + inner, inset + inner)) } else draw { c -> d.fit(c, normalize(d)) }
     }
 
     /** How an icon that was just picked is going to look. */

@@ -134,7 +134,7 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
             val clock = whole?.getInt("${CLOCK}LEVEL_PER_TICK_ICON_ROUND", 0) ?: 0
             if (clock == 0) return null
             val hands = whole!!.run { Hands(getInt("${CLOCK}HOUR_LAYER_INDEX", -1), getInt("${CLOCK}MINUTE_LAYER_INDEX", -1), getInt("${CLOCK}SECOND_LAYER_INDEX", -1), getInt("${CLOCK}DEFAULT_HOUR", 0), getInt("${CLOCK}DEFAULT_MINUTE", 0), getInt("${CLOCK}DEFAULT_SECOND", 0)) }
-            return Moving(name, true, false, hands.second >= 0) { t, seconds -> picture(clock)?.takeIf { it is AdaptiveIconDrawable }?.let { hands.set(it, t, seconds) } }
+            return Moving(name, true, false, hands.second >= 0) { t, seconds -> (picture(clock) as? AdaptiveIconDrawable ?: Layers.read(res, clock))?.let { hands.set(it, t, seconds) } }
         }
     }
 

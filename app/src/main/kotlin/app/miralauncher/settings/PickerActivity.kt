@@ -115,7 +115,7 @@ class PickerActivity : ShadedActivity() {
             } catch (_: android.content.pm.PackageManager.NameNotFoundException) { emptyList() } catch (_: RuntimeException) { emptyList() }
             val all = found.sortedWith(compareBy(java.text.Collator.getInstance(), Pair<android.content.pm.ActivityInfo, String>::second).thenBy { it.first.name }).map { (i, label) ->
                 val own = i.name.substringAfterLast('.')
-                Choice(label, about = own, words = listOf(own), picture = { app.icons.of(i.loadIcon(pm)) }) { done(Launchable.Launch(Intent(Intent.ACTION_MAIN).setClassName(pkg, i.name), label)) }
+                Choice(label, about = own, words = listOf(own), picture = { app.icons.of(i) }) { done(Launchable.Launch(Intent(Intent.ACTION_MAIN).setClassName(pkg, i.name), label)) }
             }
             IconGrid.main.post { if (!isDestroyed && shown === here) list(all, str(R.string.search)) }
         }

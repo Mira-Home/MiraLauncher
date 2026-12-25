@@ -16,6 +16,9 @@ import kotlin.math.sin
 
 /** Icon outlines, for a square of the given size. */
 object IconShapes {
+    /** What the phone's own shape is, where it cannot be asked: see [Layers.outline]. */
+    @Volatile var phone: Lazy<String?> = lazyOf(null)
+
     /**
      * [shape] is a name from [Shapes.names], `CORNERS=` and what each corner is, or `OUTLINE=` and a measured outline.
      * After a colon may follow how it is adjusted, in percent.
@@ -66,7 +69,7 @@ object IconShapes {
                 }
                 close()
             }
-            else -> { // the device's own shape
+            else -> phone.value?.let { addPath(outline(it, size)) } ?: run { // the device's own shape
                 val m = Matrix().apply { setScale(size / MASK, size / MASK) }
                 AdaptiveIconDrawable(null, null).iconMask.transform(m, this)
             }
@@ -100,6 +103,10 @@ object IconShapes {
         }
     }
 
+    /** The outline of one icon as a shape name, or null if it is much too small for its picture. */
+    fun outline(icon: Bitmap): String? = reach(icon)?.let(::said)
+    private fun said(reach: FloatArray) = OUTLINE + reach.joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) }
+
     /** The outline that most of these icons share, as a shape name, or null if they have none in common. */
     fun shared(icons: List<Bitmap>): String? {
         val all = icons.mapNotNull(::reach)
@@ -107,7 +114,7 @@ object IconShapes {
         fun middle(of: List<FloatArray>) = FloatArray(STEPS) { i -> of.map { it[i] }.sorted()[of.size / 2] }
         val first = middle(all)
         val alike = all.filter { a -> a.indices.sumOf { abs(a[it] - first[it]).toDouble() } / STEPS < .035 }
-        return if (alike.size * 2 < icons.size) null else OUTLINE + middle(alike).joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) }
+        return if (alike.size * 2 < icons.size) null else said(middle(alike))
     }
 
     /** Each corner its own way: top left, top right, bottom right, bottom left. */

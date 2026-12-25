@@ -115,7 +115,7 @@ object Report {
             "Pages: ${p[P.pageCount]}", "On the pages: ${s.items.count { it.container == Box.DESKTOP }}", "In the dock: ${s.items.count { it.container == Box.DOCK }}", "Widgets: ${s.items.count { it.type == ItemType.WIDGET }}",
             "Folders on the home screen: ${folders.size}", "Folders in the drawer: ${s.groups.count { it.type == GroupType.FOLDER }}", "Tabs in the drawer: ${s.groups.count { it.type != GroupType.FOLDER }}", "Levels of folders: ${deepest(s)}",
             "Apps: ${app.apps.all.size}, of those in other profiles: ${app.apps.all.count { it.profile != -1L }}", "Hidden apps: ${s.hidden.size}", "Apps with a name or icon of their own: ${s.overrides.size}",
-        ) + (app.icons.aboutPack() ?: listOf("Icon pack: none")))
+        ) + (app.icons.aboutPack() ?: listOf("Icon pack: none")) + listOfNotNull(app.icons.aboutPhone()))
 
         val saved = p.snapshot()
         part("Settings that were changed", P.all.sortedBy { it.key }.mapNotNull { x -> saved[x.key]?.takeIf { it != x.default }?.let { "${x.key}: ${shown(x, it)}" } }.ifEmpty { listOf("none") })

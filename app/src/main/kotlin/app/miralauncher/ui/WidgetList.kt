@@ -118,7 +118,7 @@ class WidgetList(private val l: LauncherActivity, bg: Int, only: String? = null)
             main.post { if (h.preview.tag === w) h.preview.addView(ImageView(l).apply { setImageBitmap(l.app.icons.of(d)) }, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER)) }
         }
         if (w.sign != 0) return h.preview.addView(ImageView(l).apply { setImageResource(w.sign); setColorFilter(fg); setPadding(dp(14), dp(14), dp(14), dp(14)); background = Look.rounded(fg and 0x1FFFFFFF, dp(28).toFloat()) }, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
-        if (w.info == null) return picture(h.preview, android.graphics.drawable.BitmapDrawable(resources, l.app.icons.of(l.applicationInfo.loadIcon(l.packageManager))))
+        if (w.info == null) return picture(h.preview, android.graphics.drawable.BitmapDrawable(resources, l.app.icons.of(l.app.icons.layers.own())))
         live(w.info)?.let { v ->
             val p = l.app.prefs; val m = resources.displayMetrics
             val cw = m.widthPixels / l.app.store.cols(p); val ch = m.heightPixels * 3 / 4 / l.app.store.rows(p)

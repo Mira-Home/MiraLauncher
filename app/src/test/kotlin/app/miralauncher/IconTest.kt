@@ -16,6 +16,8 @@ import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Frame
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.IconShapes
+import app.miralauncher.icons.Icons
+import app.miralauncher.icons.Layers
 import app.miralauncher.icons.Pictures
 import app.miralauncher.model.P
 import app.miralauncher.model.Shapes
@@ -28,6 +30,7 @@ import androidx.core.graphics.ColorUtils
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.File
@@ -54,7 +57,61 @@ class IconTest {
     }
     private fun item(c: String, icon: String) = "<item component=\"ComponentInfo{$c}\" drawable=\"$icon\" />"
 
-    /** On a phone that hands out only fixed pictures, a frame around one of them would say little about a shape. */
+    /** Android on some phones, such as those of Honor, hands out every app's icon as a finished picture, even to the app itself. This one makes them round. */
+    @org.robolectric.annotation.Implements(android.content.res.Resources::class) class Baking : org.robolectric.shadows.ShadowResources() {
+        @org.robolectric.annotation.RealObject private lateinit var real: android.content.res.Resources
+        @org.robolectric.annotation.Implementation fun getDrawableForDensity(id: Int, density: Int, theme: android.content.res.Resources.Theme?): Drawable? {
+            fun <T> t(c: Class<T>, v: T?) = org.robolectric.util.ReflectionHelpers.ClassParameter.from(c, v)
+            val d: Drawable? = org.robolectric.shadow.api.Shadow.directlyOn(real, android.content.res.Resources::class.java, "getDrawableForDensity", t(Int::class.javaPrimitiveType!!, id), t(Int::class.javaPrimitiveType!!, density), t(android.content.res.Resources.Theme::class.java, theme))
+            if (d !is android.graphics.drawable.AdaptiveIconDrawable || real.getResourceTypeName(id) != "mipmap") return d
+            val b = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.clipPath(IconShapes.path("CIRCLE", 120f))
+            for (l in listOf(d.background, d.foreground)) { l.setBounds(-30, -30, 150, 150); l.draw(c) }
+            return android.graphics.drawable.BitmapDrawable(real, b)
+        }
+    }
+    private fun corner(b: Bitmap): Int = b.getPixel(b.width / 9, b.height / 9)
+
+    @Config(shadows = [Baking::class]) @Test fun iconsAreReadInLayersWhereThePhoneOnlyHasPictures() {
+        val icons = app.icons; val asked = androidx.core.content.res.ResourcesCompat.getDrawable(app.resources, R.mipmap.ic_launcher, null)
+        assertTrue("the phone hands out a picture", asked is android.graphics.drawable.BitmapDrawable); assertTrue(icons.layers.baked)
+        val read = Layers.read(app.resources, R.mipmap.ic_launcher); assertNotNull(read); assertNotNull(read!!.background); assertNotNull(read.foreground)
+        assertNull("a drawing is no icon in layers", Layers.read(app.resources, R.drawable.ic_fg))
+        app.prefs[P.iconShape] = "SQUARE"; val full = corner(icons.of(read)); assertEquals("Mira's own colour reaches the corner, with no frame around a picture", 255, full ushr 24)
+        assertTrue("dark, not a pale frame: ${Integer.toHexString(full)}", androidx.core.graphics.ColorUtils.calculateLuminance(full) < .1)
+        assertEquals("the icon for the pictures of the shapes", full, corner(icons.of(icons.adaptable(emptyList()))))
+        // What the phone does itself is its own shape, whatever it says about that.
+        app.prefs[P.iconShape] = "DEFAULT"; assertEquals("round", 0, corner(icons.of(read)) ushr 24)
+    }
+
+    @Config(shadows = [Baking::class]) @Test fun appsTakeOnAnyShapeWhereThePhoneOnlyHasPictures() {
+        TestPhone.install("t.a" to "Aa"); val app = TestPhone.app; val e = app.apps.all.single { it.component.packageName == "t.a" }
+        e.info.activityInfo.run { icon = R.mipmap.ic_launcher; applicationInfo.packageName = app.packageName }
+        assertTrue(e.info.getIcon(0) is android.graphics.drawable.BitmapDrawable)
+        assertTrue(app.icons.aboutPhone(), "of 1 apps" in app.icons.aboutPhone()!! && "read from 1 " in app.icons.aboutPhone()!!)
+        fun shown(shape: String): Bitmap { app.prefs[P.iconShape] = shape; app.icons.forgetAll(); return app.icons.of(e) }
+        assertTrue("not a pale frame", corner(shown("SQUARE")).let { it ushr 24 == 255 && androidx.core.graphics.ColorUtils.calculateLuminance(it) < .1 })
+        assertEquals("round", 0, corner(shown("DEFAULT")) ushr 24); assertEquals("round", 0, corner(shown("CIRCLE")) ushr 24)
+        if (android.os.Build.VERSION.SDK_INT >= 33) { app.prefs[P.monochrome] = true; val b = shown("SQUARE"); assertTrue("in one colour", androidx.core.graphics.ColorUtils.calculateLuminance(corner(b)) > .5) }
+        app.prefs[P.monochrome] = false; assertEquals(corner(shown("SQUARE")), corner(app.icons.of(e.info.activityInfo)))
+        app.prefs[P.iconFrames] = "CONTINUE"; app.prefs[P.maskUnthemed] = true
+        app.icons.let { i -> i.javaClass.getDeclaredField("pack").apply { isAccessible = true }.set(i, pack("")) }; assertFalse("it is no older icon", app.icons.continues(e))
+    }
+
+    /** Nova keeps the icons chosen there as pictures, cut to the shape it had at the time. */
+    @Test fun chosenIconsFollowTheShape() {
+        fun cut(shape: String) = Bitmap.createBitmap(150, 150, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).drawPath(IconShapes.path(shape, 150f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3568D4.toInt() }) }
+        fun shown(b: Bitmap, shape: String): Bitmap { app.prefs[P.iconShape] = shape; return app.icons.unstyled(Icons.png(b), app.prefs.shape(P.iconShape))!! }
+        fun Bitmap.side() = getPixel(width / 11, height / 4) ushr 24 // Outside a hexagon with its sides at the left and right cut off, inside a square.
+        val tile = cut("SQUIRCLE")
+        assertEquals("inside the squircle", 255, shown(tile, "SQUIRCLE").side()); assertEquals("cut to the hexagon", 0, shown(tile, "HEXAGON").side())
+        assertEquals("reaches the corner of a square", 0xFF3568D4.toInt(), corner(shown(tile, "SQUARE")))
+        assertEquals("no shape was chosen", 255, shown(tile, "DEFAULT").side())
+        assertEquals("a picture with an outline of its own keeps it", 0, corner(shown(cut("CIRCLE"), "SQUARE")) ushr 24)
+        app.prefs[P.iconPack] = "some.pack"; assertEquals("next to the icons of a pack", 255, shown(tile, "HEXAGON").side())
+        app.prefs[P.iconPack] = ""; app.prefs[P.reshapeLegacy] = false; assertEquals("nothing is to be reshaped", 255, shown(tile, "HEXAGON").side())
+    }
+
+    /** The shapes are shown with an icon that can take them, not with a frame around a picture. */
     @Test fun theShapesAreShownWithAnIconThatTakesThem() {
         TestPhone.install("t.a" to "Aa")
         val d = TestPhone.app.icons.adaptable(TestPhone.app.apps.all.toList()); assertTrue("$d", d is android.graphics.drawable.AdaptiveIconDrawable)
