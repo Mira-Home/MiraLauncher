@@ -8,8 +8,8 @@ jobs:
       fail-fast: false
       max-parallel: 12
       matrix:
-        nova: [8, 9]
-        part: [tour, variants]
+        nova: [9]
+        part: ["0/8", "1/8", "2/8", "3/8", "4/8", "5/8", "6/8", "7/8"]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -38,7 +38,7 @@ jobs:
             python3 -c "import json;json.dump(dict(l.rstrip('\n').split('\t') for l in open('names.tsv')),open('names.json','w'))"
             gh release download "$(gh api repos/$GITHUB_REPOSITORY/releases --jq '[.[]|select(.draft|not)][0].tag_name')" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' -O mira.apk
             echo "SCRIPT=packs.py" >> "$GITHUB_ENV"
-          else echo "SCRIPT=land.py" >> "$GITHUB_ENV"; fi
+          else echo "SCRIPT=names.py" >> "$GITHUB_ENV"; fi
           echo "NAME=nova$NOVA-$(echo "$PART" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
