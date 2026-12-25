@@ -131,8 +131,9 @@ object IconStyle {
         p.color = Color.BLACK; p.strokeWidth = size * .036f
         p.shader = android.graphics.SweepGradient(b.centerX(), b.centerY(), intArrayOf(0x4DFFFFFF, 0xD9FFFFFF.toInt(), 0x38FFFFFF, 0x4DFFFFFF, 0xFFFFFFFF.toInt(), 0x66FFFFFF, 0x4DFFFFFF), floatArrayOf(0f, .125f, .27f, .5f, .625f, .77f, 1f))
         c.drawPath(shape, p)
-        p.reset(); p.isAntiAlias = true; p.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-        c.drawPath(Path(shape).apply { toggleInverseFillType() }, p)
+        // A layer that keeps only what lies under the shape. Clearing all that is outside of it, in one go, left steps on newer versions.
+        p.reset(); p.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+        c.saveLayer(b, p); p.reset(); p.isAntiAlias = true; c.drawPath(shape, p); c.restore()
         c.restore()
     }
 
