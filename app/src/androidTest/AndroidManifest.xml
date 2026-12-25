@@ -12,5 +12,8 @@
         <activity android:name="app.miralauncher.test.Calendar" android:exported="false">
             <meta-data android:name="app.miralauncher.test.dynamic_icons" android:resource="@array/test_days" />
         </activity>
+        <activity android:name="app.miralauncher.test.NovaCalendar" android:exported="false">
+            <meta-data android:name="com.teslacoilsw.launcher.calendarIconArray" android:resource="@array/test_days" />
+        </activity>
     </application>
 </manifest>

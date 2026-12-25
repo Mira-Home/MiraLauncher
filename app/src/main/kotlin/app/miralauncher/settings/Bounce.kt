@@ -49,6 +49,24 @@ class Bounce private constructor(private val list: RecyclerView) : RecyclerView.
 
     companion object {
         private const val MOST = .18f
-        fun on(list: RecyclerView) { if (Build.VERSION.SDK_INT >= 31) Bounce(list).let { list.edgeEffectFactory = it; list.addOnChildAttachStateChangeListener(it) } }
+
+        /**
+         * The lines between the rows are drawn by the list. When rows are moved, by this or by an animation, Android moves their finished
+         * pictures without asking the list to draw again, and the lines would stay behind.
+         */
+        private fun follow(list: RecyclerView) {
+            var was = 0f
+            val look = android.view.ViewTreeObserver.OnPreDrawListener {
+                var now = 0f; for (i in 0 until list.childCount) now = now * 31 + list.getChildAt(i).translationY
+                if (now != was) { was = now; list.invalidate() }; true
+            }
+            list.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = v.viewTreeObserver.addOnPreDrawListener(look)
+                override fun onViewDetachedFromWindow(v: View) = v.viewTreeObserver.removeOnPreDrawListener(look)
+            })
+            if (list.isAttachedToWindow) list.viewTreeObserver.addOnPreDrawListener(look)
+        }
+
+        fun on(list: RecyclerView) { follow(list); if (Build.VERSION.SDK_INT >= 31) Bounce(list).let { list.edgeEffectFactory = it; list.addOnChildAttachStateChangeListener(it) } }
     }
 }

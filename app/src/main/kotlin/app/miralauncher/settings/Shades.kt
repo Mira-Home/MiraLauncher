@@ -149,7 +149,7 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
     override fun onResume() { super.onResume(); window.decorView.post(check) }
 }
 
-private val Context.screen: ShadedActivity? get() = generateSequence(this) { (it as? ContextWrapper)?.baseContext }.firstOrNull { it is ShadedActivity } as? ShadedActivity
+internal val Context.screen: ShadedActivity? get() = generateSequence(this) { (it as? ContextWrapper)?.baseContext }.firstOrNull { it is ShadedActivity } as? ShadedActivity
 
 /** The colours that apply here: those of the page, or in a question its own. Null for Mira's. */
 val Context.paint: Ink? get() = screen?.shades?.let { if (this is ShadedActivity) it.page else it.bar }

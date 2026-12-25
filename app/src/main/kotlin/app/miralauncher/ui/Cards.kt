@@ -88,7 +88,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         weather(); map()
         val all = Card.read(p[P.cards]); if (all.isEmpty()) return
         val now = Card.Now(LocalTime.now().run { hour * 60 + minute }, headphones(), charging(), wifi(), Card.devices(l), if (all.any { it.shown == Card.SKY }) forecast()?.sky?.name else null)
-        all.forEachIndexed { i, c -> if (c.due(now)) own(c, i) }
+        all.forEachIndexed { i, c -> if (!c.empty && c.due(now)) own(c, i) }
     }
 
     private fun headphones() = l.getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADPHONES }

@@ -135,7 +135,7 @@ class OnlineTest {
         install("t.a1" to "One"); p[P.cardPlaces] = setOf("DRAWER"); p[P.mapPlace] = berlin.write(); Online.MAP.allow(app, true)
         launcher { a ->
             a.openDrawer(); wait { a.picture("card-map"); asked.isNotEmpty() && java.io.File(app.cacheDir, "online/MAP").listFiles().orEmpty().size == asked.size }; a.picture("card-map")
-            assertTrue("\u00a9 OpenStreetMap contributors" in a.texts()); assertTrue("$asked", asked.size <= 6 && asked.toSet().size == asked.size); assertTrue("$asked", asked.all { it.startsWith("https://tile.openstreetmap.org/14/") })
+            assertTrue("\u00a9\ufe0e OpenStreetMap contributors" in a.texts()); assertTrue("$asked", asked.size <= 6 && asked.toSet().size == asked.size); assertTrue("$asked", asked.all { it.startsWith("https://tile.openstreetmap.org/14/") })
         }
     }
 

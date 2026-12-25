@@ -31,5 +31,6 @@
     <!-- Marks what has the user's colours: see Shades.kt -->
     <item name="shaded" type="id" />
     <item name="shaded_text" type="id" />
+    <item name="tile_ground" type="id" />
     <item name="engine_suggest" type="id" />
 </resources>

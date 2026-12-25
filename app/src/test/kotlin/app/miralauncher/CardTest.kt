@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.install
 import app.miralauncher.TestPhone.key
 import app.miralauncher.TestPhone.launcher
@@ -22,6 +23,7 @@ import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.settings.SetupActivity
+import app.miralauncher.ui.CardsView
 import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
@@ -97,6 +99,12 @@ class CardTest {
         }
     }
 
+    @Test fun anEmptyCardIsNotShown() {
+        install("t.a" to "One"); p[P.cardPlaces] = setOf("DRAWER")
+        fun cards(vararg c: Card): Int { p[P.cards] = Card.write(c.toList()); var n = -1; launcher { a -> a.openDrawer(); settle(); n = a.window.decorView.all().filterIsInstance<CardsView>().first().childCount }; return n }
+        assertEquals(0, cards(Card())); assertEquals(0, cards(Card(" "))); assertEquals("those with something on them", 2, cards(Card("Words"), Card(), Card(buttons = listOf(target("t.a")))))
+    }
+
     @Test fun cardsAreMadeInSettings() {
         install("t.a" to "One")
         ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "cards")).use { s -> s.onActivity { a ->
@@ -105,6 +113,7 @@ class CardTest {
             fun tap(name: String) { every(screen()).first { it.title == name }.performClick(); settle() }
             val one = app.getString(R.string.card_n, 1)
             tap(app.getString(R.string.new_card)); assertEquals(1, Card.read(p[P.cards]).size); assertEquals("its own page", one, a.title); a.picture("card-page")
+            a.supportFragmentManager.popBackStack(); settle(); assertEquals(app.getString(R.string.card_empty), every(screen()).first { it.title == one }.summary); tap(one)
             p[P.cards] = Card.write(listOf(Card("", target("t.a"), listOf(target("t.a"))), Card("Music", null, emptyList(), shown = Card.HEADPHONES)))
             a.supportFragmentManager.popBackStack(); settle(); a.picture("cards-settings")
             val lines = every(screen()); assertEquals("a line for each", 1, lines.count { it.title == one })

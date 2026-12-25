@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import androidx.core.graphics.ColorUtils
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import app.miralauncher.App
@@ -25,10 +26,22 @@ import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
 
+/** What samples show: apps that are used often, and others. */
+internal fun App.sampleApps() = (apps.frequent(4) + apps.visible()).distinctBy { it.key }.take(9)
+
+/** A folder in this [shape] with this [preview], to choose from. It lies on something that it stands out from, as on most wallpapers. */
+internal fun folderTile(c: Context, preview: String, shape: String) = App.of(c).let { app -> val p = app.prefs; val look = Look(c, p); val s = look.desktop(c); IconView(c, s).apply {
+    alone = true; isClickable = false; isFocusable = false; folder = app.sampleApps().map(app.icons::of).take(FolderShape.room(preview))
+    val color = s.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon)
+    val grounds = listOf(0xFF6B7488, 0xFF232936, 0xFFDCE1EA).map { it.toInt() }; fun seen(on: Int) = ColorUtils.calculateContrast(ColorUtils.compositeColors(color, on), on)
+    setTag(R.id.tile_ground, grounds.firstOrNull { seen(it) >= 1.5 } ?: grounds.maxBy(::seen))
+    folderLook = FolderLook(preview, shape, color, p[P.folderIconOutline], p[P.glass])
+} }
+
 /** Part of the home screen, dock, drawer or a folder, over the real wallpaper, drawn by what draws the real ones. It follows every change at once. With [look], half of it are icons that an icon pack does not cover. */
 class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = false) : Preference(c), SharedPreferences.OnSharedPreferenceChangeListener {
     private val app = App.of(c)
-    private val apps = app.apps.visible().let { all -> (app.apps.frequent(4) + all).distinctBy { it.key }.take(9) }
+    private val apps = app.sampleApps()
     private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
         ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
     private var hole: Hole? = null; private var bare = if (look && last.first == app.prefs[P.iconPack]) last.second else emptyList(); private var barePack: String? = if (bare.isEmpty()) null else last.first

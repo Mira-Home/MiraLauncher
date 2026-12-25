@@ -16,6 +16,9 @@ data class Card(val title: String = "", val main: Launchable? = null, val button
     /** What is going on around the phone. [sky] is the weather, if Mira may ask for it. */
     class Now(val minute: Int, val headphones: Boolean = false, val charging: Boolean = false, val wifi: Boolean = false, val devices: Set<String> = emptySet(), val sky: String? = null)
 
+    /** Whether there is nothing on it yet. */
+    val empty get() = title.isBlank() && main == null && buttons.isEmpty() && widget.isEmpty()
+
     /** Whether it belongs on the screen. Hours may run past midnight. */
     fun due(now: Now) = when (shown) {
         HOURS -> if (from <= to) now.minute in from until to else now.minute >= from || now.minute < to

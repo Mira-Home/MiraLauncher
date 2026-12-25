@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.MenuItem
 import android.view.View
+import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -304,13 +305,19 @@ class Page : PreferenceFragmentCompat() {
     }
 
     /** A few short ones are all in view and need one tap. [quiet]: the heading above says what they are for. */
-    private fun choice(x: Pref<String>, name: String, options: Map<String, String>, quiet: Boolean = false, f: (() -> Unit)? = null) = (if (x in CHIPS) Chips(ctx, quiet) else ListPreference(ctx)).add(name) {
+    private fun choice(x: Pref<String>, name: String, options: Map<String, String>, quiet: Boolean = false, pictures: ((List<String>) -> List<View>)? = null, f: (() -> Unit)? = null) = (if (pictures != null) Tiles(ctx, pictures) else if (x in CHIPS) Chips(ctx, quiet) else ListPreference(ctx)).add(name) {
         // A backup from a newer device can hold a choice that this one does not have.
         if (p[x] !in options && x.default in options) p[x] = x.default
         key = x.key; setDefaultValue(x.default); dialogTitle = name
         entryValues = options.keys.toTypedArray(); entries = options.values.toTypedArray(); summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
         if (f != null) setOnPreferenceChangeListener { _, _ -> view?.post { if (isAdded) f() }; true }
     }
+
+    /** An app in each shape. [of] says what a choice means. */
+    private fun inShapes(of: (String) -> String): (List<String>) -> List<View> = { values ->
+        val all = values.map { ImageView(ctx) }; app.icons.inShapes(app.sampleApps(), values.map { v -> { of(v) } }, "PACK" in values) { i, b -> all[i].setImageBitmap(b) }; all
+    }
+    private fun inShapes(x: Pref<String>) = inShapes { p.shape(x, it) }
 
     private fun names(m: Map<String, Int>) = m.mapValues { str(it.value) }
 
@@ -510,7 +517,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun drawer(part: String) { when (part) {
         "order" -> { choice(P.drawerSort, str(R.string.sort_by), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest))); switch(P.drawerFoldersFirst, str(R.string.folders_first)) }
-        "missing" -> { switch(P.drawerMissing, str(R.string.show_missing), str(R.string.missing_apps_about)); choice(P.missingShape, str(R.string.missing_shape), mapOf("SAME" to str(R.string.missing_shape_same)) + shapes()) }
+        "missing" -> { switch(P.drawerMissing, str(R.string.show_missing), str(R.string.missing_apps_about)); choice(P.missingShape, str(R.string.missing_shape), mapOf("SAME" to str(R.string.missing_shape_same)) + shapes(), pictures = inShapes(P.missingShape)) }
         "tabs" -> {
             switch(P.drawerTabs, str(R.string.show_tabs)) { again() }
             only(p[P.drawerTabs], str(R.string.show_tabs)) {
@@ -561,7 +568,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun folders(part: String) { when (part) {
         "icon" -> {
-            sample(P.folderCell); choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + shapes()) { app.icons.refresh(); reload() }; dial(P.folderIconShape, P.folderDials)
+            sample(P.folderCell); choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + shapes(), pictures = { v -> v.map { folderTile(ctx, p[P.folderPreview], p.shape(P.folderIconShape, it)) } }) { app.icons.refresh(); reload() }; dial(P.folderIconShape, P.folderDials)
             only(p[P.folderIconShape] != "NONE", str(R.string.background_shape)) {
                 switch(P.folderMatch, str(R.string.match_window)) { again() }; only(!p[P.folderMatch], str(R.string.match_window)) { color(P.folderIconColor, str(R.string.background_color)) }
                 switch(P.folderIconOutline, str(R.string.outline))
@@ -582,7 +589,7 @@ class Page : PreferenceFragmentCompat() {
         "cell" -> cell(P.folderCell)
         else -> {
             sample(P.folderCell)
-            section(str(R.string.icon)) { choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing))); sub("folders_icon") }
+            section(str(R.string.icon)) { choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing)), pictures = { v -> v.map { folderTile(ctx, it, p.shape(P.folderIconShape)) } }); sub("folders_icon") }
             section(str(R.string.open_folder)) { choice(P.folderStyle, str(R.string.popup_style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))) { reload() }
                 sub("folders_grid"); sub("folders_window"); sub("folders_name"); sub("folders_cell"); sub("folders_animation"); switch(P.folderGrey, str(R.string.grey_behind)) }
         }
@@ -615,9 +622,9 @@ class Page : PreferenceFragmentCompat() {
             sample(P.desktopCell, look = true)
             section(str(R.string.look)) {
                 link(str(R.string.icon_pack), IconPack.installed(ctx)[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; only(p[P.iconPack].isNotEmpty(), str(R.string.icon_pack)) { sub("icons_uncovered") }
-                choice(P.iconShape, str(R.string.icon_shape), shapes()) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
+                choice(P.iconShape, str(R.string.icon_shape), shapes(), pictures = inShapes(P.iconShape)) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
                 dial(P.iconShape, P.iconDials)
-                only(p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM", str(R.string.icon_shape)) { P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS)) } }
+                only(p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM", str(R.string.icon_shape)) { P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS), pictures = inShapes { kind -> "CORNERS=" + P.corners.joinToString(",") { if (it === c) kind else p[it] } }) } }
                 iconStyle()
             }
             section(str(R.string.size_and_names)) {
@@ -848,7 +855,7 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.own_cards)) {
             val all = Card.read(p[P.cards]); val c = ctx
             // A line for each. What it consists of is on its own page.
-            all.forEachIndexed { i, x -> link(x.title.ifEmpty { str(R.string.card_n, i + 1) }, if (x.main == null) whenShown(x) else str(R.string.card_line, PickerActivity.describe(c, x.main), whenShown(x))) { go("$CARD$i") }.apply {
+            all.forEachIndexed { i, x -> link(x.title.ifEmpty { str(R.string.card_n, i + 1) }, if (x.empty) str(R.string.card_empty) else if (x.main == null) whenShown(x) else str(R.string.card_line, PickerActivity.describe(c, x.main), whenShown(x))) { go("$CARD$i") }.apply {
                 x.main?.let(app.icons::of).let { if (it == null) setIcon(R.drawable.ic_page_cards) else icon = android.graphics.drawable.BitmapDrawable(resources, it) }; isIconSpaceReserved = true
             } }
             link(str(R.string.new_card), str(R.string.new_card_about)) { p[P.cards] = Card.write(all + Card()); go("$CARD${all.size}") }
@@ -965,7 +972,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun setupIcons() {
         sample(P.desktopCell)
-        choice(P.iconShape, str(R.string.icon_shape), shapes() - "CUSTOM") { app.icons.refresh(); reload() }; dial(P.iconShape, P.iconDials); slider(P.desktopCell.iconScale, str(R.string.icon_size), 40, 220, str(R.string.percent), 5)
+        choice(P.iconShape, str(R.string.icon_shape), shapes() - "CUSTOM", pictures = inShapes(P.iconShape)) { app.icons.refresh(); reload() }; dial(P.iconShape, P.iconDials); slider(P.desktopCell.iconScale, str(R.string.icon_size), 40, 220, str(R.string.percent), 5)
         switch(P.desktopCell.label, str(R.string.show_labels)); switch(P.iconShadow, str(R.string.icon_shadow))
         choice(P.nightMode, str(R.string.page_night), nights())
     }

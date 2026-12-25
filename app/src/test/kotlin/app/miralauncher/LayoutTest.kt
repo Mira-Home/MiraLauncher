@@ -3,6 +3,7 @@ package app.miralauncher
 import android.content.Intent
 import android.graphics.Color
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.preference.PreferenceFragmentCompat
@@ -15,11 +16,15 @@ import app.miralauncher.TestPhone.shown
 import app.miralauncher.backup.Themes
 import app.miralauncher.model.P
 import app.miralauncher.service.BadgeService
+import app.miralauncher.settings.Bounce
 import app.miralauncher.settings.Hole
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.Ink
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.settings.Shades
+import app.miralauncher.ui.FolderLook
+import app.miralauncher.ui.IconView
+import app.miralauncher.ui.Look
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -105,6 +110,55 @@ class LayoutTest {
         ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer")).use { s ->
             s.onActivity { settle(); assertNull(it.shades); p[P.drawerColor] = 0xFF102030.toInt(); settle() }
             s.onActivity { settle(); assertEquals(0xFF102030.toInt(), it.shades!!.page.ground); assertEquals(app.getString(R.string.action_app_drawer), it.title) }
+        }
+    }
+
+    /** The list draws the lines between its rows. It does not notice by itself that the rows have been moved. */
+    @Test fun theLinesFollowTheRows() { open("icons") { a ->
+        var drawn = 0
+        val list = object : RecyclerView(a) { override fun invalidate() { super.invalidate(); drawn++ } }
+        list.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(a)
+        list.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() { override fun getItemCount() = 9; override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) = Unit; override fun onCreateViewHolder(p: ViewGroup, t: Int) = object : RecyclerView.ViewHolder(View(a).apply { minimumHeight = 90 }) {} }
+        Bounce.on(list); a.setContentView(list); settle()
+        fun redrawn(move: () -> Unit): Int { list.viewTreeObserver.dispatchOnPreDraw(); drawn = 0; move(); list.viewTreeObserver.dispatchOnPreDraw(); return drawn }
+        assertEquals("at rest", 0, redrawn { }); assertEquals("a row", 1, redrawn { list.getChildAt(1).translationY = 40f }); assertEquals("and back", 1, redrawn { list.getChildAt(1).translationY = 0f })
+        if (android.os.Build.VERSION.SDK_INT < 31) return@open
+        val f = list.edgeEffectFactory; val edge = f.javaClass.getDeclaredMethod("createEdgeEffect", RecyclerView::class.java, Int::class.java).apply { isAccessible = true }.invoke(f, list, RecyclerView.EdgeEffectFactory.DIRECTION_TOP) as android.widget.EdgeEffect
+        assertEquals("pulled", 1, redrawn { edge.onPull(.3f, .5f) }); assertTrue(list.getChildAt(0).translationY > 0)
+        assertEquals("sprung back", 1, redrawn { edge.finish() }); assertEquals(0f, list.getChildAt(0).translationY)
+    } }
+
+    @Config(qualifiers = "w720dp-h360dp-land-night-xhdpi")
+    @Test fun choicesArePicturesOnTheSide() { TestPhone.install(*Array(9) { "t.a$it" to "App $it" }); p[P.folderPreview] = "NONE"; open("folders") { a ->
+        a.supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().first().findPreference<androidx.preference.ListPreference>(P.folderPreview.key)!!.performClick(); settle()
+        val box = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView; box.picture("tiles-side"); val on = box.findViewWithTag<View>("NONE")
+        assertTrue("what is chosen can be seen", on.getGlobalVisibleRect(android.graphics.Rect())); assertTrue("more in a row", box.all().filter { it.tag in listOf("GRID", "GRID_9", "STACK", "FAN") }.map { it.top }.toSet().size == 1)
+    } }
+
+    /** A folder's background can let the wallpaper through. The apps on it do not. */
+    @Test fun appsOnAFolderAreSolid() {
+        val style = Look(app, p).desktop(app); val red = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+        val v = IconView(app, style).apply { alone = true; folder = listOf(red); folderLook = FolderLook("FIRST", "CIRCLE", 0x40FFFFFF); layout(0, 0, 200, 200) }
+        val b = android.graphics.Bitmap.createBitmap(200, 200, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
+        assertEquals(Color.RED, b.getPixel(100, 100)); assertTrue("the background still does", Color.alpha(b.getPixel(100, 14)) in 0x30..0x50)
+    }
+
+    /** The choices of folders and shapes show what they stand for. */
+    @Test fun choicesArePictures() {
+        TestPhone.install(*Array(9) { "t.a$it" to "App $it" }); p[P.folderPreview] = "RADIAL_9"
+        for ((page, x, to) in listOf(Triple("folders", P.folderPreview, "FAN"), Triple("folders_icon", P.folderIconShape, "FLOWER"), Triple("icons", P.iconShape, "SQUIRCLE"), Triple("drawer_missing", P.missingShape, "SAME"))) open(page) { a ->
+            fun dialog() = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            val f = a.supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().first(); val line = f.findPreference<androidx.preference.ListPreference>(x.key)!!
+            line.performClick(); val d = dialog(); val box = d.window!!.decorView
+            fun tiles() = line.entryValues.map { v -> box.findViewWithTag<View>(v)!! }
+            repeat(50) { settle(); if (box.all().filterIsInstance<android.widget.ImageView>().filter { (it.parent.parent as View) in tiles() }.all { it.drawable != null }) return@repeat; Thread.sleep(20) }
+            box.picture("tiles-$page"); assertEquals("the one chosen now", listOf(p[x]), tiles().filter { it.isSelected }.map { it.tag })
+            for (v in box.all().filterIsInstance<android.widget.ImageView>().filter { (it.parent.parent as View) in tiles() }) assertNotNull("$page ${(v.parent.parent as View).tag}", v.drawable)
+            fun look(v: View) = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).let { b -> v.draw(android.graphics.Canvas(b)); IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.contentHashCode() }
+            // A few shapes mean the same as another, such as the phone's own.
+            val different = tiles().filter { !it.isSelected }.map { look((it as ViewGroup).getChildAt(0)) }.toSet().size
+            if (x == P.folderPreview) assertEquals(tiles().size - 1, different) else assertTrue("$page: $different", different >= 12)
+            box.findViewWithTag<View>(to).performClick(); settle(); assertFalse(d.isShowing); assertEquals(to, p[x])
         }
     }
 

@@ -307,8 +307,7 @@ class Prefs(context: Context) {
     }
 
     /** An icon shape by name, with everything needed to draw it: see [app.miralauncher.icons.IconShapes.path]. */
-    fun shape(p: Pref<String>): String {
-        val name = this[p]
+    fun shape(p: Pref<String>, /** Instead of the one chosen there. */ name: String = this[p]): String {
         if (name == "SAME") return shape(P.iconShape)
         if (name == "PACK") return this[P.packShape].substringAfter('\n', "").ifEmpty { "DEFAULT" }
         val dial = (if (p === P.folderIconShape) P.folderDials else P.iconDials)[name]

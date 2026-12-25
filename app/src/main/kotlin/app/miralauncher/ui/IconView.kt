@@ -34,6 +34,8 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     var icon: Bitmap? = null; set(v) { field = v; invalidate() }
     var label: String = ""; set(v) { field = v; contentDescription = v; text = null; invalidate() }
     var faded = false
+    /** Only the icon, as large as there is room for. */
+    var alone = false
     /** When set, this is a folder and these are its first icons. */
     var folder: List<Bitmap>? = null; set(v) { field = v; art = null; invalidate() }
     /** Fetches [folder] anew, as folders inside of it are drawn once for all. */
@@ -92,7 +94,7 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) { text = null }
 
     /** Whether the name is beside the icon: in a list, or where a cell is low and wide, as with the phone on its side. Below it, it would leave a tiny icon. */
-    private val beside get() = horizontal || style.label && width >= style.iconSize + dp(64) && height - textPaint.fontSpacing - dp(6) < style.iconSize * .75f
+    private val beside get() = !alone && (horizontal || style.label && width >= style.iconSize + dp(64) && height - textPaint.fontSpacing - dp(6) < style.iconSize * .75f)
 
     private fun layoutText(w: Int): StaticLayout = text?.takeIf { it.width == w } ?: run {
         val lines = if (style.singleLine || beside) 1 else 2
@@ -108,10 +110,11 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
     }
 
     /** Whether there is room for the name. Where the icon would be tiny because of it, as with large text on a low screen, the icon alone says more. */
-    private fun named() = style.label && (beside || minOf(style.iconSize, width - dp(2)).let { full -> height - layoutText(maxOf(1, width - dp(4))).height - dp(6) >= full * .5f })
+    private fun named() = !alone && style.label && (beside || minOf(style.iconSize, width - dp(2)).let { full -> height - layoutText(maxOf(1, width - dp(4))).height - dp(6) >= full * .5f })
 
     /** Where the icon is drawn; used to anchor popups and launch animations. */
     fun iconBounds(): RectF {
+        if (alone) { val s = minOf(width, height).toFloat(); return box.apply { set((width - s) / 2, (height - s) / 2, (width + s) / 2, (height + s) / 2) } }
         if (beside) {
             val s = minOf(style.iconSize, height - if (horizontal) dp(4) else minOf(dp(8), height / 8)).toFloat()
             val x = if (rtl) width - dp(12) - s else dp(12).toFloat()
@@ -154,6 +157,7 @@ class IconView(context: Context, private val style: CellStyle, private val horiz
             val m = s * app.miralauncher.icons.Icons.MARGIN
             val path = IconShapes.path(look.shape, s - 2 * m).apply { offset(b.left + m, b.top + m) }
             c.drawPath(path, paint)
+            paint.color = Color.BLACK // The background may let the wallpaper through, but the apps on it are solid.
             // The shape is a mask: nothing inside may stick out. Drawn as a filled path, whose edge is smooth, unlike that of a clipped canvas.
             val n = s.toInt()
             if (n <= 0) return

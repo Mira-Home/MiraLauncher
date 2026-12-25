@@ -67,6 +67,7 @@ class MovingTest {
         val clock = of(null, Bundle().apply { putInt("com.android.launcher3.LEVEL_PER_TICK_ICON_ROUND", R.mipmap.ic_launcher) })!!
         assertNotNull(clock.draw(now)); assertNotEquals(clock.moment(now), clock.moment(now.plusMinutes(1)))
         val day = of(Bundle().apply { putInt("t.x.dynamic_icons", R.string.app_name) }, null)!!
+        val nova = of(Bundle().apply { putInt("com.teslacoilsw.launcher.calendarIconArray", R.string.app_name) }, null)!!; assertNotEquals(nova.moment(now), nova.moment(now.plusDays(1)))
         assertNull("not a list of pictures", day.draw(now)); assertEquals(day.moment(now.withHour(1)), day.moment(now.withHour(2)))
     }
 

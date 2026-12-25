@@ -7,6 +7,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### New
 
+- The question about the folder preview shows a picture of each choice, and so do those about the shapes of folders, icons and missing apps.
 - Landscape can have its own rows and columns, under Home screen, Grid. Icons and widgets then have places of their own there, and moving
   them does not change the upright home screen.
 - The search bar on the home screen can show the weather. It needs the internet, so Mira asks first.
@@ -124,6 +125,10 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- The lines between settings follow when a page is pulled past its end.
+- A card with nothing on it is no longer shown.
+- The app icons of calendars that show the date in the way Nova asks for now do so in Mira too.
+- Apps on a folder are no longer see-through when the folder's background is.
 - The long-press menu was off to the side, partly outside the screen, in languages written from right to left.
 - In those languages, English names in lists and the numbers beside sliders stood on the wrong side, and so did some margins and arrows.
 - With the phone on its side, icons on the home screen were tiny. Where rows are low, their names are now beside them, which leaves room for the icons.

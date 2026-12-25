@@ -32,7 +32,9 @@ class MovingIconTest {
     }
 
     @Test fun calendarsShowTheDay() {
-        val m = of("Calendar"); fun day(d: Int) = m.at(LocalDateTime.of(2026, 1, d, 12, 0))
-        assertFalse(day(1).sameAs(day(2))); assertTrue(day(1).sameAs(day(31)))
+        for (name in listOf("Calendar", "NovaCalendar")) {
+            val m = of(name); fun day(d: Int) = m.at(LocalDateTime.of(2026, 1, d, 12, 0))
+            assertFalse(name, day(1).sameAs(day(2))); assertTrue(name, day(1).sameAs(day(31)))
+        }
     }
 }

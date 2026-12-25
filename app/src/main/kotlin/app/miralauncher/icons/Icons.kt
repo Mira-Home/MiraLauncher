@@ -257,12 +257,27 @@ class Icons(private val app: App) {
     }
 
     /** Finds the outline of the pack's icons, if something is to match it, once for each version of a pack. */
-    private fun measure() {
+    private fun measure(always: Boolean = false) {
         val p = app.prefs; val pack = pack
-        if (p[P.iconShape] != "PACK" && p[P.folderIconShape] != "PACK") return
+        if (!always && p[P.iconShape] != "PACK" && p[P.folderIconShape] != "PACK") return
         val which = if (pack == null) "" else "${pack.pkg} ${try { app.packageManager.getPackageInfo(pack.pkg, 0).lastUpdateTime } catch (_: android.content.pm.PackageManager.NameNotFoundException) { 0 }}"
         if (p[P.packShape].substringBefore('\n') == which && p[P.packShape].isNotEmpty()) return
         p[P.packShape] = "$which\n" + pack?.let { x -> IconShapes.shared(x.some(24).map { d -> draw { c -> d.fit(c) } }) }.orEmpty()
+    }
+
+    /** An app in each of these [shapes], one after another, on the main thread. The names are looked up late, as the outline of the pack may have to be found first. */
+    fun inShapes(apps: List<AppEntry>, shapes: List<() -> String>, pack: Boolean, each: (Int, Bitmap) -> Unit) = workers.execute {
+        if (pack) measure(true)
+        // One that can take on any shape shows it best.
+        val all = apps.asSequence().take(12).mapNotNull { try { it.info.getIcon(0) } catch (_: RuntimeException) { null } }.toList()
+        val d = all.firstOrNull { it is AdaptiveIconDrawable } ?: all.firstOrNull() ?: app.packageManager.defaultActivityIcon
+        shapes.forEachIndexed { i, s -> val b = try { inShape(d, s()) } catch (_: RuntimeException) { return@forEachIndexed }; main.post { each(i, b) } }
+    }
+
+    private fun inShape(d: Drawable, cut: String): Bitmap {
+        if (d is AdaptiveIconDrawable) return shape(d, cut)
+        val inset = size * MARGIN; val path = IconShapes.path(cut, size - 2 * inset).apply { offset(inset, inset) }; val flat = draw { c -> d.fit(c) }
+        return styled(clip(path) { c -> c.drawColor(backgroundFor(flat)); d.fit(c, .68f * normalize(d)) }, at = path)
     }
 
     private fun night() = "DRAWER_ICON" in app.prefs[P.nightTargets] && Look(app, app.prefs).night
@@ -457,13 +472,13 @@ class Icons(private val app: App) {
         return if (style != "GLYPH") IconStyle.glass(b, back, glyph, path, style) else IconStyle.glyph(b, back, glyph, path, p[P.iconTile], p[P.iconGlyph])
     }
 
-    private fun shape(d: Drawable): Bitmap {
-        if (app.prefs[P.iconStyle] == "NORMAL" || d !is AdaptiveIconDrawable) return styled(plain(d))
+    private fun shape(d: Drawable, cut: String = app.prefs.shape(P.iconShape)): Bitmap {
+        if (app.prefs[P.iconStyle] == "NORMAL" || d !is AdaptiveIconDrawable) return styled(plain(d, cut))
         val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset; val bleed = inner / 4
         // Layers are 108 units wide of which the middle 72 are visible.
         fun layer(x: Drawable) = draw { c -> x.setBounds(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed); x.draw(c) }
         val glyph = if (Build.VERSION.SDK_INT >= 33 && app.prefs[P.iconStyle] != "GLASS_COLOR") d.monochrome?.let { layer(it.mutate()) } else null
-        return styled(plain(d), d.background?.let(::layer), glyph)
+        return styled(plain(d, cut), d.background?.let(::layer), glyph, IconShapes.path(cut, size - 2 * size * MARGIN).apply { offset(size * MARGIN, size * MARGIN) })
     }
 
     /** Cut to the shape, as the app has it. */
