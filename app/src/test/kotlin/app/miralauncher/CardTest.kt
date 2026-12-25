@@ -189,6 +189,22 @@ class CardTest {
         } }
     }
 
+    /** A tap anywhere on a pack chooses it, on its icons too. */
+    @Test fun aPackIsChosenByATapOnItsIcons() {
+        install("t.a" to "One", "t.b" to "Two", "t.c" to "Three"); p[P.iconPack] = "some.pack"
+        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "packs")).use { s -> s.onActivity { a ->
+            settle(); val root = a.window.decorView; val icon = a.shown().filterIsInstance<IconView>().first()
+            val at = IntArray(2).also(icon::getLocationInWindow); val began = android.os.SystemClock.uptimeMillis()
+            for (what in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
+                android.view.MotionEvent.obtain(began, android.os.SystemClock.uptimeMillis(), what, at[0] + icon.width / 2f, at[1] + icon.height / 2f, 0).let { root.dispatchTouchEvent(it); it.recycle() }
+                shadowOf(android.os.Looper.getMainLooper()).idleFor(120, java.util.concurrent.TimeUnit.MILLISECONDS)
+            }
+            settle(); assertEquals("", p[P.iconPack])
+            // Nor does a keyboard stop at them.
+            assertTrue(ArrayList<android.view.View>().also { root.addFocusables(it, android.view.View.FOCUS_DOWN, android.view.View.FOCUSABLES_ALL) }.none { it is IconView })
+        } }
+    }
+
     @Test fun setupStepByStep() {
         install("t.a" to "One", "t.b" to "Two", "t.c" to "Three")
         app.store.save(Item(type = ItemType.SEARCH_BAR, w = 5f))

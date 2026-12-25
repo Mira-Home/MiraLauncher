@@ -13,6 +13,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
@@ -70,10 +71,12 @@ class Hole @JvmOverloads constructor(c: Context, attrs: AttributeSet? = null) : 
     private val page = (generateSequence(c) { (it as? ContextWrapper)?.baseContext }.firstOrNull { it is Activity } as? Activity)?.window?.decorView?.background as? PageWithHoles
 
     init {
-        setWillNotDraw(false); clipToOutline = true
+        setWillNotDraw(false); clipToOutline = true; descendantFocusability = FOCUS_BLOCK_DESCENDANTS
         outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) { o.setRoundRect(0, 0, v.width, v.height, radius); o.alpha = 0f } }
     }
 
+    /** What is in here is only a picture: a tap on it is one on the row that it belongs to. */
+    override fun onInterceptTouchEvent(e: MotionEvent) = true
     override fun onAttachedToWindow() { super.onAttachedToWindow(); page?.holes?.add(this); Paper.look(context) { paint = null; invalidate() } }
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); paint = null }
     override fun onDetachedFromWindow() { page?.holes?.remove(this); super.onDetachedFromWindow() }
