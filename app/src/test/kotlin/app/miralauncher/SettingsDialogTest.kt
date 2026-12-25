@@ -21,20 +21,20 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
-/** Choosing a color. */
+/** What the dialogs of the settings say and do. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h720dp-xhdpi")
-class ColorTest {
+class SettingsDialogTest {
     private val app get() = TestPhone.app
     private val folder = P.nightOwn.getValue("FOLDER")
 
     private fun page(name: String, f: (SettingsActivity) -> Unit) {
         ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, name)).use { s -> s.onActivity { settle(); f(it) } }
     }
-    private fun SettingsActivity.row(title: Int) = (supportFragmentManager.fragments.last() as PreferenceFragmentCompat).run {
+    private fun SettingsActivity.row(title: Int, of: Class<*> = androidx.preference.Preference::class.java) = (supportFragmentManager.fragments.last() as PreferenceFragmentCompat).run {
         fun all(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) all(it) else listOf(it) }
-        all(preferenceScreen).first { it.title == getString(title) }
+        all(preferenceScreen).first { it.title == getString(title) && of.isInstance(it) }
     }
     private fun SettingsActivity.open(title: Int): AlertDialog { row(title).performClick(); settle(); return ShadowDialog.getLatestDialog() as AlertDialog }
     private fun AlertDialog.views() = window!!.decorView.all()
@@ -69,6 +69,15 @@ class ColorTest {
     @Test fun whereItIsNotAutomaticNothingSaysSo() = page("drawer_colours") { a ->
         val d = a.open(R.string.background_color); assertFalse(d.getButton(AlertDialog.BUTTON_NEUTRAL)?.isShown == true); d.press(AlertDialog.BUTTON_NEGATIVE)
         assertEquals("Automatic", a.row(R.string.search_field).summary); assertEquals("#%08X".format(Look.field(app.prefs[P.drawerColor])), a.open(R.string.search_field).hex().text.toString())
+    }
+
+    @Test fun theDialogForAnAddressSaysWhatItIsFor() {
+        app.prefs[P.searchProvider] = "CUSTOM"
+        page("search") { a ->
+            a.row(R.string.custom_address, androidx.preference.EditTextPreference::class.java).performClick(); settle(); val d = (a.supportFragmentManager.fragments.last { it is androidx.fragment.app.DialogFragment } as androidx.fragment.app.DialogFragment).requireDialog()
+            val t = d.window!!.decorView.all().filterIsInstance<android.widget.TextView>().filter { it.isShown }.map { it.text.toString() }; d.window!!.decorView.picture("custom-address")
+            assertTrue("$t", t.containsAll(listOf("Custom address", "Use an https:// address containing %s")))
+        }
     }
 
     /** What the dialog starts with is what shows. */

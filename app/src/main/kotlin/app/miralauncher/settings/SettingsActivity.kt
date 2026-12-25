@@ -791,7 +791,7 @@ class Page : PreferenceFragmentCompat() {
     private fun search() {
         section(str(R.string.web)) {
             choice(P.searchProvider, str(R.string.search_engine), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + Engine.all(p).associate { it.key to it.name } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
-            only(p[P.searchProvider] == "CUSTOM", str(R.string.search_engine)) { EditTextPreference(ctx).add(str(R.string.custom_address)) { key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
+            only(p[P.searchProvider] == "CUSTOM", str(R.string.search_engine)) { EditTextPreference(ctx).add(str(R.string.custom_address)) { dialogTitle = title; dialogMessage = str(R.string.custom_address_error, "%s"); key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
                 setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } } }
             suggestions()
             many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.quickly(ctx) + Actions.MORE.mapValues { it.value.first })

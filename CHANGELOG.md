@@ -183,6 +183,7 @@ lines that were added since the one before it, and a release lists all of its se
 - The names of widgets are in the middle again, below their pictures.
 - A color that is "Automatic" starts as what you see when you change it, can no longer stay invisible once you choose one, and "Automatic" can
   be chosen again.
+- The box for the address of your own search engine has a title and says what belongs in it.
 - The pages "About" and "Feed" no longer say that Mira cannot go online. It does so only for what you turn on yourself.
 - After an update that was installed while Mira was on the screen, Mira is there again, not the launcher you used before it.
 - Files that cannot be written, such as on a full or disconnected drive, are reported instead of making Mira crash.
