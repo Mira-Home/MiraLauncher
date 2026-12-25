@@ -183,6 +183,7 @@ lines that were added since the one before it, and a release lists all of its se
 - The names of widgets are in the middle again, below their pictures.
 - A color that is "Automatic" starts as what you see when you change it, can no longer stay invisible once you choose one, and "Automatic" can
   be chosen again.
+- Names in the drawer and in folders can be read on strong colors too, such as in a red folder, where they stayed dark. A color that you have picked for them stays.
 - The shadow of the search bar on the home screen and in the drawer lies around it, and no longer turns a see-through bar gray.
 - With the glass effect, the settings no longer offer a shadow for the dock and for folders, which glass does not have.
 - Taking the clock off the status bar no longer brings up the signs for a locked rotation and for headphones, which then stayed there.

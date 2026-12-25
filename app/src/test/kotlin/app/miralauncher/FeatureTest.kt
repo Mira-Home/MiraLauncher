@@ -431,4 +431,15 @@ class FeatureTest {
         p[P.drawerCell.labelColor] = Color.WHITE; assertTrue("white on white cannot be read", drawer() != Color.WHITE)
         p[P.drawerCell.labelColor] = 0xFF202124.toInt(); p[P.nightMode] = "ALWAYS"; assertTrue("dark on a night background", androidx.core.graphics.ColorUtils.calculateLuminance(drawer()) > .5)
     }
+
+    @Test fun namesNobodyHasChosenAColorForCanBeRead() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as App; val p = app.prefs; p[P.nightMode] = "OFF"
+        for (h in 0 until 360 step 30) for (l in listOf(.1f, .3f, .5f, .6f, .8f)) {
+            val back = androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(h.toFloat(), .7f, l)); p[P.folderBackground] = back; p[P.drawerColor] = back
+            for ((where, ink) in listOf("folder" to Look(app, p).folderCell(app).color, "drawer" to Look(app, p).drawerCell(app).color))
+                androidx.core.graphics.ColorUtils.calculateContrast(ink, back).let { assertTrue("$where: ${Integer.toHexString(ink)} on ${Integer.toHexString(back)}: $it", it >= 3.8) }
+        }
+        val red = 0xFFCC3333.toInt(); p[P.folderBackground] = red; assertEquals(Color.WHITE, Look(app, p).folderCell(app).color)
+        p[P.folderCell.labelColor] = 0xFF202124.toInt(); assertEquals("chosen, and can be read", 0xFF202124.toInt(), Look(app, p).folderCell(app).color)
+    }
 }

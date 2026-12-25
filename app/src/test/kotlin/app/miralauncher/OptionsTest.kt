@@ -73,7 +73,7 @@ class OptionsTest {
         launcher { a -> val b = bar(a); assertNull(b.foreground); assertEquals(0f, b.elevation); assertEquals("only the field", 1, b.childCount) }
         p[P.drawerSearchOutline] = true; p[P.drawerSearchShadow] = true; p[P.drawerSearchRadius] = 4; p[P.drawerSearchButtons] = setOf("DATE", "VOICE", "WEATHER"); p[P.drawerSearchColor] = 0xFF204060.toInt()
         launcher { a ->
-            val b = bar(a); a.picture("drawer-search"); assertNotNull(b.foreground); assertTrue(b.elevation > 0)
+            val b = bar(a); a.picture("drawer-search"); assertNotNull(b.foreground); assertEquals("its shadow is not Android's, which lies beneath it too: see ShadeTest", 0f, b.elevation)
             assertTrue(a.shown().any { it.contentDescription == a.getString(R.string.action_voice_search) }); assertEquals("no weather without a yes", 3, b.childCount)
             val f = b.all().filterIsInstance<EditText>().single(); assertEquals("readable on its own colour", Color.WHITE, f.currentTextColor); assertTrue("room to type", f.width > b.width / 3)
             f.setText("bet"); settle(); assertEquals(listOf("Beta"), a.shown().filterIsInstance<IconView>().map { it.label })

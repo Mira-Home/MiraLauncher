@@ -36,10 +36,13 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
     /**
      * On a night-mode surface the chosen colour may be unreadable; then black or white is used instead.
      * Who chose both colours gets them, unless the names would as good as vanish, as they can after an import.
+     * As long as nobody has chosen one for the names, they get what reads best.
      */
     val color = p[c.labelColor].let { chosen ->
-        if (onBackground == null) chosen
-        else ColorUtils.setAlphaComponent(onBackground, 255).let { bg -> if (ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(chosen, 255), bg) < if (asSet && p.sp.contains(c.labelColor.key)) 1.3 else 3.0) Look.textOn(bg) else chosen }
+        val bg = ColorUtils.setAlphaComponent(onBackground ?: return@let chosen, 255); val other = Look.textOn(bg)
+        fun reads(ink: Int) = ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(ink, 255), bg)
+        val needs = if (!p.sp.contains(c.labelColor.key)) reads(other) else if (asSet) 1.3 else 3.0
+        if (reads(chosen) < needs) other else chosen
     }
 
     /** A folder icon's background, nudged if it would otherwise vanish into the surface behind it. */
