@@ -12,6 +12,7 @@ import android.util.TypedValue
 import android.view.View
 import androidx.core.graphics.ColorUtils
 import app.miralauncher.model.P
+import app.miralauncher.model.Pref
 import app.miralauncher.model.Prefs
 import java.util.Calendar
 import kotlin.math.roundToInt
@@ -109,6 +110,16 @@ class Look(private val c: Context, private val p: Prefs) {
     fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)
 
     companion object {
+        private val DAY = mapOf("DOCK" to P.dockColor, "SEARCH_BAR" to P.searchBarColor, "DRAWER" to P.drawerColor, "FOLDER_ICON" to P.folderIconColor, "FOLDER" to P.folderBackground, "POPUP" to P.popupColor)
+        /** What a surface has at night if no colour is set for it alone. The dock and folder icons keep their own. */
+        fun atNight(target: String, get: (Pref<Int>) -> Int): Int = when (target) {
+            "DRAWER_SEARCH" -> field(get(P.nightOwn.getValue("DRAWER")).takeIf { it != 0 } ?: atNight("DRAWER", get))
+            "DOCK", "FOLDER_ICON" -> get(DAY.getValue(target))
+            else -> ColorUtils.setAlphaComponent(get(P.nightColor), Color.alpha(get(DAY.getValue(target))))
+        }
+        /** A search field without a colour of its own, as it looks on this ground. */
+        fun field(ground: Int) = ColorUtils.compositeColors(textOn(ground) and 0x14FFFFFF, ColorUtils.setAlphaComponent(ground, 255))
+
         /** Not from the screen that asks: the settings may be dark or light by themselves. */
         fun systemNight() = android.content.res.Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 

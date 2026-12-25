@@ -360,7 +360,7 @@
     <string name="pages">ページ</string>
     <string name="feed">フィード</string>
     <string name="feed_from">フィードの提供元</string>
-    <string name="feed_about">最初のページを越えてスワイプすると開きます。Google Discoverや、オープンソースのフィードアプリの内容を表示できます。選んだアプリがそのページを描画し、自らインターネットに接続します。Miraはインターネットに接続できません。</string>
+    <string name="feed_about">最初のページを越えてスワイプすると開きます。Google Discoverや、オープンソースのフィードアプリの内容を表示できます。選んだアプリがそのページを描画し、自らインターネットに接続します。</string>
     <string name="no_feed">ページが設定されていないか、そのアプリが応答していません。[設定]、[ホーム画面] をご確認ください。</string>
     <string name="background">背景</string>
     <string name="vertical_padding">上下の余白</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">すべての設定をデフォルトに戻しますか?後で必要になりそうな場合は、先にバックアップを作成してください。</string>
     <string name="settings_reset">設定をリセットしました</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">GNU GPL v3で提供される自由ソフトウェアです。広告、トラッキング、インターネット接続はありません。Nova Launcherとは関係ありません。</string>
+    <string name="about_text">GNU GPL v3で提供される自由ソフトウェアです。広告やトラッキングはなく、インターネットにはご自身で有効にした機能のためだけに接続します。Nova Launcherとは関係ありません。</string>
     <string name="allow_automation">自動化アプリを許可</string>
     <string name="allow_automation_about">Taskerなどのアプリが%1$sを通じてランチャーの操作を実行できるようにします</string>
     <string name="restarted">再起動しました</string>

@@ -360,7 +360,7 @@
     <string name="pages">Сторінки</string>
     <string name="feed">Стрічка</string>
     <string name="feed_from">Джерело стрічки</string>
-    <string name="feed_about">Проведіть далі першої сторінки, щоб відкрити її. Її можуть заповнювати Google Discover і вільні додатки зі стрічкою. Вибраний додаток сам малює сторінку й сам виходить в інтернет; Mira не має доступу до нього.</string>
+    <string name="feed_about">Проведіть далі першої сторінки, щоб відкрити її. Її можуть заповнювати Google Discover і вільні додатки зі стрічкою. Вибраний додаток сам малює сторінку й сам виходить в інтернет.</string>
     <string name="no_feed">Сторінку не налаштовано, або її додаток не відповідає. Див. Налаштування, Головний екран.</string>
     <string name="background">Фон</string>
     <string name="vertical_padding">Вертикальний відступ</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">Повернути всім налаштуванням значення за умовчанням? Спершу зробіть резервну копію, якщо вони можуть ще знадобитися.</string>
     <string name="settings_reset">Налаштування скинуто</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">Вільне ПЗ за ліцензією GNU GPL v3. Без реклами, без стеження, без доступу до інтернету. Не пов’язано з Nova Launcher.</string>
+    <string name="about_text">Вільне ПЗ за ліцензією GNU GPL v3. Без реклами, без стеження, а в інтернет виходить лише для того, що ви ввімкнули самі. Не пов’язано з Nova Launcher.</string>
     <string name="allow_automation">Дозволити додатки для автоматизації</string>
     <string name="allow_automation_about">Дає таким додаткам, як Tasker, змогу виконувати дії лаунчера через %1$s</string>
     <string name="restarted">Перезапущено</string>

@@ -18,8 +18,9 @@ import app.miralauncher.ui.dp
 object Pickers {
     fun swatch(c: Context, color: Int) = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color); setStroke(c.dp(1), Color.GRAY); setSize(c.dp(28), c.dp(28)) }
 
-    /** ARGB sliders plus a hex field. */
-    fun color(c: Context, title: String, start: Int, done: (Int) -> Unit) {
+    /** ARGB sliders plus a hex field. A color that need not be set, which is 0 then, starts as what it is by itself, [auto]. */
+    fun color(c: Context, title: String, set: Int, auto: Int? = null, done: (Int) -> Unit) {
+        val start = if (set == 0 && auto != null) auto else set
         var color = start
         val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(24), c.dp(12), c.dp(24), 0) }
         val show = View(c); val hex = EditText(c).apply { setSingleLine() }
@@ -35,7 +36,11 @@ object Pickers {
             busy = false
         }
         for ((s, b) in bars) b.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(x: SeekBar, v: Int, user: Boolean) { if (user && !busy) { color = color and (255 shl s).inv() or (v shl s); sync(true) } }
+            override fun onProgressChanged(x: SeekBar, v: Int, user: Boolean) { if (user && !busy) {
+                // Nobody chooses the red of something that cannot be seen.
+                if (s != 24 && Color.alpha(color) == 0) color = color or (255 shl 24)
+                color = color and (255 shl s).inv() or (v shl s); sync(true)
+            } }
             override fun onStartTrackingTouch(x: SeekBar) = Unit
             override fun onStopTrackingTouch(x: SeekBar) = Unit
         })
@@ -46,7 +51,8 @@ object Pickers {
         })
         box.addView(hex); box.addView(show, 0, LinearLayout.LayoutParams(c.dp(48), c.dp(48)))
         sync(true)
-        Question(c).setTitle(title).setView(box).setPositiveButton(android.R.string.ok) { _, _ -> done(color) }.setNegativeButton(android.R.string.cancel, null).show()
+        Question(c).setTitle(title).setView(box).setPositiveButton(android.R.string.ok) { _, _ -> done(if (color == start) set else color) }.setNegativeButton(android.R.string.cancel, null)
+            .apply { if (auto != null) setNeutralButton(R.string.color_automatic) { _, _ -> done(0) } }.show()
     }
 
     /** Checklist of every installed app; [done] receives the ticked keys. [original] lists apps by their own names. */

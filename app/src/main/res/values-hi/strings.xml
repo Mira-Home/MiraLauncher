@@ -360,7 +360,7 @@
     <string name="pages">पेज</string>
     <string name="feed">फ़ीड</string>
     <string name="feed_from">फ़ीड देने वाला ऐप</string>
-    <string name="feed_about">इसे खोलने के लिए, पहले पेज से आगे स्वाइप करें। Google Discover और मुफ़्त सॉफ़्टवेयर वाले फ़ीड ऐप इसमें सामग्री दिखा सकते हैं। आपका चुना हुआ ऐप खुद यह पेज बनाता है और खुद इंटरनेट से जुड़ता है; Mira के पास इंटरनेट का ऐक्सेस नहीं है।</string>
+    <string name="feed_about">इसे खोलने के लिए, पहले पेज से आगे स्वाइप करें। Google Discover और मुफ़्त सॉफ़्टवेयर वाले फ़ीड ऐप इसमें सामग्री दिखा सकते हैं। आपका चुना हुआ ऐप खुद यह पेज बनाता है और खुद इंटरनेट से जुड़ता है।</string>
     <string name="no_feed">यह पेज सेट अप नहीं है या इसका ऐप जवाब नहीं दे रहा। सेटिंग, होम स्क्रीन देखें।</string>
     <string name="background">बैकग्राउंड</string>
     <string name="vertical_padding">ऊपर-नीचे की खाली जगह</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">क्या हर सेटिंग को डिफ़ॉल्ट पर रीसेट करना है? अगर बाद में इनकी ज़रूरत पड़ सकती है, तो पहले बैकअप बनाएं।</string>
     <string name="settings_reset">सेटिंग रीसेट की गईं</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">GNU GPL v3 के तहत मुफ़्त और आज़ाद सॉफ़्टवेयर। न विज्ञापन, न ट्रैकिंग, न इंटरनेट का ऐक्सेस। Nova Launcher से इसका कोई संबंध नहीं है।</string>
+    <string name="about_text">GNU GPL v3 के तहत मुफ़्त और आज़ाद सॉफ़्टवेयर। न विज्ञापन, न ट्रैकिंग; इंटरनेट से सिर्फ़ उन सुविधाओं के लिए जुड़ता है जिन्हें आप खुद चालू करते हैं। Nova Launcher से इसका कोई संबंध नहीं है।</string>
     <string name="allow_automation">ऑटोमेशन ऐप को अनुमति दें</string>
     <string name="allow_automation_about">Tasker जैसे ऐप को %1$s के ज़रिए लॉन्चर की कार्रवाइयां चलाने देता है</string>
     <string name="restarted">फिर से चालू किया गया</string>

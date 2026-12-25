@@ -360,7 +360,7 @@
     <string name="pages">Sayfalar</string>
     <string name="feed">Akış</string>
     <string name="feed_from">Akış sağlayıcısı</string>
-    <string name="feed_about">Açmak için ilk sayfanın ötesine kaydırın. Google Discover ve özgür akış uygulamaları burayı doldurabilir. Seçtiğiniz uygulama sayfayı kendisi çizer ve internete kendisi bağlanır; Mira’nın internet erişimi yoktur.</string>
+    <string name="feed_about">Açmak için ilk sayfanın ötesine kaydırın. Google Discover ve özgür akış uygulamaları burayı doldurabilir. Seçtiğiniz uygulama sayfayı kendisi çizer ve internete kendisi bağlanır.</string>
     <string name="no_feed">Bu sayfa ayarlanmamış veya uygulaması yanıt vermiyor. Bkz. Ayarlar, Ana ekran.</string>
     <string name="background">Arka plan</string>
     <string name="vertical_padding">Dikey boşluk</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">Tüm ayarlar varsayılanlarına döndürülsün mü? Bunlara daha sonra ihtiyacınız olabilirse önce yedek oluşturun.</string>
     <string name="settings_reset">Ayarlar sıfırlandı</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">GNU GPL v3 kapsamında özgür yazılım. Reklam yok, izleme yok, internet erişimi yok. Nova Launcher ile bağlantısı yoktur.</string>
+    <string name="about_text">GNU GPL v3 kapsamında özgür yazılım. Reklam yok, izleme yok; internete yalnızca kendi etkinleştirdikleriniz için bağlanır. Nova Launcher ile bağlantısı yoktur.</string>
     <string name="allow_automation">Otomasyon uygulamalarına izin ver</string>
     <string name="allow_automation_about">Tasker gibi uygulamaların %1$s üzerinden launcher işlemleri yapmasına olanak tanır</string>
     <string name="restarted">Yeniden başlatıldı</string>

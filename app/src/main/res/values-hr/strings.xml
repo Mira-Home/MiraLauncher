@@ -360,7 +360,7 @@
     <string name="pages">Stranice</string>
     <string name="feed">Feed</string>
     <string name="feed_from">Davatelj feeda</string>
-    <string name="feed_about">Povucite dalje od prve stranice da biste ga otvorili. Mogu ga popuniti Google Discover i slobodne aplikacije za feed. Odabrana aplikacija iscrtava stranicu i ima vlastiti pristup internetu; Mira ga nema.</string>
+    <string name="feed_about">Povucite dalje od prve stranice da biste ga otvorili. Mogu ga popuniti Google Discover i slobodne aplikacije za feed. Odabrana aplikacija iscrtava stranicu i ima vlastiti pristup internetu.</string>
     <string name="no_feed">Nije postavljena nijedna stranica ili njezina aplikacija ne reagira. Pogledajte Postavke, Početni zaslon.</string>
     <string name="background">Pozadina</string>
     <string name="vertical_padding">Okomiti razmak</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">Vratiti sve postavke na zadane vrijednosti? Najprije izradite sigurnosnu kopiju ako biste ih mogli ponovno trebati.</string>
     <string name="settings_reset">Postavke su vraćene na zadano</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">Slobodni softver pod licencijom GNU GPL v3. Bez oglasa, bez praćenja, bez dopuštenja za internet. Nije povezano s aplikacijom Nova Launcher.</string>
+    <string name="about_text">Slobodni softver pod licencijom GNU GPL v3. Bez oglasa, bez praćenja, a na internet se povezuje samo za ono što sami uključite. Nije povezano s aplikacijom Nova Launcher.</string>
     <string name="allow_automation">Dopusti aplikacije za automatizaciju</string>
     <string name="allow_automation_about">Omogućuje aplikacijama kao što je Tasker pokretanje radnji pokretača pomoću %1$s</string>
     <string name="restarted">Ponovno pokrenuto</string>

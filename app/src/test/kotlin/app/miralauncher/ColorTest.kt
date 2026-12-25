@@ -1,0 +1,80 @@
+package app.miralauncher
+
+import android.content.Intent
+import android.graphics.Color
+import android.widget.EditText
+import android.widget.SeekBar
+import androidx.appcompat.app.AlertDialog
+import androidx.preference.PreferenceFragmentCompat
+import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.all
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.model.P
+import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.ui.Look
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+
+/** Choosing a color. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h720dp-xhdpi")
+class ColorTest {
+    private val app get() = TestPhone.app
+    private val folder = P.nightOwn.getValue("FOLDER")
+
+    private fun page(name: String, f: (SettingsActivity) -> Unit) {
+        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, name)).use { s -> s.onActivity { settle(); f(it) } }
+    }
+    private fun SettingsActivity.row(title: Int) = (supportFragmentManager.fragments.last() as PreferenceFragmentCompat).run {
+        fun all(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) all(it) else listOf(it) }
+        all(preferenceScreen).first { it.title == getString(title) }
+    }
+    private fun SettingsActivity.open(title: Int): AlertDialog { row(title).performClick(); settle(); return ShadowDialog.getLatestDialog() as AlertDialog }
+    private fun AlertDialog.views() = window!!.decorView.all()
+    private fun AlertDialog.hex() = views().filterIsInstance<EditText>().single()
+    private fun AlertDialog.press(which: Int) { getButton(which).performClick(); settle() }
+    /** As a finger does. */
+    private fun AlertDialog.move(name: Int, v: Int) {
+        val b = views().filterIsInstance<SeekBar>().first { it.contentDescription == app.getString(name) }
+        val m = android.widget.ProgressBar::class.java.getDeclaredMethod("setProgressInternal", Int::class.java, Boolean::class.java, Boolean::class.java).apply { isAccessible = true }; m.invoke(b, v, true, false); settle()
+    }
+    private fun argb(s: String) = Color.parseColor(s)
+
+    @Test fun anAutomaticColorCanBeSetAndGoesBack() = page("themes_night") { a ->
+        val now = Look.atNight("FOLDER") { app.prefs[it] }; assertEquals("Automatic", a.row(R.string.open_folders).summary)
+        var d = a.open(R.string.open_folders); assertEquals("starts as it looks", "#%08X".format(now), d.hex().text.toString()); d.window!!.decorView.picture("color-automatic")
+        d.press(AlertDialog.BUTTON_POSITIVE); assertEquals("nothing was changed", 0, app.prefs[folder]); assertEquals("Automatic", a.row(R.string.open_folders).summary)
+        d = a.open(R.string.open_folders); d.hex().setText("#FF336699"); d.press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals(argb("#FF336699"), app.prefs[folder]); assertEquals("#FF336699", a.row(R.string.open_folders).summary)
+        d = a.open(R.string.open_folders); assertEquals("#FF336699", d.hex().text.toString()); assertEquals("Automatic", d.getButton(AlertDialog.BUTTON_NEUTRAL).text); d.press(AlertDialog.BUTTON_NEUTRAL)
+        assertEquals(0, app.prefs[folder]); assertEquals("Automatic", a.row(R.string.open_folders).summary)
+        d = a.open(R.string.open_folders); d.hex().setText("#FF336699"); d.press(AlertDialog.BUTTON_NEGATIVE); assertEquals("cancelled", 0, app.prefs[folder])
+    }
+
+    /** The dock has no background at first. Making it red is no use while it cannot be seen. */
+    @Test fun aColorThatIsChosenCanBeSeen() = page("themes_night") { a ->
+        app.prefs[P.dockColor] = 0; val d = a.open(R.string.page_dock); assertEquals("#00000000", d.hex().text.toString())
+        d.move(R.string.red, 200); assertEquals("#FFC80000", d.hex().text.toString())
+        d.move(R.string.opacity, 0); assertEquals("it can still be made clear", "#00C80000", d.hex().text.toString()); d.move(R.string.opacity, 128); assertEquals("#80C80000", d.hex().text.toString())
+        d.move(R.string.blue, 16); assertEquals("and stays half clear", "#80C80010", d.hex().text.toString())
+    }
+
+    @Test fun whereItIsNotAutomaticNothingSaysSo() = page("drawer_colours") { a ->
+        val d = a.open(R.string.background_color); assertFalse(d.getButton(AlertDialog.BUTTON_NEUTRAL)?.isShown == true); d.press(AlertDialog.BUTTON_NEGATIVE)
+        assertEquals("Automatic", a.row(R.string.search_field).summary); assertEquals("#%08X".format(Look.field(app.prefs[P.drawerColor])), a.open(R.string.search_field).hex().text.toString())
+    }
+
+    /** What the dialog starts with is what shows. */
+    @Test fun atNightIsWhatShowsAtNight() {
+        val p = app.prefs; p[P.nightMode] = "ALWAYS"; p[P.nightColor] = argb("#FF102030"); p[P.folderBackground] = argb("#80FFFFFF"); p[P.dockColor] = argb("#FF445566"); p[P.popupColor] = argb("#FFFFFFFF")
+        val l = Look(app, p); val at = { k: String -> Look.atNight(k) { p[it] } }
+        assertEquals(l.folder, at("FOLDER")); assertEquals(l.dock, at("DOCK")); assertEquals(l.popup, at("POPUP")); assertEquals(l.drawer, at("DRAWER")); assertEquals(l.searchBar, at("SEARCH_BAR")); assertEquals(l.folderIcon, at("FOLDER_ICON"))
+    }
+}

@@ -360,7 +360,7 @@
     <string name="pages">Paĝoj</string>
     <string name="feed">Fluo</string>
     <string name="feed_from">Provizanto de la fluo</string>
-    <string name="feed_about">Ŝovu preter la unuan paĝon por malfermi ĝin. Google Discover kaj liberaj fluaplikaĵoj povas plenigi ĝin. La elektita aplikaĵo mem desegnas la paĝon kaj mem iras interreten; Mira ne havas aliron al la interreto.</string>
+    <string name="feed_about">Ŝovu preter la unuan paĝon por malfermi ĝin. Google Discover kaj liberaj fluaplikaĵoj povas plenigi ĝin. La elektita aplikaĵo mem desegnas la paĝon kaj mem iras interreten.</string>
     <string name="no_feed">La paĝo ne estas agordita, aŭ ĝia aplikaĵo ne respondas. Vidu: Agordoj, Hejmekrano.</string>
     <string name="background">Fono</string>
     <string name="vertical_padding">Vertikala spaco</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">Ĉu restarigi ĉiujn apriorajn agordojn? Unue kreu sekurkopion, se vi eble bezonos ilin denove.</string>
     <string name="settings_reset">Agordoj restarigitaj</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">Libera programaro laŭ GNU GPL v3. Sen reklamoj, sen spurado, sen aliro al la interreto. Ne ligita al Nova Launcher.</string>
+    <string name="about_text">Libera programaro laŭ GNU GPL v3. Sen reklamoj, sen spurado, kaj interrete nur por tio, kion vi mem ŝaltas. Ne ligita al Nova Launcher.</string>
     <string name="allow_automation">Permesi aŭtomatigajn aplikaĵojn</string>
     <string name="allow_automation_about">Lasas aplikaĵojn kiel Tasker plenumi agojn de la lanĉilo per %1$s</string>
     <string name="restarted">Restartigita</string>

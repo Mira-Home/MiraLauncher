@@ -360,7 +360,7 @@
     <string name="pages">الصفحات</string>
     <string name="feed">الخلاصة</string>
     <string name="feed_from">مصدر الخلاصة</string>
-    <string name="feed_about">مرِّر سريعًا إلى ما بعد الصفحة الأولى لفتحها. يمكن أن تملأها خدمة Google Discover وتطبيقات الخلاصات الحرة. التطبيق الذي تختاره يرسم الصفحة بنفسه ويتصل بالإنترنت بنفسه؛ ولا يمكن لتطبيق Mira الوصول إلى الإنترنت.</string>
+    <string name="feed_about">مرِّر سريعًا إلى ما بعد الصفحة الأولى لفتحها. يمكن أن تملأها خدمة Google Discover وتطبيقات الخلاصات الحرة. التطبيق الذي تختاره يرسم الصفحة بنفسه ويتصل بالإنترنت بنفسه.</string>
     <string name="no_feed">لم يتم إعداد هذه الصفحة، أو أن تطبيقها لا يستجيب. راجِع الإعدادات، الشاشة الرئيسية.</string>
     <string name="background">الخلفية</string>
     <string name="vertical_padding">المسافة العمودية</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">هل تريد إعادة ضبط كل الإعدادات على القيم التلقائية؟ أنشِئ نسخة احتياطية أولاً إذا كنت قد تحتاج إليها مجددًا.</string>
     <string name="settings_reset">تمت إعادة ضبط الإعدادات</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">برنامج حر بموجب رخصة GNU GPL v3. بلا إعلانات، وبلا تتبّع، وبلا وصول إلى الإنترنت. غير تابع لـ Nova Launcher.</string>
+    <string name="about_text">برنامج حر بموجب رخصة GNU GPL v3. بلا إعلانات، وبلا تتبّع، ولا يتصل بالإنترنت إلا لما تفعّله بنفسك. غير تابع لـ Nova Launcher.</string>
     <string name="allow_automation">السماح لتطبيقات الأتمتة</string>
     <string name="allow_automation_about">يتيح لتطبيقات مثل Tasker تنفيذ إجراءات مشغّل التطبيقات عبر %1$s</string>
     <string name="restarted">تمت إعادة التشغيل</string>

@@ -360,7 +360,7 @@
     <string name="pages">Trang</string>
     <string name="feed">Bảng tin</string>
     <string name="feed_from">Nguồn bảng tin</string>
-    <string name="feed_about">Vuốt qua trang đầu tiên để mở. Google Discover và các ứng dụng bảng tin tự do có thể cung cấp nội dung cho trang này. Ứng dụng bạn chọn tự vẽ trang và tự kết nối Internet; Mira không có quyền truy cập Internet.</string>
+    <string name="feed_about">Vuốt qua trang đầu tiên để mở. Google Discover và các ứng dụng bảng tin tự do có thể cung cấp nội dung cho trang này. Ứng dụng bạn chọn tự vẽ trang và tự kết nối Internet.</string>
     <string name="no_feed">Trang này chưa được thiết lập, hoặc ứng dụng của trang không phản hồi. Hãy xem Cài đặt, Màn hình chính.</string>
     <string name="background">Nền</string>
     <string name="vertical_padding">Khoảng đệm dọc</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">Đặt lại mọi chế độ cài đặt về mặc định? Hãy sao lưu trước nếu bạn có thể cần lại chúng.</string>
     <string name="settings_reset">Đã đặt lại chế độ cài đặt</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">Phần mềm tự do theo giấy phép GNU GPL v3. Không quảng cáo, không theo dõi, không truy cập Internet. Không liên kết với Nova Launcher.</string>
+    <string name="about_text">Phần mềm tự do theo giấy phép GNU GPL v3. Không quảng cáo, không theo dõi, và chỉ kết nối Internet cho những gì bạn tự bật. Không liên kết với Nova Launcher.</string>
     <string name="allow_automation">Cho phép ứng dụng tự động hóa</string>
     <string name="allow_automation_about">Cho phép các ứng dụng như Tasker chạy thao tác của trình chạy qua %1$s</string>
     <string name="restarted">Đã khởi động lại</string>

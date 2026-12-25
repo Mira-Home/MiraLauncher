@@ -360,7 +360,7 @@
     <string name="pages">Strony</string>
     <string name="feed">Kanał</string>
     <string name="feed_from">Dostawca kanału</string>
-    <string name="feed_about">Przesuń palcem poza pierwszą stronę, aby go otworzyć. Może go wypełniać Google Discover albo wolne aplikacje z wiadomościami. Wybrana aplikacja rysuje stronę i ma własny dostęp do internetu; Mira go nie ma.</string>
+    <string name="feed_about">Przesuń palcem poza pierwszą stronę, aby go otworzyć. Może go wypełniać Google Discover albo wolne aplikacje z wiadomościami. Wybrana aplikacja rysuje stronę i ma własny dostęp do internetu.</string>
     <string name="no_feed">Nie ustawiono żadnej strony albo jej aplikacja nie odpowiada. Zobacz: Ustawienia, Ekran główny.</string>
     <string name="background">Tło</string>
     <string name="vertical_padding">Odstęp w pionie</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">Przywrócić domyślne wartości wszystkich ustawień? Najpierw utwórz kopię zapasową, jeśli możesz ich jeszcze potrzebować.</string>
     <string name="settings_reset">Przywrócono ustawienia domyślne</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">Wolne oprogramowanie na licencji GNU GPL v3. Bez reklam, bez śledzenia, bez dostępu do internetu. Brak powiązań z Nova Launcher.</string>
+    <string name="about_text">Wolne oprogramowanie na licencji GNU GPL v3. Bez reklam, bez śledzenia, a z internetem łączy się tylko do tego, co samodzielnie włączysz. Brak powiązań z Nova Launcher.</string>
     <string name="allow_automation">Zezwalaj na aplikacje do automatyzacji</string>
     <string name="allow_automation_about">Pozwala aplikacjom takim jak Tasker uruchamiać działania launchera za pomocą %1$s</string>
     <string name="restarted">Uruchomiono ponownie</string>

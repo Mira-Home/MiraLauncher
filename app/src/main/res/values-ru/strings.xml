@@ -360,7 +360,7 @@
     <string name="pages">Страницы</string>
     <string name="feed">Лента</string>
     <string name="feed_from">Источник ленты</string>
-    <string name="feed_about">Проведите дальше первой страницы, чтобы открыть её. Её могут заполнять Google Discover и свободные приложения с лентой. Выбранное приложение само рисует страницу и само выходит в интернет; у Mira доступа к нему нет.</string>
+    <string name="feed_about">Проведите дальше первой страницы, чтобы открыть её. Её могут заполнять Google Discover и свободные приложения с лентой. Выбранное приложение само рисует страницу и само выходит в интернет.</string>
     <string name="no_feed">Страница не настроена, или её приложение не отвечает. См. Настройки, Главный экран.</string>
     <string name="background">Фон</string>
     <string name="vertical_padding">Отступ по вертикали</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">Вернуть всем настройкам значения по умолчанию? Сначала сделайте резервную копию, если они могут ещё понадобиться.</string>
     <string name="settings_reset">Настройки сброшены</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">Свободное ПО под лицензией GNU GPL v3. Без рекламы, без слежки, без доступа к интернету. Не связано с Nova Launcher.</string>
+    <string name="about_text">Свободное ПО под лицензией GNU GPL v3. Без рекламы, без слежки, а в интернет выходит только для того, что вы включили сами. Не связано с Nova Launcher.</string>
     <string name="allow_automation">Разрешить приложения для автоматизации</string>
     <string name="allow_automation_about">Позволяет приложениям вроде Tasker выполнять действия лаунчера через %1$s</string>
     <string name="restarted">Перезапущено</string>

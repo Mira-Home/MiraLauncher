@@ -24,7 +24,7 @@ object ThemePicture {
         fun shape(p: Pref<String>): String = get(p).let { if (it == "PACK" || it == "CUSTOM") "DEFAULT" else it }
         val system = app.miralauncher.ui.Look.systemNight()
         val night = get(P.nightMode).let { it == "ALWAYS" || it == "SYSTEM" && system }
-        fun color(p: Pref<Int>, own: String) = if (!night) get(p) else get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: if (own == "DOCK" || own == "FOLDER_ICON") get(p) else ColorUtils.setAlphaComponent(get(P.nightColor), Color.alpha(get(p)))
+        fun color(p: Pref<Int>, own: String) = if (!night) get(p) else get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: app.miralauncher.ui.Look.atNight(own, ::get)
         val glass = get(P.glass); val style = get(P.iconStyle)
         val out = createBitmap(w, h); val v = Canvas(out); val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); val u = w / 100f
         val picture = if (!hang) null else t.painted?.let { app.miralauncher.backup.Wallpapers.paint(it, w, h) } ?: t.wallpaper?.let { b ->

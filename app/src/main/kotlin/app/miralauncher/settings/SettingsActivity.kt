@@ -332,13 +332,12 @@ class Page : PreferenceFragmentCompat() {
         summaryProvider = Preference.SummaryProvider<MultiSelectListPreference> { m -> options.filterKeys { it in m.values }.values.joinToString().ifEmpty { str(R.string.none) } }
     }
 
-    private fun color(x: Pref<Int>, name: String) = Preference(ctx).add(name, "#%08X".format(p[x])) {
-        icon = Pickers.swatch(ctx, p[x]); isIconSpaceReserved = true
-        setOnPreferenceClickListener { Pickers.color(ctx, name, p[x]) { c -> p[x] = c; summary = "#%08X".format(c); icon = Pickers.swatch(ctx, c) }; true }
+    /** [auto] is what a colour is as long as it is not set, for one that need not be. */
+    private fun color(x: Pref<Int>, name: String, auto: (() -> Int)? = null) = Preference(ctx).add(name).apply {
+        fun show() { val c = p[x]; val by = if (c == 0) auto?.invoke() else null; summary = if (by != null) str(R.string.color_automatic) else "#%08X".format(c); icon = Pickers.swatch(ctx, by ?: c) }
+        show(); isIconSpaceReserved = true
+        setOnPreferenceClickListener { Pickers.color(ctx, name, p[x], auto?.invoke()) { c -> p[x] = c; show() }; true }
     }
-
-    /** For a colour that need not be set: says so, rather than showing one that cannot be seen. */
-    private fun Preference.clear(x: Pref<Int>) { if (p[x] == 0) summary = str(R.string.color_automatic) }
 
     /** Something to open: an action, an app or a shortcut. */
     private fun open(x: Pref<String>, name: String) = link(name, PickerActivity.describe(ctx, Launchable.parse(p[x]))) {
@@ -545,7 +544,7 @@ class Page : PreferenceFragmentCompat() {
         }
         "cell" -> cell(P.drawerCell)
         "colours" -> {
-            sample(P.drawerCell); color(P.drawerColor, str(R.string.background_color)); color(P.drawerSearchColor, str(R.string.search_field)).clear(P.drawerSearchColor)
+            sample(P.drawerCell); color(P.drawerColor, str(R.string.background_color)); color(P.drawerSearchColor, str(R.string.search_field)) { Look.field(p[P.drawerColor]) }
             switch(P.drawerCards, str(R.string.card_background)) { again() }; only(p[P.drawerCards], str(R.string.card_background)) { color(P.drawerCardColor, str(R.string.card_color)) }
         }
         "search" -> {
@@ -777,7 +776,7 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.night_colors)) {
             note(str(R.string.night_colors_about))
             val names = mapOf("DOCK" to R.string.page_dock, "SEARCH_BAR" to R.string.search_bar, "DRAWER" to R.string.action_app_drawer, "DRAWER_SEARCH" to R.string.drawer_search_field, "FOLDER_ICON" to R.string.folder_icons, "FOLDER" to R.string.open_folders, "POPUP" to R.string.long_press_menu)
-            P.nightOwn.forEach { (k, x) -> color(x, str(names.getValue(k))).clear(x) }
+            P.nightOwn.forEach { (k, x) -> color(x, str(names.getValue(k))) { Look.atNight(k) { p[it] } } }
         }
     }
 

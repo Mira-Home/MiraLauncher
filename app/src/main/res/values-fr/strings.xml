@@ -360,7 +360,7 @@
     <string name="pages">Pages</string>
     <string name="feed">Flux</string>
     <string name="feed_from">Fournisseur du flux</string>
-    <string name="feed_about">Balayez au-delà de la première page pour l’ouvrir. Google Discover et des applis de flux libres peuvent l’alimenter. L’appli choisie dessine la page et a son propre accès à Internet ; Mira n’en a aucun.</string>
+    <string name="feed_about">Balayez au-delà de la première page pour l’ouvrir. Google Discover et des applis de flux libres peuvent l’alimenter. L’appli choisie dessine la page et a son propre accès à Internet.</string>
     <string name="no_feed">Aucune page n’est configurée, ou son appli ne répond pas. Voir Paramètres, Écran d’accueil.</string>
     <string name="background">Arrière-plan</string>
     <string name="vertical_padding">Marge verticale</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">Rétablir tous les paramètres par défaut ? Faites d’abord une sauvegarde si vous pourriez en avoir besoin.</string>
     <string name="settings_reset">Paramètres réinitialisés</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">Logiciel libre sous licence GNU GPL v3. Pas de publicité, pas de pistage, pas d’accès à Internet. Sans lien avec Nova Launcher.</string>
+    <string name="about_text">Logiciel libre sous licence GNU GPL v3. Pas de publicité, pas de pistage, et en ligne seulement pour ce que vous activez vous-même. Sans lien avec Nova Launcher.</string>
     <string name="allow_automation">Autoriser les applis d’automatisation</string>
     <string name="allow_automation_about">Permet à des applis comme Tasker de lancer des actions du lanceur avec %1$s</string>
     <string name="restarted">Redémarré</string>

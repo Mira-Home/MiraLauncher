@@ -466,7 +466,7 @@
     <string name="feed">Feed</string>
     <!-- A choice between installed apps that can fill this page -->
     <string name="feed_from">Feed provider</string>
-    <string name="feed_about">Swipe past the first page to open it. Google Discover and free feed apps can fill it. The chosen app draws the page and has its own internet access; Mira has none.</string>
+    <string name="feed_about">Swipe past the first page to open it. Google Discover and free feed apps can fill it. The chosen app draws the page and has its own internet access.</string>
     <string name="no_feed">No page is set up, or its app is not responding. See Settings, Home screen.</string>
     <string name="background">Background</string>
     <string name="vertical_padding">Vertical padding</string>
@@ -848,7 +848,7 @@
     <string name="settings_reset">Settings reset</string>
     <!-- %1$s is a version number -->
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">Free software under the GNU GPL v3. No ads, no tracking, no internet permission. Not affiliated with Nova Launcher.</string>
+    <string name="about_text">Free software under the GNU GPL v3. No ads, no tracking, and online only for what you turn on yourself. Not affiliated with Nova Launcher.</string>
     <string name="allow_automation">Allow automation apps</string>
     <!-- %1$s is a technical name -->
     <string name="allow_automation_about">Lets apps such as Tasker run launcher actions with %1$s</string>

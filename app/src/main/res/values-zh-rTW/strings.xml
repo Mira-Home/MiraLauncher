@@ -360,7 +360,7 @@
     <string name="pages">頁面</string>
     <string name="feed">動態消息</string>
     <string name="feed_from">動態消息來源</string>
-    <string name="feed_about">滑過第一頁即可開啟。Google Discover 和開放原始碼的動態消息應用程式可以為它提供內容。你選擇的應用程式會自行繪製這個頁面並自行連上網際網路；Mira 無法存取網際網路。</string>
+    <string name="feed_about">滑過第一頁即可開啟。Google Discover 和開放原始碼的動態消息應用程式可以為它提供內容。你選擇的應用程式會自行繪製這個頁面並自行連上網際網路。</string>
     <string name="no_feed">這個頁面尚未設定，或是其應用程式沒有回應。請依序前往「設定」&gt;「主畫面」查看。</string>
     <string name="background">背景</string>
     <string name="vertical_padding">垂直邊界</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">要將所有設定還原為預設值嗎？如果之後可能還需要，請先建立備份。</string>
     <string name="settings_reset">設定已重設</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">採用 GNU GPL v3 授權的自由軟體。沒有廣告，沒有追蹤，不存取網際網路。與 Nova Launcher 沒有關聯。</string>
+    <string name="about_text">採用 GNU GPL v3 授權的自由軟體。沒有廣告，沒有追蹤，僅為你自己開啟的功能連上網路。與 Nova Launcher 沒有關聯。</string>
     <string name="allow_automation">允許自動化應用程式</string>
     <string name="allow_automation_about">讓 Tasker 等應用程式透過 %1$s 執行啟動器動作</string>
     <string name="restarted">已重新啟動</string>

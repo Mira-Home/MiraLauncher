@@ -56,6 +56,13 @@ class PrivacyTest {
         assertEquals(Online.entries.flatMap { it.hosts }.toSet(), told)
     }
 
+    /** Once Mira could not go online at all, and said so. */
+    @Test fun nothingClaimsThereIsNoInternet() {
+        val names = setOf(R.string.about_text, R.string.feed_about, R.string.why_internet, R.string.online_about).map { app.getString(it) }
+        val claims = Regex("no internet|not? (have|need|ask for) (the )?internet|Mira has none|never goes? online|without internet", RegexOption.IGNORE_CASE)
+        assertEquals(emptyList<String>(), (names + up("app/src/main/res/values/strings.xml").readLines() + up("README.md").readLines()).filter { claims.containsMatchIn(it) })
+    }
+
     /** Whoever wants to go online has to pass [app.miralauncher.online.Net], which asks whether the user agreed. */
     @Test fun oneWayOut() {
         val ways = Regex("openConnection|openStream|java\\.net\\.(?!URISyntax|URI\\b)|javax\\.net|android\\.net\\.http|android\\.webkit|WebView|\\bSocket|DownloadManager|okhttp")

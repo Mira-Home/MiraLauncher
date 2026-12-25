@@ -360,7 +360,7 @@
     <string name="pages">Halaman</string>
     <string name="feed">Feed</string>
     <string name="feed_from">Penyedia feed</string>
-    <string name="feed_about">Geser melewati halaman pertama untuk membukanya. Google Discover dan aplikasi feed bebas dapat mengisinya. Aplikasi yang Anda pilih menggambar halamannya sendiri dan terhubung ke internet sendiri; Mira tidak memiliki akses internet.</string>
+    <string name="feed_about">Geser melewati halaman pertama untuk membukanya. Google Discover dan aplikasi feed bebas dapat mengisinya. Aplikasi yang Anda pilih menggambar halamannya sendiri dan terhubung ke internet sendiri.</string>
     <string name="no_feed">Halaman ini belum disiapkan, atau aplikasinya tidak merespons. Lihat Setelan, Layar utama.</string>
     <string name="background">Latar belakang</string>
     <string name="vertical_padding">Jarak vertikal</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">Reset setiap setelan ke default? Buat cadangan dahulu jika Anda mungkin memerlukannya lagi.</string>
     <string name="settings_reset">Setelan direset</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">Perangkat lunak bebas di bawah GNU GPL v3. Tanpa iklan, tanpa pelacakan, tanpa akses internet. Tidak terkait dengan Nova Launcher.</string>
+    <string name="about_text">Perangkat lunak bebas di bawah GNU GPL v3. Tanpa iklan, tanpa pelacakan, dan online hanya untuk yang Anda aktifkan sendiri. Tidak terkait dengan Nova Launcher.</string>
     <string name="allow_automation">Izinkan aplikasi otomatisasi</string>
     <string name="allow_automation_about">Memungkinkan aplikasi seperti Tasker menjalankan tindakan peluncur melalui %1$s</string>
     <string name="restarted">Dimulai ulang</string>

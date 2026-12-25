@@ -360,7 +360,7 @@
     <string name="pages">Pagina\'s</string>
     <string name="feed">Feed</string>
     <string name="feed_from">Feedaanbieder</string>
-    <string name="feed_about">Veeg voorbij de eerste pagina om deze te openen. Google Discover en vrije feed-apps kunnen hem vullen. De gekozen app tekent de pagina en heeft eigen internettoegang; Mira heeft die niet.</string>
+    <string name="feed_about">Veeg voorbij de eerste pagina om deze te openen. Google Discover en vrije feed-apps kunnen hem vullen. De gekozen app tekent de pagina en heeft eigen internettoegang.</string>
     <string name="no_feed">Er is geen pagina ingesteld, of de app ervan reageert niet. Zie Instellingen, Startscherm.</string>
     <string name="background">Achtergrond</string>
     <string name="vertical_padding">Verticale ruimte</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">Alle instellingen terugzetten naar de standaardwaarden? Maak eerst een back-up als je ze misschien terug wilt.</string>
     <string name="settings_reset">Instellingen hersteld</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">Vrije software onder de GNU GPL v3. Geen advertenties, geen tracking, geen internettoegang. Niet verbonden aan Nova Launcher.</string>
+    <string name="about_text">Vrije software onder de GNU GPL v3. Geen advertenties, geen tracking, en alleen online voor wat je zelf aanzet. Niet verbonden aan Nova Launcher.</string>
     <string name="allow_automation">Automatiseringsapps toestaan</string>
     <string name="allow_automation_about">Hiermee kunnen apps als Tasker launcheracties uitvoeren met %1$s</string>
     <string name="restarted">Opnieuw gestart</string>

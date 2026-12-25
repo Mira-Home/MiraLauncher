@@ -360,7 +360,7 @@
     <string name="pages">페이지</string>
     <string name="feed">피드</string>
     <string name="feed_from">피드 제공 앱</string>
-    <string name="feed_about">첫 페이지를 지나 스와이프하면 열립니다. Google Discover와 오픈소스 피드 앱이 내용을 채울 수 있습니다. 선택한 앱이 직접 페이지를 그리고 직접 인터넷에 연결하며, Mira는 인터넷에 연결할 수 없습니다.</string>
+    <string name="feed_about">첫 페이지를 지나 스와이프하면 열립니다. Google Discover와 오픈소스 피드 앱이 내용을 채울 수 있습니다. 선택한 앱이 직접 페이지를 그리고 직접 인터넷에 연결합니다.</string>
     <string name="no_feed">페이지가 설정되지 않았거나 해당 앱이 응답하지 않습니다. 설정, 홈 화면을 확인하세요.</string>
     <string name="background">배경</string>
     <string name="vertical_padding">상하 여백</string>
@@ -699,7 +699,7 @@
     <string name="reset_question">모든 설정을 기본값으로 되돌릴까요? 나중에 필요할 수 있다면 먼저 백업을 만드세요.</string>
     <string name="settings_reset">설정을 초기화했습니다</string>
     <string name="version">Mira Launcher %1$s</string>
-    <string name="about_text">GNU GPL v3로 배포되는 자유 소프트웨어입니다. 광고도, 추적도, 인터넷 접근도 없습니다. Nova Launcher와 관련이 없습니다.</string>
+    <string name="about_text">GNU GPL v3로 배포되는 자유 소프트웨어입니다. 광고도 추적도 없으며, 직접 켠 기능에만 인터넷을 사용합니다. Nova Launcher와 관련이 없습니다.</string>
     <string name="allow_automation">자동화 앱 허용</string>
     <string name="allow_automation_about">Tasker 같은 앱이 %1$s 항목을 통해 런처 동작을 실행할 수 있게 합니다</string>
     <string name="restarted">다시 시작했습니다</string>
