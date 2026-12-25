@@ -122,7 +122,8 @@ object IconStyle {
      */
     fun edge(c: Canvas, shape: Path, b: RectF, size: Float) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        c.save(); c.clipPath(shape)
+        // Cut off with a drawing rather than a clip, which would leave steps.
+        c.saveLayer(b, null)
         // Half of each line falls outside and is cut off. Several on top of each other fade inwards.
         for (k in 16 downTo 1) { p.color = 0x07FFFFFF; p.strokeWidth = size * (.03f + .16f * (k / 16f) * (k / 16f)); c.drawPath(shape, p) }
         for (k in 3 downTo 1) { p.color = 0x09000000; p.strokeWidth = size * (.036f + .012f * k); c.drawPath(shape, p) }
@@ -130,6 +131,8 @@ object IconStyle {
         p.color = Color.BLACK; p.strokeWidth = size * .036f
         p.shader = android.graphics.SweepGradient(b.centerX(), b.centerY(), intArrayOf(0x4DFFFFFF, 0xD9FFFFFF.toInt(), 0x38FFFFFF, 0x4DFFFFFF, 0xFFFFFFFF.toInt(), 0x66FFFFFF, 0x4DFFFFFF), floatArrayOf(0f, .125f, .27f, .5f, .625f, .77f, 1f))
         c.drawPath(shape, p)
+        p.reset(); p.isAntiAlias = true; p.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+        c.drawPath(Path(shape).apply { toggleInverseFillType() }, p)
         c.restore()
     }
 

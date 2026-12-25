@@ -54,10 +54,12 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
     private val round = dp(l.app.prefs[P.popupRadius]).toFloat()
     /** The menu and its arrow, in one piece: with one background, one line around it and one shadow. */
     private val shape = Path()
+    /** Where the line runs: half its width inside the edge. Cutting a wider one off with a clip leaves steps on Android 13 and newer. */
+    private val line = Path()
     private val body = RectF()
     private var glass: Drawable? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val card = ScrollView(l).apply { isVerticalScrollBarEnabled = false }
+    private val card = ScrollView(l).apply { outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, round) }; clipToOutline = true; isVerticalScrollBarEnabled = false }
 
     init {
         setWillNotDraw(false)
@@ -125,14 +127,18 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
 
     private fun draft(w: Int, h: Int) {
         val b = beak.toFloat()
-        body.set(0f, b, w.toFloat(), b + h); shape.reset(); shape.addRoundRect(body, round, round, Path.Direction.CW)
-        if (beakX >= 0) shape.op(arrow(w, h), Path.Op.UNION)
+        body.set(0f, b, w.toFloat(), b + h)
+        for ((p, d) in listOf(shape to 0f, line to dp(1) / 2f)) {
+            val r = maxOf(round - d, 0f)
+            p.reset(); p.addRoundRect(RectF(body).apply { inset(d, d) }, r, r, Path.Direction.CW)
+            if (beakX >= 0) p.op(arrow(h, d), Path.Op.UNION)
+        }
         glass = if (l.look.glass) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape).apply { setBounds(0, 0, w, h + 2 * beak) } else null
     }
 
     /** The arrow, with a slightly rounded tip. It reaches a little into the menu, so that the two join without a seam. */
-    private fun arrow(w: Int, h: Int) = Path().apply {
-        val b = beak.toFloat(); val tip = if (below) 0f else h + 2 * b; val out = if (below) 1 else -1; val base = tip + out * (b + 2); val r = b * .3f
+    private fun arrow(h: Int, inset: Float) = Path().apply {
+        val b = beak.toFloat(); val out = if (below) 1 else -1; val tip = (if (below) 0f else h + 2 * b) + out * inset * 1.414f; val base = tip + out * (b + 2); val r = b * .3f
         moveTo(beakX - b - 2, base); lineTo(beakX - r, tip + out * r); quadTo(beakX, tip - out * r * .4f, beakX + r, tip + out * r); lineTo(beakX + b + 2, base); close()
     }
 
@@ -146,8 +152,8 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
 
     /** The line goes on top of everything, and all the way around: a shadow alone does not show on a dark background. */
     override fun dispatchDraw(c: Canvas) {
-        c.save(); c.clipPath(shape); super.dispatchDraw(c)
-        paint.style = Paint.Style.STROKE; paint.strokeWidth = 2f * dp(1); paint.color = ColorUtils.setAlphaComponent(ink, 38)
-        c.drawPath(shape, paint); c.restore() // the outer half is cut off
+        super.dispatchDraw(c)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1).toFloat(); paint.color = ColorUtils.setAlphaComponent(ink, 38)
+        c.drawPath(line, paint)
     }
 }

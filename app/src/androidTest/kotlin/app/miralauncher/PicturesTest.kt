@@ -52,6 +52,10 @@ class PicturesTest {
             val widgets = device.wait(Until.findObject(By.text(ctx.getString(R.string.menu_widgets))), 5_000); take("$n-6-editor"); widgets?.click(); take("$n-4-widgets")
             device.findObjects(By.textContains("widget")).drop(2).firstOrNull()?.click(); take("$n-5-widget-previews"); device.pressHome()
         }
+        ins.runOnMainSync { app.prefs[P.glass] = true; app.changed() }
+        device.wait(Until.findObject(By.desc("Folder")), 5_000)?.longClick(); take("glass-folder-menu"); device.pressBack()
+        device.wait(Until.findObject(By.desc("Folder")), 5_000)?.click(); take("glass-folder"); device.pressBack()
+        ins.runOnMainSync { app.prefs[P.glass] = false; app.changed() }
         device.setOrientationLeft(); take("landscape-home"); device.setOrientationNatural()
         ctx.startActivity(Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); take("settings")
         ctx.startActivity(Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); take("settings-drawer"); device.pressHome()

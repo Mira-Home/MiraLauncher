@@ -130,6 +130,7 @@ lines that were added since the one before it, and a release lists all of its se
 ### Fixed
 
 - The menu of a held icon and its arrow are one piece, with one line around both, and show glass all over with the glass theme.
+- Smooth corners on that menu, and on the bright edge of glass, on Android 13 and newer.
 - No more faint grey box behind menus and folders: their shadow was cut off in a straight line.
 - The lines between settings follow when a page is pulled past its end.
 - A card with nothing on it is no longer shown.
