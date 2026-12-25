@@ -1,7 +1,7 @@
 name: Mira walkthrough
 on: { push: { branches: [claude/mira-walkthrough-2] } }
 permissions: { contents: read }
-concurrency: { group: mira-walk-2l, cancel-in-progress: true }
+concurrency: { group: mira-walk-2m, cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: words, api: 26 }, { part: words, api: 30 }, { part: words, api: 36 }, { part: again 1/3, api: 36 }, { part: again 2/3, api: 36 }, { part: again 3/3, api: 36 }]
+        include: [{ part: land tour, api: 26 }, { part: land tour, api: 31 }, { part: land tour, api: 36 }, { part: land variants, api: 36 }, { part: side 1/3, api: 36 }, { part: side 2/3, api: 36 }, { part: side 3/3, api: 36 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
@@ -33,7 +33,7 @@ jobs:
           pip install -q uiautomator2 pillow
           python3 old.py; rm packs/*.idsig; ls packs
           echo "NAME=$(echo "$PART ${{ matrix.api }}" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
-          case "$PART" in preview) echo "SCRIPT=preview.py";; does*) echo "SCRIPT=does.py";; looks) echo "SCRIPT=looks.py";; seconds) echo "SCRIPT=seconds.py";; starts) echo "SCRIPT=starts.py";; stuck) echo "SCRIPT=stuck.py";; taps) echo "SCRIPT=taps.py";; updated) echo "SCRIPT=updated.py";; clock) echo "SCRIPT=clock.py";; shade) echo "SCRIPT=shade.py";; words) echo "SCRIPT=words.py";; land*) echo "SCRIPT=land.py";; *) echo "SCRIPT=walk.py";; esac >> "$GITHUB_ENV"
+          case "$PART" in preview) echo "SCRIPT=preview.py";; does*) echo "SCRIPT=does.py";; looks) echo "SCRIPT=looks.py";; seconds) echo "SCRIPT=seconds.py";; starts) echo "SCRIPT=starts.py";; stuck) echo "SCRIPT=stuck.py";; taps) echo "SCRIPT=taps.py";; updated) echo "SCRIPT=updated.py";; clock) echo "SCRIPT=clock.py";; shade) echo "SCRIPT=shade.py";; words) echo "SCRIPT=words.py";; land*) echo "SCRIPT=land.py";; side*) echo "SCRIPT=sidepages.py";; *) echo "SCRIPT=walk.py";; esac >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@v2
