@@ -53,7 +53,7 @@ class TranslationTest {
     @Test fun textsNameSettingsAsTheyAreCalled() {
         val names = mapOf("app_hidden" to "settings action_app_drawer", "no_groups" to "manage", "welcome_text" to "settings page_backup", "no_feed" to "settings page_home", "fill_each_app" to "edit",
             "import_replaces" to "page_backup", "sideways_about" to "infinite_scroll", "cards_note" to "page_home feed", "access_refused" to "page_permissions", "why_uninstall" to "menu_uninstall",
-            "why_close" to "close_app", "drawer_follow_about" to "anim_slide anim_fade anim_zoom")
+            "why_close" to "close_app", "folder_hidden" to "settings action_app_drawer tabs_and_folders", "card_sky_needs" to "online_cards", "test_notification_about" to "settings_name", "test_notification_sent" to "settings_name", "drawer_follow_about" to "anim_slide anim_fade anim_zoom")
         for ((lang, t) in languages + ("en" to english)) for ((k, others) in names) for (o in others.split(' ')) { val text = t[k] ?: continue; val name = t[o] ?: continue
             assertTrue("$lang: $k should say \"$name\": $text", text.contains(name, ignoreCase = true)) }
     }
@@ -61,7 +61,7 @@ class TranslationTest {
     /** American English has only the texts that differ. A new text with "colour" in it, or a changed one, needs its line there too. */
     @Test fun americanEnglishFollowsEnglish() {
         val words = listOf("colour" to "color", "grey" to "gray", "behaviour" to "behavior", "licence" to "license", "normalise" to "normalize", "recognise" to "recognize",
-            "counter-clockwise" to "counterclockwise", "parcel tracking" to "package tracking", "international post" to "international mail")
+            "counter-clockwise" to "counterclockwise", "parcel tracking" to "package tracking", "parcel number" to "package number", "kilometre" to "kilometer", "Town or postcode" to "City or ZIP code", "international post" to "international mail")
         fun american(t: String) = words.fold(t) { s, (a, b) -> s.replace(Regex(a, RegexOption.IGNORE_CASE)) { if (it.value[0].isUpperCase()) b.replaceFirstChar(Char::uppercase) else b } }
         val wanted = english.mapValues { american(it.value) }; val us = texts(File(res, "values-en-rUS/strings.xml"))
         val differ = wanted.filter { (k, v) -> v != english[k] }.keys.map { it.substringBefore('/') }.toSet()

@@ -368,7 +368,7 @@ object NovaMapper {
             bool("dock_enable", P.dockEnabled); bool("dock_infinite_scroll", P.dockInfinite)
             bool("desktop_infinite_scroll", P.infiniteScroll);
             bool("drawer_infinite_scroll", P.drawerInfinite)
-            choice("wallpaper_scrolling", P.wallpaperScroll, "ON", "OFF", "REVERSE")
+            choice("wallpaper_scrolling", P.wallpaperScroll, "ON", "OFF", "REVERSE"); bool("wallpaper_zoom_effects", P.wallpaperZoom)
             choice("desktop_scroll_indicator", P.indicator, INDICATORS)
             choice("scroll_effect", P.scrollEffect, EFFECTS); choice("drawer_scroll_effect", P.drawerEffect, EFFECTS)
             choice("searchbar_placement", P.searchBar, PLACEMENTS)

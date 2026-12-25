@@ -65,7 +65,8 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
 
 - **Permissions** are optional, and off until you turn them on. The first setup goes through them, and "Permissions" in the settings
   shows what each is for and whether it is on:
-  - Accessibility: lock the screen, recent apps, screenshots and the power menu.
+  - Accessibility: lock the screen, open recent apps, notifications, quick settings and the power menu, and take screenshots. It cannot see
+    what is on your screen.
   - Notification access: badges, notifications in menus and on Mira's feed page, and media controls.
   - Contacts: finding people in search.
   - Calendar: finding your upcoming events in search. Mira reads them when you open the search, forgets them when you close it,
@@ -104,6 +105,8 @@ Weather data by Open-Meteo.com ([CC BY 4.0](https://creativecommons.org/licenses
 
 Links and web searches open in your browser or another app, which uses its own internet access.
 
+The [privacy policy](https://miralauncher.app/privacy) puts all of this together.
+
 ## Download
 
 Mira needs Android 8.0 or newer. Not all features are available to all Android versions: see
@@ -139,6 +142,9 @@ put `sdk.dir=/path/to/Android/Sdk` in a file named `local.properties`, which git
 The APK is written to `app/build/outputs/apk/debug/`. It is signed with your own key, so Android will not install it over a
 downloaded Mira: make a backup in Mira, then uninstall that one first.
 
+Zooming the wallpaper takes a call that Android does not offer to apps, and a small library to reach it. To build Mira without either, add
+`-Pzoom=false`.
+
 [Working on Mira](docs/DEVELOPING.md) covers tests, releases and where things are in the code.
 
 ## Help out
@@ -157,6 +163,8 @@ downloaded Mira: make a backup in Mira, then uninstall that one first.
 
 Mira Launcher is free software under the [GNU General Public License](LICENSE), version 3 or later. You may use, study, share
 and change it. If you pass on a changed version, it must stay under the same license, with its source code.
+
+Mira uses [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) by LSPosed (Apache License 2.0) to zoom the wallpaper.
 
 The logos of search engines were drawn by [Simple Icons](https://simpleicons.org/) (CC0). They are trademarks of their owners and only show
 whose search you are using; none of them has anything to do with Mira.

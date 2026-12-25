@@ -2,13 +2,16 @@ plugins {
     id("com.android.application")
 }
 
+// Wallpaper zoom needs a call that Android hides from apps, and a library to reach it. -Pzoom=false builds Mira without all of that.
+val zoom = providers.gradleProperty("zoom").orNull != "false"
+
 android {
     namespace = "app.miralauncher"
     compileSdk = 37
     defaultConfig {
         applicationId = "app.miralauncher"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // GitHub gives every build a higher number, so that each one installs over the last.
         val build = System.getenv("MIRA_BUILD")?.toInt()
         versionCode = if (build != null) 1000 + build else 3
@@ -17,6 +20,7 @@ android {
     }
     // Tests that run both on the computer and on a device.
     for (set in listOf("test", "androidTest")) sourceSets.getByName(set).kotlin.directories += "src/sharedTest/kotlin"
+    sourceSets.getByName("main").kotlin.directories += if (zoom) "src/zoom/kotlin" else "src/nozoom/kotlin"
     // A key of your own, given through the environment, lets each build install over the last one.
     val keystore = System.getenv("MIRA_KEYSTORE")
     if (keystore != null) signingConfigs.getByName("debug") {
@@ -31,14 +35,17 @@ android {
         generateLocaleConfig = true
         // Only the languages that Mira itself has. The libraries know many more, and Android would then take Norwegian, say, for a
         // language of Mira's, and show English to someone whose second language is German.
-        localeFilters += fileTree("src/main/res").matching { include("values-*/strings.xml") }.files.map { it.parentFile.name.removePrefix("values-") } + listOf("en", "en-rXA", "ar-rXB")
+        localeFilters += fileTree("src/main/res").matching { include("values-*/strings.xml") }.files.map { it.parentFile.name.removePrefix("values-") } + listOf("en") + if (System.getenv("MIRA_BUILD") == null) listOf("en-rXA", "ar-rXB") else emptyList()
     }
     buildTypes {
-        // Adds two made-up test languages, English (XA) and Arabic (XB); see docs/TRANSLATING.md.
-        // This is also the build people install, and Android runs a debuggable app noticeably slower.
-        debug { isPseudoLocalesEnabled = true; isDebuggable = false }
-        release { isMinifyEnabled = false }
+        // Adds two made-up test languages, English (XA) and Arabic (XB); see docs/TRANSLATING.md. Not in what GitHub builds for people.
+        // Android runs a debuggable app noticeably slower, and this is also the build people install from GitHub.
+        debug { isPseudoLocalesEnabled = System.getenv("MIRA_BUILD") == null; isDebuggable = false }
+        // For Google Play, which gets a bundle; see docs/PLAY_STORE.md. The same app, signed with the same key.
+        release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") }
     }
+    // Google Play would leave out the languages a phone is not set to, and Mira could then not be switched to them.
+    bundle { language { enableSplit = false } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -65,6 +72,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
+    if (zoom) implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.6.1")

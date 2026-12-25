@@ -4,6 +4,7 @@ import android.Manifest
 import app.miralauncher.LongScreenshots
 import android.content.Intent
 import android.os.Bundle
+import androidx.core.net.toUri
 import android.provider.Settings
 import android.view.MenuItem
 import android.view.View
@@ -40,6 +41,7 @@ import app.miralauncher.service.BadgeService
 import app.miralauncher.str
 import app.miralauncher.ui.Signs
 import app.miralauncher.ui.Widgets
+import app.miralauncher.ui.Zoomer
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.Actions
 import app.miralauncher.ui.Feed
@@ -315,7 +317,7 @@ class Page : PreferenceFragmentCompat() {
 
     /** An app in each shape. [of] says what a choice means. */
     private fun inShapes(of: (String) -> String): (List<String>) -> List<View> = { values ->
-        val all = values.map { ImageView(ctx) }; app.icons.inShapes(app.sampleApps(), values.map { v -> { of(v) } }, "PACK" in values) { i, b -> all[i].setImageBitmap(b) }; all
+        val all = values.map { ImageView(ctx) }; app.icons.inShapes((app.apps.frequent(12) + app.apps.visible()).distinctBy { it.key }, values.map { v -> { of(v) } }, "PACK" in values) { i, b -> all[i].setImageBitmap(b) }; all
     }
     private fun inShapes(x: Pref<String>) = inShapes { p.shape(x, it) }
 
@@ -485,7 +487,8 @@ class Page : PreferenceFragmentCompat() {
             goOnline(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace) { p[P.searchBarButtons] = p[P.searchBarButtons] + "WEATHER" }
         }
         "scroll" -> { choice(P.scrollEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.infiniteScroll, str(R.string.infinite_scroll))
-            choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse))) }
+            choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse)))
+            if (Zoomer.works) switch(P.wallpaperZoom, str(R.string.wallpaper_zoom), str(R.string.wallpaper_zoom_about)) }
         "indicator" -> { choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none))) { reload() }
             only(p[P.indicator] != "NONE", str(R.string.page_indicator)) { color(P.indicatorColor, str(R.string.indicator_color)) } }
         "feed" -> { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(ctx)) { reload() }
@@ -768,7 +771,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun gestures() {
-        if (ActionService.instance == null) link(str(R.string.enable_actions), str(R.string.enable_actions_about)) { settings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        if (ActionService.instance == null) link(str(R.string.enable_actions), str(R.string.enable_actions_about)) { ask(Access.ACTIONS) }
         fun row(g: Gesture) = open(P.gestures.getValue(g), str(g.label))
         section(str(R.string.buttons)) { row(Gesture.HOME); switch(P.homeOnlyOnDefault, str(R.string.home_only_default)); row(Gesture.LONG_MENU).apply { summary = "$summary\n${str(R.string.gesture_menu_about)}" } }
         section(str(R.string.gestures)) { note(str(R.string.sideways_about)); Gesture.entries.filter { it != Gesture.HOME && it != Gesture.LONG_MENU }.forEach(::row) }
@@ -1011,10 +1014,15 @@ class Page : PreferenceFragmentCompat() {
             .setPositiveButton(str(R.string.open_settings)) { _, _ -> if (isAdded) settings(Access.appInfo(ctx)) }.setNegativeButton(android.R.string.cancel, null).show()
         reload()
     }
+    /** Android's own switch for these does not say what Mira does with them, so that comes first. Whoever has them on is only led to the switch. */
+    private fun agree(a: Access, tells: Int, then: () -> Unit) {
+        if (a.allowed(ctx)) then()
+        else Question(ctx).setTitle(str(a.label)).setMessage(str(tells)).setPositiveButton(str(R.string.agree)) { _, _ -> if (isAdded) then() }.setNegativeButton(str(R.string.no_thanks), null).show()
+    }
     private fun ask(a: Access) = when {
         a == Access.HOME -> settings(Intent(Settings.ACTION_HOME_SETTINGS))
-        a == Access.NOTIFICATIONS -> settings(*Access.notifications(ctx).toTypedArray())
-        a == Access.ACTIONS -> settings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        a == Access.NOTIFICATIONS -> agree(a, R.string.agree_notifications) { settings(*Access.notifications(ctx).toTypedArray()) }
+        a == Access.ACTIONS -> agree(a, R.string.agree_actions) { settings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         a == Access.CLOCK -> clockCommand()
         a.allowed(ctx) -> settings(Access.appInfo(ctx))
         else -> { asked = a; explained = shouldShowRequestPermissionRationale(a.permission!!); answer.launch(a.permission) }
@@ -1093,6 +1101,7 @@ class Page : PreferenceFragmentCompat() {
         link(str(R.string.version, ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()), str(R.string.about_text)) {}
         link(str(R.string.page_versions), str(R.string.page_versions_about)) { go("versions") }
         link(str(R.string.setup_again), str(R.string.setup_again_about)) { startActivity(Intent(ctx, SetupActivity::class.java)) }
+        link(str(R.string.privacy_policy), PRIVACY) { settings(Intent(Intent.ACTION_VIEW, PRIVACY.toUri())) }
         switch(P.automation, str(R.string.allow_automation), str(R.string.allow_automation_about, "app.miralauncher.ACTION"))
         link(str(R.string.action_restart)) { app.icons.forgetAll(); app.apps.reload(); app.changed(); toast(str(R.string.restarted)) }
     }
@@ -1139,6 +1148,7 @@ class Page : PreferenceFragmentCompat() {
         /** Pages that became part of another. */
         val MOVED = mapOf("look" to "icons", "night" to "themes", "cards" to "badges")
         /** What a page was called before, so that a search for it still finds what was there. */
+        private const val PRIVACY = "https://miralauncher.app/privacy"
         private val OLD = mapOf("icons" to R.string.page_look, "bars" to R.string.page_look, "menu" to R.string.page_look, "about" to R.string.page_about)
         private val CELLS = mapOf("home" to P.desktopCell, "dock" to P.dockCell, "drawer" to P.drawerCell, "folders" to P.folderCell)
         private val CHIPS = setOf(P.drawerStyle, P.folderStyle, P.nightMode, P.badgeStyle)

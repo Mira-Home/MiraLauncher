@@ -49,6 +49,7 @@ also on Android 15). **Built** means the code is there but nobody has watched it
 | Backups of only the layout or only the settings, sharing a backup | Unit tests |
 | Weather and map cards, weather in the search bar, weather icons, search suggestions | Unit tests with a stand-in for the internet |
 | Widgets on cards | Unit tests |
+| Wallpaper zoom (Android 11 and newer) | Tested on emulators, which ask Android whether the wallpaper is zoomed |
 | Landscape, with the dock at the side | Every screen is tested on its side, and turning the phone there and back |
 | Right-to-left layout | Every screen is tested to be the mirror image of the other direction |
 | Automation (Tasker and similar) | Built |

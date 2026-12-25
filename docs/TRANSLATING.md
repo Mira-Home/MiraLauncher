@@ -37,7 +37,7 @@ pull request. The app and Android's own per-app language setting (Android 13 and
 - Never build a sentence from pieces. Use one text with numbered placeholders.
 - Add a comment above a text whose meaning is unclear on its own.
 - Do not rename a text's key without need: its translations would be lost.
-- To see layout problems without knowing another language, use a debug build and choose **English (XA)**, which makes text
+- To see layout problems without knowing another language, use a build you made yourself and choose **English (XA)**, which makes text
   longer, or **Arabic (XB)**, which runs right to left, as the device or app language. Text that looks normal in XA was not
   put in `strings.xml`.
 

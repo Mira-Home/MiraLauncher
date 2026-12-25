@@ -24,6 +24,7 @@ import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Widgets
+import app.miralauncher.ui.Zoomer
 
 /** Drives the real app on a device or emulator. This replaces the app's layout and settings, so do not run it on your own phone. */
 @RunWith(AndroidJUnit4::class)
@@ -115,6 +116,19 @@ class LauncherTest {
         see("Settings")
         device.swipe(w / 2, h * 4 / 10, w / 2, h * 8 / 10, 15)
         assertTrue("drawer did not close", device.wait(Until.gone(By.text(text(R.string.search_apps))), LONG))
+    }
+
+    /** Asks Android itself, as nothing in Mira can see what became of it. */
+    @Test fun theWallpaperStepsBack() {
+        org.junit.Assume.assumeTrue(Zoomer.works)
+        fun zoom() = Regex("mWallpaperZoomOut=([\\d.]+)").findAll(device.executeShellCommand("dumpsys window")).map { it.groupValues[1].toFloat() }.maxOrNull() ?: 0f
+        fun until(what: String, good: (Float) -> Boolean) { val end = System.currentTimeMillis() + LONG; while (!good(zoom())) { assertTrue("$what: ${zoom()}", System.currentTimeMillis() < end); Thread.sleep(200) } }
+        until("at first") { it == 0f }
+        device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15); until("with the drawer open") { it > .9f }
+        device.pressHome(); until("back home") { it == 0f }
+        device.swipe(w / 2, h * 6 / 10, w / 2, h * 6 / 10, 200); until("while editing") { it > .9f }
+        device.pressHome(); until("back home again") { it == 0f }
+        assertTrue("Android let it", Zoomer.works)
     }
 
     /** The previews in the settings have a hole in them, for the real wallpaper to be seen through. Only a real screen can tell. */

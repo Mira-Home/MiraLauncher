@@ -46,4 +46,7 @@
     <string name="parcels">Parcel tracking</string>
     <string name="parcels_about">Recognises tracking numbers of UPS, FedEx, USPS, DHL and international post</string>
     <string name="weather_icon_sky">Weather, colours of the sky</string>
+    <string name="suggestions_tells">Mira will go online for this.\n\nWhat you type into the search is sent to %1$s as you type, and it answers with searches that others have made. It also sees your IP address, as every website does.\n\nThis goes for anything you search for, apps too. Mira leaves out what looks like a phone or parcel number or an address, and sends nothing else.</string>
+    <string name="weather_tells">Mira will go online for this.\n\nIt gets the forecast from Open-Meteo, a free service. Open-Meteo is told the name you search for and the place you choose, to about a kilometre, and sees your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
+    <string name="place_hint">Town or postcode</string>
 </resources>

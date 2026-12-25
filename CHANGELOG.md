@@ -7,6 +7,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### New
 
+- The wallpaper zooms when you open the app drawer or edit the home screen, on Android 11 and newer. "Scrolling" in the home screen settings turns it
+  off.
 - An app icon can show the weather, in three looks of its own or with the pictures of an icon pack for Breezy Weather, Geometric Weather or
   Chronus: hold an app, then Edit, its icon, Moving icons. It needs the internet, so Mira asks first.
 - Weather signs know the night: the moon stands behind clouds, rain and snow, and on a clear night it has its real phase.
@@ -93,6 +95,9 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- Before Android's own switch for accessibility and for notification access, Mira says what it does with them and asks whether you agree.
+- Mira has a privacy policy: miralauncher.app/privacy, also under Help and about.
+- Everything that was still in English in the other 20 languages is translated.
 - Many settings have clearer names, and most of those with an explanation have a better one. Night mode is now called "Dark mode",
   "Lock desktop" is "Lock home screen layout", and "Bars and animation" is "System bars and animation".
 - The settings are in a new order, with shorter pages. "Look and feel" is now three pages: "Icons", "Colours and themes" and "Bars and
@@ -129,6 +134,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- The pictures of the icon shapes always use an app whose icon can take on any shape, so that the shapes can be told apart.
 - The menu of a held icon and its arrow are one piece, with one line around both, and show glass all over with the glass theme.
 - Smooth corners on that menu, and on the bright edge of glass, on Android 13 and newer.
 - No more faint grey box behind menus and folders: their shadow was cut off in a straight line.

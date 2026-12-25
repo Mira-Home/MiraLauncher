@@ -153,8 +153,13 @@
     <string name="needs_android_9">Needs Android 9 or later.</string>
     <string name="desktop_locked">Home screen layout locked</string>
     <string name="desktop_unlocked">Home screen layout unlocked</string>
+    <!-- Shown before Android's own switch. Google Play asks for these words, so please keep everything they say. -->
+    <string name="agree_actions">Mira uses Android\'s accessibility service to lock the screen, open recent apps, notifications or quick settings, take a screenshot and open the power menu, when you use a gesture or shortcut for that.\n\nIt cannot see what is on your screen. It collects nothing and shares nothing.\n\nIf you agree, Android\'s settings open, where you turn it on.</string>
+    <string name="agree_notifications">Mira reads your notifications to show badges on icons, to list them in menus and on its own page, and to control what is playing.\n\nThey stay on your phone. Mira neither stores nor shares them.\n\nIf you agree, Android\'s settings open, where you turn it on.</string>
+    <string name="agree">Agree</string>
+    <string name="no_thanks">No thanks</string>
+    <string name="privacy_policy">Privacy policy</string>
     <string name="permission_title">Permission needed</string>
-    <string name="permission_text">Android only lets an accessibility service do this. Mira\'s service performs these actions and nothing else: it cannot read your screen.</string>
     <string name="open_settings">Open settings</string>
     <string name="provider_system">System default</string>
 
@@ -445,6 +450,8 @@
     <string name="scroll_direction">Scroll direction</string>
     <string name="scroll_effect">Page transition effect</string>
     <string name="infinite_scroll">Infinite scroll</string>
+    <string name="wallpaper_zoom">Wallpaper zoom</string>
+    <string name="wallpaper_zoom_about">When you open the app drawer or edit the home screen</string>
     <string name="wallpaper_scrolling">Wallpaper scrolling</string>
     <string name="reverse">Reverse</string>
     <string name="page_indicator">Page indicator</string>
@@ -1164,13 +1171,13 @@
     <string name="no_place">No such place found</string>
     <string name="fahrenheit">Fahrenheit</string>
     <!-- A temperature, such as 21° -->
-    <string name="degrees">%1$d°</string>
+    <string name="degrees" translatable="false">%1$d°</string>
     <!-- The highest and the lowest temperature of a day, such as 21° / 12° -->
-    <string name="low_high">%1$d° / %2$d°</string>
+    <string name="low_high" translatable="false">%1$d° / %2$d°</string>
     <string name="weather_waiting">No forecast yet</string>
     <string name="weather_source">Weather data by Open-Meteo.com</string>
     <!-- The invisible sign after © keeps phones from showing it as a picture -->
-    <string name="map_source">©\uFE0E OpenStreetMap contributors</string>
+    <string name="map_source" translatable="false">©\uFE0E OpenStreetMap contributors</string>
     <string name="map_of">Map of %1$s</string>
     <string name="sky_clear">Clear</string>
     <string name="sky_clouds">Cloudy</string>

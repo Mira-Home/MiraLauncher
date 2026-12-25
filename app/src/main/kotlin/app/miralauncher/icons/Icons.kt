@@ -271,10 +271,24 @@ class Icons(private val app: App) {
     /** An app in each of these [shapes], one after another, on the main thread. The names are looked up late, as the outline of the pack may have to be found first. */
     fun inShapes(apps: List<AppEntry>, shapes: List<() -> String>, pack: Boolean, each: (Int, Bitmap) -> Unit) = workers.execute {
         if (pack) measure(true)
-        // One that can take on any shape shows it best.
-        val all = apps.asSequence().take(12).mapNotNull { try { it.info.getIcon(0) } catch (_: RuntimeException) { null } }.toList()
-        val d = all.firstOrNull { it is AdaptiveIconDrawable } ?: all.firstOrNull() ?: app.packageManager.defaultActivityIcon
+        val d = adaptable(apps)
         shapes.forEachIndexed { i, s -> val b = try { inShape(d, s()) } catch (_: RuntimeException) { return@forEachIndexed }; main.post { each(i, b) } }
+    }
+
+    /**
+     * An icon that can take on any shape: best the first with a background that is easily seen on light and dark. Some phones hand out
+     * a fixed picture for every app; Mira's own icon is then the one that can.
+     */
+    internal fun adaptable(apps: List<AppEntry>): Drawable {
+        var any: Drawable? = null
+        for (e in apps.take(120)) {
+            val d = try { e.info.getIcon(0) } catch (_: RuntimeException) { null } as? AdaptiveIconDrawable ?: continue
+            val ground = d.background ?: continue
+            val c = createBitmap(1, 1).also { b -> ground.setBounds(-1, -1, 2, 2); ground.draw(Canvas(b)) }.getPixel(0, 0)
+            if (Color.alpha(c) == 255 && androidx.core.graphics.ColorUtils.calculateLuminance(c) in .11.. .57) return d
+            if (any == null) any = d
+        }
+        return any ?: androidx.core.content.res.ResourcesCompat.getDrawable(app.resources, R.mipmap.ic_launcher, null)!!
     }
 
     private fun inShape(d: Drawable, cut: String): Bitmap {

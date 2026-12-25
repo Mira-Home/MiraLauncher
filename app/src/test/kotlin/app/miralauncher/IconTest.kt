@@ -40,6 +40,17 @@ class IconTest {
     }
     private fun item(c: String, icon: String) = "<item component=\"ComponentInfo{$c}\" drawable=\"$icon\" />"
 
+    /** On a phone that hands out only fixed pictures, a frame around one of them would say little about a shape. */
+    @Test fun theShapesAreShownWithAnIconThatTakesThem() {
+        TestPhone.install("t.a" to "Aa")
+        val d = TestPhone.app.icons.adaptable(TestPhone.app.apps.all.toList()); assertTrue("$d", d is android.graphics.drawable.AdaptiveIconDrawable)
+        val got = HashMap<Int, android.graphics.Bitmap>()
+        TestPhone.app.icons.inShapes(TestPhone.app.apps.all.toList(), listOf({ "CIRCLE" }, { "SQUARE" }), false) { k, b -> got[k] = b }
+        val end = System.currentTimeMillis() + 5000; while (got.size < 2 && System.currentTimeMillis() < end) TestPhone.run { settle() }
+        fun corner(b: android.graphics.Bitmap) = b.getPixel(b.width / 9, b.height / 9) ushr 24
+        assertEquals("round", 0, corner(got.getValue(0))); assertEquals("reaches the corner of a square", 255, corner(got.getValue(1)))
+    }
+
     @Test fun aRenamedStartScreenKeepsItsIcon() {
         val p = pack(item("t.chat/t.chat.Old", "ic_lock") + item("t.two/t.two.A", "ic_lock") + item("t.two/t.two.B", "ic_search") + item("t.two/t.two.C", "ic_search"))
         fun look(d: Drawable) = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888).let { b -> d.setBounds(0, 0, 48, 48); d.draw(Canvas(b)); IntArray(48 * 48).also { b.getPixels(it, 0, 48, 0, 0, 48, 48) }.toList() }

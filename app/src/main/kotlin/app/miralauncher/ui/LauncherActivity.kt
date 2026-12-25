@@ -537,11 +537,14 @@ class LauncherActivity : AppCompatActivity() {
     /** The home screen is hidden behind an open drawer or search, so a translucent background shows only the wallpaper. */
     private fun fadeHome(show: Boolean) {
         home.animate().alpha(if (show || !drawer.isOpen && search == null && previews == null && widgetPanel == null) 1f else 0f).setDuration(look.ms(180)).start()
-        applyBars(); blurBehind()
+        applyBars(); blurBehind(); zoomWallpaper()
     }
 
+    val zoom = WallpaperZoom(this)
+    private fun zoomWallpaper() = zoom.glide(if (drawer.isOpen || editor != null || previews != null || widgetPanel != null) 1f else 0f)
+
     /** Used while the drawer follows a finger: the home screen fades out as it comes in. */
-    fun showHome(amount: Float) { home.animate().cancel(); home.alpha = amount }
+    fun showHome(amount: Float) { home.animate().cancel(); home.alpha = amount; zoom.set(1 - amount) }
     fun drawerSettled() { fadeHome(!drawer.isOpen); if (!drawer.isOpen && dirty) rebuild() }
     fun closeDrawer() { drawer.close(); fadeHome(true) }
 
@@ -708,9 +711,10 @@ class LauncherActivity : AppCompatActivity() {
         // One that has not quite gone yet comes back from where it is.
         val before = leaving?.also { it.stop(); root.removeView(it) }; leaving = null
         editor = HomeEditor(this, home, before?.back ?: 0f).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
+        zoomWallpaper()
     }
 
-    fun closeEditor() { editor?.let { editor = null; leaving = it; it.leave { root.removeView(it); if (leaving === it) leaving = null } } }
+    fun closeEditor() { editor?.let { editor = null; leaving = it; it.leave { root.removeView(it); if (leaving === it) leaving = null }; zoomWallpaper() } }
     /** One that is still on its way out. */
     private var leaving: HomeEditor? = null
 

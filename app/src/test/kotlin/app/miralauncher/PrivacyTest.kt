@@ -1,14 +1,26 @@
 package app.miralauncher
 
+import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.app
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.press
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.all
 import app.miralauncher.online.Online
 import app.miralauncher.settings.Access
+import app.miralauncher.settings.SettingsActivity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowDialog
 
 /** The README lists every permission that Android asks the user about, and what it is for. A new one belongs there first. */
 @RunWith(RobolectricTestRunner::class)
@@ -50,4 +62,19 @@ class PrivacyTest {
         val out = up("app/src/main/kotlin").walk().filter { it.extension == "kt" && ways.containsMatchIn(it.readText()) }.map { it.name }.toList()
         assertEquals(listOf("Online.kt"), out)
     }
+
+    /** Android's own switches do not say what Mira does with these two. */
+    @Test fun whatMiraDoesComesBeforeTheSwitch(): Unit = ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "permissions")).use { s -> s.onActivity { a ->
+        fun next() = shadowOf(app).nextStartedActivity ?: shadowOf(a).nextStartedActivity
+        fun button(which: Int) { (ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog).getButton(which).performClick(); settle() }
+        settle(); while (next() != null) Unit
+        for ((name, tells) in listOf(R.string.access_actions to R.string.agree_actions, R.string.access_notifications to R.string.agree_notifications)) {
+            a.press(name); assertNull("nothing opens yet", next())
+            val d = ShadowDialog.getLatestDialog(); d.window!!.decorView.picture("agree-${a.resources.getResourceEntryName(name)}")
+            assertTrue(a.getString(tells) in d.window!!.decorView.all().filterIsInstance<android.widget.TextView>().map { it.text.toString() })
+            button(android.app.AlertDialog.BUTTON_NEGATIVE); assertNull("no means no", next())
+            a.press(name); ShadowDialog.getLatestDialog().cancel(); settle(); assertNull("nor does leaving mean yes", next())
+            a.press(name); button(android.app.AlertDialog.BUTTON_POSITIVE); assertNotNull(next())
+        }
+    } }
 }

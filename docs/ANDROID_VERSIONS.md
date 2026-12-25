@@ -12,6 +12,7 @@ Mira shows the same list, with your own version marked, in its settings under **
 | Screenshot action | Android 9 |
 | Dark mode that follows the system | Android 10. Before that: always on, or at set hours |
 | Why Mira ended, in the problem report | Android 11 |
+| Wallpaper zoom | Android 11 |
 | Automatic dark status bar icons | Android 12. Before that: on or off |
 | Live widget previews | Android 12. Before that: the picture or icon the app provides |
 | Background blur in glass themes | Android 12. Before that: glass without blur |

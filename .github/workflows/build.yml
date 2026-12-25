@@ -130,6 +130,22 @@ jobs:
           path: dist/*.apk
           retention-days: 3
           if-no-files-found: error
+      # What Google Play takes instead of an APK, once Mira is there: see docs/PLAY_STORE.md. Made both with and without the wallpaper zoom, so
+      # that neither stops working unnoticed.
+      - name: Build for Google Play
+        run: |
+          mkdir -p play
+          for zoom in true false; do
+            ./gradlew bundleRelease -Pzoom=$zoom --stacktrace
+            name="mira-launcher-${{ steps.version.outputs.version }}"; [ $zoom = true ] || name="$name-without-zoom"
+            mv app/build/outputs/bundle/release/app-release.aab "play/$name.aab"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: google-play-bundles
+          path: play/*.aab
+          retention-days: ${{ github.ref_type == 'tag' && 90 || 3 }}
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: device-tests-apk

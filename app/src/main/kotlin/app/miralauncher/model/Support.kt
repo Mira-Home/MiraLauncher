@@ -3,6 +3,7 @@ package app.miralauncher.model
 import android.os.Build
 import androidx.annotation.StringRes
 import app.miralauncher.R
+import app.miralauncher.ui.Zoomer
 
 /**
  * What only some of the supported Android versions can do. Settings and pickers leave out what this device cannot do.
@@ -33,11 +34,11 @@ object Support {
     }
 
     /** Every one of them, for the page about Android versions. docs/ANDROID_VERSIONS.md says the same; SupportTest compares the two. */
-    val limits = listOf(
+    val limits = listOfNotNull(
         Limit(R.string.wallpaper_colors, since = 27),
         Limit(R.string.action_lock_screen, since = ACCESSIBILITY_LOCK), Limit(R.string.action_screenshot, since = ACCESSIBILITY_LOCK),
         Limit(R.string.limit_night, since = 29, without = R.string.limit_night_without),
-        Limit(R.string.limit_ended, since = 30),
+        Limit(R.string.limit_ended, since = 30), if (Zoomer.BUILT) Limit(R.string.wallpaper_zoom, since = 30) else null,
         Limit(R.string.limit_status_icons, since = 31, without = R.string.limit_status_icons_without),
         Limit(R.string.limit_widgets, since = 31, without = R.string.limit_widgets_without),
         Limit(R.string.limit_blur, since = 31, without = R.string.limit_blur_without),

@@ -142,9 +142,9 @@ class Actions(private val l: LauncherActivity) {
     private fun system(a: Int): Boolean {
         ActionService.instance?.let { return it.performGlobalAction(a) }
         Card(l).setTitle(l.str(R.string.permission_title))
-            .setMessage(l.str(R.string.permission_text))
-            .setPositiveButton(l.str(R.string.open_settings)) { _, _ -> guard { l.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }
-            .setNegativeButton(android.R.string.cancel, null).show()
+            .setMessage(l.str(R.string.agree_actions))
+            .setPositiveButton(l.str(R.string.agree)) { _, _ -> guard { l.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }
+            .setNegativeButton(l.str(R.string.no_thanks), null).show()
         return false
     }
 

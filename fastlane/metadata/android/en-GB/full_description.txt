@@ -1,0 +1,40 @@
+Mira is a free, open-source launcher for people who want their home screen just so. Every feature is free. There are no ads, no accounts and no tracking.
+
+YOUR HOME SCREEN
+• Any number of rows and columns, with a grid of its own for landscape
+• Icons and widgets that overlap or sit between the grid lines, if you like
+• A dock with several pages, a search bar, and cards for music, events, weather, a map or a widget
+• More than a dozen page transitions
+
+FOLDERS WITHOUT LIMITS
+• Folders inside folders, as deep as you like
+• An app or folder can be in any number of places
+• Many shapes, previews and animations
+
+AN APP DRAWER THAT WORKS YOUR WAY
+• Tabs, folders and hidden apps
+• Vertical, horizontal or as a list
+• Folders that fill themselves
+
+LOOKS
+• Icon packs, 16 icon shapes and more of your own making
+• Themes to save, switch between and share
+• Glass, dark mode and the colours of your wallpaper
+• Icons that show the date, the time or the weather
+
+GESTURES AND SEARCH
+• Swipes, double taps, pinches and turns, and a swipe of its own for every icon
+• Find apps, shortcuts, contacts and events, do sums and convert units
+
+MOVING IN
+• Bring your layout and settings from a Nova Launcher or Lawnchair backup
+• Undo an import with one tap
+
+PRIVATE BY DESIGN
+What Mira knows stays on your phone. The weather, the map and search suggestions need the internet. Each is off until you have read what it sends and agreed.
+
+ACCESSIBILITY SERVICE
+Mira can use Android's accessibility service to lock the screen, open recent apps, notifications or quick settings, take a screenshot and open the power menu when you use a gesture or shortcut for that. This is optional. The service cannot see what is on your screen, and collects and shares nothing.
+
+Mira is not affiliated with Nova Launcher or Lawnchair.
+Source code: https://github.com/Mira-Home/MiraLauncher

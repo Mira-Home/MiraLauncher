@@ -48,6 +48,7 @@ object P {
     val scrollEffect = pref("desktop_scroll_effect", "SIMPLE")
     val infiniteScroll = pref("desktop_infinite_scroll", false)
     val wallpaperScroll = pref("wallpaper_scroll", "ON")
+    val wallpaperZoom = pref("wallpaper_zoom", true)
     val indicator = pref("page_indicator", "DOTS")
     val indicatorColor = pref("page_indicator_color", Color.WHITE)
     val desktopLock = pref("desktop_lock", false)

@@ -33,6 +33,7 @@ import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.Match
 import app.miralauncher.ui.PopupMenu
+import app.miralauncher.ui.Zoomer
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -234,6 +235,16 @@ class DrawerTest {
         app.store.apply(Snapshot(emptyList(), listOf(Group(2, "Other", GroupType.FOLDER, 1, apps = listOf(key("t.a")))), emptySet(), emptyList(), emptyMap()), app.prefs, layout = false, drawer = true, settings = false)
         assertTrue(app.inMain(app.store.groups.first { it.id == 2L }))
         app.store.apply(mine, app.prefs, layout = false, drawer = true, settings = false); assertFalse("a backup knows", app.inMain(app.store.groups.first { it.id == 2L }))
+    }
+
+    @Test fun theWallpaperStepsBackBehindTheDrawer() {
+        org.junit.Assume.assumeTrue(Zoomer.BUILT)
+        install("t.a" to "Aa")
+        launcher { a ->
+            assertEquals(0f, a.zoom.amount); a.openDrawer(); settle(); settle(); assertEquals(1f, a.zoom.amount)
+            a.showHome(.4f); assertEquals("with the finger", .6f, a.zoom.amount, .01f); a.closeDrawer(); settle(); settle(); assertEquals(0f, a.zoom.amount)
+            app.prefs[P.wallpaperZoom] = false; a.openDrawer(); settle(); settle(); assertEquals("only if wanted", 0f, a.zoom.amount)
+        }
     }
 
     /** Shadow, line and background go around the menu and its arrow as one, and no shadow is cut off by what is around it. */

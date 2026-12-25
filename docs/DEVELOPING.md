@@ -57,6 +57,9 @@ When every test passes, the APK is also published on the **Releases** page:
 git tag v0.3.0-beta.1 && git push origin v0.3.0-beta.1
 ```
 
+Each run also makes the bundles that Google Play takes, with and without the wallpaper zoom (`-Pzoom=false`). Mira is not there yet:
+see [Getting Mira onto Google Play](PLAY_STORE.md).
+
 The file is named `mira-launcher-<version>-<processor>.apk`. `universal` runs on every phone.
 
 **Signing.** Android installs an update only if it is signed with the same key as the installed app. Without a key of your
@@ -87,4 +90,5 @@ Do not commit the key file.
 | `ui/` | Home screen, drawer, folders, search, widgets, gestures |
 | `settings/` | Settings screens, import screen, pickers |
 | `service/` | Optional accessibility actions and notification badges |
+| `src/zoom/`, `src/nozoom/` | Zooming the wallpaper, and what takes its place in a build without it |
 | `Strings.kt` | Shortcuts for reading translated text |
