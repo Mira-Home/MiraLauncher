@@ -88,7 +88,8 @@ def prefs():
     return out
 def swap(c):
     """Changes files of Mira. Android starts the home screen again at once, so whatever has started meanwhile is ended without a chance to write anything, and the next start reads the new files."""
-    return sh(f'am force-stop {N}; {c}; kill -9 $(pidof {N}) 2>/dev/null; true')
+    # Android's own way to end it: a process that is killed before it has reported to Android makes it wait for ten seconds.
+    return sh(f'am force-stop {N}; {c}; am force-stop {N}')
 def stop(): swap('true')
 def keep(): swap(f'rm -rf /data/local/tmp/keep; cp -a {DATA} /data/local/tmp/keep')
 def changed(more, base):
