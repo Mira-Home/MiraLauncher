@@ -68,12 +68,12 @@ class OwnFeed(private val l: LauncherActivity, private val onProgress: (Float) -
         clock("h:mm", "H:mm", 52f, 24); clock(date, date, 18f, 0)
         column.addView(CardsView(l, bg), LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
         fun heading(s: String) = column.addView(TextView(l).apply { text = s; textSize = 13f; setTextColor(fg); alpha = .7f; setPadding(dp(24), dp(16), dp(24), dp(4)) })
-        val apps = l.app.apps.frequent(p[P.drawerCols] * 2)
+        val cols = p.drawerColumns(l); val apps = l.app.apps.frequent(cols * 2)
         if (apps.isNotEmpty()) {
             heading(str(R.string.frequent_apps))
             val style = CellStyle(l, p, P.drawerCell, bg)
-            for (line in apps.chunked(p[P.drawerCols])) column.addView(LinearLayout(l).apply {
-                weightSum = p[P.drawerCols].toFloat(); setPadding(dp(8), 0, dp(8), 0)
+            for (line in apps.chunked(cols)) column.addView(LinearLayout(l).apply {
+                weightSum = cols.toFloat(); setPadding(dp(8), 0, dp(8), 0)
                 for (e in line) addView(l.iconFor(Item(target = e.target, title = e.label, container = 0, profile = e.profile), style), LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
         }

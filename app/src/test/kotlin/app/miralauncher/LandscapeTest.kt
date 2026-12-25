@@ -18,6 +18,8 @@ import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.turn
 import app.miralauncher.model.Box
+import app.miralauncher.model.Group
+import app.miralauncher.model.GroupType
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
@@ -99,6 +101,48 @@ class TurnTest {
         assertEquals(1440, a.window.decorView.width); assertEquals(before.keys, side.keys)
         assertTrue("uses the whole width: $side", side["Maps"]!!.right > 1100 && side.values.all { it.bottom <= 720 })
         turn(a, "w360dp-h720dp-port-xhdpi"); assertEquals(before, a.places()); assertEquals(items, app.store.items.map { Triple(it.title, it.x, it.y) })
+    }
+
+    /** The number of columns set for a phone on its side is also that of what is found, and of the most used apps in Mira's own feed. */
+    @Test fun foundAppsStandInAsManyColumnsAsTheDrawerHas() {
+        TestPhone.install(*Array(40) { "t.a$it" to "App $it" }); val prefs = TestPhone.app.prefs; prefs[P.drawerCols] = 4; prefs[P.drawerColsLand] = 8; prefs[P.searchTab] = "NEW"
+        TestPhone.launcher { a ->
+            /** How many icons stand next to each other in the second row, as the first may hold a single best match. */
+            fun row(v: View) = v.all().filterIsInstance<IconView>().filter { it.isShown && it.width > 0 }.groupBy { IntArray(2).also(it::getLocationInWindow)[1] }.maxOf { it.value.size }
+            for ((way, cols) in listOf("w720dp-h360dp-land-xhdpi" to 8, "w360dp-h720dp-port-xhdpi" to 4)) {
+                turn(a, way); a.openDrawer(); settle(); val drawer = a.window.decorView.all().filterIsInstance<AppDrawer>().single(); assertEquals("drawer, $way", cols, row(drawer))
+                val field = drawer.all().filterIsInstance<EditText>().single(); field.setText("app"); settle(); assertEquals("found in the drawer, $way", cols, row(drawer))
+                a.closeDrawer(); settle()
+                for (q in listOf("", "app")) { a.openSearch(q); settle(); assertEquals("search for '$q', $way", cols, row(a.window.decorView.all().filterIsInstance<SearchOverlay>().last())); a.closeSearch(false); settle() }
+            }
+        }
+    }
+
+    /** Turning the phone, or an app that is updated meanwhile, leaves the drawer where it was: what was typed, the tab, and how far down. */
+    @Test fun theOpenDrawerKeepsItsPlace() {
+        val app = TestPhone.app; val apps = Array(60) { "t.a$it" to "App ${10 + it}" }; TestPhone.install(*apps, "t.b" to "Bb")
+        app.store.save(Group(1, "Mine", GroupType.TAB, 1, apps = (0 until 60).map { TestPhone.key("t.a$it") }))
+        val sides = listOf("w720dp-h360dp-land-xhdpi", "w360dp-h720dp-port-xhdpi")
+        for (style in listOf("VERTICAL", "HORIZONTAL")) {
+            app.prefs[P.drawerStyle] = style
+            TestPhone.launcher { a ->
+                val drawer = a.window.decorView.all().filterIsInstance<AppDrawer>().single(); fun field() = drawer.all().filterIsInstance<EditText>().single()
+                fun pager() = drawer.all().filterIsInstance<PagedView>().single()
+                /** The first app that is in sight. */
+                fun first() = Rect().let { r -> drawer.all().filterIsInstance<IconView>().filter { it.isShown && it.getGlobalVisibleRect(r) && r.height() == it.height && r.left >= 0 && r.right <= drawer.width }.map { it.label.toString() } }.minOrNull()
+                a.openDrawer(); settle(); field().setText("bb"); field().requestFocus(); settle()
+                for (way in sides) { turn(a, way); assertTrue(drawer.isOpen); assertEquals(way, "bb", field().text.toString()); assertTrue(field().hasFocus()); assertEquals(listOf("Bb"), drawer.all().filterIsInstance<IconView>().filter { it.isShown }.map { it.label.toString() }) }
+                app.changed(); settle(); assertEquals("something changed", "bb", field().text.toString())
+
+                field().setText(""); val tab = pager().childCount - 1
+                pager().jumpTo(tab); settle(); (pager().getChildAt(tab) as? androidx.recyclerview.widget.RecyclerView)?.scrollBy(0, 700); settle()
+                val before = first(); assertTrue("$style: further down, at $before", before!! > "App 20")
+                app.changed(); settle(); assertEquals("$style: something changed", before, first())
+                turn(a, sides[0]); assertTrue("$style: from $before to ${first()}", first()!! in "App 20".."App 60"); assertEquals("the same tab", 1, pager().run { if (style == "VERTICAL") page else minOf(page, 1) })
+                a.closeDrawer(); settle(); a.openDrawer(); settle(); assertEquals("$style: opened anew, it starts at the top", 0, pager().page); assertEquals("", field().text.toString())
+                turn(a, sides[1])
+            }
+        }
     }
 
     /** What is open stays open, and is laid out for the new size. */

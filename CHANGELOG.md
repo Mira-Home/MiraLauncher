@@ -153,6 +153,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Turning the phone while the app drawer is open, or updating an app meanwhile, no longer clears what was typed or goes back to the first tab.
+- With the phone on its side, search results and the most used apps on Mira's own page use the number of columns set for landscape.
 - With the phone on its side, the keyboard no longer covers the results when searching apps, widgets, icons and settings.
 - With "Starts a search" as the pull-down action, the app drawer no longer stays half-way down the screen.
 - The clock and the battery can be read above the settings again on Android 15 and newer.

@@ -4,6 +4,7 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.text.Editable
@@ -22,6 +23,8 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.abs
@@ -35,9 +38,16 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.model.Prefs
 import app.miralauncher.model.shownGroups
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.str
+
+/** Whether the screen is wider than high. */
+val Context.wide get() = resources.displayMetrics.run { widthPixels > heightPixels }
+
+/** How many apps stand in a row, in the drawer and wherever apps are found, which has its own number for a phone on its side. */
+fun Prefs.drawerColumns(c: Context) = this[if (c.wide) P.drawerColsLand else P.drawerCols]
 
 /** All apps, in tabs. Each tab is a vertical grid, a list, or a set of horizontal pages. */
 @SuppressLint("ViewConstructor")
@@ -120,14 +130,46 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
 
     private fun name(e: Entry) = when (e) { is Entry.A -> e.app.label; is Entry.F -> e.group.title; is Entry.M -> missingName(e.key); is Entry.S -> e.shortcut.label }
 
+    /**
+     * The tab someone is in, how far down, and what they typed. The drawer can be built anew while it is open, when the phone is turned
+     * or an app is updated, and then all of it has to be as it was.
+     */
+    private inner class Place {
+        private val at = firstPageOfTab.indexOfLast { it <= pager.page }
+        private val tab = tabsNow.getOrNull(at)
+        private val list = pager.getChildAt(pager.page)
+        private val typed = search?.text?.toString().orEmpty(); private val caret = search?.selectionEnd ?: 0
+        private val typing = search?.hasFocus() == true
+        private val keys = typing && ViewCompat.getRootWindowInsets(this@AppDrawer)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        private val entry = when (list) {
+            is RecyclerView -> (list.layoutManager as? GridLayoutManager)?.findFirstVisibleItemPosition() ?: 0
+            is CellLayout -> (pager.page - firstPageOfTab[at]) * list.cols * list.rows
+            else -> 0
+        }.coerceAtLeast(0)
+        private val above = (list as? RecyclerView)?.let { l -> l.layoutManager?.findViewByPosition(entry)?.let { it.top - l.paddingTop } } ?: 0
+
+        fun back() {
+            val i = tabsNow.indexOfFirst { it.group?.id == tab?.group?.id && it.widgets == tab?.widgets && it.title == tab.title }
+            if (i >= 0) {
+                val first = firstPageOfTab[i]; val pages = (firstPageOfTab.getOrNull(i + 1) ?: pager.childCount) - first
+                pager.jumpTo(first + ((pager.getChildAt(first) as? CellLayout)?.let { entry / (it.cols * it.rows) } ?: 0).coerceIn(0, maxOf(0, pages - 1)))
+                ((pager.getChildAt(first) as? RecyclerView)?.layoutManager as? GridLayoutManager)?.scrollToPositionWithOffset(entry, above)
+            }
+            val s = search ?: return
+            if (typed.isNotEmpty()) { s.setText(typed); s.setSelection(caret.coerceIn(0, s.length())) }
+            if (typing) s.requestFocus()
+            if (keys) l.showKeyboard(s)
+        }
+    }
+
     private fun build() {
+        val place = if (isOpen) Place() else null
         built = true
         column.removeAllViews()
         val bg = l.look.drawer
         setBackgroundColor(bg)
         val tabs = tabs(); tabsNow = tabs
-        val land = resources.displayMetrics.run { widthPixels > heightPixels }
-        val cols = prefs[if (land) P.drawerColsLand else P.drawerCols]; val rows = prefs[if (land) P.drawerRowsLand else P.drawerRows]
+        val cols = prefs.drawerColumns(l); val rows = prefs[if (l.wide) P.drawerRowsLand else P.drawerRows]
         val style = l.look.drawerCell(l)
         val pad = dp(prefs[P.drawerPadW])
 
@@ -168,6 +210,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             column.addView(withButtons(searchBar(s, bg), bg), if (top) 0 else -1, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(46)).apply { setMargins(dp(12), dp(8), dp(12), dp(4)) })
         }
         pager.jumpTo(0)
+        place?.back()
     }
 
     /** Nova's older look: capitals, with a line under the current tab. */
@@ -269,7 +312,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val holder = pager.parent as FrameLayout
         results?.let(holder::removeView); results = null
         pager.visibility = if (q.isBlank()) VISIBLE else INVISIBLE
-        if (q.isNotBlank()) results = scroller(folders(q).map { Entry.F(it) } + matches(q).map { Entry.A(it) }, prefs[P.drawerCols], l.look.drawerCell(l), dp(prefs[P.drawerPadW]), l.look.drawer, false, searching = true).also(holder::addView)
+        if (q.isNotBlank()) results = scroller(folders(q).map { Entry.F(it) } + matches(q).map { Entry.A(it) }, prefs.drawerColumns(l), l.look.drawerCell(l), dp(prefs[P.drawerPadW]), l.look.drawer, false, searching = true).also(holder::addView)
     }
 
     private fun view(e: Entry, style: CellStyle, horizontal: Boolean): IconView = when (e) {

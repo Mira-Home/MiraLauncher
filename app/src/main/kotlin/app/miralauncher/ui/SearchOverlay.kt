@@ -156,7 +156,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (prefs[P.searchUnits]) Units.convert(q)?.let { answer("$q = ", it) }
         if (prefs[P.searchParcels]) Parcels.find(q)?.let { (who, url) -> row("PARCEL", str(R.string.track_parcel, who), q, null, R.drawable.ic_box) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "")) } }
         chips = emptyList(); found.firstOrNull()?.let(::best)
-        grid(found.drop(1).take(prefs[P.drawerCols] * if (prefs[P.searchOneRow]) 1 else 2))
+        grid(found.drop(1).take(prefs.drawerColumns(l) * if (prefs[P.searchOneRow]) 1 else 2))
         if (android.util.Patterns.WEB_URL.matcher(q).matches()) row("ADDRESS", str(R.string.open_address, q), "", null, R.drawable.ic_globe) {
             l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(if (q.startsWith("http://", true) || q.startsWith("https://", true)) q else "https://$q")), ""))
         }
@@ -164,7 +164,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             .map { it to Match.score(it.title, q) }.filter { it.second >= 60 }.sortedByDescending { it.second }
             // A link, so that dragging it out of the results shows the same folder in one more place.
             .map { (f, _) -> Item(type = ItemType.FOLDER, title = f.title, container = 0, link = f.id) }
-        icons(FOLDERS, (home + l.drawerFolders(q)).take(prefs[P.drawerCols]))
+        icons(FOLDERS, (home + l.drawerFolders(q)).take(prefs.drawerColumns(l)))
         val shown = found.firstOrNull()?.component?.packageName
         shortcuts.filter { it.first.`package` != shown || it !in chips }.map { it to Match.score((it.first.shortLabel ?: "").toString(), q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.take(4).forEach { (s, _) ->
             val t = Launchable.Shortcut(s.first.`package`, s.first.id, s.second, s.first.shortLabel.toString())
@@ -285,7 +285,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
                 isSelected = k == tab; setOnClickListener { tab = k; show("") }
             }, LayoutParams(0, dp(44), 1f))
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(SIDE), 0, dp(SIDE), dp(8)) })
-        val n = prefs[P.drawerCols] * prefs[P.searchTabRows].coerceAtLeast(1)
+        val n = prefs.drawerColumns(l) * prefs[P.searchTabRows].coerceAtLeast(1)
         val apps = when (tab) { "RECENT" -> l.app.apps.recent(n); "NEW" -> l.app.apps.newest(n); else -> l.app.apps.frequent(n) }
         if (apps.isEmpty()) results.addView(TextView(l).apply { text = str(R.string.nothing_opened); setTextColor(fg); alpha = .7f; gravity = Gravity.CENTER; setPadding(dp(24), dp(32), dp(24), 0) })
         grid(apps)
@@ -311,7 +311,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private fun grid(apps: List<AppEntry>) = icons(APPS, apps.map { Item(target = it.target, title = it.label, container = 0, profile = it.profile) })
 
     private fun icons(of: String, items: List<Item>) {
-        val cols = prefs[P.drawerCols]
+        val cols = prefs.drawerColumns(l)
         val style = CellStyle(l, prefs, P.drawerCell, bg)
         for (line in items.chunked(cols)) put(of, LinearLayout(l).apply {
             weightSum = cols.toFloat()
