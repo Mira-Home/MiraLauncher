@@ -23,8 +23,12 @@ G = {'swipe_up': lambda: swipe(0, -350), 'swipe_down': lambda: swipe(0, 350), 'd
      'two_finger_up': lambda: two(True), 'two_finger_down': lambda: two(False), 'pinch_in': lambda: pinch(True), 'pinch_out': lambda: pinch(False), 'rotate_cw': lambda: pinch(None, 1), 'rotate_ccw': lambda: pinch(None, -1), 'home': lambda: d.press('home')}
 def gestures():
     for k, f in G.items():
-        def do(): f(); time.sleep(1.5); return drawer_open()
-        # Sideways swipes only count where there is no page to go to.
+        def do():
+            # Mira may be in front so soon after its start that the first press on Home, meant to go there, already opened the drawer.
+            was = drawer_open(); f(); time.sleep(1.5); now = drawer_open()
+            # Sideways swipes only count where there is no page to go to.
+            if k == 'swipe_left' and not now: f(); time.sleep(1.5); now = drawer_open()
+            return was != now, (was, now)
         check('gesture ' + k, {f'gesture_{k}': A + 'APP_DRAWER', **({'desktop_pages': 1} if k in ('swipe_left', 'swipe_right') else {})}, do)
 def actions():
     sh(f'settings put secure enabled_accessibility_services {N}/.service.ActionService; settings put secure accessibility_enabled 1'); time.sleep(2)
