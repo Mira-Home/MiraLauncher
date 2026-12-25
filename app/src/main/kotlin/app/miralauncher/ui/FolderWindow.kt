@@ -148,20 +148,9 @@ class FolderWindow(
     private fun pose(t: Float) {
         open = t
         if (style == "CIRCLE") invalidate()
-        val shut = 1 - t
         alpha = if (style == "FADE" || style == "SLIDE") t.coerceIn(0f, 1f) else (t * 3).coerceIn(0f, 1f)
         val px = (from?.centerX()?.toFloat() ?: (width / 2f)) - panel.x; val py = (from?.centerY()?.toFloat() ?: (height / 2f)) - panel.y
-        when (style) {
-            "ZOOM" -> {
-                val small = ((from?.width() ?: 0) / panel.width.coerceAtLeast(1).toFloat()).coerceIn(.2f, .6f)
-                panel.pivotX = px.coerceIn(0f, panel.width.toFloat()); panel.pivotY = py.coerceIn(0f, panel.height.toFloat())
-                panel.scaleX = 1 - shut * (1 - small); panel.scaleY = panel.scaleX
-            }
-            "POP" -> { panel.pivotX = panel.width / 2f; panel.pivotY = panel.height / 2f; panel.scaleX = 1 - shut * .45f; panel.scaleY = panel.scaleX }
-            "SLIDE" -> panel.translationY = rest + shut * dp(120)
-            "UNFOLD" -> { panel.pivotX = panel.width / 2f; panel.pivotY = py.coerceIn(0f, panel.height.toFloat()); panel.scaleY = t.coerceAtLeast(0f) }
-            "FLIP" -> { panel.cameraDistance = 9000 * resources.displayMetrics.density; panel.pivotX = panel.width / 2f; panel.pivotY = panel.height / 2f; panel.rotationY = shut * 90 }
-        }
+        folderPose(style, panel, t, px, py, (from?.width() ?: 0) / panel.width.coerceAtLeast(1).toFloat(), rest, dp(120).toFloat())
     }
 
     /** The circle of the window that shows while it opens from the icon. */
@@ -220,5 +209,20 @@ class FolderWindow(
             val dx = if (same) (slot % perPage) % cell.cols - p.x else 0f; val dy = if (same) (slot % perPage) / cell.cols - p.y else 0f
             v.animate().translationX(dx * cell.cellW * if (rtl) -1 else 1).translationY(dy * cell.cellH).setDuration(ms).start()
         }
+    }
+}
+
+/**
+ * Puts a folder's window at a point between closed (0) and open (1). Its icon is at [px], [py], seen from the window, and as wide as this
+ * [part] of it. [rest]: how far down the window is once it is open. [far]: how far it comes from if it slides. The settings show it like this too.
+ */
+internal fun folderPose(style: String, panel: View, t: Float, px: Float, py: Float, part: Float, rest: Float, far: Float) {
+    val shut = 1 - t; val w = panel.width.toFloat(); val h = panel.height.toFloat()
+    when (style) {
+        "ZOOM" -> { panel.pivotX = px.coerceIn(0f, w); panel.pivotY = py.coerceIn(0f, h); panel.scaleX = 1 - shut * (1 - part.coerceIn(.2f, .6f)); panel.scaleY = panel.scaleX }
+        "POP" -> { panel.pivotX = w / 2; panel.pivotY = h / 2; panel.scaleX = 1 - shut * .45f; panel.scaleY = panel.scaleX }
+        "SLIDE" -> panel.translationY = rest + shut * far
+        "UNFOLD" -> { panel.pivotX = w / 2; panel.pivotY = py.coerceIn(0f, h); panel.scaleY = t.coerceAtLeast(0f) }
+        "FLIP" -> { panel.cameraDistance = 9000 * panel.resources.displayMetrics.density; panel.pivotX = w / 2; panel.pivotY = h / 2; panel.rotationY = shut * 90 }
     }
 }

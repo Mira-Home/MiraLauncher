@@ -17,7 +17,7 @@ import app.miralauncher.R
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
 
-/** A choice between things that are easier to see than to describe: its question shows a picture of each. [pictures] makes one for each value, which can say with [R.id.tile_ground] what it is to lie on. */
+/** A choice between things that are easier to see than to describe: its question shows a picture of each. [pictures] makes one for each value, which can say with [R.id.tile_ground] what it is to lie on, and may ask for more height than usual. */
 @SuppressLint("ViewConstructor")
 class Tiles(c: Context, private val pictures: (List<String>) -> List<View>) : ListPreference(c) {
     private var open: Dialog? = null
@@ -35,8 +35,8 @@ class Tiles(c: Context, private val pictures: (List<String>) -> List<View>) : Li
                 background = Look.pressable(0, round)
                 addView(LinearLayout(c).apply {
                     gravity = Gravity.CENTER; background = Look.rounded(all[i].getTag(R.id.tile_ground) as? Int ?: ground, round).apply { if (on) setStroke(c.dp(3), ink.accent) }
-                    addView(all[i].apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(c.dp(56), c.dp(56)))
-                }, LinearLayout.LayoutParams(-1, c.dp(80)))
+                    addView(all[i].apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(all[i].minimumWidth.takeIf { it > 0 } ?: c.dp(56), maxOf(c.dp(56), all[i].minimumHeight)))
+                }, LinearLayout.LayoutParams(-1, maxOf(c.dp(80), all[i].minimumHeight + c.dp(16))))
                 addView(TextView(c).apply { text = words; textSize = 13f; gravity = Gravity.CENTER; setTextColor(if (on) ink.accent else ink.text); setPadding(0, c.dp(4), 0, 0); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(-1, -2))
                 accessibilityDelegate = object : View.AccessibilityDelegate() {
                     override fun onInitializeAccessibilityNodeInfo(v: View, n: AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(v, n); n.className = RadioButton::class.java.name; n.isCheckable = true; setChecked(n, on) }

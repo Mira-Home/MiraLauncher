@@ -101,7 +101,8 @@ object Net {
         return try { if (f.exists() && now - f.lastModified() in -age..last) f.readBytes() else null } catch (_: IOException) { null }
     }
 
-    fun forget(c: Context, what: Online) { folder(c, what).deleteRecursively(); asked.clear() }
+    /** What is still on its way does not count either: when asked for again, it is fetched again. */
+    fun forget(c: Context, what: Online) { folder(c, what).deleteRecursively(); asked.clear(); waiting.keys.removeAll { url -> URL(url).host in what.hosts } }
     private fun folder(c: Context, what: Online) = File(c.cacheDir, "online/${what.name}")
 
     /** Null if nothing has changed there since the time [since]. */

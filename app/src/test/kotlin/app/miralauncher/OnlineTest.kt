@@ -132,6 +132,16 @@ class OnlineTest {
         Online.WEATHER.allow(app, false); launcher { wait { look(app.icons.of(a)) == before } }
     }
 
+    /** Off and on again, while the first answer is still on its way: that is no reason not to ask. */
+    @Test fun whatWasForgottenIsAskedForAgain() {
+        p[P.weatherPlace] = berlin.write(); Online.WEATHER.allow(app, true); val hold = java.util.concurrent.CountDownLatch(1); val begun = java.util.concurrent.CountDownLatch(1)
+        Net.fetch = { _, _, _ -> begun.countDown(); hold.await(20, java.util.concurrent.TimeUnit.SECONDS); null }
+        try {
+            Weather.at(app, true) { }; assertTrue(begun.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            weather(17, 0, true)
+        } finally { hold.countDown() }
+    }
+
     private fun weather(now: Int, code: Int, day: Boolean) {
         Net.fetch = { _, _, _ -> """{"current":{"temperature_2m":$now,"weather_code":$code,"is_day":${if (day) 1 else 0}},"daily":{"time":["${java.time.LocalDate.now()}"],"weather_code":[$code],"temperature_2m_max":[$now],"temperature_2m_min":[$now]}}""".toByteArray() }
         Net.forget(app, Online.WEATHER); wait { Weather.at(app, true) { }?.now == now }

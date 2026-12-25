@@ -339,19 +339,31 @@ class Icons(private val app: App) {
         shapes.forEachIndexed { i, s -> val b = try { shape(d, s()) } catch (_: RuntimeException) { return@forEachIndexed }; main.post { each(i, b) } }
     }
 
+    /** The same app in each of these [styles]. */
+    fun inStyles(apps: List<AppEntry>, styles: List<String>, each: (Int, Bitmap) -> Unit) = soon.execute {
+        val e = suited(apps)?.first
+        styles.forEachIndexed { i, s ->
+            tried.set(s); val b = try { shaded(if (e != null) render(e) else shape(layers.own())) } catch (_: RuntimeException) { null } finally { tried.remove() }
+            if (b != null) main.post { each(i, b) }
+        }
+    }
+    /** The style that an example being drawn on this thread is to have, whatever is set. */
+    private val tried = ThreadLocal<String>()
+
     /** An icon that can take on any shape: best the first with a background that is easily seen on light and dark. */
-    internal fun adaptable(apps: List<AppEntry>): AdaptiveIconDrawable {
-        var any: AdaptiveIconDrawable? = null
+    internal fun adaptable(apps: List<AppEntry>): AdaptiveIconDrawable = suited(apps)?.second ?: layers.own()
+    private fun suited(apps: List<AppEntry>): Pair<AppEntry, AdaptiveIconDrawable>? {
+        var any: Pair<AppEntry, AdaptiveIconDrawable>? = null
         val end = android.os.SystemClock.uptimeMillis() + LOOK
         for (e in apps) {
             if (android.os.SystemClock.uptimeMillis() > end) break
             val d = try { layers.icon(e) } catch (_: RuntimeException) { null } as? AdaptiveIconDrawable ?: continue
             val ground = d.background ?: continue
             val c = createBitmap(1, 1).also { b -> ground.setBounds(-1, -1, 2, 2); ground.draw(Canvas(b)) }.getPixel(0, 0)
-            if (Color.alpha(c) == 255 && androidx.core.graphics.ColorUtils.calculateLuminance(c) in .11.. .57) return d
-            if (any == null) any = d
+            if (Color.alpha(c) == 255 && androidx.core.graphics.ColorUtils.calculateLuminance(c) in .11.. .57) return e to d
+            if (any == null) any = e to d
         }
-        return any ?: layers.own()
+        return any
     }
 
     internal val layers = Layers(app)
@@ -558,7 +570,7 @@ class Icons(private val app: App) {
     }
 
     /** The style that icons have now. Android's own themed icons are one like the others. */
-    private fun style() = app.prefs.let { p -> if (p[P.iconStyle] == "NORMAL" && p[P.monochrome] && Support.themedIcons) THEMED else p[P.iconStyle] }
+    private fun style() = tried.get() ?: app.prefs.let { p -> if (p[P.iconStyle] == "NORMAL" && p[P.monochrome] && Support.themedIcons) THEMED else p[P.iconStyle] }
 
     /** The tile and the picture on it of a themed icon: in the colours that Android draws from the wallpaper, and that its own launcher takes for this. */
     internal fun tones(dark: Boolean = Look(app, app.prefs).night): Pair<Int, Int> =

@@ -8,7 +8,13 @@ lines that were added since the one before it, and a release lists all of its se
 ### Changed
 
 - The list of label fonts shows each name in its own font.
+- The question for the icon style shows one of your apps in each style. Those for page transitions and for how the app drawer, folders and
+  apps open play each animation on a small phone.
 - The page for legacy icons shows some: those of your own apps, if there are any, and examples. So you can see what its two switches do.
+
+### Fixed
+
+- Turning the weather off and on again while it was still being fetched left it empty for a while.
 
 ## 0.4.0
 

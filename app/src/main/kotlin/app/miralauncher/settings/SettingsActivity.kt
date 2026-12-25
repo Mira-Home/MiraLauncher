@@ -334,6 +334,9 @@ class Page : PreferenceFragmentCompat() {
     }
     private fun inShapes(x: Pref<String>) = inShapes { p.shape(x, it) }
 
+    /** Each of these animations, played on a small phone. */
+    private fun playing(kind: Motion.Kind): (List<String>) -> List<View> = { l -> l.map { Motion(ctx, kind, it) } }
+
     private fun names(m: Map<String, Int>) = m.mapValues { str(it.value) }
 
     private fun many(x: Pref<Set<String>>, name: String, options: Map<String, String>, f: (() -> Unit)? = null) = MultiSelectListPreference(ctx).add(name) {
@@ -508,7 +511,7 @@ class Page : PreferenceFragmentCompat() {
             open(P.searchBarAction, str(R.string.bar_opens))
             goOnline(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace) { p[P.searchBarButtons] = p[P.searchBarButtons] + "WEATHER" }
         }
-        "scroll" -> { choice(P.scrollEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.infiniteScroll, str(R.string.infinite_scroll))
+        "scroll" -> { choice(P.scrollEffect, str(R.string.scroll_effect), names(EFFECTS), pictures = playing(Motion.Kind.PAGES)); switch(P.infiniteScroll, str(R.string.infinite_scroll))
             choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse)))
             if (Zoomer.works) switch(P.wallpaperZoom, str(R.string.wallpaper_zoom), str(R.string.wallpaper_zoom_about)) }
         "indicator" -> { choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none))) { reload() }
@@ -578,9 +581,9 @@ class Page : PreferenceFragmentCompat() {
             }
             many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu)))
         }
-        "scroll" -> { switch(P.drawerFastScroll, str(R.string.fast_scrollbar)); choice(P.drawerEffect, str(R.string.scroll_effect), names(EFFECTS)); switch(P.drawerInfinite, str(R.string.infinite_scroll)); switch(P.drawerKeepPosition, str(R.string.remember_position)) }
+        "scroll" -> { switch(P.drawerFastScroll, str(R.string.fast_scrollbar)); choice(P.drawerEffect, str(R.string.scroll_effect), names(EFFECTS), pictures = playing(Motion.Kind.PAGES)); switch(P.drawerInfinite, str(R.string.infinite_scroll)); switch(P.drawerKeepPosition, str(R.string.remember_position)) }
         "open" -> {
-            choice(P.drawerAnimation, str(R.string.opening_animation), mapOf("SLIDE" to str(R.string.anim_slide), "FADE" to str(R.string.anim_fade), "ZOOM" to str(R.string.anim_zoom), "CIRCLE" to str(R.string.anim_circle), "NONE" to str(R.string.none)))
+            choice(P.drawerAnimation, str(R.string.opening_animation), mapOf("SLIDE" to str(R.string.anim_slide), "FADE" to str(R.string.anim_fade), "ZOOM" to str(R.string.anim_zoom), "CIRCLE" to str(R.string.anim_circle), "NONE" to str(R.string.none)), pictures = playing(Motion.Kind.DRAWER))
             choice(P.drawerPull, str(R.string.pull_down), mapOf("CLOSE" to str(R.string.pull_close), "SEARCH" to str(R.string.pull_search)))
             switch(P.drawerFollow, str(R.string.drawer_follow), str(R.string.drawer_follow_about)); switch(P.drawerCloseOnLaunch, str(R.string.close_after_open))
         }
@@ -619,7 +622,7 @@ class Page : PreferenceFragmentCompat() {
         "name" -> { switch(P.folderTitle, str(R.string.show_name)) { again() }; only(p[P.folderTitle], str(R.string.show_name)) { choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom))) } }
         "animation" -> {
             choice(P.folderAnimation, str(R.string.folder_animation), mapOf("ZOOM" to str(R.string.anim_grow), "POP" to str(R.string.anim_pop), "CIRCLE" to str(R.string.anim_circle), "FADE" to str(R.string.anim_fade), "SLIDE" to str(R.string.anim_slide_up),
-                "UNFOLD" to str(R.string.anim_unfold), "FLIP" to str(R.string.anim_flip), "NONE" to str(R.string.none))) { view?.post(::reload) }
+                "UNFOLD" to str(R.string.anim_unfold), "FLIP" to str(R.string.anim_flip), "NONE" to str(R.string.none)), pictures = playing(Motion.Kind.FOLDER)) { view?.post(::reload) }
             only(p[P.folderAnimation] != "NONE", str(R.string.folder_animation)) { slider(P.folderAnimationMs, str(R.string.folder_animation_ms), 100, 1000, "ms", 20) }
         }
         "cell" -> cell(P.folderCell)
@@ -680,7 +683,10 @@ class Page : PreferenceFragmentCompat() {
     private fun iconStyle() {
         val themed = "THEMED"
         choice(P.iconStyle, str(R.string.icon_style), mapOf("NORMAL" to str(R.string.icon_style_normal)) + (if (Support.themedIcons) mapOf(themed to str(R.string.themed_icons)) else emptyMap()) +
-            mapOf("GLYPH" to str(R.string.icon_style_glyph), "LIQUID" to str(R.string.icon_style_liquid), "GLASS_COLOR" to str(R.string.icon_style_glass_color), "GLASS" to str(R.string.icon_style_glass))).apply {
+            mapOf("GLYPH" to str(R.string.icon_style_glyph), "LIQUID" to str(R.string.icon_style_liquid), "GLASS_COLOR" to str(R.string.icon_style_glass_color), "GLASS" to str(R.string.icon_style_glass)), pictures = { styles ->
+            val all = styles.map { ImageView(ctx).apply { setTag(R.id.tile_ground, 0xFF55608A.toInt()) } }
+            app.icons.inStyles((app.apps.frequent(12) + app.apps.visible()).distinctBy { it.key }, styles) { i, b -> all[i].setImageBitmap(b) }; all
+        }).apply {
             isPersistent = false; value = if (Support.themedIcons && p[P.iconStyle] == "NORMAL" && p[P.monochrome]) themed else p[P.iconStyle]
             setOnPreferenceChangeListener { _, v -> p[P.monochrome] = v == themed; p[P.iconStyle] = if (v == themed) "NORMAL" else v.toString(); again(); true }
         }
@@ -704,7 +710,7 @@ class Page : PreferenceFragmentCompat() {
             switch(P.edgeShadow, str(R.string.edge_shadow), str(R.string.edge_shadow_about)) }
         section(str(R.string.animation)) {
             slider(P.scrollSpeed, str(R.string.scroll_speed), 0, 300, str(R.string.percent), 10).summary = str(R.string.zero_is_instant); slider(P.animSpeed, str(R.string.animation_speed), 0, 300, str(R.string.percent), 10).summary = str(R.string.zero_is_instant)
-            choice(P.appAnimation, str(R.string.app_animation), mapOf("SYSTEM" to str(R.string.anim_system), "REVEAL" to str(R.string.anim_reveal), "SCALE" to str(R.string.anim_scale), "SLIDE_UP" to str(R.string.anim_slide_up), "SLIDE_LEFT" to str(R.string.anim_slide_left), "CIRCLE" to str(R.string.anim_circle), "BLINK" to str(R.string.anim_blink), "FADE" to str(R.string.anim_fade), "NONE" to str(R.string.none)))
+            choice(P.appAnimation, str(R.string.app_animation), mapOf("SYSTEM" to str(R.string.anim_system), "REVEAL" to str(R.string.anim_reveal), "SCALE" to str(R.string.anim_scale), "SLIDE_UP" to str(R.string.anim_slide_up), "SLIDE_LEFT" to str(R.string.anim_slide_left), "CIRCLE" to str(R.string.anim_circle), "BLINK" to str(R.string.anim_blink), "FADE" to str(R.string.anim_fade), "NONE" to str(R.string.none)), pictures = playing(Motion.Kind.APP))
         }
     }
 
