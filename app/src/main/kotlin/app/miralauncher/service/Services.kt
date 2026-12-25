@@ -15,7 +15,7 @@ import app.miralauncher.model.P
 
 /** Performs system actions that only an accessibility service may. It receives and reads no events. */
 class ActionService : AccessibilityService() {
-    override fun onServiceConnected() { instance = this }
+    override fun onServiceConnected() { instance = this; Updated.connected(this) }
     override fun onAccessibilityEvent(e: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
     override fun onDestroy() { instance = null; super.onDestroy() }

@@ -52,6 +52,14 @@ class UpdatedTest {
         launcher { _ -> started(); update(); assertNull(started()) }
     }
 
+    /** Android 10 and 11 refuse the first try. */
+    @Test fun onceMoreWithTheAccessibilityService() {
+        launcher { _ -> started(); update(); assertNotNull(started())
+            Updated.connected(app); assertEquals(Intent.CATEGORY_HOME, started()!!.categories.single())
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(6)); Updated.connected(app); assertNull("much later is something else", started())
+            Updated.forget(); Updated.connected(app); assertNull("no update", started()) }
+    }
+
     /** It is no press of the Home button, which can do something of its own. */
     @Test fun nothingElseHappens() {
         app.prefs[P.gestures.getValue(Gesture.HOME)] = Launchable.Do(Action.APP_DRAWER).serialize()
