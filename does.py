@@ -76,8 +76,8 @@ def going():
     check('pull down closes the drawer', {}, lambda: (lambda x: (not x[0], x))(pull())); check('pull down searches', {'drawer_pull_down': 'SEARCH'}, lambda: (lambda x: (x[1], x))(pull()))
     def follow():
         """How far up the first icon of the drawer is while the finger is still down, compared with where it ends."""
-        d.touch.down(*EMPTY); [d.touch.move(EMPTY[0], EMPTY[1] - i * 40) for i in range(1, 13)]; time.sleep(.6); note('drawer under the finger ' + str(prefs().get('drawer_follow_finger')), True); n = find('Tools'); y = box(n)[1] if n is not None else None
-        d.touch.up(EMPTY[0], EMPTY[1] - 480); time.sleep(1.2); n = find('Tools'); return y, box(n)[1] if n is not None else None
+        d.touch.down(*EMPTY); [d.touch.move(EMPTY[0], EMPTY[1] - i * 40) for i in range(1, 25)]; time.sleep(.6); note('drawer under the finger ' + str(prefs().get('drawer_follow_finger')), True); n = find('Tools'); y = box(n)[1] if n is not None else None
+        d.touch.up(EMPTY[0], EMPTY[1] - 960); time.sleep(1.2); n = find('Tools'); return y, box(n)[1] if n is not None else None
     check('drawer follows the finger', {}, lambda: (lambda y: (y[0] is not None and y[0] != y[1], y))(follow())); check('drawer does not follow', {'drawer_follow_finger': False}, lambda: (lambda y: (y[0] is None or y[0] == y[1], y))(follow()))
     for a in ('SYSTEM', 'REVEAL', 'SCALE', 'SLIDE_UP', 'SLIDE_LEFT', 'FADE', 'NONE'): check('app opens with ' + a, {'app_open_animation': a}, lambda: (tap(find('Settings') if find('Settings') is not None else [n for n in mine(tree()) if n.get('clickable') == 'true' and box(n)[1] > H * .8][0]), time.sleep(3), N not in focus())[-1])
     check('second dock page', {'dock_pages': 2}, lambda: (lambda a: (d.swipe(int(W * .85), int(H * .9), int(W * .1), int(H * .9), .1), time.sleep(1), differ(a, shot()) > .004)[-1])(shot()))
@@ -145,9 +145,9 @@ def editing():
         L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and H * .5 < box(n)[1] < H * .75 and label(n) and label(n) != 'Things']; a, b = mid(box(L[0])), mid(box(L[1])); d.touch.down(*a); time.sleep(.9); [(d.touch.move(a[0] + (b[0] - a[0]) * i // 12, a[1] + (b[1] - a[1]) * i // 12), time.sleep(.04)) for i in range(1, 13)]; time.sleep(1); save(shot(), 'about to make a folder'); d.touch.up(*b); time.sleep(1.5); r = names(); return any(x.startswith('Folder with') for x in r), r
     check('make a folder', {}, folder)
 def keeping():
-    def theme(): page('themes'); note('themes page', True); n = [n for n in mine(tree()) if n.get('clickable') == 'true' and box(n)[1] > H * .33]; tap(n[0]); time.sleep(2.5); return 'ImportActivity' in focus(), names()
+    def theme(): page('themes'); note('themes page', True); tap(find('Glass.*')); time.sleep(2.5); return 'ImportActivity' in focus(), names()
     check('a theme opens', {}, theme)
-    def save_backup(): page('backup'); tap(find('back ?up|back up.*')); time.sleep(3); b = find('save', pkg=None); f = focus(); (tap(b), time.sleep(2)) if b is not None else None; return b is not None and N in focus(), (f, sh('ls /sdcard/Download /sdcard/Documents'))
+    def save_backup(): page('backup'); tap(find('create backup')); time.sleep(3); b = find('save', pkg=None); f = focus(); (tap(b), time.sleep(2)) if b is not None else None; return b is not None and N in focus(), (f, sh('ls /sdcard/Download /sdcard/Documents'))
     check('back up to a file', {}, save_backup)
     def reset_all(): page('backup'); tap(find('reset.*')); time.sleep(1); note('reset question', True); tap(next(n for n in mine(tree()) if rid(n) == 'button1')); time.sleep(1.5); return prefs().get('drawer_cols') is None and prefs().get('desktop_cols') == 7, prefs()
     check('reset settings', {'desktop_cols': 7, 'drawer_cols': 7}, reset_all)
@@ -155,7 +155,7 @@ def keeping():
     def steps():
         setup(); seen = []
         for i in range(14):
-            r = tree(); t = names(r); note(f'setup step {i}', True, t[:20]); seen.append(t[:3]); b = find('next|start|get started|done|finish|skip|continue|let.s go|start using.*', r)
+            r = tree(); t = names(r); note(f'setup step {i}', True, t[:20]); seen.append(t[:3]); b = find('next|start fresh|get started|done|finish|skip|continue|let.s go|start using.*', r)
             if b is None or 'LauncherActivity' in focus() and i > 1: break
             tap(b); time.sleep(1.8)
         return 'LauncherActivity' in focus(), seen
