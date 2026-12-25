@@ -32,6 +32,7 @@ import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.Match
+import app.miralauncher.ui.MenuRow
 import app.miralauncher.ui.PopupMenu
 import app.miralauncher.ui.Zoomer
 import org.junit.Assert.*
@@ -61,6 +62,24 @@ class DrawerTest {
             .let { v -> generateSequence<View>(v) { it.parent as? View }.first { it.isClickable }.performClick() }; settle()
     }
     private fun png(color: Int) = java.io.ByteArrayOutputStream().also { android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+
+    /** What an app offers can be read whole while there is room for it, with large text too. A long message does not fill the screen for that. */
+    @Test fun theMenuIsAsWideAsItsNames() = menu("New private browsing tab", 1f)
+    @Test @Config(fontScale = 1.3f) fun theMenuIsAsWideAsItsNamesInLargeText() = menu("New conversation", 1.3f)
+    @Test @Config(fontScale = 2f) fun theMenuIsAsWideAsItsNamesInHugeText() = menu("New event", 2f)
+    private fun menu(name: String, size: Float) = launcher { a ->
+        assertEquals(size, a.resources.configuration.fontScale, 0f)
+        val picture = android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888); val wide = a.root.width; val dp = a.resources.displayMetrics.density
+        fun width(what: String, vararg rows: MenuRow): Pair<Int, List<String>> {
+            a.menu(rows.toList(), wide / 2, 900, 1000); settle(); val menu = a.shown().filterIsInstance<PopupMenu>().single(); menu.picture("menu-$what-$size")
+            assertTrue(menu.x >= 0 && menu.x + menu.width <= wide)
+            return (menu.width to menu.all().filterIsInstance<android.widget.TextView>().filter { it.layout.getEllipsisCount(0) > 0 }.map { it.text.toString() }).also { a.closePopup(); settle() }
+        }
+        val two = arrayOf(MenuRow("Edit", symbol = R.drawable.ic_edit) {}, MenuRow("Remove", symbol = R.drawable.ic_remove) {})
+        val (w, cut) = width("name", *two, MenuRow(name, picture, drag = {}) {}); assertEquals(emptyList<String>(), cut)
+        val long = width("message", *two, MenuRow("A message that goes on and on, and then on again for a while") {}).first; assertTrue("$long", long <= maxOf(w.toFloat(), 281 * dp * size))
+        if (size == 1f) assertEquals("short ones as ever", (230 * dp).toInt(), width("short", *two, MenuRow("Home") {}).first)
+    }
 
     @Test fun pullingTheDrawerDown() {
         install(*('a'..'h').map { "t.$it" to "App $it" }.toTypedArray())

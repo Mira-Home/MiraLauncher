@@ -28,6 +28,7 @@ import app.miralauncher.R
 import app.miralauncher.icons.IconStyle
 import app.miralauncher.model.P
 import app.miralauncher.str
+import kotlin.math.ceil
 
 /**
  * One entry. With a [symbol] it is a button in the strip at the top, otherwise a line of its own.
@@ -73,7 +74,10 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
         val names = strip.map { row -> NameText(l, 11f).apply { text = row.label; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(3), dp(1), 0) } }
         // As wide as the names need, and longer ones get more of it.
         val needs = names.map { maxOf(it.need(), dp(60)) }
-        val width = minOf(maxOf(dp(230), needs.sum() + dp(8)), resources.displayMetrics.widthPixels - l.insets.left - l.insets.right - dp(16))
+        // The names of shortcuts get the room they need too, but not every long message, which would make it as wide as the screen.
+        val words = TextView(l).apply { textSize = 15f }.paint
+        val rowNeeds = rows.filter { it !in strip }.maxOfOrNull { r -> ceil(words.measureText(r.label.toString())).toInt() + dp(2) + (if (r.symbol != 0 || r.icon != null) dp(40) else 0) + if (r.drag != null) dp(64) else dp(28) } ?: 0
+        val width = minOf(maxOf(dp(230), needs.sum() + dp(8), minOf(rowNeeds, (dp(280) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())), resources.displayMetrics.widthPixels - l.insets.left - l.insets.right - dp(16))
         if (strip.isNotEmpty()) col.addView(LinearLayout(l).apply {
             setBackgroundColor(tint); setPadding(dp(4), 0, dp(4), 0)
             strip.forEachIndexed { i, row -> addView(LinearLayout(l).apply {
@@ -84,7 +88,7 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
             }, LinearLayout.LayoutParams(needs[i], dp(62), 1f)) }
         }, LinearLayout.LayoutParams(width, -2))
         for (row in rows) if (row !in strip) col.addView(LinearLayout(l).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(14), 0, dp(6), 0); background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), 0f)
+            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(14), 0, dp(if (row.drag != null) 6 else 14), 0); background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), 0f)
             val icon = ImageView(l).apply { setImageBitmap(row.icon) }
             if (row.symbol != 0) { icon.setImageResource(row.symbol); icon.imageTintList = ColorStateList.valueOf(ink); addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) }) }
             else if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })

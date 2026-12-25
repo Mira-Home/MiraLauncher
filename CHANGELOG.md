@@ -154,6 +154,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- The long-press menu gets wider for long names of shortcuts, and with large text, instead of cutting them off.
 - Turning the phone while the app drawer is open, or updating an app meanwhile, no longer clears what was typed or goes back to the first tab.
 - With the phone on its side, search results and the most used apps on Mira's own page use the number of columns set for landscape.
 - With the phone on its side, the keyboard no longer covers the results when searching apps, widgets, icons and settings.
