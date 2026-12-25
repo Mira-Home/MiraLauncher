@@ -6,7 +6,6 @@ import app.miralauncher.LongScreenshots
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -55,7 +54,7 @@ class ImportActivity : ShadedActivity() {
         else if (intent.hasExtra(EXTRA_TRIED)) Themes.trying.let { c -> if (c != null) theme(c.theme, c.file, c.keep, c) else finish() }
         else if (intent.hasExtra(EXTRA_THEME)) { val f = intent.getStringExtra(EXTRA_THEME)!!; Themes(App.of(this)).all()[f]?.let { theme(it, f) } ?: finish() }
         else if (intent.hasExtra(EXTRA_READY)) Themes(App.of(this)).ready().getOrNull(intent.getStringExtra(EXTRA_READY)!!.toIntOrNull() ?: -1)?.let { theme(it, null, false) } ?: finish()
-        else if (u != null) load(u) else if (state != null || !choose()) button(str(R.string.choose_file)) { choose() }
+        else if (u != null) load(u) else if (state != null || !choose()) button(str(R.string.choose_file), true) { choose() }
     }
 
     // Any type: file managers rarely know what a .novabackup is.
@@ -64,7 +63,8 @@ class ImportActivity : ShadedActivity() {
         catch (_: android.content.ActivityNotFoundException) { other.ask(this, "*/*") } catch (_: SecurityException) { other.ask(this, "*/*") }
 
     private fun text(s: String, size: Float = 15f) = box.addView(TextView(this).apply { text = s; textSize = size; setPadding(0, dp(6), 0, dp(6)) })
-    private fun button(s: String, f: () -> Unit) = box.addView(Button(this).apply { text = s; isAllCaps = false; setOnClickListener { f() } })
+    /** [main] for the one thing that most people come to this page for. */
+    private fun button(s: String, main: Boolean = false, f: () -> Unit) = box.addView(pill(s, main) { f() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5); bottomMargin = dp(5) })
 
     private fun launchers() {
         text(str(R.string.import_launcher), 20f); text(str(R.string.import_launcher_text))
@@ -119,7 +119,7 @@ class ImportActivity : ShadedActivity() {
         text(t.name.ifEmpty { str(R.string.unnamed_theme) }, 22f); if (t.author.isNotEmpty()) text(str(R.string.theme_by, t.author), 14f)
         val picture = android.widget.ImageView(this).apply { id = R.id.theme_picture; contentDescription = str(R.string.theme_preview) }
         box.addView(Hole(this).apply { part = null; addView(picture, LinearLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
-        val tryIt = Button(this).apply { id = R.id.theme_try; text = str(R.string.theme_try); isAllCaps = false }
+        val tryIt = pill(str(R.string.theme_try)) {}.apply { id = R.id.theme_try }
         box.addView(tryIt, LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL })
         text(str(R.string.theme_changes), 14f)
         fun tick(name: Int, words: Int, on: Boolean) = CheckBox(this).apply { id = name; text = str(words); isChecked = on }.also(box::addView)
@@ -139,7 +139,7 @@ class ImportActivity : ShadedActivity() {
             startActivity(Intent(this, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.TRIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finishAffinity()
         }
         if (t.unknown.isNotEmpty()) { text(str(R.string.theme_unknown), 13f); text(t.unknown.joinToString("\n") { "     $it" }, 12f) }
-        button(str(R.string.theme_apply)) {
+        button(str(R.string.theme_apply), true) {
             val c = choice()
             try { themes.use(c) } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
             dressed()
@@ -157,7 +157,7 @@ class ImportActivity : ShadedActivity() {
     private fun dressed() {
         worn = true; shown = true; title = str(R.string.page_themes)
         box.removeAllViews(); text(str(R.string.theme_applied), 20f)
-        button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
+        button(str(R.string.go_home), true) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
         button(str(R.string.undo_theme)) { Themes(App.of(this)).undo(); finish() }
     }
 
@@ -188,7 +188,7 @@ class ImportActivity : ShadedActivity() {
             text(str(R.string.import_names_about), 13f)
         }
         text(str(R.string.import_replaces), 13f)
-        button(str(R.string.import_button)) {
+        button(str(R.string.import_button), true) {
             val undo = File(filesDir, UNDO)
             // Widgets that only the import before this one could still have brought back.
             Widgets.forget(this, app.store.widgetIds(app.prefs))
@@ -253,7 +253,7 @@ class ImportActivity : ShadedActivity() {
         said = s; shown = true
         box.removeAllViews(); text(s, 20f)
         setResult(RESULT_OK)
-        if (intent.getBooleanExtra(EXTRA_SETUP, false)) button(str(R.string.next)) { finish() } else button(str(R.string.go_home)) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
+        if (intent.getBooleanExtra(EXTRA_SETUP, false)) button(str(R.string.next), true) { finish() } else button(str(R.string.go_home), true) { startActivity(Intent(this, LauncherActivity::class.java)); finish() }
         undoButton()
     }
 

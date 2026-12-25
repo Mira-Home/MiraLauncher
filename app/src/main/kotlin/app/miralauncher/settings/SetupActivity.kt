@@ -47,7 +47,8 @@ class SetupActivity : ShadedActivity() {
         if (to == 0) {
             column.gravity = Gravity.CENTER_VERTICAL
             column.addView(words(R.string.welcome_title, 30f)); column.addView(words(R.string.welcome_text, 16f))
-            column.addView(buttons(R.string.import_backup, { import.launch(Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_SETUP, true)) }, R.string.start_fresh) { go(1) })
+            val ways = listOf(pill(str(R.string.import_backup), true) { import.launch(Intent(context, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_SETUP, true)) }, pill(str(R.string.start_fresh)) { go(1) })
+            ways.forEachIndexed { i, b -> column.addView(b, LinearLayout.LayoutParams(-1, -2).apply { marginStart = dp(24); marginEnd = dp(24); topMargin = dp(if (i == 0) 28 else 10) }) }
             return
         }
         val (page, title) = PAGES[to - 1]
@@ -58,10 +59,10 @@ class SetupActivity : ShadedActivity() {
     }
 
     private fun buttons(one: Int, first: () -> Unit, two: Int, second: () -> Unit) = LinearLayout(this).apply {
-        gravity = Gravity.END; setPadding(dp(16), dp(12), dp(16), dp(12))
+        gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(12), dp(20), dp(12))
         addView(Button(context, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply { text = str(one); isAllCaps = false; setOnClickListener { first() } })
         addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        addView(Button(context).apply { text = str(two); isAllCaps = false; setOnClickListener { second() } })
+        addView(pill(str(two), true) { second() })
     }
 
     private fun done() {

@@ -78,7 +78,7 @@ class GroupList : PreferenceFragmentCompat() {
         val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(name) }
         if (g.type != GroupType.ALL_APPS) {
             fun chosen(folders: Boolean) = apps.count { (Group.refId(it) != null) == folders }
-            box.addView(android.widget.Button(c).apply { text = c.str(R.string.choose_apps_n, chosen(false)); isAllCaps = false
+            box.addView(c.pill(c.str(R.string.choose_apps_n, chosen(false))) {}.apply {
                 // Folders, and apps that are not installed right now, are not in the checklist and must survive it.
                 setOnClickListener { Pickers.apps(c, str(R.string.choose_apps), apps) { picked ->
                     val listed = App.of(c).apps.all.map { it.key }.toSet()
@@ -86,7 +86,7 @@ class GroupList : PreferenceFragmentCompat() {
                 } } })
             val tree = GroupTree(store.groups)
             val able = store.groups.filter { it.type == GroupType.FOLDER && it !== g && (g.id == 0L || !tree.wouldLoop(g.id, it.id)) }
-            box.addView(android.widget.Button(c).apply { text = c.str(R.string.choose_folders_n, chosen(true)); isAllCaps = false; isEnabled = able.isNotEmpty()
+            box.addView(c.pill(c.str(R.string.choose_folders_n, chosen(true))) {}.apply { isEnabled = able.isNotEmpty()
                 setOnClickListener {
                     val (list, result) = GroupPicker.list(c, able) { it.ref in apps }
                     Question(c).setTitle(str(R.string.folders_inside)).setView(list).setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok) { _, _ ->

@@ -107,6 +107,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- The welcome, the import and the page of a theme have buttons like the rest of Mira.
 - What you type in search is no longer held up on phones with many contacts: they are looked up on the side.
 - When you take only a part of a backup, the rows and columns that belong to it come along, and the rest stays.
 - Icons and names from a backup can be restored without the app drawer.
