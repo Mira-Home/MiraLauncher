@@ -152,6 +152,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Gestures from Nova that lock the screen, open the quick settings, the assistant or Nova Now work in Mira too, and a gesture you had set to
+  "None" does nothing here either.
 - Undoing an import or a removed page brings back widgets, folders that are in several places, and the layout for landscape.
 - Android's own backup, which moves Mira to a new phone, no longer mixes up widgets.
 - Values in a backup that make no sense are left out instead of leading to a crash.

@@ -159,4 +159,17 @@ class NovaTest {
 
     /** What Nova notes down for itself is neither imported nor held against anyone. */
     @Test fun bookkeeping() = assertEquals(emptySet<String>(), file("advertisingId" to "x", "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed" to "x", "beta_group" to "x", "has_been_opened" to true, "win_back_shown" to 4, "integrations_x" to true, "lastSessionPauseTime" to 5).unmapped.keys)
+
+    /** The names are those that Nova 9 stores for what it offers. */
+    @Test fun gesturesDoWhatTheyDidInNova() {
+        fun go(name: String) = "Name\$#Intent;action=com.teslacoilsw.launcher.ACTION;launchFlags=0x10000000;extendedLaunchFlags=0x4;component=com.teslacoilsw.launcher/.NovaShortcutHandler;S.LAUNCHER_ACTION=$name;end"
+        val names = mapOf("APP_DRAWER" to Action.APP_DRAWER, "EXPAND_STATUS_BAR" to Action.EXPAND_NOTIFICATIONS, "EXPAND_STATUS_SETTINGS_BAR" to Action.EXPAND_QUICK_SETTINGS, "SHOW_RECENT_APPS" to Action.RECENT_APPS,
+            "SCREEN_OFF" to Action.LOCK_SCREEN, "APP_SEARCH" to Action.APP_SEARCH, "TEXT_SEARCH" to Action.WEB_SEARCH, "NOVA_NOW" to Action.FEED, "ASSIST" to Action.ASSISTANT, "TOGGLE_STATUS_BAR" to Action.TOGGLE_STATUS_BAR,
+            "TOGGLE_DOCK" to Action.TOGGLE_DOCK, "GOTO_DEFAULT_SCREEN" to Action.DEFAULT_PAGE, "SHOW_PREVIEWS" to Action.SHOW_PREVIEWS)
+        for ((nova, mira) in names) file("preference_version" to 90800, "gesture_double_tap" to go(nova)).run { has(P.gestures.getValue(Gesture.DOUBLE_TAP), Launchable.Do(mira).serialize()); assertTrue("$unmapped", "gesture_double_tap" !in unmapped) }
+        // Nova takes away what is set to "None", and has all others in every backup.
+        val off = file("preference_version" to 90800, "gesture_swipe_up" to go("APP_DRAWER"))
+        off.has(P.gestures.getValue(Gesture.SWIPE_UP), Launchable.Do(Action.APP_DRAWER).serialize()); for (g in listOf(Gesture.SWIPE_DOWN, Gesture.TWO_FINGER_UP, Gesture.TWO_FINGER_DOWN, Gesture.PINCH_IN)) off.has(P.gestures.getValue(g), "")
+        assertNull("not known for much older versions", file("gesture_swipe_up" to go("APP_DRAWER")).snapshot.prefs[P.gestures.getValue(Gesture.SWIPE_DOWN).key])
+    }
 }

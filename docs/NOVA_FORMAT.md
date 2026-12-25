@@ -26,6 +26,8 @@ A `.novabackup` file is a zip holding `nova.db` (SQLite) and `nova.xml` (Android
 
 - `desktop_grid` is `ROWSxCOLS`, optionally followed by ` subgrid`. It overrides older separate row and column keys.
 - Gestures are `Label$#Intent;…;S.LAUNCHER_ACTION=NAME;end`.
+  Nova 8 and 9 store their own defaults from the start and take away what is set to "None", so a gesture that is missing is off. Some names are not
+  what the settings call them: `SCREEN_OFF` locks the screen, `EXPAND_STATUS_SETTINGS_BAR` opens the quick settings.
 - Cell specs are `scale:label:size:color:shadow:font:singleLine:…`.
 - `folder_window_config` is `style:alpha:color:radius:cards:title:rows:cols:scroll:shadow`, with two more at the end.
 - `folder_icon_config` is `shape:preview:clip:color:alpha:outline:first`.

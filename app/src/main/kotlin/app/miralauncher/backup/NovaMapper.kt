@@ -81,6 +81,9 @@ object NovaMapper {
         "VOICE_SEARCH" to Action.VOICE_SEARCH,
         "EXPAND_STATUS_BAR" to Action.EXPAND_NOTIFICATIONS,
         "EXPAND_QUICK_SETTINGS" to Action.EXPAND_QUICK_SETTINGS,
+        "EXPAND_STATUS_SETTINGS_BAR" to Action.EXPAND_QUICK_SETTINGS,
+        "ASSIST" to Action.ASSISTANT,
+        "NOVA_NOW" to Action.FEED,
         "SHOW_RECENT_APPS" to Action.RECENT_APPS,
         "SHOW_PREVIEWS" to Action.SHOW_PREVIEWS,
         "SHOW_DEFAULT_PAGE" to Action.DEFAULT_PAGE,
@@ -96,6 +99,7 @@ object NovaMapper {
         "TOGGLE_NIGHT_MODE" to Action.TOGGLE_NIGHT_MODE,
         "LOCK_SCREEN" to Action.LOCK_SCREEN,
         "SCREEN_LOCK" to Action.LOCK_SCREEN,
+        "SCREEN_OFF" to Action.LOCK_SCREEN,
         "PREVIOUS_APP" to Action.PREVIOUS_APP,
         "POWER_DIALOG" to Action.POWER_MENU,
         "RESTART" to Action.RESTART,
@@ -519,7 +523,8 @@ object NovaMapper {
                 "gesture_rotate_cw" to Gesture.ROTATE_CW, "gesture_rotate_ccw" to Gesture.ROTATE_CCW,
                 "home_button_intent" to Gesture.HOME, "long_menu_intent" to Gesture.LONG_MENU,
             )) {
-                val v = src[k]?.toString() ?: continue
+                // Nova stores its own gestures from the start, so that one that is missing has been turned off.
+                val v = src[k]?.toString() ?: if (known) "" else continue
                 val t = gesture(v)
                 // An empty value means "nothing"; a non-empty one we cannot translate is reported instead.
                 if (t != null || "#Intent" !in v) { used += k; set(P.gestures.getValue(g), t?.serialize().orEmpty()) }

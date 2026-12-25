@@ -15,7 +15,7 @@ android {
         // GitHub gives every build a higher number, so that each one installs over the last.
         val build = System.getenv("MIRA_BUILD")?.toInt()
         versionCode = if (build != null) 1000 + build else 3
-        versionName = System.getenv("MIRA_VERSION") ?: "0.3.0"
+        versionName = System.getenv("MIRA_VERSION") ?: "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Tests that run both on the computer and on a device.
