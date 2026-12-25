@@ -1,16 +1,21 @@
 from common import *
-PAGES = {'small': ['gestures', 'badges', 'cards', 'packs', 'fill', 'themes', 'permissions', 'backup', 'report', 'about', 'versions']}
+PAGES = {'all': ['home', 'home_grid', 'home_edges', 'home_widgets', 'home_cell', 'home_names', 'home_bar', 'home_scroll', 'home_indicator', 'home_feed', 'dock', 'dock_cell', 'dock_names', 'dock_corners', 'dock_space',
+    'drawer', 'drawer_order', 'drawer_missing', 'drawer_tabs', 'drawer_rows', 'drawer_grid', 'drawer_cell', 'drawer_names', 'drawer_colours', 'drawer_search', 'drawer_scroll', 'drawer_open',
+    'folders', 'folders_icon', 'folders_grid', 'folders_window', 'folders_name', 'folders_cell', 'folders_names', 'folders_animation', 'icons', 'icons_uncovered', 'icons_older', 'icons_move', 'packs', 'fill',
+    'themes', 'themes_night', 'bars', 'gestures', 'search', 'menu', 'badges', 'permissions', 'backup', 'report', 'about', 'versions']}
 PART = sys.argv[1]; name, _, share = PART.partition(' '); K, M = map(int, share.split('/')) if share else (1, 1)
 pack = {'icon_pack': 'me.iacn.mbestyle'}
 # What has to be on for a setting to show, by the start of its key.
-NEEDS = [('dock_label', {'dock_label': True}), ('dock_corner', {'dock_background': 0xFF336699 - 2**32}), ('dock_rounded', {'dock_background': 0xFF336699 - 2**32, 'dock_corner_radius': 40}), ('dock_shadow', {'dock_background': 0xFF336699 - 2**32}), ('dock_behind', {'dock_background': 0xFF336699 - 2**32}), ('dock_padding', {'dock_background': 0xFF336699 - 2**32}),
+NEEDS = [('dock_label', {'dock_label': True}), ('dock_close', {'dock_overlay': True}), ('landscape_', {'landscape_grid': True, 'landscape_rows': 4, 'landscape_cols': 7, 'orientation': 'SENSOR'}), ('icon_tile', {'icon_style': 'GLYPH'}), ('icon_glyph', {'icon_style': 'GLYPH'}), ('search_corner', {'search_window': True}), ('badge_corner', {'badge_style': 'COUNT', 'badge_corner_radius': 100}), ('dock_corner', {'dock_background': 0xFF336699 - 2**32}), ('dock_rounded', {'dock_background': 0xFF336699 - 2**32, 'dock_corner_radius': 40}), ('dock_shadow', {'dock_background': 0xFF336699 - 2**32}), ('dock_behind', {'dock_background': 0xFF336699 - 2**32}), ('dock_padding', {'dock_background': 0xFF336699 - 2**32}),
     ('drawer_rows_landscape', {'drawer_style': 'HORIZONTAL'}), ('drawer_rows', {'drawer_style': 'HORIZONTAL'}), ('drawer_scroll_effect', {'drawer_style': 'HORIZONTAL'}), ('drawer_card_color', {'drawer_cards': True}), ('drawer_shortcuts', {'drawer_frequent_row': True}),
     ('folder_icon_match', {'folder_background': 0xFFCC3333 - 2**32}), ('folder_corner', {'folder_background': 0xFFCC3333 - 2**32}),
     ('search_bar_outline', {'search_bar_color': 0xFFFFFFFF - 2**32}), ('icon_frames', pack), ('icon_mask', pack), ('icon_fill', {**pack, 'icon_frames': 'CONTINUE'}), ('icon_shape_missing', {}),
     ('night_mode', {}), ('night_', {'night_mode': 'ALWAYS'}), ('search_background_night', {'night_mode': 'ALWAYS'}), ('badge_style', {}), ('badge_color', {'badge_style': 'COUNT', 'badge_auto_color': False}), ('badge_', {'badge_style': 'COUNT'}), ('icon_reshape', {'icon_shape': 'CIRCLE'}), ('icon_prefer', {'icon_reshape_legacy': False}), ('icon_style_own', {'icon_style': 'GLYPH'}), ('card_', {'card_places': ['DRAWER', 'SEARCH']})]
 # Settings that only appear once another has a certain value.
-VARIANTS = {'look': [{**pack}, {**pack, 'icon_frames': 'CONTINUE'}, {'icon_shape': 'CUSTOM'}, {'icon_shape': 'SQUIRCLE'}, {'icon_shape': 'ROUNDED'}, {'icon_style': 'GLYPH'}], 'folders': [{'folder_icon_shape': 'SQUIRCLE'}], 'search': [{'search_provider': 'CUSTOM'}], 'fill': [{**pack, 'icon_frames': 'CONTINUE', 'icon_fill_paper': 'COLOR'}]}
-SCENES = [('desktop_scroll_effect', 'swipe'), ('desktop_pages', 'page2'), ('page_indicator', 'home swipe'), ('drawer_scroll_effect', 'drawerswipe'), ('drawer_label_', 'drawer'), ('drawer_icon_', 'drawer'), ('drawer_', 'drawer'), ('folder_', 'home folder'), ('popup_', 'popup'), ('search_bar', 'home'), ('search_background', 'search searched'), ('search_', 'search searched'), ('night_', 'home drawer folder searched popup'), ('dock_', 'home'), ('desktop_', 'home'), ('badge_', 'home drawer'), ('card_', 'drawer'), ('icon_', 'home drawer folder'), ('surface_glass', 'home drawer folder popup searched'), ('colors_from', 'home drawer folder popup'), ('widget_', 'home')]
+VARIANTS = {'icons': [{**pack}, {'icon_shape': 'CUSTOM'}, {'icon_shape': 'SQUIRCLE'}, {'icon_shape': 'ROUNDED'}, {'icon_style': 'GLYPH'}], 'icons_uncovered': [{**pack}, {**pack, 'icon_frames': 'CONTINUE'}], 'fill': [{**pack, 'icon_frames': 'CONTINUE', 'icon_fill_paper': 'COLOR'}],
+    'folders_icon': [{'folder_icon_shape': 'SQUIRCLE'}], 'home_grid': [{'landscape_grid': True, 'landscape_rows': 4, 'landscape_cols': 7}], 'dock': [{'dock_overlay': True}], 'dock_cell': [{'dock_label': True}], 'drawer_grid': [{'drawer_style': 'HORIZONTAL'}],
+    'drawer_colours': [{'drawer_cards': True}], 'search': [{'search_provider': 'CUSTOM'}, {'search_window': True}], 'badges': [{'badge_style': 'COUNT'}, {'badge_style': 'COUNT', 'card_places': ['DRAWER', 'SEARCH']}], 'themes': [{'night_mode': 'SCHEDULE'}]}
+SCENES = [('landscape_', 'sidehome'), ('orientation', 'sidehome home'), ('settings_colors', 'settings'), ('popup_items_drawer', 'drawerpopup'), ('desktop_edge', 'home'), ('drag_', 'home'), ('dock_infinite', 'home'), ('desktop_scroll_effect', 'swipe'), ('desktop_pages', 'page2'), ('page_indicator', 'home swipe'), ('drawer_scroll_effect', 'drawerswipe'), ('drawer_label_', 'drawer'), ('drawer_icon_', 'drawer'), ('drawer_', 'drawer'), ('folder_', 'home folder'), ('popup_', 'popup'), ('search_bar', 'home'), ('search_background', 'search searched'), ('search_', 'search searched'), ('night_', 'home drawer folder searched popup'), ('dock_', 'home'), ('desktop_', 'home'), ('badge_', 'home drawer'), ('card_', 'drawer'), ('icon_', 'home drawer folder'), ('surface_glass', 'home drawer folder popup searched'), ('colors_from', 'home drawer folder popup'), ('widget_', 'home')]
 def scenes(k):
     if k.endswith('_landscape'): return ['landscape']
     return next((s.split() for p, s in SCENES if k.startswith(p)), ['home'])
@@ -26,7 +31,14 @@ def rows(r):
     for n in L:
         t = next((x.get('text') for x in n.iter('node') if rid(x) == 'title'), ''); s = next((x.get('text') for x in n.iter('node') if rid(x) == 'summary'), ''); b = box(n)
         bar = next((x for x in n.iter('node') if rid(x) == 'seekbar'), None); sw = next((x for x in n.iter('node') if x.get('checkable') == 'true'), None)
-        if not t: continue
+        radio = [x for x in n.iter('node') if x.get('class', '').endswith('RadioButton')]
+        if len(radio) > 1:
+            t = next((x.get('text') for x in n.iter('node') if x.get('class', '').endswith('TextView') and x.get('text')), '') or 'choice'; count[t] = count.get(t, 0) + 1
+            out.append(dict(title=t, summary='', kind='chips', b=b, nth=count[t], whole=b[3] < H * .93, node=n, on=None, value=next((label(x) for x in radio if x.get('checked') == 'true'), None))); continue
+        if not t: # a row that Mira draws itself: a pack, a way to frame icons, a shelf of themes
+            t = next((label(x) for x in n.iter('node') if label(x)), ''); go = any(x.get('clickable') == 'true' for x in n.iter('node'))
+            if t and go: count[t] = count.get(t, 0) + 1; out.append(dict(title=t, summary='', kind='own', b=b, nth=count[t], whole=b[3] < H * .93, node=n, on=None, value=None))
+            continue
         click = any(x.get('clickable') == 'true' for x in n.iter('node')); kind = 'slider' if bar is not None else 'switch' if sw is not None else 'row' if click else 'heading'
         count[t] = count.get(t, 0) + 1
         out.append(dict(title=t, summary=s, kind=kind, b=b, nth=count[t], whole=b[3] < H * .93, node=n, on=sw.get('checked') == 'true' if sw is not None else None, value=next((x.get('text') for x in n.iter('node') if rid(x) == 'seekbar_value'), None)))
@@ -57,12 +69,13 @@ def base(more, s):
     if k not in bases: reset(more); SEE[s](); bases[k] = SEE[s]()
     return bases[k]
 
+def pickable(n): return any(n.get('class', '').endswith(k) for k in ('CheckedTextView', 'RadioButton', 'CheckBox'))
 def options(p, g, more):
     """What can be chosen: tap it once and look."""
     x = reach(p, g)
     if x is None: return []
-    # Switches and most sliders passed in the run before.
-    if x['kind'] in ('switch', 'slider') and 'landscape' not in g['title']: return []
+    if x['kind'] == 'chips': return [('chips', label(n)) for n in x['node'].iter('node') if n.get('class', '').endswith('RadioButton') and n.get('checked') != 'true']
+    if x['kind'] == 'own': return [('own', None)] if p in ('packs', 'icons_uncovered') else []
     if x['kind'] == 'switch': return [('switch', None)]
     if x['kind'] == 'slider':
         v = next((n for n in x['node'].iter('node') if rid(n) == 'seekbar_value'), None); tap(v); time.sleep(.9); r = tree()
@@ -74,11 +87,11 @@ def options(p, g, more):
         t = next((label(n) for n in mine(r) if n.get('class', '').endswith('TextView') and box(n)[1] < H * .12), ''); g['leads'] = 'page ' + t if prefs() == before else 'changed at once'
         if differ(shot(), base_page.get('p', shot())) == 0: g['leads'] = 'NOTHING'
         return []
-    L = [n for n in mine(r) if n.get('class', '').endswith('CheckedTextView')]
+    L = [n for n in mine(r) if pickable(n)]
     if L:
         names = []; multi = False
         for _ in range(6):
-            r = tree(); new = [label(n) for n in mine(r) if n.get('class', '').endswith('CheckedTextView') and label(n) not in names]; names += new
+            r = tree(); new = [label(n) for n in mine(r) if pickable(n) and label(n) not in names]; names += new
             if not new: break
             d.swipe(W // 2, int(H * .65), W // 2, int(H * .42), .3); time.sleep(.5)
         multi = any(rid(n) == 'button1' for n in mine(r)); g['choices'] = names; return [('many' if multi else 'one', n) for n in names]
@@ -90,14 +103,15 @@ base_page = {}
 def choose(p, g, kind, what):
     x = reach(p, g)
     if x is None: return False
-    if kind == 'switch': tap_row(x); return True
+    if kind in ('switch', 'own'): tap_row(x); return True
+    if kind == 'chips': tap(next(n for n in x['node'].iter('node') if n.get('class', '').endswith('RadioButton') and label(n) == what)); return True
     if kind == 'step': n = next((n for n in x['node'].iter('node') if n.get('content-desc', '').lower().startswith(('more', 'increase', 'larger'))), None); n = n if n is not None else [n for n in x['node'].iter('node') if n.get('class', '').endswith('ImageView')][-1]; tap(n); return True
     if kind == 'slider':
         tap(next(n for n in x['node'].iter('node') if rid(n) == 'seekbar_value')); time.sleep(.7); d.send_keys(what, clear=True); time.sleep(.2); tap(find('ok')); return True
     tap_row(x); time.sleep(.8)
     if kind == 'color': d.send_keys(what, clear=True); time.sleep(.2); r = tree(); tap(next(n for n in mine(r) if rid(n) == 'button1')); return True
     for i in range(8):
-        r = tree(); n = next((n for n in mine(r) if n.get('class', '').endswith('CheckedTextView') and label(n) == what), None)
+        r = tree(); n = next((n for n in mine(r) if pickable(n) and label(n) == what), None)
         if n is not None:
             if kind == 'one' and n.get('checked') == 'true': return None
             tap(n); time.sleep(.3)
@@ -159,15 +173,17 @@ def one(p, g, more):
         if c: say('CRASH', c); found.append(dict(page=p, title=g['title'], option=what, crash=c))
         write()
 
-begin()
+begin(); turn = 0
+WHOLE = {'icons_uncovered': pack, 'fill': {**pack, 'icon_frames': 'CONTINUE'}, 'dock_names': {'dock_label': True}, 'dock_corners': {'dock_background': 0xFF336699 - 2**32, 'dock_corner_radius': 40}, 'folders_names': {'folder_label': True}}
 for p in PAGES.get(name, [name]):
     try:
-        reset(); L = listing(p)
-        for i, g in enumerate(L):
-            seen.add((p, g['head'], g['title']))
-            if i % M == K - 1: one(p, g, {})
-        for j, v in enumerate(VARIANTS.get(p, [])):
-            if j % M != K - 1: continue
+        w = WHOLE.get(p, {}); reset(w); L = listing(p)
+        for g in L:
+            seen.add((p, g['head'], g['title'])); turn += 1
+            if turn % M == K - 1: one(p, g, w)
+        for v in VARIANTS.get(p, []):
+            turn += 1
+            if turn % M != K - 1: continue
             reset(v)
             for g in listing(p, f' variant{j}'):
                 if (p, g['head'], g['title']) not in seen: seen.add((p, g['head'], g['title'])); one(p, g, v)

@@ -142,6 +142,12 @@ def half(y):
     time.sleep(.3); p = shot(); d.touch.up(int(W * .3), y); time.sleep(.6); return p
 def see_swipe(): home(); p = half(int(H * .62)); home(.2); return p
 def see_drawerswipe(): home(.6); up(); p = half(int(H * .5)); home(.2); return p
+def see_sidehome(): home(.6); d.set_orientation('l'); time.sleep(3); p = shot(); d.set_orientation('n'); time.sleep(1.5); d.freeze_rotation(False); home(.2); return p
+def see_settings(): sh(f'am start -W --activity-clear-task -n {N}/.settings.SettingsActivity --es app.miralauncher.PAGE home'); time.sleep(1.2); p = shot(); home(.2); return p
+def see_drawerpopup():
+    home(.6); up(); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and H * .3 < box(n)[1] < H * .8 and label(n)]
+    if L: d.long_click(*mid(box(L[0])), .8); time.sleep(1)
+    p = shot(); d.press('back'); home(.2); return p
 def see_landscape(): home(.6); up(); d.set_orientation('l'); time.sleep(2.5); p = shot(); d.set_orientation('n'); time.sleep(1.5); d.freeze_rotation(False); home(.2); return p
 SEE = {k[4:]: v for k, v in list(globals().items()) if k.startswith('see_')}
 

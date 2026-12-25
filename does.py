@@ -93,7 +93,33 @@ def searching():
         check('web search ' + e, {'search_provider': e}, go)
     check('search buttons for more places', {'search_more_providers': ['STORE', 'YOUTUBE', 'MAPS', 'WIKIPEDIA']}, typed('blue whale', 'maps|youtube|wiki'))
     for t in ('FREQUENT', 'RECENT', 'NEW', 'NONE'): check('before typing ' + t, {'search_default_tab': t}, lambda: (search_open(), time.sleep(.5), (True, names()))[-1])
+    def remembered(more):
+        def do():
+            search_open(); d.send_keys('blue whale', clear=True); time.sleep(1); d.press('enter'); time.sleep(3); home(1); search_open(); t = names(); note('searches ' + str(more), True); return 'blue whale' in t, t[:20]
+        return do
+    check('searches are remembered', {'search_history': True}, remembered(True)); check('searches are not remembered', {}, lambda: (lambda x: (not x[0], x[1]))(remembered(False)()))
+    check('search window', {'search_window': True, 'search_corner_radius': 40}, typed('c', 'c')); check('search with cards', {'search_cards': True}, typed('chrome', 'chrome')); check('one row', {'search_one_row': True}, typed('c', 'c'))
+    check('search in the drawer', {'drawer_search_buttons': ['VOICE', 'GOOGLE', 'STORE']}, lambda: (up(), tap(find('Search apps.*|Search')), time.sleep(1), d.send_keys('chr', clear=True), time.sleep(1.5), (find('Chrome') is not None, names()[:20]))[-1])
 def editing():
+    def held(t, more=''):
+        n = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and H * .5 < box(n)[1] < H * .8 and label(n) and label(n) != 'Things'][0]; a = mid(box(n)); d.touch.down(*a); time.sleep(.9)
+        for i in range(1, 9): d.touch.move(a[0], a[1] - i * 45); time.sleep(.04)
+        time.sleep(.8); save(shot(), 'does dragging ' + t); r = names(); d.touch.move(*a); time.sleep(.5); d.touch.up(*a); time.sleep(1); return {'Remove', 'App info'} <= set(r), r[:25]
+    check('targets while dragging', {}, lambda: held('with targets')); check('no targets while dragging', {'drag_targets': False}, lambda: (lambda x: (not x[0], x[1]))(held('without targets')))
+    def shortcut():
+        d.long_click(*EMPTY, .8); time.sleep(1.4); tap(find('widgets')); time.sleep(2.5); before = names()
+        for i in range(12):
+            n = next((n for n in mine(tree()) if re.search('shortcut', label(n), re.I) and box(n)[3] < H * .93 and 'widget' not in label(n).split(',')[0][:0]), None)
+            if n is not None: break
+            d.swipe(W // 2, int(H * .8), W // 2, int(H * .35), .3); time.sleep(.6)
+        if n is None: return False, 'no app offers a shortcut'
+        note('widget list with shortcuts', True); tap(n); time.sleep(1.5); r = tree(); note('shortcuts of an app', True, names(r)[:20]); m = next((m for m in mine(r) if label(m) == 'Shortcut' and box(m)[3] < H * .95), None)
+        if m is None: return False, names(r)[:25]
+        b = box(m); d.click(b[0] + 60, b[1] - 60); time.sleep(3); f = focus(); note('the app asks what the shortcut is to', True, f); return N not in f, f
+    check('shortcuts of other apps', {}, shortcut)
+    def backs_out():
+        ok, f = shortcut(); d.press('back'); time.sleep(1.5); d.press('home'); time.sleep(1); return ok, (f, names()[:20])
+    check('a shortcut that is given up', {}, backs_out)
     def menu(t, press): n = find(t); d.long_click(*mid(box(n)), .8); time.sleep(1); m = find(press); (tap(m), time.sleep(1.3)) if m is not None else None; return m is not None
     check('edit an app', {}, lambda: (lambda t: (menu(re.escape(t), 'edit'), names()))(next(label(n) for n in mine(tree()) if n.get('long-clickable') == 'true' and H * .5 < box(n)[1] < H * .75 and label(n) != 'Things')))
     check('edit a folder', {}, lambda: (menu('Things', 'edit( folder)?'), names()))
