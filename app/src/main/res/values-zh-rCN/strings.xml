@@ -837,6 +837,9 @@
     <string name="dock_overlay_about">停靠栏会一直隐藏，直到您向上滑动，然后显示在页面上层。再次向上滑动会执行该手势的常规操作</string>
     <string name="dock_auto_close">打开应用后隐藏停靠栏</string>
     <string name="rounded_corners">哪些角采用圆角</string>
+    <string name="dock_side">横屏时的位置</string>
+    <string name="right_side">右侧</string>
+    <string name="left_side">左侧</string>
     <string name="dock_behind_bar">在导航栏后面绘制背景</string>
     <string name="smart_folders">自动将应用归类到文件夹</string>
     <string name="smart_folders_about">按照应用自行提供的类别归类，现在执行一次，之后每次安装应用时执行。已在文件夹中的应用会保留在原处</string>

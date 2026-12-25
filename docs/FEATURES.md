@@ -53,7 +53,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Weather and map cards, weather in the search bar, weather icons, search suggestions | Unit tests with a stand-in for the internet |
 | Widgets on cards | Unit tests |
 | Wallpaper zoom (Android 11 and newer) | Tested on emulators, which ask Android whether the wallpaper is zoomed |
-| Landscape, with the dock at the side | Every screen is tested on its side, and turning the phone there and back |
+| Landscape, with the dock at the right, at the left or along the bottom | Every screen is tested on its side, and turning the phone there and back |
 | Right-to-left layout | Every screen is tested to be the mirror image of the other direction |
 | Automation (Tasker and similar) | Tested with commands from outside Mira; not with Tasker itself |
 | Nova import: layout, dock, folders, drawer, icons, settings | Tested with one real backup and one made by hand; settings: unit tests, written after changing each option in Nova 9 |

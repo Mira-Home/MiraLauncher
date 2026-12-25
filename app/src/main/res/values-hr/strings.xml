@@ -871,6 +871,9 @@
     <string name="dock_overlay_about">Dok ostaje skriven dok ne povučete prema gore, a zatim leži preko stranice. Još jednom povucite prema gore za ono što taj pokret inače radi</string>
     <string name="dock_auto_close">Sakrij dok nakon otvaranja aplikacije</string>
     <string name="rounded_corners">Kutovi koji se zaobljuju</string>
+    <string name="dock_side">Položaj u vodoravnom prikazu</string>
+    <string name="right_side">Desno</string>
+    <string name="left_side">Lijevo</string>
     <string name="dock_behind_bar">Iscrtaj pozadinu iza navigacijske trake</string>
     <string name="smart_folders">Automatski razvrstaj aplikacije u mape</string>
     <string name="smart_folders_about">Prema vrsti koju svaka aplikacija navodi, sada i pri svakoj instalaciji. Aplikacije koje su već u mapi ostaju ondje</string>

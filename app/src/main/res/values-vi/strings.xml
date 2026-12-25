@@ -837,6 +837,9 @@
     <string name="dock_overlay_about">Thanh dock ẩn cho đến khi bạn vuốt lên, sau đó nằm đè lên trang. Vuốt lên lần nữa để thực hiện thao tác thông thường của cử chỉ đó</string>
     <string name="dock_auto_close">Ẩn thanh dock sau khi mở ứng dụng</string>
     <string name="rounded_corners">Những góc được bo tròn</string>
+    <string name="dock_side">Vị trí khi xoay ngang</string>
+    <string name="right_side">Bên phải</string>
+    <string name="left_side">Bên trái</string>
     <string name="dock_behind_bar">Vẽ nền phía sau thanh điều hướng</string>
     <string name="smart_folders">Tự động xếp ứng dụng vào thư mục</string>
     <string name="smart_folders_about">Theo danh mục mà mỗi ứng dụng tự khai báo, ngay bây giờ và mỗi khi bạn cài đặt ứng dụng. Ứng dụng đã ở trong thư mục vẫn ở nguyên đó</string>

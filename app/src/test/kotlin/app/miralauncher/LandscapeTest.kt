@@ -2,6 +2,7 @@ package app.miralauncher
 
 import android.content.ComponentName
 import android.content.ContextWrapper
+import android.graphics.Color
 import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
@@ -171,31 +172,76 @@ class TurnTest {
         assertEquals(2f to 0f, app.store.items.single().let { it.x to it.y })
     }
 
-    /** The dock stands at the right edge with its first icon at the bottom, as if it had turned with the phone, and is upright again after it. */
-    private fun dock(way: String, slides: Boolean = false, bar: String = "") = TestPhone.launcher { a ->
-        val app = TestPhone.app; app.store.items.toList().forEach(app.store::delete); app.prefs[P.dockOverlay] = slides; app.prefs[P.searchBar] = bar.ifEmpty { "NONE" }
+    /**
+     * The dock stands at the right edge with its first icon at the bottom, or at the left with its first icon at the top, as if it had turned
+     * with the phone. Or it stays along the bottom. Either way it is upright again after it.
+     */
+    private fun dock(way: String, side: String = "RIGHT", slides: Boolean = false, bar: String = "") { RuntimeEnvironment.setQualifiers("+$way"); TestPhone.launcher { a ->
+        val app = TestPhone.app; app.store.items.toList().forEach(app.store::delete); app.prefs[P.dockOverlay] = slides; app.prefs[P.searchBar] = bar.ifEmpty { "NONE" }; app.prefs[P.dockSide] = side
         for (i in 0..3) app.store.save(Item(title = "D$i", customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), container = Box.DOCK, x = i.toFloat()))
-        app.changed(); settle(); turn(a, "$way-w720dp-h360dp-land-xhdpi")
-        if (slides) { assertTrue("waits", a.places().isEmpty()); a.javaClass.getDeclaredMethod("showDock", Boolean::class.java).apply { isAccessible = true }.invoke(a, true); settle() }
-        a.picture("dock-$way-$slides-$bar"); val p = a.places(); assertEquals(setOf("D0", "D1", "D2", "D3"), p.keys)
-        assertTrue("at the right: $p", p.values.all { it.left > 1440 - 300 && it.right <= 1440 && it.left == p["D0"]!!.left })
-        assertTrue("first at the bottom: $p", (1..3).all { p["D$it"]!!.bottom <= p["D${it - 1}"]!!.top + 2 }); assertTrue("five places: $p", p["D0"]!!.bottom in 700..720)
-        if (bar.isNotEmpty()) {
-            val b = a.window.decorView.all().filterIsInstance<SearchBar>().single { it.isShown }; assertTrue("stands: ${b.width} by ${b.height}", b.height > b.width * 4)
-            val left = IntArray(2).also(b::getLocationInWindow)[0]; assertEquals("beside the dock", bar == "DOCK_ABOVE", left < p["D0"]!!.left); return@launcher
+        app.store.save(Item(title = "Home", customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), x = 0f, y = 0f))
+        app.changed(); settle(); turn(a, "+w720dp-h360dp-land-xhdpi"); val home = a.places().getValue("Home")
+        fun show(on: Boolean) { a.javaClass.getDeclaredMethod("showDock", Boolean::class.java).apply { isAccessible = true }.invoke(a, on); settle() }
+        if (slides) { assertEquals("waits", setOf("Home"), a.places().keys); show(true) }
+        a.picture("dock-$way-$side-$slides-$bar"); val p = a.places() - "Home"; assertEquals(setOf("D0", "D1", "D2", "D3"), p.keys); val at = { r: Rect -> if (side == "BOTTOM") r.left else r.top }
+        when (side) {
+            "RIGHT" -> assertTrue("at the right: $p", p.values.all { it.left > 1440 - 300 && it.right <= 1440 && it.left == p["D0"]!!.left })
+            "LEFT" -> assertTrue("at the left: $p", p.values.all { it.left >= 0 && it.right < 300 && it.left == p["D0"]!!.left })
+            else -> assertTrue("along the bottom: $p", p.values.all { it.top > 720 - 300 && it.bottom <= 720 && it.top == p["D0"]!!.top } && p.values.maxOf { it.right } - p.values.minOf { it.left } > 1440 * .7f)
         }
-        // The first icon is carried to the empty fifth place, at the top.
-        val v = a.window.decorView.all().filterIsInstance<IconView>().first { it.isShown && it.label == "D0" }; val from = p["D0"]!!; val step = p["D0"]!!.top - p["D1"]!!.top
-        fun touch(action: Int, y: Float) = MotionEvent.obtain(0, 0, action, from.exactCenterX(), y, 0).let { a.dispatchTouchEvent(it); it.recycle() }
-        touch(MotionEvent.ACTION_DOWN, from.exactCenterY()); v.performLongClick(); for (i in 1..20) touch(MotionEvent.ACTION_MOVE, from.exactCenterY() - 4f * step * i / 20); settle(); touch(MotionEvent.ACTION_UP, from.exactCenterY() - 4f * step); settle()
-        assertEquals(4f, app.store.items.first { it.title == "D0" }.x); assertEquals("under the finger", from.top - 4f * step, a.places()["D0"]!!.top.toFloat(), 4f)
-        turn(a, "$way-w360dp-h720dp-port-xhdpi"); if (!slides) assertEquals("along the bottom again", 1, a.places().values.map { it.top }.distinct().size)
+        val order = p.toSortedMap().values.map(at); assertEquals("in order", if (side == "RIGHT" || side == "BOTTOM" && way == "ldrtl") order.sortedDescending() else order.sorted(), order); assertEquals(4, order.toSet().size)
+        if (!slides) assertTrue("the page is beside it: $home $p", p.values.none { Rect.intersects(it, home) })
+        if (bar.isNotEmpty()) {
+            val b = a.window.decorView.all().filterIsInstance<SearchBar>().single { it.isShown }; val (x, y) = IntArray(2).also(b::getLocationInWindow)
+            if (side == "BOTTOM") { assertTrue("lies: ${b.width} by ${b.height}", b.width > b.height * 4); assertEquals("over the dock", bar == "DOCK_ABOVE", y < p["D0"]!!.top); return@launcher }
+            assertTrue("stands: ${b.width} by ${b.height}", b.height > b.width * 4); assertEquals("beside the dock, next to the page", (bar == "DOCK_ABOVE") == (side == "RIGHT"), x < p["D0"]!!.left); return@launcher
+        }
+        // The first icon is carried to the empty fifth place.
+        val v = a.window.decorView.all().filterIsInstance<IconView>().first { it.isShown && it.label == "D0" }; val from = p["D0"]!!; val step = 4f * (at(p["D1"]!!) - at(from)); val far = if (side == "BOTTOM") step to 0f else 0f to step
+        fun touch(action: Int, t: Float) = MotionEvent.obtain(0, 0, action, from.exactCenterX() + far.first * t, from.exactCenterY() + far.second * t, 0).let { a.dispatchTouchEvent(it); it.recycle() }
+        touch(MotionEvent.ACTION_DOWN, 0f); v.performLongClick(); for (i in 1..20) touch(MotionEvent.ACTION_MOVE, i / 20f); a.picture("dock-$way-$side-$slides-$bar-drag"); settle(); touch(MotionEvent.ACTION_UP, 1f); settle()
+        assertEquals(4f, app.store.items.first { it.title == "D0" }.x); assertEquals("under the finger", at(from) + step, at(a.places()["D0"]!!).toFloat(), 4f)
+        if (slides) { show(false); assertEquals("out of sight again", setOf("Home"), a.places().keys) }
+        turn(a, "+w360dp-h720dp-port-xhdpi"); if (!slides) assertEquals("along the bottom again", 1, (a.places() - "Home").values.map { it.top }.distinct().size)
+    } }
+    /** A camera at one side and the navigation buttons at the other: the dock ends before them, and its background goes on beneath if that is wanted. */
+    private fun between(side: String) = TestPhone.launcher { a ->
+        val app = TestPhone.app; app.store.items.toList().forEach(app.store::delete); app.prefs[P.dockSide] = side; app.prefs[P.dockBehindBar] = true; app.prefs[P.dockColor] = Color.RED; app.prefs[P.dockPadW] = 0; app.prefs[P.dockPadH] = 0
+        for (i in 0..4) app.store.save(Item(title = "D$i", customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), container = Box.DOCK, x = i.toFloat()))
+        app.changed(); settle(); turn(a, "+w720dp-h360dp-land-xhdpi"); val bars = Insets.of(64, 48, 96, 32); Screens.bars = bars; try { Screens.bars(a) } finally { Screens.bars = Insets.NONE }
+        fun lay() { settle(); a.window.decorView.run { measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)); layout(0, 0, width, height) }; settle() }
+        lay(); val p = a.places(); assertEquals(5, p.size); val free = Rect(bars.left, bars.top, 1440 - bars.right, 720 - bars.bottom); assertTrue("$p", p.values.all(free::contains))
+        val b = android.graphics.Bitmap.createBitmap(1440, 720, android.graphics.Bitmap.Config.ARGB_8888).also { a.window.decorView.draw(android.graphics.Canvas(it)) }; a.picture("dock-bars-$side")
+        fun red(x: Int, y: Int) = b.getPixel(x, y).let { Color.red(it) > 180 && Color.green(it) < 60 }
+        assertEquals(side == "RIGHT", red(1436, 400)); assertEquals(side == "LEFT", red(3, 400)); assertEquals(side == "BOTTOM", red(720, 718))
+        assertEquals("without space at its ends it goes to the corners", when (side) { "RIGHT" -> listOf(false, true, false, true); "LEFT" -> listOf(true, false, true, false); else -> listOf(false, false, true, true) }, listOf(red(3, 3), red(1436, 3), red(3, 716), red(1436, 716)))
+        // While something is dragged, what is offered at the top leaves the whole dock free.
+        val from = p.getValue("D2"); val v = a.window.decorView.all().filterIsInstance<IconView>().first { it.isShown && it.label == "D2" }
+        fun touch(action: Int, x: Float, y: Float) = MotionEvent.obtain(0, 0, action, x, y, 0).let { a.dispatchTouchEvent(it); it.recycle() }
+        touch(MotionEvent.ACTION_DOWN, from.exactCenterX(), from.exactCenterY()); v.performLongClick(); for (i in 1..20) touch(MotionEvent.ACTION_MOVE, from.exactCenterX() + (720 - from.exactCenterX()) * i / 20, from.exactCenterY() + (360 - from.exactCenterY()) * i / 20); lay(); a.picture("dock-bars-$side-drag")
+        val choices = a.window.decorView.all().filter { it is android.widget.TextView && it.isShown && it.text.toString() == a.getString(R.string.remove) }.map { w -> IntArray(2).also(w::getLocationInWindow).let { (x, y) -> Rect(x, y, x + w.width, y + w.height) } }
+        assertEquals(1, choices.size); assertTrue("$choices $p", p.values.none { Rect.intersects(it, choices[0]) } && choices[0].left >= bars.left && choices[0].right <= 1440 - bars.right)
+        touch(MotionEvent.ACTION_UP, 720f, 360f); lay(); assertEquals("dropped on the page", Box.DESKTOP, app.store.items.first { it.title == "D2" }.container)
     }
+    @Test fun atTheRightItEndsBeforeTheBars() = between("RIGHT")
+    @Test fun atTheLeftItEndsBeforeTheBars() = between("LEFT")
+    @Test fun alongTheBottomItEndsBeforeTheBars() = between("BOTTOM")
+
     @Test fun theDockStandsAtTheSide() = dock("ldltr")
     @Test fun theDockStandsAtTheSameSideFromRightToLeft() = dock("ldrtl")
     @Test fun aDockThatSlidesInDoesSoFromTheSide() = dock("ldltr", slides = true)
     @Test fun itsSearchBarStandsBesideIt() = dock("ldltr", bar = "DOCK_BELOW")
     @Test fun aSearchBarAboveTheDockIsOnTheOtherSideOfIt() = dock("ldrtl", bar = "DOCK_ABOVE")
+    @Test fun theDockCanStandAtTheLeft() = dock("ldltr", "LEFT")
+    @Test fun theDockCanStandAtTheLeftFromRightToLeft() = dock("ldrtl", "LEFT")
+    @Test fun aDockCanSlideInFromTheLeft() = dock("ldltr", "LEFT", slides = true)
+    @Test fun atTheLeftTheSearchBarIsAtTheEdge() = dock("ldltr", "LEFT", bar = "DOCK_BELOW")
+    @Test fun atTheLeftTheSearchBarIsNextToThePage() = dock("ldltr", "LEFT", bar = "DOCK_ABOVE")
+    @Test fun theDockCanStayAlongTheBottom() = dock("ldltr", "BOTTOM")
+    @Test fun theDockCanStayAlongTheBottomFromRightToLeft() = dock("ldrtl", "BOTTOM")
+    @Test fun aDockCanSlideInFromTheBottom() = dock("ldltr", "BOTTOM", slides = true)
+    @Test fun alongTheBottomTheSearchBarIsAboveIt() = dock("ldltr", "BOTTOM", bar = "DOCK_ABOVE")
+    @Test fun alongTheBottomTheSearchBarIsBelowIt() = dock("ldltr", "BOTTOM", bar = "DOCK_BELOW")
 
     /** Upright, where a long folder cannot get wider. */
     @Test fun aLongFolderScrollsRatherThanShrinkItsIcons() {

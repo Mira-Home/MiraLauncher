@@ -922,6 +922,9 @@
     <string name="dock_overlay_about">يبقى شريط الإرساء مخفيًا إلى أن تمرِّر سريعًا للأعلى، ثم يظهر فوق الصفحة. مرِّر سريعًا للأعلى مرة أخرى لتنفيذ الإجراء المعتاد لهذه الإيماءة</string>
     <string name="dock_auto_close">إخفاء شريط الإرساء بعد فتح تطبيق</string>
     <string name="rounded_corners">الزوايا المطلوب تدويرها</string>
+    <string name="dock_side">الموضع في الوضع الأفقي</string>
+    <string name="right_side">يمين</string>
+    <string name="left_side">يسار</string>
     <string name="dock_behind_bar">رسم الخلفية وراء شريط التنقّل</string>
     <string name="smart_folders">ترتيب التطبيقات في مجلّدات تلقائيًا</string>
     <string name="smart_folders_about">حسب الفئة التي يحدّدها كل تطبيق لنفسه، الآن وعند تثبيت أي تطبيق. تبقى التطبيقات الموجودة في مجلّد في مكانها</string>

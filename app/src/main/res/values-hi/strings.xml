@@ -854,6 +854,9 @@
     <string name="dock_overlay_about">डॉक तब तक छिपा रहता है, जब तक आप ऊपर की ओर स्वाइप नहीं करते। इसके बाद वह पेज के ऊपर दिखता है। उस जेस्चर की सामान्य कार्रवाई के लिए फिर से ऊपर की ओर स्वाइप करें</string>
     <string name="dock_auto_close">ऐप खोलने के बाद डॉक छिपाएं</string>
     <string name="rounded_corners">कौनसे कोने गोल हों</string>
+    <string name="dock_side">आड़ी स्क्रीन पर जगह</string>
+    <string name="right_side">दाएँ</string>
+    <string name="left_side">बाएँ</string>
     <string name="dock_behind_bar">बैकग्राउंड को नेविगेशन बार के पीछे भी दिखाएं</string>
     <string name="smart_folders">ऐप को अपने-आप फ़ोल्डर में रखें</string>
     <string name="smart_folders_about">हर ऐप की अपनी बताई हुई कैटगरी के हिसाब से, अभी और हर बार ऐप इंस्टॉल करने पर। जो ऐप पहले से किसी फ़ोल्डर में हैं वे वहीं रहते हैं</string>

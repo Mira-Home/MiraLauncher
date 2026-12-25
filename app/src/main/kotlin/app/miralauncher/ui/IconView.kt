@@ -294,13 +294,18 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     }
 }
 
+/** The edge of the screen that the dock is at, in every language the same. */
+enum class DockSide { BOTTOM, RIGHT, LEFT; val stands get() = this != BOTTOM }
+
 /**
- * Grid of cells. Children may sit at fractional positions. One that [stands] is on end, as a row is when the phone is turned: its first
- * column is at the bottom, and its first row at the left. Everything outside still counts in columns and rows.
+ * Grid of cells. Children may sit at fractional positions. One that stands [at] a side is on end, as a row is when the phone is turned: at the
+ * right its first column is at the bottom and its first row at the left, and at the left it is the other way round. Everything outside still
+ * counts in columns and rows.
  */
-class CellLayout(context: Context, val cols: Int, val rows: Int, private val stands: Boolean = false) : ViewGroup(context) {
+class CellLayout(context: Context, val cols: Int, val rows: Int, private val at: DockSide = DockSide.BOTTOM) : ViewGroup(context) {
     class Params(var x: Float, var y: Float, var w: Float, var h: Float, val item: Item?) : LayoutParams(MATCH_PARENT, MATCH_PARENT)
 
+    private val stands get() = at.stands
     private var mark: RectF? = null
     private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x4DFFFFFF }
 
@@ -316,10 +321,18 @@ class CellLayout(context: Context, val cols: Int, val rows: Int, private val sta
     fun rowAt(py: Float): Float = (py - paddingTop) / cellH
 
     /** The column and row under a position in this view. */
-    fun at(px: Float, py: Float): Pair<Float, Float> = if (stands) cols - rowAt(py) to (px - paddingLeft) / cellW else columnAt(px) to rowAt(py)
+    fun at(px: Float, py: Float): Pair<Float, Float> = when (at) {
+        DockSide.RIGHT -> cols - rowAt(py) to (px - paddingLeft) / cellW
+        DockSide.LEFT -> rowAt(py) to rows - (px - paddingLeft) / cellW
+        DockSide.BOTTOM -> columnAt(px) to rowAt(py)
+    }
 
     /** Where a part of the grid is in this view. */
-    private fun place(x: Float, y: Float, w: Float, h: Float) = if (stands) RectF(y, cols - x - w, y + h, cols - x) else (if (rtl) cols - x - w else x).let { RectF(it, y, it + w, y + h) }
+    private fun place(x: Float, y: Float, w: Float, h: Float) = when (at) {
+        DockSide.RIGHT -> RectF(y, cols - x - w, y + h, cols - x)
+        DockSide.LEFT -> RectF(rows - y - h, x, rows - y, x + w)
+        DockSide.BOTTOM -> (if (rtl) cols - x - w else x).let { RectF(it, y, it + w, y + h) }
+    }
 
     /** Slides icons to where they would go, without changing anything yet, and outlines where a drop would land. */
     fun preview(moves: Map<Item, Pair<Float, Float>>, target: RectF?, ms: Long) {

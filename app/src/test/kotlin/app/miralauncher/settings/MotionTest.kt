@@ -88,4 +88,11 @@ class MotionTest {
         assertTrue("${looks.size}", looks.size >= 4); assertEquals(looks.size, looks.toSet().size); assertEquals("nothing is chosen yet", P.iconStyle.default, app.prefs[P.iconStyle])
         d.findViewWithTag<View>("GLYPH").performClick(); settle(); assertEquals("GLYPH", app.prefs[P.iconStyle])
     }
+
+    /** What is drawn for each place has the dock at that place. */
+    @Test fun theDockAtEachSide() = ask("dock", R.string.dock_side) { _, d ->
+        save("dock-side-popup", d.shot()); val all = d.all().filterIsInstance<OnItsSide>(); assertEquals(3, all.size); assertTrue(all.all { it.width > it.height })
+        val looks = all.map { it.shot().px() }; assertEquals(3, looks.toSet().size); assertEquals("RIGHT", app.prefs[P.dockSide])
+        d.findViewWithTag<View>("BOTTOM").performClick(); settle(); assertEquals("BOTTOM", app.prefs[P.dockSide])
+    }
 }

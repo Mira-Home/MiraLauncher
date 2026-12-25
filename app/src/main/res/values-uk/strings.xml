@@ -888,6 +888,9 @@
     <string name="dock_overlay_about">Док приховано, доки ви не проведете вгору, а потім він лежить поверх сторінки. Проведіть угору ще раз, щоб виконати звичайну дію цього жесту</string>
     <string name="dock_auto_close">Приховувати док після відкриття додатка</string>
     <string name="rounded_corners">Які кути заокруглювати</string>
+    <string name="dock_side">Розташування в альбомній орієнтації</string>
+    <string name="right_side">Праворуч</string>
+    <string name="left_side">Ліворуч</string>
     <string name="dock_behind_bar">Малювати фон за панеллю навігації</string>
     <string name="smart_folders">Автоматично розкладати додатки по папках</string>
     <string name="smart_folders_about">За категорією, яку вказує сам додаток, – зараз і під час кожного встановлення. Додатки, які вже в папці, залишаються в ній</string>

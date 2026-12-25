@@ -854,6 +854,9 @@
     <string name="dock_overlay_about">Rıhtım, siz yukarı kaydırana kadar gizli kalır, sonra sayfanın üzerinde durur. Bu hareketin normal işlemi için tekrar yukarı kaydırın</string>
     <string name="dock_auto_close">Uygulama açınca rıhtımı gizle</string>
     <string name="rounded_corners">Yuvarlatılacak köşeler</string>
+    <string name="dock_side">Yatay ekranda konum</string>
+    <string name="right_side">Sağ</string>
+    <string name="left_side">Sol</string>
     <string name="dock_behind_bar">Arka planı gezinme çubuğunun arkasına da çiz</string>
     <string name="smart_folders">Uygulamaları klasörlere otomatik yerleştir</string>
     <string name="smart_folders_about">Uygulamanın kendi belirttiği kategoriye göre, şimdi ve her uygulama yüklendiğinde. Zaten bir klasörde olan uygulamalar orada kalır</string>

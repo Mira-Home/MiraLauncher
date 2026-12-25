@@ -87,7 +87,7 @@ class BothWaysTest {
     /** Paddings and places that name a side stay there when the rest of the screen turns round. */
     @Test fun nothingNamesASide() {
         val found = File("src/main").walk().filter { it.extension == "kt" || it.extension == "xml" && "layout" in it.parentFile.name }.flatMap { f -> f.readLines().mapIndexedNotNull { n, l ->
-            if (l.endsWith("// to the right in every language")) return@mapIndexedNotNull null
+            if (l.endsWith("// the same side in every language")) return@mapIndexedNotNull null
             val uneven = Regex("""\bset(?:Padding|Margins)\(((?:[^(),]|\((?:[^()]|\([^()]*\))*\))+),((?:[^(),]|\((?:[^()]|\([^()]*\))*\))+),((?:[^(),]|\((?:[^()]|\([^()]*\))*\))+),""").findAll(l)
                 .any { m -> m.groupValues.let { it[1].trim() != it[3].trim().replace("Right", "Left").replace(".right", ".left") } }
             val named = Regex("Gravity\\.RIGHT|(left|right)Margin =|layout_(marginLeft|marginRight|alignParentLeft|alignParentRight|toLeftOf|toRightOf)|android:padding(Left|Right)|gravity=\"[a-z_|]*(left|right)|setCompoundDrawables(WithIntrinsicBounds)?\\(").containsMatchIn(l)

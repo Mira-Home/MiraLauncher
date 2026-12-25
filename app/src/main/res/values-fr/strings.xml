@@ -871,6 +871,9 @@
     <string name="dock_overlay_about">Le dock reste caché jusqu’à ce que vous balayiez vers le haut, puis recouvre la page. Balayez encore une fois vers le haut pour l’action habituelle de ce geste</string>
     <string name="dock_auto_close">Masquer le dock après l’ouverture d’une appli</string>
     <string name="rounded_corners">Coins à arrondir</string>
+    <string name="dock_side">Position en mode paysage</string>
+    <string name="right_side">À droite</string>
+    <string name="left_side">À gauche</string>
     <string name="dock_behind_bar">Dessiner l’arrière-plan derrière la barre de navigation</string>
     <string name="smart_folders">Classer automatiquement les applis dans des dossiers</string>
     <string name="smart_folders_about">Selon la catégorie que chaque appli indique, maintenant et à chaque installation. Les applis déjà dans un dossier y restent</string>

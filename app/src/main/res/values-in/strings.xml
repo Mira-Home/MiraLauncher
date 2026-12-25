@@ -837,6 +837,9 @@
     <string name="dock_overlay_about">Dok disembunyikan hingga Anda menggeser ke atas, lalu tampil di atas halaman. Geser ke atas lagi untuk tindakan biasa dari gestur tersebut</string>
     <string name="dock_auto_close">Sembunyikan dok setelah membuka aplikasi</string>
     <string name="rounded_corners">Sudut yang dibulatkan</string>
+    <string name="dock_side">Posisi dalam mode lanskap</string>
+    <string name="right_side">Kanan</string>
+    <string name="left_side">Kiri</string>
     <string name="dock_behind_bar">Gambar latar belakang di balik menu navigasi</string>
     <string name="smart_folders">Urutkan aplikasi ke dalam folder secara otomatis</string>
     <string name="smart_folders_about">Menurut kategori yang dinyatakan tiap aplikasi, sekarang dan setiap kali Anda menginstal aplikasi. Aplikasi yang sudah ada dalam folder tetap di sana</string>

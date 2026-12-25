@@ -5,6 +5,10 @@ lines that were added since the one before it, and a release lists all of its se
 
 ## Unreleased
 
+### Added
+
+- With the phone on its side, the dock can be at the right, at the left, or along the whole bottom: Settings › Dock › Position in landscape.
+
 ### Changed
 
 - The list of label fonts shows each name in its own font.
@@ -14,6 +18,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- In landscape, a dock whose background goes on behind the navigation bar and that has no padding left a gap at the corners.
 - Turning the weather off and on again while it was still being fetched left it empty for a while.
 
 ## 0.4.0

@@ -888,6 +888,9 @@
     <string name="dock_overlay_about">Dok pozostaje ukryty, dopóki nie przesuniesz palcem w górę, a wtedy nakłada się na stronę. Przesuń w górę jeszcze raz, aby wykonać zwykłe działanie tego gestu</string>
     <string name="dock_auto_close">Ukrywaj dok po otwarciu aplikacji</string>
     <string name="rounded_corners">Rogi do zaokrąglenia</string>
+    <string name="dock_side">Położenie w orientacji poziomej</string>
+    <string name="right_side">Po prawej</string>
+    <string name="left_side">Po lewej</string>
     <string name="dock_behind_bar">Rysuj tło za paskiem nawigacyjnym</string>
     <string name="smart_folders">Automatycznie układaj aplikacje w folderach</string>
     <string name="smart_folders_about">Według rodzaju, który podaje każda aplikacja, teraz i przy każdej instalacji. Aplikacje, które już są w folderze, tam pozostają</string>

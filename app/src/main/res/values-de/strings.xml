@@ -854,6 +854,9 @@
     <string name="dock_overlay_about">Das Dock bleibt verborgen, bis du nach oben wischst, und liegt dann über der Seite. Wische noch einmal nach oben für das, was diese Geste sonst tut</string>
     <string name="dock_auto_close">Dock nach dem Öffnen einer App ausblenden</string>
     <string name="rounded_corners">Abzurundende Ecken</string>
+    <string name="dock_side">Position im Querformat</string>
+    <string name="right_side">Rechts</string>
+    <string name="left_side">Links</string>
     <string name="dock_behind_bar">Hintergrund hinter der Navigationsleiste zeichnen</string>
     <string name="smart_folders">Apps automatisch in Ordner sortieren</string>
     <string name="smart_folders_about">Nach der Art, die jede App selbst angibt, jetzt und bei jeder neu installierten. Apps, die schon in einem Ordner sind, bleiben dort</string>

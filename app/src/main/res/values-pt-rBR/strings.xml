@@ -871,6 +871,9 @@
     <string name="dock_overlay_about">A dock fica escondida até você deslizar para cima, e então cobre a página. Deslize para cima mais uma vez para o que esse gesto costuma fazer</string>
     <string name="dock_auto_close">Ocultar a dock depois de abrir um app</string>
     <string name="rounded_corners">Cantos a arredondar</string>
+    <string name="dock_side">Posição no modo paisagem</string>
+    <string name="right_side">À direita</string>
+    <string name="left_side">À esquerda</string>
     <string name="dock_behind_bar">Desenhar o fundo atrás da barra de navegação</string>
     <string name="smart_folders">Organizar apps em pastas automaticamente</string>
     <string name="smart_folders_about">Pelo tipo que cada app diz ser, agora e sempre que você instalar um. Apps que já estão em uma pasta ficam lá</string>

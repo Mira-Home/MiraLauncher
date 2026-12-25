@@ -181,3 +181,20 @@ internal class Motion(c: Context, private val kind: Kind, private val name: Stri
         private val SOFT: Interpolator = DecelerateInterpolator(1.8f); private val QUICK: Interpolator = DecelerateInterpolator(2f); private val EVEN: Interpolator = AccelerateDecelerateInterpolator(); private val OVER: Interpolator = OvershootInterpolator(2.2f)
     }
 }
+
+/** A phone on its side with the dock at one of its edges. */
+@SuppressLint("ViewConstructor")
+internal class OnItsSide(c: Context, private val dock: String) : View(c) {
+    private val app = App.of(c); private val icons = app.sampleApps().map(app.icons::of); private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    init { minimumWidth = dp(72); minimumHeight = dp(40); clipToOutline = true; outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(7).toFloat()) } }
+    override fun onDraw(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat(); val deep = h * .27f; val s = h * .17f
+        paint.shader = LinearGradient(0f, 0f, w, h * .6f, 0xFF3B4371.toInt(), 0xFF8A6F9E.toInt(), Shader.TileMode.CLAMP); c.drawPaint(paint); paint.shader = null
+        val bar = when (dock) { "LEFT" -> RectF(0f, 0f, deep, h); "BOTTOM" -> RectF(0f, h - deep, w, h); else -> RectF(w - deep, 0f, w, h) }
+        paint.color = 0x59FFFFFF; c.drawRect(bar, paint); paint.color = -1; var n = 0
+        /** So many in an area, evenly spread. */
+        fun lay(r: RectF, cols: Int, rows: Int) { if (icons.isNotEmpty()) for (y in 0 until rows) for (x in 0 until cols) { val cx = r.left + r.width() * (x + .5f) / cols; val cy = r.top + r.height() * (y + .5f) / rows; c.drawBitmap(icons[n++ % icons.size], null, RectF(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2), paint) } }
+        if (bar.height() == h) { lay(bar, 1, 4); lay(RectF(if (dock == "LEFT") deep else 0f, 0f, if (dock == "LEFT") w else w - deep, h).apply { inset(w * .03f, h * .06f) }, 5, 3) }
+        else { lay(bar, 6, 1); lay(RectF(0f, 0f, w, h - deep).apply { inset(w * .03f, h * .05f) }, 6, 2) }
+    }
+}

@@ -837,6 +837,9 @@
     <string name="dock_overlay_about">Dock 會一直隱藏，直到你向上滑動，然後顯示在頁面上層。再次向上滑動會執行該手勢的一般動作</string>
     <string name="dock_auto_close">開啟應用程式後隱藏 Dock</string>
     <string name="rounded_corners">哪些角採用圓角</string>
+    <string name="dock_side">橫向時的位置</string>
+    <string name="right_side">右側</string>
+    <string name="left_side">左側</string>
     <string name="dock_behind_bar">在導覽列後方繪製背景</string>
     <string name="smart_folders">自動將應用程式歸類到資料夾</string>
     <string name="smart_folders_about">依照應用程式自行提供的類別歸類，現在執行一次，之後每次安裝應用程式時執行。已在資料夾中的應用程式會留在原處</string>

@@ -541,7 +541,10 @@ class Page : PreferenceFragmentCompat() {
         else -> {
             sample(P.dockCell); switch(P.dockEnabled, str(R.string.show_dock)) { again() }
             only(p[P.dockEnabled], str(R.string.show_dock)) {
-                section(str(R.string.layout)) { slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll)); switch(P.dockKeepPage, str(R.string.remember_position)); sub("dock_cell") }
+                section(str(R.string.layout)) { slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll)); switch(P.dockKeepPage, str(R.string.remember_position))
+                    // Anything larger than a phone has room for it at the bottom either way.
+                    if (resources.configuration.smallestScreenWidthDp < 600) choice(P.dockSide, str(R.string.dock_side), mapOf("RIGHT" to str(R.string.right_side), "LEFT" to str(R.string.left_side), "BOTTOM" to str(R.string.bottom)), pictures = { l -> l.map { OnItsSide(ctx, it) } })
+                    sub("dock_cell") }
                 section(str(R.string.background)) { color(P.dockColor, str(R.string.background_color)); sub("dock_corners"); if (!p[P.glass]) switch(P.dockShadow, str(R.string.shadow)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); sub("dock_space") }
                 section(str(R.string.behaviour)) {
                     switch(P.dockOverlay, str(R.string.dock_overlay), str(R.string.dock_overlay_about)) { again() }

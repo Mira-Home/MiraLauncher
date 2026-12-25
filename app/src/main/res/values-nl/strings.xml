@@ -854,6 +854,9 @@
     <string name="dock_overlay_about">Het dock blijft uit het zicht tot je omhoog veegt, en ligt dan over de pagina. Veeg nog een keer omhoog voor wat dat gebaar normaal doet</string>
     <string name="dock_auto_close">Dock verbergen na het openen van een app</string>
     <string name="rounded_corners">Hoeken om af te ronden</string>
+    <string name="dock_side">Positie in liggende stand</string>
+    <string name="right_side">Rechts</string>
+    <string name="left_side">Links</string>
     <string name="dock_behind_bar">Achtergrond achter de navigatiebalk tekenen</string>
     <string name="smart_folders">Apps automatisch in mappen indelen</string>
     <string name="smart_folders_about">Op het soort dat elke app zelf aangeeft, nu en telkens als je er een installeert. Apps die al in een map staan, blijven daar</string>

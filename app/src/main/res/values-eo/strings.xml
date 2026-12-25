@@ -854,6 +854,9 @@
     <string name="dock_overlay_about">La doko estas kaŝita, ĝis vi ŝovas supren, kaj poste kuŝas super la paĝo. Ŝovu supren ankoraŭfoje por la kutima ago de tiu gesto</string>
     <string name="dock_auto_close">Kaŝi dokon post malfermo de aplikaĵo</string>
     <string name="rounded_corners">Kiujn angulojn rondigi</string>
+    <string name="dock_side">Loko en horizontala ekrano</string>
+    <string name="right_side">Dekstre</string>
+    <string name="left_side">Maldekstre</string>
     <string name="dock_behind_bar">Desegni fonon malantaŭ la navigobreto</string>
     <string name="smart_folders">Aŭtomate ordigi aplikaĵojn en dosierujojn</string>
     <string name="smart_folders_about">Laŭ la kategorio, kiun ĉiu aplikaĵo mem indikas, nun kaj ĉe ĉiu instalado. Aplikaĵoj, kiuj jam estas en dosierujo, restas tie</string>

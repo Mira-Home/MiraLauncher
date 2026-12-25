@@ -97,6 +97,8 @@ object P {
     val dockOverlay = pref("dock_overlay", false)
     val dockAutoClose = pref("dock_close_on_launch", true)
     val dockKeepPage = pref("dock_remember_page", true)
+    /** The edge that the dock is at while a phone is on its side: RIGHT, LEFT or BOTTOM. */
+    val dockSide = pref("dock_landscape", "RIGHT")
     val dockPadW = pref("dock_padding_width", 8, SPACE)
     val dockPadH = pref("dock_padding_height", 4, SPACE)
 

@@ -1019,6 +1019,10 @@
     <string name="dock_overlay_about">The dock stays out of sight until you swipe up, and then lies over the page. Swipe up once more for what that gesture usually does</string>
     <string name="dock_auto_close">Hide dock after opening an app</string>
     <string name="rounded_corners">Corners to round</string>
+    <!-- Where the dock is while the phone is on its side: right, left or bottom -->
+    <string name="dock_side">Position in landscape</string>
+    <string name="right_side">Right</string>
+    <string name="left_side">Left</string>
     <string name="dock_behind_bar">Draw background behind navigation bar</string>
     <string name="smart_folders">Sort apps into folders automatically</string>
     <string name="smart_folders_about">By the kind of app each says it is, now and whenever you install one. Apps already in a folder stay there</string>

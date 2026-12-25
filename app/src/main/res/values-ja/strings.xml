@@ -837,6 +837,9 @@
     <string name="dock_overlay_about">ドックは上にスワイプするまで隠れていて、表示されるとページの上に重なります。もう一度上にスワイプすると、そのジェスチャーの通常の操作が行われます</string>
     <string name="dock_auto_close">アプリを開いたらドックを隠す</string>
     <string name="rounded_corners">丸くする角</string>
+    <string name="dock_side">横向きのときの位置</string>
+    <string name="right_side">右</string>
+    <string name="left_side">左</string>
     <string name="dock_behind_bar">ナビゲーション バーの後ろにも背景を描く</string>
     <string name="smart_folders">アプリを自動でフォルダに分類</string>
     <string name="smart_folders_about">アプリ自身が示すカテゴリに従って、今すぐ、またアプリをインストールするたびに分類します。すでにフォルダに入っているアプリはそのままです</string>

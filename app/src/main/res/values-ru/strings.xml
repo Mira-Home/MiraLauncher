@@ -888,6 +888,9 @@
     <string name="dock_overlay_about">Док скрыт, пока вы не проведёте вверх, а затем лежит поверх страницы. Проведите вверх ещё раз, чтобы выполнить обычное действие этого жеста</string>
     <string name="dock_auto_close">Скрывать док после открытия приложения</string>
     <string name="rounded_corners">Какие углы скруглять</string>
+    <string name="dock_side">Положение в альбомной ориентации</string>
+    <string name="right_side">Справа</string>
+    <string name="left_side">Слева</string>
     <string name="dock_behind_bar">Рисовать фон за панелью навигации</string>
     <string name="smart_folders">Автоматически раскладывать приложения по папкам</string>
     <string name="smart_folders_about">По категории, которую указывает само приложение, — сейчас и при каждой установке. Приложения, которые уже в папке, остаются в ней</string>

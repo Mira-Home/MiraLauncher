@@ -35,7 +35,7 @@ class Tiles(c: Context, private val pictures: (List<String>) -> List<View>) : Li
                 background = Look.pressable(0, round)
                 addView(LinearLayout(c).apply {
                     gravity = Gravity.CENTER; background = Look.rounded(all[i].getTag(R.id.tile_ground) as? Int ?: ground, round).apply { if (on) setStroke(c.dp(3), ink.accent) }
-                    addView(all[i].apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(all[i].minimumWidth.takeIf { it > 0 } ?: c.dp(56), maxOf(c.dp(56), all[i].minimumHeight)))
+                    addView(all[i].apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(all[i].minimumWidth.takeIf { it > 0 } ?: c.dp(56), all[i].minimumHeight.takeIf { it > 0 } ?: c.dp(56)))
                 }, LinearLayout.LayoutParams(-1, maxOf(c.dp(80), all[i].minimumHeight + c.dp(16))))
                 addView(TextView(c).apply { text = words; textSize = 13f; gravity = Gravity.CENTER; setTextColor(if (on) ink.accent else ink.text); setPadding(0, c.dp(4), 0, 0); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(-1, -2))
                 accessibilityDelegate = object : View.AccessibilityDelegate() {

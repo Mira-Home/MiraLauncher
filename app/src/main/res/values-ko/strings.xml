@@ -837,6 +837,9 @@
     <string name="dock_overlay_about">독은 위로 스와이프할 때까지 숨겨져 있다가 페이지 위에 겹쳐 나타납니다. 다시 위로 스와이프하면 해당 제스처의 원래 동작이 실행됩니다</string>
     <string name="dock_auto_close">앱을 연 후 독 숨기기</string>
     <string name="rounded_corners">둥글게 할 모서리</string>
+    <string name="dock_side">가로 모드에서의 위치</string>
+    <string name="right_side">오른쪽</string>
+    <string name="left_side">왼쪽</string>
     <string name="dock_behind_bar">탐색 메뉴 뒤에도 배경 그리기</string>
     <string name="smart_folders">앱을 자동으로 폴더에 분류</string>
     <string name="smart_folders_about">앱이 스스로 지정한 카테고리에 따라 지금, 그리고 앱을 설치할 때마다 분류합니다. 이미 폴더에 있는 앱은 그대로 유지됩니다</string>
