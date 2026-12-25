@@ -5,6 +5,18 @@ plugins {
 // Wallpaper zoom needs a call that Android hides from apps, and a library to reach it. -Pzoom=false builds Mira without all of that.
 val zoom = providers.gradleProperty("zoom").orNull != "false"
 
+// GitHub names every build it publishes, such as 0.4.0-dev.152. This is the version that is being worked on.
+val named = System.getenv("MIRA_VERSION") ?: "0.4.0"
+
+/** Any other build says which one it follows and how many changes later it was made, such as 0.4.0-dev.152+13. It is not the release yet. */
+fun unnamed(next: String): String {
+    fun git(vararg a: String) = try { providers.exec { commandLine("git", *a); isIgnoreExitValue = true }.standardOutput.asText.get().trim() } catch (_: Exception) { "" }
+    if ("v$next" in git("tag", "--points-at", "HEAD").lines()) return next
+    val (last, later) = Regex("v(.+)-(\\d+)-g\\w+").matchEntire(git("describe", "--tags", "--long", "--match", "v$next", "--match", "v$next-*"))?.destructured
+        ?: return git("rev-parse", "--short", "HEAD").let { if (it.isEmpty()) next else "$next-dev+$it" }
+    return if (later == "0") last else "$last+$later"
+}
+
 android {
     namespace = "app.miralauncher"
     compileSdk = 37
@@ -15,7 +27,7 @@ android {
         // GitHub gives every build a higher number, so that each one installs over the last.
         val build = System.getenv("MIRA_BUILD")?.toInt()
         versionCode = if (build != null) 1000 + build else 3
-        versionName = System.getenv("MIRA_VERSION") ?: "0.4.0"
+        versionName = if (System.getenv("MIRA_VERSION") != null) named else unnamed(named)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Tests that run both on the computer and on a device.

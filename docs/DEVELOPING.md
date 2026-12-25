@@ -54,6 +54,9 @@ When every test passes, the APK is also published on the **Releases** page:
 - A commit on `main` with `[release 0.5.0]` in its message publishes a release, or with `[release 0.5.0-rc.1]` a pre-release of that name. The
   number has to be the one in `app/build.gradle.kts`. A tag such as `v0.5.0-rc.1` does the same.
 
+A build that GitHub does not publish, such as one of your own, is named after the last published one and the number of commits since:
+`0.4.0-dev.152+13`. Settings, **Help and about** shows the name, so a screenshot tells which build it is from.
+
 Each run also makes the bundles that Google Play takes, with and without the wallpaper zoom (`-Pzoom=false`). Mira is not there yet:
 see [Getting Mira onto Google Play](PLAY_STORE.md).
 

@@ -36,6 +36,7 @@ class SettingsDialogTest {
         fun all(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) all(it) else listOf(it) }
         all(preferenceScreen).first { it.title == getString(title) && of.isInstance(it) }
     }
+    private fun SettingsActivity.titles() = (supportFragmentManager.fragments.last() as PreferenceFragmentCompat).preferenceScreen.run { (0 until preferenceCount).map { getPreference(it).title.toString() } }
     private fun SettingsActivity.open(title: Int): AlertDialog { row(title).performClick(); settle(); return ShadowDialog.getLatestDialog() as AlertDialog }
     private fun AlertDialog.views() = window!!.decorView.all()
     private fun AlertDialog.hex() = views().filterIsInstance<EditText>().single()
@@ -79,6 +80,13 @@ class SettingsDialogTest {
             assertTrue("$t", t.containsAll(listOf("Custom address", "Use an https:// address containing %s")))
         }
     }
+
+    /** The name of this very build, such as 0.4.0-dev.152+13, not only the version that is being worked on. */
+    @Test fun thePageAboutMiraNamesTheBuild() = page("about") { a ->
+        val name = app.packageManager.getPackageInfo(app.packageName, 0).versionName!!; assertEquals("Mira Launcher $name", a.titles().single { it.startsWith("Mira Launcher ") })
+        val git = java.io.File("..", ".git").exists(); if (git && System.getenv("MIRA_VERSION") == null) assertTrue(name, name.contains('+') || name.contains('-') || "v$name" in tags())
+    }
+    private fun tags() = ProcessBuilder("git", "tag", "--points-at", "HEAD").start().inputStream.bufferedReader().readLines()
 
     /** What the dialog starts with is what shows. */
     @Test fun atNightIsWhatShowsAtNight() {
