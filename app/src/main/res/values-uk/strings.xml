@@ -393,10 +393,8 @@
     <string name="style_vertical">Вертикальна сітка</string>
     <string name="style_horizontal">Горизонтальні сторінки</string>
     <string name="style_list">Список</string>
-    <string name="rows_horizontal">Рядки</string>
-    <string name="columns_landscape">Стовпці в альбомній орієнтації</string>
-    <string name="rows_landscape">Рядки в альбомній орієнтації</string>
     <string name="card_background">Показувати додатки на картці</string>
+    <string name="card_each">Окрема картка для кожного додатка</string>
     <string name="card_color">Колір картки</string>
     <string name="open_keyboard">Відкривати клавіатуру разом із меню додатків</string>
     <string name="fast_scrollbar">Смуга швидкого прокручування</string>
@@ -900,7 +898,6 @@
     <string name="dock_overlay_about">Док приховано, доки ви не проведете вгору, а потім він лежить поверх сторінки. Проведіть угору ще раз, щоб виконати звичайну дію цього жесту</string>
     <string name="dock_auto_close">Приховувати док після відкриття додатка</string>
     <string name="rounded_corners">Які кути заокруглювати</string>
-    <string name="dock_side">Розташування в альбомній орієнтації</string>
     <string name="right_side">Праворуч</string>
     <string name="left_side">Ліворуч</string>
     <string name="dock_behind_bar">Малювати фон за панеллю навігації</string>

@@ -393,10 +393,8 @@
     <string name="style_vertical">Pionowa siatka</string>
     <string name="style_horizontal">Poziome strony</string>
     <string name="style_list">Lista</string>
-    <string name="rows_horizontal">Wiersze</string>
-    <string name="columns_landscape">Kolumny w orientacji poziomej</string>
-    <string name="rows_landscape">Wiersze w orientacji poziomej</string>
     <string name="card_background">Pokazuj aplikacje na kafelku</string>
+    <string name="card_each">Osobny kafelek dla każdej aplikacji</string>
     <string name="card_color">Kolor kafelka</string>
     <string name="open_keyboard">Otwieraj klawiaturę razem z szufladą</string>
     <string name="fast_scrollbar">Pasek szybkiego przewijania</string>
@@ -900,7 +898,6 @@
     <string name="dock_overlay_about">Dok pozostaje ukryty, dopóki nie przesuniesz palcem w górę, a wtedy nakłada się na stronę. Przesuń w górę jeszcze raz, aby wykonać zwykłe działanie tego gestu</string>
     <string name="dock_auto_close">Ukrywaj dok po otwarciu aplikacji</string>
     <string name="rounded_corners">Rogi do zaokrąglenia</string>
-    <string name="dock_side">Położenie w orientacji poziomej</string>
     <string name="right_side">Po prawej</string>
     <string name="left_side">Po lewej</string>
     <string name="dock_behind_bar">Rysuj tło za paskiem nawigacyjnym</string>

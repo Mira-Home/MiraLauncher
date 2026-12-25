@@ -380,7 +380,8 @@ class Page : PreferenceFragmentCompat() {
         val before = target; val screen = preferenceManager.createPreferenceScreen(ctx)
         bare = true; try { target = screen; build(id) } finally { target = before; bare = false }
         fun all(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) all(it) else listOf(it) }
-        val seen = all(screen).filter { !it.title.isNullOrEmpty() }
+        // What is there again for landscape is not named a second time.
+        val seen = all(screen).filter { !it.title.isNullOrEmpty() }.distinctBy { it.title.toString() }
         val name = str(TITLES.getValue(id))
         fun line(x: Preference, value: String) = if (x.title == name) value else str(R.string.name_and_value, x.title.toString(), value)
         val said = seen.mapNotNull { x -> when (x) {
@@ -396,7 +397,7 @@ class Page : PreferenceFragmentCompat() {
     private var bare = false
 
     private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about) { go(id) }.apply { setIcon(ICONS.getValue(id)); isIconSpaceReserved = true }
-    private fun go(id: String, find: String? = null) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find) } }).addToBackStack(id).commit()
+    private fun go(id: String, find: String? = null, section: String? = null) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find); putString("section", section) } }).addToBackStack(id).commit()
 
     // ---- Finding a setting ----------------------------------------------------------------------------------------
 
@@ -448,7 +449,7 @@ class Page : PreferenceFragmentCompat() {
         val hits = everything().mapNotNull { f -> score(f)?.let { it to f } }.sortedBy { it.first }.map { it.second }
         found = true
         list(top = true) {
-            for (f in hits.take(40)) link(f.name, (path(f.page) + listOfNotNull(f.section)).distinct().joinToString(" › ") + f.needs?.let { "\n" + str(R.string.needs_other, it) }.orEmpty()) { go(f.page, f.needs ?: f.name) }.apply { setIcon(ICONS.getValue(f.page.substringBefore('_'))); isIconSpaceReserved = true }
+            for (f in hits.take(40)) link(f.name, (path(f.page) + listOfNotNull(f.section)).distinct().joinToString(" › ") + f.needs?.let { "\n" + str(R.string.needs_other, it) }.orEmpty()) { go(f.page, f.needs ?: f.name, f.section) }.apply { setIcon(ICONS.getValue(f.page.substringBefore('_'))); isIconSpaceReserved = true }
             if (hits.isEmpty()) note(str(R.string.no_settings_found))
         }
     }
@@ -459,8 +460,10 @@ class Page : PreferenceFragmentCompat() {
         if (state != null) return
         arguments?.getInt("at")?.takeIf { it > 0 }?.let { n -> view.post { if (this.view != null) (listView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.scrollToPositionWithOffset(n, 0) } }
         val name = arguments?.getString("find") ?: return
-        fun find(g: PreferenceGroup): Preference? = (0 until g.preferenceCount).map(g::getPreference).firstNotNullOfOrNull { if (it is PreferenceGroup) find(it) else it.takeIf { it.title?.toString() == name } }
-        find(preferenceScreen)?.let(::scrollToPreference)
+        fun all(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) all(it) else listOf(it) }
+        // The same name can be there twice, as with the columns for upright and for landscape.
+        val same = all(preferenceScreen).filter { it.title?.toString() == name }; val section = arguments?.getString("section")
+        (same.firstOrNull { it.parent?.title?.toString() == section } ?: same.firstOrNull())?.let(::scrollToPreference)
     }
 
     private fun sample(c: P.Cell, look: Boolean = false) { if (!bare && !indexing) Sample(ctx, c, look).also { target.addPreference(it) } }
@@ -542,14 +545,14 @@ class Page : PreferenceFragmentCompat() {
             sample(P.dockCell); switch(P.dockEnabled, str(R.string.show_dock)) { again() }
             only(p[P.dockEnabled], str(R.string.show_dock)) {
                 section(str(R.string.layout)) { slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll)); switch(P.dockKeepPage, str(R.string.remember_position))
-                    // Anything larger than a phone has room for it at the bottom either way.
-                    if (resources.configuration.smallestScreenWidthDp < 600) choice(P.dockSide, str(R.string.dock_side), mapOf("RIGHT" to str(R.string.right_side), "LEFT" to str(R.string.left_side), "BOTTOM" to str(R.string.bottom)), pictures = { l -> l.map { OnItsSide(ctx, it) } })
                     sub("dock_cell") }
                 section(str(R.string.background)) { color(P.dockColor, str(R.string.background_color)); sub("dock_corners"); if (!p[P.glass]) switch(P.dockShadow, str(R.string.shadow)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); sub("dock_space") }
                 section(str(R.string.behaviour)) {
                     switch(P.dockOverlay, str(R.string.dock_overlay), str(R.string.dock_overlay_about)) { again() }
                     only(p[P.dockOverlay], str(R.string.dock_overlay)) { switch(P.dockAutoClose, str(R.string.dock_auto_close)) }
                 }
+                // Anything larger than a phone has room for it at the bottom either way.
+                if (resources.configuration.smallestScreenWidthDp < 600) section(str(R.string.landscape)) { choice(P.dockSide, str(R.string.placement), mapOf("RIGHT" to str(R.string.right_side), "LEFT" to str(R.string.left_side), "BOTTOM" to str(R.string.bottom)), pictures = { l -> l.map { OnItsSide(ctx, it) } }) }
             }
         }
     } }
@@ -567,14 +570,14 @@ class Page : PreferenceFragmentCompat() {
         }
         "rows" -> { switch(P.drawerFrequent, str(R.string.frequent_row)); switch(P.drawerShortcuts, str(R.string.shortcuts_row)) }
         "grid" -> {
-            slider(P.drawerCols, str(R.string.columns), 2, 12); only(p[P.drawerStyle] == "HORIZONTAL", str(R.string.drawer_style)) { slider(P.drawerRows, str(R.string.rows_horizontal), 2, 14) }
-            slider(P.drawerColsLand, str(R.string.columns_landscape), 2, 16); only(p[P.drawerStyle] == "HORIZONTAL", str(R.string.drawer_style)) { slider(P.drawerRowsLand, str(R.string.rows_landscape), 1, 10) }
-            slider(P.drawerPadW, str(R.string.side_padding), 0, 48, "dp")
+            fun rows(x: Pref<Int>, from: Int, to: Int) = only(p[P.drawerStyle] == "HORIZONTAL", str(R.string.drawer_style)) { slider(x, str(R.string.rows), from, to) }
+            rows(P.drawerRows, 2, 14); slider(P.drawerCols, str(R.string.columns), 2, 12); slider(P.drawerPadW, str(R.string.side_padding), 0, 48, "dp")
+            section(str(R.string.landscape)) { rows(P.drawerRowsLand, 1, 10); slider(P.drawerColsLand, str(R.string.columns), 2, 16) }
         }
         "cell" -> cell(P.drawerCell)
         "colours" -> {
             sample(P.drawerCell); color(P.drawerColor, str(R.string.background_color)); color(P.drawerSearchColor, str(R.string.search_field)) { Look.field(p[P.drawerColor]) }
-            switch(P.drawerCards, str(R.string.card_background)) { again() }; only(p[P.drawerCards], str(R.string.card_background)) { color(P.drawerCardColor, str(R.string.card_color)) }
+            switch(P.drawerCards, str(R.string.card_background)) { again() }; only(p[P.drawerCards], str(R.string.card_background)) { switch(P.drawerCardEach, str(R.string.card_each)); color(P.drawerCardColor, str(R.string.card_color)) }
         }
         "search" -> {
             choice(P.drawerSearch, str(R.string.search_bar_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }

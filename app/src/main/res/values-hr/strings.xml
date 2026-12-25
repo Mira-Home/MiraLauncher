@@ -393,10 +393,8 @@
     <string name="style_vertical">Okomita mreža</string>
     <string name="style_horizontal">Vodoravne stranice</string>
     <string name="style_list">Popis</string>
-    <string name="rows_horizontal">Redci</string>
-    <string name="columns_landscape">Stupci u vodoravnom položaju</string>
-    <string name="rows_landscape">Redci u vodoravnom položaju</string>
     <string name="card_background">Prikaži aplikacije u okviru</string>
+    <string name="card_each">Zaseban okvir za svaku aplikaciju</string>
     <string name="card_color">Boja okvira</string>
     <string name="open_keyboard">Otvori tipkovnicu s ladicom</string>
     <string name="fast_scrollbar">Traka za brzo pomicanje</string>
@@ -883,7 +881,6 @@
     <string name="dock_overlay_about">Dok ostaje skriven dok ne povučete prema gore, a zatim leži preko stranice. Još jednom povucite prema gore za ono što taj pokret inače radi</string>
     <string name="dock_auto_close">Sakrij dok nakon otvaranja aplikacije</string>
     <string name="rounded_corners">Kutovi koji se zaobljuju</string>
-    <string name="dock_side">Položaj u vodoravnom prikazu</string>
     <string name="right_side">Desno</string>
     <string name="left_side">Lijevo</string>
     <string name="dock_behind_bar">Iscrtaj pozadinu iza navigacijske trake</string>

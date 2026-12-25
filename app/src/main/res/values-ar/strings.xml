@@ -393,10 +393,8 @@
     <string name="style_vertical">شبكة عمودية</string>
     <string name="style_horizontal">صفحات أفقية</string>
     <string name="style_list">قائمة</string>
-    <string name="rows_horizontal">الصفوف</string>
-    <string name="columns_landscape">الأعمدة في الوضع الأفقي</string>
-    <string name="rows_landscape">الصفوف في الوضع الأفقي</string>
     <string name="card_background">إظهار التطبيقات على بطاقة</string>
+    <string name="card_each">بطاقة منفصلة لكل تطبيق</string>
     <string name="card_color">لون البطاقة</string>
     <string name="open_keyboard">فتح لوحة المفاتيح مع درج التطبيقات</string>
     <string name="fast_scrollbar">شريط التمرير السريع</string>
@@ -934,7 +932,6 @@
     <string name="dock_overlay_about">يبقى شريط الإرساء مخفيًا إلى أن تمرِّر سريعًا للأعلى، ثم يظهر فوق الصفحة. مرِّر سريعًا للأعلى مرة أخرى لتنفيذ الإجراء المعتاد لهذه الإيماءة</string>
     <string name="dock_auto_close">إخفاء شريط الإرساء بعد فتح تطبيق</string>
     <string name="rounded_corners">الزوايا المطلوب تدويرها</string>
-    <string name="dock_side">الموضع في الوضع الأفقي</string>
     <string name="right_side">يمين</string>
     <string name="left_side">يسار</string>
     <string name="dock_behind_bar">رسم الخلفية وراء شريط التنقّل</string>

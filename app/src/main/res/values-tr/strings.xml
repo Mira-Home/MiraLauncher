@@ -393,10 +393,8 @@
     <string name="style_vertical">Dikey ızgara</string>
     <string name="style_horizontal">Yatay sayfalar</string>
     <string name="style_list">Liste</string>
-    <string name="rows_horizontal">Satırlar</string>
-    <string name="columns_landscape">Yatay ekranda sütunlar</string>
-    <string name="rows_landscape">Yatay ekranda satırlar</string>
     <string name="card_background">Uygulamaları kart üzerinde göster</string>
+    <string name="card_each">Her uygulama için ayrı kart</string>
     <string name="card_color">Kart rengi</string>
     <string name="open_keyboard">Klavyeyi çekmeceyle birlikte aç</string>
     <string name="fast_scrollbar">Hızlı kaydırma çubuğu</string>
@@ -866,7 +864,6 @@
     <string name="dock_overlay_about">Rıhtım, siz yukarı kaydırana kadar gizli kalır, sonra sayfanın üzerinde durur. Bu hareketin normal işlemi için tekrar yukarı kaydırın</string>
     <string name="dock_auto_close">Uygulama açınca rıhtımı gizle</string>
     <string name="rounded_corners">Yuvarlatılacak köşeler</string>
-    <string name="dock_side">Yatay ekranda konum</string>
     <string name="right_side">Sağ</string>
     <string name="left_side">Sol</string>
     <string name="dock_behind_bar">Arka planı gezinme çubuğunun arkasına da çiz</string>

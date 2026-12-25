@@ -393,10 +393,8 @@
     <string name="style_vertical">Vertikala krado</string>
     <string name="style_horizontal">Horizontalaj paĝoj</string>
     <string name="style_list">Listo</string>
-    <string name="rows_horizontal">Vicoj</string>
-    <string name="columns_landscape">Kolumnoj en horizontala ekrano</string>
-    <string name="rows_landscape">Vicoj en horizontala ekrano</string>
     <string name="card_background">Montri aplikaĵojn sur karto</string>
+    <string name="card_each">Aparta karto por ĉiu aplikaĵo</string>
     <string name="card_color">Koloro de la karto</string>
     <string name="open_keyboard">Malfermi klavaron kun la aplikaĵujo</string>
     <string name="fast_scrollbar">Rapida rulumskalo</string>
@@ -866,7 +864,6 @@
     <string name="dock_overlay_about">La doko estas kaŝita, ĝis vi ŝovas supren, kaj poste kuŝas super la paĝo. Ŝovu supren ankoraŭfoje por la kutima ago de tiu gesto</string>
     <string name="dock_auto_close">Kaŝi dokon post malfermo de aplikaĵo</string>
     <string name="rounded_corners">Kiujn angulojn rondigi</string>
-    <string name="dock_side">Loko en horizontala ekrano</string>
     <string name="right_side">Dekstre</string>
     <string name="left_side">Maldekstre</string>
     <string name="dock_behind_bar">Desegni fonon malantaŭ la navigobreto</string>

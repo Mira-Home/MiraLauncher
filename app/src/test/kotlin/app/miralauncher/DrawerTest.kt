@@ -103,6 +103,33 @@ class DrawerTest {
         }
     }
 
+    /** All apps lie on one card, or each on its own, however the drawer shows them. No name is cut off for it, and there is space between two cards. */
+    @Test fun appsLieOnOneCardOrOnOneEach() {
+        install(*(1..17).map { "t.a$it" to "App $it" }.toTypedArray()); val p = app.prefs
+        launcher { a -> val gap = 8 * a.resources.displayMetrics.density; settle()
+        val was = listOf(P.drawerCards, P.drawerCardEach, P.drawerStyle, P.drawerCols, P.drawerRows, P.drawerCardColor, P.drawerWidgets, P.drawerTabs).associateWith { p[it] }
+        try {
+            p[P.drawerCards] = true; p[P.drawerCols] = 5; p[P.drawerRows] = 6; p[P.drawerCardColor] = 0xFFE8D9B0.toInt()
+            for (style in listOf("VERTICAL", "HORIZONTAL", "LIST")) for (each in listOf(false, true)) {
+                val what = "$style ${if (each) "each" else "one"}"; p[P.drawerStyle] = style; p[P.drawerCardEach] = each; a.rebuild(); settle(); a.openDrawer(); settle(); a.picture("drawer-cards-$what")
+                val drawer = a.window.decorView.all().filterIsInstance<app.miralauncher.ui.AppDrawer>().first(); val icons = drawer.all().filterIsInstance<IconView>().filter { it.isShown && it.width > 0 }.toList()
+                assertTrue(what, icons.size >= 8); assertEquals(what, if (each) icons.size else 0, icons.count { it.background != null })
+                assertEquals("$what, one behind them all", !each, generateSequence(icons[0] as View) { it.parent as? View }.takeWhile { it !== drawer }.any { it !is IconView && it.background is android.graphics.drawable.GradientDrawable })
+                val places = icons.map { a.boundsInRoot(it) }; assertTrue("$what, all alike but for a pixel: $places", listOf(places.map { it.width() }, places.map { it.height() }).all { it.max() - it.min() <= 1 })
+                if (each) for ((k, r) in places.withIndex()) for (o in places.drop(k + 1)) assertTrue("$what $r $o", o.left - r.right >= gap - 1 || r.left - o.right >= gap - 1 || o.top - r.bottom >= gap - 1 || r.top - o.bottom >= gap - 1)
+                a.closeDrawer(); settle()
+            }
+            // What is written on the widgets tab can be read on a light card in a dark drawer.
+            p[P.drawerStyle] = "VERTICAL"; p[P.drawerWidgets] = true; p[P.drawerTabs] = true; p[P.drawerColor] = 0xFF101114.toInt(); p[P.drawerCardColor] = -1
+            for ((each, ink) in listOf(false to Look.textOn(-1), true to Look.textOn(0xFF101114.toInt()))) {
+                p[P.drawerCardEach] = each; a.rebuild(); settle(); a.openDrawer(); settle()
+                val list = a.window.decorView.all().filterIsInstance<app.miralauncher.ui.WidgetList>().first(); val names = list.all().filterIsInstance<TextView>().filter { it.text.isNotBlank() }.toList()
+                if (names.isNotEmpty()) assertTrue("$each ${names.map { it.text }}", names.any { it.currentTextColor or 0xFF000000.toInt() == ink }); a.closeDrawer(); settle()
+            }
+        } finally { @Suppress("UNCHECKED_CAST") was.forEach { (k, v) -> p[k as Pref<Any>] = v as Any }; p.sp.edit().remove(P.drawerColor.key).apply() }
+        }
+    }
+
     @Test fun aDrawerFolderCanHaveAnIconOfItsOwn() {
         install("t.a" to "Aa", "t.b" to "Bb")
         app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.a")))); app.store.save(Group(2, "Shops", GroupType.FOLDER, 2, apps = listOf(key("t.b"), Group.ref(1))))

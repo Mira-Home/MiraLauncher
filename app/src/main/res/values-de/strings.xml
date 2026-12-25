@@ -393,10 +393,8 @@
     <string name="style_vertical">Vertikales Raster</string>
     <string name="style_horizontal">Horizontale Seiten</string>
     <string name="style_list">Liste</string>
-    <string name="rows_horizontal">Zeilen</string>
-    <string name="columns_landscape">Spalten im Querformat</string>
-    <string name="rows_landscape">Zeilen im Querformat</string>
     <string name="card_background">Apps auf einer Karte zeigen</string>
+    <string name="card_each">Eigene Karte für jede App</string>
     <string name="card_color">Farbe der Karte</string>
     <string name="open_keyboard">Tastatur mit dem Drawer öffnen</string>
     <string name="fast_scrollbar">Schnellscrollleiste</string>
@@ -866,7 +864,6 @@
     <string name="dock_overlay_about">Das Dock bleibt verborgen, bis du nach oben wischst, und liegt dann über der Seite. Wische noch einmal nach oben für das, was diese Geste sonst tut</string>
     <string name="dock_auto_close">Dock nach dem Öffnen einer App ausblenden</string>
     <string name="rounded_corners">Abzurundende Ecken</string>
-    <string name="dock_side">Position im Querformat</string>
     <string name="right_side">Rechts</string>
     <string name="left_side">Links</string>
     <string name="dock_behind_bar">Hintergrund hinter der Navigationsleiste zeichnen</string>

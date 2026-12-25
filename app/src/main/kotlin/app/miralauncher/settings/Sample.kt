@@ -102,9 +102,12 @@ class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = f
                 to.addView(dock, LinearLayout.LayoutParams(-1, -2).apply { setMargins(side, 0, side, 0) })
             }
             cell === P.drawerCell -> {
-                val s = look.drawerCell(context); val cards = p[P.drawerCards]
+                val s = look.drawerCell(context); val each = p[P.drawerCards] && p[P.drawerCardEach]
                 to.over = android.graphics.drawable.ColorDrawable(look.drawer)
-                to.cells(apps.take(4).map { e -> icon(e, s).apply { if (cards) background = Look.rounded(look.drawerCard, context.dp(12).toFloat()) } }, if (cards) context.dp(4) else 0)
+                to.addView(LinearLayout(context).apply {
+                    id = R.id.sample_drawer; gravity = Gravity.CENTER; if (p[P.drawerCards] && !each) background = look.card(context)
+                    cells(apps.take(4).map { e -> icon(e, s).apply { if (each) background = look.card(context) } }, if (each) context.dp(4) else 0)
+                }, LinearLayout.LayoutParams(-1, -2))
             }
             cell === P.folderCell -> {
                 // One that is closed, next to the window it opens.

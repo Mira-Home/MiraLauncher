@@ -393,10 +393,8 @@
     <string name="style_vertical">세로 그리드</string>
     <string name="style_horizontal">가로 페이지</string>
     <string name="style_list">목록</string>
-    <string name="rows_horizontal">행</string>
-    <string name="columns_landscape">가로 모드의 열</string>
-    <string name="rows_landscape">가로 모드의 행</string>
     <string name="card_background">앱을 카드 위에 표시</string>
+    <string name="card_each">앱마다 별도의 카드</string>
     <string name="card_color">카드 색상</string>
     <string name="open_keyboard">앱 서랍과 함께 키보드 열기</string>
     <string name="fast_scrollbar">빠른 스크롤 막대</string>
@@ -849,7 +847,6 @@
     <string name="dock_overlay_about">독은 위로 스와이프할 때까지 숨겨져 있다가 페이지 위에 겹쳐 나타납니다. 다시 위로 스와이프하면 해당 제스처의 원래 동작이 실행됩니다</string>
     <string name="dock_auto_close">앱을 연 후 독 숨기기</string>
     <string name="rounded_corners">둥글게 할 모서리</string>
-    <string name="dock_side">가로 모드에서의 위치</string>
     <string name="right_side">오른쪽</string>
     <string name="left_side">왼쪽</string>
     <string name="dock_behind_bar">탐색 메뉴 뒤에도 배경 그리기</string>

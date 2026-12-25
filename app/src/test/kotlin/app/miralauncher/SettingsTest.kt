@@ -54,6 +54,45 @@ class SettingsTest {
         }
     }
 
+    /** Upright and landscape have settings of the same name. The one that was tapped is the one that is gone to. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "w360dp-h320dp-xhdpi") fun theSettingThatWasFoundIsShown() {
+        for (side in listOf(false, true)) ActivityScenario.launch(SettingsActivity::class.java).use { s -> s.onActivity { a ->
+            settle(); val grid = "${a.getString(R.string.action_app_drawer)} › ${a.getString(R.string.grid)}"; val at = if (side) "$grid › ${a.getString(R.string.landscape)}" else grid
+            a.findViewById<android.widget.EditText>(R.id.settings_search).setText(a.getString(R.string.columns)); settle()
+            fun list() = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first { it.isShown }
+            val hit = (0 until 40).firstNotNullOfOrNull { k -> list().scrollToPosition(k); settle(); a.window.decorView.all().firstOrNull { it.isShown && (it as? TextView)?.text?.toString()?.substringBefore('\n') == at && (it.parent as View).all().any { t -> (t as? TextView)?.text?.toString() == a.getString(R.string.columns) } } }
+            assertNotNull("$at ${a.texts()}", hit)
+            generateSequence(hit!!) { it.parent as? View }.first { it.isClickable }.performClick(); settle(); a.picture("found-columns-$side")
+            val l = list().layoutManager as androidx.recyclerview.widget.LinearLayoutManager
+            if (side) assertEquals("at the end", l.itemCount - 1, l.findLastVisibleItemPosition()) else assertEquals("at the top", 0, l.findFirstVisibleItemPosition())
+        } }
+    }
+
+    /** What is for landscape has a heading of its own on every page, and no name says it a second time. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "w360dp-h1600dp-xhdpi") fun landscapeHasAHeading() {
+        val app = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()); app.prefs[P.drawerStyle] = "HORIZONTAL"
+        try {
+            for ((id, after) in listOf("home_grid" to R.string.side_grid, "drawer_grid" to R.string.rows, "dock" to R.string.placement)) page(id) { a ->
+                a.picture("landscape-$id"); val seen = a.texts(); val i = seen.indexOf(a.getString(R.string.landscape))
+                assertTrue("$id $seen", i > 0); assertEquals("$id $seen", a.getString(after), seen[i + 1])
+            }
+            page("drawer") { a -> assertTrue("${a.texts()}", a.texts().any { it.startsWith(a.getString(R.string.name_and_value, a.getString(R.string.rows), "")) && a.getString(R.string.side_padding) in it }) }
+        } finally { app.prefs[P.drawerStyle] = P.drawerStyle.default }
+    }
+
+    /** The sample has what the drawer has: nothing, one card, or one for each app. */
+    @Test fun theSampleShowsTheCards() {
+        TestPhone.install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc", "t.d" to "Dd")
+        val app = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()); val p = app.prefs
+        try {
+            for ((on, each) in listOf(false to false, true to false, true to true)) { p[P.drawerCards] = on; p[P.drawerCardEach] = each; page("drawer_colours") { a ->
+                a.picture("sample-cards-$on-$each"); val box = a.findViewById<View>(R.id.sample_drawer); val icons = a.shownIcons(); assertTrue(icons.isNotEmpty())
+                assertEquals("$on $each", on && !each, box.background != null); assertEquals("$on $each", if (each) icons.size else 0, icons.count { it.background != null })
+                assertEquals(on, a.getString(R.string.card_each) in a.texts())
+            } }
+        } finally { p[P.drawerCards] = false; p[P.drawerCardEach] = false }
+    }
+
     @Test @org.robolectric.annotation.Config(qualifiers = "fr-rFR") fun settingsAreFoundWithoutAccents() {
         ActivityScenario.launch(SettingsActivity::class.java).use { s -> s.onActivity { a ->
             settle(); val name = a.getString(R.string.infinite_scroll); assertTrue(name, name.startsWith("D\u00e9filement"))

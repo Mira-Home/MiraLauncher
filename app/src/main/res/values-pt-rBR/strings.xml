@@ -393,10 +393,8 @@
     <string name="style_vertical">Grade vertical</string>
     <string name="style_horizontal">Páginas horizontais</string>
     <string name="style_list">Lista</string>
-    <string name="rows_horizontal">Linhas</string>
-    <string name="columns_landscape">Colunas na horizontal</string>
-    <string name="rows_landscape">Linhas na horizontal</string>
     <string name="card_background">Mostrar apps em um card</string>
+    <string name="card_each">Um card para cada app</string>
     <string name="card_color">Cor do card</string>
     <string name="open_keyboard">Abrir o teclado com a gaveta</string>
     <string name="fast_scrollbar">Barra de rolagem rápida</string>
@@ -883,7 +881,6 @@
     <string name="dock_overlay_about">A dock fica escondida até você deslizar para cima, e então cobre a página. Deslize para cima mais uma vez para o que esse gesto costuma fazer</string>
     <string name="dock_auto_close">Ocultar a dock depois de abrir um app</string>
     <string name="rounded_corners">Cantos a arredondar</string>
-    <string name="dock_side">Posição no modo paisagem</string>
     <string name="right_side">À direita</string>
     <string name="left_side">À esquerda</string>
     <string name="dock_behind_bar">Desenhar o fundo atrás da barra de navegação</string>

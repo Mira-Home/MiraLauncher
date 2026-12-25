@@ -393,10 +393,8 @@
     <string name="style_vertical">Petak vertikal</string>
     <string name="style_horizontal">Halaman horizontal</string>
     <string name="style_list">Daftar</string>
-    <string name="rows_horizontal">Baris</string>
-    <string name="columns_landscape">Kolom dalam mode lanskap</string>
-    <string name="rows_landscape">Baris dalam mode lanskap</string>
     <string name="card_background">Tampilkan aplikasi di atas kartu</string>
+    <string name="card_each">Kartu terpisah untuk setiap aplikasi</string>
     <string name="card_color">Warna kartu</string>
     <string name="open_keyboard">Buka keyboard bersama laci</string>
     <string name="fast_scrollbar">Panel scroll cepat</string>
@@ -849,7 +847,6 @@
     <string name="dock_overlay_about">Dok disembunyikan hingga Anda menggeser ke atas, lalu tampil di atas halaman. Geser ke atas lagi untuk tindakan biasa dari gestur tersebut</string>
     <string name="dock_auto_close">Sembunyikan dok setelah membuka aplikasi</string>
     <string name="rounded_corners">Sudut yang dibulatkan</string>
-    <string name="dock_side">Posisi dalam mode lanskap</string>
     <string name="right_side">Kanan</string>
     <string name="left_side">Kiri</string>
     <string name="dock_behind_bar">Gambar latar belakang di balik menu navigasi</string>

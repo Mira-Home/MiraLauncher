@@ -162,6 +162,15 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         }
     }
 
+    /** All apps lie on one card, or each on its own. */
+    private val oneCard get() = prefs[P.drawerCards] && !prefs[P.drawerCardEach]
+    private val ownCards get() = prefs[P.drawerCards] && prefs[P.drawerCardEach]
+    /** What is behind the apps: the drawer, or the one card on it. */
+    private val ground get() = l.look.seen(l.look.drawer).let { if (oneCard) l.look.seen(l.look.drawerCard, it) else it }
+    /** The space around a card that holds one app. */
+    private val around get() = if (ownCards) dp(4) else 0
+    private fun IconView.onCard() = apply { if (ownCards) background = l.look.card(l) }
+
     private fun build() {
         val place = if (isOpen) Place() else null
         built = true
@@ -180,21 +189,21 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val firsts = ArrayList<Int>()
         for (t in tabs) {
             firsts += pager.childCount
-            if (t.widgets) pager.addView(homeWidgets(l, bg)) else if (prefs[P.drawerStyle] == "HORIZONTAL") {
+            if (t.widgets) pager.addView(homeWidgets(l, ground)) else if (prefs[P.drawerStyle] == "HORIZONTAL") {
                 for (chunk in t.entries.chunked(cols * rows).ifEmpty { listOf(emptyList()) }) pager.addView(CellLayout(l, cols, rows).apply {
-                    setPadding(pad, 0, pad, 0)
-                    chunk.forEachIndexed { i, e -> put(view(e, style, false), (i % cols).toFloat(), (i / cols).toFloat(), 1f, 1f) }
+                    setPadding(pad, around, pad, around)
+                    chunk.forEachIndexed { i, e -> put(FrameLayout(l).apply { clipChildren = false; addView(view(e, style, false), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply { setMargins(around, around, around, around) }) }, (i % cols).toFloat(), (i / cols).toFloat(), 1f, 1f) }
                 })
-            } else pager.addView(scroller(t.entries, cols, style, pad, bg, t === tabs.first()))
+            } else pager.addView(scroller(t.entries, cols, style, pad, t === tabs.first()))
         }
         firstPageOfTab = firsts
 
         val holder = FrameLayout(l).apply {
-            if (prefs[P.drawerCards]) { background = Look.rounded(l.look.drawerCard, dp(12).toFloat()); clipToOutline = true }
+            if (oneCard) { background = l.look.card(l); clipToOutline = true }
             addView(pager)
         }
         if ("DRAWER" in prefs[P.cardPlaces]) column.addView(CardsView(l, bg))
-        val gap = if (prefs[P.drawerCards]) dp(8) else 0
+        val gap = if (oneCard) dp(8) else 0
         column.addView(holder, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { setMargins(gap, gap, gap, gap) })
         val strip = if (tabs.size > 1) strip(tabs, bg) else null
         tabStrip = strip
@@ -312,7 +321,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val holder = pager.parent as FrameLayout
         results?.let(holder::removeView); results = null
         pager.visibility = if (q.isBlank()) VISIBLE else INVISIBLE
-        if (q.isNotBlank()) results = scroller(folders(q).map { Entry.F(it) } + matches(q).map { Entry.A(it) }, prefs.drawerColumns(l), l.look.drawerCell(l), dp(prefs[P.drawerPadW]), l.look.seen(l.look.drawer), false, searching = true).also(holder::addView)
+        if (q.isNotBlank()) results = scroller(folders(q).map { Entry.F(it) } + matches(q).map { Entry.A(it) }, prefs.drawerColumns(l), l.look.drawerCell(l), dp(prefs[P.drawerPadW]), false, searching = true).also(holder::addView)
     }
 
     private fun view(e: Entry, style: CellStyle, horizontal: Boolean): IconView = when (e) {
@@ -320,11 +329,12 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         is Entry.F -> l.groupIcon(e.group, style, horizontal)
         is Entry.M -> l.iconFor(missingItem(e.key), style, horizontal)
         is Entry.S -> l.iconFor(shortcutItem(e.shortcut), style, horizontal)
-    }
+    }.onCard()
 
     private class Holder(val box: FrameLayout) : RecyclerView.ViewHolder(box)
 
-    private fun scroller(entries: List<Entry>, cols: Int, style: CellStyle, pad: Int, bg: Int, main: Boolean, searching: Boolean = false): RecyclerView {
+    private fun scroller(entries: List<Entry>, cols: Int, style: CellStyle, pad: Int, main: Boolean, searching: Boolean = false): RecyclerView {
+        val m = around
         val list = prefs[P.drawerStyle] == "LIST"
         val frequent = if (main && prefs[P.drawerFrequent]) l.app.apps.frequent(if (list) 5 else cols).map { Entry.A(it) } else emptyList()
         val shortcuts = if (main && prefs[P.drawerShortcuts]) l.app.apps.frequentShortcuts(if (list) 5 else cols).map { Entry.S(it) } else emptyList()
@@ -333,7 +343,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val ends = HashMap<Int, Int>().apply { if (frequent.isNotEmpty()) put(frequent.size - 1, frequent.size); if (shortcuts.isNotEmpty()) put(frequent.size + shortcuts.size - 1, shortcuts.size) }
         val n = if (list) 1 else cols
         val rows = if (list) data.size else ends.size + (entries.size + n - 1) / n
-        return AppList(l, rows, IconView(l, style, list).run { measure(0, 0); measuredHeight }, if (list) 0 else dp(8)).apply {
+        return AppList(l, rows, IconView(l, style, list).run { measure(0, 0); measuredHeight } + 2 * m, if (list) 0 else dp(8)).apply {
             setPadding(pad, dp(4), pad, dp(24)); clipToPadding = false; isVerticalScrollBarEnabled = false
             layoutManager = GridLayoutManager(l, n).apply {
                 // Keep the frequently used ones on lines of their own.
@@ -347,10 +357,10 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                 override fun onBindViewHolder(h: Holder, i: Int) {
                     (h.box.getChildAt(0) as? IconView)?.let(l::unbind); h.box.removeAllViews()
                     val single = !list && i in ends
-                    h.box.addView(view(data[i], style, list).apply { if (searching) (data[i] as? Entry.A)?.let { label = it.app.inSearch(prefs) } }, LayoutParams(if (single) (this@apply.width - 2 * pad) / n else LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+                    h.box.addView(view(data[i], style, list).apply { if (searching) (data[i] as? Entry.A)?.let { label = it.app.inSearch(prefs) } }, LayoutParams(if (single) (this@apply.width - 2 * pad) / n - 2 * m else LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(m, m, m, m) })
                 }
             }
-            if (prefs[P.drawerFastScroll] && prefs[P.drawerSort] == "NAME") addItemDecoration(FastScroller(this, Look.textOn(bg)) { i -> name(data[i]) })
+            if (prefs[P.drawerFastScroll] && prefs[P.drawerSort] == "NAME") addItemDecoration(FastScroller(this, Look.textOn(ground)) { i -> name(data[i]) })
         }
     }
 

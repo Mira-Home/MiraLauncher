@@ -20,7 +20,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Shortcuts that other apps make, chosen from the list of widgets | Unit tests |
 | Search bar on the home screen | Tested; dock placement: Built |
 | Desktop lock, add new apps automatically | Tested |
-| App drawer: vertical, cards, tabs, landscape grid | Tested |
+| App drawer: vertical, cards, tabs, landscape grid | Tested; a card for each app: Unit tests |
 | App drawer: horizontal pages, list, fast scrollbar, frequent row, sort orders | Built |
 | Drawer follows the finger, both ways | Tested (Slide); Fade, Zoom: Built |
 | Widgets tab, buttons beside the drawer's search bar | Tested |

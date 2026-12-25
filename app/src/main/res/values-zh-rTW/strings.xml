@@ -393,10 +393,8 @@
     <string name="style_vertical">垂直格線</string>
     <string name="style_horizontal">水平頁面</string>
     <string name="style_list">清單</string>
-    <string name="rows_horizontal">列</string>
-    <string name="columns_landscape">橫向時的欄數</string>
-    <string name="rows_landscape">橫向時的列數</string>
     <string name="card_background">在卡片上顯示應用程式</string>
+    <string name="card_each">每個應用程式使用單獨的卡片</string>
     <string name="card_color">卡片顏色</string>
     <string name="open_keyboard">開啟應用程式抽屜時顯示鍵盤</string>
     <string name="fast_scrollbar">快速捲軸</string>
@@ -849,7 +847,6 @@
     <string name="dock_overlay_about">Dock 會一直隱藏，直到你向上滑動，然後顯示在頁面上層。再次向上滑動會執行該手勢的一般動作</string>
     <string name="dock_auto_close">開啟應用程式後隱藏 Dock</string>
     <string name="rounded_corners">哪些角採用圓角</string>
-    <string name="dock_side">橫向時的位置</string>
     <string name="right_side">右側</string>
     <string name="left_side">左側</string>
     <string name="dock_behind_bar">在導覽列後方繪製背景</string>

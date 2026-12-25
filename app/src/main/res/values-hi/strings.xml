@@ -393,10 +393,8 @@
     <string name="style_vertical">ऊपर-नीचे वाला ग्रिड</string>
     <string name="style_horizontal">दाएं-बाएं वाले पेज</string>
     <string name="style_list">सूची</string>
-    <string name="rows_horizontal">पंक्तियां</string>
-    <string name="columns_landscape">आड़ी स्क्रीन पर कॉलम</string>
-    <string name="rows_landscape">आड़ी स्क्रीन पर पंक्तियां</string>
     <string name="card_background">ऐप को कार्ड पर दिखाएं</string>
+    <string name="card_each">हर ऐप के लिए अलग कार्ड</string>
     <string name="card_color">कार्ड का रंग</string>
     <string name="open_keyboard">ऐप ड्रॉअर के साथ कीबोर्ड खोलें</string>
     <string name="fast_scrollbar">तेज़ स्क्रोल बार</string>
@@ -866,7 +864,6 @@
     <string name="dock_overlay_about">डॉक तब तक छिपा रहता है, जब तक आप ऊपर की ओर स्वाइप नहीं करते। इसके बाद वह पेज के ऊपर दिखता है। उस जेस्चर की सामान्य कार्रवाई के लिए फिर से ऊपर की ओर स्वाइप करें</string>
     <string name="dock_auto_close">ऐप खोलने के बाद डॉक छिपाएं</string>
     <string name="rounded_corners">कौनसे कोने गोल हों</string>
-    <string name="dock_side">आड़ी स्क्रीन पर जगह</string>
     <string name="right_side">दाएँ</string>
     <string name="left_side">बाएँ</string>
     <string name="dock_behind_bar">बैकग्राउंड को नेविगेशन बार के पीछे भी दिखाएं</string>

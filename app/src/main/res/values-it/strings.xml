@@ -393,10 +393,8 @@
     <string name="style_vertical">Griglia verticale</string>
     <string name="style_horizontal">Pagine orizzontali</string>
     <string name="style_list">Elenco</string>
-    <string name="rows_horizontal">Righe</string>
-    <string name="columns_landscape">Colonne in orizzontale</string>
-    <string name="rows_landscape">Righe in orizzontale</string>
     <string name="card_background">Mostra le app su un riquadro</string>
+    <string name="card_each">Un riquadro per ogni app</string>
     <string name="card_color">Colore del riquadro</string>
     <string name="open_keyboard">Apri la tastiera con il drawer</string>
     <string name="fast_scrollbar">Barra di scorrimento veloce</string>
@@ -883,7 +881,6 @@
     <string name="dock_overlay_about">Il dock resta nascosto finché non scorri verso l\'alto, poi si sovrappone alla pagina. Scorri ancora verso l\'alto per ciò che quel gesto fa di solito</string>
     <string name="dock_auto_close">Nascondi il dock dopo aver aperto un\'app</string>
     <string name="rounded_corners">Angoli da arrotondare</string>
-    <string name="dock_side">Posizione in orizzontale</string>
     <string name="right_side">A destra</string>
     <string name="left_side">A sinistra</string>
     <string name="dock_behind_bar">Disegna lo sfondo dietro la barra di navigazione</string>

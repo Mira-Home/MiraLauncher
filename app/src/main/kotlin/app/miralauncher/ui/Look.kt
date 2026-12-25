@@ -88,6 +88,9 @@ class Look(private val c: Context, private val p: Prefs) {
     val drawerSearch = (if (night && "DRAWER" in p[P.nightTargets]) own("DRAWER_SEARCH") ?: 0 else p[P.drawerSearchColor]).takeIf { it != 0 }
     val search = surface(p[P.searchColor], "SEARCH", p[P.searchNightColor])
 
+    /** A card in the app drawer, for one app or for all of them. */
+    fun card(c: Context) = rounded(drawerCard, c.dp(12).toFloat())
+
     /** The background of a panel, with these corners as [GradientDrawable.setCornerRadii] takes them. */
     fun panel(color: Int, radii: FloatArray): Drawable {
         if (!glass || Color.alpha(color) == 0) return GradientDrawable().apply { setColor(color); cornerRadii = radii }

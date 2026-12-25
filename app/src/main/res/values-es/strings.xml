@@ -393,10 +393,8 @@
     <string name="style_vertical">Cuadrícula vertical</string>
     <string name="style_horizontal">Páginas horizontales</string>
     <string name="style_list">Lista</string>
-    <string name="rows_horizontal">Filas</string>
-    <string name="columns_landscape">Columnas en horizontal</string>
-    <string name="rows_landscape">Filas en horizontal</string>
     <string name="card_background">Mostrar las aplicaciones en una tarjeta</string>
+    <string name="card_each">Una tarjeta para cada aplicación</string>
     <string name="card_color">Color de la tarjeta</string>
     <string name="open_keyboard">Abrir el teclado con el cajón</string>
     <string name="fast_scrollbar">Barra de desplazamiento rápido</string>
@@ -883,7 +881,6 @@
     <string name="dock_overlay_about">El dock permanece oculto hasta que deslizas hacia arriba, y entonces se superpone a la página. Desliza otra vez hacia arriba para lo que ese gesto hace normalmente</string>
     <string name="dock_auto_close">Ocultar el dock tras abrir una aplicación</string>
     <string name="rounded_corners">Esquinas que redondear</string>
-    <string name="dock_side">Posición en horizontal</string>
     <string name="right_side">Derecha</string>
     <string name="left_side">Izquierda</string>
     <string name="dock_behind_bar">Dibujar el fondo detrás de la barra de navegación</string>

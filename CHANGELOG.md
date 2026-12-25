@@ -7,9 +7,10 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Added
 
-- With the phone on its side, the dock can be at the right, at the left, or along the whole bottom: Settings › Dock › Position in landscape.
+- With the phone on its side, the dock can be at the right, at the left, or along the whole bottom: Settings › Dock › Landscape.
 - Ten more built-in themes, each with a look of its own: Mira, Aurora, Dune, Forest, Blossom, Lagoon, Neon, Yellow neon, Blueprint and
   Retro.
+- With the apps in the drawer on a card, each app can have a card of its own: Settings › App drawer › Background and cards.
 - With the icon style "One color", backgrounds can have several colors. Each icon gets the one closest to its own, as in the theme Retro.
 
 ### Changed
@@ -20,10 +21,14 @@ lines that were added since the one before it, and a release lists all of its se
 - The list of label fonts shows each name in its own font.
 - The question for the icon style shows one of your apps in each style. Those for page transitions and for how the app drawer, folders and
   apps open play each animation on a small phone.
+- Settings for landscape are under a heading of their own, on the pages for the app drawer's grid and for the dock too.
 - The page for legacy icons shows some: those of your own apps, if there are any, and examples. So you can see what its two switches do.
 
 ### Fixed
 
+- The preview for the app drawer showed a card for each app, while the drawer puts them all on one.
+- With the apps in the drawer on a card, the names on its widgets tab could be hard to read.
+- Tapping a landscape setting found with the search in settings went to the one for upright, if both had the same name.
 - The search bar on the home screen always let a little of the wallpaper through, even in a solid color.
 - In the theme Ink, tiles could not be told apart from the folder that they were in.
 - In landscape, a dock whose background goes on behind the navigation bar and that has no padding left a gap at the corners.

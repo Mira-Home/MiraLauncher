@@ -111,6 +111,8 @@ object P {
     val drawerCell = Cell("drawer", true, 0xFF202124.toInt(), false)
     val drawerColor = pref("drawer_background", 0xF5FFFFFF.toInt())
     val drawerCards = pref("drawer_cards", false)
+    /** Each app on a card of its own, instead of all of them on one. */
+    val drawerCardEach = pref("drawer_card_each", false)
     val drawerCardColor = pref("drawer_card_color", Color.WHITE)
     val drawerPadW = pref("drawer_padding_width", 8, SPACE)
     val drawerSearch = pref("drawer_search_bar", "TOP")

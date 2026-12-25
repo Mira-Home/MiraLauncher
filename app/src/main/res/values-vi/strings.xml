@@ -393,10 +393,8 @@
     <string name="style_vertical">Lưới dọc</string>
     <string name="style_horizontal">Trang ngang</string>
     <string name="style_list">Danh sách</string>
-    <string name="rows_horizontal">Hàng</string>
-    <string name="columns_landscape">Số cột khi xoay ngang</string>
-    <string name="rows_landscape">Số hàng khi xoay ngang</string>
     <string name="card_background">Hiện ứng dụng trên tấm thẻ</string>
+    <string name="card_each">Tấm thẻ riêng cho từng ứng dụng</string>
     <string name="card_color">Màu tấm thẻ</string>
     <string name="open_keyboard">Mở bàn phím cùng ngăn ứng dụng</string>
     <string name="fast_scrollbar">Thanh cuộn nhanh</string>
@@ -849,7 +847,6 @@
     <string name="dock_overlay_about">Thanh dock ẩn cho đến khi bạn vuốt lên, sau đó nằm đè lên trang. Vuốt lên lần nữa để thực hiện thao tác thông thường của cử chỉ đó</string>
     <string name="dock_auto_close">Ẩn thanh dock sau khi mở ứng dụng</string>
     <string name="rounded_corners">Những góc được bo tròn</string>
-    <string name="dock_side">Vị trí khi xoay ngang</string>
     <string name="right_side">Bên phải</string>
     <string name="left_side">Bên trái</string>
     <string name="dock_behind_bar">Vẽ nền phía sau thanh điều hướng</string>
