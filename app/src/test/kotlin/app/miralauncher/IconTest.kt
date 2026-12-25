@@ -12,6 +12,7 @@ import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.apps.Names
+import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Frame
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.IconShapes
@@ -34,6 +35,18 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class IconTest {
+    /** The edge of glass is drawn in two halves. They have to meet without a step, wherever the middle is. */
+    @Test fun theHalvesOfAGlassEdgeMeet() {
+        for (w in listOf(288, 287, 97)) for (from in listOf(0f, .5f)) {
+            val h = 50; val b = android.graphics.Bitmap.createBitmap(w + 2, h, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF102010.toInt()) }
+            val box = android.graphics.RectF(from, 0f, from + w, h.toFloat()); val path = android.graphics.Path().apply { addRoundRect(box, 25f, 25f, android.graphics.Path.Direction.CW) }
+            IconStyle.edge(android.graphics.Canvas(b), path, box, 54f)
+            fun light(x: Int, y: Int) = android.graphics.Color.green(b.getPixel(x, y))
+            for (y in listOf(0, 1, h - 2, h - 1)) for (x in 26 until w - 27) assertTrue("$w from $from: $x, $y: ${light(x, y)}, ${light(x + 1, y)}", kotlin.math.abs(light(x, y) - light(x + 1, y)) < 25)
+            val top = (26 until w - 26).maxOf { light(it, 0) }; assertTrue("brightest at the top left: $top", top > 220 && (26 until w / 2).any { light(it, 0) == top }); assertTrue(light(w - 27, 0) < top - 60)
+        }
+    }
+
     private val app get() = App.of(RuntimeEnvironment.getApplication())
 
     private fun pack(items: String) = IconPack(app.packageName, app.resources).apply {

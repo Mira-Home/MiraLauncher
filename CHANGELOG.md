@@ -172,7 +172,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Large photos can be used as icons on Android 8 too, and no longer lie on their side there.
 - The card of a music player is no longer drawn anew every second, and a player that ends at the wrong moment no longer makes Mira crash.
 - No more crash of the fast scrollbar in a very low window, and of search with absurdly large numbers.
-- No more bright dot at the right end of the glass search bar.
+- No more single bright or dark dot in the edge of glass bars and menus.
 - A shortcut that comes from another app or from a backup can no longer open pages that only Mira itself may open.
 - Hiding apps no longer takes a moment on phones with many apps.
 - The names of widgets are in the middle again, below their pictures.

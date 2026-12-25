@@ -7,13 +7,15 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import app.miralauncher.model.*
 import app.miralauncher.settings.SettingsActivity
 import java.io.File
 
-/** Takes pictures of the main screens, kept with each GitHub run, so a person can compare Android versions. Checks nothing by itself. */
+/** Takes pictures of the main screens, kept with each GitHub run, so a person can compare Android versions. */
 @RunWith(AndroidJUnit4::class)
 class PicturesTest {
     private val ins = InstrumentationRegistry.getInstrumentation()
@@ -36,6 +38,22 @@ class PicturesTest {
     }
 
     @After fun end() { device.setOrientationNatural(); device.unfreezeRotation(); setUp("OFF"); ins.runOnMainSync { app.prefs[P.orientation] = "NOSENSOR" } }
+
+    /** The edge of glass gets brighter and darker along the way, but slowly. Only a real graphics chip shows whether a dot of it is wrong. */
+    @Test fun theEdgeOfGlassIsWhole() {
+        device.wakeUp(); device.executeShellCommand("wm dismiss-keyguard"); device.executeShellCommand("cmd package set-home-activity ${ctx.packageName}/.ui.LauncherActivity")
+        // One plain colour behind it, as it can be seen through.
+        android.app.WallpaperManager.getInstance(ctx).setBitmap(android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF10A83C.toInt()) })
+        setUp("ALWAYS"); ins.runOnMainSync { app.prefs[P.glass] = true; app.changed() }; device.pressHome()
+        try {
+            val r = device.wait(Until.findObject(By.desc(ctx.getString(R.string.search))), 15_000).visibleBounds; device.waitForIdle(); Thread.sleep(1500)
+            val b = ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false); val h = r.height()
+            fun light(x: Int, y: Int) = b.getPixel(x, y).let { (android.graphics.Color.red(it) + android.graphics.Color.green(it) + android.graphics.Color.blue(it)) / 3 }
+            val rows = (r.top..r.top + h / 8) + (r.bottom - h / 8 until r.bottom); val across = r.left + h until r.right - h
+            assertTrue("there is an edge at $r", across.any { x -> (r.top - h / 8..r.top + h / 8).any { y -> kotlin.math.abs(light(x, y) - light(x, y + 1)) > 30 } })
+            assertEquals(emptyList<String>(), rows.flatMap { y -> across.filter { x -> kotlin.math.abs(light(x, y) - light(x + 1, y)) > 40 }.map { x -> "$x, $y: ${light(x, y)}, ${light(x + 1, y)}" } })
+        } finally { ins.runOnMainSync { app.prefs[P.glass] = false; app.changed() } }
+    }
 
     @Test fun pictures() {
         device.wakeUp(); device.executeShellCommand("wm dismiss-keyguard")
