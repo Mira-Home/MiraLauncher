@@ -159,7 +159,7 @@ class Icons(private val app: App) {
 
     /** Whether the icon of this app is one that can be continued: an older one, which is a single picture, that the pack has none for. */
     fun continues(e: AppEntry): Boolean = app.prefs[P.iconFrames] == "CONTINUE" && app.prefs[P.maskUnthemed] && pack != null && app.store.overrides[e.key]?.icon == null && older(e)
-    private fun older(e: AppEntry) = pack?.icon(e.component, app.apps.alone(e)) == null && moving(e, pack) == null && raw(e).let { it != null && it !is AdaptiveIconDrawable }
+    private fun older(e: AppEntry) = pack?.icon(e.component, app.apps.alone(e)) == null && moving(e, pack) == null && layers.icon(e).let { it != null && it !is AdaptiveIconDrawable }
 
     /** Up to [most] of [apps] that the icon pack has none for, those with an older icon first: their icons show what is done with such. Found in the background. */
     fun uncovered(apps: List<AppEntry>, most: Int, show: (List<AppEntry>, Int) -> Unit) = trier.execute {
@@ -170,6 +170,12 @@ class Icons(private val app: App) {
         } catch (_: RuntimeException) { } catch (_: OutOfMemoryError) { break }
         val found = (old + others).take(most); main.post { show(found, old.size) }
     }
+
+    /** Up to [most] of [apps] with an older icon that neither the icon pack nor the user has replaced. Found in the background. */
+    fun older(apps: List<AppEntry>, most: Int, show: (List<AppEntry>) -> Unit) = uncovered(apps, most) { l, old -> show(l.take(old)) }
+
+    /** What becomes of one of the older icons drawn as [Examples], as if an app had it. */
+    fun example(i: Int): Bitmap = cache.getOrPut("example#$i") { shaded(framed(pack, Examples.older(app, i, app.prefs[P.roundLegacy]), i, null, app.prefs[P.iconFrames])) }
 
     /** Whether the pack has something to put around icons. Without that, most ways to do so are the same. */
     val framesInPack get() = pack?.hasMask != false

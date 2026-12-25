@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -31,6 +33,34 @@ internal object Examples {
     fun block(c: Context) = icon(c) { p ->
         drawColor(0xFF123B2A.toInt()); p.color = 0xFF39C46E.toInt(); drawRect(14f, 14f, 178f, 178f, p)
         p.color = 0xFF123B2A.toInt(); drawRect(46f, 56f, 78f, 88f, p); drawRect(114f, 56f, 146f, 88f, p); drawRect(46f, 116f, 146f, 142f, p)
+    }
+
+    /** A bell with nothing around it, which has an outline of its own. */
+    private fun bell(c: Context) = icon(c) { p -> bell(p) }
+    private fun Canvas.bell(p: Paint) {
+        p.color = 0xFFC98A12.toInt(); drawCircle(96f, 160f, 18f, p); drawCircle(96f, 24f, 14f, p)
+        p.color = 0xFFF6B52E.toInt(); drawPath(Path().apply { moveTo(96f, 22f); cubicTo(146f, 22f, 150f, 66f, 152f, 98f); cubicTo(153f, 122f, 164f, 132f, 178f, 148f); lineTo(14f, 148f); cubicTo(28f, 132f, 39f, 122f, 40f, 98f); cubicTo(42f, 66f, 46f, 22f, 96f, 22f); close() }, p)
+        p.color = 0xFFFFD983.toInt(); drawPath(Path().apply { moveTo(84f, 40f); cubicTo(62f, 48f, 60f, 74f, 58f, 104f); lineTo(70f, 104f); cubicTo(71f, 78f, 72f, 56f, 84f, 40f); close() }, p)
+    }
+
+    /** A sheet of paper, a little taller than it is wide. */
+    private fun note(c: Context) = icon(c) { p -> note(p) }
+    private fun Canvas.note(p: Paint) {
+        p.color = 0xFF2F80C8.toInt(); drawRoundRect(30f, 10f, 162f, 182f, 16f, 16f, p); p.color = 0xFFF4F8FC.toInt(); drawRoundRect(42f, 38f, 150f, 170f, 6f, 6f, p)
+        p.color = 0xFF9DB6CC.toInt(); for (y in listOf(64f, 92f, 120f)) drawRoundRect(56f, y, if (y > 100) 108f else 136f, y + 10, 5f, 5f, p)
+    }
+
+    /** Icons as apps had them before Android 8, each with an outline of its own. Some apps brought a [round] one as well. */
+    fun older(c: Context, i: Int, round: Boolean): Drawable {
+        val usual = when (i) { 0 -> bell(c); 1 -> scene(c); 2 -> note(c); else -> block(c) }
+        if (!round) return usual
+        return icon(c) { p ->
+            val disc = Path().apply { addCircle(96f, 96f, 92f, Path.Direction.CW) }
+            when (i) {
+                0, 2 -> { p.color = if (i == 0) 0xFF3B4A9C.toInt() else 0xFFFFC94D.toInt(); drawPath(disc, p); scale(.6f, .6f, 96f, 96f); if (i == 0) bell(p) else note(p) }
+                else -> { drawPath(disc, p); p.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN); drawBitmap((usual as BitmapDrawable).bitmap, 0f, 0f, p) }
+            }
+        }
     }
 
     /** Stands in for a pack with frames: light and round, with a border. */

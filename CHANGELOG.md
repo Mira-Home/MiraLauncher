@@ -3,6 +3,13 @@
 What changes in Mira for the people who use it. New lines go under "Unreleased", in the group they fit. Each pre-release lists the
 lines that were added since the one before it, and a release lists all of its section.
 
+## Unreleased
+
+### Changed
+
+- The list of label fonts shows each name in its own font.
+- The page for legacy icons shows some: those of your own apps, if there are any, and examples. So you can see what its two switches do.
+
 ## 0.4.0
 
 This is the first release of Mira, a free and open-source home screen for people who loved Nova Launcher.

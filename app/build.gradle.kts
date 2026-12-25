@@ -6,7 +6,7 @@ plugins {
 val zoom = providers.gradleProperty("zoom").orNull != "false"
 
 // GitHub names every build it publishes, such as 0.4.0-dev.152. This is the version that is being worked on.
-val named = System.getenv("MIRA_VERSION") ?: "0.4.0"
+val named = System.getenv("MIRA_VERSION") ?: "0.5.0"
 
 /** Any other build says which one it follows and how many changes later it was made, such as 0.4.0-dev.152+13. It is not the release yet. */
 fun unnamed(next: String): String {

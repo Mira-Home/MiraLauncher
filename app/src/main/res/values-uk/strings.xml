@@ -956,6 +956,7 @@
     <string name="shape_custom">Кожен кут по-своєму</string>
     <string name="shape_cut">Зрізаний</string>
     <string name="feed_own">Вбудоване</string>
+    <string name="example">Приклад</string>
     <string name="prefer_round">Надавати перевагу круглим старим значкам</string>
     <string name="page_cards">Картки</string>
     <string name="card_places">Де показувати картки</string>

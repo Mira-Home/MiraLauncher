@@ -994,6 +994,7 @@
     <string name="shape_custom">كل زاوية على حدة</string>
     <string name="shape_cut">مقطوعة</string>
     <string name="feed_own">مدمجة في Mira</string>
+    <string name="example">مثال</string>
     <string name="prefer_round">تفضيل الرموز القديمة المستديرة</string>
     <string name="page_cards">البطاقات</string>
     <string name="card_places">مكان عرض البطاقات</string>

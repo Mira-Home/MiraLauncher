@@ -4,6 +4,8 @@ import android.Manifest
 import app.miralauncher.LongScreenshots
 import android.content.Intent
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.style.TypefaceSpan
 import androidx.core.net.toUri
 import android.provider.Settings
 import android.view.MenuItem
@@ -468,7 +470,10 @@ class Page : PreferenceFragmentCompat() {
     private fun names(c: P.Cell) {
         slider(c.labelSize, str(R.string.label_size), 8, 24, "sp"); color(c.labelColor, str(R.string.label_color))
         switch(c.labelShadow, str(R.string.label_shadow)); switch(c.singleLine, str(R.string.label_one_line))
-        choice(c.labelFont, str(R.string.label_font), mapOf("sans-serif-condensed" to str(R.string.font_condensed), "sans-serif" to str(R.string.font_normal), "sans-serif-light" to str(R.string.font_light), "sans-serif-medium" to str(R.string.font_medium), "sans-serif-black" to str(R.string.font_black), "serif" to str(R.string.font_serif), "monospace" to str(R.string.font_monospace), "casual" to str(R.string.font_casual)))
+        choice(c.labelFont, str(R.string.label_font), mapOf("sans-serif-condensed" to str(R.string.font_condensed), "sans-serif" to str(R.string.font_normal), "sans-serif-light" to str(R.string.font_light), "sans-serif-medium" to str(R.string.font_medium), "sans-serif-black" to str(R.string.font_black), "serif" to str(R.string.font_serif), "monospace" to str(R.string.font_monospace), "casual" to str(R.string.font_casual))).apply {
+            // Each is written in the font it stands for.
+            entries = entries.zip(entryValues) { name, font -> SpannableString(name).apply { setSpan(TypefaceSpan(font.toString()), 0, length, 0) } }.toTypedArray()
+        }
     }
 
     // ---- Screens --------------------------------------------------------------------------------------------------
@@ -647,7 +652,7 @@ class Page : PreferenceFragmentCompat() {
                 else tune().let { t -> t.isVisible = p[P.iconFrames] == "CONTINUE"; val before = pick; pick = { w -> before(w); t.isVisible = w == "CONTINUE" } }
             }
         }
-        "older" -> { sample(P.desktopCell, look = true); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)) }
+        "older" -> { if (!bare && !indexing) target.addPreference(Sample(ctx, P.desktopCell, older = true)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)) }
         "move" -> { switch(P.iconBounce, str(R.string.icon_bounce)); switch(P.wiggle, str(R.string.wiggle)) }
         else -> {
             sample(P.desktopCell, look = true)

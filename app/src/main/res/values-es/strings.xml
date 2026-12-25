@@ -937,6 +937,7 @@
     <string name="shape_custom">Cada esquina a su manera</string>
     <string name="shape_cut">Cortada</string>
     <string name="feed_own">Integrado</string>
+    <string name="example">Ejemplo</string>
     <string name="prefer_round">Preferir iconos antiguos redondos</string>
     <string name="page_cards">Tarjetas</string>
     <string name="card_places">Ubicación de las tarjetas</string>

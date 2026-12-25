@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
+import app.miralauncher.icons.Examples
 import app.miralauncher.model.*
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.ui.GestureLayer
@@ -30,9 +31,10 @@ class SettingsTest {
     private fun View.all(): List<View> = listOf(this) + if (this is ViewGroup) (0 until childCount).flatMap { getChildAt(it).all() } else emptyList()
     private fun Activity.texts() = window.decorView.all().filter { it.isShown }.mapNotNull { (it as? TextView)?.text?.toString()?.takeIf(String::isNotBlank) }
     /** Pictures to look at, only when asked for: PICTURES=/some/folder ./gradlew test */
-    private fun Activity.picture(name: String) {
+    private fun Activity.picture(name: String) = window.decorView.picture(name)
+    private fun View.picture(name: String) {
         val dir = System.getenv("PICTURES") ?: return
-        val v = window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        val v = this; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         Canvas(b).run { drawColor(0xFF3A4668.toInt()); v.draw(this) }
         File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -87,6 +89,44 @@ class SettingsTest {
             } }
         }
     }
+
+    private fun Activity.press(id: Int) {
+        val row = window.decorView.all().first { it.isShown && (it as? TextView)?.text?.toString() == getString(id) }
+        generateSequence(row) { it.parent as? View }.first { it.isClickable }.performClick(); settle()
+    }
+    private fun page(name: String, f: (SettingsActivity) -> Unit) {
+        val i = android.content.Intent(App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, name)
+        ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { settle(); f(it) } }
+    }
+
+    @Test fun eachFontIsWrittenInItself() = page("home_names") { a ->
+        a.press(R.string.label_font); settle()
+        val d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); val rows = d.window!!.decorView.all().filterIsInstance<android.widget.CheckedTextView>().toList()
+        d.window!!.decorView.picture("fonts")
+        val fonts = rows.map { r -> (r.text as android.text.Spanned).getSpans(0, r.text.length, android.text.style.TypefaceSpan::class.java).single().family }
+        assertEquals("sans-serif-condensed", fonts.first()); assertEquals("each its own: $fonts", fonts.size, fonts.toSet().size); assertTrue("$fonts", fonts.size >= 8)
+        val list = d.window!!.decorView.all().filterIsInstance<android.widget.ListView>().first(); val at = fonts.indexOf("serif")
+        list.performItemClick(list.getChildAt(at), at, at.toLong()); settle(); assertEquals("serif", App.of(a).prefs[P.desktopCell.labelFont])
+    }
+
+    @Test fun olderIconsHaveExamples() {
+        val app = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()); TestPhone.install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc")
+        fun shown(a: android.app.Activity): List<IconView> { val end = System.currentTimeMillis() + 5_000; while (System.currentTimeMillis() < end && a.shownIcons().none { it.label == "Bb" }) { Thread.sleep(20); settle() }; return a.shownIcons() }
+        // Only one app has an icon of the older kind.
+        app.apps[TestPhone.key("t.b")]!!.let { x -> x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution("t.b", 77, Examples.older(app, 3, false)) }
+        for (style in listOf("NORMAL", "THEMED", "GLYPH", "LIQUID")) {
+            app.prefs[P.monochrome] = style == "THEMED"; app.prefs[P.iconStyle] = if (style == "THEMED") "NORMAL" else style; app.prefs[P.iconShape] = "CIRCLE"; app.prefs[P.reshapeLegacy] = true; app.prefs[P.roundLegacy] = false; app.icons.refresh()
+            page("icons_older") { a ->
+                val names = shown(a).map { it.label }; assertEquals(listOf("Bb") + List(3) { a.getString(R.string.example) }, names)
+                fun look() = shown(a).map { v -> v.icon!!.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList() } }
+                val on = look(); a.picture("older-$style-on"); a.press(R.string.reshape_older); settle(); assertFalse(app.prefs[P.reshapeLegacy])
+                val off = look(); a.picture("older-$style-off")
+                a.press(R.string.prefer_round); settle(); val round = look(); a.picture("older-$style-round")
+                if (style == "NORMAL") { assertTrue(on.zip(off).all { (x, y) -> x != y }); assertEquals("the app has no round one", off[0], round[0]); assertTrue(off.zip(round).drop(1).all { (x, y) -> x != y }) }
+            }
+        }
+    }
+    private fun android.app.Activity.shownIcons() = findViewById<View>(R.id.sample).all().filterIsInstance<IconView>().toList()
 
     @Test fun longPressMenuHasButtonsAndPointsAtTheIcon() {
         // Older simulated versions stop at the wallpaper service. The menu is the same on all of them.

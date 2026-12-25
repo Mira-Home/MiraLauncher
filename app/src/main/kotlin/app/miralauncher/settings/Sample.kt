@@ -38,13 +38,13 @@ internal fun folderTile(c: Context, preview: String, shape: String) = App.of(c).
     folderLook = FolderLook(preview, shape, color, p[P.folderIconOutline], p[P.glass])
 } }
 
-/** Part of the home screen, dock, drawer or a folder, over the real wallpaper, drawn by what draws the real ones. It follows every change at once. With [look], half of it are icons that an icon pack does not cover. */
-class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = false) : Preference(c), SharedPreferences.OnSharedPreferenceChangeListener {
+/** Part of the home screen, dock, drawer or a folder, over the real wallpaper, drawn by what draws the real ones. It follows every change at once. With [look], half of it are icons that an icon pack does not cover. With [older], all of it are older icons: those of apps that are here, and at least one example. */
+class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false) : Preference(c), SharedPreferences.OnSharedPreferenceChangeListener {
     private val app = App.of(c)
     private val apps = app.sampleApps()
     private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
         ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
-    private var hole: Hole? = null; private var bare = if (look && last.first == app.prefs[P.iconPack]) last.second else emptyList(); private var barePack: String? = if (bare.isEmpty()) null else last.first
+    private var hole: Hole? = null; private var bare = last[older]?.takeIf { (look || older) && it.first == app.prefs[P.iconPack] }?.second.orEmpty(); private var barePack: String? = if (bare.isEmpty()) null else last[older]?.first
 
     init { layoutResource = R.layout.sample; isSelectable = false }
 
@@ -53,11 +53,12 @@ class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = f
     private val moved: (Set<android.graphics.Bitmap>) -> Unit = { app.icons.late += it; again() }
     private val again: () -> Unit = { hole?.let(::fill) }
     private fun seek() {
-        val pack = app.prefs[P.iconPack]; if (!look || pack == barePack) return
-        barePack = pack; bare = emptyList(); if (pack.isNotEmpty()) app.icons.uncovered((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, 2) { l, _ -> if (barePack == pack) { bare = l; last = pack to l; again() } }
+        val pack = app.prefs[P.iconPack]; if (!look && !older || pack == barePack) return
+        val all = (app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }; fun found(l: List<AppEntry>) { if (barePack == pack) { bare = l; last[older] = pack to l; again() } }
+        barePack = pack; bare = emptyList(); if (older) app.icons.older(all, 3, ::found) else if (pack.isNotEmpty()) app.icons.uncovered(all, 2) { l, _ -> found(l) }
     }
     /** Found last, so that a page which is built anew shows the same at once. */
-    private companion object { var last: Pair<String?, List<AppEntry>> = null to emptyList() }
+    private companion object { val last = HashMap<Boolean, Pair<String, List<AppEntry>>>() }
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = again()
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
@@ -114,6 +115,7 @@ class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = f
                     elevation = if (p[P.folderShadow]) context.dp(6).toFloat() else 0f; cells(apps.take(3).map { icon(it, s) })
                 }, LinearLayout.LayoutParams(0, -2, 2.6f).apply { marginStart = context.dp(6) })
             }
+            older -> { val s = look.desktop(context); to.cells(bare.map { icon(it, s) } + List(4 - bare.size) { i -> IconView(context, s).apply { label = context.str(R.string.example); icon = app.icons.example(i) } }) }
             else -> {
                 val s = look.desktop(context)
                 val mine = app.store.inBox(Box.DESKTOP, p[P.defaultPage]).sortedWith(compareBy({ it.y }, { it.x })).filter { i -> bare.none { it.key == (i.target as? Launchable.App)?.let(app.apps::find)?.key } }.mapNotNull { own(it, s, look) }.take(4 - bare.size)
