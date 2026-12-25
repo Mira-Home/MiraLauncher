@@ -77,6 +77,16 @@ object TestPhone {
         a.window.decorView.run { val w = (c.screenWidthDp * 2); val h = c.screenHeightDp * 2; dispatchConfigurationChanged(c); a.onConfigurationChanged(c); measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); layout(0, 0, w, h) }
         settle(); a.window.decorView.run { measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)); layout(0, 0, width, height) }; settle()
     }
+    /** A widget of an app that is here, [high] dp high. */
+    fun widget(pkg: String, name: String, high: Int, hidden: Boolean = false) {
+        val d = app.resources.displayMetrics.density
+        shadowOf(android.appwidget.AppWidgetManager.getInstance(app)).addInstalledProvider(org.robolectric.util.ReflectionHelpers.newInstance(android.appwidget.AppWidgetProviderInfo::class.java).apply {
+            provider = android.content.ComponentName(pkg, "$pkg.$name"); widgetCategory = android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN; minWidth = (180 * d).toInt(); minHeight = (high * d).toInt()
+            @Suppress("DEPRECATION") run { label = name }; if (hidden) widgetFeatures = android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER
+            org.robolectric.util.ReflectionHelpers.setField(this, "providerInfo", android.content.pm.ActivityInfo().apply { packageName = pkg; this.name = "$pkg.$name"; nonLocalizedLabel = name; applicationInfo = app.packageManager.getApplicationInfo(pkg, 0) })
+        })
+    }
+
     /** FileProvider remembers where the app keeps its files, which is somewhere else in every test. */
     fun forgetFolders() = androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").run { isAccessible = true; (get(null) as MutableMap<*, *>).clear() }
     fun View.all(): List<View> = listOf(this) + if (this is ViewGroup) (0 until childCount).flatMap { getChildAt(it).all() } else emptyList()

@@ -27,6 +27,9 @@ import app.miralauncher.str
 import app.miralauncher.ui.Choice
 import app.miralauncher.ui.ChoiceList
 import app.miralauncher.ui.Makers
+import app.miralauncher.ui.WidgetList
+import app.miralauncher.ui.WidgetPanel
+import app.miralauncher.ui.Widgets
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.searchKeyboard
 import app.miralauncher.ui.sign
@@ -50,9 +53,9 @@ class PickerActivity : ShadedActivity() {
         super.onCreate(state)
         fitSystemBars(findViewById(android.R.id.content))
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (shown?.clear() == true) return; icons = null; invalidateOptionsMenu(); before.removeLastOrNull()?.invoke() ?: finish() }
+            override fun handleOnBackPressed() { if (shown?.clear() == true || widgets?.clear() == true) return; icons = null; invalidateOptionsMenu(); before.removeLastOrNull()?.invoke() ?: finish() }
         })
-        when (intent.getStringExtra(EXTRA_MODE)) { ICON -> iconSources(); ACTION -> actions(); SCREEN -> screens(); else -> targets() }
+        when (intent.getStringExtra(EXTRA_MODE)) { ICON -> iconSources(); ACTION -> actions(); SCREEN -> screens(); WIDGET -> widgets(); else -> targets() }
     }
 
     private var shown: ChoiceList? = null
@@ -119,6 +122,16 @@ class PickerActivity : ShadedActivity() {
             }
             IconGrid.main.post { if (!isDestroyed && shown === here) list(all, str(R.string.search)) }
         }
+    }
+
+    private var widgets: WidgetPanel? = null
+    /** The list that the home screen has too, but only of widgets. */
+    private fun widgets() {
+        title = str(R.string.menu_widgets); val now = intent.getStringExtra(EXTRA_NOW)?.let(android.content.ComponentName::unflattenFromString)
+        val bg = shades?.page?.ground ?: android.util.TypedValue().let { theme.resolveAttribute(android.R.attr.colorBackground, it, true); it.data }
+        fun done(w: String) { setResult(Activity.RESULT_OK, Intent().putExtra(RESULT_WIDGET, w)); finish() }
+        val list = WidgetList(this, bg, Widgets.offers(this), now, none = if (now == null) null else { -> done("") }) { w -> done(w.info!!.provider.flattenToString()) }
+        widgets = WidgetPanel(this, bg, list, words = false).also(::setContentView)
     }
 
     private fun pageNumber() {
@@ -241,7 +254,7 @@ class PickerActivity : ShadedActivity() {
     }
 
     companion object {
-        const val EXTRA_MODE = "mode"; const val TARGET = "target"; const val ICON = "icon"; const val ACTION = "action"; const val SCREEN = "screen"
+        const val EXTRA_MODE = "mode"; const val TARGET = "target"; const val ICON = "icon"; const val ACTION = "action"; const val SCREEN = "screen"; const val WIDGET = "widget"
         /** What the choice is for, and what is set now. */
         const val EXTRA_TITLE = "title"; const val EXTRA_NOW = "now"
         fun target(c: Context, title: String, now: String?) = Intent(c, PickerActivity::class.java).putExtra(EXTRA_MODE, TARGET).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_NOW, now.orEmpty())
@@ -251,7 +264,7 @@ class PickerActivity : ShadedActivity() {
             Action.EXPAND_NOTIFICATIONS, Action.EXPAND_QUICK_SETTINGS, Action.LOCK_SCREEN, Action.RECENT_APPS, Action.PREVIOUS_APP, Action.POWER_MENU, Action.SCREENSHOT -> 2
             else -> 1
         }
-        const val RESULT_TARGET = "target"; const val RESULT_ICON = "icon"
+        const val RESULT_TARGET = "target"; const val RESULT_ICON = "icon"; const val RESULT_WIDGET = "widget"
 
         fun describe(c: Context, t: Launchable?): String = when (t) {
             null -> c.str(R.string.none)

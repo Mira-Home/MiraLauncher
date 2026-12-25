@@ -23,6 +23,7 @@ import app.miralauncher.model.P
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.Hole
 import app.miralauncher.settings.Page
+import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.CellLayout
@@ -66,6 +67,12 @@ object Screens {
     private fun window(c: Class<out android.app.Activity>, page: String? = null): ((View) -> Unit) -> Unit = { look ->
         ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); look(it.window.decorView) } }
     }
+    private val cardWidgets: ((View) -> Unit) -> Unit = { look ->
+        val (one, two) = TestPhone.app.apps.all.map { it.component.packageName }.distinct().let { it.first() to it.last() }
+        TestPhone.widget(one, "Clock", 40); TestPhone.widget(one, "A month at a glance, with all that is planned", 200); TestPhone.widget(two, "News", 110)
+        ActivityScenario.launch<PickerActivity>(Intent(TestPhone.app, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.WIDGET).putExtra(PickerActivity.EXTRA_NOW, "$one/$one.Clock"))
+            .use { s -> s.onActivity { settle(); look(it.window.decorView) } }
+    }
     private fun LauncherActivity.hold(name: String) = shown().filterIsInstance<IconView>().first { it.label == name }.performLongClick()
 
     fun bars(a: LauncherActivity) { if (bars != Insets.NONE) ViewCompat.dispatchApplyWindowInsets(a.root, WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.systemBars(), bars).build()) }
@@ -73,6 +80,6 @@ object Screens {
     val all =     mapOf(
         "home" to home {}, "drawer" to home { it.openDrawer() }, "search" to home { it.openSearch("a") }, "empty search" to home { it.openSearch() }, "widgets" to home { it.openWidgets() }, "page previews" to home { it.openPreviews() },
         "editor" to home { a -> a.shown().filterIsInstance<GestureLayer>().first().onLongPress!!() }, "menu at the edge" to home { it.hold("Mail") }, "menu" to home { it.hold("Maps") }, "folder" to home { a -> a.openFolder(TestPhone.app.store.items.first { it.id == 900L }, a.shown().filterIsInstance<IconView>().first { it.label == "Games" }) },
-        "setup" to window(SetupActivity::class.java), "groups" to window(GroupsActivity::class.java), "settings" to window(SettingsActivity::class.java),
+        "widgets of a card" to cardWidgets, "setup" to window(SetupActivity::class.java), "groups" to window(GroupsActivity::class.java), "settings" to window(SettingsActivity::class.java),
     ) + Page.TITLES.keys.associate { "settings $it" to window(SettingsActivity::class.java, it) }
 }

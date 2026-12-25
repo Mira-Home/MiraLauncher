@@ -180,7 +180,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         val firsts = ArrayList<Int>()
         for (t in tabs) {
             firsts += pager.childCount
-            if (t.widgets) pager.addView(WidgetList(l, bg)) else if (prefs[P.drawerStyle] == "HORIZONTAL") {
+            if (t.widgets) pager.addView(homeWidgets(l, bg)) else if (prefs[P.drawerStyle] == "HORIZONTAL") {
                 for (chunk in t.entries.chunked(cols * rows).ifEmpty { listOf(emptyList()) }) pager.addView(CellLayout(l, cols, rows).apply {
                     setPadding(pad, 0, pad, 0)
                     chunk.forEachIndexed { i, e -> put(view(e, style, false), (i % cols).toFloat(), (i / cols).toFloat(), 1f, 1f) }

@@ -136,29 +136,14 @@ class Widgets(private val l: LauncherActivity) {
 
     fun delete(item: Item) { if (item.widgetId >= 0) { host.deleteAppWidgetId(item.widgetId); views.remove(item.widgetId) } }
 
-    /** Some widgets are meant to be added only from within their app, and say so. */
-    private fun offered(i: AppWidgetProviderInfo) = i.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 &&
-        (android.os.Build.VERSION.SDK_INT < 28 || i.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0)
-
-    /** Every widget on offer, by app, starting with Mira's own search bar. */
     fun has(pkg: String) = manager.installedProviders.any { it.provider.packageName == pkg && offered(it) } || Makers.all(l, pkg).isNotEmpty()
 
+    /** Every widget on offer, by app, with Mira's own things and the shortcuts that apps can make. */
     fun available(): List<WidgetChoice> {
-        val pm = l.packageManager
-        val apps = HashMap<String, String>()
-        fun app(pkg: String) = apps.getOrPut(pkg) { try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg } }
+        val pm = l.packageManager; val name = names(l)
         val own = Makers.Own.entries.map { WidgetChoice(null, l.str(R.string.app_name), l.str(it.label), 1, 1, asked = it.ask(l), sign = it.sign) }
-        return (own + WidgetChoice(null, l.str(R.string.app_name), l.str(R.string.search_bar), l.app.store.cols(l.app.prefs), 1) + manager.installedProviders.filter(::offered).map { i ->
-            val (w, h) = span(i)
-            WidgetChoice(i, app(i.provider.packageName), i.loadLabel(pm), w, h)
-        } + Makers.all(l).map { WidgetChoice(null, app(it.activityInfo.packageName), it.loadLabel(pm).toString(), 1, 1, it.activityInfo) }).let { all -> val o = l.app.apps.byName; all.sortedWith(compareBy(o, WidgetChoice::app).thenBy(o, WidgetChoice::label)) }
+        return (own + WidgetChoice(null, l.str(R.string.app_name), l.str(R.string.search_bar), l.app.store.cols(l.app.prefs), 1) + offers(l, ::span) + Makers.all(l).map { WidgetChoice(null, name(it.activityInfo.packageName), it.loadLabel(pm).toString(), 1, 1, it.activityInfo) }).inOrder(l)
     }
-
-    /** A preview the app has drawn for this very phone, if any. */
-    @androidx.annotation.RequiresApi(35)
-    fun madePreview(i: AppWidgetProviderInfo): android.widget.RemoteViews? =
-        if (i.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN == 0) null
-        else manager.getWidgetPreview(i.provider, i.profile, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
 
     fun add(w: WidgetChoice) {
         if (w.asked != null) make(w.item())
@@ -236,6 +221,29 @@ class Widgets(private val l: LauncherActivity) {
     }
 
     companion object {
+        /** Some widgets are meant to be added only from within their app, and say so. */
+        private fun offered(i: AppWidgetProviderInfo) = i.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 &&
+            (android.os.Build.VERSION.SDK_INT < 28 || i.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0)
+
+        /** What apps are called. Each is asked for once. */
+        private fun names(c: Context): (String) -> String {
+            val pm = c.packageManager; val known = HashMap<String, String>()
+            return { pkg -> known.getOrPut(pkg) { try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg } } }
+        }
+        private fun List<WidgetChoice>.inOrder(c: Context) = App.of(c).apps.byName.let { o -> sortedWith(compareBy(o, WidgetChoice::app).thenBy(o, WidgetChoice::label)) }
+
+        /** The widgets of the apps on this phone, and nothing else. [size]: how many cells one takes. */
+        fun offers(c: Context, size: (AppWidgetProviderInfo) -> Pair<Int, Int> = { span(c, it, App.of(c).prefs) }): List<WidgetChoice> {
+            val name = names(c)
+            return AppWidgetManager.getInstance(c).installedProviders.filter(::offered).map { i -> val (w, h) = size(i); WidgetChoice(i, name(i.provider.packageName), i.loadLabel(c.packageManager), w, h) }.inOrder(c)
+        }
+
+        /** A preview the app has drawn for this very phone, if any. */
+        @androidx.annotation.RequiresApi(35)
+        fun madePreview(c: Context, i: AppWidgetProviderInfo): android.widget.RemoteViews? =
+            if (i.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN == 0) null
+            else AppWidgetManager.getInstance(c).getWidgetPreview(i.provider, i.profile, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
+
         /** Gives back every widget number but [kept], so that apps no longer update widgets that nobody can see. */
         fun forget(c: Context, kept: Set<Int>) = AppWidgetHost(c.applicationContext, HOST_ID).run {
             val all: IntArray? = appWidgetIds // none at all on some phones without widgets

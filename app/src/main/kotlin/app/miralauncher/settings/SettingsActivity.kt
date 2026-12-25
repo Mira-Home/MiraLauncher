@@ -230,7 +230,7 @@ class Page : PreferenceFragmentCompat() {
     private val contacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchContacts] = false; reload() } }
     private val calendar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (!ok) { p[P.searchCalendar] = false; reload() } }
     private var pendingGesture: Pref<String>? = null
-    /** The card, and the place on it, that the picker was opened for: -1 is the card itself. */
+    /** The card, and the place on it, that the picker was opened for: -1 is the card itself, [WIDGET] the widget on it. */
     private var pendingCard: IntArray? = null
     private val pick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val g = pendingGesture
@@ -238,7 +238,11 @@ class Page : PreferenceFragmentCompat() {
         pendingCard?.let { (i, slot) ->
             pendingCard = null
             val all = Card.read(p[P.cards]); val c = all.getOrNull(i)
-            if (r.resultCode == android.app.Activity.RESULT_OK && c != null) {
+            if (slot == WIDGET) {
+                val w = r.data?.getStringExtra(PickerActivity.RESULT_WIDGET) ?: return@registerForActivityResult
+                // Android asks for its consent later, on the card itself.
+                if (c != null && w != c.widget) { dropWidget(c); save(all, i, c.copy(widget = w, widgetId = -1, rows = rowsOf(w))) }
+            } else if (r.resultCode == android.app.Activity.RESULT_OK && c != null) {
                 val t = Launchable.parse(r.data?.getStringExtra(PickerActivity.RESULT_TARGET))
                 save(all, i, if (slot < 0) c.copy(main = t) else c.copy(buttons = c.buttons.toMutableList().apply { if (slot < size) removeAt(slot); t?.let { add(minOf(slot, size), it) } }))
             }
@@ -928,15 +932,8 @@ class Page : PreferenceFragmentCompat() {
         else -> cardTimes[x.shown].orEmpty()
     }
 
-    /** The widgets of the apps on this phone, app by app. Android asks for its consent later, on the card itself. */
-    private fun chooseWidget(then: (String) -> Unit) {
-        val c = ctx; val pm = c.packageManager
-        val all = android.appwidget.AppWidgetManager.getInstance(c).installedProviders.filter { it.widgetCategory and android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 }.groupBy { it.provider.packageName }
-            .map { (pkg, w) -> (try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { pkg }) to w }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.first })
-        Question(c).setTitle(str(R.string.card_widget)).setItems((listOf(str(R.string.none)) + all.map { it.first }).toTypedArray()) { _, i ->
-            if (i == 0) then("") else { val (name, w) = all[i - 1]; if (w.size == 1) then(w[0].provider.flattenToString()) else Question(c).setTitle(name).setItems(w.map { it.loadLabel(pm) }.toTypedArray()) { _, k -> then(w[k].provider.flattenToString()) }.show() }
-        }.show()
-    }
+    /** How many of a card's rows a widget needs. */
+    private fun rowsOf(w: String) = android.appwidget.AppWidgetManager.getInstance(ctx).installedProviders.firstOrNull { it.provider.flattenToString() == w }?.let { kotlin.math.ceil(it.minHeight / ctx.dp(72).toFloat()).toInt().coerceIn(1, 6) } ?: 2
     private fun widgetName(s: String) = android.content.ComponentName.unflattenFromString(s)?.let { n -> android.appwidget.AppWidgetManager.getInstance(ctx).installedProviders.firstOrNull { it.provider == n }?.loadLabel(ctx.packageManager) ?: n.packageName } ?: str(R.string.none)
     /** Android keeps a number for every widget until it is told that it is gone. */
     private fun dropWidget(x: Card) { if (x.widgetId >= 0) android.appwidget.AppWidgetHost(ctx.applicationContext, Widgets.HOST_ID).deleteAppWidgetId(x.widgetId) }
@@ -969,7 +966,7 @@ class Page : PreferenceFragmentCompat() {
             }.show()
         }
         link(str(R.string.card_opens), PickerActivity.describe(c, card.main)) { choose(-1) }
-        link(str(R.string.card_widget), widgetName(card.widget)) { chooseWidget { w -> if (w != card.widget) { dropWidget(card); save(all, i, card.copy(widget = w, widgetId = -1)) } } }
+        link(str(R.string.card_widget), widgetName(card.widget)) { pendingCard = intArrayOf(i, WIDGET); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.WIDGET).putExtra(PickerActivity.EXTRA_NOW, card.widget)) }
         if (card.widget.isNotEmpty()) { val rows = Array(6) { count(R.plurals.n_rows, it + 1) }; link(str(R.string.card_widget_height), rows[card.rows - 1]) { Question(c).setTitle(str(R.string.card_widget_height)).setItems(rows) { _, n -> save(all, i, card.copy(rows = n + 1)) }.show() } }
         section(str(R.string.card_buttons)) {
             card.buttons.forEachIndexed { n, b -> link(str(R.string.button_n, n + 1), PickerActivity.describe(c, b)) { choose(n) } }
@@ -1160,6 +1157,8 @@ class Page : PreferenceFragmentCompat() {
     companion object {
         /** Followed by its number: the page of one card. */
         const val CARD = "card:"
+        /** Stands for the widget where the places on a card are counted. */
+        private const val WIDGET = -2
         /** Pages about something that can be seen on the home screen or in the drawer, with the pages within them. */
         val SHOWN = setOf("home", "dock", "drawer", "folders", "icons", "packs", "fill", "themes", "bars", "gestures", "search", "menu", "badges", "cards")
         /** All pages. Those within another have its name before theirs. */

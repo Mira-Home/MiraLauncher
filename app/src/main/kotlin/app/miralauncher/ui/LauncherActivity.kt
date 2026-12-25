@@ -709,7 +709,8 @@ class LauncherActivity : AppCompatActivity() {
     fun openWidgets(pkg: String? = null) {
         if (widgetPanel != null) return
         closeDrawer()
-        widgetPanel = WidgetPanel(this, pkg).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
+        val bg = androidx.core.graphics.ColorUtils.setAlphaComponent(look.drawer, maxOf(Color.alpha(look.drawer), 0xEB))
+        widgetPanel = WidgetPanel(this, bg, homeWidgets(this, bg, pkg), search = pkg == null).also { inset(it); root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         fadeHome(false)
     }
 

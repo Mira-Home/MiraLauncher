@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.view.View
+import android.widget.TextView
 import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import androidx.test.core.app.ActivityScenario
@@ -14,8 +15,11 @@ import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.install
 import app.miralauncher.TestPhone.launcher
 import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.press
 import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
+import app.miralauncher.TestPhone.widget
 import app.miralauncher.backup.MiraBackup
 import app.miralauncher.backup.Theme
 import app.miralauncher.backup.Themes
@@ -23,6 +27,7 @@ import app.miralauncher.model.Card
 import app.miralauncher.model.Effects
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
+import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.ui.PageEffects
 import org.junit.Assert.*
@@ -100,6 +105,40 @@ class PartsTest {
             a.openDrawer(); settle(); assertTrue("Clock" in a.texts() && "Gone" in a.texts()); a.picture("card-widget")
             val v = a.window.decorView.all().filterIsInstance<android.appwidget.AppWidgetHostView>().single { it.isShown }; assertEquals((72 * 3 * v.resources.displayMetrics.density).toInt(), v.height)
         }
+    }
+
+    /** Cards take their widget from the list that the home screen has: apps with their icons, which open to pictures of what they have. */
+    @Test fun aCardChoosesFromTheSameList() {
+        val named = listOf("a.b" to "Alpha", "c.d" to "Delta"); install(*named.toTypedArray())
+        for ((pkg, name) in named) shadowOf(app.packageManager).getInternalMutablePackageInfo(pkg).applicationInfo!!.nonLocalizedLabel = name
+        widget("a.b", "Clock", 40); widget("a.b", "Month", 200); widget("a.b", "Secret", 40, true); widget("c.d", "Delta one", 100)
+        fun names(a: android.app.Activity) = a.shown().filterIsInstance<TextView>().map { it.text.toString() }
+        lateinit var home: List<String>
+        launcher { a -> a.openWidgets(); settle(); a.press("Alpha"); home = names(a).filter { it in listOf("Alpha", "Delta", "Clock", "Month", "Secret") || "×" in it }; a.picture("widgets-home") }
+        assertEquals("the home screen offers them", listOf("Alpha", "Clock", "Month", "Delta"), home.filter { "×" !in it })
+
+        p[P.cards] = Card.write(listOf(Card("Mine", widget = "", rows = 2))); val page = Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "cards")
+        ActivityScenario.launch<SettingsActivity>(page).use { s -> s.onActivity { a -> settle(); a.press("Mine")
+            fun choose(look: (PickerActivity) -> Unit) {
+                settle(); a.press(app.getString(R.string.card_widget)); val q = shadowOf(a).nextStartedActivityForResult.intent; assertEquals(PickerActivity.WIDGET, q.getStringExtra(PickerActivity.EXTRA_MODE))
+                org.robolectric.Robolectric.buildActivity(PickerActivity::class.java, q).setup().use { c -> settle(); look(c.get()); assertTrue(c.get().isFinishing); val r = shadowOf(c.get()); shadowOf(a).receiveResult(q, r.resultCode, r.resultIntent) }; settle()
+            }
+            fun card() = Card.read(p[P.cards]).single()
+            val none = app.getString(R.string.none)
+            choose { c ->
+                assertFalse("nothing to take away yet", none in names(c)); assertFalse("closed at first", "Clock" in names(c)); c.press("Alpha"); c.picture("widgets-card")
+                assertEquals("the same as on the home screen", home, names(c).filter { it in home || "×" in it }); assertFalse("Secret" in names(c)); assertFalse("only widgets", app.getString(R.string.search_bar) in names(c))
+                c.findViewById<android.widget.EditText>(R.id.choice_search).setText("mon"); settle(); assertTrue("Month" in names(c)); assertFalse("Clock" in names(c)); assertFalse("Delta" in names(c))
+                c.onBackPressedDispatcher.onBackPressed(); settle(); assertFalse("back ends the search first", c.isFinishing); assertTrue("Delta" in names(c)); c.press("Alpha"); c.press("Month")
+            }
+            assertEquals("a.b/a.b.Month", card().widget); assertEquals("as high as it needs", 3, card().rows)
+            choose { c ->
+                assertEquals("what is there now comes first, and can go", listOf(none, "Alpha"), names(c).filter { it == none || it == "Alpha" || it == "Delta" }.take(2)); c.picture("widgets-card-now")
+                val used = c.shown().filter { it.isSelected && it.contentDescription != null }.map { it.contentDescription.toString().substringBefore(",") }; assertEquals(listOf("Alpha", "Month"), used); c.press("Month")
+            }
+            assertEquals("the same again changes nothing", 3, card().rows)
+            choose { it.press(none) }; assertEquals("", card().widget); choose { it.finish() }; assertEquals("backed out", "", card().widget)
+        } }
     }
 
     /** Whatever an effect does to a page on its way, it is as it was once the page has arrived. */

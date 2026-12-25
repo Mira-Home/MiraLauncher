@@ -155,6 +155,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Problem reports always name your icon pack, and say more about your phone and the permissions Mira has. Your other apps are still
   left out.
 - "Notification badges" and "Cards" are settings pages of their own. The media controls are under "Cards".
+- The widget on a card is chosen from the same list as on the home screen, with pictures, sizes and a search, and starts out as high as it
+  needs to be. It used to be chosen from plain lists of names.
 - Clocks and calendars are right from the first moment you see them: when you come back to the home screen, or open the app drawer, a folder or
   another page. They used to show an old time or date and then jump.
 - The settings page "Feed" explains Mira's own page before the first home page, and leads to its cards. It also says that Google Discover
