@@ -21,6 +21,7 @@ import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
 import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
+import app.miralauncher.service.Notice
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.CardsView
@@ -116,6 +117,26 @@ class CardTest {
         }
     }
 
+    /** Only what is chosen is on Mira's own feed page. If that is nothing, it leads to where it is chosen. */
+    @Test fun theOwnFeedShowsWhatIsChosen() {
+        phone(); p[P.feed] = OwnFeed.ID; app.store.recordLaunch(key("t.pod"))
+        org.robolectric.util.ReflectionHelpers.setStaticField(BadgeService::class.java, "notices", mapOf("t.map#-1" to listOf(Notice("k", "Turn left", null, true))))
+        val more = app.getString(R.string.feed_shows)
+        fun on(vararg parts: String): List<String> {
+            p[P.feedParts] = parts.toSet(); var said = emptyList<String>()
+            launcher { a -> a.openFeed(); settle(); val feed = a.shown().filterIsInstance<OwnFeed>().single(); val texts = feed.all().filter { it.isShown }.mapNotNull { (it as? android.widget.TextView)?.text?.toString() }
+                said = listOfNotNull("CLOCK".takeIf { feed.all().any { it is android.widget.TextClock } }, "CARDS".takeIf { "On the way" in texts }, "APPS".takeIf { feed.all().any { it is IconView } && app.getString(R.string.frequent_apps) in texts }, "NOTICES".takeIf { "Turn left" in texts }, more.takeIf { it in texts })
+                if (more in said) { feed.all().first { (it as? android.widget.TextView)?.text == more && it.isShown }.performClick(); assertEquals("home_feed", shadowOf(a).nextStartedActivity.getStringExtra(SettingsActivity.EXTRA_PAGE)) }
+            }
+            return said
+        }
+        try {
+            val all = P.feedParts.default.toList(); assertEquals(all, on(*all.toTypedArray()))
+            for (x in all) assertEquals(listOf(x), on(x)); for (x in all) assertEquals(all - x, on(*(all - x).toTypedArray()))
+            assertEquals("nothing chosen", listOf(more), on()); p[P.cards] = ""; assertEquals("cards, but there are none", listOf(more), on("CARDS"))
+        } finally { org.robolectric.util.ReflectionHelpers.setStaticField(BadgeService::class.java, "notices", emptyMap<String, List<Notice>>()) }
+    }
+
     @Test fun anEmptyCardIsNotShown() {
         install("t.a" to "One"); p[P.cardPlaces] = setOf("DRAWER")
         fun cards(vararg c: Card): Int { p[P.cards] = Card.write(c.toList()); var n = -1; launcher { a -> a.openDrawer(); settle(); n = a.window.decorView.all().filterIsInstance<CardsView>().first().childCount }; return n }
@@ -136,7 +157,7 @@ class CardTest {
             val lines = every(screen()); assertEquals("a line for each", 1, lines.count { it.title == one })
             assertEquals("One · " + app.getString(R.string.card_always), lines.first { it.title == one }.summary)
             tap("Music"); assertEquals("Music", a.title); tap(app.getString(R.string.remove_card))
-            assertEquals("back to the list, with the other left", listOf(""), Card.read(p[P.cards]).map { it.title }); assertTrue(every(screen()).none { it.title == "Music" }); assertEquals(app.getString(R.string.page_notes), a.title)
+            assertEquals("back to the list, with the other left", listOf(""), Card.read(p[P.cards]).map { it.title }); assertTrue(every(screen()).none { it.title == "Music" }); assertEquals(app.getString(R.string.page_cards), a.title)
         } }
     }
 

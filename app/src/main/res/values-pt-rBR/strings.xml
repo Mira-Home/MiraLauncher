@@ -289,8 +289,8 @@
     <string name="page_bars">Barras do sistema e animações</string>
     <string name="page_bars_about">Barra de status, barra de navegação, tela, velocidade</string>
     <string name="page_menu_about">O que ele mostra, e sua cor</string>
-    <string name="page_notes">Notificações e cards</string>
-    <string name="page_notes_about">Selos nos ícones, cards, controles de mídia</string>
+    <string name="page_badges_about">Estilo, posição, tamanho</string>
+    <string name="page_cards_about">Personalizados, clima e mapa, controles de mídia</string>
     <string name="page_help">Ajuda e sobre</string>
     <string name="page_help_about">Informar um problema, versões do Android, licença</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Provedor do feed</string>
     <string name="feed_swipe">Deslize além da primeira página para abrir.</string>
     <string name="feed_about">Apps de feed livres também podem preenchê-lo. O app escolhido desenha a página e tem seu próprio acesso à Internet. O Google Discover só funciona com launchers que vieram com o celular.</string>
+    <string name="feed_shows">O que a página mostra</string>
+    <string name="feed_clock">Hora e data</string>
     <string name="feed_own_about">A página própria do Mira mostra a hora, seus cards, os apps que você mais usa e suas notificações.</string>
     <string name="no_feed">Nenhuma página está configurada, ou o app dela não responde. Veja Configurações, Tela inicial.</string>
     <string name="background">Fundo</string>
@@ -938,7 +940,7 @@
     <string name="prefer_round">Preferir ícones antigos redondos</string>
     <string name="page_cards">Cards</string>
     <string name="card_places">Locais dos cards</string>
-    <string name="cards_note">A página de feed do Mira sempre os mostra. Escolha-a em Tela inicial, Feed.</string>
+    <string name="cards_note">A página de feed do Mira também pode mostrá-los. Escolha-a em Tela inicial, Feed.</string>
     <string name="media_controls">Controles de mídia</string>
     <string name="media_needs">O Android só informa o que está tocando a apps que podem ver as notificações</string>
     <string name="media_card">Card do player de mídia</string>

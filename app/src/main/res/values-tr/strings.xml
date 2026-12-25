@@ -289,8 +289,8 @@
     <string name="page_bars">Sistem çubukları ve animasyonlar</string>
     <string name="page_bars_about">Durum çubuğu, gezinme çubuğu, ekran, hız</string>
     <string name="page_menu_about">Neleri gösterdiği ve rengi</string>
-    <string name="page_notes">Bildirimler ve kartlar</string>
-    <string name="page_notes_about">Simge rozetleri, kartlar, medya kontrolleri</string>
+    <string name="page_badges_about">Stil, konum, boyut</string>
+    <string name="page_cards_about">Kendi kartlarınız, hava durumu ve harita, medya kontrolleri</string>
     <string name="page_help">Yardım ve hakkında</string>
     <string name="page_help_about">Sorun bildirme, Android sürümleri, lisans</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Akış sağlayıcısı</string>
     <string name="feed_swipe">Açmak için ilk sayfanın ötesine kaydırın.</string>
     <string name="feed_about">Bunun yerine özgür akış uygulamaları da burayı doldurabilir. Seçtiğiniz uygulama sayfayı kendisi çizer ve internete kendisi bağlanır. Google Discover yalnızca telefonla birlikte gelen launcher’larla çalışır.</string>
+    <string name="feed_shows">Sayfanın gösterdikleri</string>
+    <string name="feed_clock">Saat ve tarih</string>
     <string name="feed_own_about">Mira’nın kendi sayfası saati, kartlarınızı, en çok kullandığınız uygulamaları ve bildirimlerinizi gösterir.</string>
     <string name="no_feed">Bu sayfa ayarlanmamış veya uygulaması yanıt vermiyor. Bkz. Ayarlar, Ana ekran.</string>
     <string name="background">Arka plan</string>
@@ -919,7 +921,7 @@
     <string name="prefer_round">Eski yuvarlak simgeleri tercih et</string>
     <string name="page_cards">Kartlar</string>
     <string name="card_places">Kartların gösterileceği yer</string>
-    <string name="cards_note">Mira’nın kendi akış sayfası onları her zaman gösterir. Seçmek için: Ana ekran, Akış.</string>
+    <string name="cards_note">Mira’nın kendi akış sayfası da onları gösterebilir. Seçmek için: Ana ekran, Akış.</string>
     <string name="media_controls">Medya kontrolleri</string>
     <string name="media_needs">Android, çalmakta olanı yalnızca bildirim erişimi olan uygulamalara bildirir</string>
     <string name="media_card">Medya oynatıcı kartı</string>

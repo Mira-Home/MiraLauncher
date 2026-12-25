@@ -80,6 +80,8 @@ object P {
     /** Package of the app that draws the page before the first one, or empty for none. */
     val feed = pref("feed_provider", "")
     val feedAnywhere = pref("feed_edge_swipe", false)
+    /** What is on Mira's own such page. */
+    val feedParts = pref("feed_parts", setOf("CLOCK", "CARDS", "APPS", "NOTICES"))
 
     // Dock
     val dockEnabled = pref("dock_enabled", true)

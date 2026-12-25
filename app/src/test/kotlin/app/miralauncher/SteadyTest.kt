@@ -47,16 +47,28 @@ class SteadyTest {
     @Test fun theFeedPageLeadsToItsCards() {
         val service = ServiceInfo().apply { packageName = "some.feed"; name = "some.feed.Page"; exported = true; applicationInfo = ApplicationInfo().apply { packageName = "some.feed"; nonLocalizedLabel = "Some feed" } }
         shadowOf(app.packageManager).apply { addOrUpdateService(service); addIntentFilterForService(ComponentName(service.packageName, service.name), IntentFilter("com.android.launcher3.WINDOW_OVERLAY").apply { addDataScheme("app") }) }
-        val own = app.getString(R.string.feed_own_about); val other = app.getString(R.string.feed_about); val cards = app.getString(R.string.page_notes)
+        val own = app.getString(R.string.feed_own_about); val other = app.getString(R.string.feed_about); val cards = app.getString(R.string.page_cards)
         fun check(from: String, saysOther: Boolean, leads: Boolean) {
             app.prefs[P.feed] = from
             page("home_feed") { a ->
                 val said = a.settings().mapNotNull { it.summary?.toString() }.joinToString("\n"); val link = a.settings().singleOrNull { it.title == cards }
-                assertEquals(listOf(true, saysOther, leads), listOf(own in said, other in said, link != null)); assertTrue(app.getString(R.string.feed_swipe) in said)
+                assertEquals(listOf(saysOther, saysOther, leads), listOf(own in said, other in said, link != null)); assertTrue(app.getString(R.string.feed_swipe) in said)
                 if (link != null) { link.performClick(); settle(); assertTrue(a.settings().any { it.title == app.getString(R.string.new_card) }) }
             }
         }
         check("", saysOther = true, leads = false); check(OwnFeed.ID, saysOther = false, leads = true); check("some.feed", saysOther = true, leads = false)
+        // What is left out needs no settings.
+        app.prefs[P.feedParts] = setOf("CLOCK", "APPS"); check(OwnFeed.ID, saysOther = false, leads = false)
+    }
+
+    /** Badges and cards have a page each, and both are in the list of pages. */
+    @Test fun badgesAndCardsAreApart() {
+        val badge = listOf(P.badgeStyle.key, P.badgeSize.key); val card = listOf(P.cardPlaces.key, P.cardMedia.key); app.prefs[P.badgeStyle] = "DOT"
+        fun has(page: String) = page(page) { a -> a.settings().mapNotNull { it.key }.let { k -> listOf(k.containsAll(badge), k.containsAll(card), k.any { it in badge }, k.any { it in card }) } }
+        assertEquals(listOf(true, false, true, false), has("badges")); assertEquals(listOf(false, true, false, true), has("cards"))
+        page(null) { a -> val all = a.settings(); for ((name, there) in listOf(R.string.page_badges to P.badgeStyle.key, R.string.page_cards to P.cardMedia.key)) {
+            all.single { it.title == app.getString(name) }.performClick(); settle(); assertTrue(a.settings().any { it.key == there }); assertEquals(app.getString(name), a.title); a.supportFragmentManager.popBackStack(); settle()
+        } }
     }
 
     private val ShadedActivity.fragment get() = supportFragmentManager.fragments.last() as PreferenceFragmentCompat

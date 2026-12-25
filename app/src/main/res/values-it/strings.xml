@@ -289,8 +289,8 @@
     <string name="page_bars">Barre di sistema e animazioni</string>
     <string name="page_bars_about">Barra di stato, barra di navigazione, schermo, velocità</string>
     <string name="page_menu_about">Cosa mostra, e il suo colore</string>
-    <string name="page_notes">Notifiche e riquadri</string>
-    <string name="page_notes_about">Badge sulle icone, riquadri, controlli multimediali</string>
+    <string name="page_badges_about">Stile, posizione, dimensioni</string>
+    <string name="page_cards_about">Personalizzati, meteo e mappa, controlli multimediali</string>
     <string name="page_help">Guida e informazioni</string>
     <string name="page_help_about">Segnala un problema, versioni di Android, licenza</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Fornitore del feed</string>
     <string name="feed_swipe">Scorri oltre la prima pagina per aprirlo.</string>
     <string name="feed_about">In alternativa possono riempirlo app di feed libere. L\'app scelta disegna la pagina e ha il proprio accesso a Internet. Google Discover funziona solo con i launcher forniti con il telefono.</string>
+    <string name="feed_shows">Cosa mostra la pagina</string>
+    <string name="feed_clock">Ora e data</string>
     <string name="feed_own_about">La pagina propria di Mira mostra l\'ora, i tuoi riquadri, le app che usi di più e le tue notifiche.</string>
     <string name="no_feed">Nessuna pagina è configurata, oppure la sua app non risponde. Vedi Impostazioni, Schermata Home.</string>
     <string name="background">Sfondo</string>
@@ -938,7 +940,7 @@
     <string name="prefer_round">Preferisci le icone vecchio stile rotonde</string>
     <string name="page_cards">Riquadri</string>
     <string name="card_places">Dove mostrare i riquadri</string>
-    <string name="cards_note">La pagina feed di Mira li mostra sempre. Sceglila in Schermata Home, Feed.</string>
+    <string name="cards_note">Anche la pagina feed di Mira può mostrarli. Sceglila in Schermata Home, Feed.</string>
     <string name="media_controls">Controlli multimediali</string>
     <string name="media_needs">Android dice cosa è in riproduzione solo alle app che possono vedere le notifiche</string>
     <string name="media_card">Riquadro del lettore multimediale</string>

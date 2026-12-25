@@ -289,8 +289,8 @@
     <string name="page_bars">सिस्टम बार और ऐनिमेशन</string>
     <string name="page_bars_about">स्टेटस बार, नेविगेशन बार, स्क्रीन, रफ़्तार</string>
     <string name="page_menu_about">यह क्या दिखाता है और इसका रंग</string>
-    <string name="page_notes">सूचनाएं और कार्ड</string>
-    <string name="page_notes_about">आइकॉन पर बैज, कार्ड, मीडिया कंट्रोल</string>
+    <string name="page_badges_about">स्टाइल, जगह, साइज़</string>
+    <string name="page_cards_about">आपके अपने कार्ड, मौसम और नक्शा, मीडिया कंट्रोल</string>
     <string name="page_help">सहायता और ऐप के बारे में</string>
     <string name="page_help_about">समस्या की शिकायत, Android वर्शन, लाइसेंस</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">फ़ीड देने वाला ऐप</string>
     <string name="feed_swipe">इसे खोलने के लिए, पहले पेज से आगे स्वाइप करें।</string>
     <string name="feed_about">इसकी जगह मुफ़्त सॉफ़्टवेयर वाले फ़ीड ऐप भी इसमें सामग्री दिखा सकते हैं। आपका चुना हुआ ऐप खुद यह पेज बनाता है और खुद इंटरनेट से जुड़ता है। Google Discover सिर्फ़ उन लॉन्चर के साथ काम करता है जो फ़ोन के साथ आते हैं।</string>
+    <string name="feed_shows">पेज पर क्या दिखे</string>
+    <string name="feed_clock">समय और तारीख</string>
     <string name="feed_own_about">Mira का अपना पेज समय, आपके कार्ड, सबसे ज़्यादा इस्तेमाल होने वाले ऐप और आपकी सूचनाएं दिखाता है।</string>
     <string name="no_feed">यह पेज सेट अप नहीं है या इसका ऐप जवाब नहीं दे रहा। सेटिंग, होम स्क्रीन देखें।</string>
     <string name="background">बैकग्राउंड</string>
@@ -919,7 +921,7 @@
     <string name="prefer_round">पुराने गोल आइकॉन को प्राथमिकता दें</string>
     <string name="page_cards">कार्ड</string>
     <string name="card_places">कार्ड कहां दिखाने हैं</string>
-    <string name="cards_note">Mira का अपना फ़ीड पेज इन्हें हमेशा दिखाता है। इसे यहां चुनें: होम स्क्रीन, फ़ीड।</string>
+    <string name="cards_note">Mira का अपना फ़ीड पेज भी इन्हें दिखा सकता है। इसे यहां चुनें: होम स्क्रीन, फ़ीड।</string>
     <string name="media_controls">मीडिया कंट्रोल</string>
     <string name="media_needs">Android सिर्फ़ उन ऐप को बताता है कि क्या चल रहा है जिनके पास सूचना का ऐक्सेस है</string>
     <string name="media_card">मीडिया प्लेयर कार्ड</string>

@@ -289,8 +289,8 @@
     <string name="page_bars">Paski systemowe i animacja</string>
     <string name="page_bars_about">Pasek stanu, pasek nawigacyjny, ekran, szybkość</string>
     <string name="page_menu_about">Co pokazuje i jaki ma kolor</string>
-    <string name="page_notes">Powiadomienia i kafelki</string>
-    <string name="page_notes_about">Plakietki na ikonach, kafelki, sterowanie multimediami</string>
+    <string name="page_badges_about">Styl, położenie, rozmiar</string>
+    <string name="page_cards_about">Własne, pogoda i mapa, sterowanie multimediami</string>
     <string name="page_help">Pomoc i informacje</string>
     <string name="page_help_about">Zgłaszanie problemu, wersje Androida, licencja</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Dostawca kanału</string>
     <string name="feed_swipe">Przesuń palcem poza pierwszą stronę, aby go otworzyć.</string>
     <string name="feed_about">Zamiast tego mogą go wypełniać wolne aplikacje z wiadomościami. Wybrana aplikacja rysuje stronę i ma własny dostęp do internetu. Google Discover działa tylko z launcherami dostarczonymi z telefonem.</string>
+    <string name="feed_shows">Co pokazuje strona</string>
+    <string name="feed_clock">Godzina i data</string>
     <string name="feed_own_about">Własna strona Miry pokazuje godzinę, kafelki, najczęściej używane aplikacje i powiadomienia.</string>
     <string name="no_feed">Nie ustawiono żadnej strony albo jej aplikacja nie odpowiada. Zobacz: Ustawienia, Ekran główny.</string>
     <string name="background">Tło</string>
@@ -957,7 +959,7 @@
     <string name="prefer_round">Preferuj okrągłe starsze ikony</string>
     <string name="page_cards">Kafelki</string>
     <string name="card_places">Miejsca kafelków</string>
-    <string name="cards_note">Własna strona kanału Miry zawsze je pokazuje. Wybierz ją w: Ekran główny, Kanał.</string>
+    <string name="cards_note">Może je pokazywać także własna strona kanału Miry. Wybierz ją w: Ekran główny, Kanał.</string>
     <string name="media_controls">Sterowanie multimediami</string>
     <string name="media_needs">Android informuje o tym, co jest odtwarzane, tylko aplikacje, które widzą powiadomienia</string>
     <string name="media_card">Kafelek odtwarzacza multimediów</string>

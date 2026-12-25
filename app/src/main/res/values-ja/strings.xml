@@ -289,8 +289,8 @@
     <string name="page_bars">システムバーとアニメーション</string>
     <string name="page_bars_about">ステータスバー、ナビゲーション バー、画面、速さ</string>
     <string name="page_menu_about">表示する内容と色</string>
-    <string name="page_notes">通知とカード</string>
-    <string name="page_notes_about">アイコンのバッジ、カード、メディア操作</string>
+    <string name="page_badges_about">スタイル、位置、サイズ</string>
+    <string name="page_cards_about">自分のカード、天気と地図、メディア操作</string>
     <string name="page_help">ヘルプと情報</string>
     <string name="page_help_about">問題の報告、Androidバージョン、ライセンス</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">フィードの提供元</string>
     <string name="feed_swipe">最初のページを越えてスワイプすると開きます。</string>
     <string name="feed_about">代わりに、オープンソースのフィードアプリの内容を表示することもできます。選んだアプリがそのページを描画し、自らインターネットに接続します。Google Discoverは、スマートフォンに最初から入っているランチャーでのみ動作します。</string>
+    <string name="feed_shows">ページに表示する内容</string>
+    <string name="feed_clock">時刻と日付</string>
     <string name="feed_own_about">Mira独自のページには、時刻、カード、よく使うアプリ、通知が表示されます。</string>
     <string name="no_feed">ページが設定されていないか、そのアプリが応答していません。[設定]、[ホーム画面] をご確認ください。</string>
     <string name="background">背景</string>
@@ -900,7 +902,7 @@
     <string name="prefer_round">古い丸形アイコンを優先</string>
     <string name="page_cards">カード</string>
     <string name="card_places">カードの表示場所</string>
-    <string name="cards_note">Mira独自のフィードページには常に表示されます。[ホーム画面]、[フィード] で選べます。</string>
+    <string name="cards_note">Mira独自のフィードページにも表示できます。[ホーム画面]、[フィード] で選べます。</string>
     <string name="media_controls">メディアの操作</string>
     <string name="media_needs">Androidが再生中の内容を伝えるのは、通知へのアクセスを許可されたアプリだけです</string>
     <string name="media_card">メディア プレーヤー カード</string>

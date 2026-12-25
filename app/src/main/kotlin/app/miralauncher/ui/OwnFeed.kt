@@ -7,6 +7,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.VelocityTracker
+import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -16,6 +17,7 @@ import android.widget.TextClock
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import app.miralauncher.R
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
@@ -39,7 +41,7 @@ interface FeedPage : PagedView.Edge {
     fun close(): Boolean
 }
 
-/** Mira's own such page: the time, cards, notifications and the apps used most. All of it comes from the phone itself. */
+/** Mira's own such page: the time, cards, notifications and the apps used most, or those of them that the user wants. All of it comes from the phone itself. */
 @SuppressLint("ViewConstructor")
 class OwnFeed(private val l: LauncherActivity, private val onProgress: (Float) -> Unit) : FrameLayout(l), FeedPage {
     override var progress = 0f; private set
@@ -60,15 +62,16 @@ class OwnFeed(private val l: LauncherActivity, private val onProgress: (Float) -
         val bg = l.look.seen(l.look.drawer); val fg = Look.textOn(bg); val p = l.app.prefs
         setBackgroundColor(l.look.drawer)
         ViewCompat.getRootWindowInsets(l.root)?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())?.let { setPadding(it.left, it.top, it.right, it.bottom) }
-        val column = LinearLayout(l).apply { orientation = LinearLayout.VERTICAL }
+        val column = LinearLayout(l).apply { orientation = LinearLayout.VERTICAL }; val parts = p[P.feedParts]
         fun clock(pattern12: String, pattern24: String, size: Float, top: Int) = column.addView(TextClock(l).apply {
             format12Hour = pattern12; format24Hour = pattern24; setTextColor(fg); setTextSize(TypedValue.COMPLEX_UNIT_SP, size); setPadding(dp(24), dp(top), dp(24), 0)
         })
         val date = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEEMMMMd")
-        clock("h:mm", "H:mm", 52f, 24); clock(date, date, 18f, 0)
-        column.addView(CardsView(l, bg), LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
-        fun heading(s: String) = column.addView(TextView(l).apply { text = s; textSize = 13f; setTextColor(fg); alpha = .7f; setPadding(dp(24), dp(16), dp(24), dp(4)) })
-        val cols = p.drawerColumns(l); val apps = l.app.apps.frequent(cols * 2)
+        if ("CLOCK" in parts) { clock("h:mm", "H:mm", 52f, 24); clock(date, date, 18f, 0) }
+        val cards = if ("CARDS" in parts) CardsView(l, bg) else null
+        if (cards != null) column.addView(cards, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
+        fun heading(s: String) = TextView(l).apply { text = s; textSize = 13f; setTextColor(fg); alpha = .7f; setPadding(dp(24), dp(16), dp(24), dp(4)) }.also(column::addView)
+        val cols = p.drawerColumns(l); val apps = if ("APPS" in parts) l.app.apps.frequent(cols * 2) else emptyList()
         if (apps.isNotEmpty()) {
             heading(str(R.string.frequent_apps))
             val style = CellStyle(l, p, P.drawerCell, bg)
@@ -77,7 +80,7 @@ class OwnFeed(private val l: LauncherActivity, private val onProgress: (Float) -
                 for (e in line) addView(l.iconFor(Item(target = e.target, title = e.label, container = 0, profile = e.profile), style), LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
         }
-        val notices = BadgeService.notices.entries.flatMap { (k, v) -> v.map { k to it } }
+        val notices = if ("NOTICES" in parts) BadgeService.notices.entries.flatMap { (k, v) -> v.map { k to it } } else emptyList()
         if (notices.isNotEmpty()) {
             heading(str(R.string.notifications))
             for ((app, n) in notices.take(12)) column.addView(TextView(l).apply {
@@ -86,7 +89,16 @@ class OwnFeed(private val l: LauncherActivity, private val onProgress: (Float) -
                 background = Look.pressable(android.graphics.Color.TRANSPARENT, 0f); setOnClickListener { l.actions.openNotice(n) }
             })
         }
-        if (apps.isEmpty() && notices.isEmpty()) heading(str(R.string.nothing_opened))
+        if ("APPS" in parts && apps.isEmpty() && notices.isEmpty()) heading(str(R.string.nothing_opened))
+        // An empty page would look broken. Instead, it leads to where it can be filled.
+        if (column.childCount == (if (cards == null) 0 else 1)) heading(str(R.string.feed_shows)).apply {
+            gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(48); background = Look.pressable(android.graphics.Color.TRANSPARENT, 0f); setOnClickListener { l.openSettings("home_feed") }
+            // Cards come and go, such as when music starts.
+            if (cards != null) {
+                fun fit() { isVisible = cards.childCount == 0 }
+                fit(); cards.setOnHierarchyChangeListener(object : OnHierarchyChangeListener { override fun onChildViewAdded(a: View?, b: View?) = fit(); override fun onChildViewRemoved(a: View?, b: View?) = fit() })
+            }
+        }
         addView(ScrollView(l).apply { addView(column) })
     }
 

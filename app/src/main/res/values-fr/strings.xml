@@ -289,8 +289,8 @@
     <string name="page_bars">Barres système et animations</string>
     <string name="page_bars_about">Barre d’état, barre de navigation, écran, vitesse</string>
     <string name="page_menu_about">Son contenu et sa couleur</string>
-    <string name="page_notes">Notifications et cartes</string>
-    <string name="page_notes_about">Badges sur les icônes, cartes, contrôles multimédias</string>
+    <string name="page_badges_about">Style, position, taille</string>
+    <string name="page_cards_about">Personnalisées, météo et plan, contrôles multimédias</string>
     <string name="page_help">Aide et à propos</string>
     <string name="page_help_about">Signaler un problème, versions d’Android, licence</string>
     <string name="name_and_value">%1$s : %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Fournisseur du flux</string>
     <string name="feed_swipe">Balayez au-delà de la première page pour l’ouvrir.</string>
     <string name="feed_about">Des applis de flux libres peuvent aussi l’alimenter. L’appli choisie dessine la page et a son propre accès à Internet. Google Discover ne fonctionne qu’avec les lanceurs fournis avec le téléphone.</string>
+    <string name="feed_shows">Contenu de la page</string>
+    <string name="feed_clock">Heure et date</string>
     <string name="feed_own_about">La page de Mira affiche l’heure, vos cartes, les applis que vous utilisez le plus et vos notifications.</string>
     <string name="no_feed">Aucune page n’est configurée, ou son appli ne répond pas. Voir Paramètres, Écran d’accueil.</string>
     <string name="background">Arrière-plan</string>
@@ -938,7 +940,7 @@
     <string name="prefer_round">Préférer les anciennes icônes rondes</string>
     <string name="page_cards">Cartes</string>
     <string name="card_places">Emplacements des cartes</string>
-    <string name="cards_note">La page de flux de Mira les affiche toujours. Choisissez-la dans Écran d’accueil, Flux.</string>
+    <string name="cards_note">La page de flux de Mira peut aussi les afficher. Choisissez-la dans Écran d’accueil, Flux.</string>
     <string name="media_controls">Contrôles multimédias</string>
     <string name="media_needs">Android n’indique la lecture en cours qu’aux applis qui peuvent voir les notifications</string>
     <string name="media_card">Carte du lecteur multimédia</string>

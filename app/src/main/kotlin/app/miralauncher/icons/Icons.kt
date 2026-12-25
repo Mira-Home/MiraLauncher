@@ -204,7 +204,12 @@ class Icons(private val app: App) {
 
     // ---- Icons that show the date or the time ----
 
-    private class Alive(val moving: Moving, val at: Any, val make: (LocalDateTime) -> Bitmap)
+    /** [at]: the time it is being drawn for. [shown]: the one that can be seen on it, which is the same once that is done. */
+    private class Alive(val moving: Moving, val at: Any, val make: (LocalDateTime) -> Bitmap, var shown: Any = at) {
+        /** What it will look like, for as long as it does not yet. */
+        @Volatile var drawn: Bitmap? = null
+        fun draw(t: LocalDateTime) { drawn = try { make(t) } catch (_: RuntimeException) { null } } // Whatever is wrong with another app's files.
+    }
     /** By the name that each has in the cache. */
     private val alive = ConcurrentHashMap<String, Alive>()
     /** Told which pictures show something else now. They are the same objects as before. */
@@ -217,11 +222,22 @@ class Icons(private val app: App) {
     }
 
     /** Whether clocks have a hand for the seconds. It moves only while it can be seen, but still takes some power. */
-    fun seconds() = app.prefs[P.clockSeconds] && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode
+    fun seconds() = (app.prefs[P.clockSeconds] && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode).also { hadSeconds = it }
+    /** What that was when last asked. Asking takes too long for every frame. */
+    @Volatile private var hadSeconds = false
     /** The clocks that have such a hand. */
     fun ticking(): Set<Bitmap> = if (!seconds()) emptySet() else alive.entries.mapNotNullTo(HashSet()) { (k, a) -> if (a.moving.ticks) cache[k] else null }
 
     private val onWeather: () -> Unit = { tick() }
+
+    /** Those that show an earlier time or date than it is [now], such as a clock that nobody could see for a while. */
+    fun behind(now: LocalDateTime = LocalDateTime.now()): Set<Bitmap> {
+        var all: HashSet<Bitmap>? = null
+        for ((k, a) in alive) if (late(a, now)) cache[k]?.let { b -> (all ?: HashSet<Bitmap>().also { all = it }) += b }
+        return all.orEmpty()
+    }
+    private fun late(a: Alive, now: LocalDateTime) = !a.moving.ofWeather && before(a.shown, a.moving.moment(now, hadSeconds))
+    private fun before(a: Any, b: Any) = if (b is LocalDateTime) (a as LocalDateTime) < b else (a as LocalDate) < b as LocalDate
 
     /** Has clocks and calendars show what they should [now]. Nothing else is touched, and drawing is done elsewhere. [only]: just these. */
     fun tick(now: LocalDateTime = LocalDateTime.now(), only: Set<Bitmap>? = null) {
@@ -230,16 +246,37 @@ class Icons(private val app: App) {
         if (day != now.toLocalDate()) { day = now.toLocalDate(); cache.keys.removeAll { "/missing#" in it } }
         val s = seconds(); val into = cache; val due = alive.filter { (k, a) -> into[k].let { it != null && (only == null || it in only) } && a.at != a.moving.moment(now, s) }
         if (due.isEmpty()) return
-        for ((k, a) in due) alive[k] = Alive(a.moving, a.moving.moment(now, s), a.make)
+        val next = due.mapValues { (_, a) -> Alive(a.moving, a.moving.moment(now, s), a.make, a.shown) }; alive += next
         workers.execute {
-            val drawn = due.mapNotNull { (k, a) -> try { k to a.make(now) } catch (_: RuntimeException) { null } } // Whatever is wrong with another app's files.
+            next.values.forEach { it.draw(now) }
             main.post {
                 if (cache !== into) { for ((k, a) in due) alive.computeIfPresent(k) { _, x -> if (x.make === a.make) a else x }; return@post tick() }
-                val moved = HashSet<Bitmap>()
-                for ((k, b) in drawn) into[k]?.let { old -> Canvas(old).run { drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR); drawBitmap(b, 0f, 0f, null) }; moved += old }
-                movers.toList().forEach { it(moved) }
+                show(next)
             }
         }
+    }
+
+    /**
+     * For [seen], which are in the next frame. One that is a step behind moves on as always, but one that has stood still for longer would be seen
+     * to jump, so it is put right here and now. Mostly it has been drawn by then: see [tick].
+     */
+    fun catchUp(seen: Set<Bitmap>, now: LocalDateTime = LocalDateTime.now()) {
+        val a = now.minusSeconds(1); val due = alive.filter { (k, x) -> cache[k] in seen && late(x, a) }
+        if (due.isNotEmpty()) show(due.mapValues { (k, x) ->
+            if (x.drawn != null && !before(x.at, x.moving.moment(a, hadSeconds))) x
+            else Alive(x.moving, x.moving.moment(now, hadSeconds), x.make, x.shown).also { it.draw(now); alive[k] = it }
+        })
+        tick(now, seen)
+    }
+
+    private fun show(all: Map<String, Alive>) {
+        val moved = HashSet<Bitmap>()
+        // One that took long may have been overtaken.
+        for ((k, a) in all) if (alive[k] === a) {
+            a.shown = a.at; val b = a.drawn ?: continue; a.drawn = null
+            cache[k]?.let { old -> Canvas(old).run { drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR); drawBitmap(b, 0f, 0f, null) }; moved += old }
+        }
+        if (moved.isNotEmpty()) movers.toList().forEach { it(moved) }
     }
 
     /** One of these in the look of the others. [style] is off for those that stay as the user picked them. */

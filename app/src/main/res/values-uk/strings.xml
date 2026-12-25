@@ -289,8 +289,8 @@
     <string name="page_bars">Системні панелі й анімація</string>
     <string name="page_bars_about">Рядок стану, панель навігації, екран, швидкість</string>
     <string name="page_menu_about">Що воно показує і якого воно кольору</string>
-    <string name="page_notes">Сповіщення й картки</string>
-    <string name="page_notes_about">Позначки на значках, картки, керування медіа</string>
+    <string name="page_badges_about">Стиль, розташування, розмір</string>
+    <string name="page_cards_about">Власні картки, погода й карта, керування медіа</string>
     <string name="page_help">Довідка й інформація</string>
     <string name="page_help_about">Повідомити про проблему, версії Android, ліцензія</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Джерело стрічки</string>
     <string name="feed_swipe">Проведіть далі першої сторінки, щоб відкрити її.</string>
     <string name="feed_about">Натомість її можуть заповнювати вільні додатки зі стрічкою. Вибраний додаток сам малює сторінку й сам виходить в інтернет. Google Discover працює лише з лаунчерами, установленими на телефоні спочатку.</string>
+    <string name="feed_shows">Що показує сторінка</string>
+    <string name="feed_clock">Час і дата</string>
     <string name="feed_own_about">Власна сторінка Mira показує час, ваші картки, додатки, якими ви користуєтеся найчастіше, і сповіщення.</string>
     <string name="no_feed">Сторінку не налаштовано, або її додаток не відповідає. Див. Налаштування, Головний екран.</string>
     <string name="background">Фон</string>
@@ -957,7 +959,7 @@
     <string name="prefer_round">Надавати перевагу круглим старим значкам</string>
     <string name="page_cards">Картки</string>
     <string name="card_places">Де показувати картки</string>
-    <string name="cards_note">Власна сторінка стрічки Mira показує їх завжди. Виберіть її: Головний екран, Стрічка.</string>
+    <string name="cards_note">Їх може показувати і власна сторінка стрічки Mira. Виберіть її: Головний екран, Стрічка.</string>
     <string name="media_controls">Керування медіа</string>
     <string name="media_needs">Android повідомляє, що зараз відтворюється, лише додаткам із доступом до сповіщень</string>
     <string name="media_card">Картка медіапрогравача</string>

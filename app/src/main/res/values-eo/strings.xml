@@ -289,8 +289,8 @@
     <string name="page_bars">Sistemaj bretoj kaj animacioj</string>
     <string name="page_bars_about">Statobreto, navigobreto, ekrano, rapido</string>
     <string name="page_menu_about">Kion ĝi montras, kaj ĝia koloro</string>
-    <string name="page_notes">Sciigoj kaj kartoj</string>
-    <string name="page_notes_about">Insignoj sur piktogramoj, kartoj, aŭdvidaj regiloj</string>
+    <string name="page_badges_about">Stilo, loko, grando</string>
+    <string name="page_cards_about">Viaj propraj, vetero kaj mapo, aŭdvidaj regiloj</string>
     <string name="page_help">Helpo kaj informoj</string>
     <string name="page_help_about">Raporti problemon, Android-versioj, permesilo</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Provizanto de la fluo</string>
     <string name="feed_swipe">Ŝovu preter la unuan paĝon por malfermi ĝin.</string>
     <string name="feed_about">Anstataŭe liberaj fluaplikaĵoj povas plenigi ĝin. La elektita aplikaĵo mem desegnas la paĝon kaj mem iras interreten. Google Discover funkcias nur kun lanĉiloj, kiuj venis kun la telefono.</string>
+    <string name="feed_shows">Kion la paĝo montras</string>
+    <string name="feed_clock">Horo kaj dato</string>
     <string name="feed_own_about">La propra paĝo de Mira montras la horon, viajn kartojn, la aplikaĵojn, kiujn vi plej uzas, kaj viajn sciigojn.</string>
     <string name="no_feed">La paĝo ne estas agordita, aŭ ĝia aplikaĵo ne respondas. Vidu: Agordoj, Hejmekrano.</string>
     <string name="background">Fono</string>
@@ -919,7 +921,7 @@
     <string name="prefer_round">Preferi rondajn malnovajn piktogramojn</string>
     <string name="page_cards">Kartoj</string>
     <string name="card_places">Kie montri kartojn</string>
-    <string name="cards_note">La propra flupaĝo de Mira ĉiam montras ilin. Elektu ĝin en: Hejmekrano, Fluo.</string>
+    <string name="cards_note">Ankaŭ la propra flupaĝo de Mira povas montri ilin. Elektu ĝin en: Hejmekrano, Fluo.</string>
     <string name="media_controls">Aŭdvidaj regiloj</string>
     <string name="media_needs">Android diras, kio ludas, nur al aplikaĵoj kun aliro al sciigoj</string>
     <string name="media_card">Karto de aŭdvida ludilo</string>

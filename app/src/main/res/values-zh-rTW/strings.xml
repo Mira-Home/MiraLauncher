@@ -289,8 +289,8 @@
     <string name="page_bars">系統列和動畫</string>
     <string name="page_bars_about">狀態列、導覽列、螢幕、速度</string>
     <string name="page_menu_about">顯示的內容和顏色</string>
-    <string name="page_notes">通知和卡片</string>
-    <string name="page_notes_about">圖示標記、卡片、媒體控制</string>
+    <string name="page_badges_about">樣式、位置、大小</string>
+    <string name="page_cards_about">你自己的卡片、天氣和地圖、媒體控制</string>
     <string name="page_help">說明與關於</string>
     <string name="page_help_about">回報問題、Android 版本、授權</string>
     <string name="name_and_value">%1$s：%2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">動態消息來源</string>
     <string name="feed_swipe">滑過第一頁即可開啟。</string>
     <string name="feed_about">開放原始碼的動態消息應用程式也可以為它提供內容。你選擇的應用程式會自行繪製這個頁面並自行連上網際網路。Google Discover 只支援手機內建的啟動器。</string>
+    <string name="feed_shows">頁面顯示的內容</string>
+    <string name="feed_clock">時間和日期</string>
     <string name="feed_own_about">Mira 專屬頁面會顯示時間、你的卡片、你最常用的應用程式和通知。</string>
     <string name="no_feed">這個頁面尚未設定，或是其應用程式沒有回應。請依序前往「設定」&gt;「主畫面」查看。</string>
     <string name="background">背景</string>
@@ -900,7 +902,7 @@
     <string name="prefer_round">優先使用舊式圓形圖示</string>
     <string name="page_cards">卡片</string>
     <string name="card_places">卡片顯示位置</string>
-    <string name="cards_note">Mira 專屬的動態消息頁面一律會顯示卡片。請依序前往「主畫面」&gt;「動態消息」選擇。</string>
+    <string name="cards_note">Mira 專屬的動態消息頁面也可以顯示卡片。請依序前往「主畫面」&gt;「動態消息」選擇。</string>
     <string name="media_controls">媒體控制</string>
     <string name="media_needs">Android 只會將正在播放的內容告知擁有通知存取權的應用程式</string>
     <string name="media_card">媒體播放器卡片</string>

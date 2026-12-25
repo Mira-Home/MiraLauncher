@@ -57,7 +57,7 @@ class ReportTest {
         // Text in settings that are not known to hold fixed words must not show. Neither must names anywhere else.
         app.prefs[P.iconPack] = "some.pack"
         val r = Report.write(app); val words = r.lines().filter { it.trim().endsWith(": $secret") || it.trim().endsWith(": [$secret]") }
-        val known = Regex("settings_colors|effect|scroll|indicator|placement|logo|buttons|action|corners|style|bar|position|places|sort|animation|preview|shape|clock|orientation|night|items|provider|tab|badge|corner|gesture|pull|mode|vibrate|icon_frames|icon_fill_border|icon_fill_grain|icon_fill_paper")
+        val known = Regex("settings_colors|effect|scroll|indicator|placement|logo|buttons|action|corners|style|bar|position|places|sort|animation|preview|shape|clock|orientation|night|items|provider|tab|badge|corner|gesture|pull|mode|vibrate|icon_frames|icon_fill_border|icon_fill_grain|icon_fill_paper|feed_parts")
         assertTrue("$words", words.all { l -> known.containsMatchIn(l) })
         assertFalse(r, secret.lowercase() in (r.lines() - words.toSet()).joinToString("\n").lowercase())
         for (x in listOf(P.cards, P.iconPack, P.fillNot, P.searchProviderUrl, P.searchOwn, P.feed, P.unmapped, P.drawerKeep, P.drawerAway, P.drawerDismissed, P.cardMediaSkip, P.packShape, P.desktopCell.labelFont)) {

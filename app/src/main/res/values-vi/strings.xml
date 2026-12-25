@@ -289,8 +289,8 @@
     <string name="page_bars">Thanh hệ thống và ảnh động</string>
     <string name="page_bars_about">Thanh trạng thái, thanh điều hướng, màn hình, tốc độ</string>
     <string name="page_menu_about">Nội dung hiển thị và màu sắc</string>
-    <string name="page_notes">Thông báo và tấm thẻ</string>
-    <string name="page_notes_about">Huy hiệu trên biểu tượng, tấm thẻ, điều khiển nội dung nghe nhìn</string>
+    <string name="page_badges_about">Kiểu, vị trí, kích thước</string>
+    <string name="page_cards_about">Tấm thẻ của riêng bạn, thời tiết và bản đồ, điều khiển nội dung nghe nhìn</string>
     <string name="page_help">Trợ giúp và giới thiệu</string>
     <string name="page_help_about">Báo cáo sự cố, phiên bản Android, giấy phép</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Nguồn bảng tin</string>
     <string name="feed_swipe">Vuốt qua trang đầu tiên để mở.</string>
     <string name="feed_about">Các ứng dụng bảng tin tự do cũng có thể cung cấp nội dung cho trang này. Ứng dụng bạn chọn tự vẽ trang và tự kết nối Internet. Google Discover chỉ hoạt động với các trình chạy có sẵn trên điện thoại.</string>
+    <string name="feed_shows">Nội dung của trang</string>
+    <string name="feed_clock">Giờ và ngày</string>
     <string name="feed_own_about">Trang riêng của Mira hiển thị giờ, các tấm thẻ của bạn, những ứng dụng bạn dùng nhiều nhất và thông báo.</string>
     <string name="no_feed">Trang này chưa được thiết lập, hoặc ứng dụng của trang không phản hồi. Hãy xem Cài đặt, Màn hình chính.</string>
     <string name="background">Nền</string>
@@ -900,7 +902,7 @@
     <string name="prefer_round">Ưu tiên biểu tượng cũ hình tròn</string>
     <string name="page_cards">Tấm thẻ</string>
     <string name="card_places">Nơi hiện tấm thẻ</string>
-    <string name="cards_note">Trang bảng tin riêng của Mira luôn hiện các tấm thẻ. Hãy chọn trang đó trong Màn hình chính, Bảng tin.</string>
+    <string name="cards_note">Trang bảng tin riêng của Mira cũng có thể hiện các tấm thẻ. Hãy chọn trang đó trong Màn hình chính, Bảng tin.</string>
     <string name="media_controls">Điều khiển nội dung nghe nhìn</string>
     <string name="media_needs">Android chỉ cho biết nội dung đang phát với những ứng dụng có quyền truy cập thông báo</string>
     <string name="media_card">Tấm thẻ trình phát nội dung nghe nhìn</string>

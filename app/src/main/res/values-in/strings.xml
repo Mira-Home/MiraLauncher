@@ -289,8 +289,8 @@
     <string name="page_bars">Panel sistem dan animasi</string>
     <string name="page_bars_about">Status bar, menu navigasi, layar, kecepatan</string>
     <string name="page_menu_about">Isinya, dan warnanya</string>
-    <string name="page_notes">Notifikasi dan kartu</string>
-    <string name="page_notes_about">Badge ikon, kartu, kontrol media</string>
+    <string name="page_badges_about">Gaya, posisi, ukuran</string>
+    <string name="page_cards_about">Kartu Anda sendiri, cuaca dan peta, kontrol media</string>
     <string name="page_help">Bantuan dan tentang</string>
     <string name="page_help_about">Laporkan masalah, versi Android, lisensi</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Penyedia feed</string>
     <string name="feed_swipe">Geser melewati halaman pertama untuk membukanya.</string>
     <string name="feed_about">Aplikasi feed bebas juga dapat mengisinya. Aplikasi yang Anda pilih menggambar halamannya sendiri dan terhubung ke internet sendiri. Google Discover hanya berfungsi dengan peluncur bawaan ponsel.</string>
+    <string name="feed_shows">Yang ditampilkan halaman</string>
+    <string name="feed_clock">Jam dan tanggal</string>
     <string name="feed_own_about">Halaman Mira sendiri menampilkan jam, kartu Anda, aplikasi yang paling sering Anda pakai, dan notifikasi Anda.</string>
     <string name="no_feed">Halaman ini belum disiapkan, atau aplikasinya tidak merespons. Lihat Setelan, Layar utama.</string>
     <string name="background">Latar belakang</string>
@@ -900,7 +902,7 @@
     <string name="prefer_round">Utamakan ikon bulat lama</string>
     <string name="page_cards">Kartu</string>
     <string name="card_places">Tempat menampilkan kartu</string>
-    <string name="cards_note">Halaman feed Mira sendiri selalu menampilkannya. Pilih di Layar utama, Feed.</string>
+    <string name="cards_note">Halaman feed Mira sendiri juga dapat menampilkannya. Pilih di Layar utama, Feed.</string>
     <string name="media_controls">Kontrol media</string>
     <string name="media_needs">Android hanya memberi tahu apa yang sedang diputar kepada aplikasi yang memiliki akses notifikasi</string>
     <string name="media_card">Kartu pemutar media</string>

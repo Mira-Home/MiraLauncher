@@ -102,6 +102,8 @@ lines that were added since the one before it, and a release lists all of its se
 - "Save this look" saves the wallpaper too, unless you untick it. If Mira did not set your wallpaper itself, it asks you for the picture,
   as Android does not let apps read it. The settings then show the right part of it in previews as well.
 - Phones set to English (United States) show American spelling, such as "color".
+- Choose what Mira's own feed page shows: the time and date, your cards, frequent apps, notifications, or only some of them. It is under
+  Home screen, Feed, "What the page shows".
 - Mira speaks 20 more languages: Arabic, Brazilian Portuguese, Chinese (simplified and traditional), Croatian, Dutch, Esperanto, French,
   German, Hindi, Indonesian, Italian, Japanese, Korean, Polish, Russian, Spanish, Turkish, Ukrainian and Vietnamese. It follows your
   phone's language, and on Android 13 and newer you can choose Mira's alone. No native speaker has read them yet, so please say if
@@ -123,7 +125,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Many settings have clearer names, and most of those with an explanation have a better one. Night mode is now called "Dark mode",
   "Lock desktop" is "Lock home screen layout", and "Bars and animation" is "System bars and animation".
 - The settings are in a new order, with shorter pages. "Look and feel" is now three pages: "Icons", "Colours and themes" and "Bars and
-  animation". Night mode is under "Colours and themes", cards are with notifications, and "About and advanced" is now "Help and about".
+  animation". Night mode is under "Colours and themes", and "About and advanced" is now "Help and about".
   Searching the settings still finds the old names.
 - Pages show what is chosen without opening them, and settings that do nothing at the moment stay out of the way.
 - The settings take on the colours of your theme. Under "Colours and themes", "Settings colours", you can choose the wallpaper's colours
@@ -152,9 +154,11 @@ lines that were added since the one before it, and a release lists all of its se
 - A page about Android versions, under "About and advanced": what works on your phone, and what each version can and cannot do.
 - Problem reports always name your icon pack, and say more about your phone and the permissions Mira has. Your other apps are still
   left out.
-- The page about permissions no longer has the style of notification badges. It is under "Notifications and cards".
-- The settings page "Feed" says what Mira's own page before the first home page shows, and leads to its cards. It also says that Google
-  Discover only works with launchers that came with the phone.
+- "Notification badges" and "Cards" are settings pages of their own. The media controls are under "Cards".
+- Clocks and calendars are right from the first moment you see them: when you come back to the home screen, or open the app drawer, a folder or
+  another page. They used to show an old time or date and then jump.
+- The settings page "Feed" explains Mira's own page before the first home page, and leads to its cards. It also says that Google Discover
+  only works with launchers that came with the phone.
 
 ### Fixed
 

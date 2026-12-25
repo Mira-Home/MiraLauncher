@@ -289,8 +289,8 @@
     <string name="page_bars">Системные панели и анимация</string>
     <string name="page_bars_about">Строка состояния, панель навигации, экран, скорость</string>
     <string name="page_menu_about">Что оно показывает и какого оно цвета</string>
-    <string name="page_notes">Уведомления и карточки</string>
-    <string name="page_notes_about">Значки уведомлений, карточки, управление мультимедиа</string>
+    <string name="page_badges_about">Стиль, положение, размер</string>
+    <string name="page_cards_about">Свои карточки, погода и карта, управление мультимедиа</string>
     <string name="page_help">Справка и информация</string>
     <string name="page_help_about">Сообщить о проблеме, версии Android, лицензия</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Источник ленты</string>
     <string name="feed_swipe">Проведите дальше первой страницы, чтобы открыть её.</string>
     <string name="feed_about">Вместо этого её могут заполнять свободные приложения с лентой. Выбранное приложение само рисует страницу и само выходит в интернет. Google Discover работает только с лаунчерами, установленными на телефоне изначально.</string>
+    <string name="feed_shows">Что показывает страница</string>
+    <string name="feed_clock">Время и дата</string>
     <string name="feed_own_about">Собственная страница Mira показывает время, ваши карточки, приложения, которыми вы пользуетесь чаще всего, и уведомления.</string>
     <string name="no_feed">Страница не настроена, или её приложение не отвечает. См. Настройки, Главный экран.</string>
     <string name="background">Фон</string>
@@ -957,7 +959,7 @@
     <string name="prefer_round">Предпочитать круглые старые значки</string>
     <string name="page_cards">Карточки</string>
     <string name="card_places">Где показывать карточки</string>
-    <string name="cards_note">Собственная страница ленты Mira показывает их всегда. Выберите её: Главный экран, Лента.</string>
+    <string name="cards_note">Их может показывать и собственная страница ленты Mira. Выберите её: Главный экран, Лента.</string>
     <string name="media_controls">Управление мультимедиа</string>
     <string name="media_needs">Android сообщает, что сейчас воспроизводится, только приложениям с доступом к уведомлениям</string>
     <string name="media_card">Карточка медиаплеера</string>

@@ -289,8 +289,8 @@
     <string name="page_bars">Trake sustava i animacija</string>
     <string name="page_bars_about">Traka statusa, navigacijska traka, zaslon, brzina</string>
     <string name="page_menu_about">Što prikazuje i koje je boje</string>
-    <string name="page_notes">Obavijesti i okviri</string>
-    <string name="page_notes_about">Značke na ikonama, okviri, upravljanje medijima</string>
+    <string name="page_badges_about">Stil, položaj, veličina</string>
+    <string name="page_cards_about">Prilagođeni, vremenska prognoza i karta, upravljanje medijima</string>
     <string name="page_help">Pomoć i informacije</string>
     <string name="page_help_about">Prijava problema, verzije Androida, licencija</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Davatelj feeda</string>
     <string name="feed_swipe">Povucite dalje od prve stranice da biste ga otvorili.</string>
     <string name="feed_about">Umjesto toga mogu ga popuniti slobodne aplikacije za feed. Odabrana aplikacija iscrtava stranicu i ima vlastiti pristup internetu. Google Discover radi samo s pokretačima koji dolaze s telefonom.</string>
+    <string name="feed_shows">Što stranica prikazuje</string>
+    <string name="feed_clock">Vrijeme i datum</string>
     <string name="feed_own_about">Vlastita stranica Mire prikazuje točno vrijeme, vaše okvire, aplikacije koje najčešće koristite i vaše obavijesti.</string>
     <string name="no_feed">Nije postavljena nijedna stranica ili njezina aplikacija ne reagira. Pogledajte Postavke, Početni zaslon.</string>
     <string name="background">Pozadina</string>
@@ -938,7 +940,7 @@
     <string name="prefer_round">Radije okrugle starije ikone</string>
     <string name="page_cards">Okviri</string>
     <string name="card_places">Mjesta za okvire</string>
-    <string name="cards_note">Vlastita stranica feeda u Miri uvijek ih prikazuje. Odaberite je pod Početni zaslon, Feed.</string>
+    <string name="cards_note">Može ih prikazivati i vlastita stranica feeda u Miri. Odaberite je pod Početni zaslon, Feed.</string>
     <string name="media_controls">Upravljanje medijima</string>
     <string name="media_needs">Android samo aplikacijama koje vide obavijesti govori što se reproducira</string>
     <string name="media_card">Okvir medijskog playera</string>

@@ -286,7 +286,7 @@ class Page : PreferenceFragmentCompat() {
         when (page) {
             null -> menu()
             "themes" -> themes(); "themes_night" -> nightColours(); "bars" -> bars(); "menu" -> longPress()
-            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "packs" -> packs(); "fill" -> fill()
+            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "packs" -> packs(); "fill" -> fill()
             "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions" -> permissions(); "setup_permissions" -> permissions(setup = true); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
     }
@@ -329,9 +329,10 @@ class Page : PreferenceFragmentCompat() {
 
     private fun names(m: Map<String, Int>) = m.mapValues { str(it.value) }
 
-    private fun many(x: Pref<Set<String>>, name: String, options: Map<String, String>) = MultiSelectListPreference(ctx).add(name) {
+    private fun many(x: Pref<Set<String>>, name: String, options: Map<String, String>, f: (() -> Unit)? = null) = MultiSelectListPreference(ctx).add(name) {
         key = x.key; setDefaultValue(x.default); dialogTitle = name; entryValues = options.keys.toTypedArray(); entries = options.values.toTypedArray()
         summaryProvider = Preference.SummaryProvider<MultiSelectListPreference> { m -> options.filterKeys { it in m.values }.values.joinToString().ifEmpty { str(R.string.none) } }
+        if (f != null) setOnPreferenceChangeListener { _, _ -> view?.post { if (isAdded) f() }; true }
     }
 
     /** [auto] is what a colour is as long as it is not set, for one that need not be. */
@@ -472,7 +473,7 @@ class Page : PreferenceFragmentCompat() {
         if (home != ctx.packageName) link(str(R.string.set_default), str(R.string.set_default_about)) { settings(Intent(Settings.ACTION_HOME_SETTINGS)) }
         section(str(R.string.menu_screens)) { page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about)); page("folders", str(R.string.page_folders_about)) }
         section(str(R.string.menu_appearance)) { page("icons", str(R.string.page_icons_about)); page("themes", str(R.string.page_colours_about)); page("bars", str(R.string.page_bars_about)) }
-        section(str(R.string.menu_using)) { page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("menu", str(R.string.page_menu_about)); page("badges", str(R.string.page_notes_about)) }
+        section(str(R.string.menu_using)) { page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("menu", str(R.string.page_menu_about)); page("badges", str(R.string.page_badges_about)); page("cards", str(R.string.page_cards_about)) }
         section(str(R.string.app_name)) { page("backup", str(R.string.page_backup_about)); page("permissions", str(R.string.page_permissions_about)); page("about", str(R.string.page_help_about)) }
     }
 
@@ -505,8 +506,13 @@ class Page : PreferenceFragmentCompat() {
         "feed" -> { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(ctx)) { reload() }
             only(p[P.feed].isNotEmpty(), str(R.string.feed_from)) { switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)) }
             val own = p[P.feed] == OwnFeed.ID
-            only(own, str(R.string.feed_from)) { link(str(R.string.page_notes), str(R.string.page_notes_about)) { go("badges") } }
-            note(listOfNotNull(R.string.feed_swipe, R.string.feed_own_about, R.string.feed_about.takeIf { !own }).joinToString("\n\n") { str(it) }) }
+            only(own, str(R.string.feed_from)) {
+                many(P.feedParts, str(R.string.feed_shows), mapOf("CLOCK" to str(R.string.feed_clock), "CARDS" to str(R.string.page_cards), "APPS" to str(R.string.frequent_apps), "NOTICES" to str(R.string.notifications))) { reload() }
+                val on = p[P.feedParts]
+                only("CARDS" in on, str(R.string.feed_shows)) { link(str(R.string.page_cards), str(R.string.page_cards_about)) { go("cards") } }
+                if ("NOTICES" in on && !BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
+            }
+            note((if (own) listOf(R.string.feed_swipe) else listOf(R.string.feed_swipe, R.string.feed_own_about, R.string.feed_about)).joinToString("\n\n") { str(it) }) }
         else -> {
             sample(P.desktopCell)
             section(str(R.string.layout)) { sub("home_grid"); sub("home_edges"); sub("home_widgets"); sub("home_cell"); sub("home_bar") }
@@ -879,8 +885,7 @@ class Page : PreferenceFragmentCompat() {
     private fun save(all: List<Card>, i: Int, c: Card) { p[P.cards] = Card.write(all.toMutableList().apply { this[i] = c }); reload() }
 
     private fun cards() {
-        section(str(R.string.page_cards)) { many(P.cardPlaces, str(R.string.card_places), mapOf("DRAWER" to str(R.string.action_app_drawer), "SEARCH" to str(R.string.search)))
-        note(str(R.string.cards_note)) }
+        many(P.cardPlaces, str(R.string.card_places), mapOf("DRAWER" to str(R.string.action_app_drawer), "SEARCH" to str(R.string.search))); note(str(R.string.cards_note))
         section(str(R.string.own_cards)) {
             val all = Card.read(p[P.cards]); val c = ctx
             // A line for each. What it consists of is on its own page.
@@ -1063,16 +1068,13 @@ class Page : PreferenceFragmentCompat() {
     private fun testBadge() { BadgeService.test(ctx); toast(str(R.string.test_notification_sent)) }
 
     private fun badges() {
-        section(str(R.string.page_badges)) {
-            if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
-            badgeStyle(str(R.string.badge_style)) { reload() }
-            only(p[P.badgeStyle] != "OFF", str(R.string.badge_style)) {
-                choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)))
-                slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); slider(P.badgeRadius, str(R.string.corner_radius), 0, 100, str(R.string.percent), 5); switch(P.badgeOutline, str(R.string.outline)); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
-                link(str(R.string.test_notification), str(R.string.test_notification_about)) { if (Access.SEND.allowed(ctx)) testBadge() else ask(Access.SEND) }
-            }
+        if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
+        badgeStyle(str(R.string.badge_style)) { reload() }
+        only(p[P.badgeStyle] != "OFF", str(R.string.badge_style)) {
+            choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)))
+            slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); slider(P.badgeRadius, str(R.string.corner_radius), 0, 100, str(R.string.percent), 5); switch(P.badgeOutline, str(R.string.outline)); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
+            link(str(R.string.test_notification), str(R.string.test_notification_about)) { if (Access.SEND.allowed(ctx)) testBadge() else ask(Access.SEND) }
         }
-        cards()
     }
 
     /** All of it or a part, to a file or straight to another app. */
@@ -1159,11 +1161,11 @@ class Page : PreferenceFragmentCompat() {
         /** Followed by its number: the page of one card. */
         const val CARD = "card:"
         /** Pages about something that can be seen on the home screen or in the drawer, with the pages within them. */
-        val SHOWN = setOf("home", "dock", "drawer", "folders", "icons", "packs", "fill", "themes", "bars", "gestures", "search", "menu", "badges")
+        val SHOWN = setOf("home", "dock", "drawer", "folders", "icons", "packs", "fill", "themes", "bars", "gestures", "search", "menu", "badges", "cards")
         /** All pages. Those within another have its name before theirs. */
         val TITLES = mapOf(
             "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "icons" to R.string.icons, "themes" to R.string.page_colours, "bars" to R.string.page_bars,
-            "gestures" to R.string.page_gestures, "search" to R.string.search, "menu" to R.string.long_press_menu, "badges" to R.string.page_notes, "backup" to R.string.page_backup, "permissions" to R.string.page_permissions, "about" to R.string.page_help,
+            "gestures" to R.string.page_gestures, "search" to R.string.search, "menu" to R.string.long_press_menu, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "backup" to R.string.page_backup, "permissions" to R.string.page_permissions, "about" to R.string.page_help,
             "packs" to R.string.icon_pack, "fill" to R.string.fill, "report" to R.string.page_report, "versions" to R.string.page_versions,
             "home_grid" to R.string.grid, "home_edges" to R.string.edges, "home_widgets" to R.string.menu_widgets, "home_cell" to R.string.icons_and_labels, "home_names" to R.string.name_style, "home_bar" to R.string.search_bar, "home_scroll" to R.string.scrolling, "home_indicator" to R.string.page_indicator, "home_feed" to R.string.feed,
             "dock_cell" to R.string.icons_and_labels, "dock_names" to R.string.name_style, "dock_corners" to R.string.corners, "dock_space" to R.string.space_around_icons,
@@ -1172,7 +1174,7 @@ class Page : PreferenceFragmentCompat() {
             "icons_uncovered" to R.string.uncovered_icons, "icons_older" to R.string.older_icons, "icons_move" to R.string.movement, "themes_night" to R.string.night_colours,
         )
         /** Pages that became part of another. */
-        val MOVED = mapOf("look" to "icons", "night" to "themes", "cards" to "badges")
+        val MOVED = mapOf("look" to "icons", "night" to "themes")
         /** What a page was called before, so that a search for it still finds what was there. */
         private const val PRIVACY = "https://miralauncher.app/privacy"
         private val OLD = mapOf("icons" to R.string.page_look, "bars" to R.string.page_look, "menu" to R.string.page_look, "about" to R.string.page_about)
@@ -1180,7 +1182,7 @@ class Page : PreferenceFragmentCompat() {
         private val CHIPS = setOf(P.drawerStyle, P.folderStyle, P.nightMode, P.badgeStyle)
         private val ICONS = mapOf("packs" to R.drawable.ic_page_look, "fill" to R.drawable.ic_page_look,
             "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "icons" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "bars" to R.drawable.ic_page_bars,
-            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "menu" to R.drawable.ic_page_menu, "badges" to R.drawable.ic_page_badges, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
+            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "menu" to R.drawable.ic_page_menu, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade, R.string.effect_flip_vertical, R.string.effect_in_and_out)).toMap()
         private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom, R.string.shape_pack)).toMap()

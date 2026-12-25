@@ -289,8 +289,8 @@
     <string name="page_bars">系统栏和动画</string>
     <string name="page_bars_about">状态栏、导航栏、屏幕、速度</string>
     <string name="page_menu_about">显示的内容和颜色</string>
-    <string name="page_notes">通知和卡片</string>
-    <string name="page_notes_about">图标标记、卡片、媒体控制</string>
+    <string name="page_badges_about">样式、位置、大小</string>
+    <string name="page_cards_about">您自己的卡片、天气和地图、媒体控制</string>
     <string name="page_help">帮助和关于</string>
     <string name="page_help_about">报告问题、Android 版本、许可</string>
     <string name="name_and_value">%1$s：%2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">信息流来源</string>
     <string name="feed_swipe">滑过第一页即可打开。</string>
     <string name="feed_about">开源信息流应用也可以为它提供内容。您选择的应用会自行绘制该页面并自行联网。Google Discover 只支持手机自带的启动器。</string>
+    <string name="feed_shows">页面显示的内容</string>
+    <string name="feed_clock">时间和日期</string>
     <string name="feed_own_about">Mira 自己的页面会显示时间、您的卡片、您最常用的应用和通知。</string>
     <string name="no_feed">此页面尚未设置，或其应用没有响应。请前往“设置”&gt;“主屏幕”查看。</string>
     <string name="background">背景</string>
@@ -900,7 +902,7 @@
     <string name="prefer_round">优先使用旧式圆形图标</string>
     <string name="page_cards">卡片</string>
     <string name="card_places">卡片显示位置</string>
-    <string name="cards_note">Mira 自己的信息流页面始终显示卡片。请在“主屏幕”&gt;“信息流”中选择它。</string>
+    <string name="cards_note">Mira 自己的信息流页面也可以显示卡片。请在“主屏幕”&gt;“信息流”中选择它。</string>
     <string name="media_controls">媒体控制</string>
     <string name="media_needs">Android 只会将正在播放的内容告诉拥有通知使用权的应用</string>
     <string name="media_card">媒体播放器卡片</string>

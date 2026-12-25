@@ -115,7 +115,7 @@ class LauncherActivity : AppCompatActivity() {
         val made = android.os.SystemClock.uptimeMillis(); madeAt = made; if (started) window.decorView.post { Report.took("Making the home screen anew", made) }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         look = Look(this, app.prefs)
-        root = DragRoot()
+        root = DragRoot(); root.viewTreeObserver.addOnPreDrawListener { upToDate(); true }
         home = GestureLayer(this)
         column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         home.addView(column)
@@ -234,6 +234,9 @@ class LauncherActivity : AppCompatActivity() {
             root.postDelayed(this, 1000 - System.currentTimeMillis() % 1000)
         }
     }
+    /** A clock that nobody sees stands still. Whatever brings it back, such as the drawer, a folder, another page or coming home: it is right from the first frame on. */
+    private fun upToDate() { val all = app.icons.behind(); if (all.isNotEmpty()) clocksSeen(all).let { if (it.isNotEmpty()) app.icons.catchUp(it) } }
+    /** Which of [all] are on the screen. */
     internal fun clocksSeen(all: Set<Bitmap>): Set<Bitmap> {
         val seen = HashSet<Bitmap>(); val r = Rect()
         fun look(v: View) {
@@ -835,9 +838,11 @@ class LauncherActivity : AppCompatActivity() {
             "folders" -> app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.container == Box.DESKTOP || it.type == ItemType.FOLDER && it.container == Box.DOCK }?.let { openFolder(it, null) } ?: openDrawer()
             "search" -> openSearch()
             "dock" -> showDock(true)
+            // Wherever there are any.
+            "cards" -> app.prefs.run { if ("DRAWER" in get(P.cardPlaces)) openDrawer() else if ("SEARCH" in get(P.cardPlaces)) openSearch() else if (get(P.feed) == OwnFeed.ID && "CARDS" in get(P.feedParts)) openFeed() }
         }
         // Where it is least in the way.
-        val below = place in listOf("drawer", "folders"); val tried = Themes.trying.takeIf { page == TRIAL }
+        val below = drawer.isOpen || place == "folders"; val tried = Themes.trying.takeIf { page == TRIAL }
         fun pill(words: Int, name: Int, color: Int, act: () -> Unit) = TextView(this).apply {
             id = name; text = str(words); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(22), 0, dp(22), 0); elevation = dp(24).toFloat()
             background = Look.pressable(color, dp(24).toFloat()); setOnClickListener { act() }
@@ -1222,6 +1227,8 @@ class LauncherActivity : AppCompatActivity() {
         fun arm(i: Item, v: View, fromDrawer: Boolean) { item = i; source = v; isNew = fromDrawer; armedX = lastX; armedY = lastY }
 
         override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+            // Whatever the finger is about to bring up: its clocks are drawn by then.
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) app.icons.behind().let { if (it.isNotEmpty()) app.icons.tick(only = it) }
             lastX = e.x; lastY = e.y
             if (e.actionMasked == MotionEvent.ACTION_DOWN) { touched = true; downX = e.x; downY = e.y }
             else if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {

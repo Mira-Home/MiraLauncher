@@ -107,6 +107,51 @@ class MovingTest {
         }
     }
 
+    /** A clock that nobody sees stands still. When it is seen again, it does not jump to the right time: it is right in the first frame, however it got there. */
+    @Test fun nobodySeesThemCatchUp() {
+        TestPhone.install("t.a" to "One", "t.b" to "Two", "t.c" to "Three", "t.d" to "Four"); app.prefs[P.onboarded] = true
+        val (one, two, three, four) = listOf("One", "Two", "Three", "Four").map { n -> app.apps.all.first { it.label == n } }
+        for ((e, k) in listOf(one to "clock-light", two to "clock-dark", three to "clock-dark", four to "calendar-light")) app.store.setOverride(AppOverride(e.key, null, Moving.own(k).bytes()))
+        app.icons.forgetAll(); app.prefs[P.pageCount] = 2
+        app.store.save(Item(title = "One", target = one.target)); app.store.save(Item(title = "Four", target = four.target, x = 1f)); app.store.save(Item(title = "Two", target = two.target, screen = 1))
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            lateinit var l: LauncherActivity; val wrong = ArrayList<String>(); var drawn = 0; var eye: Bitmap? = null; var then = emptyList<Int>(); var what = ""
+            // Asked before each frame, but after Mira itself was.
+            fun watch() = l.window.decorView.viewTreeObserver.addOnPreDrawListener { eye?.let { b -> if (b in l.clocksSeen(setOf(b))) { drawn++; if (look(b) == then) wrong += "$what, frame $drawn" } }; true }
+            // A phone draws an animation frame by frame. The simulated one does not, so it is told to.
+            fun frames() = repeat(50) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(16)); l.window.decorView.viewTreeObserver.dispatchOnPreDraw() }
+            fun late(b: Bitmap) { app.icons.tick(LocalDateTime.now().minusDays(1).minusSeconds(20)); Thread.sleep(300); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); then = look(b) }
+            fun check(name: String, b: Bitmap, go: () -> Unit) {
+                eye = null; settle(); late(b); assertTrue("$name: it stands still while nobody sees it", b in app.icons.behind())
+                what = name; eye = b; drawn = 0; go(); frames(); assertTrue("$name: it was seen", drawn > 0); assertEquals(name, emptyList<String>(), wrong); assertFalse(name, b in app.icons.behind()); eye = null
+            }
+            s.onActivity { l = it; settle(); watch()
+                val a = app.icons.of(one); val b = app.icons.of(two); val c = app.icons.of(three); val d = app.icons.of(four)
+                assertEquals(setOf(a, d), l.clocksSeen(setOf(a, b, c, d)))
+                check("the drawer", c) { l.openDrawer() }
+                check("home again", d) { l.closeDrawer() }; l.openDrawer(); check("and its clock", a) { l.closeDrawer() }
+                check("the next page", b) { l.workspace.goTo(1) }; check("and back", a) { l.workspace.goTo(0) }
+            }
+            for ((name, e) in listOf("a clock on coming home" to one, "a calendar on coming home" to four)) {
+                s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); val b = app.icons.of(e); late(b); what = name; drawn = 0; eye = b
+                s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); frames(); assertTrue("$name: it was seen", drawn > 0); assertEquals(name, emptyList<String>(), wrong); eye = null
+            }
+        }
+    }
+
+    /** What was drawn ahead is taken as it is. Only without it does the frame have to wait. */
+    @Test fun theyAreDrawnAhead() {
+        TestPhone.install("t.a" to "One"); val a = app.apps.all.single { it.label == "One" }; app.store.setOverride(AppOverride(a.key, null, Moving.own("clock-light").bytes())); app.icons.forgetAll()
+        val b = app.icons.of(a); val main = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()); val all = setOf(b)
+        fun at(t: LocalDateTime) { app.icons.tick(t, all); Thread.sleep(300); main.idle() }
+        val t = now.truncatedTo(java.time.temporal.ChronoUnit.MINUTES).plusDays(1); at(t.plusSeconds(9)); val nine = look(b); at(t.plusSeconds(8)); val eight = look(b); at(t); val old = look(b); assertEquals(3, setOf(old, eight, nine).size)
+        assertEquals(all, app.icons.behind(t.plusSeconds(8))); app.icons.tick(t.plusSeconds(8), all); Thread.sleep(300)
+        assertEquals("drawn, but not yet shown", old, look(b)); assertEquals(all, app.icons.behind(t.plusSeconds(8)))
+        app.icons.catchUp(all, t.plusSeconds(9)); assertEquals("one second old is good enough", eight, look(b)); Thread.sleep(300); main.idle(); assertEquals("and it goes on from there", nine, look(b))
+        at(t); app.icons.catchUp(all, t.plusSeconds(8)); assertEquals("nothing was there yet", eight, look(b))
+        app.icons.tick(t.plusSeconds(9), all); main.idle(); app.icons.catchUp(all, t.plusSeconds(9)); Thread.sleep(300); main.idle(); assertEquals("a step behind, it moves on as always", nine, look(b)); assertEquals(emptySet<Bitmap>(), app.icons.behind(t.plusSeconds(9)))
+    }
+
     @Test fun secondsMoveOnlyWhereTheyAreSeen() {
         TestPhone.install("t.a" to "One", "t.b" to "Two"); app.prefs[P.onboarded] = true
         val a = app.apps.all.first { it.label == "One" }; val b = app.apps.all.first { it.label == "Two" }

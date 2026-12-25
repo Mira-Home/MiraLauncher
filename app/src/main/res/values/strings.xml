@@ -384,8 +384,8 @@
     <string name="page_bars">System bars and animation</string>
     <string name="page_bars_about">Status bar, navigation bar, screen, speed</string>
     <string name="page_menu_about">What it shows, and its colour</string>
-    <string name="page_notes">Notifications and cards</string>
-    <string name="page_notes_about">Badges on icons, cards, media controls</string>
+    <string name="page_badges_about">Style, position, size</string>
+    <string name="page_cards_about">Your own, weather and map, media controls</string>
     <string name="page_help">Help and about</string>
     <string name="page_help_about">Report a problem, Android versions, licence</string>
     <!-- A setting and its value, such as Rows: 5 -->
@@ -468,6 +468,9 @@
     <string name="feed_from">Feed provider</string>
     <string name="feed_swipe">Swipe past the first page to open it.</string>
     <string name="feed_about">Free feed apps can fill it instead. The chosen app draws the page and has its own internet access. Google Discover only works with launchers that came with the phone.</string>
+    <!-- Setting: which of the time, cards, apps and notifications are on Mira's own feed page -->
+    <string name="feed_shows">What the page shows</string>
+    <string name="feed_clock">Time and date</string>
     <string name="feed_own_about">Mira\'s own page shows the time, your cards, the apps you use most and your notifications.</string>
     <string name="no_feed">No page is set up, or its app is not responding. See Settings, Home screen.</string>
     <string name="background">Background</string>
@@ -1083,7 +1086,7 @@
     <string name="prefer_round">Prefer round legacy icons</string>
     <string name="page_cards">Cards</string>
     <string name="card_places">Card locations</string>
-    <string name="cards_note">Mira\'s own feed page always shows them. Choose it under Home screen, Feed.</string>
+    <string name="cards_note">Mira\'s own feed page can show them too. Choose it under Home screen, Feed.</string>
     <string name="media_controls">Media controls</string>
     <string name="media_needs">Android tells what is playing only to apps that may see notifications</string>
     <string name="media_card">Media player card</string>

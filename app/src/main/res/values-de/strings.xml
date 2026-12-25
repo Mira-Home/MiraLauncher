@@ -289,8 +289,8 @@
     <string name="page_bars">Systemleisten und Animation</string>
     <string name="page_bars_about">Statusleiste, Navigationsleiste, Bildschirm, Tempo</string>
     <string name="page_menu_about">Inhalt und Farbe</string>
-    <string name="page_notes">Benachrichtigungen und Karten</string>
-    <string name="page_notes_about">Punkte an Symbolen, Karten, Mediensteuerung</string>
+    <string name="page_badges_about">Stil, Position, Größe</string>
+    <string name="page_cards_about">Eigene, Wetter und Landkarte, Mediensteuerung</string>
     <string name="page_help">Hilfe und Info</string>
     <string name="page_help_about">Problem melden, Android-Versionen, Lizenz</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Feed-Anbieter</string>
     <string name="feed_swipe">Wische über die erste Seite hinaus, um ihn zu öffnen.</string>
     <string name="feed_about">Stattdessen können freie Feed-Apps ihn füllen. Die gewählte App zeichnet die Seite und hat ihren eigenen Internetzugriff. Google Discover funktioniert nur mit Launchern, die mit dem Handy geliefert wurden.</string>
+    <string name="feed_shows">Was die Seite zeigt</string>
+    <string name="feed_clock">Uhrzeit und Datum</string>
     <string name="feed_own_about">Miras eigene Seite zeigt die Uhrzeit, deine Karten, die Apps, die du am meisten nutzt, und deine Benachrichtigungen.</string>
     <string name="no_feed">Es ist keine Seite eingerichtet oder die App dafür reagiert nicht. Siehe Einstellungen, Startbildschirm.</string>
     <string name="background">Hintergrund</string>
@@ -919,7 +921,7 @@
     <string name="prefer_round">Runde ältere Symbole bevorzugen</string>
     <string name="page_cards">Karten</string>
     <string name="card_places">Orte für Karten</string>
-    <string name="cards_note">Miras eigene Feed-Seite zeigt sie immer. Wähle sie unter Startbildschirm, Feed.</string>
+    <string name="cards_note">Auch Miras eigene Feed-Seite kann sie zeigen. Wähle sie unter Startbildschirm, Feed.</string>
     <string name="media_controls">Mediensteuerung</string>
     <string name="media_needs">Android verrät nur Apps mit Benachrichtigungszugriff, was gerade läuft</string>
     <string name="media_card">Karte mit Mediaplayer</string>

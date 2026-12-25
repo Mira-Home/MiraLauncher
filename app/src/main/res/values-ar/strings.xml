@@ -289,8 +289,8 @@
     <string name="page_bars">أشرطة النظام والرسوم المتحركة</string>
     <string name="page_bars_about">شريط الحالة، شريط التنقّل، الشاشة، السرعة</string>
     <string name="page_menu_about">ما تعرضه ولونها</string>
-    <string name="page_notes">الإشعارات والبطاقات</string>
-    <string name="page_notes_about">الشارات على الرموز، البطاقات، التحكّم في الوسائط</string>
+    <string name="page_badges_about">النمط والموضع والحجم</string>
+    <string name="page_cards_about">بطاقاتك الخاصة، الطقس والخريطة، التحكّم في الوسائط</string>
     <string name="page_help">المساعدة والمعلومات</string>
     <string name="page_help_about">الإبلاغ عن مشكلة، إصدارات Android، الترخيص</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">مصدر الخلاصة</string>
     <string name="feed_swipe">مرِّر سريعًا إلى ما بعد الصفحة الأولى لفتحها.</string>
     <string name="feed_about">يمكن لتطبيقات الخلاصات الحرة أن تملأها بدلًا من ذلك. التطبيق الذي تختاره يرسم الصفحة بنفسه ويتصل بالإنترنت بنفسه. أما Google Discover فلا يعمل إلا مع مشغّلات التطبيقات التي تأتي مع الهاتف.</string>
+    <string name="feed_shows">ما تعرضه الصفحة</string>
+    <string name="feed_clock">الوقت والتاريخ</string>
     <string name="feed_own_about">تعرض صفحة Mira الخاصة الوقت وبطاقاتك والتطبيقات التي تستخدمها أكثر من غيرها وإشعاراتك.</string>
     <string name="no_feed">لم يتم إعداد هذه الصفحة، أو أن تطبيقها لا يستجيب. راجِع الإعدادات، الشاشة الرئيسية.</string>
     <string name="background">الخلفية</string>
@@ -995,7 +997,7 @@
     <string name="prefer_round">تفضيل الرموز القديمة المستديرة</string>
     <string name="page_cards">البطاقات</string>
     <string name="card_places">مكان عرض البطاقات</string>
-    <string name="cards_note">تعرضها صفحة الخلاصة الخاصة بتطبيق Mira دائمًا. اختَرها من الشاشة الرئيسية، الخلاصة.</string>
+    <string name="cards_note">يمكن أن تعرضها أيضًا صفحة الخلاصة الخاصة بتطبيق Mira. اختَرها من الشاشة الرئيسية، الخلاصة.</string>
     <string name="media_controls">التحكّم في الوسائط</string>
     <string name="media_needs">لا يخبر Android بما يتم تشغيله إلا التطبيقات التي لديها إذن الوصول إلى الإشعارات</string>
     <string name="media_card">بطاقة مشغّل الوسائط</string>

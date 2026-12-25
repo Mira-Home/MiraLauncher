@@ -289,8 +289,8 @@
     <string name="page_bars">Barras del sistema y animaciones</string>
     <string name="page_bars_about">Barra de estado, barra de navegación, pantalla, velocidad</string>
     <string name="page_menu_about">Qué muestra y su color</string>
-    <string name="page_notes">Notificaciones y tarjetas</string>
-    <string name="page_notes_about">Insignias en los iconos, tarjetas, controles multimedia</string>
+    <string name="page_badges_about">Estilo, posición, tamaño</string>
+    <string name="page_cards_about">Personalizadas, el tiempo y el mapa, controles multimedia</string>
     <string name="page_help">Ayuda e información</string>
     <string name="page_help_about">Informar de un problema, versiones de Android, licencia</string>
     <string name="name_and_value">%1$s: %2$s</string>
@@ -362,6 +362,8 @@
     <string name="feed_from">Proveedor del feed</string>
     <string name="feed_swipe">Desliza más allá de la primera página para abrirlo.</string>
     <string name="feed_about">También pueden llenarlo aplicaciones de feed libres. La aplicación elegida dibuja la página y tiene su propio acceso a internet. Google Discover solo funciona con los launchers que vienen con el teléfono.</string>
+    <string name="feed_shows">Qué muestra la página</string>
+    <string name="feed_clock">Hora y fecha</string>
     <string name="feed_own_about">La página propia de Mira muestra la hora, tus tarjetas, las aplicaciones que más usas y tus notificaciones.</string>
     <string name="no_feed">No hay ninguna página configurada o su aplicación no responde. Consulta Ajustes, Pantalla de inicio.</string>
     <string name="background">Fondo</string>
@@ -938,7 +940,7 @@
     <string name="prefer_round">Preferir iconos antiguos redondos</string>
     <string name="page_cards">Tarjetas</string>
     <string name="card_places">Ubicación de las tarjetas</string>
-    <string name="cards_note">La página de feed propia de Mira siempre las muestra. Elígela en Pantalla de inicio, Feed.</string>
+    <string name="cards_note">La página de feed propia de Mira también puede mostrarlas. Elígela en Pantalla de inicio, Feed.</string>
     <string name="media_controls">Controles multimedia</string>
     <string name="media_needs">Android solo dice qué se está reproduciendo a las aplicaciones que pueden ver las notificaciones</string>
     <string name="media_card">Tarjeta del reproductor multimedia</string>
