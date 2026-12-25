@@ -107,6 +107,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- With a smaller home grid, empty rows and columns are given up first, so icons keep their order.
 - The welcome, the import and the page of a theme have buttons like the rest of Mira.
 - What you type in search is no longer held up on phones with many contacts: they are looked up on the side.
 - When you take only a part of a backup, the rows and columns that belong to it come along, and the rest stays.

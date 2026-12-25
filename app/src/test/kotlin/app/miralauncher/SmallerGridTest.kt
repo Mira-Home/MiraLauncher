@@ -44,6 +44,22 @@ class SmallerGridTest {
         assertFalse("once is enough", app.store.gather(app.prefs))
     }
 
+    /** Empty rows and columns are given up first, so that nothing has to change places. */
+    @Test fun theOrderStaysWhereThereIsRoom() {
+        fun at(n: String) = app.store.items.first { it.title == n }.run { x to y }
+        val bar = Item(type = ItemType.SEARCH_BAR, w = 5f).also(app.store::save)
+        for (x in 0..4) app("mid$x", x, 3); for (x in listOf(0, 2, 4)) app("low$x", x, 4)
+        app.prefs[P.desktopCols] = 4; app.prefs[P.desktopRows] = 4; assertTrue(app.store.gather(app.prefs)); allFit(); assertEquals(4f, bar.w)
+        for (x in 0..3) assertEquals(x.toFloat() to 2f, at("mid$x")); for (x in listOf(0, 2)) assertEquals(x.toFloat() to 3f, at("low$x"))
+        assertEquals("takes the free place beside it", 3f to 3f, at("low4")); assertEquals("the only one without a place", 3f to 1f, at("mid4")); assertEquals(1, app.prefs[P.pageCount])
+
+        // Columns too, on every page by itself, and a widget keeps its size.
+        empty(); app.prefs[P.desktopCols] = 6; app.prefs[P.pageCount] = 2; app("a", 0, 0); app("b", 3, 0); app("c", 5, 1); app("z", 5, 0, page = 1)
+        val widget = Item(type = ItemType.SEARCH_BAR, w = 2f, h = 2f, x = 2f, y = 2f).also(app.store::save)
+        app.prefs[P.desktopCols] = 4; assertTrue(app.store.gather(app.prefs)); allFit(); assertEquals(listOf(0f to 0f, 2f to 0f, 3f to 1f, 3f to 0f), listOf("a", "b", "c", "z").map(::at))
+        assertEquals(listOf(1f, 2f, 2f, 2f), widget.run { listOf(x, y, w, h) }); assertFalse(app.store.gather(app.prefs))
+    }
+
     @Test fun aSmallerDockKeepsWhatItCan() {
         for (x in listOf(0, 3, 4)) app("d$x", x, 0, Box.DOCK); app("e", 0, 0, Box.DOCK, 1)
         app.prefs[P.dockCols] = 3; app.prefs[P.dockPages] = 1; assertTrue(app.store.gather(app.prefs)); allFit()

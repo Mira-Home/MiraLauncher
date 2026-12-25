@@ -6,6 +6,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import kotlin.math.ceil
 
 /** In-memory launcher state, written through to SQLite. Main thread only. */
 class Store(context: Context, name: String? = "mira.db") {
@@ -179,19 +180,44 @@ class Store(context: Context, name: String? = "mira.db") {
     }
 
     /**
-     * Brings back what a smaller grid or dock left outside, where it could be neither seen nor reached: to the nearest free place on its page,
-     * or else on a later one. True if anything had to move.
+     * Gives up empty columns ([across]) or rows of a page that reaches further than [room], so that all on it keeps its order. What takes up more
+     * than all the room gets smaller by them. True if anything moved.
+     */
+    private fun closeUp(page: Int, across: Boolean, room: Int): Boolean {
+        val all = inBox(Box.DESKTOP, page); var moved = false
+        fun from(i: Item) = if (across) i.x else i.y
+        fun size(i: Item) = if (across) i.w else i.h
+        fun end(i: Item) = from(i) + size(i)
+        while (all.any { end(it) > room + .01f }) {
+            // The last empty one, so that as little as possible moves.
+            val gap = (all.maxOf { ceil(end(it) - .01f) }.toInt() - 1 downTo 0).firstOrNull { n -> all.none { size(it) <= room && from(it) < n + .99f && end(it) > n + .01f } } ?: break
+            for (i in all.filter { end(it) > gap + .01f }) {
+                if (from(i) > gap + .99f) { if (across) i.x -= 1 else i.y -= 1 } else if (across) i.w -= 1 else i.h -= 1
+                save(i)
+            }
+            moved = true
+        }
+        return moved
+    }
+
+    /**
+     * Brings back what a smaller grid or dock left outside, where it could be neither seen nor reached. Empty rows and columns go first. What then
+     * still does not fit moves to the nearest free place on its page, or else on a later one. True if anything had to move.
      */
     fun gather(p: Prefs): Boolean {
         val cols = cols(p); val rows = rows(p); val step = if (p[P.subgrid]) .5f else 1f
+        val closed = items.filter { it.container == Box.DESKTOP }.map { it.screen }.distinct().map { closeUp(it, true, cols) or closeUp(it, false, rows) }.any { it }
         fun out(i: Item) = when (i.container) {
             Box.DESKTOP -> i.x + i.w > cols + .01f || i.y + i.h > rows + .01f
             Box.DOCK -> i.x >= p[P.dockCols] || i.screen >= p[P.dockPages]
             else -> false
         }
-        val lost = items.filter(::out).sortedWith(compareBy({ -it.w * it.h }, { it.screen }, { it.y }, { it.x }))
+        val outside = items.filter(::out)
         // Until it has its new place, one of them must not stand in the way of another.
-        val kept = items.filter { i -> lost.none { it === i } }.toMutableList()
+        val kept = items.filter { i -> outside.none { it === i } }.toMutableList()
+        // Whoever finds the place just inside empty takes it, before another has to look further.
+        fun beside(i: Item) = kept.none { it.container == i.container && it.screen == i.screen && it.overlaps(minOf(i.x, cols - i.w), minOf(i.y, rows - i.h), i.w, i.h) }
+        val lost = outside.sortedWith(compareBy({ -it.w * it.h }, { !beside(it) }, { it.screen }, { it.y }, { it.x }))
         fun on(box: Long, page: Int) = kept.filter { it.container == box && it.screen == page }
         for (i in lost) {
             if (i.container == Box.DOCK) (0 until p[P.dockPages]).firstNotNullOfOrNull { s -> Grid.nearest(on(Box.DOCK, s), 1f, 1f, p[P.dockCols], 1, i.x)?.let { s to it } }
@@ -207,7 +233,7 @@ class Store(context: Context, name: String? = "mira.db") {
             if (page >= p[P.pageCount] && !turned) p[P.pageCount] = page + 1
             kept += i; save(i)
         }
-        return lost.isNotEmpty()
+        return closed || lost.isNotEmpty()
     }
 
     /** The folder [item] sits in, or null when it is directly on the desktop or dock. */
