@@ -49,8 +49,8 @@ class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
             part = null; addView(ImageView(context).apply { show(e.theme, w, tall) }, LinearLayout.LayoutParams(-1, -1))
             foreground = GradientDrawable().apply { cornerRadius = radius; if (e.worn) setStroke(context.dp(3), accent) else setStroke(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF) }
         }, LinearLayout.LayoutParams(w, tall))
-        fun line(s: String, size: Float, color: Int) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
-        line(name, 14f, context.colorOf(android.R.attr.textColorPrimary))
+        fun line(s: String, size: Float, color: Int, most: Int = 1) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = most; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
+        line(name, 14f, context.colorOf(android.R.attr.textColorPrimary), 2)
         if (e.worn) line(context.str(R.string.theme_in_use), 12f, accent) else if (e.theme.author.isNotEmpty()) line(context.str(R.string.theme_by, e.theme.author), 12f, context.colorOf(android.R.attr.textColorSecondary))
         isClickable = true; setOnClickListener { e.open() }
     }
