@@ -661,6 +661,7 @@
     <string name="theme_blossom">Цветение</string>
     <string name="theme_lagoon">Лагуна</string>
     <string name="theme_neon">Неон</string>
+    <string name="theme_neon_yellow">Жёлтый неон</string>
     <string name="theme_blueprint">Чертёж</string>
     <string name="theme_retro">Ретро</string>
     <string name="missing_shape">Форма отсутствующих приложений</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Цветное стекло</string>
     <string name="icon_tile">Цвет фона значков</string>
     <string name="icon_glyph">Цвет значков</string>
+    <string name="icon_many">Фон нескольких цветов</string>
+    <string name="icon_many_about">Каждый значок получает цвет, ближайший к его собственному</string>
+    <string name="icon_many_n">Цвет фона %1$d</string>
     <string name="glass">Эффект стекла</string>
     <string name="glass_about">Яркий край и блик на доке, папках, строке поиска и меню. Лучше всего смотрится с полупрозрачными цветами</string>
     <string name="search_field">Цвет поля поиска</string>

@@ -661,6 +661,7 @@
     <string name="theme_blossom">Bunga sakura</string>
     <string name="theme_lagoon">Laguna</string>
     <string name="theme_neon">Neon</string>
+    <string name="theme_neon_yellow">Neon kuning</string>
     <string name="theme_blueprint">Cetak biru</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Bentuk aplikasi yang tidak ada</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Kaca berwarna</string>
     <string name="icon_tile">Warna latar belakang ikon</string>
     <string name="icon_glyph">Warna ikon</string>
+    <string name="icon_many">Latar belakang beberapa warna</string>
+    <string name="icon_many_about">Setiap ikon mendapat warna yang paling dekat dengan warnanya sendiri</string>
+    <string name="icon_many_n">Warna latar belakang %1$d</string>
     <string name="glass">Efek kaca</string>
     <string name="glass_about">Tepi terang dan kilau pada dok, folder, kotak penelusuran, dan menu. Terlihat paling bagus dengan warna semitransparan</string>
     <string name="search_field">Warna kolom penelusuran</string>

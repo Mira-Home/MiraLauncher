@@ -661,6 +661,7 @@
     <string name="theme_blossom">樱花</string>
     <string name="theme_lagoon">潟湖</string>
     <string name="theme_neon">霓虹</string>
+    <string name="theme_neon_yellow">黄色霓虹</string>
     <string name="theme_blueprint">蓝图</string>
     <string name="theme_retro">复古</string>
     <string name="missing_shape">缺少的应用的形状</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">彩色玻璃</string>
     <string name="icon_tile">图标背景颜色</string>
     <string name="icon_glyph">图标颜色</string>
+    <string name="icon_many">多种颜色的背景</string>
+    <string name="icon_many_about">每个图标使用与自身颜色最接近的颜色</string>
+    <string name="icon_many_n">背景颜色 %1$d</string>
     <string name="glass">玻璃效果</string>
     <string name="glass_about">为停靠栏、文件夹、搜索栏和菜单添加明亮的边缘和光泽。搭配半透明颜色效果最佳</string>
     <string name="search_field">搜索框颜色</string>

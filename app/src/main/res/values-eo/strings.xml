@@ -661,6 +661,7 @@
     <string name="theme_blossom">Florado</string>
     <string name="theme_lagoon">Laguno</string>
     <string name="theme_neon">Neono</string>
+    <string name="theme_neon_yellow">Flava neono</string>
     <string name="theme_blueprint">Blukopio</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Formo de mankantaj aplikaĵoj</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Kolora vitro</string>
     <string name="icon_tile">Fonkoloro de piktogramoj</string>
     <string name="icon_glyph">Koloro de piktogramoj</string>
+    <string name="icon_many">Fonoj en pluraj koloroj</string>
+    <string name="icon_many_about">Ĉiu piktogramo ricevas tiun, kiu plej similas al sia propra koloro</string>
+    <string name="icon_many_n">Fonkoloro %1$d</string>
     <string name="glass">Vitra efekto</string>
     <string name="glass_about">Hela rando kaj brilo sur la doko, dosierujoj, serĉobreto kaj menuoj. Plej bele kun duontravideblaj koloroj</string>
     <string name="search_field">Koloro de la serĉokampo</string>

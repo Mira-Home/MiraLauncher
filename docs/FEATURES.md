@@ -33,7 +33,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Icon shapes | Squircle tested; the rest: Built |
 | Icons that show the date or the time | Unit tests, and a test with an app that has them |
 | Icon packs, per-app icons and names, themed icons, also for apps that bring none | Built; icons stored in a Nova backup: Tested |
-| Icon styles: one colour, glass; glass panels | Unit tests |
+| Icon styles: one colour, with backgrounds in one or several colours, glass; glass panels | Unit tests |
 | Themes: save, switch, share, undo; Nova's `.novatheme` files | Unit tests, and read with the six themes that come with Nova 9 |
 | Dark mode | Always-on tested; schedule and follow-system: Built |
 | Gestures | Swipes, double taps, pinches, turns and the Home button: Tested; Menu button: Built |

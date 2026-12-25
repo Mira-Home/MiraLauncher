@@ -230,6 +230,9 @@ object P {
     val styleOwnIcons = pref("icon_style_own", true)
     val iconTile = pref("icon_tile_color", 0xFFF4F2EC.toInt())
     val iconGlyph = pref("icon_glyph_color", 0xFF202124.toInt())
+    /** Tiles have one of [iconTiles] each, the one closest to the icon's own colour, instead of all having [iconTile]. */
+    val iconManyTiles = pref("icon_many_tiles", false)
+    val iconTiles = listOf(0xFFD9552F, 0xFFE98A3C, 0xFFF0B445, 0xFF4E9A8E, 0xFF2F6072, 0xFF6A3B2A).mapIndexed { i, c -> pref("icon_tile_color_${i + 1}", c.toInt()) }
     /** Panels get the bright edge and sheen of glass. */
     val glass = pref("surface_glass", false)
     val hideStatusBar = pref("status_bar_hide", false)

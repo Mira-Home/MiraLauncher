@@ -661,6 +661,7 @@
     <string name="theme_blossom">फूल</string>
     <string name="theme_lagoon">लैगून</string>
     <string name="theme_neon">नियॉन</string>
+    <string name="theme_neon_yellow">पीला नियॉन</string>
     <string name="theme_blueprint">ब्लूप्रिंट</string>
     <string name="theme_retro">रेट्रो</string>
     <string name="missing_shape">गायब ऐप का आकार</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">रंगीन कांच</string>
     <string name="icon_tile">आइकॉन के बैकग्राउंड का रंग</string>
     <string name="icon_glyph">आइकॉन का रंग</string>
+    <string name="icon_many">कई रंगों के बैकग्राउंड</string>
+    <string name="icon_many_about">हर आइकॉन को उसके अपने रंग से सबसे मिलता-जुलता रंग मिलता है</string>
+    <string name="icon_many_n">बैकग्राउंड का रंग %1$d</string>
     <string name="glass">कांच का इफ़ेक्ट</string>
     <string name="glass_about">डॉक, फ़ोल्डर, खोज बार और मेन्यू पर चमकदार किनारा और चमक। आधे पारदर्शी रंगों के साथ सबसे अच्छा दिखता है</string>
     <string name="search_field">खोज बॉक्स का रंग</string>

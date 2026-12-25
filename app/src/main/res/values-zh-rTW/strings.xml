@@ -661,6 +661,7 @@
     <string name="theme_blossom">櫻花</string>
     <string name="theme_lagoon">潟湖</string>
     <string name="theme_neon">霓虹</string>
+    <string name="theme_neon_yellow">黃色霓虹</string>
     <string name="theme_blueprint">藍圖</string>
     <string name="theme_retro">復古</string>
     <string name="missing_shape">缺少的應用程式的形狀</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">彩色玻璃</string>
     <string name="icon_tile">圖示背景顏色</string>
     <string name="icon_glyph">圖示顏色</string>
+    <string name="icon_many">多種顏色的背景</string>
+    <string name="icon_many_about">每個圖示使用與自身顏色最接近的顏色</string>
+    <string name="icon_many_n">背景顏色 %1$d</string>
     <string name="glass">玻璃效果</string>
     <string name="glass_about">為 Dock、資料夾、搜尋列和選單加上明亮的邊緣和光澤。搭配半透明顏色效果最好</string>
     <string name="search_field">搜尋框顏色</string>

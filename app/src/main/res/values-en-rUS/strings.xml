@@ -28,6 +28,9 @@
     <string name="icon_style_glass_color">Colored glass</string>
     <string name="icon_tile">Icon background color</string>
     <string name="icon_glyph">Icon color</string>
+    <string name="icon_many">Backgrounds in several colors</string>
+    <string name="icon_many_about">Each icon gets the one closest to its own color</string>
+    <string name="icon_many_n">Background color %1$d</string>
     <string name="glass_about">A bright edge and a sheen on the dock, folders, search bar and menus. Works best with see-through colors</string>
     <string name="search_field">Search field color</string>
     <string name="night_colors">Individual dark mode colors</string>

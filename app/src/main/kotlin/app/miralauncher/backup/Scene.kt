@@ -10,7 +10,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** Draws the wallpapers of Mira's own themes, in any size. A place counts from 0 to 1 both ways, a length in widths of a phone. The same one comes out the same each time. */
-internal class Scene(b: Bitmap) {
+internal class Scene(private val b: Bitmap) {
     private val c = Canvas(b); private val w = b.width.toFloat(); private val h = b.height.toFloat()
     /** The width of a phone, on a screen that is wider too. */
     private val u = maxOf(minOf(w, h * .56f), w * .5f)
@@ -131,21 +131,41 @@ internal class Scene(b: Bitmap) {
 
     // ---- Aurora ----
 
-    private fun curtain(seed: Int, y: Float, tall: Float, low: Long, high: Long, strong: Float) {
-        val r = Random(seed); val f = FloatArray(6) { r.nextFloat() * 6.28f }; val step = maxOf(1f, u / 330); plain(-1); p.xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN); var x = 0f
-        while (x < w) { val t = x / u; val foot = (y * h + u * (.16f * sin(f[0] + t * 2.7f) + .05f * sin(f[1] + t * 7.3f)))
-            val ray = .55f + .25f * sin(f[2] + t * 31f + 3 * sin(f[3] + t * 5f)) + .2f * sin(f[4] + t * 83f); val on = strong * ray * (.6f + .4f * sin(f[5] + t * 3.4f)); val top = foot - tall * u * (.7f + .5f * ray)
-            p.shader = LinearGradient(0f, top, 0f, foot, intArrayOf(high.c().at(0f), high.c().at(on * .42f), low.c().at(on), low.c().at(0f)), floatArrayOf(0f, .45f, .9f, 1f), Shader.TileMode.CLAMP); c.drawRect(x, top, x + step + .6f, foot, p); x += step }
+    /**
+     * A ribbon of light that hangs in the sky: sharp and bright along its lower edge, and fading into another colour far above it. It winds towards the viewer and away again,
+     * and where it turns, more of it lies behind each other. That is where it is brightest. All its rays lean towards one point high above.
+     */
+    private fun ribbon(seed: Int, y: Float, fall: Float, tall: Float, winds: Float, low: Long, mid: Long, high: Long, strong: Float) {
+        val r = Random(seed); val f = FloatArray(7) { r.nextFloat() * 6.28f }; val wide = w / u; val n = (420 * wide).toInt(); val each = u / 75
+        plain(-1); p.style = Paint.Style.STROKE; p.strokeWidth = each; p.xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
+        for (i in -40..n + 40) { val t = i / n.toFloat() * wide
+            val x = t * u + u * winds * (.12f * sin(f[0] + t * 7.4f) + .05f * sin(f[1] + t * 17f)); val foot = y * h + u * (fall * (t - wide / 2) + .1f * sin(f[2] + t * 3.1f) + winds * (.045f * cos(f[0] + t * 7.4f) + .018f * cos(f[1] + t * 17f)))
+            val ray = .62f + .22f * sin(f[3] + t * 47f + 2 * sin(f[4] + t * 9f)) + .16f * sin(f[5] + t * 121f); // The more they lie behind each other, the fainter each of them is, or a turn would be a white pillar.
+            val apart = abs(1 + winds * (.89f * cos(f[0] + t * 7.4f) + .85f * cos(f[1] + t * 17f))).coerceIn(.16f, 1f).pow(.8f)
+            val on = strong * ray * apart * (.62f + .38f * sin(f[6] + t * 2.6f)); val up = tall * u * (.55f + .6f * ray)
+            val top = foot - up; val lean = (x - w * .56f) * -.16f * up / u
+            p.shader = LinearGradient(x, foot + .012f * u, x + lean, top, intArrayOf(low.c().at(0f), low.c().at(on), mid.c().at(on * .62f), high.c().at(on * .55f), high.c().at(0f)), floatArrayOf(0f, .045f, .27f, .6f, 1f), Shader.TileMode.CLAMP)
+            c.drawLine(x, foot + .012f * u, x + lean, top, p) }
         plain(-1)
     }
     private fun aurora() {
-        sky(0f to 0xFF050B18, .5f to 0xFF0A2130, .8f to 0xFF134049); stars(4, 240, .75f)
-        glow(.35f, .42f, .9f, 0x3828D6A0, add = true); glow(.9f, .2f, .8f, 0x306A4BD0, add = true)
-        curtain(2, .3f, .75f, 0xFF7A5CE0, 0xFFB05CD8, .5f); curtain(7, .5f, .95f, 0xFF3BE8A4, 0xFF4A9BE0, .85f); curtain(13, .62f, .6f, 0xFF7CF5B0, 0xFF2EB8A8, .6f)
-        val far = crags(27, .76f, .32f); val snow = land(far, 0xFFB4D6D8, 0xFF2A5A64, .86f)
+        sky(0f to 0xFF040716, .35f to 0xFF081430, .74f to 0xFF0F3546); stars(4, 330, .7f)
+        glow(.3f, .3f, .85f, 0x3020C890, add = true); glow(.85f, .12f, .8f, 0x38703BD0, add = true); glow(.6f, .68f, .7f, 0x3428D0A0, add = true)
+        ribbon(21, .6f, -.05f, .5f, .7f, 0xFF2BE0A0, 0xFF1FA8A0, 0xFF3A5CC8, .14f); ribbon(9, .42f, .3f, 1.15f, 1f, 0xFF4DFFB0, 0xFF1FDB8E, 0xFF9A3FF0, .3f)
+        val shore = .8f; val far = crags(27, .755f, .2f); val snow = land(far, 0xFF9CC3CC, 0xFF1D4753, shore)
         // What is turned away from the light is the same range again, a little further along.
-        within(snow) { for ((k, on) in listOf(.018f to .5f, .036f to .4f, .06f to .35f)) { plain(0xFF123845.c().at(on)); c.drawPath(below { far(it - k) + k * .55f }, p) } }
-        land(crags(17, .84f, .16f), 0xFF0B2530, 0xFF081820); trees(5, .93f, .1f, 0xFF050F16, 46)
+        within(snow) { for ((k, on) in listOf(.018f to .5f, .036f to .4f, .06f to .35f)) { plain(0xFF0E2E3C.c().at(on)); c.drawPath(below { far(it - k) + k * .4f }, p) } }
+        lake(shore); land(swell(31, .955f, .05f, .8f), 0xFF061019, 0xFF03070D); trees(5, .97f, .16f, 0xFF040B12, 30, .05f)
+    }
+    /** Below the height [y], still water shows what is above it. */
+    private fun lake(y: Float) {
+        val top = (y * h).toInt(); val deep = b.height - top; val much = minOf(top, deep * 5 / 2)
+        val seen = Bitmap.createBitmap(b, 0, top - much, b.width, much, Matrix().apply { setScale(.5f, -.5f) }, true)
+        c.drawBitmap(seen, null, RectF(0f, top.toFloat(), w, h), Paint(Paint.FILTER_BITMAP_FLAG)); seen.recycle()
+        plain(-1); p.shader = LinearGradient(0f, y * h, 0f, h, 0x66061420, 0xC0040B14.c(), Shader.TileMode.CLAMP); c.drawRect(0f, y * h, w, h, p)
+        val r = Random(3); repeat((70 * w / u).toInt()) { val t = r.nextFloat(); val yy = y + (1 - y) * t; val x = r.nextFloat() * w; val long = (.03f + .16f * r.nextFloat()) * (.4f + t) * u
+            line(0xFFA8FFE0.c().at(.05f + .1f * r.nextFloat()), .0016f + .002f * t); c.drawLine(x, yy * h, x + long, yy * h, p) }
+        line(0xFFB8FFE8.c().at(.28f), .002f); c.drawLine(0f, y * h, w, y * h, p); plain(-1)
     }
 
     // ---- Forest ----

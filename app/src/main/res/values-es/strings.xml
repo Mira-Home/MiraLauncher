@@ -661,6 +661,7 @@
     <string name="theme_blossom">Flor de cerezo</string>
     <string name="theme_lagoon">Laguna</string>
     <string name="theme_neon">Neón</string>
+    <string name="theme_neon_yellow">Neón amarillo</string>
     <string name="theme_blueprint">Plano técnico</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Forma de las aplicaciones que faltan</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Cristal de color</string>
     <string name="icon_tile">Color de fondo de los iconos</string>
     <string name="icon_glyph">Color de los iconos</string>
+    <string name="icon_many">Fondos de varios colores</string>
+    <string name="icon_many_about">Cada icono recibe el color más parecido al suyo</string>
+    <string name="icon_many_n">Color de fondo %1$d</string>
     <string name="glass">Efecto de cristal</string>
     <string name="glass_about">Un borde luminoso y un brillo en el dock, las carpetas, la barra de búsqueda y los menús. Queda mejor con colores translúcidos</string>
     <string name="search_field">Color del campo de búsqueda</string>

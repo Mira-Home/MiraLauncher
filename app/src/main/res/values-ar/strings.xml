@@ -661,6 +661,7 @@
     <string name="theme_blossom">أزهار</string>
     <string name="theme_lagoon">بحيرة</string>
     <string name="theme_neon">نيون</string>
+    <string name="theme_neon_yellow">نيون أصفر</string>
     <string name="theme_blueprint">مخطط هندسي</string>
     <string name="theme_retro">ريترو</string>
     <string name="missing_shape">شكل التطبيقات الناقصة</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">زجاج ملوّن</string>
     <string name="icon_tile">لون خلفية الرموز</string>
     <string name="icon_glyph">لون الرموز</string>
+    <string name="icon_many">خلفيات بعدة ألوان</string>
+    <string name="icon_many_about">يحصل كل رمز على اللون الأقرب إلى لونه</string>
+    <string name="icon_many_n">لون الخلفية %1$d</string>
     <string name="glass">تأثير الزجاج</string>
     <string name="glass_about">حافة مضيئة ولمعان على شريط الإرساء والمجلّدات وشريط البحث والقوائم. يبدو أفضل مع الألوان شبه الشفافة</string>
     <string name="search_field">لون مربّع البحث</string>

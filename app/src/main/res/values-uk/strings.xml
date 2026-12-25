@@ -661,6 +661,7 @@
     <string name="theme_blossom">Цвітіння</string>
     <string name="theme_lagoon">Лагуна</string>
     <string name="theme_neon">Неон</string>
+    <string name="theme_neon_yellow">Жовтий неон</string>
     <string name="theme_blueprint">Креслення</string>
     <string name="theme_retro">Ретро</string>
     <string name="missing_shape">Форма відсутніх додатків</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Кольорове скло</string>
     <string name="icon_tile">Колір фону значків</string>
     <string name="icon_glyph">Колір значків</string>
+    <string name="icon_many">Тло кількох кольорів</string>
+    <string name="icon_many_about">Кожен значок отримує колір, найближчий до власного</string>
+    <string name="icon_many_n">Колір тла %1$d</string>
     <string name="glass">Ефект скла</string>
     <string name="glass_about">Яскравий край і полиск на доку, папках, рядку пошуку та меню. Найкраще виглядає з напівпрозорими кольорами</string>
     <string name="search_field">Колір поля пошуку</string>

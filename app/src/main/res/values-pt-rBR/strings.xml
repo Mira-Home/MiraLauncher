@@ -661,6 +661,7 @@
     <string name="theme_blossom">Flor de cerejeira</string>
     <string name="theme_lagoon">Lagoa</string>
     <string name="theme_neon">Neon</string>
+    <string name="theme_neon_yellow">Neon amarelo</string>
     <string name="theme_blueprint">Planta técnica</string>
     <string name="theme_retro">Retrô</string>
     <string name="missing_shape">Forma dos apps ausentes</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Vidro colorido</string>
     <string name="icon_tile">Cor de fundo dos ícones</string>
     <string name="icon_glyph">Cor dos ícones</string>
+    <string name="icon_many">Fundos em várias cores</string>
+    <string name="icon_many_about">Cada ícone recebe a cor mais próxima da sua</string>
+    <string name="icon_many_n">Cor de fundo %1$d</string>
     <string name="glass">Efeito de vidro</string>
     <string name="glass_about">Uma borda brilhante e um reflexo na dock, nas pastas, na barra de pesquisa e nos menus. Fica melhor com cores translúcidas</string>
     <string name="search_field">Cor do campo de pesquisa</string>

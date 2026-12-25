@@ -661,6 +661,7 @@
     <string name="theme_blossom">Hoa anh đào</string>
     <string name="theme_lagoon">Đầm phá</string>
     <string name="theme_neon">Neon</string>
+    <string name="theme_neon_yellow">Neon vàng</string>
     <string name="theme_blueprint">Bản vẽ kỹ thuật</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Hình dạng của ứng dụng còn thiếu</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Kính màu</string>
     <string name="icon_tile">Màu nền của biểu tượng</string>
     <string name="icon_glyph">Màu biểu tượng</string>
+    <string name="icon_many">Nền nhiều màu</string>
+    <string name="icon_many_about">Mỗi biểu tượng nhận màu gần với màu của nó nhất</string>
+    <string name="icon_many_n">Màu nền %1$d</string>
     <string name="glass">Hiệu ứng kính</string>
     <string name="glass_about">Viền sáng và ánh bóng trên thanh dock, thư mục, thanh tìm kiếm và trình đơn. Đẹp nhất với màu bán trong suốt</string>
     <string name="search_field">Màu ô tìm kiếm</string>

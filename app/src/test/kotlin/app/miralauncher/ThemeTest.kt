@@ -400,7 +400,8 @@ class ThemeTest {
             fun need(what: String, a: Int, b: Int, least: Double) { val c = androidx.core.graphics.ColorUtils.calculateContrast(a, b or Color.BLACK); if (c < least) faults += "${t.name}: $what, $c" }
             val drawer = ground(P.drawerColor, "DRAWER"); val folder = ground(P.folderBackground, "FOLDER"); assertEquals("nothing shines through", 255, Color.alpha(drawer) and Color.alpha(folder) and Color.alpha(get(P.searchBarColor)))
             need("names in the drawer", get(P.drawerCell.labelColor), drawer, 6.0); need("names in folders", get(P.folderCell.labelColor), folder, 6.0)
-            if (get(P.iconStyle) == "GLYPH") { need("symbols", get(P.iconGlyph), get(P.iconTile), 3.0); need("tiles in the drawer", get(P.iconTile), drawer, 1.1); need("tiles in folders", get(P.iconTile), folder, 1.08); need("tiles in a folder's icon", get(P.iconTile), get(P.folderIconColor), 1.08) }
+            if (get(P.iconStyle) == "GLYPH" && !get(P.iconManyTiles)) { need("symbols", get(P.iconGlyph), get(P.iconTile), 3.0); need("tiles in the drawer", get(P.iconTile), drawer, 1.1); need("tiles in folders", get(P.iconTile), folder, 1.08); need("tiles in a folder's icon", get(P.iconTile), get(P.folderIconColor), 1.08) }
+            if (get(P.iconManyTiles)) for (x in P.iconTiles) { val c = get(x); need("symbols on one of the tiles", IconStyle.inkOn(c, get(P.iconGlyph)), c, 2.8); need("one of the tiles in the drawer", c, drawer, 1.5); need("one of the tiles in folders", c, folder, 1.3) }
             // On the wallpaper, where names usually are. White ones have a shadow to stand out from.
             val b = Wallpapers.paint(t.painted!!, 270, 600); val ink = get(P.desktopCell.labelColor); val soft = get(P.desktopCell.labelShadow)
             fun part(rows: IntRange, color: Int) = rows.step(4).flatMap { y -> (12..257 step 5).map { x -> androidx.core.graphics.ColorUtils.calculateContrast(color, b.getPixel(x, y)) } }.sorted()
@@ -408,6 +409,29 @@ class ThemeTest {
             part(505..540, get(P.indicatorColor)).let { if (it[it.size / 10] < 1.6) faults += "${t.name}: dots that tell the pages, ${it[it.size / 10]}" }
         }
         assertEquals(emptyList<String>(), faults)
+    }
+
+    /** With several colours for the tiles, an icon gets the one it is closest to: red stays red. One without colour gets none of the loud ones. */
+    @Test fun iconsGetTheTileClosestToThem() {
+        val all = P.iconTiles.map { it.default }; val (coral, orange, mustard, teal, blue, brown) = all.take(5) + listOf(all[5])
+        fun icon(tile: Long, sign: Long) = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).also { b -> val p = Paint(Paint.ANTI_ALIAS_FLAG); Canvas(b).run { p.color = tile.toInt(); drawCircle(48f, 48f, 44f, p); p.color = sign.toInt(); drawRect(34f, 34f, 62f, 62f, p) } }
+        fun got(tile: Long, sign: Long = 0xFFFFFFFF) = IconStyle.closest(icon(tile, sign), all)
+        assertEquals("red", coral, got(0xFFE53935)); assertEquals("pink", coral, got(0xFFE91E63)); assertEquals("orange", orange, got(0xFFFF9030)); assertEquals("yellow", mustard, got(0xFFFFD54F, 0xFF303030))
+        assertEquals("green", teal, got(0xFF34A853)); assertEquals("blue", blue, got(0xFF1A73E8)); assertEquals("dark blue", blue, got(0xFF1A237E))
+        assertEquals("the sign counts on a white tile", blue, got(0xFFFFFFFF, 0xFF1A73E8)); assertEquals("red on white", coral, got(0xFFFFFFFF, 0xFFE53935))
+        for (grey in listOf(0xFF101010, 0xFF5B6472, 0xFF9E9E9E, 0xFFF4F4F4)) assertTrue("no loud one for grey", got(grey, 0xFFFFFFFF) !in listOf(coral, orange)); assertEquals("black", brown, got(0xFF101010, 0xFF303030))
+        // What is drawn on them can be seen, whatever colour was set for it.
+        for (ink in listOf(Color.WHITE, Color.BLACK, 0xFFFFF4DC.toInt(), coral)) for (t in all + listOf(Color.WHITE, Color.BLACK, 0xFF808080.toInt())) assertTrue(ColorUtils.calculateContrast(IconStyle.inkOn(t, ink), t) >= 2.8)
+    }
+
+    /** The colours can be set on the page for icons, and icons follow at once. */
+    @Test fun severalTilesCanBeSet() {
+        TestPhone.install("t.a" to "A"); app.prefs[P.iconStyle] = "GLYPH"; val icon = app.icons; val a = app.apps.all.first(); settle()
+        fun tile() = icon.of(a).let { b -> b.getPixel(b.width / 2, (b.height * .12f).toInt()) }
+        app.prefs[P.iconTile] = Color.BLUE; settle(); assertEquals(Color.BLUE, tile())
+        app.prefs[P.iconManyTiles] = true; settle(); assertTrue("one of them", tile() in P.iconTiles.map { it.default })
+        for (x in P.iconTiles) app.prefs[x] = Color.MAGENTA; settle(); assertEquals(Color.MAGENTA, tile())
+        app.prefs[P.iconManyTiles] = false; settle(); assertEquals(Color.BLUE, tile())
     }
 
     /** The pictures of the themes come one after the other, and are there at once the next time. */
@@ -429,4 +453,5 @@ class ThemeTest {
             s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); s.onActivity { settle(); assertSame(page, first, list(it)) }
         }
     }
+    private operator fun <T> List<T>.component6() = this[5]
 }

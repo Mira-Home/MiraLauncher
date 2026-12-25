@@ -661,6 +661,7 @@
     <string name="theme_blossom">벚꽃</string>
     <string name="theme_lagoon">석호</string>
     <string name="theme_neon">네온</string>
+    <string name="theme_neon_yellow">노란 네온</string>
     <string name="theme_blueprint">청사진</string>
     <string name="theme_retro">레트로</string>
     <string name="missing_shape">없는 앱의 모양</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">색유리</string>
     <string name="icon_tile">아이콘 배경 색상</string>
     <string name="icon_glyph">아이콘 색상</string>
+    <string name="icon_many">여러 색 배경</string>
+    <string name="icon_many_about">각 아이콘에 원래 색과 가장 가까운 색이 적용됩니다</string>
+    <string name="icon_many_n">배경색 %1$d</string>
     <string name="glass">유리 효과</string>
     <string name="glass_about">독, 폴더, 검색창, 메뉴에 밝은 테두리와 광택을 더합니다. 반투명 색상에서 가장 보기 좋습니다</string>
     <string name="search_field">검색 상자 색상</string>

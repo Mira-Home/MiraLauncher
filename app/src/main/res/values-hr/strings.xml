@@ -661,6 +661,7 @@
     <string name="theme_blossom">Cvat</string>
     <string name="theme_lagoon">Laguna</string>
     <string name="theme_neon">Neon</string>
+    <string name="theme_neon_yellow">Žuti neon</string>
     <string name="theme_blueprint">Nacrt</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Oblik aplikacija koje nedostaju</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Obojeno staklo</string>
     <string name="icon_tile">Boja pozadine ikona</string>
     <string name="icon_glyph">Boja ikona</string>
+    <string name="icon_many">Pozadine u više boja</string>
+    <string name="icon_many_about">Svaka ikona dobiva boju najbližu svojoj</string>
+    <string name="icon_many_n">Boja pozadine %1$d</string>
     <string name="glass">Efekt stakla</string>
     <string name="glass_about">Svijetli rub i sjaj na doku, mapama, traci za pretraživanje i izbornicima. Najbolje izgleda s poluprozirnim bojama</string>
     <string name="search_field">Boja polja za pretraživanje</string>

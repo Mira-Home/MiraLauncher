@@ -661,6 +661,7 @@
     <string name="theme_blossom">Bloesem</string>
     <string name="theme_lagoon">Lagune</string>
     <string name="theme_neon">Neon</string>
+    <string name="theme_neon_yellow">Geel neon</string>
     <string name="theme_blueprint">Blauwdruk</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Vorm van ontbrekende apps</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Gekleurd glas</string>
     <string name="icon_tile">Achtergrondkleur van iconen</string>
     <string name="icon_glyph">Icoonkleur</string>
+    <string name="icon_many">Achtergronden in meerdere kleuren</string>
+    <string name="icon_many_about">Elk pictogram krijgt de kleur die het dichtst bij zijn eigen kleur ligt</string>
+    <string name="icon_many_n">Achtergrondkleur %1$d</string>
     <string name="glass">Glaseffect</string>
     <string name="glass_about">Een heldere rand en een glans op het dock, mappen, zoekbalk en menu\'s. Werkt het best met doorschijnende kleuren</string>
     <string name="search_field">Kleur van het zoekveld</string>

@@ -661,6 +661,7 @@
     <string name="theme_blossom">Kiraz çiçeği</string>
     <string name="theme_lagoon">Lagün</string>
     <string name="theme_neon">Neon</string>
+    <string name="theme_neon_yellow">Sarı neon</string>
     <string name="theme_blueprint">Teknik çizim</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Eksik uygulamaların şekli</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Renkli cam</string>
     <string name="icon_tile">Simge arka plan rengi</string>
     <string name="icon_glyph">Simge rengi</string>
+    <string name="icon_many">Birden çok renkte arka plan</string>
+    <string name="icon_many_about">Her simge kendi rengine en yakın rengi alır</string>
+    <string name="icon_many_n">Arka plan rengi %1$d</string>
     <string name="glass">Cam efekti</string>
     <string name="glass_about">Rıhtıma, klasörlere, arama çubuğuna ve menülere parlak bir kenar ve parıltı ekler. En iyi yarı saydam renklerle görünür</string>
     <string name="search_field">Arama kutusu rengi</string>

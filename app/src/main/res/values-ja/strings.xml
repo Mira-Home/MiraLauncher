@@ -661,6 +661,7 @@
     <string name="theme_blossom">桜</string>
     <string name="theme_lagoon">ラグーン</string>
     <string name="theme_neon">ネオン</string>
+    <string name="theme_neon_yellow">イエローネオン</string>
     <string name="theme_blueprint">青写真</string>
     <string name="theme_retro">レトロ</string>
     <string name="missing_shape">見つからないアプリの形</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">色付きガラス</string>
     <string name="icon_tile">アイコンの背景色</string>
     <string name="icon_glyph">アイコンの色</string>
+    <string name="icon_many">背景に複数の色を使う</string>
+    <string name="icon_many_about">各アイコンは自分の色に最も近い色になります</string>
+    <string name="icon_many_n">背景色 %1$d</string>
     <string name="glass">ガラス効果</string>
     <string name="glass_about">ドック、フォルダ、検索バー、メニューに明るい縁と光沢を付けます。半透明の色で最もきれいに見えます</string>
     <string name="search_field">検索ボックスの色</string>

@@ -696,7 +696,11 @@ class Page : PreferenceFragmentCompat() {
         val now = Support.themedIcons && p[P.iconStyle] == "NORMAL" && p[P.monochrome]
         only(now, str(R.string.icon_style)) { switch(P.themeAll, str(R.string.theme_all_icons), str(R.string.theme_all_icons_about)) }
         only(now || p[P.iconStyle] != "NORMAL", str(R.string.icon_style)) { switch(P.styleOwnIcons, str(R.string.style_own_icons), str(R.string.style_own_icons_about)) }
-        only(p[P.iconStyle] == "GLYPH", str(R.string.icon_style)) { color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph)) }
+        only(p[P.iconStyle] == "GLYPH", str(R.string.icon_style)) {
+            val many = p[P.iconManyTiles]; if (!many) color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph))
+            switch(P.iconManyTiles, str(R.string.icon_many), str(R.string.icon_many_about)) { again() }
+            only(many, str(R.string.icon_many)) { P.iconTiles.forEachIndexed { i, x -> color(x, str(R.string.icon_many_n, i + 1)) } }
+        }
     }
 
     private fun bars() {

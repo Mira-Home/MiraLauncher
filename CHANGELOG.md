@@ -8,7 +8,9 @@ lines that were added since the one before it, and a release lists all of its se
 ### Added
 
 - With the phone on its side, the dock can be at the right, at the left, or along the whole bottom: Settings › Dock › Position in landscape.
-- Nine more built-in themes, each with a wallpaper of its own: Mira, Aurora, Dune, Forest, Blossom, Lagoon, Neon, Blueprint and Retro.
+- Ten more built-in themes, each with a look of its own: Mira, Aurora, Dune, Forest, Blossom, Lagoon, Neon, Yellow neon, Blueprint and
+  Retro.
+- With the icon style "One color", backgrounds can have several colors. Each icon gets the one closest to its own, as in the theme Retro.
 
 ### Changed
 

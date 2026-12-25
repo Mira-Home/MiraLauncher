@@ -661,6 +661,7 @@
     <string name="theme_blossom">Kwiat wiśni</string>
     <string name="theme_lagoon">Laguna</string>
     <string name="theme_neon">Neon</string>
+    <string name="theme_neon_yellow">Żółty neon</string>
     <string name="theme_blueprint">Rysunek techniczny</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Kształt brakujących aplikacji</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Kolorowe szkło</string>
     <string name="icon_tile">Kolor tła ikon</string>
     <string name="icon_glyph">Kolor ikon</string>
+    <string name="icon_many">Tła w kilku kolorach</string>
+    <string name="icon_many_about">Każda ikona dostaje kolor najbliższy własnemu</string>
+    <string name="icon_many_n">Kolor tła %1$d</string>
     <string name="glass">Efekt szkła</string>
     <string name="glass_about">Jasna krawędź i połysk na doku, folderach, pasku wyszukiwania i menu. Najlepiej działa z półprzezroczystymi kolorami</string>
     <string name="search_field">Kolor pola wyszukiwania</string>

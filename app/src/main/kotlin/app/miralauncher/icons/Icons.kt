@@ -95,7 +95,7 @@ class Icons(private val app: App) {
         if (stamp.firstOrNull() != name) { val n = next; pack = if (name.isEmpty()) null else if (n?.first == name) n.second else IconPack.load(app, name) }
         next = null
         measure()
-        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.iconFrames], p[P.fillSize], p[P.fillBorder], p[P.fillGrain], p[P.fillPaper], p[P.fillColor], p[P.normalizeIcons], p[P.monochrome], p[P.themeAll], if (style() == THEMED) tones() else 0, p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph], p[P.clockSeconds],
+        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.iconFrames], p[P.fillSize], p[P.fillBorder], p[P.fillGrain], p[P.fillPaper], p[P.fillColor], p[P.normalizeIcons], p[P.monochrome], p[P.themeAll], if (style() == THEMED) tones() else 0, p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph], p[P.iconManyTiles], P.iconTiles.map { p[it] }, p[P.clockSeconds],
             night())
         if (now == stamp) return
         stamp = now
@@ -587,7 +587,7 @@ class Icons(private val app: App) {
         val path = at ?: IconShapes.path(p.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }
         return when (style) {
             THEMED -> tones().let { (tile, ink) -> IconStyle.glyph(b, layers, glyph, path, tile, ink, SHADED) }
-            "GLYPH" -> IconStyle.glyph(b, layers, glyph, path, p[P.iconTile], p[P.iconGlyph], SHADED, flat = true)
+            "GLYPH" -> IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]).let { (tile, ink) -> IconStyle.glyph(b, layers, glyph, path, tile, ink, SHADED, flat = true) }
             else -> IconStyle.glass(b, layers, glyph, path, style)
         }
     }

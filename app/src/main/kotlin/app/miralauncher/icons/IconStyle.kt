@@ -12,6 +12,8 @@ import android.graphics.RectF
 import android.graphics.Shader
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
+import app.miralauncher.model.P
+import app.miralauncher.model.Pref
 import kotlin.math.abs
 import kotlin.math.pow
 
@@ -236,6 +238,34 @@ object IconStyle {
      * Everything in one colour on a plain tile. [mono] is the one-colour picture that some apps bring for this. [shaded]: how much weaker what hardly
      * stands out from its tile may be. [flat]: only where the picture could not be told otherwise.
      */
+    /** The colour of [all] that suits an icon best: the one closest to what it has most of, or for one without much colour, one of the quieter ones that is about as light. */
+    fun closest(icon: Bitmap, all: List<Int>): Int {
+        val n = 24; val small = Bitmap.createScaledBitmap(icon, n, n, true); val hsv = FloatArray(3); var much = 0.0; var there = 0.0; var bright = 0.0
+        val px = IntArray(n * n); small.getPixels(px, 0, n, 0, 0, n, n)
+        // The circle of hues in 36 parts. The largest one counts, as something between red and blue would be neither.
+        val part = DoubleArray(36); val glow = DoubleArray(36)
+        for (c in px) {
+            val a = Color.alpha(c) / 255.0; if (a < .5) continue
+            Color.colorToHSV(c, hsv); there += a; bright += a * light(c); if (hsv[1] < .25f || hsv[2] < .2f) continue
+            val k = a * hsv[1] * hsv[2]; much += k; for (d in -1..1) ((hsv[0] / 10).toInt() + d + 36).let { val near = if (d == 0) k else k / 2; part[it % 36] += near; glow[it % 36] += near * light(c) }
+        }
+        fun sat(c: Int): Float { Color.colorToHSV(c, hsv); return hsv[1] }
+        if (much < there * .06) { val l = (bright / there.coerceAtLeast(1.0)).toFloat(); return all.sortedBy(::sat).take((all.size * 2 + 2) / 3).minBy { abs(light(it) - l) } }
+        val main = part.indices.maxBy { part[it] }; val l = (glow[main] / part[main]).toFloat()
+        return all.filter { sat(it) > .2f }.ifEmpty { all }.minBy { sat(it); val d = abs(hsv[0] - main * 10 - 5); minOf(d, 360 - d) + 30 * abs(light(it) - l) }
+    }
+
+    /** What a picture is drawn in on a [tile]: in [ink] where that stands out from it, or else in something dark or pale of the tile's own hue. */
+    fun inkOn(tile: Int, ink: Int): Int {
+        fun apart(c: Int) = ColorUtils.calculateContrast(c or Color.BLACK, tile or Color.BLACK)
+        if (apart(ink) >= 2.8) return ink
+        val hsl = FloatArray(3); ColorUtils.colorToHSL(tile, hsl); return listOf(.17f, .94f).map { ColorUtils.HSLToColor(floatArrayOf(hsl[0], minOf(hsl[1], .55f), it)) }.maxBy(::apart)
+    }
+
+    /** The colours of the tile and of the picture on it, as they are set. */
+    fun flat(icon: Bitmap, get: (Pref<Int>) -> Int, many: Boolean): Pair<Int, Int> =
+        if (!many) get(P.iconTile) to get(P.iconGlyph) else closest(icon, P.iconTiles.map(get)).let { it to inkOn(it, get(P.iconGlyph)) }
+
     fun glyph(icon: Bitmap, layers: Layers?, mono: Bitmap?, shape: Path, tile: Int, ink: Int, shaded: Float = 0f, flat: Boolean = false): Bitmap {
         val w = icon.width
         var found: Parts? = null

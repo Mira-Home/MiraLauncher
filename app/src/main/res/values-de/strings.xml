@@ -661,6 +661,7 @@
     <string name="theme_blossom">Blüte</string>
     <string name="theme_lagoon">Lagune</string>
     <string name="theme_neon">Neon</string>
+    <string name="theme_neon_yellow">Gelbes Neon</string>
     <string name="theme_blueprint">Blaupause</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Form fehlender Apps</string>
@@ -673,6 +674,9 @@
     <string name="icon_style_glass_color">Farbiges Glas</string>
     <string name="icon_tile">Hintergrundfarbe der Symbole</string>
     <string name="icon_glyph">Symbolfarbe</string>
+    <string name="icon_many">Hintergründe in mehreren Farben</string>
+    <string name="icon_many_about">Jedes Symbol bekommt die Farbe, die seiner eigenen am nächsten ist</string>
+    <string name="icon_many_n">Hintergrundfarbe %1$d</string>
     <string name="glass">Glaseffekt</string>
     <string name="glass_about">Eine helle Kante und ein Schimmer auf Dock, Ordnern, Suchleiste und Menüs. Wirkt am besten mit durchscheinenden Farben</string>
     <string name="search_field">Farbe des Suchfelds</string>
