@@ -1015,7 +1015,6 @@
     <string name="picture">画像</string>
     <string name="picture_n">画像%1$d</string>
     <string name="as_on_widget">ウィジェットと同じ</string>
-    <string name="widget_no_unit">ウィジェットに単位が書かれていないため、Miraは数字をそのまま表示します。</string>
     <string name="widget_tells">Miraはこのウィジェットを見えないところに置き、その気温を表示します。新しさは天気アプリの更新によります。</string>
     <string name="widget_unread">このウィジェットには、Miraが読み取れる数字がありません。少し時間がかかるものや、先にそのアプリで場所を選ぶ必要があるものもあります。気温を画像として描くものもあり、その場合は同じアプリの別のウィジェットなら使えるかもしれません。</string>
     <string name="weather_in">天気 %1$s</string>

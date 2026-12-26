@@ -16,8 +16,8 @@ lines that were added since the one before it, and a release lists all of its se
   - **Breezy Weather (experimental)**: everything that shows the weather gets it from there, for the place that follows your phone in that
     app. Needs version 6.1 or newer. Their way of sharing it is still being tested, so an update can stop this from working.
   - **A weather widget**: Mira keeps a widget of any weather app out of sight and shows the temperature from it, in the search bar on the
-    home screen and on the weather card. Icons that show the weather have its picture as well. If
-    the widget says which unit it uses, Mira can turn that into another one.
+    home screen and on the weather card. Icons that show the weather have its picture as well. The
+    temperature can be shown in another unit than the widget has.
 - With the icon style "One color", backgrounds can have several colors. Each icon gets the one closest to its own, as in the theme Retro.
 
 ### Changed

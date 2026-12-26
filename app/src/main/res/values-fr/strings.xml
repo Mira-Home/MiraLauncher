@@ -1055,7 +1055,6 @@
     <string name="picture">Image</string>
     <string name="picture_n">Image %1$d</string>
     <string name="as_on_widget">Comme sur le widget</string>
-    <string name="widget_no_unit">Le widget n’indique pas l’unité qu’il utilise, donc Mira affiche le nombre tel quel.</string>
     <string name="widget_tells">Mira garde ce widget caché et en affiche la température. Elle est aussi récente que l’application météo la tient.</string>
     <string name="widget_unread">Il n’y a sur ce widget aucun nombre que Mira puisse lire. Certains ont besoin d’un moment, ou que vous choisissiez d’abord un lieu dans leur application. D’autres dessinent la température comme une image ; un autre widget de la même application peut convenir.</string>
     <string name="weather_in">Météo %1$s</string>

@@ -1015,7 +1015,6 @@
     <string name="picture">圖片</string>
     <string name="picture_n">圖片 %1$d</string>
     <string name="as_on_widget">與小工具相同</string>
-    <string name="widget_no_unit">該小工具沒有說明使用哪種單位，因此 Mira 會依原樣顯示數字。</string>
     <string name="widget_tells">Mira 會將這個小工具保持隱藏，並顯示其中的溫度。溫度的更新取決於該天氣應用程式。</string>
     <string name="widget_unread">這個小工具上沒有 Mira 可以讀取的數字。有些需要稍等一下，或需要先在其應用程式中選擇地點。另一些會將溫度繪製成圖片；同一個應用程式的其他小工具也許可用。</string>
     <string name="weather_in">天氣 %1$s</string>

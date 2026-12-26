@@ -58,6 +58,7 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowAppWidgetManager
 import org.robolectric.shadows.ShadowDialog
+import java.util.Locale
 
 /** Robolectric knows only the older way to take in a widget, which does not say for which user of the phone. */
 @Implements(AppWidgetManager::class)
@@ -82,12 +83,12 @@ class WeatherWidgetTest {
             "٢٣°" to 23, "२३°" to 23, "\u200e-5°\u200e" to -5, "Now 12° in Perth" to 12, "Partly cloudy, 8°C" to 8, "Feels like 5°." to 5)
         for ((s, n) in all) assertEquals(s, listOf(n to true), numbers(s).map { it.value to it.degrees })
         fun unit(s: String) = numbers(s).single().unit
-        for ((s, u) in mapOf("23°" to null, "23°C" to Degrees.CELSIUS, "23 ℃" to Degrees.CELSIUS, "73°F" to Degrees.FAHRENHEIT, "73°f" to Degrees.FAHRENHEIT, "73F" to Degrees.FAHRENHEIT, "73 F" to Degrees.FAHRENHEIT, "294 K" to Degrees.KELVIN, "270°K" to Degrees.KELVIN, "888°K" to Degrees.KELVIN, "25° Cloudy" to null, "25°Cloudy" to null)) assertEquals(s, u, unit(s))
+        for ((s, u) in mapOf("23°" to null, "23°C" to Degrees.CELSIUS, "23 ℃" to Degrees.CELSIUS, "73°F" to Degrees.FAHRENHEIT, "73°f" to Degrees.FAHRENHEIT, "73F" to Degrees.FAHRENHEIT, "73 F" to Degrees.FAHRENHEIT, "294 K" to Degrees.KELVIN, "270°K" to Degrees.KELVIN, "٢٥ درجة مئوية" to Degrees.CELSIUS, "25 درجة" to null, "25 st. C" to Degrees.CELSIUS, "888°K" to Degrees.KELVIN, "25° Cloudy" to null, "25°Cloudy" to null)) assertEquals(s, u, unit(s))
         assertEquals("nothing on Earth has that in another unit", Degrees.KELVIN, unit("270°"))
         assertEquals("however hot or cold", listOf(-888, 888, 999, -129), numbers("-888°C", "888°", "999°", "-129°F").map { it.value })
         // Two in one text, and which of them a dash belongs to.
         for ((s, l) in mapOf("28° / 17°" to listOf(28, 17), "28°/-3°" to listOf(28, -3), "17-28°" to listOf(28), "17° - 28°" to listOf(17, 28), "17°–28°" to listOf(17, 28), "H:28° L:17°" to listOf(28, 17), "-3° … -9°" to listOf(-3, -9), "Max 28°C\nMin 17°C" to listOf(28, 17))) assertEquals(s, l, numbers(s).map { it.value })
-        for (s in listOf("12:30", "45%", "Sat 26", "26 Dec", "12 km/h", "1013 hPa", "5 K run", "2026", "°", "--°", "Updating…", "", "4.5 Fahrten", "10 Cent", "v1.23.4", "F 25", "N° 5", "52°N", "31.95°S", "52°31'N", "73f", "250 k")) assertEquals(s, emptyList<Int>(), numbers(s).map { it.value })
+        for (s in listOf("12:30", "45%", "Sat 26", "26 Dec", "12 km/h", "1013 hPa", "5 K run", "2026", "°", "--°", "Updating…", "", "4.5 Fahrten", "10 Cent", "v1.23.4", "F 25", "N° 5", "52°N", "31.95°S", "52°31'N", "73f", "250 k", "25 د")) assertEquals(s, emptyList<Int>(), numbers(s).map { it.value })
     }
 
     /** It may be one, but only the user can tell. */
@@ -233,19 +234,25 @@ class WeatherWidgetTest {
         }
     }
 
-    /** As it is on the widget, unless the user wants something else. If the widget does not say what it is in, there is nothing to choose. */
+    /** As it is on the widget, unless the user wants something else. */
     @Test fun inAnotherUnit() {
         take(); fun shown() = app.weatherWidget.glance(0)!!.text
         fun row(a: SettingsActivity) = (a.supportFragmentManager.fragments.first() as PreferenceFragmentCompat).findPreference<ListPreference>("weather_widget_unit")
         show(widget("77.4°F")); assertEquals("77°", shown())
         for ((to, s) in mapOf("CELSIUS" to "25°", "KELVIN" to "298 K", "FAHRENHEIT" to "77°", "" to "77°")) { val before = app.weatherWidget.moment; p[P.widgetUnit] = to; assertEquals(to, s, shown()); assertEquals(to, before == app.weatherWidget.moment, s == "77°" && to.isEmpty()) }
-        p[P.widgetUnit] = "FAHRENHEIT"; for ((t, s) in mapOf("-40°C" to "-40°", "21,5 °C" to "71°", "300 K" to "80°", "270°" to "26°", "25°" to "25°")) { show(widget(t)); assertEquals(t, s, shown()) }
+        p[P.widgetUnit] = "FAHRENHEIT"; for ((t, s) in mapOf("-40°C" to "-40°", "21,5 °C" to "71°", "300 K" to "80°", "270°" to "26°")) { show(widget(t)); assertEquals(t, s, shown()) }
+        // One that does not say has the unit of the phone, most likely.
+        val before = Locale.getDefault()
+        try {
+            for ((phone, all) in mapOf("en-AU" to listOf("25°", "25°", "77°", "298 K"), "en-US" to listOf("25°", "-4°", "25°", "269 K"), "en-US-u-mu-celsius" to listOf("25°", "25°", "77°", "298 K"))) {
+                Locale.setDefault(Locale.forLanguageTag(phone)); show(widget("25°")); assertEquals(phone, all, listOf("", "CELSIUS", "FAHRENHEIT", "KELVIN").map { p[P.widgetUnit] = it; shown() })
+            }
+        } finally { Locale.setDefault(before) }
         p[P.widgetUnit] = ""; show(widget("270°K")); assertEquals("270 K", shown())
         page { a ->
             val r = row(a)!!; assertEquals(app.getString(R.string.as_on_widget), "${r.summary}"); a.picture("widget-unit"); a.press(R.string.temperature_unit); val d = ShadowDialog.getLatestDialog() as AlertDialog
             assertEquals(listOf(R.string.as_on_widget, R.string.celsius, R.string.fahrenheit, R.string.kelvin).map(app::getString), (0 until d.listView.count).map { "${d.listView.getItemAtPosition(it)}" }); d.listView.performItemClick(null, 1, 0); settle()
             assertEquals("-3°", shown()); assertTrue("${a.texts()}", "-3°" in a.texts())
-            show(widget("25°")); assertNull(row(a)); assertTrue("${a.texts()}", app.getString(R.string.widget_no_unit) in a.texts()); a.picture("widget-no-unit")
         }
     }
 

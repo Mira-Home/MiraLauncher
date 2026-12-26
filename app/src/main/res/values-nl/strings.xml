@@ -1035,7 +1035,6 @@
     <string name="picture">Plaatje</string>
     <string name="picture_n">Plaatje %1$d</string>
     <string name="as_on_widget">Zoals op de widget</string>
-    <string name="widget_no_unit">De widget zegt niet welke eenheid hij gebruikt, dus Mira toont het getal zoals het daar staat.</string>
     <string name="widget_tells">Mira houdt deze widget uit het zicht en toont de temperatuur ervan. Die is zo actueel als de weer-app hem houdt.</string>
     <string name="widget_unread">Op deze widget staat geen getal dat Mira kan lezen. Sommige hebben even tijd nodig, of je moet eerst een plaats kiezen in hun app. Andere tekenen de temperatuur als plaatje; misschien werkt een andere widget van dezelfde app.</string>
     <string name="weather_in">Weer %1$s</string>

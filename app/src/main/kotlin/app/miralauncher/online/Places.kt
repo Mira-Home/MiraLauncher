@@ -3,6 +3,7 @@ package app.miralauncher.online
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.core.text.util.LocalePreferences
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.model.P
@@ -52,6 +53,8 @@ enum class Degrees(@StringRes val label: Int, @StringRes val written: Int) {
         fun of(p: Prefs) = entries.firstOrNull { it.name == p[P.weatherUnit] } ?: CELSIUS
         /** For what is on a widget. Null: as it is there. */
         fun ofWidget(p: Prefs) = entries.firstOrNull { it.name == p[P.widgetUnit] }
+        /** What the user has set in Android, or else what is usual in their country. */
+        fun ofPhone() = when (LocalePreferences.getTemperatureUnit()) { LocalePreferences.TemperatureUnit.FAHRENHEIT -> FAHRENHEIT; LocalePreferences.TemperatureUnit.KELVIN -> KELVIN; else -> CELSIUS }
     }
 }
 

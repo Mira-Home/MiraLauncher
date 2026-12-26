@@ -1035,7 +1035,6 @@
     <string name="picture">चित्र</string>
     <string name="picture_n">चित्र %1$d</string>
     <string name="as_on_widget">जैसा विजेट पर है</string>
-    <string name="widget_no_unit">विजेट यह नहीं बताता कि वह कौन-सी इकाई इस्तेमाल करता है, इसलिए Mira संख्या को वैसे ही दिखाता है जैसी वह वहाँ है।</string>
     <string name="widget_tells">Mira इस विजेट को छिपाकर रखता है और इसका तापमान दिखाता है। यह उतना ही नया है जितना मौसम ऐप इसे रखता है।</string>
     <string name="widget_unread">इस विजेट पर ऐसी कोई संख्या नहीं है जिसे Mira पढ़ सके। कुछ को थोड़ा समय चाहिए, या पहले उनके ऐप में जगह चुननी होती है। कुछ तापमान को चित्र की तरह बनाते हैं; हो सकता है उसी ऐप का कोई दूसरा विजेट काम करे।</string>
     <string name="weather_in">मौसम %1$s</string>

@@ -31,10 +31,10 @@ object WidgetReader {
      * [size]: how large it is written.
      */
     class Number(val spot: Spot, val exact: Double, val unit: Degrees?, val degrees: Boolean, val text: String, val size: Float) {
-        /** As it is on the widget, or in another unit if that can be worked out. */
+        /** As it is on the widget, or in another unit. If the widget does not say which one it has, it most likely has that of the phone. */
         fun text(c: Context, to: Degrees? = null): String {
-            val x = if (unit == null || to == null) exact else to.from(unit.celsius(exact))
-            return c.getString((if (unit == null) Degrees.CELSIUS else to ?: unit).written, Math.round(x).toInt())
+            val from = unit ?: Degrees.ofPhone(); val x = if (to == null || to == from) exact else to.from(from.celsius(exact))
+            return c.getString((to ?: unit ?: Degrees.CELSIUS).written, Math.round(x).toInt())
         }
     }
     /** [likely]: its name does not speak against it. */
@@ -44,12 +44,14 @@ object WidgetReader {
 
     /** How the units are written after a number, in all languages of Android. The Latin letters may be small if there is a sign for degrees. */
     private val UNITS = mapOf(
-        Degrees.CELSIUS to "C Celsius С م مئوية ሴ চেঃ 𞤅 से ಸೆ സെ ସେ செ సెల్సి ຊີ සෙල්", Degrees.FAHRENHEIT to "F Fahrenheit Ф ف ፋ ফা 𞤊 फ़ेरन फॅ फ ಫ್ಯಾ ഫാ ଫା ஃபா ఫా ຟ ෆැර",
-        Degrees.KELVIN to "K Kelvin К كلفن ኬ কেলভিন 𞤑 Կ ಕೆ கெல் కె 克耳文 කෙල් කෙ").flatMap { (u, all) -> all.split(' ').map { it to u } }.toMap()
+        Degrees.CELSIUS to "C Celsius С م مئوية ሴ চেঃ 𞤅 से ಸೆ സെ ସେ செ సెల్సి ຊີ සෙල් अंसे سيلسيس", Degrees.FAHRENHEIT to "F Fahrenheit Ф ف فهرنهايت ፋ ফা 𞤊 फ़ेरन फेरन फॅ फा फ ফাঃ فارن ಫ್ಯಾ ഫാ ଫା ஃபா ఫా ຟ ෆැර",
+        Degrees.KELVIN to "K Kelvin К كلفن ኬ কেলভিন 𞤑 Կ ಕೆ கெல் కె 克耳文 කෙල් කෙ के ڪيلونز").flatMap { (u, all) -> all.split(' ').map { it to u } }.toMap()
+    /** Words for degrees that some languages have in place of the sign. */
+    private const val DEGREE = "gradë|ອົງສາ|درجة|ڊگريز?"
     private const val NUMBER = "([0-9]{1,3})(?:[.,٫]([0-9]{1,2}))?"
     private const val WORD = "\\p{L}[\\p{L}\\p{M}\\u200D]*"
-    /** 23°, -3 °C, 73F, 21.5°, 294 K, 270°K, and with a word in between as in Polish and Lao. A dash between two numbers is not a minus. */
-    private val DEGREES = Regex("((?<![0-9°CF] ?)- ?)?(?<![0-9.,٫])$NUMBER(?: ?°( ?)($WORD)?(?! ?[0-9]{1,2} ?['′’])| ?(?:(?:st\\.|gradë|ອົງສາ|د|درجة) )?($WORD))")
+    /** 23°, -3 °C, 73F, 21.5°, 294 K, 270°K, and with a word or a short form of it in between. A dash between two numbers is not a minus. */
+    private val DEGREES = Regex("((?<![0-9°CF] ?)- ?)?(?<![0-9.,٫])$NUMBER(?: ?°( ?)($WORD)?(?! ?[0-9]{1,2} ?['′’])| ?(?:(?:st\\.|د|($DEGREE)) ($WORD)|($DEGREE)(?!\\p{L})|($WORD)))")
     /** Some languages have all of it before the number. */
     private val BEFORE = Regex("(?:($WORD)?°($WORD)?|($WORD)\\.?)(?: ʻe)? ?(- ?)?$NUMBER°?")
     private val ALONE = Regex("(- ?)?$NUMBER")
@@ -75,9 +77,15 @@ object WidgetReader {
             val t = plain(text); val next = texts.getOrNull(i + 1)?.third?.let(::plain)
             fun one(n: Int, m: List<String>, unit: Degrees?, sure: Boolean) = Number(s.copy(part = n), "${m[1]}.${m[2].ifEmpty { "0" }}".toDouble().let { if (m[0].isEmpty()) it else -it }, unit, sure, text, x.textSize)
             val sure = DEGREES.findAll(t).mapNotNull { m ->
-                val (_, _, _, gap, after, word) = m.destructured; val sign = word.isEmpty(); val unit = unit(if (sign) after else word, sign) ?: if (sign && after.isEmpty()) unit(t.take(m.range.first).trimEnd(' ', '.').takeLastWhile { it.isLetter() || it.category in MARKED }, true) else null
-                // Without a sign for degrees, "5 K" is something else.
-                if (sign && gap.isEmpty() && COMPASS.matches(after) || !sign && (unit == null || unit == Degrees.KELVIN && m.groupValues[2].length < 3)) null else m to unit
+                val g = m.groupValues; val inWords = (g[6] + g[8]).isNotEmpty(); val word = g[7] + g[9]
+                if (word.isEmpty() && !inWords) {
+                    if (g[4].isEmpty() && COMPASS.matches(g[5])) return@mapNotNull null
+                    val before = t.take(m.range.first).trimEnd(' ', '.').takeLastWhile { it.isLetter() || it.category in MARKED }
+                    m to (unit(g[5], true) ?: if (g[5].isEmpty()) unit(before, true) else null)
+                } else {
+                    // Without anything for degrees, "5 K" is something else.
+                    val unit = unit(word, false); if (inWords || unit != null && (unit != Degrees.KELVIN || g[2].length == 3)) m to unit else null
+                }
             }.toList().mapIndexed { n, (m, unit) -> one(n, m.groupValues.drop(1), unit, true) }
             if (sure.isNotEmpty()) return@flatMapIndexed sure
             BEFORE.matchEntire(t)?.let { m ->

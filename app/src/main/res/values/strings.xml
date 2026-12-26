@@ -1216,7 +1216,6 @@
     <string name="picture_n">Picture %1$d</string>
     <!-- A temperature unit: the same one as on the weather widget -->
     <string name="as_on_widget">As on the widget</string>
-    <string name="widget_no_unit">The widget does not say which unit it uses, so Mira shows the number as it is there.</string>
     <string name="widget_tells">Mira keeps this widget out of sight and shows the temperature from it. It is as new as the weather app keeps it.</string>
     <string name="widget_unread">There is no number on this widget that Mira can read. Some need a moment, or a place to be chosen in their app first. Others draw the temperature as a picture; another widget of the same app may work.</string>
     <!-- Searched for on the web, with the name of a place -->

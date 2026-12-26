@@ -1015,7 +1015,6 @@
     <string name="picture">그림</string>
     <string name="picture_n">그림 %1$d</string>
     <string name="as_on_widget">위젯과 같게</string>
-    <string name="widget_no_unit">위젯에 단위가 표시되지 않아 Mira가 숫자를 있는 그대로 표시합니다.</string>
     <string name="widget_tells">Mira는 이 위젯을 보이지 않게 두고 거기 있는 기온을 표시합니다. 날씨 앱이 업데이트하는 만큼 최신입니다.</string>
     <string name="widget_unread">이 위젯에는 Mira가 읽을 수 있는 숫자가 없습니다. 잠시 기다려야 하거나 먼저 해당 앱에서 장소를 선택해야 하는 위젯도 있습니다. 기온을 그림으로 그리는 위젯도 있으니, 같은 앱의 다른 위젯을 사용해 보세요.</string>
     <string name="weather_in">날씨 %1$s</string>

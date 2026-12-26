@@ -981,8 +981,8 @@ class Page : PreferenceFragmentCompat() {
         only(from == WeatherFrom.ONLINE, here) { link(str(R.string.place), Place.read(p[P.weatherPlace])?.name ?: str(R.string.choose_place)) { GoOnline.place(c, Online.WEATHER, P.weatherPlace, { isAdded && !isStateSaved }) { reload() } } }
         if (from == WeatherFrom.BREEZY && !bare && !indexing) breezy()
         only(from == WeatherFrom.WIDGET, here) { widgetWeather() }
-        // What is on a widget is in the unit of the app that made it.
-        only(from != null && from != WeatherFrom.WIDGET, here) { choice(P.weatherUnit, str(R.string.temperature_unit), Degrees.entries.associate { it.name to str(it.label) }) }
+        // A widget has a setting of its own for this, as it may be in the right unit already.
+        if (from != WeatherFrom.WIDGET) only(from != null, here) { choice(P.weatherUnit, str(R.string.temperature_unit), Degrees.entries.associate { it.name to str(it.label) }) }
     }
     private val weatherSetup = WeatherSetup(this) { activity?.takeIf { isAdded && !isStateSaved } }
     /** The weather was just turned on. */
@@ -1015,12 +1015,8 @@ class Page : PreferenceFragmentCompat() {
                 // A number that is only a part of a line is shown with the rest of it.
                 Question(c).setTitle(str(R.string.which_temperature)).setItems(all.map { n -> n.text(c).let { if (n.text.length > it.length + 2) "$it   (${n.text})" else it } }.toTypedArray()) { _, i -> w.choose(all[i]) }.show()
             }
-            only(shown != null, str(R.string.temperature)) {
-                val units = mapOf("" to str(R.string.as_on_widget)) + Degrees.entries.associate { it.name to str(it.label) }
-                if (shown?.unit != null || indexing) choice(P.widgetUnit, str(R.string.temperature_unit), units) { reload() }
-                // Without knowing what it is in, it can't be turned into another.
-                else Preference(c).add(str(R.string.temperature_unit), str(R.string.widget_no_unit)) { isEnabled = false }
-            }
+            // The search finds just the one that is in use.
+            if (!indexing || WeatherFrom.chosen(c) == WeatherFrom.WIDGET) only(shown != null, str(R.string.temperature)) { choice(P.widgetUnit, str(R.string.temperature_unit), mapOf("" to str(R.string.as_on_widget)) + Degrees.entries.associate { it.name to str(it.label) }) { reload() } }
             val signs = w.pictures
             only(signs.isNotEmpty() && now != null, str(R.string.card_widget)) {
                 Tiles(c) { l -> l.map { i -> ImageView(c).apply { signs.getOrNull(i.toInt())?.let { setTag(R.id.tile_ground, WidgetBox.GROUND); setImageDrawable(w.drawn(it)) } } } }.add(str(R.string.picture)) {
