@@ -2,6 +2,8 @@ package app.miralauncher
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.os.Build
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -37,7 +39,10 @@ class RealBreezyTest {
         // As a user would. The permission is Breezy Weather's own, so it did not exist yet when Mira was installed.
         open(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "weather"))
         assertTrue("no page about the weather", tap(exactly(app.getString(R.string.weather_from)))); assertTrue("not on offer", tap(exactly(app.getString(R.string.from_breezy))))
-        assertTrue("nothing is explained", tap(exactly(app.getString(R.string.agree)))); assertTrue("Android does not ask", tap(By.res(Pattern.compile(".*:id/permission_allow_button"))))
+        assertTrue("nothing is explained", tap(exactly(app.getString(R.string.agree))))
+        // On a phone without a navigation bar, System UI of Android 8.0 fails in StatusBar.onKeyguardOccludedChanged at some windows, of other apps too. The question is still there behind the message about that.
+        if (Build.VERSION.SDK_INT == 26 && tap(By.res("android:id/aerr_close"), 4_000)) Log.w("MiraTest", "System UI has stopped")
+        assertTrue("Android does not ask", tap(By.res(Pattern.compile(".*:id/permission_allow_button"))))
         assertTrue("allowed, but nothing came of it", waitFor(10_000) { b.allowed() && WeatherFrom.ready(app) == WeatherFrom.BREEZY })
         assertEquals("no place yet", Breezy.State.EMPTY, b.look().first)
 
@@ -48,7 +53,7 @@ class RealBreezyTest {
             val x = b.look().second!!; assertTrue("it follows the phone", x.isCurrentPosition); val w = Breezy.read(x, Degrees.CELSIUS)
             assertTrue("$w", w != null && w.now in -70..60); assertTrue("${w!!.days}", w.days.isNotEmpty() && w.days.all { it.low <= it.high && it.low > -80 && it.high < 65 })
             theSameOnItsWidget(listOf(w, Breezy.read(x, Degrees.FAHRENHEIT)!!).map { it.now })
-        } else android.util.Log.w("MiraTest", "Breezy Weather has not found out where it is, so there was no weather to read")
+        } else Log.w("MiraTest", "Breezy Weather has not found out where it is, so there was no weather to read")
         ins.runOnMainSync { WeatherFrom.use(app, null) }; device.pressHome()
     }
 
