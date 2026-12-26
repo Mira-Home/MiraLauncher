@@ -2,13 +2,11 @@ package app.miralauncher.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Bitmap
 import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.graphics.ColorUtils
-import androidx.preference.Preference
-import androidx.preference.PreferenceViewHolder
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.apps.AppEntry
@@ -38,37 +36,41 @@ internal fun folderTile(c: Context, preview: String, shape: String) = App.of(c).
     folderLook = FolderLook(preview, shape, color, p[P.folderIconOutline], p[P.glass])
 } }
 
-/** Part of the home screen, dock, drawer or a folder, over the real wallpaper, drawn by what draws the real ones. It follows every change at once. With [look], half of it are icons that an icon pack does not cover. With [older], all of it are older icons: those of apps that are here, and at least one example. */
-class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false) : Preference(c), SharedPreferences.OnSharedPreferenceChangeListener {
-    private val app = App.of(c)
+/**
+ * What something looks like with what is set now, over the real wallpaper, drawn by what draws the real one. It follows every change at once.
+ * Only what is in it has to be said: that is asked for again whenever it could be different.
+ */
+abstract class Sample(c: Context) : Hole(c), SharedPreferences.OnSharedPreferenceChangeListener {
+    protected val app = App.of(c)
+    private val again: () -> Unit = { fill() }
+    private val moved: (Set<Bitmap>) -> Unit = { app.icons.late += it; fill() }
+    init { id = R.id.sample; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); app.icons.watchers += again; app.icons.movers += moved; fill() }
+    override fun onDetachedFromWindow() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); app.icons.watchers -= again; app.icons.movers -= moved; super.onDetachedFromWindow() }
+    override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = fill()
+    protected abstract fun fill()
+}
+
+/** Part of the home screen, dock, drawer or a folder. With [look], half of it are icons that an icon pack does not cover. With [older], all of it are older icons: those of apps that are here, and examples. */
+class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false) : Sample(c) {
     private val apps = app.sampleApps()
     private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
         ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
-    private var hole: Hole? = null; private var bare = last[older]?.takeIf { (look || older) && it.first == app.prefs[P.iconPack] }?.second.orEmpty(); private var barePack: String? = if (bare.isEmpty()) null else last[older]?.first
+    private var bare = last[older]?.takeIf { (look || older) && it.first == app.prefs[P.iconPack] }?.second.orEmpty(); private var barePack: String? = if (bare.isEmpty()) null else last[older]?.first
 
-    init { layoutResource = R.layout.sample; isSelectable = false }
-
-    override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); app.icons.watchers += again; app.icons.movers += moved; seek() }
-    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); app.icons.watchers -= again; app.icons.movers -= moved; hole = null; super.onDetached() }
-    private val moved: (Set<android.graphics.Bitmap>) -> Unit = { app.icons.late += it; again() }
-    private val again: () -> Unit = { hole?.let(::fill) }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); seek() }
+    override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) { super.onSharedPreferenceChanged(sp, key); if (key == P.iconPack.key) seek() }
     private fun seek() {
         val pack = app.prefs[P.iconPack]; if (!look && !older || pack == barePack) return
-        val all = (app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }; fun found(l: List<AppEntry>) { if (barePack == pack) { bare = l; last[older] = pack to l; again() } }
+        val all = (app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }; fun found(l: List<AppEntry>) { if (barePack == pack) { bare = l; last[older] = pack to l; fill() } }
         barePack = pack; bare = emptyList(); if (older) app.icons.older(all, 3, ::found) else if (pack.isNotEmpty()) app.icons.uncovered(all, 2) { l, _ -> found(l) }
     }
     /** Found last, so that a page which is built anew shows the same at once. */
     private companion object { val last = HashMap<Boolean, Pair<String, List<AppEntry>>>() }
-    override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = again()
-
-    override fun onBindViewHolder(h: PreferenceViewHolder) {
-        super.onBindViewHolder(h)
-        h.itemView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        hole = (h.itemView as FrameLayout).findViewById<Hole>(R.id.sample).also(::fill)
-    }
 
     private fun icon(e: AppEntry, s: CellStyle) = IconView(context, s).apply { label = e.label; icon = app.icons.of(e) }
-    private fun folder(title: String, icons: List<android.graphics.Bitmap>, s: CellStyle, look: Look) = app.prefs.let { p -> IconView(context, s).apply {
+    private fun folder(title: String, icons: List<Bitmap>, s: CellStyle, look: Look) = app.prefs.let { p -> IconView(context, s).apply {
         label = title; folder = icons.take(FolderShape.room(p[P.folderPreview]))
         folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), s.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), p[P.folderIconOutline], p[P.glass])
     } }
@@ -84,9 +86,9 @@ class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = f
 
     private fun LinearLayout.cells(all: List<View?>, gap: Int = 0) = all.forEach { v -> addView(v ?: View(context), LinearLayout.LayoutParams(0, if (v == null) 1 else -2, 1f).apply { setMargins(gap, 0, gap, 0) }) }
 
-    private fun fill(to: Hole) {
-        val p = app.prefs; val look = Look(context, p); val pad = context.dp(12)
-        to.removeAllViews(); to.gravity = Gravity.CENTER; to.minimumHeight = context.dp(116); to.setPadding(pad, pad, pad, pad); to.over = null; to.part = if (cell === P.dockCell) 1f else .3f
+    override fun fill() {
+        val p = app.prefs; val look = Look(context, p); val pad = dp(12)
+        removeAllViews(); gravity = Gravity.CENTER; minimumHeight = dp(116); setPadding(pad, pad, pad, pad); over = null; part = if (cell === P.dockCell) 1f else .3f
         when {
             cell === P.dockCell -> {
                 val s = look.dock(context); val cols = p[P.dockCols]
@@ -98,13 +100,13 @@ class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = f
                 }
                 // As on the home screen, it lies at the bottom.
                 val side = context.dp(p[P.dockPadW])
-                to.setPadding(0, context.dp(36), 0, 0); to.gravity = Gravity.BOTTOM
-                to.addView(dock, LinearLayout.LayoutParams(-1, -2).apply { setMargins(side, 0, side, 0) })
+                setPadding(0, context.dp(36), 0, 0); gravity = Gravity.BOTTOM
+                addView(dock, LinearLayout.LayoutParams(-1, -2).apply { setMargins(side, 0, side, 0) })
             }
             cell === P.drawerCell -> {
                 val s = look.drawerCell(context); val each = p[P.drawerCards] && p[P.drawerCardEach]
-                to.over = android.graphics.drawable.ColorDrawable(look.drawer)
-                to.addView(LinearLayout(context).apply {
+                over = android.graphics.drawable.ColorDrawable(look.drawer)
+                addView(LinearLayout(context).apply {
                     id = R.id.sample_drawer; gravity = Gravity.CENTER; if (p[P.drawerCards] && !each) background = look.card(context)
                     cells(apps.take(4).map { e -> icon(e, s).apply { if (each) background = look.card(context) } }, if (each) context.dp(4) else 0)
                 }, LinearLayout.LayoutParams(-1, -2))
@@ -112,17 +114,17 @@ class Sample(c: Context, private val cell: P.Cell, private val look: Boolean = f
             cell === P.folderCell -> {
                 // One that is closed, next to the window it opens.
                 val s = look.folderCell(context)
-                to.addView(folder(name, apps.map(app.icons::of), look.desktop(context), look).apply { id = R.id.sample_folder }, LinearLayout.LayoutParams(0, -2, 1f))
-                to.addView(LinearLayout(context).apply {
+                addView(folder(name, apps.map(app.icons::of), look.desktop(context), look).apply { id = R.id.sample_folder }, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(LinearLayout(context).apply {
                     gravity = Gravity.CENTER; setPadding(context.dp(6), pad, context.dp(6), pad); background = look.panel(look.folder, context.dp(p[P.folderRadius]).toFloat())
                     elevation = if (p[P.folderShadow]) context.dp(6).toFloat() else 0f; cells(apps.take(3).map { icon(it, s) })
                 }, LinearLayout.LayoutParams(0, -2, 2.6f).apply { marginStart = context.dp(6) })
             }
-            older -> { val s = look.desktop(context); to.cells(bare.map { icon(it, s) } + List(4 - bare.size) { i -> IconView(context, s).apply { label = context.str(R.string.example); icon = app.icons.example(i) } }) }
+            older -> { val s = look.desktop(context); cells(bare.map { icon(it, s) } + List(4 - bare.size) { i -> IconView(context, s).apply { label = context.str(R.string.example); icon = app.icons.example(i) } }) }
             else -> {
                 val s = look.desktop(context)
                 val mine = app.store.inBox(Box.DESKTOP, p[P.defaultPage]).sortedWith(compareBy({ it.y }, { it.x })).filter { i -> bare.none { it.key == (i.target as? Launchable.App)?.let(app.apps::find)?.key } }.mapNotNull { own(it, s, look) }.take(4 - bare.size)
-                to.cells(mine + (apps - bare.toSet()).take(4 - bare.size - mine.size).map { icon(it, s) } + bare.map { icon(it, s) })
+                cells(mine + (apps - bare.toSet()).take(4 - bare.size - mine.size).map { icon(it, s) } + bare.map { icon(it, s) })
             }
         }
     }

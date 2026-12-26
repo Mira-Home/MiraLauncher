@@ -1,6 +1,7 @@
 package app.miralauncher.ui
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -23,36 +24,65 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.core.graphics.ColorUtils
+import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.icons.IconStyle
 import app.miralauncher.model.P
+import app.miralauncher.model.Support
 import app.miralauncher.str
 import kotlin.math.ceil
 
 /**
- * One entry. With a [symbol] it is a button in the strip at the top, otherwise a line of its own.
+ * One entry. With a [symbol] it is a button in the strip at the top, unless it is to be a [line] all the same. Without one it always is.
  * [drag] is called when the entry is held or its handle touched, and starts dragging what it stands for.
  */
-class MenuRow(val label: String, val icon: Bitmap? = null, val symbol: Int = 0, val drag: ((View) -> Unit)? = null, val act: () -> Unit)
+class MenuRow(val label: String, val icon: Bitmap? = null, val symbol: Int = 0, val drag: ((View) -> Unit)? = null, val line: Boolean = false, val act: () -> Unit)
+
+/**
+ * What the menu of an app can offer, in the order in which it does. The [title] is for where it is chosen, away from any app.
+ * What is a [line] is needed less often than what is in the strip, or cannot be said in a word.
+ */
+enum class MenuEntry(@StringRes val label: Int, @DrawableRes val symbol: Int, @StringRes val title: Int = label, val line: Boolean = false, val home: Boolean = true, val drawer: Boolean = true) {
+    NOTIFICATIONS(R.string.notifications, R.drawable.ic_bell),
+    SHORTCUTS(R.string.app_shortcuts, R.drawable.ic_shortcut),
+    EDIT(R.string.edit, R.drawable.ic_edit),
+    REMOVE(R.string.remove, R.drawable.ic_remove, drawer = false),
+    HIDE(R.string.menu_hide, R.drawable.ic_hide, home = false),
+    WIDGETS(R.string.menu_widgets, R.drawable.ic_widgets),
+    INFO(R.string.menu_info, R.drawable.ic_info, R.string.menu_app_info),
+    STORE(R.string.app_store, R.drawable.ic_store),
+    RELAUNCH(R.string.relaunch, R.drawable.ic_restart, line = true),
+    CLOSE(R.string.close_app, R.drawable.ic_close_app, line = true),
+    SAVE(R.string.save_apk, R.drawable.ic_save, line = true),
+    UNINSTALL(R.string.menu_uninstall, R.drawable.ic_uninstall);
+
+    fun isIn(drawer: Boolean) = if (drawer) this.drawer else home
+
+    companion object { /** Those that this version of Android allows. */ val here get() = entries.filter { it != CLOSE || Support.closeApps } }
+}
 
 /**
  * Long-press menu: what can be done with the icon as a strip of buttons, and what the app itself offers below. It points at
  * what it belongs to. It lives in the launcher window so a drag can continue underneath it.
+ * [ground] is the colour of what it lies on, and [room] how wide it may get at most.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility", "RtlHardcoded")
-class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private val x0: Int, private val top: Int, private val bottom: Int) : FrameLayout(l) {
-    private val bg = l.look.popup
-    private val ink = Look.textOn(l.look.seen(bg, l.ground()))
+class PopupMenu(c: Context, private val look: Look, ground: Int?, rows: List<MenuRow>, room: Int, private val close: () -> Unit) : FrameLayout(c) {
+    private val bg = look.popup
+    private val ink = Look.textOn(look.seen(bg, ground))
     /** One or two buttons and nothing else would be a tiny menu: those get lines of their own instead. */
     private val lines = rows.size <= 2
-    private val strip = if (lines) emptyList() else rows.filter { it.symbol != 0 }
+    private val strip = if (lines) emptyList() else rows.filter { it.symbol != 0 && !it.line }
     /** Lies over the background, which may be glass. */
     private val tint = if (strip.size < rows.size) ColorUtils.setAlphaComponent(ink, 18) else Color.TRANSPARENT
     private val beak = dp(8)
     private var below = false
     private var beakX = 0f
-    private val round = dp(l.app.prefs[P.popupRadius]).toFloat()
+    private val radius = dp(App.of(c).prefs[P.popupRadius])
+    private val round = radius.toFloat()
     /** The menu and its arrow, in one piece: with one background, one line around it and one shadow. */
     private val shape = Path()
     /** Where the line runs: half its width inside the edge. Cutting a wider one off with a clip leaves steps on Android 13 and newer. */
@@ -60,7 +90,7 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
     private val body = RectF()
     private var glass: Drawable? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val card = ScrollView(l).apply { outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, round) }; clipToOutline = true; isVerticalScrollBarEnabled = false }
+    private val card = ScrollView(c).apply { outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, round) }; clipToOutline = true; isVerticalScrollBarEnabled = false }
 
     init {
         setWillNotDraw(false)
@@ -70,43 +100,43 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
             if (Build.VERSION.SDK_INT >= 30) o.setPath(shape) else o.setRoundRect(body.left.toInt(), body.top.toInt(), body.right.toInt(), body.bottom.toInt(), round)
             o.alpha = Color.alpha(bg) / 255f
         } }
-        val col = LinearLayout(l).apply { orientation = LinearLayout.VERTICAL }
-        val names = strip.map { row -> NameText(l, 11f).apply { text = row.label; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(3), dp(1), 0) } }
+        val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        val names = strip.map { row -> NameText(c, 11f).apply { text = row.label; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(3), dp(1), 0) } }
         // As wide as the names need, and longer ones get more of it.
         val needs = names.map { maxOf(it.need(), dp(60)) }
         // The names of shortcuts get the room they need too, but not every long message, which would make it as wide as the screen.
-        val words = TextView(l).apply { textSize = 15f }.paint
-        val rowNeeds = rows.filter { it !in strip }.maxOfOrNull { r -> ceil(words.measureText(r.label.toString())).toInt() + dp(2) + (if (r.symbol != 0 || r.icon != null) dp(40) else 0) + if (r.drag != null) dp(64) else dp(28) } ?: 0
-        val width = minOf(maxOf(dp(230), needs.sum() + dp(8), minOf(rowNeeds, (dp(280) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())), resources.displayMetrics.widthPixels - l.insets.left - l.insets.right - dp(16))
-        if (strip.isNotEmpty()) col.addView(LinearLayout(l).apply {
+        val words = TextView(c).apply { textSize = 15f }.paint
+        val rowNeeds = rows.filter { it !in strip }.maxOfOrNull { r -> ceil(words.measureText(r.label)).toInt() + dp(2) + (if (r.symbol != 0 || r.icon != null) dp(40) else 0) + if (r.drag != null) dp(64) else dp(28) } ?: 0
+        val width = minOf(maxOf(dp(230), needs.sum() + dp(8), minOf(rowNeeds, (dp(280) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())), room)
+        if (strip.isNotEmpty()) col.addView(LinearLayout(c).apply {
             setBackgroundColor(tint); setPadding(dp(4), 0, dp(4), 0)
-            strip.forEachIndexed { i, row -> addView(LinearLayout(l).apply {
+            strip.forEachIndexed { i, row -> addView(LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), dp(8).toFloat())
-                addView(ImageView(l).apply { setImageResource(row.symbol); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(dp(22), dp(22)))
+                addView(ImageView(c).apply { setImageResource(row.symbol); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(dp(22), dp(22)))
                 addView(names[i], LinearLayout.LayoutParams(-1, -2))
-                setOnClickListener { l.closePopup(); row.act() }
+                setOnClickListener { close(); row.act() }
             }, LinearLayout.LayoutParams(needs[i], dp(62), 1f)) }
         }, LinearLayout.LayoutParams(width, -2))
-        for (row in rows) if (row !in strip) col.addView(LinearLayout(l).apply {
+        for (row in rows) if (row !in strip) col.addView(LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(14), 0, dp(if (row.drag != null) 6 else 14), 0); background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), 0f)
-            val icon = ImageView(l).apply { setImageBitmap(row.icon) }
+            val icon = ImageView(c).apply { setImageBitmap(row.icon) }
             if (row.symbol != 0) { icon.setImageResource(row.symbol); icon.imageTintList = ColorStateList.valueOf(ink); addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) }) }
             else if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })
-            addView(TextView(l).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = row.label; textSize = 15f; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = row.label; textSize = 15f; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
             row.drag?.let { drag ->
-                addView(ImageView(l).apply {
-                    setImageResource(R.drawable.ic_handle); imageTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 110)); setPadding(dp(12), dp(12), dp(12), dp(12)); contentDescription = l.str(R.string.drag_to_home)
+                addView(ImageView(c).apply {
+                    setImageResource(R.drawable.ic_handle); imageTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 110)); setPadding(dp(12), dp(12), dp(12), dp(12)); contentDescription = c.str(R.string.drag_to_home)
                     setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) drag(icon); false }
                 }, LinearLayout.LayoutParams(dp(44), dp(46)))
                 setOnLongClickListener { drag(icon); true }
             }
-            setOnClickListener { l.closePopup(); row.act() }
+            setOnClickListener { close(); row.act() }
         }, LinearLayout.LayoutParams(width, dp(48)))
         card.addView(col)
     }
 
-    /** Above the icon if it fits there, otherwise below it. */
-    fun show(root: ViewGroup, insets: Rect) {
+    /** Above the icon if it fits there, otherwise below it. The icon has its middle at [x0], and goes from [top] to [bottom]. */
+    fun show(root: ViewGroup, insets: Rect, x0: Int, top: Int, bottom: Int) {
         card.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
         val w = card.measuredWidth
         val room = root.height - insets.top - insets.bottom - dp(16) - beak
@@ -114,20 +144,28 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
         val left = (x0 - w / 2).coerceIn(insets.left + dp(8), maxOf(insets.left + dp(8), root.width - insets.right - w - dp(8)))
         val above = top - h - beak - dp(2) >= insets.top + dp(8)
         below = !above && bottom + dp(2) + beak + h <= root.height - insets.bottom - dp(8)
-        val corner = dp(l.app.prefs[P.popupRadius]) + beak
+        val corner = radius + beak
         beakX = (x0 - left).toFloat().coerceIn(minOf(corner, w / 2).toFloat(), maxOf(w - corner, w / 2).toFloat())
-        addView(card, LayoutParams(w, h).apply { topMargin = beak; bottomMargin = beak })
+        hold(w, h)
         // Placed from the left, whichever way the language runs: x counts from there.
         root.addView(this, LayoutParams(w, h + 2 * beak, Gravity.TOP or Gravity.LEFT))
         x = left.toFloat()
         y = (when { above -> top - h - 2 * beak - dp(2); below -> bottom + dp(2); else -> { beakX = -1f; insets.top + dp(8) } }).toFloat()
         draft(w, h)
-        val ms = l.look.ms(140)
+        val ms = look.ms(140)
         if (ms > 0) {
             pivotX = maxOf(beakX, 0f); pivotY = if (below) 0f else h + 2f * beak
             alpha = 0f; scaleX = .85f; scaleY = .85f; animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(ms).start()
         }
     }
+
+    /** Only to look at, above the middle of an icon. */
+    fun still() = apply {
+        card.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED); val w = card.measuredWidth; val h = card.measuredHeight
+        beakX = w / 2f; layoutParams = LayoutParams(w, h + 2 * beak); hold(w, h); draft(w, h)
+    }
+
+    private fun hold(w: Int, h: Int) = addView(card, LayoutParams(w, h).apply { topMargin = beak; bottomMargin = beak })
 
     private fun draft(w: Int, h: Int) {
         val b = beak.toFloat()
@@ -137,7 +175,7 @@ class PopupMenu(private val l: LauncherActivity, rows: List<MenuRow>, private va
             p.reset(); p.addRoundRect(RectF(body).apply { inset(d, d) }, r, r, Path.Direction.CW)
             if (beakX >= 0) p.op(arrow(h, d), Path.Op.UNION)
         }
-        glass = if (l.look.glass) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape).apply { setBounds(0, 0, w, h + 2 * beak) } else null
+        glass = if (look.glass) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape).apply { setBounds(0, 0, w, h + 2 * beak) } else null
     }
 
     /** The arrow, with a slightly rounded tip. It reaches a little into the menu, so that the two join without a seam. */

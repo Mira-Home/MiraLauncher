@@ -159,6 +159,9 @@ internal val Context.screen: ShadedActivity? get() = generateSequence(this) { (i
 /** The colours that apply here: those of the page, or in a question its own. Null for Mira's. */
 val Context.paint: Ink? get() = screen?.shades?.let { if (this is ShadedActivity) it.page else it.bar }
 
+/** The colour of the page. */
+fun Context.ground(): Int = screen?.shades?.page?.ground ?: obtainStyledAttributes(intArrayOf(android.R.attr.windowBackground)).run { getColor(0, 0).also { recycle() } }
+
 /** A colour of the theme, or what the user's own colours have in its place. */
 fun Context.colorOf(attr: Int): Int {
     paint?.run { when (attr) { android.R.attr.textColorPrimary -> return text; android.R.attr.textColorSecondary -> return dim; android.R.attr.colorAccent, androidx.appcompat.R.attr.colorAccent -> return accent } }

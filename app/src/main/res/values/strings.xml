@@ -1113,6 +1113,7 @@
     <string name="feed_own">Inbuilt</string>
     <!-- The name under an icon that shows what a setting does and belongs to no app -->
     <string name="example">Example</string>
+    <string name="sample_notice">New message</string>
     <string name="prefer_round">Prefer round legacy icons</string>
     <string name="page_cards">Cards</string>
     <string name="card_places">Card locations</string>

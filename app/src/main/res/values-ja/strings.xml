@@ -925,6 +925,7 @@
     <string name="shape_cut">カット</string>
     <string name="feed_own">内蔵</string>
     <string name="example">例</string>
+    <string name="sample_notice">新しいメッセージ</string>
     <string name="prefer_round">古い丸形アイコンを優先</string>
     <string name="page_cards">カード</string>
     <string name="card_places">カードの表示場所</string>

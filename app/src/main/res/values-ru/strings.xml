@@ -982,6 +982,7 @@
     <string name="shape_cut">Срезанный</string>
     <string name="feed_own">Встроенный</string>
     <string name="example">Пример</string>
+    <string name="sample_notice">Новое сообщение</string>
     <string name="prefer_round">Предпочитать круглые старые значки</string>
     <string name="page_cards">Карточки</string>
     <string name="card_places">Где показывать карточки</string>

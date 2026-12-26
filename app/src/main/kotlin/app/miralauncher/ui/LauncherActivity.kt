@@ -728,7 +728,7 @@ class LauncherActivity : AppCompatActivity() {
 
     fun menu(rows: List<MenuRow>, x: Int, top: Int, bottom: Int) {
         closePopup()
-        popup = PopupMenu(this, rows, x, top, bottom).also { it.show(root, insets) }
+        popup = PopupMenu(this, look, ground(), rows, resources.displayMetrics.widthPixels - insets.left - insets.right - dp(16), ::closePopup).also { it.show(root, insets, x, top, bottom) }
     }
 
     /** Holding an empty spot: the page steps back, with everything for the home screen as a whole around it. */
@@ -759,11 +759,12 @@ class LauncherActivity : AppCompatActivity() {
         val t = item.target
         val rows = ArrayList<MenuRow>()
         val offers = ArrayList<MenuRow>()
+        fun offer(e: MenuEntry, act: () -> Unit) { rows += MenuRow(str(e.label), symbol = e.symbol, line = e.line, act = act) }
         if (offered(item)) {
             val pkg = (t as Launchable.App).component.packageName
             rows += MenuRow(str(R.string.install), symbol = R.drawable.ic_store) { actions.install(pkg) }
-            if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editApp(item) }
-            rows += MenuRow(str(R.string.remove), symbol = R.drawable.ic_remove) { app.apps.dismiss(pkg, true); rebuild() }
+            if (!locked) offer(MenuEntry.EDIT) { editApp(item) }
+            offer(MenuEntry.REMOVE) { app.apps.dismiss(pkg, true); rebuild() }
             return menu(rows, b.centerX(), b.top, b.bottom)
         }
         if ("SHORTCUTS" in show && t is Launchable.App) app.apps.shortcuts(t.component.packageName, t.profile).take(5).forEach { s ->
@@ -775,24 +776,24 @@ class LauncherActivity : AppCompatActivity() {
         if (item.type == ItemType.SEARCH_BAR) rows += barRows()
         val group = groupOf(item)
         if (group != null) {
-            if (!locked) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { editFolder(group) }
+            if (!locked) offer(MenuEntry.EDIT) { editFolder(group) }
             // Inside a folder or on another tab it would be unclear where it is hidden from.
-            if (fromDrawer && "HIDE" in show && folders.isEmpty() && drawer.inMain) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { hideFolder(group) }
+            if (fromDrawer && "HIDE" in show && folders.isEmpty() && drawer.inMain) offer(MenuEntry.HIDE) { hideFolder(group) }
         }
-        if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) rows += MenuRow(str(R.string.edit), symbol = R.drawable.ic_edit) { if (fromDrawer && t is Launchable.App) editApp(item) else editItem(item) }
+        if (group == null && !locked && "EDIT" in show && item.type != ItemType.WIDGET && item.type != ItemType.SEARCH_BAR) offer(MenuEntry.EDIT) { if (fromDrawer && t is Launchable.App) editApp(item) else editItem(item) }
         if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow(str(R.string.menu_resize), symbol = R.drawable.ic_resize) {
             closeResize()
             (v.parent as? CellLayout)?.let { c -> resize = ResizeFrame(this, item, c, v).also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) } }
         }
-        if (!locked && !fromDrawer && "REMOVE" in show) rows += MenuRow(str(R.string.remove), symbol = R.drawable.ic_remove) { removeItem(item); rebuild() }
-        if (fromDrawer && "HIDE" in show && t is Launchable.App) rows += MenuRow(str(R.string.menu_hide), symbol = R.drawable.ic_hide) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
-        if (!locked && t is Launchable.App && "WIDGETS" in show && widgets.has(t.component.packageName)) rows += MenuRow(str(R.string.menu_widgets), symbol = R.drawable.ic_widgets) { closeFolders(); openWidgets(t.component.packageName) }
-        if (t is Launchable.App && "INFO" in show) rows += MenuRow(str(R.string.menu_info), symbol = R.drawable.ic_info) { actions.appInfo(t) }
-        if (t is Launchable.App && "STORE" in show) rows += MenuRow(str(R.string.app_store), symbol = R.drawable.ic_store) { actions.install(t.component.packageName) }
-        if (t is Launchable.App && "RELAUNCH" in show && t.profile <= 0) rows += MenuRow(str(R.string.relaunch)) { actions.relaunch(t) }
-        if (t is Launchable.App && "CLOSE" in show && Support.closeApps && t.profile <= 0) rows += MenuRow(str(R.string.close_app)) { actions.close(t) }
-        if (t is Launchable.App && "SAVE" in show) rows += MenuRow(str(R.string.save_apk)) { actions.saveApk(t) }
-        if (t is Launchable.App && "UNINSTALL" in show) rows += MenuRow(str(R.string.menu_uninstall), symbol = R.drawable.ic_uninstall) { actions.uninstall(t) }
+        if (!locked && !fromDrawer && "REMOVE" in show) offer(MenuEntry.REMOVE) { removeItem(item); rebuild() }
+        if (fromDrawer && "HIDE" in show && t is Launchable.App) offer(MenuEntry.HIDE) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
+        if (!locked && t is Launchable.App && "WIDGETS" in show && widgets.has(t.component.packageName)) offer(MenuEntry.WIDGETS) { closeFolders(); openWidgets(t.component.packageName) }
+        if (t is Launchable.App && "INFO" in show) offer(MenuEntry.INFO) { actions.appInfo(t) }
+        if (t is Launchable.App && "STORE" in show) offer(MenuEntry.STORE) { actions.install(t.component.packageName) }
+        if (t is Launchable.App && "RELAUNCH" in show && t.profile <= 0) offer(MenuEntry.RELAUNCH) { actions.relaunch(t) }
+        if (t is Launchable.App && "CLOSE" in show && Support.closeApps && t.profile <= 0) offer(MenuEntry.CLOSE) { actions.close(t) }
+        if (t is Launchable.App && "SAVE" in show) offer(MenuEntry.SAVE) { actions.saveApk(t) }
+        if (t is Launchable.App && "UNINSTALL" in show) offer(MenuEntry.UNINSTALL) { actions.uninstall(t) }
         if (rows.isNotEmpty()) menu(rows, b.centerX(), b.top, b.bottom)
         if (!locked) root.arm(item, v, fromDrawer)
     }

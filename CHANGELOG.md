@@ -36,6 +36,11 @@ lines that were added since the one before it, and a release lists all of its se
   apps open play each animation on a small phone, two in a row. The one for the page indicator shows each of them while pages turn.
 - The page for notification badges shows one of your apps with a badge. Tap next to a corner to put it there, and see its size, corners and
   colors change right away. Whether the long-press menu shows notifications can be set there too.
+- In the settings, the preview at the top of a page stays there while you scroll, so you see what each change does. On a low screen, such as
+  a phone on its side, it scrolls away to leave room for the settings.
+- The settings for the long-press menu show the menu, with everything you change. Its entries are in one list, with a box for the home
+  screen and one for the app drawer.
+- In the long-press menu, "Start again", "Close app" and "Save APK" have icons too.
 - In questions that scroll, the last row is cut off and fades out, and the scroll bar stays, so that it is clear there is more.
 - Settings for landscape are under a heading of their own, on the pages for the app drawer's grid and for the dock too.
 - The page for legacy icons shows some: those of your own apps, if there are any, and examples. So you can see what its two switches do.

@@ -1,5 +1,6 @@
 package app.miralauncher.settings
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
@@ -10,8 +11,6 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatRadioButton
-import androidx.preference.ListPreference
-import androidx.preference.PreferenceViewHolder
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.model.P
@@ -20,35 +19,30 @@ import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
 
-/** At which corner badges are, chosen around an app that has one. What draws the real ones draws this one too, so that it follows whatever else is chosen for them. */
-class Spot(c: Context) : ListPreference(c), SharedPreferences.OnSharedPreferenceChangeListener {
-    private val app = App.of(c); private var around: Around? = null
-    private val again: () -> Unit = { around?.show(sample()) }; private val moved: (Set<Bitmap>) -> Unit = { app.icons.late += it; again() }
-    init { layoutResource = R.layout.shelf; isSelectable = false }
+/** At which corner badges are, chosen around an app that has one. What draws the real ones draws this one too, so that it follows whatever else is chosen for them. [corners] has a name for each. */
+@SuppressLint("ViewConstructor")
+class Spot(c: Context, name: String, corners: Map<String, String>, choose: (String) -> Unit) : LinearLayout(c), SharedPreferences.OnSharedPreferenceChangeListener {
+    private val app = App.of(c); private val around = Around(c); private val all: List<RadioButton>
+    private val again: () -> Unit = { around.show(sample()); mark() }; private val moved: (Set<Bitmap>) -> Unit = { app.icons.late += it; again() }
 
-    override fun onClick() = Unit
-    override fun onAttached() { super.onAttached(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); app.icons.watchers += again; app.icons.movers += moved }
-    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); app.icons.watchers -= again; app.icons.movers -= moved; around = null; super.onDetached() }
-    override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = again()
-
-    override fun onBindViewHolder(h: PreferenceViewHolder) {
-        super.onBindViewHolder(h)
-        val box = h.itemView as ViewGroup; box.removeAllViews(); val name = title
-        val corners = Around(context).apply { show(sample()) }; around = corners; val all = ArrayList<RadioButton>()
+    init {
+        orientation = VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(12))
         // In the order in which they are read, from the top.
-        for (id in listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_LEFT", "BOTTOM_RIGHT")) all += AppCompatRadioButton(context).apply {
-            tag = id; contentDescription = entries[entryValues.indexOf(id)]; isChecked = id == value; minWidth = 0; minHeight = 0; minimumWidth = 0; minimumHeight = 0
+        all = listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_LEFT", "BOTTOM_RIGHT").map { id -> AppCompatRadioButton(c).apply {
+            tag = id; contentDescription = corners[id]; minWidth = 0; minHeight = 0; minimumWidth = 0; minimumHeight = 0
             // The button itself is at the outer end, whichever way the language is read.
             gravity = if (id.startsWith("TOP")) Gravity.TOP else Gravity.BOTTOM; layoutDirection = if (id.endsWith("LEFT")) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
-            setOnClickListener { if (id != value && callChangeListener(id)) value = id; all.forEach { it.isChecked = it.tag == value } }
-        }
-        all.forEach(corners::addView)
-        box.addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(0, context.dp(4), 0, context.dp(8))
-            addView(TextView(context).apply { text = name; textSize = 16f; setTextColor(context.colorOf(android.R.attr.textColorPrimary)); setPadding(0, 0, 0, context.dp(8)) })
-            addView(corners, LinearLayout.LayoutParams(-1, -2))
-        })
+            setOnClickListener { choose(id); mark() }
+        } }
+        all.forEach(around::addView)
+        addView(TextView(c).apply { text = name; textSize = 16f; setTextColor(c.colorOf(android.R.attr.textColorPrimary)); setPadding(0, 0, 0, dp(8)) })
+        addView(around, LayoutParams(-1, -2))
     }
+
+    private fun mark() = app.prefs[P.badgePosition].let { at -> all.forEach { it.isChecked = it.tag == at } }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); app.prefs.sp.registerOnSharedPreferenceChangeListener(this); app.icons.watchers += again; app.icons.movers += moved; again() }
+    override fun onDetachedFromWindow() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); app.icons.watchers -= again; app.icons.movers -= moved; super.onDetachedFromWindow() }
+    override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = again()
 
     private fun sample(): IconView { val p = app.prefs; val s = Look(context, p).desktop(context); return IconView(context, s).apply {
         alone = true; isClickable = false; isFocusable = false; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

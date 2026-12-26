@@ -53,6 +53,7 @@ import app.miralauncher.overwrite
 import app.miralauncher.ui.searchKeyboard
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.Match
+import app.miralauncher.ui.MenuEntry
 import app.miralauncher.ui.Searches
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.OwnFeed
@@ -287,8 +288,9 @@ class Page : PreferenceFragmentCompat() {
     }
     /** Builds into the list that is on the screen, of which only what differs changes. [top]: it is about something else now, so the user starts from the top. */
     private fun list(top: Boolean, body: () -> Unit) {
-        target = emptied(); body()
+        head = null; columns = null; target = emptied(); body()
         if (view == null) return
+        pin()
         // Something else does not grow out of what was there before.
         if (top) listView.itemAnimator = null else if (listView.itemAnimator == null) listView.itemAnimator = calm()
         if (top) listView.post { if (view != null) listView.scrollToPosition(0) }
@@ -333,7 +335,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     /** A few short ones are all in view and need one tap. [quiet]: the heading above says what they are for. */
-    private fun choice(x: Pref<String>, name: String, options: Map<String, String>, quiet: Boolean = false, pictures: ((List<String>) -> List<View>)? = null, own: ListPreference? = null, f: (() -> Unit)? = null) = (own ?: if (pictures != null) Tiles(ctx, pictures) else if (x in CHIPS) Chips(ctx, quiet) else ListPreference(ctx)).add(name) {
+    private fun choice(x: Pref<String>, name: String, options: Map<String, String>, quiet: Boolean = false, pictures: ((List<String>) -> List<View>)? = null, f: (() -> Unit)? = null) = (if (pictures != null) Tiles(ctx, pictures) else if (x in CHIPS) Chips(ctx, quiet) else ListPreference(ctx)).add(name) {
         // A backup from a newer device can hold a choice that this one does not have.
         if (p[x] !in options && x.default in options) p[x] = x.default
         key = x.key; setDefaultValue(x.default); dialogTitle = name
@@ -435,8 +437,13 @@ class Page : PreferenceFragmentCompat() {
 
     override fun onCreateView(inflater: android.view.LayoutInflater, box: android.view.ViewGroup?, state: Bundle?): View {
         val list = super.onCreateView(inflater, box, state)
-        if (arguments?.getString("page") != null) return list
         val c = ctx
+        if (arguments?.getString("page") != null) return android.widget.LinearLayout(c).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            addView(android.widget.FrameLayout(c).also { above = it }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(View(c).also { edge = it; it.setBackgroundColor(c.colorOf(android.R.attr.textColorPrimary) and 0x24FFFFFF) }, android.widget.LinearLayout.LayoutParams(-1, c.dp(1)))
+            addView(android.widget.FrameLayout(c).apply { addView(list); addView(android.widget.FrameLayout(c).also { over = it; it.setBackgroundColor(c.ground()); it.visibility = View.INVISIBLE }, android.widget.FrameLayout.LayoutParams(-1, -2)) }, android.widget.LinearLayout.LayoutParams(-1, 0, 1f)); pin()
+        }
         return android.widget.LinearLayout(c).apply {
             orientation = android.widget.LinearLayout.VERTICAL; isFocusableInTouchMode = true // so that the keyboard stays away until it is wanted
             addView(android.widget.EditText(c).apply {
@@ -478,6 +485,8 @@ class Page : PreferenceFragmentCompat() {
     /** Coming from a search: brings the setting into view. */
     override fun onViewCreated(view: View, state: Bundle?) {
         super.onViewCreated(view, state); Bounce.on(listView); listView.itemAnimator = calm()
+        listView.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() { override fun onScrolled(list: androidx.recyclerview.widget.RecyclerView, x: Int, y: Int) = mark() })
+        listView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> mark() }
         // Android brings an open question back, but its setting may not be there any more. It would be put together before it is dismissed, so it is also told not to be.
         if (state != null) return parentFragmentManager.fragments.filterIsInstance<PreferenceDialogFragmentCompat>().filter { it.preference == null }.forEach { it.showsDialog = false; it.dismissAllowingStateLoss() }
         arguments?.getInt("at")?.takeIf { it > 0 }?.let { n -> view.post { if (this.view != null) (listView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.scrollToPositionWithOffset(n, 0) } }
@@ -488,7 +497,39 @@ class Page : PreferenceFragmentCompat() {
         (same.firstOrNull { it.parent?.title?.toString() == section } ?: same.firstOrNull())?.let(::scrollToPreference)
     }
 
-    private fun sample(c: P.Cell, look: Boolean = false) { if (!bare && !indexing) Sample(ctx, c, look).also { target.addPreference(it) } }
+    private fun sample(c: P.Cell, look: Boolean = false, older: Boolean = false) = keep("${c.label.key}$look$older") { framed(CellSample(ctx, c, look, older)) }
+    /** With room around it, where the page is seen. */
+    private fun framed(s: Sample, high: Int = -2) = android.widget.FrameLayout(ctx).apply { setPadding(dp(12), dp(12), dp(12), dp(12)); addView(s, android.widget.FrameLayout.LayoutParams(-1, high)) }
+
+    /** What stays in view above the list, so that a change is seen wherever on the page it is made. */
+    private var head: View? = null
+    /** Those made for this page. They stay when it is built anew, as they would flash otherwise. */
+    private val heads = HashMap<String, View>()
+    private var above: android.widget.FrameLayout? = null; private var edge: View? = null
+    /** The line that says what the columns below it are. It stays at the top for as long as any of them are seen, for which there is a second one in [over]. */
+    private var columns: EntryRow? = null; private var over: android.widget.FrameLayout? = null
+    /** Whether there is enough room for that. On a low screen it would leave little of the list, so that it moves away with it there. */
+    private val roomy get() = resources.configuration.screenHeightDp - (if (arguments?.getString("page").orEmpty().startsWith("setup")) 200 else 60) >= 400
+
+    private fun <T : View> keep(name: String, make: () -> T): T? {
+        if (bare || indexing) return null
+        @Suppress("UNCHECKED_CAST") val v = heads.getOrPut(name, make) as T
+        if (roomy) head = v else target.addPreference(ViewRow(ctx, v))
+        return v
+    }
+    private fun pin() {
+        val to = above ?: return; val v = head
+        if (to.getChildAt(0) !== v) { to.removeAllViews(); (v?.parent as? android.view.ViewGroup)?.removeView(v); v?.let(to::addView) }
+        to.visibility = if (v == null) View.GONE else View.VISIBLE
+        over?.run { removeAllViews(); columns?.let { addView(it.line()) } }; mark()
+    }
+    /** A line below it, once there is something of the list behind it. */
+    private fun mark() {
+        edge?.visibility = if (head == null) View.GONE else if (view != null && listView.canScrollVertically(-1)) View.VISIBLE else View.INVISIBLE; if (view == null) return
+        val list = listView.layoutManager as androidx.recyclerview.widget.LinearLayoutManager; val first = list.findFirstVisibleItemPosition()
+        val at = columns?.let { (listView.adapter as? PreferenceGroup.PreferencePositionCallback)?.getPreferenceAdapterPosition(it) } ?: -1
+        over?.visibility = if (at >= 0 && (first > at || first == at && (list.findViewByPosition(at)?.top ?: 0) < 0)) View.VISIBLE else View.INVISIBLE
+    }
 
     private fun size(c: P.Cell) {
         if (c !== P.desktopCell) switch(c.matchDesktop, str(R.string.match_home_size)) { again() }
@@ -683,7 +724,7 @@ class Page : PreferenceFragmentCompat() {
                 else tune().let { t -> t.isVisible = p[P.iconFrames] == "CONTINUE"; val before = pick; pick = { w -> before(w); t.isVisible = w == "CONTINUE" } }
             }
         }
-        "older" -> { if (!bare && !indexing) target.addPreference(Sample(ctx, P.desktopCell, older = true)); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)) }
+        "older" -> { sample(P.desktopCell, older = true); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)) }
         "move" -> { switch(P.iconBounce, str(R.string.icon_bounce)); switch(P.wiggle, str(R.string.wiggle)) }
         else -> {
             sample(P.desktopCell, look = true)
@@ -747,17 +788,14 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun longPress() {
-        val all = mapOf("NOTIFICATIONS" to str(R.string.notifications), "SHORTCUTS" to str(R.string.app_shortcuts), "WIDGETS" to str(R.string.menu_widgets), "EDIT" to str(R.string.edit), "REMOVE" to str(R.string.remove), "INFO" to str(R.string.menu_app_info), "UNINSTALL" to str(R.string.menu_uninstall), "STORE" to str(R.string.app_store), "RELAUNCH" to str(R.string.relaunch), "CLOSE" to str(R.string.close_app), "SAVE" to str(R.string.save_apk), "HIDE" to str(R.string.menu_hide)).filterKeys { it != "CLOSE" || Support.closeApps }
-        section(str(R.string.entries)) { many(P.popupItems, str(R.string.page_home), all - "HIDE"); many(P.popupItemsDrawer, str(R.string.action_app_drawer), all - "REMOVE"); switch(P.popupGroup, str(R.string.group_shortcuts)) }
-        section(str(R.string.look)) { color(P.popupColor, str(R.string.background_color)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp") }
+        val menu = keep("menu") { MenuSample(ctx).let { m -> framed(m, ctx.dp((resources.configuration.screenHeightDp * .33f).coerceIn(190f, 250f))) } }?.getChildAt(0) as MenuSample?
+        section(str(R.string.look)) { color(P.popupColor, str(R.string.background_color)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp"); switch(P.popupGroup, str(R.string.group_shortcuts)) }
+        section(str(R.string.entries)) { for (e in listOf(null) + MenuEntry.here) target.addPreference(EntryRow(ctx, e, menu) { view?.post(::reload) }.also { if (e == null) columns = it }) }
     }
 
-    private var tried: FillRow? = null
     /** How icons are continued past their edges, with some of the user's own to look at. */
     private fun fill() {
-        note(str(R.string.fill_about))
-        // The one that is there keeps its pictures: working them out takes a while.
-        target.addPreference(if (indexing || bare) FillRow(ctx) else (tried ?: FillRow(ctx).also { tried = it }).apply { order = Preference.DEFAULT_ORDER })
+        note(str(R.string.fill_about)); keep("fill") { FillSample(ctx) }
         slider(P.fillSize, str(R.string.fill_size), 75, 100, str(R.string.percent))
         choice(P.fillBorder, str(R.string.fill_border), mapOf("KEEP" to str(R.string.fill_border_keep), "REMOVE" to str(R.string.fill_border_remove), "CONTINUE" to str(R.string.fill_border_continue)))
         choice(P.fillGrain, str(R.string.fill_grain), mapOf("NONE" to str(R.string.off), "LIGHT" to str(R.string.fill_grain_light), "FULL" to str(R.string.fill_grain_full)))
@@ -1233,7 +1271,9 @@ class Page : PreferenceFragmentCompat() {
         if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
         badgeStyle(str(R.string.badge_style)) { reload() }
         only(p[P.badgeStyle] != "OFF", str(R.string.badge_style)) {
-            choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)), own = Spot(ctx))
+            val corners = mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left))
+            // Where it is shown, it is chosen around the sample.
+            if (keep("spot") { Spot(ctx, str(R.string.position), corners) { p[P.badgePosition] = it } } == null) choice(P.badgePosition, str(R.string.position), corners)
             slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); slider(P.badgeRadius, str(R.string.corner_radius), 0, 100, str(R.string.percent), 5)
             val on = { Look.textOn(p[P.badgeColor]) }
             switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour), f = again)

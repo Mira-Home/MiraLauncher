@@ -36,4 +36,7 @@
     <item name="engine_suggest" type="id" />
     <item name="place_name" type="id" />
     <item name="in_main" type="id" />
+    <item name="entry_home" type="id" />
+    <item name="entry_drawer" type="id" />
+    <item name="sample" type="id" />
 </resources>

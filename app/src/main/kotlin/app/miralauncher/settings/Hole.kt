@@ -58,7 +58,7 @@ private class PageWithHoles(private val color: Drawable) : Drawable() {
 }
 
 /** A piece of the wallpaper: the right one if Mira has the picture (see [Paper]), and otherwise a hole in the page through which it shows. Apps may not read it, but they may let it be seen. */
-class Hole @JvmOverloads constructor(c: Context, attrs: AttributeSet? = null) : LinearLayout(c, attrs) {
+open class Hole @JvmOverloads constructor(c: Context, attrs: AttributeSet? = null) : LinearLayout(c, attrs) {
     var radius = c.dp(18).toFloat()
     /** Lies over the wallpaper, behind what is in here. */
     var over: Drawable? = null; set(v) { field = v; invalidate() }

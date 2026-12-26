@@ -139,48 +139,47 @@ class WayRow(c: Context, name: String, chosen: Boolean, choose: () -> Unit) : Pr
     private fun fill() { val to = hole ?: return; to.removeAllViews(); for (b in icons) to.addView(ImageView(context).apply { setImageBitmap(b) }, LinearLayout.LayoutParams(context.dp(44), context.dp(44))) }
 }
 
+/** A row that is this view, with what it shows and how far it has got. It keeps it while the list is built anew, or the row is out of sight. */
+class ViewRow(c: Context, private val view: View) : Preference(c) {
+    init { layoutResource = R.layout.sample; isSelectable = false }
+    override fun onBindViewHolder(h: PreferenceViewHolder) { super.onBindViewHolder(h); val box = h.itemView as ViewGroup; if (view.parent !== box) { box.removeAllViews(); (view.parent as? ViewGroup)?.removeView(view); box.addView(view) } }
+}
+
 /** Some of the user's icons, continued with what is set now, and how long that takes on this phone. Those that need it most come first: older ones, then others that the pack does not cover, then any. */
-class FillRow(c: Context) : Preference(c), android.content.SharedPreferences.OnSharedPreferenceChangeListener {
+@android.annotation.SuppressLint("ViewConstructor")
+class FillSample(c: Context) : LinearLayout(c), android.content.SharedPreferences.OnSharedPreferenceChangeListener {
     private val app = App.of(c)
     private val apps = app.apps.visible().let { all -> (app.apps.frequent(8) + all).distinctBy { it.key } }
     private var chosen: List<app.miralauncher.apps.AppEntry>? = null; private var older = 0; private var here = false
-    private val icons = LinkedHashMap<app.miralauncher.apps.AppEntry, Bitmap>(); private val times = ArrayList<Long>(); private var ended = false; private var drawn = false
-    private var hole: Hole? = null; private var line: TextView? = null
+    /** What the icons were made with, as it takes a while to make them. */
+    private var with: List<Any?>? = null
+    private fun set() = app.prefs.sp.all.filterKeys { it.startsWith("icon_") }.toSortedMap().toList()
+    private val icons = LinkedHashMap<app.miralauncher.apps.AppEntry, Bitmap>(); private val times = ArrayList<Long>(); private var ended = false
+    private val hole = Hole(c).apply { gravity = Gravity.CENTER; minimumHeight = dp(96); setPadding(dp(8), dp(8), dp(8), dp(8)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
+    private val line = TextView(c).apply { id = R.id.fill_time; textSize = 13f; setTextColor(c.colorOf(android.R.attr.textColorSecondary)); setPadding(dp(2), dp(8), dp(2), 0) }
 
-    init { layoutResource = R.layout.shelf; isSelectable = false }
-    override fun onAttached() { super.onAttached(); here = true; app.prefs.sp.registerOnSharedPreferenceChangeListener(this); work() }
-    override fun onDetached() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); later.removeCallbacks(start); app.icons.tryOut(emptyList()) { _, _, _ -> }; here = false; hole = null; line = null; super.onDetached() }
+    init { orientation = VERTICAL; setPadding(dp(16), dp(10), dp(16), dp(12)); addView(hole, LayoutParams(-1, -2)); addView(line) }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); here = true; app.prefs.sp.registerOnSharedPreferenceChangeListener(this); if (!ended || with != set()) work() else fill() }
+    override fun onDetachedFromWindow() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); later.removeCallbacks(start); app.icons.tryOut(emptyList()) { _, _, _ -> }; here = false; super.onDetachedFromWindow() }
     // A slider says so with every step.
     override fun onSharedPreferenceChanged(sp: android.content.SharedPreferences?, key: String?) { if (key?.startsWith("icon_fill_") == true) { later.removeCallbacks(start); later.postDelayed(start, 250) } }
-    // Not with the view, which may be out of sight or be made anew meanwhile.
     private val later = android.os.Handler(android.os.Looper.getMainLooper())
     private val start = Runnable { work() }
 
     private fun work() {
         val apps = chosen ?: return app.icons.uncovered(apps, SHOWN) { l, n -> chosen = (l + (this.apps - l.toSet())).take(SHOWN); older = n; if (here) work() }
-        ended = false; times.clear()
+        ended = false; times.clear(); with = set()
         // Those from before stay until their turn comes, so that nothing flickers.
         app.icons.tryOut(apps) { e, b, ms -> if (e == null || b == null) ended = true else { icons[e] = b; if (ms >= 0) times += ms }; fill() }
         fill()
     }
 
-    override fun onBindViewHolder(h: PreferenceViewHolder) {
-        super.onBindViewHolder(h)
-        val box = h.itemView as ViewGroup; box.removeAllViews()
-        box.addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(0, context.dp(6), 0, context.dp(8))
-            addView(Hole(context).apply { hole = this; gravity = Gravity.CENTER; minimumHeight = context.dp(96); setPadding(context.dp(8), context.dp(8), context.dp(8), context.dp(8)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }, LinearLayout.LayoutParams(-1, -2))
-            addView(TextView(context).apply { line = this; id = R.id.fill_time; textSize = 13f; setTextColor(context.colorOf(android.R.attr.textColorSecondary)); setPadding(context.dp(2), context.dp(8), context.dp(2), 0) })
-        })
-        drawn = true; fill()
-    }
-
     private fun fill() {
-        if (!drawn) return; val to = hole ?: return; val s = Look(context, app.prefs).desktop(context); to.removeAllViews()
+        val s = Look(context, app.prefs).desktop(context); hole.removeAllViews()
         // As many places as there may be icons, so that they do not move about.
         val all = icons.entries.toList()
-        for (i in 0 until if (ended) maxOf(1, all.size) else SHOWN) to.addView(IconView(context, s).apply { label = all.getOrNull(i)?.key?.label.orEmpty(); icon = all.getOrNull(i)?.value }, LinearLayout.LayoutParams(0, -2, 1f))
-        line?.text = when {
+        for (i in 0 until if (ended) maxOf(1, all.size) else SHOWN) hole.addView(IconView(context, s).apply { label = all.getOrNull(i)?.key?.label.orEmpty(); icon = all.getOrNull(i)?.value }, LinearLayout.LayoutParams(0, -2, 1f))
+        line.text = when {
             ended && older == 0 -> context.str(R.string.fill_no_icons)
             times.isNotEmpty() -> context.str(R.string.fill_time, java.text.NumberFormat.getInstance().apply { maximumFractionDigits = 2; minimumFractionDigits = 2 }.format(times.average() / 1000))
             else -> context.str(R.string.fill_kept).takeIf { ended }.orEmpty()

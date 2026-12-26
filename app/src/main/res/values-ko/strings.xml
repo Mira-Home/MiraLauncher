@@ -925,6 +925,7 @@
     <string name="shape_cut">잘린 모서리</string>
     <string name="feed_own">기본 제공</string>
     <string name="example">예시</string>
+    <string name="sample_notice">새 메시지</string>
     <string name="prefer_round">오래된 둥근 아이콘 우선 사용</string>
     <string name="page_cards">카드</string>
     <string name="card_places">카드 표시 위치</string>

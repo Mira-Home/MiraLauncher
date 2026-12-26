@@ -177,6 +177,7 @@ What makes Nova easy to get along with, apart from the number of its settings. T
 |---|---|
 | Remove, widgets, app info and edit are a row of small buttons; the app's shortcuts are listed with handles to drag them out | Yes |
 | With one or two entries only, they are written out as rows | Yes |
+| Its settings show the menu as it will be, and list every entry once, with a box for the home screen and one for the app drawer | New; it is the menu of the place that was changed last |
 | Editing: name, icon to tap, and a list of tabs, then folders, to tick, each with its icon (9.0.8) | Yes |
 
 ## Folders
@@ -203,6 +204,7 @@ What makes Nova easy to get along with, apart from the number of its settings. T
 
 | Nova | Mira |
 |---|---|
+| A preview stays at the top of a page while its settings scroll | Yes; on low screens it scrolls with them |
 | A sample at the top of a page shows each change at once | Yes |
 | A search box finds any setting | Yes |
 | Every section has an icon and one line on what is inside | Yes |

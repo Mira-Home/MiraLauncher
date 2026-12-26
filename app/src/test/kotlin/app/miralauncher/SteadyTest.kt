@@ -14,6 +14,7 @@ import androidx.preference.SwitchPreferenceCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.model.Group
@@ -176,12 +177,12 @@ class SteadyTest {
     }
 
     @Test fun trialIconsAreNotLostWhenAColorCanBeChosen() = page("fill") { a ->
-        fun trial() = a.rows().first { it.first.javaClass.simpleName == "FillRow" }
-        val (x, v) = trial(); val order = a.rows().indexOfFirst { it.first === x }
+        fun trial() = a.window.decorView.all().first { it.javaClass.simpleName == "FillSample" }
+        val v = trial()
         val paper = a.settings().first { it.title == a.getString(R.string.fill_paper) } as androidx.preference.ListPreference
         assertTrue(paper.callChangeListener("COLOR")); paper.value = "COLOR"; settle(); assertEquals("COLOR", app.prefs[P.fillPaper])
         assertTrue("the color can be chosen", a.settings().any { it.title == a.getString(R.string.background_color) })
-        assertSame(x, trial().first); assertSame(v, trial().second); assertEquals(order, a.rows().indexOfFirst { it.first === x })
+        assertSame(v, trial()); assertTrue(v.isShown)
     }
 
     @Test fun tabsKeepTheirRows() {
