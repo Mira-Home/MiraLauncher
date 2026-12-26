@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import app.miralauncher.model.P
@@ -30,7 +31,11 @@ class RealBreezyTest {
     private val ins = InstrumentationRegistry.getInstrumentation(); private val device = UiDevice.getInstance(ins); private val app = App.of(ins.targetContext)
     private fun open(i: Intent) = app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     private fun exactly(s: String) = By.text(Pattern.compile(Pattern.quote(s), Pattern.CASE_INSENSITIVE))
-    private fun tap(s: BySelector, ms: Long = 15_000) = device.wait(Until.findObject(s), ms)?.run { click(); true } ?: false
+    private fun tap(s: BySelector, ms: Long = 15_000): Boolean {
+        while (true) try { (device.wait(Until.findObject(s), ms) ?: return false).click(); return true } catch (_: StaleObjectException) { } // it has just been drawn anew
+    }
+    /** Android's own questions come sliding in, and until they have arrived a tap on them can be lost. Then, one taps again. */
+    private fun answer(s: BySelector, ms: Long = 15_000): Boolean { repeat(5) { if (!tap(s, if (it == 0) ms else 1_000)) return it > 0; if (device.wait(Until.gone(s), 3_000) == true) return true }; return false }
 
     @Test fun theNewestOneCanBeRead() {
         val b = app.breezy; assumeTrue("Breezy Weather is not installed", b.installed())
@@ -41,8 +46,8 @@ class RealBreezyTest {
         assertTrue("no page about the weather", tap(exactly(app.getString(R.string.weather_from)))); assertTrue("not on offer", tap(exactly(app.getString(R.string.from_breezy))))
         assertTrue("nothing is explained", tap(exactly(app.getString(R.string.agree))))
         // On a phone without a navigation bar, System UI of Android 8.0 fails in StatusBar.onKeyguardOccludedChanged at some windows, of other apps too. The question is still there behind the message about that.
-        if (Build.VERSION.SDK_INT == 26 && tap(By.res("android:id/aerr_close"), 4_000)) Log.w("MiraTest", "System UI has stopped")
-        assertTrue("Android does not ask", tap(By.res(Pattern.compile(".*:id/permission_allow_button"))))
+        if (Build.VERSION.SDK_INT == 26 && answer(By.res("android:id/aerr_close"), 4_000)) Log.w("MiraTest", "System UI has stopped")
+        assertTrue("Android does not ask", answer(By.res(Pattern.compile(".*:id/permission_allow_button"))))
         assertTrue("allowed, but nothing came of it", waitFor(10_000) { b.allowed() && WeatherFrom.ready(app) == WeatherFrom.BREEZY })
         assertEquals("no place yet", Breezy.State.EMPTY, b.look().first)
 
