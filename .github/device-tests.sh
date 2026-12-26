@@ -37,6 +37,13 @@ adb root > /dev/null || true; sleep 3; adb wait-for-device
 adb exec-out tar -c -C /data/data/$PKG/files pictures | tar -x -C results || true
 adb exec-out screencap -p > results/after-tests.png || true
 
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 26 ]; then
+  # This emulator has buttons below its screen and no navigation bar. There, System UI of Android 8.0 crashes as soon as an app asks for a
+  # permission, and again whenever it starts anew, so that nobody can answer. It does so for other apps too. With the bar, all is well.
+  adb root; sleep 3; adb wait-for-device; adb shell setprop qemu.hw.mainkeys 0; adb shell setprop sys.boot_completed 0; adb shell stop; sleep 2; adb shell start
+  for i in $(seq 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 1; done
+  adb unroot; sleep 3; adb wait-for-device; sleep 10; adb shell input keyevent HOME
+fi
 echo "== Breezy Weather"
 # The newest one there is, as how it shares the weather can change. It is installed after Mira, whose permission for it has to work even so.
 version=$(curl -fsS --retry 3 -m 30 https://f-droid.org/api/v1/packages/org.breezyweather | grep -o '"suggestedVersionCode":[0-9]*' | grep -o '[0-9]*$')
@@ -47,7 +54,7 @@ if [ -n "$version" ] && curl -fsSL --retry 3 -m 120 -o results/breezy.apk "https
   adb shell am instrument -w -e class $PKG.RealBreezyTest $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee results/breezy.txt
   kill $place 2> /dev/null
   grep -q '^OK (' results/breezy.txt || { echo "::error::Mira cannot read the weather from Breezy Weather $version"; failed=1; adb exec-out screencap -p > results/breezy.png; }
-  adb logcat -d | grep -q "has not found out where it is" && echo "::notice::Breezy Weather $version had no weather to share here"
+  adb logcat -d | grep -q "Breezy Weather had no weather to read" && echo "::notice::Breezy Weather $version had no weather to share here"
   adb uninstall org.breezyweather
 else echo "::warning::Breezy Weather could not be fetched, so the weather from it is not tested"; fi
 rm -f results/breezy.apk
