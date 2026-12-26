@@ -58,8 +58,12 @@ class WeatherWidget(private val app: App) {
     @SuppressLint("ViewConstructor")
     private inner class Hidden(c: Context) : AppWidgetHostView(c) {
         override fun updateAppWidget(v: RemoteViews?) { super.updateAppWidget(v); soon() }
+        /** Where it can be seen, the page it is on decides when it is laid out, and before that its pictures have no size. */
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(changed, l, t, r, b); if (early) { early = false; soon() } }
     }
     private var made: AppWidgetHostView? = null
+    /** It has been read before it was laid out. */
+    private var early = false
 
     /** The widget itself, for the page where the user chooses what to read. */
     fun view(): View? {
@@ -104,10 +108,11 @@ class WeatherWidget(private val app: App) {
     private fun see() {
         val v = made ?: return; val k = kept ?: return
         if (v.parent == null) manager.getAppWidgetInfo(k.id)?.let { i -> val (w, h) = size(i); v.measure(exactly(w), exactly(h)); v.layout(0, 0, w, h) }
+        early = v.isLayoutRequested
         numbers = WidgetReader.numbers(v); pictures = WidgetReader.pictures(v)
         // The temperature now is usually the largest one, and the sign for the weather the largest picture. The user can choose others.
         val number = k.number ?: numbers.filter { it.degrees }.maxByOrNull { it.size }?.spot
-        val picture = if (k.settled || number == null) k.picture else k.picture ?: pictures.maxByOrNull { it.view.width * it.view.height }?.spot
+        val picture = if (k.settled || number == null) k.picture else k.picture ?: pictures.filter { it.likely }.maxByOrNull { it.view.width * it.view.height }?.spot
         if (number != k.number || picture != k.picture) kept = Kept(k.id, k.provider, number, picture, k.settled)
         val now = number?.let { s -> numbers.again(s) { it.spot } }
         // Some say "Updating…" for a while. The last number is good enough for that, but not for the whole day.
@@ -128,7 +133,7 @@ class WeatherWidget(private val app: App) {
     /** The picture as it is on the widget, without the empty space around it. */
     private fun draw(v: View): Bitmap? {
         if (v.width <= 0 || v.height <= 0) return null
-        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b))
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); try { v.draw(Canvas(b)) } catch (_: IllegalArgumentException) { return null } // only screens can show this one
         val all = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }; val r = Rect(b.width, b.height, 0, 0)
         for (y in 0 until b.height) for (x in 0 until b.width) if (Color.alpha(all[y * b.width + x]) > 20) { r.left = minOf(r.left, x); r.right = maxOf(r.right, x + 1); r.top = minOf(r.top, y); r.bottom = maxOf(r.bottom, y + 1) }
         if (r.isEmpty) return null

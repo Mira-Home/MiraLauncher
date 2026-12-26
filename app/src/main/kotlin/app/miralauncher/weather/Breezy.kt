@@ -2,6 +2,7 @@ package app.miralauncher.weather
 
 import android.content.ContentProviderClient
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -19,6 +20,7 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.util.concurrent.Executors
+import java.util.zip.GZIPInputStream
 
 /**
  * The weather from the app Breezy Weather, which shares it through a library of its own. That is still being tested over there and can
@@ -79,7 +81,7 @@ class Breezy(private val app: App) {
                 if (version != ProviderVersion.MAJOR) return State.OTHER to null
                 val here = all.here() ?: return State.EMPTY to null
                 // Its number can be another one the next time, so it is not kept.
-                val x = all.ask(ProviderUri.WEATHER_PATH, WHAT, "${ProviderLocation.COLUMN_ID}=${here.id}") { if (it.moveToFirst()) BreezyLocation.toBreezyLocation(it) else null }
+                val x = all.ask(ProviderUri.WEATHER_PATH, WHAT, "${ProviderLocation.COLUMN_ID}=${here.id}") { if (it.moveToFirst() && it.hasWeather()) BreezyLocation.toBreezyLocation(it) else null }
                 if (x?.weather == null) State.EMPTY to null else State.READY to x
             } finally { all.close() }
         }
@@ -87,6 +89,12 @@ class Breezy(private val app: App) {
         catch (_: RemoteException) { State.EMPTY to null } // it crashed or was updated: the next time will do
         catch (_: IOException) { State.OTHER to null }
         catch (e: RuntimeException) { android.util.Log.w("Mira", "Breezy Weather answers in a way that Mira does not know", e); State.OTHER to null } // a column or a value is missing or is something else
+    }
+
+    /** For a place without weather, Breezy Weather 6.2 sends the word "null", and then its own library fails. */
+    private fun Cursor.hasWeather(): Boolean {
+        val all = getBlob(getColumnIndexOrThrow(ProviderLocation.COLUMN_WEATHER)) ?: return false
+        return GZIPInputStream(all.inputStream()).reader().use { r -> CharArray(5).let { String(it, 0, maxOf(r.read(it), 0)) } }.trim() !in listOf("", "null")
     }
 
     private fun ContentProviderClient.here(): BreezyLocation? {
@@ -101,7 +109,7 @@ class Breezy(private val app: App) {
     private fun ContentProviderClient.places(limit: Int?): List<BreezyLocation> =
         ask(ProviderUri.LOCATIONS_PATH, limit?.let { mapOf("limit" to "$it") }.orEmpty()) { generateSequence { if (it.moveToNext()) BreezyLocation.toBreezyLocation(it) else null }.toList() }.orEmpty()
 
-    private fun <T> ContentProviderClient.ask(path: String, what: Map<String, String> = emptyMap(), which: String? = null, read: (android.database.Cursor) -> T): T? =
+    private fun <T> ContentProviderClient.ask(path: String, what: Map<String, String> = emptyMap(), which: String? = null, read: (Cursor) -> T): T? =
         query(Uri.parse("content://$AUTHORITY/$path").buildUpon().apply { what.forEach(::appendQueryParameter) }.build(), null, which, null, null)?.use(read)
 
     companion object {

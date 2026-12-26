@@ -37,6 +37,21 @@ adb root > /dev/null || true; sleep 3; adb wait-for-device
 adb exec-out tar -c -C /data/data/$PKG/files pictures | tar -x -C results || true
 adb exec-out screencap -p > results/after-tests.png || true
 
+echo "== Breezy Weather"
+# The newest one there is, as how it shares the weather can change. It is installed after Mira, whose permission for it has to work even so.
+version=$(curl -fsS --retry 3 -m 30 https://f-droid.org/api/v1/packages/org.breezyweather | grep -o '"suggestedVersionCode":[0-9]*' | grep -o '[0-9]*$')
+if [ -n "$version" ] && curl -fsSL --retry 3 -m 120 -o results/breezy.apk "https://f-droid.org/repo/org.breezyweather_$version.apk" && adb install -r -g results/breezy.apk; then
+  echo "Breezy Weather $version"
+  adb shell settings put secure location_mode 3
+  ( for i in $(seq 40); do adb emu geo fix 13.405 52.52 > /dev/null 2>&1; sleep 3; done ) & place=$!
+  adb shell am instrument -w -e class $PKG.RealBreezyTest $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee results/breezy.txt
+  kill $place 2> /dev/null
+  grep -q '^OK (' results/breezy.txt || { echo "::error::Mira cannot read the weather from Breezy Weather $version"; failed=1; adb exec-out screencap -p > results/breezy.png; }
+  adb logcat -d | grep -q "has not found out where it is" && echo "::notice::Breezy Weather $version had no weather to share here"
+  adb uninstall org.breezyweather
+else echo "::warning::Breezy Weather could not be fetched, so the weather from it is not tested"; fi
+rm -f results/breezy.apk
+
 echo "== Random taps and swipes"
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME > /dev/null
 # The same seed every time, so that a failure can be repeated. If something stops responding it carries on, to find the rest too; Mira may not be what does. System keys are left out: they lead out of the app.

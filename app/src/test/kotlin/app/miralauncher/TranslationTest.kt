@@ -53,7 +53,7 @@ class TranslationTest {
     @Test fun textsNameSettingsAsTheyAreCalled() {
         val names = mapOf("app_hidden" to "settings action_app_drawer", "no_groups" to "manage", "welcome_text" to "settings page_backup", "no_feed" to "settings page_home", "fill_each_app" to "edit",
             "import_replaces" to "page_backup", "sideways_about" to "infinite_scroll", "cards_note" to "page_home feed", "access_refused" to "page_permissions", "why_uninstall" to "menu_uninstall",
-            "why_close" to "close_app", "folder_hidden" to "settings action_app_drawer tabs_and_folders", "card_sky_needs" to "online_cards", "test_notification_about" to "settings_name", "test_notification_sent" to "settings_name", "drawer_follow_about" to "anim_slide anim_fade anim_zoom")
+            "why_close" to "close_app", "folder_hidden" to "settings action_app_drawer tabs_and_folders", "card_sky_needs" to "weather", "test_notification_about" to "settings_name", "test_notification_sent" to "settings_name", "drawer_follow_about" to "anim_slide anim_fade anim_zoom")
         for ((lang, t) in languages + ("en" to english)) for ((k, others) in names) for (o in others.split(' ')) { val text = t[k] ?: continue; val name = t[o] ?: continue
             assertTrue("$lang: $k should say \"$name\": $text", text.contains(name, ignoreCase = true)) }
     }

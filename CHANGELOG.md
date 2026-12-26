@@ -26,7 +26,7 @@ lines that were added since the one before it, and a release lists all of its se
 - The page with the themes opens at once, and their pictures follow.
 - The list of label fonts shows each name in its own font.
 - The question for the icon style shows one of your apps in each style. Those for page transitions and for how the app drawer, folders and
-  apps open play each animation on a small phone.
+  apps open play each animation on a small phone, two in a row.
 - In questions that scroll, the last row is cut off and fades out, and the scroll bar stays, so that it is clear there is more.
 - Settings for landscape are under a heading of their own, on the pages for the app drawer's grid and for the dock too.
 - The page for legacy icons shows some: those of your own apps, if there are any, and examples. So you can see what its two switches do.

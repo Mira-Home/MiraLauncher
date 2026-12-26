@@ -1,12 +1,16 @@
 package app.miralauncher.weather
 
 import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Chronometer
 import android.widget.ImageView
 import android.widget.TextClock
 import android.widget.TextView
+import kotlin.math.abs
 
 /**
  * Where something is on a widget: the [nth] with this [name] in the app that made it, or else by its way down from the top. [part]: which of
@@ -21,7 +25,10 @@ data class Spot(val name: String, val nth: Int, val path: String, val part: Int 
 object WidgetReader {
     /** A number that may be a temperature. It is sure to be one if it comes with a sign for [degrees]. [size]: how large it is written. */
     class Number(val spot: Spot, val value: Int, val kelvin: Boolean, val degrees: Boolean, val text: String, val size: Float)
-    class Picture(val spot: Spot, val view: ImageView)
+    /** [likely]: its name does not speak against it. */
+    class Picture(val spot: Spot, val view: ImageView) { val likely get() = !OTHER.containsMatchIn(spot.name) }
+    /** Buttons, and signs for just the wind and such. */
+    private val OTHER = Regex("(?i)btn|button|refresh|reload|update|sync|setting|config|gear|locat|gps|menu|arrow|wind(?!ow)|humid|pressure|sunrise|sunset|background")
 
     private const val SIGN = "[°º˚]\\s?[CFcf]?(?!\\p{L})|℃|℉"
     /** 23°, -3 °C, 73F, 21.5℃, 294 K. A dash between two numbers is not a minus. */
@@ -62,11 +69,21 @@ object WidgetReader {
         return Math.round(if (m.groupValues[1].isEmpty()) x else -x).toInt()
     }
 
-    /** What may be a sign for the weather: about as wide as it is high, and neither a dot nor what everything else lies on. */
+    /** What may be a sign for the weather: about as wide as it is high, and neither a dot nor what other things lie on. */
     fun pictures(v: View): List<Picture> {
         val all = ArrayList<Picture>(); val small = 14 * v.resources.displayMetrics.density
-        walk(v, "", HashMap()) { x, s -> if (x is ImageView && x.drawable != null && minOf(x.width, x.height) >= small && x.width <= v.width * .55f && x.width in x.height / 2..x.height * 2) all += Picture(s, x) }
+        walk(v, "", HashMap()) { x, s -> if (x is ImageView && x.drawable != null && minOf(x.width, x.height) >= small && x.width <= v.width * .55f && x.width in x.height / 2..x.height * 2 && !plate(x)) all += Picture(s, x) }
         return all
+    }
+
+    /** Whether it is just a ground for something: filled up to near its corners, all in one colour or slowly going over into another. */
+    private fun plate(v: ImageView): Boolean {
+        val n = 24; val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        try { v.draw(Canvas(b).apply { scale(n / v.width.toFloat(), n / v.height.toFloat()) }) } catch (_: IllegalArgumentException) { return false } // only screens can show this one
+        val all = IntArray(n * n).also { b.getPixels(it, 0, n, 0, 0, n, n) }; b.recycle()
+        fun near(a: Int, b: Int) = listOf(24, 16, 8, 0).all { abs((a ushr it and 255) - (b ushr it and 255)) < 20 }
+        val inside = n / 8 until n - n / 8; val ends = listOf(inside.first, inside.last)
+        return ends.all { y -> ends.all { x -> Color.alpha(all[y * n + x]) > 8 } } && inside.all { y -> inside.all { x -> val c = all[y * n + x]; (x == inside.last || near(c, all[y * n + x + 1])) && (y == inside.last || near(c, all[(y + 1) * n + x])) } }
     }
 
     /** The one that was at [spot] before the widget changed. */

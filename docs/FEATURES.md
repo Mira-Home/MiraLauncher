@@ -51,8 +51,8 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Rows and columns of its own for landscape, where things have places of their own | Unit tests |
 | Backups of only the layout or only the settings, sharing a backup | Unit tests |
 | Weather and map cards, weather in the search bar, weather icons, search suggestions | Unit tests with a stand-in for the internet |
-| The weather from Breezy Weather instead (experimental) | Unit tests with a stand-in made from its library, and on emulators with the newest Breezy Weather |
-| The temperature from the widget of a weather app instead | Unit tests, and on emulators with the widgets of real weather apps |
+| The weather from Breezy Weather instead (experimental) | Unit tests with a stand-in made from its library, and emulators with the newest Breezy Weather |
+| The temperature from the widget of a weather app instead | Unit tests, and emulators with a widget of the newest Breezy Weather. Tried once with 50 widgets of 11 open-source weather apps |
 | Widgets on cards | Unit tests |
 | Wallpaper zoom (Android 11 and newer) | Tested on emulators, which ask Android whether the wallpaper is zoomed |
 | Landscape, with the dock at the right, at the left or along the bottom | Every screen is tested on its side, and turning the phone there and back |

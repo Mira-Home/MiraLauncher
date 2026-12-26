@@ -5,7 +5,10 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.UserHandle
 import android.view.View
@@ -161,10 +164,21 @@ class WeatherWidgetTest {
         }
     }
 
+    /** On a page, the widget is laid out after it has changed. */
+    @Test fun itsPictureIsFoundOnceItIsLaidOut() {
+        take(); val on = android.widget.FrameLayout(app); on.addView(hidden()); show(widget("5°", flat(Color.RED))); assertEquals("5°", app.weatherWidget.glance(0)!!.text)
+        on.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)); on.layout(0, 0, 400, 200); settle(); assertNotNull(app.weatherWidget.glance(0)!!.sign)
+    }
+
     /** A sign for the weather, but not a line, a dot or what the widget lies on. */
     @Test fun whichPicturesCount() {
         fun image(w: Int, h: Int) = ImageView(app).apply { setImageBitmap(flat(Color.RED)); layoutParams = LinearLayout.LayoutParams(w, h) }
-        val v = box(image(600, 300), image(600, 4), image(8, 8), image(100, 90), image(300, 60), ImageView(app), text("5°"), image(60, 60)); v.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), 0); v.layout(0, 0, 600, v.measuredHeight)
-        assertEquals(listOf(100, 60), WidgetReader.pictures(v).map { it.view.width })
+        fun plate(vararg c: Int) = ImageView(app).apply { setImageBitmap(Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).also { b -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, c).apply { cornerRadius = 25f; setBounds(0, 0, 100, 100); draw(Canvas(b)) } }); layoutParams = LinearLayout.LayoutParams(100, 100) }
+        val sun = ImageView(app).apply { setImageBitmap(Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).also { Canvas(it).drawCircle(50f, 50f, 50f, Paint().apply { color = Color.YELLOW }) }); layoutParams = LinearLayout.LayoutParams(50, 50) }
+        val v = box(image(600, 300), image(600, 4), image(8, 8), image(100, 90), image(300, 60), ImageView(app), text("5°"), image(60, 60), plate(Color.BLACK, Color.BLACK), plate(0x20FFFFFF, 0x60FFFFFF), sun); v.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), 0); v.layout(0, 0, 600, v.measuredHeight)
+        assertEquals(listOf(100, 60, 50), WidgetReader.pictures(v).map { it.view.width })
+        fun likely(name: String) = WidgetReader.Picture(Spot(name, 0, ""), sun).likely
+        for (n in listOf("btn_settings", "widget_update", "wind_icon", "humidity_icon", "classicwidget_windarrow", "location_on")) assertFalse(n, likely(n))
+        for (n in listOf("", "widget_clock_day_icon", "classicwidget_weatherconditionicon", "widget_window_sign")) assertTrue(n, likely(n))
     }
 }

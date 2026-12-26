@@ -63,7 +63,7 @@ class FakeBreezy : ContentProvider() {
         asked += u.toString().substringAfter("${Breezy.AUTHORITY}/") + which?.let { " $it" }.orEmpty(); failure?.let { throw it }
         return when (u.lastPathSegment) {
             ProviderUri.VERSION_PATH -> MatrixCursor(arrayOf(ProviderVersion.COLUMN_MAJOR, ProviderVersion.COLUMN_MINOR)).apply { addRow(arrayOf(major, ProviderVersion.MINOR)) }
-            // As over there: the places come without their weather.
+            // As over there: the places come without their weather, and one that has none yet comes with the word "null" if it is asked for that.
             ProviderUri.LOCATIONS_PATH -> rows(spots.take(u.getQueryParameter("limit")?.toInt() ?: Int.MAX_VALUE), false)
             ProviderUri.WEATHER_PATH -> rows(spots.filter { which == "id=${it.id}" }, true)
             else -> null
@@ -74,7 +74,7 @@ class FakeBreezy : ContentProvider() {
         for (c in columns) add(c, when (c) {
             ProviderLocation.COLUMN_ID -> x.id; ProviderLocation.COLUMN_LATITUDE -> x.lat; ProviderLocation.COLUMN_LONGITUDE -> 13.4; ProviderLocation.COLUMN_IS_CURRENT_POSITION -> if (x.here) 1 else 0
             ProviderLocation.COLUMN_TIMEZONE -> x.zone; ProviderLocation.COLUMN_COUNTRY -> "Country"; ProviderLocation.COLUMN_CITY -> x.city; ProviderLocation.COLUMN_CUSTOM_NAME -> x.custom
-            ProviderLocation.COLUMN_WEATHER -> if (weather) x.weather?.let(::packed) else null; else -> null
+            ProviderLocation.COLUMN_WEATHER -> if (weather) packed(x.weather) else null; else -> null
         })
     } }
 
@@ -91,7 +91,7 @@ class FakeBreezy : ContentProvider() {
         /** Replaces what the JSON would be. */
         var text: String? = null
         val asked: MutableList<String> = java.util.Collections.synchronizedList(ArrayList())
-        fun packed(w: BreezyWeather) = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write((text ?: Json.encodeToString(w)).toByteArray()) } }.toByteArray()
+        fun packed(w: BreezyWeather?) = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write((text ?: Json.encodeToString(w)).toByteArray()) } }.toByteArray()
 
         fun warm(x: Double?, unit: String? = "c") = BreezyTemperature(BreezyUnit(x, unit))
         /** Measured [age] minutes ago, with three days ahead. */
