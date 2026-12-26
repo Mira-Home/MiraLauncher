@@ -42,10 +42,13 @@ class EditCard(card: Card) {
     private val rows = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; background = Look.rounded(tile, c.dp(18).toFloat()); clipToOutline = true }
     val view: View = ScrollView(c).apply { addView(box); isVerticalScrollBarEnabled = false }
     /** The icon, if there is one to show. */
-    var picture: ImageView? = null; private set
+    private var picture: ImageView? = null
+    /** The icon as it is going to look with everything that has been chosen here so far. */
+    var look: () -> Bitmap? = { null }
+    fun show() { picture?.setImageBitmap(look() ?: return) }
 
     /** The icon, which can be tapped, next to the name. While that is empty, [original] is offered. */
-    fun head(icon: Bitmap?, name: String, original: String?, change: () -> Unit): EditText {
+    fun head(name: String, original: String?, change: () -> Unit): EditText {
         val field = EditText(c).apply {
             id = R.id.edit_name; background = Look.rounded(tile, c.dp(14).toFloat()); setPadding(c.dp(14), c.dp(12), c.dp(14), c.dp(12)); textSize = 17f; setTextColor(ink); setHintTextColor(faint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; hint = c.str(R.string.label_hint); setText(name)
@@ -59,13 +62,13 @@ class EditCard(card: Card) {
         field.doAfterTextChanged { offer() }; offer()
         box.addView(LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL
-            if (icon != null) addView(FrameLayout(c).apply {
+            look()?.let { icon -> addView(FrameLayout(c).apply {
                 id = R.id.edit_icon; contentDescription = c.str(R.string.change_icon); foreground = Look.pressable(0, c.dp(18).toFloat()); setOnClickListener { change() }
                 picture = ImageView(c).apply { setImageBitmap(icon) }.also { addView(it, FrameLayout.LayoutParams(c.dp(68), c.dp(68), Gravity.CENTER)) }
                 // The pencil tells that it can be tapped.
                 addView(ImageView(c).apply { setImageResource(R.drawable.ic_edit); imageTintList = ColorStateList.valueOf(Look.textOn(accent)); setPadding(c.dp(5), c.dp(5), c.dp(5), c.dp(5))
                     background = Look.rounded(accent, c.dp(12).toFloat()) }, FrameLayout.LayoutParams(c.dp(24), c.dp(24), Gravity.BOTTOM or Gravity.END))
-            }, LinearLayout.LayoutParams(c.dp(76), c.dp(76)).apply { marginEnd = c.dp(14) })
+            }, LinearLayout.LayoutParams(c.dp(76), c.dp(76)).apply { marginEnd = c.dp(14) }) }
             addView(LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL; addView(field, LinearLayout.LayoutParams(-1, -2))
                 addView(offer, LinearLayout.LayoutParams(-2, -2).apply { topMargin = c.dp(8) })

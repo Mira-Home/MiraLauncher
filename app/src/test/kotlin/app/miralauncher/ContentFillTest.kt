@@ -145,7 +145,11 @@ class ContentFillTest {
             fun edit() { l.openDrawer(); settle(); l.shown().filterIsInstance<app.miralauncher.ui.IconView>().first { it.label == "Aa" }.performLongClick(); settle(); l.press(R.string.edit) }
             val dialog = { org.robolectric.shadows.ShadowDialog.getLatestDialog() }
             edit(); val s = dialog().window!!.decorView.all().filterIsInstance<android.widget.CompoundButton>().single { it.isShown }; assertTrue(s.isChecked)
-            s.performClick(); (dialog() as android.app.AlertDialog).getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle(); assertEquals(setOf(e.key), app.prefs[P.fillNot])
+            fun seen() = ((dialog().window!!.decorView.findViewById<android.view.ViewGroup>(R.id.edit_icon).getChildAt(0) as android.widget.ImageView).drawable as BitmapDrawable).bitmap.px()
+            s.performClick(); settle(); val without = seen(); s.performClick(); settle()
+            val soon = System.currentTimeMillis() + 20_000; while (seen().contentEquals(without)) { assertTrue("the window shows what the switch does", System.currentTimeMillis() < soon); Thread.sleep(20); settle() }
+            s.performClick(); settle(); assertTrue(seen().contentEquals(without))
+            (dialog() as android.app.AlertDialog).getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle(); assertEquals(setOf(e.key), app.prefs[P.fillNot])
         }
     }
 

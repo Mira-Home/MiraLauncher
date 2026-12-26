@@ -432,16 +432,16 @@ class Icons(private val app: App) {
         main.post { done(all) }
     }
 
-    private fun render(e: AppEntry, pack: IconPack? = this.pack, m: Moving? = moving(e, pack), t: LocalDateTime = LocalDateTime.now()): Bitmap {
+    private fun render(e: AppEntry, pack: IconPack? = this.pack, m: Moving? = moving(e, pack), t: LocalDateTime = LocalDateTime.now(), fill: Boolean = e.key !in app.prefs[P.fillNot]): Bitmap {
         if (m?.packed == true) picture(m, t, true)?.let { return it }
         pack?.icon(e.component, app.apps.alone(e))?.let { return styled(draw { c -> it.fit(c, normalize(it)) }) }
         val raw = m?.takeIf { !it.packed }?.draw(t, seconds()) ?: (if (app.prefs[P.roundLegacy]) round(e) else null) ?: raw(e) ?: app.packageManager.defaultActivityIcon
-        return framed(pack, raw, e)
+        return framed(pack, raw, e, fill = fill)
     }
 
     /** The icon of an app that the pack has none for. */
-    internal fun framed(pack: IconPack?, raw: Drawable, e: AppEntry, way: String = app.prefs[P.iconFrames]): Bitmap =
-        framed(pack, raw, e.key.hashCode(), e.key.takeIf { way == "CONTINUE" && it !in app.prefs[P.fillNot] && moving(e, pack) == null }, way)
+    internal fun framed(pack: IconPack?, raw: Drawable, e: AppEntry, way: String = app.prefs[P.iconFrames], fill: Boolean = e.key !in app.prefs[P.fillNot]): Bitmap =
+        framed(pack, raw, e.key.hashCode(), e.key.takeIf { way == "CONTINUE" && fill && moving(e, pack) == null }, way)
 
     /** [now]: a continued icon is worked out at once. */
     private fun framed(pack: IconPack?, raw: Drawable, seed: Int, key: String?, way: String, now: ((Long) -> Unit)? = null): Bitmap {
@@ -466,13 +466,13 @@ class Icons(private val app: App) {
         val t = item.target
         if (t is Launchable.App) {
             app.apps.find(t)?.let { return of(it) }
-            // Not installed: show the icon remembered in the backup, so the slot stays recognisable.
-            item.icon?.let(::remembered)?.let { return it }
-            app.store.overrides["${t.component.flattenToString()}#${t.profile}"]?.icon?.let(::remembered)?.let { return it }
-            return missing(t, item.title)
+            return away(item, t, app.store.overrides["${t.component.flattenToString()}#${t.profile}"]?.icon)
         }
         return of(t) ?: item.icon?.let(::decode) ?: shape(app.packageManager.defaultActivityIcon)
     }
+
+    /** Not installed: the icon that the user chose, or the one remembered in the backup, so that the slot stays recognisable. */
+    private fun away(item: Item, t: Launchable.App, own: ByteArray?): Bitmap = own?.let(::remembered) ?: item.icon?.let(::remembered) ?: missing(t, item.title)
 
     /** Stands in for an app that is not installed: its icon from the icon pack, or from the backup it came with, or the first letter of its name. */
     private fun missing(t: Launchable.App, title: String): Bitmap = cache.getOrPut("${t.component.packageName}/missing#$title") {
@@ -532,6 +532,12 @@ class Icons(private val app: App) {
 
     /** How an icon that was just picked is going to look. */
     fun picked(b: ByteArray): Bitmap? = stored(b)
+
+    /** The same for an app that is going to have it everywhere, or its usual one if [own] is null. [fill]: whether that one may be continued past its edges. */
+    fun picked(item: Item, t: Launchable.App, own: ByteArray?, fill: Boolean): Bitmap {
+        val e = app.apps.find(t) ?: return away(item, t, own)
+        return try { finish(e, own?.let(::stored) ?: render(e, fill = fill)) } catch (_: RuntimeException) { of(e) }
+    }
 
     /** The icon that a backup holds for an app that is not here. */
     private fun remembered(b: ByteArray): Bitmap? = cache["remembered#${b.contentHashCode()}"] ?: decode(b)?.let { raw ->

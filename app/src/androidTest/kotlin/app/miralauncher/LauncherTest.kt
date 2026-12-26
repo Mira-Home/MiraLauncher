@@ -278,6 +278,27 @@ class LauncherTest {
         }
     }
 
+    /** An icon that was just picked is there when the window comes back, before it is closed. */
+    @Test fun aPickedIconIsSeenAtOnce() {
+        val e = onMain { app.apps.visible().minByOrNull { it.label.lowercase() }!! }
+        fun seen(): List<Int> {
+            val r = on(By.res(ins.targetContext.packageName, "edit_icon")) { it.visibleBounds }; val b = ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+            return (r.left + r.width() / 4 until r.right - r.width() / 4 step 2).flatMap { x -> (r.top + r.height() / 4 until r.bottom - r.height() / 4 step 2).map { y -> b.getPixel(x, y) } }
+        }
+        fun same(a: List<Int>, b: List<Int>) = a.size == b.size && a.indices.count { i -> listOf(16, 8, 0).any { k -> kotlin.math.abs((a[i] shr k and 255) - (b[i] shr k and 255)) > 24 } } < a.size / 20
+        fun wait(what: String, until: () -> Boolean) { for (i in 1..20) { if (until()) return; Thread.sleep(500) }; throw AssertionError("$what\n${screen()}") }
+        fun edit() {
+            device.pressHome(); device.waitForIdle(); device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15)
+            on(By.desc(e.label)) { it.longClick() }; tap(By.text(text(R.string.edit))); see(By.res(ins.targetContext.packageName, "edit_icon")); device.waitForIdle()
+        }
+        try {
+            edit(); val usual = seen()
+            tap(By.text(text(R.string.change_icon))); tap(By.text(text(R.string.moving_icons))); tap(further(By.text(text(R.string.calendar_blue)))); wait("the calendar is not in the window") { !same(usual, seen()) }
+            val picked = seen(); tap(By.text(text(R.string.done))); edit(); wait("another one the next time") { same(picked, seen()) }
+            tap(By.text(text(R.string.change_icon))); tap(By.text(text(R.string.default_icon))); wait("the usual one is not in the window") { same(usual, seen()) }
+        } finally { device.pressBack(); onMain { app.store.setOverride(AppOverride(e.key, null, null)); app.icons.forgetAll(); app.apps.reload() } }
+    }
+
     @Test fun iconsStepAside() {
         val a = icon("Aa", 0, 1); val b = icon("Bb", 1, 1); layout(a, b)
         val from = centre("Aa"); val over = centre("Bb")

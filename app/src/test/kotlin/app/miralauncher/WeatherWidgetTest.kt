@@ -43,6 +43,7 @@ import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.weather.Spot
 import app.miralauncher.weather.WeatherFrom
+import app.miralauncher.ui.IconView
 import app.miralauncher.weather.WeatherWidget
 import app.miralauncher.weather.WidgetReader
 import app.miralauncher.weather.WidgetReader.again
@@ -175,6 +176,20 @@ class WeatherWidgetTest {
         assertEquals("each looks different", seen.size, seen.values.map(::look).toSet().size)
         val s = seen.values.first().width; val b = Bitmap.createBitmap(s * 3, s * seen.size / 3, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFF6A7488.toInt()); seen.values.forEachIndexed { i, x -> c.drawBitmap(x, i % 3 * s.toFloat(), i / 3 * s.toFloat(), null) }
         System.getenv("PICTURES")?.let { f -> java.io.File(f, "widget-icons.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+    }
+
+    /** The window where an icon is chosen follows the weather too. */
+    @Test fun thePickedIconFollowsIt() {
+        take(); install("t.wx" to "Sunny", "t.a1" to "One"); val a = app.apps.all.first { it.label == "One" }; app.store.save(Item(title = "One", target = a.target))
+        launcher { l ->
+            settle(); l.window.decorView.all().filterIsInstance<IconView>().first { it.label == "One" }.performLongClick(); settle(); l.press(R.string.edit)
+            val v = ShadowDialog.getLatestDialog().window!!.decorView.findViewById<android.view.ViewGroup>(R.id.edit_icon)
+            fun seen() = ((v.getChildAt(0) as android.widget.ImageView).drawable as android.graphics.drawable.BitmapDrawable).let { d -> d to IntArray(d.bitmap.width * d.bitmap.height).also { d.bitmap.getPixels(it, 0, d.bitmap.width, 0, 0, d.bitmap.width, d.bitmap.height) }.toList() }
+            v.performClick(); settle(); shadowOf(l).receiveResult(shadowOf(l).nextStartedActivityForResult.intent, android.app.Activity.RESULT_OK, Intent().putExtra(PickerActivity.RESULT_ICON, WeatherIcons.of(app, "dark", null)!!.bytes())); settle()
+            val (d, before) = seen(); show(widget("25°", flat(Color.WHITE))); val end = System.currentTimeMillis() + 20_000
+            while (seen().second == before) { assertTrue("in time", System.currentTimeMillis() < end); Thread.sleep(20); settle() }
+            assertNotSame("drawn again", d, seen().first)
+        }
     }
 
     /** Whatever the shape cuts off, it must not be a part of the number or of the picture. */

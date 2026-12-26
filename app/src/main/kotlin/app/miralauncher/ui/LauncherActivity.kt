@@ -228,13 +228,15 @@ class LauncherActivity : AppCompatActivity() {
     private val onWallpaper = if (android.os.Build.VERSION.SDK_INT < 27) null else WallpaperManager.OnColorsChangedListener { now, which -> if (which and WallpaperManager.FLAG_SYSTEM != 0) wallpaperIs(now) }
     /** Once a minute, and only while the home screen is there to be seen. */
     private val time = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context, i: Intent) = app.icons.tick() }
+    /** The window where a name and an icon are changed, while it is open. */
+    private var editing: EditCard? = null
     private val onMoved: (Set<Bitmap>) -> Unit = { which ->
         fun look(v: View) {
             if (v is IconView) v.moved(which)
             else if (v is android.widget.ImageView) { if ((v.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap in which) v.invalidate() }
             else if (v is ViewGroup) for (i in 0 until v.childCount) look(v.getChildAt(i))
         }
-        look(root)
+        look(root); editing?.show()
     }
     /** Once a second, for the clocks that are on the screen right now. Those in folders are redrawn with their folder. */
     private val second: Runnable = object : Runnable {
@@ -650,7 +652,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun groupOf(item: Item): Group? = if (item.link < 0) app.store.groups.firstOrNull { it.id == -item.link } else null
 
     /** The icon the user chose for a folder, if any. */
-    private fun ownIcon(folder: Item): Bitmap? = (groupOf(folder)?.icon ?: app.store.owner(folder).takeIf { it.customIcon }?.icon)?.let(app.icons::picked)
+    private fun ownIcon(folder: Item, own: ByteArray? = app.store.owner(folder).takeIf { it.customIcon }?.icon): Bitmap? = (groupOf(folder)?.icon ?: own)?.let(app.icons::picked)
 
     /** What a folder shows, wherever its contents are kept. */
     private fun contentsOf(folder: Item): List<Item> = groupOf(folder)?.let(drawer::itemsIn) ?: app.store.folderItems(folder)
@@ -974,24 +976,25 @@ class LauncherActivity : AppCompatActivity() {
         afterUndo?.let { afterUndo = null; it() }
     }
 
-    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> val now = nameOf(item); editor(now.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item, if (item.type == ItemType.FOLDER) pictureOf(item) else app.icons.of(item),
-        name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != now) { item.title = n; item.customTitle = true } }, icon = { b -> item.icon = b; item.customIcon = b != null },
+    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> val now = nameOf(item); var icon = item.icon; var own = item.customIcon; editor(now.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item,
+        look = { if (item.type == ItemType.FOLDER) pictureOf(item, ownIcon(item, icon.takeIf { own })) else app.icons.of(item.copy(icon = icon, customIcon = own)) },
+        name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != now) { item.title = n; item.customTitle = true } }, icon = { b -> icon = b; own = b != null },
         groups = if (item.type == ItemType.FOLDER) ({ linkFolder(item) }) else (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
-        original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) }, bare = if (item.type == ItemType.FOLDER) pictureOf(item, bare = true) else null) {
-        app.store.save(item); rebuild()
+        original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) }) {
+        item.icon = icon; item.customIcon = own; app.store.save(item); rebuild()
     } }
 
     /** The same for a drawer folder. Its apps, its place in the list and the like have a page of their own. */
     private fun editFolder(g: Group) {
         val item = drawer.groupItem(g); var title = g.title; var icon = g.icon
-        editor(g.title, false, null, pictureOf(item), name = { n -> if (n.isNotEmpty()) title = n }, icon = { icon = it }, groups = { nestGroup(g) }, bare = pictureOf(item, bare = true), inside = { editGroup(g) }) {
+        editor(g.title, false, null, look = { pictureOf(item, icon?.let(app.icons::picked)) }, name = { n -> if (n.isNotEmpty()) title = n }, icon = { icon = it }, groups = { nestGroup(g) }, inside = { editGroup(g) }) {
             g.title = title; g.icon = icon; app.store.save(g); rebuild()
         }
     }
 
-    /** A folder as it looks on the home screen; [bare] is without the icon that was chosen for it. */
-    private fun pictureOf(folder: Item, bare: Boolean = false): Bitmap {
-        val v = iconFor(folder, look.desktop(this)); v.badge = 0; if (bare) v.icon = null
+    /** A folder as it looks on the home screen, with an icon of its [own] or a preview of what is in it. */
+    private fun pictureOf(folder: Item, own: Bitmap?): Bitmap {
+        val v = iconFor(folder, look.desktop(this)); v.badge = 0; v.icon = own
         // Its own background may let so much through that it would not be seen in a window.
         v.folderLook = v.folderLook?.run { FolderLook(preview, shape, androidx.core.graphics.ColorUtils.compositeColors(color, 0xFF6B7488.toInt()), outline, glass) }
         val n = dp(200); val exact = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
@@ -1064,19 +1067,20 @@ class LauncherActivity : AppCompatActivity() {
         var title = app.store.overrides[key]?.title; var icon = app.store.overrides[key]?.icon
         val own = e?.original ?: app.store.nameOf(t.component.packageName)
         val wentOn = key !in app.prefs[P.fillNot]; var goesOn = wentOn
-        val more: ((EditCard) -> Unit)? = if (e != null && app.icons.continues(e)) { c -> c.switch(str(R.string.fill), wentOn) { goesOn = it } } else null
-        editor(e?.label ?: item.title, false, null, app.icons.of(item), name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own, more = more) {
+        val more: ((EditCard) -> Unit)? = if (e != null && app.icons.continues(e)) { c -> c.switch(str(R.string.fill), wentOn) { goesOn = it; c.show() } } else null
+        editor(e?.label ?: item.title, false, null, look = { app.icons.picked(item, t, icon, goesOn) }, name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own, more = more) {
             if (goesOn != wentOn) app.prefs[P.fillNot] = app.prefs[P.fillNot].let { if (goesOn) it - key else it + key }
             app.store.setOverride(AppOverride(key, title, icon)); app.icons.forget(t.component.packageName); app.apps.reload(); rebuild()
         }
     }
 
-    private fun editor(title: String, isFolder: Boolean, item: Item?, bmp: Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, bare: Bitmap? = null, inside: (() -> Unit)? = null, more: ((EditCard) -> Unit)? = null, save: () -> Unit) {
-        val card = Card(this); val e = EditCard(card)
+    private fun editor(title: String, isFolder: Boolean, item: Item?, look: () -> Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, inside: (() -> Unit)? = null, more: ((EditCard) -> Unit)? = null, save: () -> Unit) {
+        val card = Card(this); val e = EditCard(card); e.look = look
         fun changeIcon() = startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) { c, d ->
-            if (c == RESULT_OK) { val b = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(b); e.picture?.setImageBitmap(b?.let(app.icons::picked) ?: bare ?: bmp) }
+            // The weather may not be known yet. Once it is, the icon in the window changes along with the others.
+            if (c == RESULT_OK) { icon(d?.getByteArrayExtra(PickerActivity.RESULT_ICON)); e.show(); app.icons.tick() }
         }
-        val field = e.head(bmp, title.takeIf { item == null || item.title.isNotEmpty() }.orEmpty(), original, ::changeIcon)
+        val field = e.head(title.takeIf { item == null || item.title.isNotEmpty() }.orEmpty(), original, ::changeIcon)
         e.row(R.drawable.ic_picture, str(R.string.change_icon)) { changeIcon() }
         groups?.let { g -> e.row(R.drawable.ic_folders, str(R.string.menu_folders_and_tabs)) { g() } }
         var dialog: android.app.Dialog? = null
@@ -1098,7 +1102,7 @@ class LauncherActivity : AppCompatActivity() {
             name(field.text.toString().trim())
             item?.let { it.swipeUp = up; it.swipeDown = down; it.swipeToOpen = toOpen }
             save()
-        }.setNegativeButton(android.R.string.cancel, null).show().also { dialog = it }.window?.setTitle(str(R.string.edit)) // It is read out, though not shown.
+        }.setNegativeButton(android.R.string.cancel, null).show().also { d -> dialog = d; editing = e; d.setOnDismissListener { if (editing === e) editing = null } }.window?.setTitle(str(R.string.edit)) // It is read out, though not shown.
     }
 
     class Spot(val layout: CellLayout, val container: Long, val screen: Int)

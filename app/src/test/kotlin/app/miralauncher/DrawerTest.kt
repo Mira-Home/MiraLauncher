@@ -19,6 +19,8 @@ import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
 import app.miralauncher.apps.Names
+import app.miralauncher.icons.Moving
+import app.miralauncher.icons.WeatherIcons
 import app.miralauncher.backup.MiraBackup
 import app.miralauncher.model.*
 import app.miralauncher.service.Badge
@@ -541,6 +543,38 @@ class DrawerTest {
             card().all().filterIsInstance<android.widget.TextView>().first { it.text == a.getString(R.string.menu_folders_and_tabs) }.let { v -> generateSequence<android.view.View>(v) { it.parent as? android.view.View }.first { it.isClickable }.performClick() }; settle()
             card().picture("groups-$night"); assertEquals(true, dialogList().ticks()["Folder 2"])
         } }
+    }
+
+    /** Whatever is picked is shown in the window as it is going to be, and not only once that is closed. */
+    @Test fun aPickedIconIsSeenAtOnce() {
+        install("t.a" to "Aa", "t.b" to "Bb"); val key = key("t.a"); val red = png(android.graphics.Color.RED); val gone = Launchable.App(android.content.ComponentName("t.gone", "t.gone.Main"), -1)
+        app.store.save(Item(title = "Aa", target = app.apps[key]!!.target)); app.store.save(Item(type = ItemType.FOLDER, title = "Folder", x = 1f)); app.store.save(Item(title = "Bb", target = app.apps[key("t.b")]!!.target, container = app.store.items.last().id))
+        app.store.save(Group(1, "Drawer folder", GroupType.FOLDER, 1, apps = listOf(key("t.b")))); app.store.save(Item(title = "Gone", target = gone, icon = png(android.graphics.Color.CYAN), x = 2f))
+        val picks = listOf("image" to png(android.graphics.Color.GREEN), "calendar" to Moving.own("calendar-blue").bytes(), "weather" to WeatherIcons.of(app, "sky", null)!!.bytes(), "default" to null)
+        fun look(b: android.graphics.Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList()
+        fun card() = ShadowDialog.getLatestDialog().window!!.decorView.findViewById<android.view.ViewGroup>(R.id.edit_icon)
+        fun seen() = look(((card().getChildAt(0) as android.widget.ImageView).drawable as android.graphics.drawable.BitmapDrawable).bitmap)
+        val wrong = ArrayList<String>()
+        launcher { a ->
+            for (shadow in listOf(false, true)) for ((name, home) in listOf("Aa" to false, "Aa" to true, "Folder" to true, "Drawer folder" to false, "Gone" to true)) for (had in listOf(null, red)) {
+                if (shadow && home) continue
+                val item = app.store.items.first { it.title == (if (home) name else "Aa") }
+                fun edit() { a.icon(name).performLongClick(); settle(); a.press(R.string.edit) }
+                fun pick(b: ByteArray?) { card().performClick(); settle(); shadowOf(a).receiveResult(shadowOf(a).nextStartedActivityForResult.intent, android.app.Activity.RESULT_OK, android.content.Intent().putExtra(PickerActivity.RESULT_ICON, b)); settle() }
+                app.prefs[P.iconShadow] = shadow; if (home) a.closeDrawer() else a.openDrawer(); settle()
+                for ((kind, b) in picks) {
+                    if (name == "Gone") item.icon = had else if (home) { item.icon = had; item.customIcon = had != null } else if (name == "Aa") { app.store.setOverride(AppOverride(key, null, had)); app.apps.reload() } else app.store.groups.first { it.id == 1L }.icon = had
+                    app.icons.forgetAll(); a.rebuild(); settle(); val what = "$name $kind, shadow $shadow, home $home, own ${had != null}"
+                    edit(); val was = seen(); pick(b); val now = seen(); if ((now == was) != (b == null && had == null)) wrong += "$what: the same as before"
+                    (ShadowDialog.getLatestDialog() as android.app.AlertDialog).getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick(); settle(); a.rebuild(); settle()
+                    edit(); if (seen() != was) wrong += "$what: not undone"
+                    pick(b); ok(); if (name == "Aa" && now != look(a.icon(name).icon!!)) wrong += "$what: another one on the page"
+                    edit(); if (seen() != now) wrong += "$what: another one the next time"
+                    ShadowDialog.getLatestDialog().dismiss(); settle()
+                }
+            }
+        }
+        assertEquals("", wrong.joinToString("\n"))
     }
 
     /** Duolingo and others change their icon by switching to another start screen. */
