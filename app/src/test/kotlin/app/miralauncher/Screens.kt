@@ -65,8 +65,10 @@ object Screens {
     }
     private fun icon(name: String, x: Float, y: Float) = Item(title = name, customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), x = x, y = y)
     private fun window(c: Class<out android.app.Activity>, page: String? = null): ((View) -> Unit) -> Unit = { look ->
-        ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); look(it.window.decorView) } }
+        ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); whole(it.window.decorView); look(it.window.decorView) } }
     }
+    /** One page looks through all icons before it says what it found, and that is a part of it. */
+    private fun whole(v: View) { val end = System.currentTimeMillis() + 10_000; while (v.findViewById<android.widget.TextView>(R.id.fill_time)?.text?.isEmpty() == true && System.currentTimeMillis() < end) { Thread.sleep(20); settle() } }
     private val cardWidgets: ((View) -> Unit) -> Unit = { look ->
         val (one, two) = TestPhone.app.apps.all.map { it.component.packageName }.distinct().let { it.first() to it.last() }
         TestPhone.widget(one, "Clock", 40); TestPhone.widget(one, "A month at a glance, with all that is planned", 200); TestPhone.widget(two, "News", 110)

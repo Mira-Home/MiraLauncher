@@ -17,9 +17,10 @@ import app.miralauncher.online.Weather.Sky
 import app.miralauncher.weather.WeatherFrom
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.sin
 
 /**
  * A sign for the weather with this [code]. At night the moon stands where the sun would be: as it really is that night when the sky is
@@ -41,7 +42,7 @@ class SkySign(private val c: Context, private val code: Int, private val day: Bo
             s.translate(-1.2f, if (sky == Sky.CLOUDS) 4.4f else 4.9f); s.scale(.86f, .8f)
             // Some room around the clouds keeps the two apart, also where both have one colour.
             val cut = s.saveLayer(-SIDE, -SIDE, 2 * SIDE, 2 * SIDE, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
-            for (i in 0 until 12) { val a = i * PI / 6; s.save(); s.translate(cos(a).toFloat() * GAP, kotlin.math.sin(a).toFloat() * GAP); sign(s, SIGNS.getValue(sky), ink or OPAQUE); s.restore() }
+            for (i in 0 until 12) { val a = i * PI / 6; s.save(); s.translate(cos(a).toFloat() * GAP, sin(a).toFloat() * GAP); sign(s, SIGNS.getValue(sky), ink or OPAQUE); s.restore() }
             s.restoreToCount(cut); sign(s, SIGNS.getValue(sky), cloud); s.restoreToCount(whole)
         }
         s.restoreToCount(n)
@@ -77,11 +78,22 @@ class SkySign(private val c: Context, private val code: Int, private val day: Bo
         private val SEAS = listOf(Triple(9f, 9.2f, 2.5f), Triple(14.6f, 8.4f, 1.6f), Triple(15.2f, 13.6f, 2.1f), Triple(9.4f, 15.2f, 1.5f), Triple(12.6f, 17.6f, 1f))
         private val CRESCENT = PathParser.createPathFromPathData("M21,14.5a9.5,9.5 0,1 1,-11.5 -11.5a7.6,7.6 0,0 0,11.5 11.5z")
 
-        /** From 0 at new moon over .5 when it is full to 1. Counted from a new moon in January 2000, which is right to within some hours. */
+        /**
+         * From 0 at new moon over .5 when it is full to 1: how far the moon is ahead of the sun, seen from the earth, as a part of the whole round.
+         * Neither moves evenly, which an average round would be up to a day wrong about. These are the largest terms for that from
+         * "Astronomical Algorithms" by Jean Meeus, and right to within an hour.
+         */
         fun phase(t: LocalDateTime): Float {
-            val hours = ChronoUnit.HOURS.between(LocalDateTime.of(2000, 1, 6, 18, 0), t.atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime())
-            return (hours / 24.0 / 29.530588).let { it - kotlin.math.floor(it) }.toFloat()
+            val centuries = (t.atZone(ZoneId.systemDefault()).toEpochSecond() - NOON_2000) / 86400.0 / 36525
+            fun at(start: Double, each: Double) = Math.toRadians((start + each * centuries) % 360)
+            // On average: how far they are apart, where each is on its own round, and how far the moon is from the plane of the earth's.
+            val apart = at(297.8501921, 445267.1114034); val sun = at(357.5291092, 35999.0502909); val moon = at(134.9633964, 477198.8675055); val high = at(93.2720950, 483202.0175233)
+            val ahead = 6.288774 * sin(moon) + 1.274027 * sin(2 * apart - moon) + .658314 * sin(2 * apart) + .213618 * sin(2 * moon) - .185116 * sin(sun) - .114332 * sin(2 * high)
+            val behind = 1.914602 * sin(sun) + .019993 * sin(2 * sun)
+            return ((Math.toDegrees(apart) + ahead - behind) / 360).let { it - floor(it) }.toFloat()
         }
+        /** Noon on 1 January 2000 in UTC, from which the terms count, in seconds. */
+        private const val NOON_2000 = 946_728_000L
 
         fun south(c: Context) = WeatherFrom.south(c)
     }

@@ -183,9 +183,12 @@ class OnlineTest {
     @Test fun theMoonIsAsItReallyIs() {
         p[P.weatherPlace] = berlin.write(); Online.WEATHER.allow(app, true); weather(7, 0, false)
         sheet("moons", 9, listOf("sky", "light").flatMap { g -> (0..32 step 4).map { d -> app.icons.of(WeatherIcons.of(app, g, null)!!.draw(java.time.LocalDateTime.of(2026, 12, 9, 22, 0).plusDays(d.toLong()))) } })
-        fun at(y: Int, m: Int, d: Int, h: Int) = SkySign.phase(java.time.LocalDateTime.of(y, m, d, h, 0).atZone(java.time.ZoneId.of("UTC")).withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime())
-        // Two eclipses, which only happen at full and at new moon, and a half moon.
-        assertEquals("total eclipse of the moon in March 2025", .5f, at(2025, 3, 14, 7), .03f); assertEquals("total eclipse of the sun in August 2026", 0f, at(2026, 8, 12, 18).let { if (it > .5f) it - 1 else it }, .03f)
+        fun at(y: Int, m: Int, d: Int, h: Int, min: Int) = SkySign.phase(java.time.LocalDateTime.of(y, m, d, h, min).atZone(java.time.ZoneId.of("UTC")).withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime())
+        // Eclipses only happen at new moon, those of the sun, and at full moon. The others were in the almanac. All in UTC, and one hour is a 709th of the round.
+        for ((what, real, seen) in listOf(Triple("sun, August 1999", 0f, at(1999, 8, 11, 11, 9)), Triple("sun, April 2024", 0f, at(2024, 4, 8, 18, 21)), Triple("sun, August 2026", 0f, at(2026, 8, 12, 17, 37)), Triple("sun, August 2027", 0f, at(2027, 8, 2, 10, 5)),
+            Triple("moon, September 2024", .5f, at(2024, 9, 18, 2, 34)), Triple("moon, March 2025", .5f, at(2025, 3, 14, 6, 55)), Triple("moon, September 2025", .5f, at(2025, 9, 7, 18, 9)), Triple("moon, March 2026", .5f, at(2026, 3, 3, 11, 38)),
+            Triple("new moon", 0f, at(2024, 1, 11, 11, 57)), Triple("half moon", .25f, at(2024, 1, 18, 3, 52)), Triple("full moon", .5f, at(2024, 1, 25, 17, 54)))) assertEquals(what, real, seen.let { if (it > .9f) it - 1 else it }, 1 / 709f)
+        for (d in 0..400) { val t = java.time.LocalDateTime.of(2026, 1, 1, 0, 0).plusDays(d.toLong()); val step = (SkySign.phase(t.plusDays(1)) - SkySign.phase(t) + 1) % 1; assertTrue("$t: $step", step in .029f.. .043f) }
         p[P.weatherPlace] = berlin.write(); assertFalse(SkySign.south(app)); p[P.weatherPlace] = Place("Sydney", -33.87, 151.21).write(); assertTrue(SkySign.south(app))
         fun moon() = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888).also { SkySign(app, 0, false, -1).run { setBounds(0, 0, 96, 96); draw(android.graphics.Canvas(it)) } }
         val south = moon(); p[P.weatherPlace] = berlin.write(); val north = moon()
