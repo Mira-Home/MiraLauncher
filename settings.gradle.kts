@@ -1,9 +1,9 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement {
     repositories {
+        // Breezy Weather's library is nowhere else yet. It is looked for only here, and nothing else is.
+        exclusiveContent { forRepository { maven("https://jitpack.io") }; filter { includeGroup("com.github.breezy-weather") } }
         google(); mavenCentral()
-        // Breezy Weather's library is nowhere else yet. Nothing but that is looked for here.
-        maven("https://jitpack.io") { content { includeGroup("com.github.breezy-weather") } }
     }
 }
 rootProject.name = "mira-launcher"
