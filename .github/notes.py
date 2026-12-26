@@ -8,21 +8,21 @@ import sys
 
 
 def sections(text):
-    """{section: [(group, line)]}, with a line that goes on below joined into one."""
+    """{section: [(group, line)]}, with a line that goes on below joined into one. Points under a point stay with it, each in a line of its own."""
     out, section, group = {}, None, ''
     for line in text.splitlines():
         if line.startswith('## '): section, group = line[3:].strip(), ''; out[section] = []
         elif line.startswith('### '): group = line[4:].strip()
         elif section is None: continue
         elif line.startswith('- '): out[section].append((group, line))
-        elif line.startswith('  ') and line.strip() and out[section]: g, before = out[section][-1]; out[section][-1] = (g, f'{before} {line.strip()}')
+        elif line.startswith('  ') and line.strip() and out[section]: g, before = out[section][-1]; out[section][-1] = (g, before + ('\n  ' if line.strip().startswith('- ') else ' ') + line.strip())
     return out
 
 
 def written(version, text):
     """The section about this version, word for word. GitHub would show each line break, so that every paragraph and point becomes one line."""
     found = re.search(rf'^## {re.escape(version)}\n(.*?)(?=^## |\Z)', text, re.M | re.S)
-    return re.sub(r'(?<=\S)\n(?=[^\s#-])(?!\d+\. )', ' ', re.sub(r'\n +(?=\S)', ' ', found[1])).strip() if found else ''
+    return re.sub(r'(?<=\S)\n(?=[^\s#-])(?!\d+\. )', ' ', re.sub(r'\n +(?=\S)(?!- )', ' ', found[1])).strip() if found else ''
 
 
 def notes(version, now, before):
