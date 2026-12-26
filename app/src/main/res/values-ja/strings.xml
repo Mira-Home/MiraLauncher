@@ -286,6 +286,7 @@
     <string name="page_icons_about">アイコンパック、形、スタイル、サイズ、名前</string>
     <string name="page_colours">色とテーマ</string>
     <string name="page_colours_about">テーマ、壁紙の色、ガラス、ダークモード</string>
+    <string name="page_wallpaper_about">Miraの壁紙、自分の写真、他のアプリ</string>
     <string name="page_bars">システムバーとアニメーション</string>
     <string name="page_bars_about">ステータスバー、ナビゲーション バー、画面、速さ</string>
     <string name="page_menu_about">表示する内容と色</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">自分で選んだアイコンにもスタイルを適用</string>
     <string name="style_own_icons_about">自分で選んだアイコンにもスタイルを適用します。OFFにすると、選んだときのままになります</string>
     <string name="theme_wallpaper_failed">壁紙を設定できませんでした。</string>
+    <string name="wallpaper_photo">写真を選ぶ</string>
+    <string name="wallpaper_photo_about">設定する前にアイコンの後ろに表示して確認できます</string>
+    <string name="wallpaper_apps">その他の壁紙アプリ</string>
+    <string name="wallpaper_move">写真をドラッグして移動できます。ピンチ操作で拡大・縮小できます。</string>
+    <string name="wallpaper_set">壁紙に設定</string>
+    <string name="wallpaper_lock">ロック画面</string>
+    <string name="wallpaper_both">ホーム画面とロック画面</string>
+    <string name="wallpaper_done">壁紙を設定しました。</string>
     <string name="theme_unknown">Miraに相当する機能がまだないため、引き継がれませんでした:</string>
     <string name="theme_apply">このテーマを使う</string>
     <string name="theme_applied">テーマを適用しました</string>
@@ -985,7 +994,7 @@
     <string name="why_all_apps">インストール済みアプリの表示: アプリドロワーに表示するため。</string>
     <string name="why_uninstall">アプリの削除の要求: [アンインストール] を選んだとき。Androidが必ず先に確認します。</string>
     <string name="why_status_bar">通知シェードを開く: そのためのジェスチャーを使ったとき。</string>
-    <string name="why_wallpaper">壁紙の変更: 選んだテーマに壁紙が含まれているとき。</string>
+    <string name="why_wallpaper">壁紙の変更: Miraで壁紙を選んだときや、使うテーマに壁紙が含まれているとき。</string>
     <string name="why_vibrate">バイブレーション: アイコンを長押ししたとき。</string>
     <string name="why_close">アプリを閉じる: [アプリを閉じる] を選んだとき。</string>
     <string name="why_internet">インターネットへの接続: 天気カードや検索候補など、ご自身で有効にした機能のためだけに使います。</string>

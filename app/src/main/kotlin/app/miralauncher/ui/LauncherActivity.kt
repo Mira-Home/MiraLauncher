@@ -43,6 +43,7 @@ import app.miralauncher.service.BadgeService
 import app.miralauncher.service.Updated
 import app.miralauncher.service.Clock
 import app.miralauncher.settings.GroupsActivity
+import app.miralauncher.settings.Paper
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.backup.Choice
@@ -194,7 +195,13 @@ class LauncherActivity : AppCompatActivity() {
     /** The width, height and density that everything was last laid out for. */
     private var builtFor = Triple(0, 0, 0)
     private fun sizes() = resources.configuration.run { Triple(screenWidthDp, screenHeightDp, densityDpi) }
-    private val resized = Runnable { if (!isDestroyed && sizes() != builtFor) { endPreview(); relay() } }
+    private val resized = Runnable { if (!isDestroyed && sizes() != builtFor) {
+        // A photo is not chosen anew just because the phone was turned.
+        val paper = Paper.trying.takeIf { backdrop is PaperView && wayBox?.visibility == View.VISIBLE }; endPreview(); relay()
+        if (paper != null) { Paper.trying = paper; preview(PAPER, lookedFrom) }
+    } }
+    /** How far down the settings were scrolled when the look at a wallpaper began. */
+    private var lookedFrom = 0
 
     /** Lays everything out for another size. A folder, the drawer or a search that is open stays open. */
     private fun relay() {
@@ -841,6 +848,7 @@ class LauncherActivity : AppCompatActivity() {
 
     /** Shows what the settings page [page] is about. [at] is how far that page was scrolled. */
     private fun preview(page: String, at: Int) {
+        val paper = Paper.trying.takeIf { page == PAPER }; lookedFrom = at
         endPreview(); closeAll()
         if (dirty) rebuild()
         val place = page.substringBefore('_')
@@ -864,21 +872,69 @@ class LauncherActivity : AppCompatActivity() {
             if (tried == null) startActivity(to) else startActivities(arrayOf(to.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_TRIED, true)))
         }
         wayBack = back
-        wayBox = if (tried == null) back else LinearLayout(this).apply {
-            clipChildren = false; clipToPadding = false
-            addView(back, LinearLayout.LayoutParams(-2, dp(48)))
-            addView(pill(R.string.theme_apply, R.id.way_on, 0xF0C06A2B.toInt()) { endPreview(); wear(tried) }, LinearLayout.LayoutParams(-2, dp(48)).apply { marginStart = dp(8) })
+        val on = if (tried != null) pill(R.string.theme_apply, R.id.way_on, 0xF0C06A2B.toInt()) { endPreview(); wear(tried) } else if (paper != null) pill(R.string.wallpaper_set, R.id.way_on, 0xF0C06A2B.toInt()) { askWhere(paper) } else null
+        wayBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; clipChildren = false; clipToPadding = false
+            // Next to each other and equally high. Where they do not fit like that, they share the width and take a second line, and below each other where that is not enough.
+            val gap = dp(8); val room = root.width - insets.left - insets.right - dp(24); val both = listOfNotNull(back, on)
+            val full = both.size > 1 && both.sumOf { it.measure(0, 0); it.measuredWidth } + gap > room; if (full) for (v in both) v.setPadding(dp(14), dp(7), dp(14), dp(7))
+            val half = View.MeasureSpec.makeMeasureSpec((room - gap) / 2, View.MeasureSpec.EXACTLY)
+            val stacked = full && both.any { v -> v.measure(half, 0); v.lineCount > 2 || v.text.split(' ').any { v.paint.measureText(it) > v.measuredWidth - v.paddingLeft - v.paddingRight } }
+            addView(LinearLayout(context).apply {
+                orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; isBaselineAligned = false; clipChildren = false; clipToPadding = false
+                both.forEachIndexed { i, v ->
+                    v.minHeight = dp(48)
+                    addView(v, if (stacked) LinearLayout.LayoutParams(-1, -2).apply { if (i > 0) topMargin = gap } else LinearLayout.LayoutParams(if (full) 0 else -2, -1, if (full) 1f else 0f).apply { if (i > 0) marginStart = gap })
+                }
+            }, LinearLayout.LayoutParams(if (full && !stacked) room else -2, -2).apply { if (stacked) { marginStart = dp(12); marginEnd = dp(12) } })
+            if (paper?.loose == true) addView(TextView(context).apply { text = str(R.string.wallpaper_move); textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), dp(8)); background = Look.rounded(0xB0101624.toInt(), dp(18).toFloat()); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
+                LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10); marginStart = dp(16); marginEnd = dp(16) })
+        }
+        if (paper != null) {
+            val v = PaperView(this, paper.picture); backdrop = v; root.addView(v, 0, FrameLayout.LayoutParams(MATCH, MATCH))
+            if (paper.loose) handle = PaperView.Handle(this, v).apply { contentDescription = str(R.string.wallpaper_move) }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         }
         if (tried?.wallpaper == true) backdrop = android.widget.ImageView(this).apply {
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             val t = tried.theme; setImageBitmap(t.painted?.let { Wallpapers.paint(it, root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)) } ?: t.wallpaper?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) })
         }.also { root.addView(it, 0, FrameLayout.LayoutParams(MATCH, MATCH)) }
-        root.addView(wayBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, dp(48), Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(12) })
+        root.addView(wayBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(12) })
     }
     /** Holds the buttons shown during a preview. */
     private var wayBox: View? = null
     /** Stands in for the wallpaper of a theme that is being tried on: apps cannot bring the real one back. */
     private var backdrop: View? = null
+    /** Lies above the icons while the photo behind them can be moved. */
+    private var handle: View? = null
+
+    /** The user has seen the wallpaper behind their icons and wants it: but where? */
+    private fun askWhere(paper: Paper.Trial) {
+        val ways = listOf(R.string.page_home to WallpaperManager.FLAG_SYSTEM, R.string.wallpaper_lock to WallpaperManager.FLAG_LOCK, R.string.wallpaper_both to (WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK))
+        Card(this).setTitle(str(R.string.wallpaper_set)).setItems(ways.map { str(it.first) }.toTypedArray()) { _, i -> hang(paper, ways[i].second) }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun hang(paper: Paper.Trial, where: Int) {
+        val v = backdrop as? PaperView ?: return; wayBox?.visibility = View.INVISIBLE; handle?.visibility = View.INVISIBLE
+        val home = WallpaperManager.FLAG_SYSTEM; val lock = WallpaperManager.FLAG_LOCK
+        // Only the home screen moves its wallpaper along with the pages.
+        val seen = v.seen; val at = movedTo(workspace.position); val b = paper.picture; val shape = maxOf(v.width, v.height) / minOf(v.width, v.height).toFloat(); val tall = Wallpapers.upright(this).second
+        fun part(at: Float?) = Wallpapers.part(b.width, b.height, seen, at, shape)
+        kotlin.concurrent.thread(name = "wallpaper") {
+            val done = try { if (!paper.loose) Paper.hang(app, b, where) else {
+                val still = part(null); val moving = part(at)
+                if (where and home == 0 || still == moving) Paper.hang(app, Wallpapers.cut(b, still, tall), where)
+                else (where and lock == 0 || Paper.hang(app, Wallpapers.cut(b, still, tall), lock)) and Paper.hang(app, Wallpapers.cut(b, moving, tall), home)
+            } } catch (_: RuntimeException) { false } catch (_: OutOfMemoryError) { false }
+            android.os.Handler(mainLooper).post {
+                Toast.makeText(app, app.str(if (done) R.string.wallpaper_done else R.string.theme_wallpaper_failed), Toast.LENGTH_SHORT).show()
+                if (isDestroyed || backdrop !== v) return@post
+                if (!done) { wayBox?.visibility = View.VISIBLE; handle?.visibility = View.VISIBLE; return@post }
+                // Android takes a moment to change what is behind.
+                v.animate().alpha(0f).setStartDelay(look.ms(400)).setDuration(look.ms(300)).withEndAction { if (backdrop === v) endPreview() }
+            }
+        }
+    }
+
     private fun wear(c: Choice) {
         val themes = Themes(app)
         try { themes.use(c) } catch (e: java.io.IOException) { return toast(str(R.string.import_stopped, e.message.orEmpty())) }
@@ -887,7 +943,7 @@ class LauncherActivity : AppCompatActivity() {
     }
     private fun endPreview() {
         if (wayBack == null) return
-        root.removeView(wayBox); backdrop?.let(root::removeView); wayBack = null; wayBox = null; backdrop = null
+        root.removeView(wayBox); backdrop?.let(root::removeView); handle?.let(root::removeView); wayBack = null; wayBox = null; backdrop = null; handle = null; Paper.trying = null
         Themes(app).endTrial()
     }
 
@@ -1372,13 +1428,17 @@ class LauncherActivity : AppCompatActivity() {
         c.isAppearanceLightStatusBars = dark; c.isAppearanceLightNavigationBars = dark
     }
 
+    /** How far the wallpaper has moved at this page, from 0 at its left to 1 at its right, or null if it stays where it is. */
+    private fun movedTo(pos: Float): Float? {
+        val n = workspace.childCount; if (n < 2 || app.prefs[P.wallpaperScroll] == "OFF") return null
+        val f = (pos / (n - 1)).coerceIn(0f, 1f); return if ((app.prefs[P.wallpaperScroll] == "REVERSE") != root.rtl) 1 - f else f
+    }
     private fun scrollWallpaper(pos: Float) {
         val token = root.windowToken ?: return
         val n = workspace.childCount
-        val f = when { n < 2 -> .5f; app.prefs[P.wallpaperScroll] == "OFF" -> .5f; else -> (pos / (n - 1)).coerceIn(0f, 1f) }
         val m = WallpaperManager.getInstance(this)
         m.setWallpaperOffsetSteps(if (n > 1) 1f / (n - 1) else 1f, 0f)
-        m.setWallpaperOffsets(token, if ((app.prefs[P.wallpaperScroll] == "REVERSE") != root.rtl) 1 - f else f, .5f)
+        m.setWallpaperOffsets(token, movedTo(pos) ?: .5f, .5f)
     }
 
     fun boundsInRoot(v: View): Rect {
@@ -1424,6 +1484,8 @@ class LauncherActivity : AppCompatActivity() {
         const val EXTRA_TARGET = "app.miralauncher.TARGET"
         /** The "page" to preview while a theme is being tried on. */
         const val TRIAL = "trial"
+        /** The page of settings for wallpapers, and a look at one of them. */
+        const val PAPER = "wallpaper"
         const val EXTRA_PREVIEW = "app.miralauncher.PREVIEW"
         const val EXTRA_AT = "app.miralauncher.AT"
     }

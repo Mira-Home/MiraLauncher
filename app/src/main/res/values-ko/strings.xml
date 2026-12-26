@@ -286,6 +286,7 @@
     <string name="page_icons_about">아이콘 팩, 모양, 스타일, 크기, 이름</string>
     <string name="page_colours">색상 및 테마</string>
     <string name="page_colours_about">테마, 배경화면 색상, 유리, 다크 모드</string>
+    <string name="page_wallpaper_about">Mira 배경화면, 내 사진, 다른 앱</string>
     <string name="page_bars">시스템 표시줄 및 애니메이션</string>
     <string name="page_bars_about">상태 표시줄, 탐색 메뉴, 화면, 속도</string>
     <string name="page_menu_about">표시할 항목과 색상</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">내 아이콘에도 스타일 적용</string>
     <string name="style_own_icons_about">직접 고른 아이콘에도 스타일을 적용합니다. 끄면 고른 그대로 유지됩니다</string>
     <string name="theme_wallpaper_failed">배경화면을 설정할 수 없습니다.</string>
+    <string name="wallpaper_photo">사진 선택</string>
+    <string name="wallpaper_photo_about">설정하기 전에 아이콘 뒤에서 어떻게 보이는지 확인하세요</string>
+    <string name="wallpaper_apps">다른 배경화면 앱</string>
+    <string name="wallpaper_move">사진을 드래그하여 옮기고, 두 손가락으로 확대하거나 축소하세요.</string>
+    <string name="wallpaper_set">배경화면 설정</string>
+    <string name="wallpaper_lock">잠금 화면</string>
+    <string name="wallpaper_both">홈 화면 및 잠금 화면</string>
+    <string name="wallpaper_done">배경화면이 설정되었습니다.</string>
     <string name="theme_unknown">Mira에 아직 비슷한 기능이 없어 옮겨지지 않은 항목:</string>
     <string name="theme_apply">이 테마 사용</string>
     <string name="theme_applied">테마를 적용했습니다</string>
@@ -985,7 +994,7 @@
     <string name="why_all_apps">설치된 앱 보기: 앱 서랍에 표시하기 위해.</string>
     <string name="why_uninstall">앱 삭제 요청: ‘제거’를 선택할 때. Android가 항상 먼저 확인합니다.</string>
     <string name="why_status_bar">알림 창 열기: 해당 제스처를 사용할 때.</string>
-    <string name="why_wallpaper">배경화면 변경: 선택한 테마에 배경화면이 있을 때.</string>
+    <string name="why_wallpaper">배경화면 변경: Mira에서 배경화면을 선택하거나 사용하는 테마에 배경화면이 있을 때.</string>
     <string name="why_vibrate">진동: 아이콘을 길게 누를 때.</string>
     <string name="why_close">앱 닫기: ‘앱 닫기’를 선택할 때.</string>
     <string name="why_internet">인터넷 연결: 날씨 카드나 검색어 제안처럼 직접 켠 기능에만 사용합니다.</string>

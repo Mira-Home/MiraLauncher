@@ -286,6 +286,7 @@
     <string name="page_icons_about">Paket ikon, bentuk, gaya, ukuran, nama</string>
     <string name="page_colours">Warna dan tema</string>
     <string name="page_colours_about">Tema, warna wallpaper, kaca, mode gelap</string>
+    <string name="page_wallpaper_about">Milik Mira, foto Anda, aplikasi lain</string>
     <string name="page_bars">Panel sistem dan animasi</string>
     <string name="page_bars_about">Status bar, menu navigasi, layar, kecepatan</string>
     <string name="page_menu_about">Isinya, dan warnanya</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Terapkan gaya ke ikon saya sendiri</string>
     <string name="style_own_icons_about">Ikon yang Anda pilih sendiri juga mendapat gaya tersebut. Jika nonaktif, ikon tetap seperti saat Anda memilihnya</string>
     <string name="theme_wallpaper_failed">Wallpaper tidak dapat dipasang.</string>
+    <string name="wallpaper_photo">Pilih foto</string>
+    <string name="wallpaper_photo_about">Lihat di balik ikon Anda sebelum memasangnya</string>
+    <string name="wallpaper_apps">Aplikasi wallpaper lainnya</string>
+    <string name="wallpaper_move">Tarik foto untuk memindahkannya. Cubit untuk zoom.</string>
+    <string name="wallpaper_set">Pasang wallpaper</string>
+    <string name="wallpaper_lock">Layar kunci</string>
+    <string name="wallpaper_both">Layar utama dan layar kunci</string>
+    <string name="wallpaper_done">Wallpaper telah dipasang.</string>
     <string name="theme_unknown">Tidak dibawa, karena Mira belum memiliki yang serupa:</string>
     <string name="theme_apply">Gunakan tema ini</string>
     <string name="theme_applied">Tema diterapkan</string>
@@ -985,7 +994,7 @@
     <string name="why_all_apps">Melihat aplikasi yang terinstal: untuk menampilkannya di laci aplikasi.</string>
     <string name="why_uninstall">Meminta penghapusan aplikasi: saat Anda memilih “Uninstal”. Android selalu bertanya kepada Anda terlebih dahulu.</string>
     <string name="why_status_bar">Membuka panel notifikasi: saat Anda menggunakan gestur untuk itu.</string>
-    <string name="why_wallpaper">Mengganti wallpaper: jika tema yang Anda pilih memilikinya.</string>
+    <string name="why_wallpaper">Mengganti wallpaper: jika Anda memilihnya di Mira atau tema yang Anda gunakan memilikinya.</string>
     <string name="why_vibrate">Bergetar: saat Anda menekan lama ikon.</string>
     <string name="why_close">Menutup aplikasi: saat Anda memilih “Tutup aplikasi”.</string>
     <string name="why_internet">Online: hanya untuk yang Anda aktifkan sendiri, seperti kartu cuaca atau saran penelusuran.</string>

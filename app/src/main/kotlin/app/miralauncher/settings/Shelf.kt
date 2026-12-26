@@ -26,9 +26,10 @@ import java.lang.ref.SoftReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
-/** Themes side by side, each a small home screen with its name below. */
-class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
-    class Entry(val theme: Theme, val worn: Boolean, val open: () -> Unit)
+/** Themes or wallpapers side by side, each a small screen with its name below. */
+class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
+    /** Those with the same [key] look the same. [about] is said below the name, and stands out if this is the one [inUse]. */
+    class Entry(val name: String, val key: Any, val about: String? = null, val inUse: Boolean = false, /** Not on the main thread. */ val draw: (Int, Int) -> Bitmap, val open: () -> Unit)
     init { layoutResource = R.layout.shelf; isSelectable = false }
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
@@ -44,28 +45,30 @@ class ThemeShelf(c: Context, private val all: List<Entry>) : Preference(c) {
 
     private fun card(e: Entry, w: Int, tall: Int) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = R.id.theme_card
-        val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent); val name = e.theme.name.ifEmpty { context.str(R.string.unnamed_theme) }
+        val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
         addView(Hole(context).apply {
-            part = null; addView(ImageView(context).apply { show(e.theme, w, tall) }, LinearLayout.LayoutParams(-1, -1))
-            foreground = GradientDrawable().apply { cornerRadius = radius; if (e.worn) setStroke(context.dp(3), accent) else setStroke(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF) }
+            part = null; addView(ImageView(context).apply { show(e, w, tall) }, LinearLayout.LayoutParams(-1, -1))
+            foreground = GradientDrawable().apply { cornerRadius = radius; if (e.inUse) setStroke(context.dp(3), accent) else setStroke(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF) }
         }, LinearLayout.LayoutParams(w, tall))
         fun line(s: String, size: Float, color: Int, most: Int = 1) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = most; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
-        line(name, 14f, context.colorOf(android.R.attr.textColorPrimary), 2)
-        if (e.worn) line(context.str(R.string.theme_in_use), 12f, accent) else if (e.theme.author.isNotEmpty()) line(context.str(R.string.theme_by, e.theme.author), 12f, context.colorOf(android.R.attr.textColorSecondary))
+        line(e.name, 14f, context.colorOf(android.R.attr.textColorPrimary), 2)
+        if (e.about != null) line(e.about, 12f, if (e.inUse) accent else context.colorOf(android.R.attr.textColorSecondary))
         isClickable = true; setOnClickListener { e.open() }
     }
 
     /** One that was drawn before is there at once. The page does not wait for the others, as a wallpaper takes a moment to paint. */
-    private fun ImageView.show(t: Theme, w: Int, tall: Int) {
-        val key = listOf(w, tall, ThemePicture.sameness(context, t)); drawn[key]?.get()?.let { return setImageBitmap(it) }
+    private fun ImageView.show(e: Entry, w: Int, tall: Int) {
+        val key = listOf(w, tall, e.key); drawn[key]?.get()?.let { return setImageBitmap(it) }
         val c = context.applicationContext
-        painter.execute { val b = drawn[key]?.get() ?: ThemePicture.draw(c, t, w, tall, clear = true).also { if (drawn.size > 60) drawn.clear(); drawn[key] = SoftReference(it) }
+        painter.execute { val b = drawn[key]?.get() ?: e.draw(w, tall).also { if (drawn.size > 60) drawn.clear(); drawn[key] = SoftReference(it) }
             main.post { setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } }
     }
 
-    private companion object {
-        val painter = Executors.newSingleThreadExecutor(); val main = Handler(Looper.getMainLooper())
-        val drawn = ConcurrentHashMap<Any, SoftReference<Bitmap>>()
+    companion object {
+        fun theme(c: Context, t: Theme, worn: Boolean, open: () -> Unit) = Entry(t.name.ifEmpty { c.str(R.string.unnamed_theme) }, ThemePicture.sameness(c, t),
+            if (worn) c.str(R.string.theme_in_use) else if (t.author.isNotEmpty()) c.str(R.string.theme_by, t.author) else null, worn, { w, h -> ThemePicture.draw(c.applicationContext, t, w, h, clear = true) }, open)
+        private val painter = Executors.newSingleThreadExecutor(); private val main = Handler(Looper.getMainLooper())
+        private val drawn = ConcurrentHashMap<Any, SoftReference<Bitmap>>()
     }
 }
 

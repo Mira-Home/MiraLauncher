@@ -9,8 +9,12 @@ import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
+import app.miralauncher.backup.Choice
+import app.miralauncher.backup.Themes
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
+import app.miralauncher.model.P
+import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.ui.GestureLayer
 import app.miralauncher.ui.IconView
@@ -32,7 +36,7 @@ class FitTest(private val language: String) {
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun languages() = File("src/main/res").list().orEmpty().filter { it.startsWith("values-") && File("src/main/res/$it/strings.xml").exists() }.sorted().map { arrayOf(it.removePrefix("values-")) }
         /** The pages with the longest names and those with choices side by side. */
-        private val PAGES = listOf("bars", "menu", "badges", "cards", "versions", "themes", "drawer", "folders", "icons", "fill", "backup", "drawer_missing", "icons_uncovered", "themes_night")
+        private val PAGES = listOf("bars", "menu", "badges", "cards", "versions", "themes", "drawer", "folders", "icons", "fill", "backup", "drawer_missing", "icons_uncovered", "themes_night", "wallpaper")
         private val ANYWHERE = setOf("ja", "zh-rCN", "zh-rTW", "ko") // may start a new line within a word
     }
 
@@ -64,6 +68,23 @@ class FitTest(private val language: String) {
     }
 
     @Test fun theEditorFits() = home { a -> a.shown().filterIsInstance<GestureLayer>().first().onLongPress!!(); settle(); check(a.window.decorView, "editor") }
+
+    /** Two buttons above the icons, while a wallpaper or a theme is looked at: next to each other, but on a narrow screen or with large letters below each other. */
+    @Test fun theButtonsOfALookFit() = buttons("usual", true)
+    @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun theButtonsOfALookFitOnANarrowScreen() = buttons("narrow")
+    @Test @Config(fontScale = 1.5f) fun theButtonsOfALookFitInLargeText() = buttons("large")
+    private fun buttons(name: String, roomy: Boolean = false) {
+        RuntimeEnvironment.setQualifiers("+$language"); TestPhone.install("t.a" to "Aa"); val app = TestPhone.app; app.prefs[P.onboarded] = true
+        for (page in listOf(LauncherActivity.PAPER, LauncherActivity.TRIAL)) try {
+            Paper.trying = Paper.Trial(android.graphics.Bitmap.createBitmap(90, 90, android.graphics.Bitmap.Config.ARGB_8888), true); Themes.trying = Choice(Themes(app).ready()[0], null, false)
+            ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, page)).use { s -> s.onActivity { a ->
+                settle(); val v = a.window.decorView; check(v, "$page-$name"); val both = listOf(R.id.way_back, R.id.way_on).map { v.findViewById<TextView>(it) }; val at = both.map { b -> IntArray(2).also(b::getLocationInWindow) }
+                val beside = at[0][1] == at[1][1]; if (roomy) assertEquals("$language: next to each other", true, beside)
+                assertEquals("$language: of one size", 1, both.map { if (beside) it.height else it.width }.distinct().size)
+                for (b in both) { val seen = android.graphics.Rect().also(b::getGlobalVisibleRect); assertEquals("$language: ${b.text}", b.width to b.height, seen.width() to seen.height()); assertEquals("$language: ${b.text}", true, b.lineCount <= 2 && b.layout.height <= b.height - b.paddingTop - b.paddingBottom) }
+            } }
+        } finally { Paper.trying = null; Themes.trying = null }
+    }
 
     @Test fun theMenuFitsAndPointsAtItsIcon() = home { a ->
         val icon = a.shown().filterIsInstance<IconView>().first { it.label == "Mail" }; icon.performLongClick(); settle(); check(a.window.decorView, "menu")

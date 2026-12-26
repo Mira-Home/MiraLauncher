@@ -286,6 +286,7 @@
     <string name="page_icons_about">Набір значків, форма, стиль, розмір, назви</string>
     <string name="page_colours">Кольори й теми</string>
     <string name="page_colours_about">Теми, кольори шпалер, скло, темний режим</string>
+    <string name="page_wallpaper_about">Шпалери Mira, ваші фото, інші застосунки</string>
     <string name="page_bars">Системні панелі й анімація</string>
     <string name="page_bars_about">Рядок стану, панель навігації, екран, швидкість</string>
     <string name="page_menu_about">Що воно показує і якого воно кольору</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Застосовувати стиль до власних значків</string>
     <string name="style_own_icons_about">Значки, які ви вибрали самі, теж отримують стиль. Якщо вимкнено, вони залишаються такими, якими ви їх вибрали</string>
     <string name="theme_wallpaper_failed">Не вдалося встановити шпалери.</string>
+    <string name="wallpaper_photo">Вибрати фото</string>
+    <string name="wallpaper_photo_about">Подивіться на нього за своїми значками, перш ніж установити</string>
+    <string name="wallpaper_apps">Інші застосунки зі шпалерами</string>
+    <string name="wallpaper_move">Перетягніть фото, щоб посунути його. Щоб змінити масштаб, зведіть або розведіть пальці.</string>
+    <string name="wallpaper_set">Установити шпалери</string>
+    <string name="wallpaper_lock">Заблокований екран</string>
+    <string name="wallpaper_both">Головний і заблокований екрани</string>
+    <string name="wallpaper_done">Шпалери встановлено.</string>
     <string name="theme_unknown">Не перенесено, бо в Mira поки немає нічого подібного:</string>
     <string name="theme_apply">Використати цю тему</string>
     <string name="theme_applied">Тема використовується</string>
@@ -1045,7 +1054,7 @@
     <string name="why_all_apps">Бачити встановлені додатки: щоб показувати їх у меню додатків.</string>
     <string name="why_uninstall">Просити видалити додаток: коли ви вибираєте «Видалити». Android завжди спершу запитує вас.</string>
     <string name="why_status_bar">Відкривати шторку сповіщень: коли ви використовуєте для цього жест.</string>
-    <string name="why_wallpaper">Змінювати шпалери: коли вони є у вибраній вами темі.</string>
+    <string name="why_wallpaper">Змінювати шпалери: коли ви вибираєте їх у Mira або коли вони є у вашій темі.</string>
     <string name="why_vibrate">Вібрувати: коли ви втримуєте значок.</string>
     <string name="why_close">Закривати додатки: коли ви вибираєте «Закрити додаток».</string>
     <string name="why_internet">Виходити в інтернет: лише для того, що ви ввімкнули самі, наприклад для картки погоди або пошукових підказок.</string>

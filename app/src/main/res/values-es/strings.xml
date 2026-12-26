@@ -286,6 +286,7 @@
     <string name="page_icons_about">Paquete de iconos, forma, estilo, tamaño, nombres</string>
     <string name="page_colours">Colores y temas</string>
     <string name="page_colours_about">Temas, colores del fondo de pantalla, cristal, modo oscuro</string>
+    <string name="page_wallpaper_about">Los de Mira, tus fotos, otras aplicaciones</string>
     <string name="page_bars">Barras del sistema y animaciones</string>
     <string name="page_bars_about">Barra de estado, barra de navegación, pantalla, velocidad</string>
     <string name="page_menu_about">Qué muestra y su color</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Aplicar el estilo a los iconos personalizados</string>
     <string name="style_own_icons_about">Los iconos que elegiste a mano también reciben el estilo. Si está desactivado, se quedan como los elegiste</string>
     <string name="theme_wallpaper_failed">No se ha podido aplicar el fondo de pantalla.</string>
+    <string name="wallpaper_photo">Elegir una foto</string>
+    <string name="wallpaper_photo_about">Mírala detrás de tus iconos antes de aplicarla</string>
+    <string name="wallpaper_apps">Otras aplicaciones de fondos de pantalla</string>
+    <string name="wallpaper_move">Arrastra la foto para moverla. Pellizca para hacer zoom.</string>
+    <string name="wallpaper_set">Aplicar fondo</string>
+    <string name="wallpaper_lock">Pantalla de bloqueo</string>
+    <string name="wallpaper_both">Pantalla de inicio y de bloqueo</string>
+    <string name="wallpaper_done">Se ha aplicado el fondo de pantalla.</string>
     <string name="theme_unknown">No se ha traído, porque Mira todavía no tiene nada parecido:</string>
     <string name="theme_apply">Usar este tema</string>
     <string name="theme_applied">Tema en uso</string>
@@ -1025,7 +1034,7 @@
     <string name="why_all_apps">Ver tus aplicaciones instaladas: para mostrarlas en el cajón de aplicaciones.</string>
     <string name="why_uninstall">Pedir que se desinstale una aplicación: cuando eliges «Desinstalar». Android siempre te pregunta antes.</string>
     <string name="why_status_bar">Abrir el panel de notificaciones: cuando usas un gesto para ello.</string>
-    <string name="why_wallpaper">Cambiar el fondo de pantalla: cuando un tema que usas trae uno.</string>
+    <string name="why_wallpaper">Cambiar el fondo de pantalla: cuando eliges uno en Mira o un tema que usas trae uno.</string>
     <string name="why_vibrate">Vibrar: cuando mantienes pulsado un icono.</string>
     <string name="why_close">Cerrar aplicaciones: cuando eliges «Cerrar aplicación».</string>
     <string name="why_internet">Conectarse a internet: solo para lo que tú actives, como la tarjeta del tiempo o las sugerencias de búsqueda.</string>

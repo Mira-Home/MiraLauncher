@@ -286,6 +286,7 @@
     <string name="page_icons_about">حزمة الرموز، الشكل، النمط، الحجم، الأسماء</string>
     <string name="page_colours">الألوان والمظاهر</string>
     <string name="page_colours_about">المظاهر، ألوان خلفية الشاشة، الزجاج، الوضع الداكن</string>
+    <string name="page_wallpaper_about">خلفيات Mira، صورك، تطبيقات أخرى</string>
     <string name="page_bars">أشرطة النظام والرسوم المتحركة</string>
     <string name="page_bars_about">شريط الحالة، شريط التنقّل، الشاشة، السرعة</string>
     <string name="page_menu_about">ما تعرضه ولونها</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">تطبيق النمط على الرموز التي اخترتها</string>
     <string name="style_own_icons_about">تحصل الرموز التي اخترتها بنفسك على النمط أيضًا. عند الإيقاف، تبقى كما اخترتها</string>
     <string name="theme_wallpaper_failed">تعذّر ضبط خلفية الشاشة.</string>
+    <string name="wallpaper_photo">اختيار صورة</string>
+    <string name="wallpaper_photo_about">شاهِدها خلف رموزك قبل ضبطها</string>
+    <string name="wallpaper_apps">تطبيقات خلفيات أخرى</string>
+    <string name="wallpaper_move">اسحب الصورة لتحريكها. باعِد بين إصبعيك أو قرّبهما لتغيير حجمها.</string>
+    <string name="wallpaper_set">ضبط الخلفية</string>
+    <string name="wallpaper_lock">شاشة القفل</string>
+    <string name="wallpaper_both">الشاشة الرئيسية وشاشة القفل</string>
+    <string name="wallpaper_done">تم ضبط خلفية الشاشة.</string>
     <string name="theme_unknown">لم يتم نقل ما يلي لأن Mira لا يتضمّن شيئًا مشابهًا بعد:</string>
     <string name="theme_apply">استخدام هذا المظهر</string>
     <string name="theme_applied">تم تطبيق المظهر</string>
@@ -1085,7 +1094,7 @@
     <string name="why_all_apps">رؤية التطبيقات المثبَّتة: لعرضها في درج التطبيقات.</string>
     <string name="why_uninstall">طلب إزالة تطبيق: عند اختيار “إلغاء التثبيت”. يسألك Android دائمًا أولاً.</string>
     <string name="why_status_bar">فتح مركز الإشعارات: عند استخدام إيماءة لذلك.</string>
-    <string name="why_wallpaper">تغيير الخلفية: عندما يتضمّن المظهر الذي تختاره خلفية.</string>
+    <string name="why_wallpaper">تغيير الخلفية: عندما تختار خلفية في Mira أو يتضمّن المظهر الذي تستخدمه خلفية.</string>
     <string name="why_vibrate">الاهتزاز: عند الضغط على رمز مع الاستمرار.</string>
     <string name="why_close">إغلاق التطبيقات: عند اختيار “إغلاق التطبيق”.</string>
     <string name="why_internet">الاتصال بالإنترنت: فقط لما تفعّله بنفسك، مثل بطاقة الطقس أو اقتراحات البحث.</string>

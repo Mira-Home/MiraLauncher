@@ -54,6 +54,7 @@ import app.miralauncher.ui.searchKeyboard
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.Match
 import app.miralauncher.ui.Searches
+import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.OwnFeed
 import app.miralauncher.weather.Breezy
 import app.miralauncher.weather.Spot
@@ -304,7 +305,7 @@ class Page : PreferenceFragmentCompat() {
         when (page?.substringBefore('_')) { "home" -> return home(part); "dock" -> return dock(part); "drawer" -> return drawer(part); "folders" -> return folders(part); "icons" -> return icons(part) }
         when (page) {
             null -> menu()
-            "themes" -> themes(); "themes_night" -> nightColours(); "bars" -> bars(); "menu" -> longPress()
+            "themes" -> themes(); "themes_night" -> nightColours(); "bars" -> bars(); "menu" -> longPress(); "wallpaper" -> wallpapers()
             "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "weather" -> weather(); "packs" -> packs(); "fill" -> fill()
             "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions" -> permissions(); "setup_permissions" -> permissions(setup = true); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
@@ -509,7 +510,7 @@ class Page : PreferenceFragmentCompat() {
         val home = ctx.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
         if (home != ctx.packageName) link(str(R.string.set_default), str(R.string.set_default_about)) { settings(Intent(Settings.ACTION_HOME_SETTINGS)) }
         section(str(R.string.menu_screens)) { page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about)); page("folders", str(R.string.page_folders_about)) }
-        section(str(R.string.menu_appearance)) { page("icons", str(R.string.page_icons_about)); page("themes", str(R.string.page_colours_about)); page("bars", str(R.string.page_bars_about)) }
+        section(str(R.string.menu_appearance)) { page("icons", str(R.string.page_icons_about)); page("themes", str(R.string.page_colours_about)); if (Paper.settable(ctx)) page("wallpaper", str(R.string.page_wallpaper_about)); page("bars", str(R.string.page_bars_about)) }
         section(str(R.string.menu_using)) { page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("menu", str(R.string.page_menu_about)); page("badges", str(R.string.page_badges_about)); page("cards", str(R.string.page_cards_about)) }
         section(str(R.string.app_name)) { page("backup", str(R.string.page_backup_about)); page("permissions", str(R.string.page_permissions_about)); page("about", str(R.string.page_help_about)) }
     }
@@ -771,11 +772,45 @@ class Page : PreferenceFragmentCompat() {
         for ((pkg, name) in mapOf("" to str(R.string.none)) + IconPack.installed(ctx)) rows[pkg] = PackRow(ctx, pkg, name, pkg == p[P.iconPack]) { p[P.iconPack] = pkg; rows.forEach { (k, r) -> r.chosen = k == pkg } }.also(target::addPreference)
     }
 
+    /** Whatever can become the wallpaper. It is seen behind the user's icons before it does. */
+    private fun wallpapers() {
+        val c = ctx; val all = Themes(app)
+        link(str(R.string.wallpaper_photo), str(R.string.wallpaper_photo_about)) { photo.ask(c, "image/*") }
+        fun shelf(title: Int, list: List<Shelf.Entry>) { if (list.isNotEmpty()) section(str(title)) { target.addPreference(Shelf(c, list)) } }
+        shelf(R.string.themes_mine, all.all().values.filter { it.wallpaper != null }.distinctBy { it.wallpaper.contentHashCode() }.map { t ->
+            Shelf.Entry(t.name.ifEmpty { str(R.string.unnamed_theme) }, "wallpaper" to t.wallpaper.contentHashCode(), draw = { w, h -> Wallpapers.small(t.wallpaper!!, w, h) }) { tryPaper { Paper.Trial(Wallpapers.upright(c).let { (w, h) -> Wallpapers.photo(t.wallpaper!!, w, h) }, true) } }
+        })
+        // Two themes can share one.
+        shelf(R.string.themes_ready, all.ready().distinctBy { it.painted }.map { t -> Shelf.Entry(t.name, "wallpaper" to t.painted, draw = { w, h -> Wallpapers.paint(t.painted!!, w, h) }) { tryPaper { Paper.Trial(Wallpapers.forScreen(c, t.painted!!), false) } } })
+        val pm = c.packageManager; fun apps(what: String) = pm.queryIntentActivities(Intent(what), 0).filter { it.activityInfo.packageName != c.packageName && it.activityInfo.exported }.map { what to it }
+        // Those that move have a list of their own, which on some phones belongs to an app that has the others too.
+        val others = apps(Intent.ACTION_SET_WALLPAPER).let { l -> l + apps(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).filter { x -> l.none { it.second.activityInfo.packageName == x.second.activityInfo.packageName } } }
+        if (others.isNotEmpty()) section(str(R.string.wallpaper_apps)) {
+            for ((what, x) in others.sortedBy { it.second.loadLabel(pm).toString().lowercase() }) link(x.loadLabel(pm).toString()) { settings(Intent(what).setClassName(x.activityInfo.packageName, x.activityInfo.name)) }.apply { icon = x.loadIcon(pm); isIconSpaceReserved = true }
+        }
+    }
+
+    private val photo = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) app.let { a -> tryPaper { Paper.Trial(Wallpapers.upright(a).let { (w, h) -> Wallpapers.photo(a.contentResolver, uri, w, h) }, true) } } }
+
+    /** Shows the home screen with this behind it. Reading a photo or painting takes a moment. */
+    private fun tryPaper(read: () -> Paper.Trial) {
+        val at = if (view == null) 0 else (listView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.findFirstVisibleItemPosition()?.coerceAtLeast(0) ?: 0; if (reading) return; reading = true
+        kotlin.concurrent.thread(name = "wallpaper") {
+            val t = try { read() } catch (_: IOException) { null } catch (_: RuntimeException) { null } catch (_: OutOfMemoryError) { null }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                reading = false; if (t == null) return@post toast(str(R.string.file_not_read)); if (!isAdded || isStateSaved) return@post
+                Paper.trying = t
+                startActivity(Intent(ctx, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.PAPER).putExtra(LauncherActivity.EXTRA_AT, at).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); requireActivity().finish()
+            }
+        }
+    }
+    private var reading = false
+
     /** Everything about themes is on this page. */
     private fun themes() {
         val all = Themes(app); val worn = all.worn; val c = ctx
         fun shelf(title: Int, list: List<Triple<Theme, String, String>>) = section(str(title)) {
-            target.addPreference(ThemeShelf(c, list.map { (t, extra, value) -> ThemeShelf.Entry(t, t.name == worn) { startActivity(Intent(c, ImportActivity::class.java).putExtra(extra, value)) } }))
+            target.addPreference(Shelf(c, list.map { (t, extra, value) -> Shelf.theme(c, t, t.name == worn) { startActivity(Intent(c, ImportActivity::class.java).putExtra(extra, value)) } }))
         }
         if (all.canUndo) link(str(R.string.undo_theme), str(R.string.undo_theme_about)) { all.undo(); reload() }
         val mine = all.all()
@@ -1293,7 +1328,7 @@ class Page : PreferenceFragmentCompat() {
         val SHOWN = setOf("home", "dock", "drawer", "folders", "icons", "packs", "fill", "themes", "bars", "gestures", "search", "menu", "badges", "cards")
         /** All pages. Those within another have its name before theirs. */
         val TITLES = mapOf(
-            "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "icons" to R.string.icons, "themes" to R.string.page_colours, "bars" to R.string.page_bars,
+            "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "icons" to R.string.icons, "themes" to R.string.page_colours, "wallpaper" to R.string.menu_wallpaper, "bars" to R.string.page_bars,
             "gestures" to R.string.page_gestures, "search" to R.string.search, "menu" to R.string.long_press_menu, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "weather" to R.string.weather, "backup" to R.string.page_backup, "permissions" to R.string.page_permissions, "about" to R.string.page_help,
             "packs" to R.string.icon_pack, "fill" to R.string.fill, "report" to R.string.page_report, "versions" to R.string.page_versions,
             "home_grid" to R.string.grid, "home_edges" to R.string.edges, "home_widgets" to R.string.menu_widgets, "home_cell" to R.string.icons_and_labels, "home_names" to R.string.name_style, "home_bar" to R.string.search_bar, "home_scroll" to R.string.scrolling, "home_indicator" to R.string.page_indicator, "home_feed" to R.string.feed,
@@ -1310,7 +1345,7 @@ class Page : PreferenceFragmentCompat() {
         private val CELLS = mapOf("home" to P.desktopCell, "dock" to P.dockCell, "drawer" to P.drawerCell, "folders" to P.folderCell)
         private val CHIPS = setOf(P.drawerStyle, P.folderStyle, P.nightMode, P.badgeStyle)
         private val ICONS = mapOf("packs" to R.drawable.ic_page_look, "fill" to R.drawable.ic_page_look,
-            "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "icons" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "bars" to R.drawable.ic_page_bars,
+            "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "icons" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "wallpaper" to R.drawable.ic_page_wallpaper, "bars" to R.drawable.ic_page_bars,
             "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "menu" to R.drawable.ic_page_menu, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "weather" to R.drawable.ic_cloud, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade, R.string.effect_flip_vertical, R.string.effect_in_and_out)).toMap()

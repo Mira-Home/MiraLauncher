@@ -286,6 +286,7 @@
     <string name="page_icons_about">Piktogramaro, formo, stilo, grando, nomoj</string>
     <string name="page_colours">Koloroj kaj etosoj</string>
     <string name="page_colours_about">Etosoj, koloroj de la ekranfono, vitro, malhela reĝimo</string>
+    <string name="page_wallpaper_about">De Mira, viaj fotoj, aliaj aplikaĵoj</string>
     <string name="page_bars">Sistemaj bretoj kaj animacioj</string>
     <string name="page_bars_about">Statobreto, navigobreto, ekrano, rapido</string>
     <string name="page_menu_about">Kion ĝi montras, kaj ĝia koloro</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Apliki la stilon ankaŭ al propraj piktogramoj</string>
     <string name="style_own_icons_about">Ankaŭ piktogramoj, kiujn vi mem elektis, ricevas la stilon. Kiam malŝaltita, ili restas, kiel vi elektis ilin</string>
     <string name="theme_wallpaper_failed">Ne eblis apliki la ekranfonon.</string>
+    <string name="wallpaper_photo">Elekti foton</string>
+    <string name="wallpaper_photo_about">Vidu ĝin malantaŭ viaj piktogramoj, antaŭ ol apliki ĝin</string>
+    <string name="wallpaper_apps">Aliaj aplikaĵoj por ekranfonoj</string>
+    <string name="wallpaper_move">Trenu la foton por movi ĝin. Pinĉu por zomi.</string>
+    <string name="wallpaper_set">Apliki ekranfonon</string>
+    <string name="wallpaper_lock">Ŝlosekrano</string>
+    <string name="wallpaper_both">Hejmekrano kaj ŝlosekrano</string>
+    <string name="wallpaper_done">La ekranfono estas aplikita.</string>
     <string name="theme_unknown">Ne transprenita, ĉar Mira ankoraŭ havas nenion similan:</string>
     <string name="theme_apply">Uzi ĉi tiun etoson</string>
     <string name="theme_applied">Etoso aplikita</string>
@@ -1005,7 +1014,7 @@
     <string name="why_all_apps">Vidi instalitajn aplikaĵojn: por montri ilin en la aplikaĵujo.</string>
     <string name="why_uninstall">Peti forigon de aplikaĵo: kiam vi elektas “Malinstali”. Android ĉiam unue demandas vin.</string>
     <string name="why_status_bar">Malfermi la sciigan panelon: kiam vi uzas geston por tio.</string>
-    <string name="why_wallpaper">Ŝanĝi la ekranfonon: kiam etoso, kiun vi uzas, havas iun.</string>
+    <string name="why_wallpaper">Ŝanĝi la ekranfonon: kiam vi elektas iun en Mira aŭ etoso, kiun vi uzas, havas iun.</string>
     <string name="why_vibrate">Vibri: kiam vi tenas piktogramon.</string>
     <string name="why_close">Fermi aplikaĵojn: kiam vi elektas “Fermi aplikaĵon”.</string>
     <string name="why_internet">Konektiĝi al la interreto: nur por tio, kion vi mem ŝaltas, ekzemple la veterkarto aŭ serĉsugestoj.</string>

@@ -198,13 +198,8 @@ class Themes(private val app: App) {
 
     /** Makes the theme's picture the wallpaper of the home screen. Not for the main thread. */
     fun hang(t: Theme): Boolean {
-        if (!Paper.settable(app)) return false
-        val m = android.app.WallpaperManager.getInstance(app); val home = android.app.WallpaperManager.FLAG_SYSTEM
-        return try {
-            if (t.wallpaper != null) Paper.keep(app, m.setStream(t.wallpaper.inputStream(), null, true, home), t.wallpaper)
-            else if (t.painted != null) app.resources.displayMetrics.let { d -> Wallpapers.paint(t.painted, minOf(d.widthPixels, d.heightPixels), maxOf(d.widthPixels, d.heightPixels)).let { b -> Paper.keep(app, m.setBitmap(b, null, true, home), java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()) } }
-            true
-        } catch (_: IOException) { false } catch (_: SecurityException) { false }
+        if (t.wallpaper != null) return Paper.hang(app, t.wallpaper)
+        return t.painted == null || Paper.hang(app, Wallpapers.forScreen(app, t.painted))
     }
 
     // ---- Trying one on ----

@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.graphics.ColorUtils
+import app.miralauncher.backup.Wallpapers
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -38,6 +39,22 @@ object Paper {
         // Zero: Android did not take it.
         if (id > 0) try { File(to, "new").let { it.writeBytes(picture); it.renameTo(File(to, "$id")) } } catch (_: java.io.IOException) { }
     }
+
+    /** What is being looked at behind the icons before it becomes the wallpaper. [loose]: a photo, of which a part can be chosen. */
+    class Trial(val picture: Bitmap, val loose: Boolean)
+    var trying: Trial? = null
+
+    /** Makes this the wallpaper [where]: `FLAG_SYSTEM` is the home screen, `FLAG_LOCK` the lock screen. Not for the main thread. */
+    fun hang(c: Context, picture: ByteArray, where: Int = HOME): Boolean = hang(c, picture, where) { picture }
+    /** One that Mira has painted loses nothing on the way. The copy need not be as large. */
+    fun hang(c: Context, painted: Bitmap, where: Int = HOME): Boolean = hang(c, Wallpapers.file(painted, Bitmap.CompressFormat.PNG, 100), where) { Wallpapers.file(painted, Bitmap.CompressFormat.JPEG, 92) }
+    private fun hang(c: Context, picture: ByteArray, where: Int, copy: () -> ByteArray): Boolean = try {
+        if (!settable(c)) false else {
+            val id = WallpaperManager.getInstance(c).setStream(picture.inputStream(), null, true, where)
+            if (id > 0 && where and HOME != 0) keep(c, id, copy())
+            id > 0
+        }
+    } catch (_: java.io.IOException) { false } catch (_: SecurityException) { false }
 
     /** The picture that is the wallpaper now, if Mira has it. */
     fun copy(c: Context): ByteArray? = try { present(c)?.let { File(folder(c), "$it") }?.takeIf { it.exists() }?.readBytes() } catch (_: java.io.IOException) { null }

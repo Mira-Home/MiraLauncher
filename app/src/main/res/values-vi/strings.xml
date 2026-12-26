@@ -286,6 +286,7 @@
     <string name="page_icons_about">Gói biểu tượng, hình dạng, kiểu, kích thước, tên</string>
     <string name="page_colours">Màu sắc và chủ đề</string>
     <string name="page_colours_about">Chủ đề, màu hình nền, kính, chế độ tối</string>
+    <string name="page_wallpaper_about">Của Mira, ảnh của bạn, ứng dụng khác</string>
     <string name="page_bars">Thanh hệ thống và ảnh động</string>
     <string name="page_bars_about">Thanh trạng thái, thanh điều hướng, màn hình, tốc độ</string>
     <string name="page_menu_about">Nội dung hiển thị và màu sắc</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Áp dụng kiểu cho biểu tượng tự chọn</string>
     <string name="style_own_icons_about">Biểu tượng bạn tự chọn cũng nhận kiểu này. Khi tắt, chúng giữ nguyên như lúc bạn chọn</string>
     <string name="theme_wallpaper_failed">Không đặt được hình nền.</string>
+    <string name="wallpaper_photo">Chọn ảnh</string>
+    <string name="wallpaper_photo_about">Xem ảnh phía sau các biểu tượng trước khi đặt</string>
+    <string name="wallpaper_apps">Ứng dụng hình nền khác</string>
+    <string name="wallpaper_move">Kéo ảnh để di chuyển. Chụm hai ngón tay để thu phóng.</string>
+    <string name="wallpaper_set">Đặt hình nền</string>
+    <string name="wallpaper_lock">Màn hình khóa</string>
+    <string name="wallpaper_both">Màn hình chính và màn hình khóa</string>
+    <string name="wallpaper_done">Đã đặt hình nền.</string>
     <string name="theme_unknown">Không được chuyển sang vì Mira chưa có gì tương tự:</string>
     <string name="theme_apply">Dùng chủ đề này</string>
     <string name="theme_applied">Đã áp dụng chủ đề</string>
@@ -985,7 +994,7 @@
     <string name="why_all_apps">Xem các ứng dụng đã cài đặt: để hiện chúng trong ngăn ứng dụng.</string>
     <string name="why_uninstall">Yêu cầu gỡ một ứng dụng: khi bạn chọn “Gỡ cài đặt”. Android luôn hỏi bạn trước.</string>
     <string name="why_status_bar">Mở bảng thông báo: khi bạn dùng cử chỉ để làm việc đó.</string>
-    <string name="why_wallpaper">Đổi hình nền: khi chủ đề bạn chọn có kèm hình nền.</string>
+    <string name="why_wallpaper">Đổi hình nền: khi bạn chọn một hình nền trong Mira hoặc chủ đề bạn dùng có kèm hình nền.</string>
     <string name="why_vibrate">Rung: khi bạn giữ một biểu tượng.</string>
     <string name="why_close">Đóng ứng dụng: khi bạn chọn “Đóng ứng dụng”.</string>
     <string name="why_internet">Kết nối Internet: chỉ cho những gì bạn tự bật, chẳng hạn như tấm thẻ thời tiết hoặc gợi ý tìm kiếm.</string>

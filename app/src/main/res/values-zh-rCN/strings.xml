@@ -286,6 +286,7 @@
     <string name="page_icons_about">图标包、形状、样式、大小、名称</string>
     <string name="page_colours">颜色和主题</string>
     <string name="page_colours_about">主题、壁纸颜色、玻璃、深色模式</string>
+    <string name="page_wallpaper_about">Mira 的壁纸、您的照片、其他应用</string>
     <string name="page_bars">系统栏和动画</string>
     <string name="page_bars_about">状态栏、导航栏、屏幕、速度</string>
     <string name="page_menu_about">显示的内容和颜色</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">对自选图标应用样式</string>
     <string name="style_own_icons_about">您自己选择的图标也会采用该样式。如果关闭，它们会保持您选择时的样子</string>
     <string name="theme_wallpaper_failed">无法设置壁纸。</string>
+    <string name="wallpaper_photo">选择照片</string>
+    <string name="wallpaper_photo_about">设置前先看看它在图标后面的效果</string>
+    <string name="wallpaper_apps">其他壁纸应用</string>
+    <string name="wallpaper_move">拖动可移动照片，双指张合可缩放。</string>
+    <string name="wallpaper_set">设置壁纸</string>
+    <string name="wallpaper_lock">锁定屏幕</string>
+    <string name="wallpaper_both">主屏幕和锁定屏幕</string>
+    <string name="wallpaper_done">壁纸已设置。</string>
     <string name="theme_unknown">以下内容未导入，因为 Mira 还没有类似的功能：</string>
     <string name="theme_apply">使用此主题</string>
     <string name="theme_applied">已应用主题</string>
@@ -985,7 +994,7 @@
     <string name="why_all_apps">查看已安装的应用：以便在应用抽屉中显示。</string>
     <string name="why_uninstall">请求移除应用：当您选择“卸载”时。Android 总会先询问您。</string>
     <string name="why_status_bar">打开通知栏：当您使用相应手势时。</string>
-    <string name="why_wallpaper">更换壁纸：当您选择的主题包含壁纸时。</string>
+    <string name="why_wallpaper">更换壁纸：当您在 Mira 中选择壁纸，或您使用的主题包含壁纸时。</string>
     <string name="why_vibrate">振动：当您长按图标时。</string>
     <string name="why_close">关闭应用：当您选择“关闭应用”时。</string>
     <string name="why_internet">联网：仅用于您自己开启的功能，例如天气卡片或搜索建议。</string>

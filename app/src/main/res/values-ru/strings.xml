@@ -286,6 +286,7 @@
     <string name="page_icons_about">Набор значков, форма, стиль, размер, названия</string>
     <string name="page_colours">Цвета и темы</string>
     <string name="page_colours_about">Темы, цвета обоев, стекло, тёмный режим</string>
+    <string name="page_wallpaper_about">Обои Mira, ваши фото, другие приложения</string>
     <string name="page_bars">Системные панели и анимация</string>
     <string name="page_bars_about">Строка состояния, панель навигации, экран, скорость</string>
     <string name="page_menu_about">Что оно показывает и какого оно цвета</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Применять стиль к своим значкам</string>
     <string name="style_own_icons_about">Значки, которые вы выбрали сами, тоже получают стиль. Если выключено, они остаются такими, какими вы их выбрали</string>
     <string name="theme_wallpaper_failed">Не удалось установить обои.</string>
+    <string name="wallpaper_photo">Выбрать фото</string>
+    <string name="wallpaper_photo_about">Посмотрите на него за своими значками, прежде чем установить</string>
+    <string name="wallpaper_apps">Другие приложения с обоями</string>
+    <string name="wallpaper_move">Перетащите фото, чтобы сдвинуть его. Чтобы изменить масштаб, сведите или разведите пальцы.</string>
+    <string name="wallpaper_set">Установить обои</string>
+    <string name="wallpaper_lock">Заблокированный экран</string>
+    <string name="wallpaper_both">Главный и заблокированный экраны</string>
+    <string name="wallpaper_done">Обои установлены.</string>
     <string name="theme_unknown">Не перенесено, потому что в Mira пока нет ничего похожего:</string>
     <string name="theme_apply">Использовать эту тему</string>
     <string name="theme_applied">Тема используется</string>
@@ -1045,7 +1054,7 @@
     <string name="why_all_apps">Видеть установленные приложения: чтобы показывать их в меню приложений.</string>
     <string name="why_uninstall">Запрашивать удаление приложения: когда вы выбираете «Удалить». Android всегда сначала спрашивает вас.</string>
     <string name="why_status_bar">Открывать шторку уведомлений: когда вы используете для этого жест.</string>
-    <string name="why_wallpaper">Менять обои: когда они есть в выбранной вами теме.</string>
+    <string name="why_wallpaper">Менять обои: когда вы выбираете их в Mira или когда они есть в вашей теме.</string>
     <string name="why_vibrate">Вибрировать: когда вы удерживаете значок.</string>
     <string name="why_close">Закрывать приложения: когда вы выбираете «Закрыть приложение».</string>
     <string name="why_internet">Выходить в интернет: только для того, что вы включили сами, например для карточки погоды или поисковых подсказок.</string>

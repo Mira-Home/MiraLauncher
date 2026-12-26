@@ -18,6 +18,11 @@ lines that were added since the one before it, and a release lists all of its se
   - **A weather widget**: Mira keeps a widget of any weather app out of sight and shows the temperature from it, in the search bar on the
     home screen and on the weather card. Icons that show the weather have its picture as well. The
     temperature can be shown in another unit than the widget has.
+- A page for wallpapers, in the settings and under "Wallpaper" when you hold an empty spot on the home screen. You see each one behind
+  your icons before you set it, for the home screen, the lock screen or both:
+  - The wallpapers of the built-in themes and of your own, without the theme.
+  - Your photos, which you can move and zoom.
+  - Your phone's other wallpaper apps, such as those with live wallpapers.
 - With the icon style "One color", backgrounds can have several colors. Each icon gets the one closest to its own, as in the theme Retro.
 
 ### Changed
@@ -34,6 +39,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- In some languages, the two buttons shown while you try a theme on did not fit next to each other.
 - The preview for the app drawer showed a card for each app, while the drawer puts them all on one.
 - With the apps in the drawer on a card, the names on its widgets tab could be hard to read.
 - Tapping a landscape setting found with the search in settings went to the one for upright, if both had the same name.

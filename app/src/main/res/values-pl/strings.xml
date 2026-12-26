@@ -286,6 +286,7 @@
     <string name="page_icons_about">Pakiet ikon, kształt, styl, rozmiar, nazwy</string>
     <string name="page_colours">Kolory i motywy</string>
     <string name="page_colours_about">Motywy, kolory z tapety, szkło, tryb ciemny</string>
+    <string name="page_wallpaper_about">Tapety Miry, Twoje zdjęcia, inne aplikacje</string>
     <string name="page_bars">Paski systemowe i animacja</string>
     <string name="page_bars_about">Pasek stanu, pasek nawigacyjny, ekran, szybkość</string>
     <string name="page_menu_about">Co pokazuje i jaki ma kolor</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Stosuj styl do własnych ikon</string>
     <string name="style_own_icons_about">Ikony wybrane przez Ciebie też otrzymują styl. Gdy wyłączone, pozostają takie, jak je wybrano</string>
     <string name="theme_wallpaper_failed">Nie udało się ustawić tapety.</string>
+    <string name="wallpaper_photo">Wybierz zdjęcie</string>
+    <string name="wallpaper_photo_about">Zobacz je za swoimi ikonami, zanim je ustawisz</string>
+    <string name="wallpaper_apps">Inne aplikacje z tapetami</string>
+    <string name="wallpaper_move">Przeciągnij zdjęcie, aby je przesunąć. Aby powiększyć lub pomniejszyć, użyj dwóch palców.</string>
+    <string name="wallpaper_set">Ustaw tapetę</string>
+    <string name="wallpaper_lock">Ekran blokady</string>
+    <string name="wallpaper_both">Ekran główny i ekran blokady</string>
+    <string name="wallpaper_done">Tapeta została ustawiona.</string>
     <string name="theme_unknown">Nie przeniesiono, bo Mira nie ma jeszcze nic podobnego:</string>
     <string name="theme_apply">Użyj tego motywu</string>
     <string name="theme_applied">Używany motyw</string>
@@ -1045,7 +1054,7 @@
     <string name="why_all_apps">Wyświetlanie zainstalowanych aplikacji: aby pokazać je w szufladzie aplikacji.</string>
     <string name="why_uninstall">Prośba o odinstalowanie aplikacji: gdy wybierzesz „Odinstaluj”. Android zawsze najpierw pyta o zgodę.</string>
     <string name="why_status_bar">Otwieranie obszaru powiadomień: gdy używasz do tego gestu.</string>
-    <string name="why_wallpaper">Zmiana tapety: gdy używany motyw ją zawiera.</string>
+    <string name="why_wallpaper">Zmiana tapety: gdy wybierzesz ją w Mirze lub gdy używany motyw ją zawiera.</string>
     <string name="why_vibrate">Wibracje: gdy przytrzymujesz ikonę.</string>
     <string name="why_close">Zamykanie aplikacji: gdy wybierzesz „Zamknij aplikację”.</string>
     <string name="why_internet">Łączenie z internetem: tylko do tego, co samodzielnie włączysz, na przykład kafelka pogody lub podpowiedzi wyszukiwania.</string>

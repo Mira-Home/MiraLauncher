@@ -135,7 +135,7 @@ class Actions(private val l: LauncherActivity) {
             Action.TOGGLE_NIGHT_MODE -> { prefs[P.nightMode] = if (l.look.night) "OFF" else "ALWAYS"; l.rebuild() }
             Action.TOGGLE_LOCK -> { prefs[P.desktopLock] = !prefs[P.desktopLock]; toast(if (prefs[P.desktopLock]) l.str(R.string.desktop_locked) else l.str(R.string.desktop_unlocked)) }
             Action.WIDGETS -> l.openWidgets()
-            Action.WALLPAPER -> guard { l.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), l.str(R.string.menu_wallpaper))) }
+            Action.WALLPAPER -> if (app.miralauncher.settings.Paper.settable(l)) l.openSettings(LauncherActivity.PAPER) else guard { l.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), l.str(R.string.menu_wallpaper))) }
             Action.SETTINGS -> l.startActivity(Intent(l, SettingsActivity::class.java))
             Action.RESTART -> l.recreate()
         }

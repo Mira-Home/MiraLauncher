@@ -20,6 +20,7 @@ import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.Themes
 import app.miralauncher.model.*
 import app.miralauncher.settings.Page
+import app.miralauncher.settings.Paper
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.ui.LauncherActivity
@@ -170,6 +171,46 @@ class LauncherTest {
         } finally { device.executeShellCommand("wm density reset"); device.waitForIdle() }
     }
     private fun green(c: Int) = android.graphics.Color.green(c).let { g -> g > 60 && g > 2 * android.graphics.Color.red(c) && g > 1.5 * android.graphics.Color.blue(c) }
+
+    /** How much of the screen has a colour in which red, green or blue is the strongest. */
+    private fun share(name: String): List<Float> {
+        val b = ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        java.io.File(ins.targetContext.filesDir, "pictures").apply { mkdirs() }.let { d -> java.io.File(d, "$name.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        val all = (0 until b.width step 8).flatMap { x -> (b.height / 4 until b.height * 3 / 4 step 8).map { y -> b.getPixel(x, y) } }
+        return listOf(16, 8, 0).map { k -> all.count { c -> val v = c shr k and 255; v > 100 && listOf(16, 8, 0).all { it == k || (c shr it and 255) * 2 < v } } / all.size.toFloat() }
+    }
+    private fun shows(name: String, colour: Int, least: Float = .85f) { var now = emptyList<Float>(); for (i in 1..30) { now = share(name); if (now[colour] >= least) return; Thread.sleep(500) }; throw AssertionError("$name: red, green and blue are $now of the screen") }
+
+    /** What is chosen of a photo behind the icons is what Android then shows on that page, and the next page shows what is beside it. */
+    @Test fun aPhotoBecomesTheWallpaper() {
+        // Four screens side by side: red, red, green and blue. At first, half of the third is seen.
+        val photo = android.graphics.Bitmap.createBitmap(w * 4, h, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(photo); val p = android.graphics.Paint()
+        for ((i, k) in listOf(0xFFD02020, 0xFFD02020, 0xFF20C040, 0xFF2030D0).withIndex()) { p.color = k.toInt(); c.drawRect(w * i.toFloat(), 0f, w * (i + 1f), h.toFloat(), p) }
+        onMain { Paper.trying = Paper.Trial(photo, true) }
+        fun id() = android.app.WallpaperManager.getInstance(ins.targetContext).getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM)
+        val was = id()
+        ins.targetContext.startActivity(Intent(ins.targetContext, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.PAPER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        see(By.text(text(R.string.wallpaper_set))); shows("photo-first", 1, .4f)
+        device.swipe(w * 3 / 4, h / 2, w / 4, h / 2, 60); shows("photo-moved", 1)
+        tap(By.text(text(R.string.wallpaper_set))); tap(By.text(text(R.string.page_home)))
+        assertTrue("the look did not end", device.wait(Until.gone(By.text(text(R.string.wallpaper_set))), LONG)); assertNotEquals(was, id())
+        shows("photo-set", 1); device.swipe(w * 8 / 10, h / 2, w * 2 / 10, h / 2, 15); device.waitForIdle(); shows("photo-next-page", 2)
+    }
+
+    /** Only Android itself tells the wallpaper of the lock screen from that of the home screen. */
+    @Test fun aWallpaperForTheLockScreenToo() {
+        val m = android.app.WallpaperManager.getInstance(ins.targetContext)
+        fun home() = m.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM)
+        fun lock() = m.getWallpaperId(android.app.WallpaperManager.FLAG_LOCK)
+        fun set(where: Int) {
+            ins.targetContext.startActivity(Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, LauncherActivity.PAPER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            see(By.text(text(R.string.wallpaper_photo))); tap(By.res(ins.targetContext.packageName, "theme_card")); tap(By.text(text(R.string.wallpaper_set))); tap(By.text(text(where)))
+            assertTrue("the look did not end", device.wait(Until.gone(By.text(text(R.string.wallpaper_set))), LONG))
+        }
+        var h0 = home(); var l0 = lock(); set(R.string.wallpaper_lock); assertEquals("the home screen keeps its own", h0, home()); assertNotEquals(l0, lock())
+        h0 = home(); l0 = lock(); set(R.string.page_home); assertNotEquals(h0, home()); assertEquals("the lock screen keeps its own", l0, lock())
+        h0 = home(); set(R.string.wallpaper_both); assertNotEquals(h0, home()); assertTrue("both the same: ${home()} ${lock()}", lock() == home() || lock() < 0)
+    }
 
     @Test fun fromSettingsToTheRealThingAndBack() {
         ins.targetContext.startActivity(Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))

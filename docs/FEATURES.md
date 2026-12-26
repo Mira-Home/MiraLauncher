@@ -54,6 +54,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | The weather from Breezy Weather instead (experimental) | Unit tests with a stand-in made from its library, and emulators with the newest Breezy Weather |
 | The temperature and picture from the widget of a weather app instead | Unit tests, and emulators with a widget of the newest Breezy Weather. Tried once with 50 widgets of 11 open-source weather apps |
 | Widgets on cards | Unit tests |
+| Choosing a wallpaper: built-in ones, a photo that you can move and zoom behind your icons, for the home screen, the lock screen or both | Unit tests, and emulators, which check what is on the screen and on the next page |
 | Wallpaper zoom (Android 11 and newer) | Tested on emulators, which ask Android whether the wallpaper is zoomed |
 | Landscape, with the dock at the right, at the left or along the bottom | Every screen is tested on its side, and turning the phone there and back |
 | Right-to-left layout | Every screen is tested to be the mirror image of the other direction |

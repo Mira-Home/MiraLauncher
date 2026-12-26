@@ -76,8 +76,8 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
   - Hiding the status bar clock needs a command from a computer. Mira shows you which.
 - **Granted automatically**: going online (only for what is [listed below](#internet-access)), seeing whether the phone is on Wi-Fi
   (for cards that are only shown then; not which Wi-Fi), seeing installed apps (for the app drawer), asking to uninstall an app, opening the
-  notification shade, changing the wallpaper, vibrating, closing apps (Android 13 and older), and reading the layout of other
-  launchers when you import from one.
+  notification shade, setting the wallpaper (one that you choose in Mira, or that comes with a theme you use), vibrating, closing apps
+  (Android 13 and older), and reading the layout of other launchers when you import from one.
 - **Google Discover** only accepts launchers that are part of the system, so Mira has a feed page of its own instead.
 
 ## Internet access

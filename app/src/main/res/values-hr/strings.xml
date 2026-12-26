@@ -286,6 +286,7 @@
     <string name="page_icons_about">Paket ikona, oblik, stil, veličina, nazivi</string>
     <string name="page_colours">Boje i teme</string>
     <string name="page_colours_about">Teme, boje pozadinske slike, staklo, tamni način</string>
+    <string name="page_wallpaper_about">Mirine slike, vaše fotografije, druge aplikacije</string>
     <string name="page_bars">Trake sustava i animacija</string>
     <string name="page_bars_about">Traka statusa, navigacijska traka, zaslon, brzina</string>
     <string name="page_menu_about">Što prikazuje i koje je boje</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Primijeni stil na prilagođene ikone</string>
     <string name="style_own_icons_about">Ikone koje ste sami odabrali također dobivaju stil. Kad je isključeno, ostaju kakve ste ih odabrali</string>
     <string name="theme_wallpaper_failed">Pozadinska slika nije se mogla postaviti.</string>
+    <string name="wallpaper_photo">Odaberite fotografiju</string>
+    <string name="wallpaper_photo_about">Pogledajte je iza svojih ikona prije postavljanja</string>
+    <string name="wallpaper_apps">Druge aplikacije za pozadinske slike</string>
+    <string name="wallpaper_move">Povucite fotografiju da biste je pomaknuli. Za zumiranje upotrijebite dva prsta.</string>
+    <string name="wallpaper_set">Postavi pozadinsku sliku</string>
+    <string name="wallpaper_lock">Zaključani zaslon</string>
+    <string name="wallpaper_both">Početni i zaključani zaslon</string>
+    <string name="wallpaper_done">Pozadinska slika je postavljena.</string>
     <string name="theme_unknown">Nije preneseno jer Mira još nema ništa slično:</string>
     <string name="theme_apply">Upotrijebi ovu temu</string>
     <string name="theme_applied">Tema u upotrebi</string>
@@ -1025,7 +1034,7 @@
     <string name="why_all_apps">Pregled instaliranih aplikacija: za prikaz u ladici s aplikacijama.</string>
     <string name="why_uninstall">Zahtjev za deinstalaciju aplikacije: kad odaberete „Deinstaliraj”. Android vas uvijek najprije pita.</string>
     <string name="why_status_bar">Otvaranje zaslona obavijesti: kad za to upotrijebite pokret.</string>
-    <string name="why_wallpaper">Promjena pozadinske slike: kad je sadrži tema koju upotrebljavate.</string>
+    <string name="why_wallpaper">Promjena pozadinske slike: kad je odaberete u Miri ili je sadrži tema koju upotrebljavate.</string>
     <string name="why_vibrate">Vibracija: kad zadržite ikonu.</string>
     <string name="why_close">Zatvaranje aplikacija: kad odaberete „Zatvori aplikaciju”.</string>
     <string name="why_internet">Povezivanje s internetom: samo za ono što sami uključite, primjerice okvir s vremenskom prognozom ili prijedloge pretraživanja.</string>

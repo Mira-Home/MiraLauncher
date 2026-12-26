@@ -286,6 +286,7 @@
     <string name="page_icons_about">Pack d’icônes, forme, style, taille, noms</string>
     <string name="page_colours">Couleurs et thèmes</string>
     <string name="page_colours_about">Thèmes, couleurs du fond d’écran, verre, mode sombre</string>
+    <string name="page_wallpaper_about">Ceux de Mira, vos photos, autres applications</string>
     <string name="page_bars">Barres système et animations</string>
     <string name="page_bars_about">Barre d’état, barre de navigation, écran, vitesse</string>
     <string name="page_menu_about">Son contenu et sa couleur</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Appliquer le style aux icônes personnalisées</string>
     <string name="style_own_icons_about">Les icônes que vous avez choisies reçoivent aussi le style. Si l’option est désactivée, elles restent telles quelles</string>
     <string name="theme_wallpaper_failed">Impossible d’appliquer le fond d’écran.</string>
+    <string name="wallpaper_photo">Choisir une photo</string>
+    <string name="wallpaper_photo_about">Voyez-la derrière vos icônes avant de l’appliquer</string>
+    <string name="wallpaper_apps">Autres applications de fonds d’écran</string>
+    <string name="wallpaper_move">Faites glisser la photo pour la déplacer. Pincez pour zoomer.</string>
+    <string name="wallpaper_set">Appliquer le fond d’écran</string>
+    <string name="wallpaper_lock">Écran de verrouillage</string>
+    <string name="wallpaper_both">Écran d’accueil et de verrouillage</string>
+    <string name="wallpaper_done">Le fond d’écran a été appliqué.</string>
     <string name="theme_unknown">Non repris, car Mira n’a encore rien d’équivalent :</string>
     <string name="theme_apply">Utiliser ce thème</string>
     <string name="theme_applied">Thème utilisé</string>
@@ -1025,7 +1034,7 @@
     <string name="why_all_apps">Voir vos applis installées : pour les afficher dans le tiroir d’applis.</string>
     <string name="why_uninstall">Demander la désinstallation d’une appli : quand vous choisissez « Désinstaller ». Android vous demande toujours d’abord.</string>
     <string name="why_status_bar">Ouvrir le volet des notifications : quand vous utilisez un geste pour cela.</string>
-    <string name="why_wallpaper">Changer le fond d’écran : quand un thème que vous utilisez en contient un.</string>
+    <string name="why_wallpaper">Changer le fond d’écran : quand vous en choisissez un dans Mira ou qu’un thème que vous utilisez en contient un.</string>
     <string name="why_vibrate">Vibrer : quand vous maintenez une icône.</string>
     <string name="why_close">Fermer des applis : quand vous choisissez « Fermer l’appli ».</string>
     <string name="why_internet">Aller en ligne : seulement pour ce que vous activez vous-même, comme la carte météo ou les suggestions de recherche.</string>

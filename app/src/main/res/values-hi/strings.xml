@@ -286,6 +286,7 @@
     <string name="page_icons_about">आइकॉन पैक, आकार, स्टाइल, साइज़, नाम</string>
     <string name="page_colours">रंग और थीम</string>
     <string name="page_colours_about">थीम, वॉलपेपर के रंग, कांच, गहरे रंग वाला मोड</string>
+    <string name="page_wallpaper_about">Mira के वॉलपेपर, आपकी फ़ोटो, दूसरे ऐप्लिकेशन</string>
     <string name="page_bars">सिस्टम बार और ऐनिमेशन</string>
     <string name="page_bars_about">स्टेटस बार, नेविगेशन बार, स्क्रीन, रफ़्तार</string>
     <string name="page_menu_about">यह क्या दिखाता है और इसका रंग</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">मेरे चुने हुए आइकॉन पर भी स्टाइल लागू करें</string>
     <string name="style_own_icons_about">आपके खुद चुने हुए आइकॉन को भी यह स्टाइल मिलता है। बंद होने पर वे वैसे ही रहते हैं जैसे आपने चुने थे</string>
     <string name="theme_wallpaper_failed">वॉलपेपर सेट नहीं किया जा सका।</string>
+    <string name="wallpaper_photo">फ़ोटो चुनें</string>
+    <string name="wallpaper_photo_about">सेट करने से पहले इसे अपने आइकॉन के पीछे देखें</string>
+    <string name="wallpaper_apps">वॉलपेपर के दूसरे ऐप्लिकेशन</string>
+    <string name="wallpaper_move">फ़ोटो को खिसकाने के लिए खींचें। ज़ूम करने के लिए दो उंगलियों का इस्तेमाल करें।</string>
+    <string name="wallpaper_set">वॉलपेपर सेट करें</string>
+    <string name="wallpaper_lock">लॉक स्क्रीन</string>
+    <string name="wallpaper_both">होम स्क्रीन और लॉक स्क्रीन</string>
+    <string name="wallpaper_done">वॉलपेपर सेट हो गया।</string>
     <string name="theme_unknown">इन्हें साथ नहीं लाया गया, क्योंकि Mira में अभी ऐसा कुछ नहीं है:</string>
     <string name="theme_apply">यह थीम इस्तेमाल करें</string>
     <string name="theme_applied">थीम लागू की गई</string>
@@ -1005,7 +1014,7 @@
     <string name="why_all_apps">इंस्टॉल किए गए ऐप देखना: उन्हें ऐप ड्रॉअर में दिखाने के लिए।</string>
     <string name="why_uninstall">किसी ऐप को हटाने के लिए कहना: जब आप “अनइंस्टॉल करें” चुनते हैं। Android हमेशा पहले आपसे पूछता है।</string>
     <string name="why_status_bar">सूचना पैनल खोलना: जब आप इसके लिए कोई जेस्चर इस्तेमाल करते हैं।</string>
-    <string name="why_wallpaper">वॉलपेपर बदलना: जब आपकी चुनी हुई थीम में वॉलपेपर हो।</string>
+    <string name="why_wallpaper">वॉलपेपर बदलना: जब आप Mira में कोई वॉलपेपर चुनें या आपकी इस्तेमाल की जा रही थीम में वॉलपेपर हो।</string>
     <string name="why_vibrate">वाइब्रेट करना: जब आप किसी आइकॉन को दबाकर रखते हैं।</string>
     <string name="why_close">ऐप बंद करना: जब आप “ऐप बंद करें” चुनते हैं।</string>
     <string name="why_internet">इंटरनेट से जुड़ना: सिर्फ़ उन सुविधाओं के लिए जिन्हें आप खुद चालू करते हैं, जैसे मौसम कार्ड या खोज के सुझाव।</string>

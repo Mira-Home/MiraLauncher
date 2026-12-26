@@ -286,6 +286,7 @@
     <string name="page_icons_about">Symbolpaket, Form, Stil, Größe, Namen</string>
     <string name="page_colours">Farben und Designs</string>
     <string name="page_colours_about">Designs, Farben aus dem Hintergrundbild, Glas, dunkler Modus</string>
+    <string name="page_wallpaper_about">Von Mira, eigene Fotos, andere Apps</string>
     <string name="page_bars">Systemleisten und Animation</string>
     <string name="page_bars_about">Statusleiste, Navigationsleiste, Bildschirm, Tempo</string>
     <string name="page_menu_about">Inhalt und Farbe</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Stil auf eigene Symbole anwenden</string>
     <string name="style_own_icons_about">Symbole, die du selbst ausgesucht hast, bekommen den Stil auch. Wenn aus, bleiben sie, wie du sie ausgesucht hast</string>
     <string name="theme_wallpaper_failed">Das Hintergrundbild konnte nicht festgelegt werden.</string>
+    <string name="wallpaper_photo">Foto auswählen</string>
+    <string name="wallpaper_photo_about">Vor dem Festlegen hinter deinen Symbolen ansehen</string>
+    <string name="wallpaper_apps">Andere Apps für Hintergrundbilder</string>
+    <string name="wallpaper_move">Ziehe das Foto, um es zu verschieben. Zum Zoomen zwei Finger verwenden.</string>
+    <string name="wallpaper_set">Hintergrundbild festlegen</string>
+    <string name="wallpaper_lock">Sperrbildschirm</string>
+    <string name="wallpaper_both">Startbildschirm und Sperrbildschirm</string>
+    <string name="wallpaper_done">Das Hintergrundbild wurde festgelegt.</string>
     <string name="theme_unknown">Nicht übernommen, weil Mira noch nichts Vergleichbares hat:</string>
     <string name="theme_apply">Dieses Design verwenden</string>
     <string name="theme_applied">Design in Verwendung</string>
@@ -1005,7 +1014,7 @@
     <string name="why_all_apps">Deine installierten Apps sehen: um sie im App-Drawer zu zeigen.</string>
     <string name="why_uninstall">Um Deinstallation einer App bitten: wenn du „Deinstallieren“ wählst. Android fragt dich immer vorher.</string>
     <string name="why_status_bar">Die Benachrichtigungsleiste öffnen: wenn du dafür eine Geste nutzt.</string>
-    <string name="why_wallpaper">Das Hintergrundbild ändern: wenn ein Design, das du verwendest, eines mitbringt.</string>
+    <string name="why_wallpaper">Das Hintergrundbild ändern: wenn du in Mira eines auswählst oder ein Design, das du verwendest, eines mitbringt.</string>
     <string name="why_vibrate">Vibrieren: wenn du ein Symbol gedrückt hältst.</string>
     <string name="why_close">Apps schließen: wenn du „App schließen“ wählst.</string>
     <string name="why_internet">Online gehen: nur für das, was du selbst einschaltest, etwa die Wetterkarte oder Suchvorschläge.</string>

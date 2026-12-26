@@ -286,6 +286,7 @@
     <string name="page_icons_about">Pacote de ícones, forma, estilo, tamanho, nomes</string>
     <string name="page_colours">Cores e temas</string>
     <string name="page_colours_about">Temas, cores do plano de fundo, vidro, modo escuro</string>
+    <string name="page_wallpaper_about">Os do Mira, suas fotos, outros apps</string>
     <string name="page_bars">Barras do sistema e animações</string>
     <string name="page_bars_about">Barra de status, barra de navegação, tela, velocidade</string>
     <string name="page_menu_about">O que ele mostra, e sua cor</string>
@@ -641,6 +642,14 @@
     <string name="style_own_icons">Aplicar o estilo aos ícones personalizados</string>
     <string name="style_own_icons_about">Os ícones que você escolheu à mão também recebem o estilo. Quando desativado, eles ficam como você os escolheu</string>
     <string name="theme_wallpaper_failed">Não foi possível definir o plano de fundo.</string>
+    <string name="wallpaper_photo">Escolher uma foto</string>
+    <string name="wallpaper_photo_about">Veja a foto atrás dos seus ícones antes de usá-la</string>
+    <string name="wallpaper_apps">Outros apps de planos de fundo</string>
+    <string name="wallpaper_move">Arraste a foto para movê-la. Faça o gesto de pinça para dar zoom.</string>
+    <string name="wallpaper_set">Definir plano de fundo</string>
+    <string name="wallpaper_lock">Tela de bloqueio</string>
+    <string name="wallpaper_both">Tela inicial e tela de bloqueio</string>
+    <string name="wallpaper_done">O plano de fundo foi definido.</string>
     <string name="theme_unknown">Não foi trazido, porque o Mira ainda não tem nada parecido:</string>
     <string name="theme_apply">Usar este tema</string>
     <string name="theme_applied">Tema em uso</string>
@@ -1025,7 +1034,7 @@
     <string name="why_all_apps">Ver seus apps instalados: para mostrá-los na gaveta de apps.</string>
     <string name="why_uninstall">Pedir para desinstalar um app: quando você escolhe “Desinstalar”. O Android sempre pergunta antes.</string>
     <string name="why_status_bar">Abrir a aba de notificações: quando você usa um gesto para isso.</string>
-    <string name="why_wallpaper">Mudar o plano de fundo: quando um tema que você usa traz um.</string>
+    <string name="why_wallpaper">Mudar o plano de fundo: quando você escolhe um no Mira ou um tema que você usa traz um.</string>
     <string name="why_vibrate">Vibrar: quando você mantém um ícone pressionado.</string>
     <string name="why_close">Fechar apps: quando você escolhe “Fechar app”.</string>
     <string name="why_internet">Ficar on-line: só para o que você ativar, como o card do clima ou as sugestões de pesquisa.</string>

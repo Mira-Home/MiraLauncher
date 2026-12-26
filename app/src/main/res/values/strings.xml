@@ -381,6 +381,7 @@
     <string name="page_icons_about">Icon pack, shape, style, size, names</string>
     <string name="page_colours">Colours and themes</string>
     <string name="page_colours_about">Themes, wallpaper colours, glass, dark mode</string>
+    <string name="page_wallpaper_about">Mira\'s own, your photos, other apps</string>
     <string name="page_bars">System bars and animation</string>
     <string name="page_bars_about">Status bar, navigation bar, screen, speed</string>
     <string name="page_menu_about">What it shows, and its colour</string>
@@ -783,6 +784,14 @@
     <string name="style_own_icons">Apply style to custom icons</string>
     <string name="style_own_icons_about">Icons you picked by hand get the style too. When off, they stay as you picked them</string>
     <string name="theme_wallpaper_failed">The wallpaper could not be set.</string>
+    <string name="wallpaper_photo">Choose a photo</string>
+    <string name="wallpaper_photo_about">See it behind your icons before you set it</string>
+    <string name="wallpaper_apps">Other wallpaper apps</string>
+    <string name="wallpaper_move">Drag the photo to move it. Pinch to zoom.</string>
+    <string name="wallpaper_set">Set wallpaper</string>
+    <string name="wallpaper_lock">Lock screen</string>
+    <string name="wallpaper_both">Home screen and lock screen</string>
+    <string name="wallpaper_done">The wallpaper has been set.</string>
     <string name="theme_unknown">Not carried over, because Mira has nothing like it yet:</string>
     <string name="theme_apply">Use this theme</string>
     <string name="theme_applied">Theme in use</string>
@@ -1180,7 +1189,7 @@
     <string name="why_all_apps">See your installed apps: to show them in the app drawer.</string>
     <string name="why_uninstall">Ask to uninstall an app: when you choose “Uninstall”. Android always asks you first.</string>
     <string name="why_status_bar">Open the notification shade: when you use a gesture for it.</string>
-    <string name="why_wallpaper">Change the wallpaper: when a theme you use comes with one.</string>
+    <string name="why_wallpaper">Change the wallpaper: when you choose one in Mira or a theme you use comes with one.</string>
     <string name="why_vibrate">Vibrate: when you hold an icon.</string>
     <string name="why_close">Close apps: when you choose “Close app”.</string>
     <string name="why_internet">Go online: only for what you turn on yourself, such as the weather card or search suggestions.</string>
