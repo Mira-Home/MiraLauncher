@@ -1074,6 +1074,8 @@
     <string name="which_temperature">Что из этого — температура сейчас?</string>
     <string name="picture">Картинка</string>
     <string name="picture_n">Картинка %1$d</string>
+    <string name="as_on_widget">Как на виджете</string>
+    <string name="widget_no_unit">На виджете не указано, какая это единица, поэтому Mira показывает число как есть.</string>
     <string name="widget_tells">Mira держит этот виджет скрытым и показывает температуру с него. Она настолько свежая, насколько её обновляет погодное приложение.</string>
     <string name="widget_unread">На этом виджете нет числа, которое Mira может прочитать. Некоторым нужно немного времени или сначала выбрать место в их приложении. Другие рисуют температуру как картинку; возможно, подойдёт другой виджет того же приложения.</string>
     <string name="weather_in">Погода %1$s</string>

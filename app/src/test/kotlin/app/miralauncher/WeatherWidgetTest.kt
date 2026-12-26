@@ -9,6 +9,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
+import android.icu.util.ULocale
 import android.os.Bundle
 import android.os.UserHandle
 import android.view.View
@@ -19,6 +23,8 @@ import android.widget.RemoteViews
 import android.widget.TextClock
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.preference.ListPreference
+import androidx.preference.PreferenceFragmentCompat
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.install
@@ -32,6 +38,7 @@ import app.miralauncher.model.AppOverride
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.model.Shapes
+import app.miralauncher.online.Degrees
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.weather.Spot
@@ -67,22 +74,45 @@ class WeatherWidgetTest {
     private val p get() = app.prefs
     private fun text(s: String, size: Float = 14f, id: Int = View.NO_ID) = TextView(app).apply { text = s; textSize = size; this.id = id }
     private fun box(vararg v: View) = LinearLayout(app).apply { orientation = LinearLayout.VERTICAL; v.forEach(::addView) }
+    private val WidgetReader.Number.value get() = Math.round(exact).toInt()
     private fun numbers(vararg s: String) = WidgetReader.numbers(box(*s.map { text(it) }.toTypedArray()))
 
     @Test fun whatIsATemperature() {
         val all = mapOf("23°" to 23, "23 °" to 23, "-3°C" to -3, "−3 °C" to -3, "– 3°" to -3, "73°F" to 73, "73F" to 73, "21.5°" to 22, "21,4 °C" to 21, "-0.4°" to 0, "18℃" to 18, "64℉" to 64, "294 K" to 294, "9º" to 9, "7˚C" to 7, "+4°" to 4, "104°" to 104,
             "٢٣°" to 23, "२३°" to 23, "\u200e-5°\u200e" to -5, "Now 12° in Perth" to 12, "Partly cloudy, 8°C" to 8, "Feels like 5°." to 5)
         for ((s, n) in all) assertEquals(s, listOf(n to true), numbers(s).map { it.value to it.degrees })
-        assertTrue(numbers("294 K").single().kelvin); assertFalse(numbers("23°C").single().kelvin)
+        fun unit(s: String) = numbers(s).single().unit
+        for ((s, u) in mapOf("23°" to null, "23°C" to Degrees.CELSIUS, "23 ℃" to Degrees.CELSIUS, "73°F" to Degrees.FAHRENHEIT, "73°f" to Degrees.FAHRENHEIT, "73F" to Degrees.FAHRENHEIT, "73 F" to Degrees.FAHRENHEIT, "294 K" to Degrees.KELVIN, "270°K" to Degrees.KELVIN, "888°K" to Degrees.KELVIN, "25° Cloudy" to null, "25°Cloudy" to null)) assertEquals(s, u, unit(s))
+        assertEquals("nothing on Earth has that in another unit", Degrees.KELVIN, unit("270°"))
+        assertEquals("however hot or cold", listOf(-888, 888, 999, -129), numbers("-888°C", "888°", "999°", "-129°F").map { it.value })
         // Two in one text, and which of them a dash belongs to.
         for ((s, l) in mapOf("28° / 17°" to listOf(28, 17), "28°/-3°" to listOf(28, -3), "17-28°" to listOf(28), "17° - 28°" to listOf(17, 28), "17°–28°" to listOf(17, 28), "H:28° L:17°" to listOf(28, 17), "-3° … -9°" to listOf(-3, -9), "Max 28°C\nMin 17°C" to listOf(28, 17))) assertEquals(s, l, numbers(s).map { it.value })
-        for (s in listOf("12:30", "45%", "Sat 26", "26 Dec", "12 km/h", "1013 hPa", "5 K run", "2026", "°", "--°", "Updating…", "", "4.5 Fahrten", "10 Cent", "999°", "v1.23.4")) assertEquals(s, emptyList<Int>(), numbers(s).map { it.value })
+        for (s in listOf("12:30", "45%", "Sat 26", "26 Dec", "12 km/h", "1013 hPa", "5 K run", "2026", "°", "--°", "Updating…", "", "4.5 Fahrten", "10 Cent", "v1.23.4", "F 25", "N° 5", "52°N", "31.95°S", "52°31'N", "73f", "250 k")) assertEquals(s, emptyList<Int>(), numbers(s).map { it.value })
     }
 
     /** It may be one, but only the user can tell. */
     @Test fun aNumberByItself() {
         assertEquals(listOf(23 to false), numbers("23").map { it.value to it.degrees }); assertEquals(listOf(-3 to false), numbers("-3").map { it.value to it.degrees })
-        assertEquals("the sign is in a text of its own", listOf(23 to true, 26 to false), numbers("23", "°C", "26").map { it.value to it.degrees }); assertTrue(numbers("294", "K").single().kelvin)
+        assertEquals("the sign is in a text of its own", listOf(23 to true, 26 to false), numbers("23", "°C", "26").map { it.value to it.degrees }); assertEquals(Degrees.KELVIN, numbers("294", "K").single().unit); assertEquals(Degrees.FAHRENHEIT, numbers("73", "°F").single().unit)
+    }
+
+    /** A widget does not mix them, unless it has a button to change them. */
+    @Test fun whatOneSaysGoesForAll() {
+        fun units(vararg s: String) = numbers(*s).map { it.unit }.distinct().single()
+        assertEquals(Degrees.FAHRENHEIT, units("73°", "H 80°F", "L 60°")); assertEquals("in a corner of its own", Degrees.CELSIUS, units("°C", "Perth", "23°")); assertNull(units("°C", "°F", "Perth", "24°"))
+    }
+
+    /** As Android writes it, in every language it knows. */
+    @Test fun inAllLanguages() {
+        val bad = ArrayList<String>(); var n = 0
+        for (w in listOf(MeasureFormat.FormatWidth.SHORT, MeasureFormat.FormatWidth.NARROW)) for ((u, unit) in mapOf(MeasureUnit.CELSIUS to Degrees.CELSIUS, MeasureUnit.FAHRENHEIT to Degrees.FAHRENHEIT, MeasureUnit.KELVIN to Degrees.KELVIN, MeasureUnit.GENERIC_TEMPERATURE to null))
+            // One is made up for testing, and one splits a number of three digits. In Tongan, 25°S could just as well be a place.
+            for (l in ULocale.getAvailableLocales().filter { it.language != "tok" && !(it.language == "to" && w == MeasureFormat.FormatWidth.NARROW) && it.country != "XA" && it.country != "XB" }) for (v in if (unit == Degrees.KELVIN) listOf(288) else listOf(-88, -5, 25)) {
+                val s = MeasureFormat.getInstance(l, w).format(Measure(v, u)); val r = numbers(s).singleOrNull(); n++
+                // The shortest way often leaves the unit out.
+                if (r == null || r.value != v || !r.degrees || r.unit != unit && !(w == MeasureFormat.FormatWidth.NARROW && r.unit == null)) bad += "$l $w $s: ${r?.value} ${r?.unit}"
+            }
+        assertTrue("$n", n > 10_000); assertEquals(bad.joinToString("\n"), 0, bad.size)
     }
 
     @Test fun onlyWhatCanBeSeen() {
@@ -149,14 +179,24 @@ class WeatherWidgetTest {
     /** Whatever the shape cuts off, it must not be a part of the number or of the picture. */
     @Test fun allOfItFitsInEveryShape() {
         take(); val all = ArrayList<Bitmap>()
-        for ((text, picture) in listOf("-14°" to flat(Color.WHITE), "-88°" to null, "104°" to null, "294 K" to null)) {
-            show(widget(text, picture)); val m = WeatherIcons.of(app, "dark", null)!!
+        for ((text, picture) in listOf("-888°C" to flat(Color.WHITE), "-888°C" to null, "888 K" to flat(Color.WHITE), "888 K" to null)) {
+            show(widget(text, picture)); assertEquals(text.removeSuffix("C"), app.weatherWidget.glance(0)!!.text); val m = WeatherIcons.of(app, "dark", null)!!
             fun ink(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.let { l -> l.indices.filterTo(HashSet()) { Color.red(l[it]) > 200 && Color.alpha(l[it]) > 200 } }
             val whole = ink(app.icons.unstyled(m.bytes(), "SQUARE")!!); assertTrue(text, whole.size > 40)
-            for (shape in Shapes.names - setOf("CUSTOM", "PACK")) { val b = app.icons.unstyled(m.bytes(), shape)!!; all += b; assertEquals("$text in $shape", 0, (whole - ink(b)).size) }
+            for (shape in Shapes.names - setOf("CUSTOM", "PACK")) { val b = app.icons.unstyled(m.bytes(), shape)!!; all += b; assertEquals("$text in $shape, ${picture != null}", 0, (whole - ink(b)).size) }
         }
         val s = all[0].width; val b = Bitmap.createBitmap(s * (all.size / 4), s * 4, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFF6A7488.toInt()); all.forEachIndexed { i, x -> c.drawBitmap(x, i % (all.size / 4) * s.toFloat(), i / (all.size / 4) * s.toFloat(), null) }
         System.getenv("PICTURES")?.let { f -> java.io.File(f, "widget-shapes.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+    }
+
+    @Test fun theWidestNumberFitsInTheBarAndOnTheCard() {
+        take(); p[P.searchBar] = "TOP"; p[P.searchBarButtons] = setOf("WEATHER", "DATE", "VOICE", "ASSISTANT", "STORE", "DRAWER"); p[P.cardPlaces] = setOf("DRAWER"); install("t.wx" to "Sunny", "t.a1" to "One"); show(widget("-888°F", flat(Color.WHITE)))
+        for (upright in listOf(true, false)) launcher { a ->
+            if (!upright) { a.openDrawer(); settle() }
+            a.picture(if (upright) "widget-wide-bar" else "widget-wide-card")
+            val all = a.window.decorView.all().filterIsInstance<TextView>().filter { "-888" in it.text && it.isShown }.toList(); assertTrue("${a.texts()}", all.isNotEmpty())
+            for (v in all) { assertEquals(1, v.lineCount); assertEquals("cut short", 0, v.layout.getEllipsisCount(0)); assertTrue("${v.layout.getLineWidth(0)} in ${v.width}", v.layout.getLineWidth(0) <= v.width - v.paddingLeft - v.paddingRight + 1) }
+        }
     }
 
     /** White on white cannot be seen, but a picture with colours of its own keeps them. */
@@ -184,12 +224,28 @@ class WeatherWidgetTest {
             val i = shadowOf(a).nextStartedActivityForResult; assertEquals(PickerActivity.WIDGET, i.intent.getStringExtra(PickerActivity.EXTRA_MODE))
             shadowOf(a).receiveResult(i.intent, android.app.Activity.RESULT_OK, Intent().putExtra(PickerActivity.RESULT_WIDGET, "t.wx/t.wx.Now")); settle()
             assertEquals(WeatherFrom.WIDGET, WeatherFrom.chosen(app)); assertTrue("${a.texts()}", app.getString(R.string.widget_unread) in a.texts()); assertNull("nothing to show yet", WeatherFrom.ready(app))
-            show(widget("28° / 17°", flat(Color.WHITE))); a.picture("weather-page-widget"); assertTrue("${a.texts()}", a.texts().containsAll(listOf("28°", app.getString(R.string.widget_tells))))
+            show(widget("28° / 17°", flat(Color.WHITE))); a.picture("weather-page-widget"); assertTrue("${a.texts()}", "28°" in a.texts() && app.getString(R.string.widget_unread) !in a.texts())
             assertNotNull("the widget can be seen here", a.window.decorView.all().filterIsInstance<AppWidgetHostView>().singleOrNull())
             a.press(R.string.temperature); val d = ShadowDialog.getLatestDialog() as AlertDialog; assertEquals(listOf("28°   (28° / 17°)", "17°   (28° / 17°)"), (0 until d.listView.count).map { "${d.listView.getItemAtPosition(it)}" })
             d.window!!.decorView.picture("weather-numbers"); d.listView.performItemClick(null, 1, 0); settle(); assertTrue("${a.texts()}", "17°" in a.texts()); show(widget("29° / 18°", flat(Color.WHITE))); assertTrue("18°" in a.texts())
             a.press(R.string.picture); val t = ShadowDialog.getLatestDialog(); t.window!!.decorView.picture("weather-pictures"); t.window!!.decorView.all().first { it.tag == "-1" }.performClick(); settle(); assertNull(app.weatherWidget.glance(0)!!.sign)
             show(widget("30° / 19°", flat(Color.WHITE))); assertNull("it is not chosen again", app.weatherWidget.glance(0)!!.sign)
+        }
+    }
+
+    /** As it is on the widget, unless the user wants something else. If the widget does not say what it is in, there is nothing to choose. */
+    @Test fun inAnotherUnit() {
+        take(); fun shown() = app.weatherWidget.glance(0)!!.text
+        fun row(a: SettingsActivity) = (a.supportFragmentManager.fragments.first() as PreferenceFragmentCompat).findPreference<ListPreference>("weather_widget_unit")
+        show(widget("77.4°F")); assertEquals("77°", shown())
+        for ((to, s) in mapOf("CELSIUS" to "25°", "KELVIN" to "298 K", "FAHRENHEIT" to "77°", "" to "77°")) { val before = app.weatherWidget.moment; p[P.widgetUnit] = to; assertEquals(to, s, shown()); assertEquals(to, before == app.weatherWidget.moment, s == "77°" && to.isEmpty()) }
+        p[P.widgetUnit] = "FAHRENHEIT"; for ((t, s) in mapOf("-40°C" to "-40°", "21,5 °C" to "71°", "300 K" to "80°", "270°" to "26°", "25°" to "25°")) { show(widget(t)); assertEquals(t, s, shown()) }
+        p[P.widgetUnit] = ""; show(widget("270°K")); assertEquals("270 K", shown())
+        page { a ->
+            val r = row(a)!!; assertEquals(app.getString(R.string.as_on_widget), "${r.summary}"); a.picture("widget-unit"); a.press(R.string.temperature_unit); val d = ShadowDialog.getLatestDialog() as AlertDialog
+            assertEquals(listOf(R.string.as_on_widget, R.string.celsius, R.string.fahrenheit, R.string.kelvin).map(app::getString), (0 until d.listView.count).map { "${d.listView.getItemAtPosition(it)}" }); d.listView.performItemClick(null, 1, 0); settle()
+            assertEquals("-3°", shown()); assertTrue("${a.texts()}", "-3°" in a.texts())
+            show(widget("25°")); assertNull(row(a)); assertTrue("${a.texts()}", app.getString(R.string.widget_no_unit) in a.texts()); a.picture("widget-no-unit")
         }
     }
 

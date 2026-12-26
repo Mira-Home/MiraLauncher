@@ -26,6 +26,7 @@ import android.widget.RemoteViews
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.str
+import app.miralauncher.online.Degrees
 import app.miralauncher.weather.WidgetReader.again
 import org.json.JSONException
 import org.json.JSONObject
@@ -118,17 +119,17 @@ class WeatherWidget(private val app: App) {
         val now = number?.let { s -> numbers.again(s) { it.spot } }
         // Some say "Updating…" for a while. The last number is good enough for that, but not for the whole day.
         if (now != null) { value = now; seen = System.currentTimeMillis() } else if (System.currentTimeMillis() - seen !in 0..LAST) value = null
-        if (now != null || value == null) picture?.let { s -> pictures.again(s) { it.spot } }.let { p -> val b = p?.view?.let(::draw); if (b == null || sign?.sameAs(b) != true) { sign = b; plain = b?.let(::oneColour) == true } }
+        if (now != null || value == null) picture?.let { s -> pictures.again(s) { it.spot } }.let { p -> val b = p?.view?.let(::draw); if (b == null || sign?.let { it.width == b.width && dots(it).contentEquals(dots(b)) } != true) { sign = b; plain = b?.let(::oneColour) == true } }
         watchers.toList().forEach { it() }; app.icons.tick()
     }
     private fun exactly(n: Int) = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
 
     /** The same for as long as the same can be seen on it. Null as long as nothing is known. */
-    val moment: Any? get() = value?.let { listOf(it.value, it.kelvin, sign) }
+    val moment: Any? get() = value?.let { listOf(it.text(app, Degrees.ofWidget(app.prefs)), sign) }
 
     /** What is known now. In one line with other things there, a picture in one colour gets their [ink], if there is one. */
     fun glance(ink: Int?): WeatherFrom.Glance? {
-        val n = value ?: return null; val t = app.str(if (n.kelvin) R.string.kelvins else R.string.degrees, n.value)
+        val n = value ?: return null; val t = n.text(app, Degrees.ofWidget(app.prefs))
         return WeatherFrom.Glance(sign?.let { BitmapDrawable(app.resources, it).apply { if (plain && ink != null) colorFilter = PorterDuffColorFilter(ink, PorterDuff.Mode.SRC_IN) } }, t, t)
     }
 
@@ -138,14 +139,16 @@ class WeatherWidget(private val app: App) {
     private fun draw(v: View): Bitmap? {
         if (v.width <= 0 || v.height <= 0) return null
         val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); try { v.draw(Canvas(b)) } catch (_: IllegalArgumentException) { return null } // only screens can show this one
-        val all = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }; val r = Rect(b.width, b.height, 0, 0)
+        val all = dots(b); val r = Rect(b.width, b.height, 0, 0)
         for (y in 0 until b.height) for (x in 0 until b.width) if (Color.alpha(all[y * b.width + x]) > 20) { r.left = minOf(r.left, x); r.right = maxOf(r.right, x + 1); r.top = minOf(r.top, y); r.bottom = maxOf(r.bottom, y + 1) }
         if (r.isEmpty) return null
         val side = maxOf(r.width(), r.height()); return Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(b, r, Rect((side - r.width()) / 2, (side - r.height()) / 2, (side + r.width()) / 2, (side + r.height()) / 2), null) }
     }
 
+    private fun dots(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+
     private fun oneColour(b: Bitmap): Boolean {
-        val all = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.filter { Color.alpha(it) > 200 }; if (all.isEmpty()) return true
+        val all = dots(b).filter { Color.alpha(it) > 200 }; if (all.isEmpty()) return true
         fun span(of: (Int) -> Int) = all.maxOf(of) - all.minOf(of)
         return span(Color::red) < 40 && span(Color::green) < 40 && span(Color::blue) < 40
     }

@@ -1074,6 +1074,8 @@
     <string name="which_temperature">Która z nich to obecna temperatura?</string>
     <string name="picture">Obrazek</string>
     <string name="picture_n">Obrazek %1$d</string>
+    <string name="as_on_widget">Jak na widżecie</string>
+    <string name="widget_no_unit">Widżet nie podaje, jakiej jednostki używa, więc Mira pokazuje liczbę taką, jaka tam jest.</string>
     <string name="widget_tells">Mira trzyma ten widżet w ukryciu i pokazuje z niego temperaturę. Jest tak aktualna, jak dba o to aplikacja pogodowa.</string>
     <string name="widget_unread">Na tym widżecie nie ma liczby, którą Mira może odczytać. Niektóre potrzebują chwili albo najpierw wybrania miejsca w swojej aplikacji. Inne rysują temperaturę jako obrazek; może zadziałać inny widżet tej samej aplikacji.</string>
     <string name="weather_in">Pogoda %1$s</string>

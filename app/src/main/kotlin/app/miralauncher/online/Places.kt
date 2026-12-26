@@ -46,7 +46,13 @@ data class Place(val name: String, val lat: Double, val lon: Double) {
 /** What temperatures are given in. */
 enum class Degrees(@StringRes val label: Int, @StringRes val written: Int) {
     CELSIUS(R.string.celsius, R.string.degrees), FAHRENHEIT(R.string.fahrenheit, R.string.degrees), KELVIN(R.string.kelvin, R.string.kelvins);
-    companion object { fun of(p: Prefs) = entries.firstOrNull { it.name == p[P.weatherUnit] } ?: CELSIUS }
+    fun celsius(x: Double) = when (this) { CELSIUS -> x; FAHRENHEIT -> (x - 32) / 1.8; KELVIN -> x - 273.15 }
+    fun from(celsius: Double) = when (this) { CELSIUS -> celsius; FAHRENHEIT -> celsius * 1.8 + 32; KELVIN -> celsius + 273.15 }
+    companion object {
+        fun of(p: Prefs) = entries.firstOrNull { it.name == p[P.weatherUnit] } ?: CELSIUS
+        /** For what is on a widget. Null: as it is there. */
+        fun ofWidget(p: Prefs) = entries.firstOrNull { it.name == p[P.widgetUnit] }
+    }
 }
 
 /** The weather at a place, from Open-Meteo or an app. */
@@ -84,7 +90,7 @@ class Weather(val now: Int, /** Says more than [sky]. */ val code: Int, val day:
         /** Open-Meteo does not know kelvins, so they are worked out here, from degrees Celsius. */
         fun parse(r: ByteArray, unit: Degrees = Degrees.CELSIUS): Weather? = try {
             val o = JSONObject(String(r)); val c = o.getJSONObject("current"); val d = o.getJSONObject("daily"); val dates = d.getJSONArray("time")
-            fun round(x: Double) = Math.round(if (unit == Degrees.KELVIN) x + 273.15 else x).toInt()
+            fun round(x: Double) = Math.round(if (unit == Degrees.KELVIN) unit.from(x) else x).toInt()
             Weather(round(c.getDouble("temperature_2m")), c.getInt("weather_code"), c.optInt("is_day", 1) == 1, (0 until dates.length()).map { i ->
                 Day(java.time.LocalDate.parse(dates.getString(i)), d.getJSONArray("weather_code").getInt(i), round(d.getJSONArray("temperature_2m_min").getDouble(i)), round(d.getJSONArray("temperature_2m_max").getDouble(i)))
             }, unit)

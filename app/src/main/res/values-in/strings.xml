@@ -1014,6 +1014,8 @@
     <string name="which_temperature">Yang mana suhu saat ini?</string>
     <string name="picture">Gambar</string>
     <string name="picture_n">Gambar %1$d</string>
+    <string name="as_on_widget">Seperti di widget</string>
+    <string name="widget_no_unit">Widget tidak menyebutkan satuan yang dipakainya, jadi Mira menampilkan angkanya apa adanya.</string>
     <string name="widget_tells">Mira menyembunyikan widget ini dan menampilkan suhu darinya. Kebaruannya bergantung pada aplikasi cuaca itu.</string>
     <string name="widget_unread">Tidak ada angka di widget ini yang dapat dibaca Mira. Beberapa memerlukan waktu sejenak, atau tempat harus dipilih dulu di aplikasinya. Yang lain menggambar suhu sebagai gambar; widget lain dari aplikasi yang sama mungkin bisa.</string>
     <string name="weather_in">Cuaca %1$s</string>

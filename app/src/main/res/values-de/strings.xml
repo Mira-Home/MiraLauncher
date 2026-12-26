@@ -1034,6 +1034,8 @@
     <string name="which_temperature">Welche davon ist die Temperatur jetzt?</string>
     <string name="picture">Bild</string>
     <string name="picture_n">Bild %1$d</string>
+    <string name="as_on_widget">Wie im Widget</string>
+    <string name="widget_no_unit">Das Widget sagt nicht, welche Einheit es verwendet. Deshalb zeigt Mira die Zahl so an, wie sie dort steht.</string>
     <string name="widget_tells">Mira hält dieses Widget verborgen und zeigt die Temperatur davon an. Sie ist so aktuell, wie die Wetter-App sie hält.</string>
     <string name="widget_unread">Auf diesem Widget ist keine Zahl, die Mira lesen kann. Manche brauchen einen Moment, oder du musst zuerst in ihrer App einen Ort wählen. Andere zeichnen die Temperatur als Bild. Dann hilft vielleicht ein anderes Widget derselben App.</string>
     <string name="weather_in">Wetter %1$s</string>

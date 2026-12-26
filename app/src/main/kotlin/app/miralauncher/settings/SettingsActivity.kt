@@ -1009,11 +1009,17 @@ class Page : PreferenceFragmentCompat() {
         val v = if (bare || indexing) null else w.view(); val size = w.info?.let(w::size)
         if (v != null && size != null) target.addPreference(WidgetBox(c, v, size))
         val all = w.numbers; val now = w.kept?.number
-        fun says(n: WidgetReader.Number) = str(if (n.kelvin) R.string.kelvins else R.string.degrees, n.value)
+        val shown = now?.let { s -> all.again(s) { it.spot } }
         only(all.isNotEmpty(), str(R.string.card_widget)) {
-            link(str(R.string.temperature), all.again(now ?: Spot("", 0, "?")) { it.spot }?.takeIf { now != null }?.let(::says) ?: str(R.string.choose_number)) {
+            link(str(R.string.temperature), shown?.text(c, Degrees.ofWidget(p)) ?: str(R.string.choose_number)) {
                 // A number that is only a part of a line is shown with the rest of it.
-                Question(c).setTitle(str(R.string.which_temperature)).setItems(all.map { n -> says(n).let { if (n.text.length > it.length + 2) "$it   (${n.text})" else it } }.toTypedArray()) { _, i -> w.choose(all[i]) }.show()
+                Question(c).setTitle(str(R.string.which_temperature)).setItems(all.map { n -> n.text(c).let { if (n.text.length > it.length + 2) "$it   (${n.text})" else it } }.toTypedArray()) { _, i -> w.choose(all[i]) }.show()
+            }
+            only(shown != null, str(R.string.temperature)) {
+                val units = mapOf("" to str(R.string.as_on_widget)) + Degrees.entries.associate { it.name to str(it.label) }
+                if (shown?.unit != null || indexing) choice(P.widgetUnit, str(R.string.temperature_unit), units) { reload() }
+                // Without knowing what it is in, it can't be turned into another.
+                else Preference(c).add(str(R.string.temperature_unit), str(R.string.widget_no_unit)) { isEnabled = false }
             }
             val signs = w.pictures
             only(signs.isNotEmpty() && now != null, str(R.string.card_widget)) {

@@ -1014,6 +1014,8 @@
     <string name="which_temperature">其中哪一个是当前温度？</string>
     <string name="picture">图片</string>
     <string name="picture_n">图片 %1$d</string>
+    <string name="as_on_widget">与微件相同</string>
+    <string name="widget_no_unit">该微件没有说明使用哪种单位，因此 Mira 会按原样显示数字。</string>
     <string name="widget_tells">Mira 会将此微件保持隐藏，并显示其中的温度。温度的更新取决于该天气应用。</string>
     <string name="widget_unread">此微件上没有 Mira 可以读取的数字。有些需要稍等片刻，或需要先在其应用中选择地点。另一些会将温度绘制为图片；同一应用的其他微件也许可用。</string>
     <string name="weather_in">天气 %1$s</string>

@@ -1034,6 +1034,8 @@
     <string name="which_temperature">Kiu el ĉi tiuj estas la nuna temperaturo?</string>
     <string name="picture">Bildo</string>
     <string name="picture_n">Bildo %1$d</string>
+    <string name="as_on_widget">Kiel en la fenestraĵo</string>
+    <string name="widget_no_unit">La fenestraĵo ne diras, kiun unuon ĝi uzas, do Mira montras la nombron tia, kia ĝi estas tie.</string>
     <string name="widget_tells">Mira tenas ĉi tiun fenestraĵon kaŝita kaj montras la temperaturon de ĝi. Ĝi estas tiel nova, kiel la vetera aplikaĵo tenas ĝin.</string>
     <string name="widget_unread">Sur ĉi tiu fenestraĵo estas neniu nombro, kiun Mira povas legi. Iuj bezonas momenton, aŭ ke vi unue elektu lokon en ilia aplikaĵo. Aliaj desegnas la temperaturon kiel bildon; eble alia fenestraĵo de la sama aplikaĵo funkcias.</string>
     <string name="weather_in">Vetero %1$s</string>

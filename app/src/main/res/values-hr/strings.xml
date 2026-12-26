@@ -1054,6 +1054,8 @@
     <string name="which_temperature">Što je od ovoga sadašnja temperatura?</string>
     <string name="picture">Slika</string>
     <string name="picture_n">Slika %1$d</string>
+    <string name="as_on_widget">Kao na widgetu</string>
+    <string name="widget_no_unit">Widget ne navodi koju jedinicu koristi, pa Mira prikazuje broj onako kako tamo piše.</string>
     <string name="widget_tells">Mira ovaj widget drži skrivenim i prikazuje temperaturu s njega. Nova je onoliko koliko je aplikacija za vrijeme osvježava.</string>
     <string name="widget_unread">Na ovom widgetu nema broja koji Mira može pročitati. Nekima treba trenutak ili da najprije odaberete mjesto u njihovoj aplikaciji. Drugi temperaturu crtaju kao sliku; možda će raditi drugi widget iste aplikacije.</string>
     <string name="weather_in">Vremenska prognoza %1$s</string>

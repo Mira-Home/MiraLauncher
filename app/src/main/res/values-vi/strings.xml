@@ -1014,6 +1014,8 @@
     <string name="which_temperature">Đâu là nhiệt độ hiện tại?</string>
     <string name="picture">Hình</string>
     <string name="picture_n">Hình %1$d</string>
+    <string name="as_on_widget">Như trên tiện ích</string>
+    <string name="widget_no_unit">Tiện ích không cho biết dùng đơn vị nào, nên Mira hiện con số đúng như trên đó.</string>
     <string name="widget_tells">Mira giữ tiện ích này ở chế độ ẩn và hiện nhiệt độ từ đó. Nhiệt độ mới đến đâu là tùy ứng dụng thời tiết.</string>
     <string name="widget_unread">Trên tiện ích này không có số nào mà Mira đọc được. Một số cần chờ một lát, hoặc cần chọn địa điểm trong ứng dụng của chúng trước. Số khác vẽ nhiệt độ dưới dạng hình; một tiện ích khác của cùng ứng dụng có thể dùng được.</string>
     <string name="weather_in">Thời tiết %1$s</string>

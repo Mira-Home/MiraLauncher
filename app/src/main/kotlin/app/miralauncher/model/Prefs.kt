@@ -145,6 +145,8 @@ object P {
     val weatherFrom = pref("weather_from", "ONLINE")
     /** The name of a [app.miralauncher.online.Degrees]. */
     val weatherUnit = pref("weather_unit", "CELSIUS")
+    /** The same for what is on a widget, or nothing for the unit that it has there. */
+    val widgetUnit = pref("weather_widget_unit", "")
     val mapPlace = pref("map_place", "")
     val drawerPull = pref("drawer_pull_down", "CLOSE")
     val drawerWidgets = pref("drawer_widgets_tab", false)

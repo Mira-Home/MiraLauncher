@@ -1,5 +1,6 @@
 package app.miralauncher.weather
 
+import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -10,6 +11,8 @@ import android.widget.Chronometer
 import android.widget.ImageView
 import android.widget.TextClock
 import android.widget.TextView
+import app.miralauncher.online.Degrees
+import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -23,18 +26,36 @@ data class Spot(val name: String, val nth: Int, val path: String, val part: Int 
 
 /** Finds temperatures and pictures on the widgets of other apps, which are made of plain views that anybody can look at who shows them. */
 object WidgetReader {
-    /** A number that may be a temperature. It is sure to be one if it comes with a sign for [degrees]. [size]: how large it is written. */
-    class Number(val spot: Spot, val value: Int, val kelvin: Boolean, val degrees: Boolean, val text: String, val size: Float)
+    /**
+     * A number that may be a temperature. It is sure to be one if it comes with a sign for [degrees]. [unit]: null if the widget does not say.
+     * [size]: how large it is written.
+     */
+    class Number(val spot: Spot, val exact: Double, val unit: Degrees?, val degrees: Boolean, val text: String, val size: Float) {
+        /** As it is on the widget, or in another unit if that can be worked out. */
+        fun text(c: Context, to: Degrees? = null): String {
+            val x = if (unit == null || to == null) exact else to.from(unit.celsius(exact))
+            return c.getString((if (unit == null) Degrees.CELSIUS else to ?: unit).written, Math.round(x).toInt())
+        }
+    }
     /** [likely]: its name does not speak against it. */
     class Picture(val spot: Spot, val view: ImageView) { val likely get() = !OTHER.containsMatchIn(spot.name) }
     /** Buttons, and signs for just the wind and such. */
     private val OTHER = Regex("(?i)btn|button|refresh|reload|update|sync|setting|config|gear|locat|gps|menu|arrow|wind(?!ow)|humid|pressure|sunrise|sunset|background")
 
-    private const val SIGN = "[°º˚]\\s?[CFcf]?(?!\\p{L})|℃|℉"
-    /** 23°, -3 °C, 73F, 21.5℃, 294 K. A dash between two numbers is not a minus. */
-    private val DEGREES = Regex("((?<![\\p{Nd}°º˚CF℃℉]\\s?)[-−–]\\s?)?(?<![\\p{Nd}.,٫])(\\p{Nd}{1,3})(?:[.,٫](\\p{Nd}{1,2}))?(?:\\s?($SIGN)|([CF])(?!\\p{L})|\\s?(K)(?!\\p{L}))")
-    private val ALONE = Regex("([-−–]\\s?)?(\\p{Nd}{1,3})(?:[.,٫](\\p{Nd}{1,2}))?")
-    private val ONLY_SIGN = Regex("\\s?(?:$SIGN|K|C|F)")
+    /** How the units are written after a number, in all languages of Android. The Latin letters may be small if there is a sign for degrees. */
+    private val UNITS = mapOf(
+        Degrees.CELSIUS to "C Celsius С م مئوية ሴ চেঃ 𞤅 से ಸೆ സെ ସେ செ సెల్సి ຊີ සෙල්", Degrees.FAHRENHEIT to "F Fahrenheit Ф ف ፋ ফা 𞤊 फ़ेरन फॅ फ ಫ್ಯಾ ഫാ ଫା ஃபா ఫా ຟ ෆැර",
+        Degrees.KELVIN to "K Kelvin К كلفن ኬ কেলভিন 𞤑 Կ ಕೆ கெல் కె 克耳文 කෙල් කෙ").flatMap { (u, all) -> all.split(' ').map { it to u } }.toMap()
+    private const val NUMBER = "([0-9]{1,3})(?:[.,٫]([0-9]{1,2}))?"
+    private const val WORD = "\\p{L}[\\p{L}\\p{M}\\u200D]*"
+    /** 23°, -3 °C, 73F, 21.5°, 294 K, 270°K, and with a word in between as in Polish and Lao. A dash between two numbers is not a minus. */
+    private val DEGREES = Regex("((?<![0-9°CF] ?)- ?)?(?<![0-9.,٫])$NUMBER(?: ?°( ?)($WORD)?(?! ?[0-9]{1,2} ?['′’])| ?(?:(?:st\\.|gradë|ອົງສາ|د|درجة) )?($WORD))")
+    /** Some languages have all of it before the number. */
+    private val BEFORE = Regex("(?:($WORD)?°($WORD)?|($WORD)\\.?)(?: ʻe)? ?(- ?)?$NUMBER°?")
+    private val ALONE = Regex("(- ?)?$NUMBER")
+    private val ONLY_SIGN = Regex("°? ?($WORD)?\\.?")
+    /** Where a place is or the wind comes from, such as 52°N. */
+    private val COMPASS = Regex("[NESWO]{1,3}")
     /** Marks for the direction of writing, which cannot be seen. */
     private val MARKS = Regex("[\\u200E\\u200F\\u061C\\u202A-\\u202E\\u2066-\\u2069]")
 
@@ -50,24 +71,39 @@ object WidgetReader {
     fun numbers(v: View): List<Number> {
         val texts = ArrayList<Triple<TextView, Spot, String>>()
         walk(v, "", HashMap()) { x, s -> if (x is TextView && x !is TextClock && x !is Chronometer) x.text?.replace(MARKS, "")?.replace('\n', ' ')?.trim()?.takeIf { it.isNotEmpty() }?.let { texts += Triple(x, s, it) } }
-        return texts.flatMapIndexed { i, (x, s, text) ->
-            val sure = DEGREES.findAll(text).mapIndexedNotNull { n, m ->
-                val k = m.groupValues[6].isNotEmpty(); val value = number(m) ?: return@mapIndexedNotNull null
-                if (value !in if (k) 150..350 else -99..150) null else Number(s.copy(part = n), value, k, true, text, x.textSize)
-            }.toList()
-            if (sure.isNotEmpty()) sure
+        val all = texts.flatMapIndexed { i, (x, s, text) ->
+            val t = plain(text); val next = texts.getOrNull(i + 1)?.third?.let(::plain)
+            fun one(n: Int, m: List<String>, unit: Degrees?, sure: Boolean) = Number(s.copy(part = n), "${m[1]}.${m[2].ifEmpty { "0" }}".toDouble().let { if (m[0].isEmpty()) it else -it }, unit, sure, text, x.textSize)
+            val sure = DEGREES.findAll(t).mapNotNull { m ->
+                val (_, _, _, gap, after, word) = m.destructured; val sign = word.isEmpty(); val unit = unit(if (sign) after else word, sign) ?: if (sign && after.isEmpty()) unit(t.take(m.range.first).trimEnd(' ', '.').takeLastWhile { it.isLetter() || it.category in MARKED }, true) else null
+                // Without a sign for degrees, "5 K" is something else.
+                if (sign && gap.isEmpty() && COMPASS.matches(after) || !sign && (unit == null || unit == Degrees.KELVIN && m.groupValues[2].length < 3)) null else m to unit
+            }.toList().mapIndexed { n, (m, unit) -> one(n, m.groupValues.drop(1), unit, true) }
+            if (sure.isNotEmpty()) return@flatMapIndexed sure
+            BEFORE.matchEntire(t)?.let { m ->
+                val (a, b, alone) = m.destructured; val said = a + b; val unit = if (said == "S") Degrees.CELSIUS else unit(said + alone, true)
+                if (if (alone.isEmpty()) unit != null || said.isEmpty() else unit == Degrees.KELVIN && m.groupValues[5].length == 3) return@flatMapIndexed listOf(one(0, m.groupValues.drop(4), unit, true))
+            }
             // Some write the sign for degrees by itself, smaller than the number.
-            else ALONE.matchEntire(text)?.let { m -> val sign = texts.getOrNull(i + 1)?.third?.takeIf { ONLY_SIGN.matches(it) }
-                number(m)?.takeIf { it in if (sign == "K") 150..350 else -99..150 }?.let { listOf(Number(s, it, sign == "K", sign != null, text, x.textSize)) } }.orEmpty()
+            ALONE.matchEntire(t)?.let { m -> val sign = next?.let(ONLY_SIGN::matchEntire)?.takeIf { next.isNotEmpty() }; val unit = sign?.let { unit(it.groupValues[1], '°' in next) }
+                listOf(one(0, m.groupValues.drop(1), unit, unit != null || sign != null && '°' in next)) }.orEmpty()
         }
+        // One that does not say is in the same unit as the others.
+        val said = (all.mapNotNull { it.unit } + texts.mapNotNull { (_, _, t) -> plain(t).takeIf { '°' in it }?.let(ONLY_SIGN::matchEntire)?.let { unit(it.groupValues[1], true) } }).distinct().singleOrNull()
+        return all.map { n -> (n.unit ?: said ?: Degrees.KELVIN.takeIf { n.degrees && n.exact in 180.0..340.0 })?.let { Number(n.spot, n.exact, it, n.degrees, n.text, n.size) } ?: n }
     }
 
-    /** With the digits of any language, and rounded as everywhere in Mira. */
-    private fun number(m: MatchResult): Int? {
-        fun digits(s: String) = s.map { Character.digit(it, 10) }.joinToString("")
-        val x = "${digits(m.groupValues[2])}.${digits(m.groupValues[3]).ifEmpty { "0" }}".toDoubleOrNull() ?: return null
-        return Math.round(if (m.groupValues[1].isEmpty()) x else -x).toInt()
-    }
+    private fun unit(word: String, sign: Boolean) = UNITS[if (sign && word.length == 1) word.uppercase(Locale.ROOT) else word]
+    private val MARKED = listOf(CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK)
+
+    /** With the digits of any language, and what looks the same written the same. */
+    private fun plain(s: String): String = buildString {
+        s.codePoints().forEach { c -> when {
+            Character.isDigit(c) -> append(Character.digit(c, 10)); Character.isWhitespace(c) || Character.isSpaceChar(c) -> append(' ')
+            c == '−'.code || c == '–'.code -> append('-'); c == 'º'.code || c == '˚'.code -> append('°'); c == '℃'.code -> append("°C"); c == '℉'.code -> append("°F"); c == 0x212A -> append('K')
+            else -> appendCodePoint(c)
+        } }
+    }.replace(Regex(" {2,}"), " ").trim()
 
     /** What may be a sign for the weather: about as wide as it is high, and neither a dot nor what other things lie on. */
     fun pictures(v: View): List<Picture> {

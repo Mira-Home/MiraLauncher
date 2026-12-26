@@ -1054,6 +1054,8 @@
     <string name="which_temperature">Quale di questi è la temperatura attuale?</string>
     <string name="picture">Immagine</string>
     <string name="picture_n">Immagine %1$d</string>
+    <string name="as_on_widget">Come nel widget</string>
+    <string name="widget_no_unit">Il widget non dice quale unità usa, quindi Mira mostra il numero così com’è.</string>
     <string name="widget_tells">Mira tiene nascosto questo widget e ne mostra la temperatura. È aggiornata quanto la tiene aggiornata l’app del meteo.</string>
     <string name="widget_unread">Su questo widget non c’è nessun numero che Mira possa leggere. Alcuni hanno bisogno di un momento, o che tu scelga prima un luogo nella loro app. Altri disegnano la temperatura come immagine; un altro widget della stessa app potrebbe funzionare.</string>
     <string name="weather_in">Meteo %1$s</string>

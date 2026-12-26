@@ -140,8 +140,8 @@ class Breezy(private val app: App) {
         /** In the unit the user has chosen in Mira, whatever this comes in. Null if that is not known. */
         private fun BreezyTemperature?.degrees(to: Degrees): Int? {
             val x = this?.temperature ?: return null; val v = x.value ?: return null
-            val celsius = when (x.unit) { "c" -> v; "f" -> (v - 32) / 1.8; "k" -> v - 273.15; "dc" -> v / 10; else -> return null }
-            return Math.round(when (to) { Degrees.CELSIUS -> celsius; Degrees.FAHRENHEIT -> celsius * 1.8 + 32; Degrees.KELVIN -> celsius + 273.15 }).toInt()
+            val celsius = when (x.unit) { "c" -> v; "f" -> Degrees.FAHRENHEIT.celsius(v); "k" -> Degrees.KELVIN.celsius(v); "dc" -> v / 10; else -> return null }
+            return Math.round(to.from(celsius)).toInt()
         }
 
         /** Breezy Weather's words for it, as the numbers that [Weather] has. What is new or has no sign of its own here is some sun and some clouds. */

@@ -1034,6 +1034,8 @@
     <string name="which_temperature">Bunlardan hangisi şu anki sıcaklık?</string>
     <string name="picture">Resim</string>
     <string name="picture_n">Resim %1$d</string>
+    <string name="as_on_widget">Widget’taki gibi</string>
+    <string name="widget_no_unit">Widget hangi birimi kullandığını söylemiyor, bu yüzden Mira sayıyı orada olduğu gibi gösterir.</string>
     <string name="widget_tells">Mira bu widget’ı gizli tutar ve üzerindeki sıcaklığı gösterir. Sıcaklık, hava durumu uygulaması onu ne kadar yenilerse o kadar günceldir.</string>
     <string name="widget_unread">Bu widget’ta Mira’nın okuyabildiği bir sayı yok. Bazılarının biraz zamana ya da önce uygulamasında bir yer seçilmesine ihtiyacı vardır. Bazıları sıcaklığı resim olarak çizer; aynı uygulamanın başka bir widget’ı işe yarayabilir.</string>
     <string name="weather_in">Hava durumu %1$s</string>

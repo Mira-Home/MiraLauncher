@@ -1114,6 +1114,8 @@
     <string name="which_temperature">أي من هذه هي درجة الحرارة الآن؟</string>
     <string name="picture">الصورة</string>
     <string name="picture_n">الصورة %1$d</string>
+    <string name="as_on_widget">كما في الأداة</string>
+    <string name="widget_no_unit">لا تذكر الأداة وحدة الحرارة التي تستخدمها، لذلك يعرض Mira الرقم كما هو فيها.</string>
     <string name="widget_tells">يبقي Mira هذه الأداة مخفية ويعرض درجة الحرارة منها. وهي حديثة بقدر ما يحدّثها تطبيق الطقس.</string>
     <string name="widget_unread">لا يوجد على هذه الأداة رقم يستطيع Mira قراءته. يحتاج بعضها إلى لحظة، أو إلى اختيار مكان في تطبيقها أولاً. وبعضها يرسم درجة الحرارة كصورة، وقد تعمل أداة أخرى من التطبيق نفسه.</string>
     <string name="weather_in">الطقس %1$s</string>
