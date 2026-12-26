@@ -161,6 +161,13 @@ class FillSample(c: Context) : LinearLayout(c), android.content.SharedPreference
     init { orientation = VERTICAL; setPadding(dp(16), dp(10), dp(16), dp(12)); addView(hole, LayoutParams(-1, -2)); addView(line) }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); here = true; app.prefs.sp.registerOnSharedPreferenceChangeListener(this); if (!ended || with != set()) work() else fill() }
     override fun onDetachedFromWindow() { app.prefs.sp.unregisterOnSharedPreferenceChangeListener(this); later.removeCallbacks(start); app.icons.tryOut(emptyList()) { _, _, _ -> }; here = false; super.onDetachedFromWindow() }
+    /** The line has room for all it may say from the start. What is below would move otherwise, as soon as the icons are there. */
+    override fun onMeasure(w: Int, h: Int) {
+        val room = MeasureSpec.getSize(w) - paddingLeft - paddingRight - line.paddingLeft - line.paddingRight
+        if (room > 0) listOf(took(88.88), context.str(R.string.fill_kept), context.str(R.string.fill_no_icons)).maxOf { android.text.StaticLayout.Builder.obtain(it, 0, it.length, line.paint, room).build().lineCount }.let { if (line.minLines != it) line.minLines = it }
+        super.onMeasure(w, h)
+    }
+    private fun took(s: Double) = context.str(R.string.fill_time, java.text.NumberFormat.getInstance().apply { maximumFractionDigits = 2; minimumFractionDigits = 2 }.format(s))
     // A slider says so with every step.
     override fun onSharedPreferenceChanged(sp: android.content.SharedPreferences?, key: String?) { if (key?.startsWith("icon_fill_") == true) { later.removeCallbacks(start); later.postDelayed(start, 250) } }
     private val later = android.os.Handler(android.os.Looper.getMainLooper())
@@ -181,7 +188,7 @@ class FillSample(c: Context) : LinearLayout(c), android.content.SharedPreference
         for (i in 0 until if (ended) maxOf(1, all.size) else SHOWN) hole.addView(IconView(context, s).apply { label = all.getOrNull(i)?.key?.label.orEmpty(); icon = all.getOrNull(i)?.value }, LinearLayout.LayoutParams(0, -2, 1f))
         line.text = when {
             ended && older == 0 -> context.str(R.string.fill_no_icons)
-            times.isNotEmpty() -> context.str(R.string.fill_time, java.text.NumberFormat.getInstance().apply { maximumFractionDigits = 2; minimumFractionDigits = 2 }.format(times.average() / 1000))
+            times.isNotEmpty() -> took(times.average() / 1000)
             else -> context.str(R.string.fill_kept).takeIf { ended }.orEmpty()
         }
     }

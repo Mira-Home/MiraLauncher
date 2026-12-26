@@ -55,6 +55,15 @@ class HeadTest {
         }
     }
 
+    /** It takes a moment to work the icons out, and only then is there something to say about it. The list must not move for that. */
+    private fun growing() { apps(); page("fill") { a ->
+        val v = a.shown().first { it.javaClass.simpleName == "FillSample" }; val line = a.findViewById<TextView>(R.id.fill_time)
+        val said = listOf("", a.getString(R.string.fill_time, "0.25"), a.getString(R.string.fill_kept), a.getString(R.string.fill_no_icons)).map { line.text = it; settle(); v.height to a.list.height }
+        assertEquals("$said", 1, said.toSet().size); assertTrue(line.lineCount >= 2)
+    } }
+    @Test fun theListStaysWhenTheIconsAreReady() = growing()
+    @Test @Config(fontScale = 1.5f) fun theListStaysWhenTheIconsAreReadyInLargeText() = growing()
+
     /** There, it would leave next to nothing of the list. */
     @Test @Config(qualifiers = "w720dp-h360dp-land-xhdpi") fun onALowScreenTheyMoveAway() { apps(); p[P.badgeStyle] = "COUNT"; for (n in listOf("home_cell", "drawer_colours", "menu", "badges")) page(n) { a ->
         fun head() = a.window.decorView.all().firstOrNull { it.id == R.id.sample || it.javaClass.simpleName == "Spot" }
