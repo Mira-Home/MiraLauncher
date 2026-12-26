@@ -695,6 +695,7 @@
     <string name="night_colors">Afzonderlijke kleuren voor de donkere modus</string>
     <string name="night_colors_about">Wat er geen heeft, gebruikt de achtergrondkleur hierboven. Volledig doorzichtig betekent automatisch</string>
     <string name="drawer_search_field">Zoekveld in de app-lade</string>
+    <string name="drawer_card">Kaarten in de app-lade</string>
     <string name="folder_icons">Mapiconen</string>
     <string name="back_up">Back-up maken</string>
     <string name="back_up_about">Indeling, app-lade, iconen en instellingen opslaan in een bestand</string>
@@ -918,8 +919,6 @@
     <string name="icon_bounce">Iconen stuiteren als je erop tikt</string>
     <string name="wiggle">Iconen wiebelen tijdens het slepen</string>
     <string name="search_background">Achtergrond van de zoekfunctie</string>
-    <string name="background_night">Achtergrondkleur in donkere modus</string>
-    <string name="background_night_about">Kleur van het zoekscherm als de donkere modus aan staat</string>
     <string name="clear_search">Zoekopdracht wissen</string>
     <string name="search_window">Zoeken als venster tonen</string>
     <string name="search_cards">Resultaten op kaarten tonen</string>

@@ -15,6 +15,7 @@ import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
+import app.miralauncher.model.Box
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
@@ -24,6 +25,7 @@ import app.miralauncher.settings.Sample
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.IconView
+import app.miralauncher.ui.Look
 import app.miralauncher.ui.MenuEntry
 import app.miralauncher.ui.PopupMenu
 import org.junit.Assert.*
@@ -83,10 +85,41 @@ class HeadTest {
     } } }
 
     @Test fun aPageComesBackWithItsSample() { apps(); page("folders") { a ->
-        val v = a.findViewById<Sample>(R.id.sample); a.press(R.string.folder_name); assertNull("this page has none", a.findViewById(R.id.sample)); assertTrue(a.list.top == 0 || a.list.place().top > 0)
+        val v = a.findViewById<Sample>(R.id.sample); a.list.scrollBy(0, 100_000); settle(); a.press(R.string.folder_name); assertNull("this page has none", a.findViewById(R.id.sample)); assertTrue(a.list.top == 0 || a.list.place().top > 0)
         a.onBackPressedDispatcher.onBackPressed(); settle(); assertSame(v, a.findViewById(R.id.sample)); assertFalse(v.place().isEmpty)
         val folder = a.findViewById<IconView>(R.id.sample_folder); p[P.folderIconShape] = "HEXAGON"; settle(); assertNotSame("it still follows", folder, a.findViewById<IconView>(R.id.sample_folder)); assertEquals("HEXAGON", a.findViewById<IconView>(R.id.sample_folder).folderLook!!.shape)
     } }
+
+    /** Whatever is set, the list below stays where it is, and so does what is touched there. */
+    @Test @Config(qualifiers = "w360dp-h802dp-xhdpi") fun samplesHaveOneHeight() { apps(); p[P.drawerCards] = true; val of = mapOf("home_cell" to P.desktopCell, "dock_cell" to P.dockCell, "drawer_cell" to P.drawerCell, "folders_cell" to P.folderCell)
+        for ((n, c) in of) { p[c.label] = true; page(n) { a ->
+            val v = a.findViewById<Sample>(R.id.sample); val was = v.height to a.list.height; assertTrue("$was", was.first > 0)
+            fun look(what: String) { settle(); assertEquals("$n: $what", was, v.height to a.list.height); val icons = v.all().filterIsInstance<IconView>().toList(); assertTrue(icons.size > 2); for (i in icons) { val r = i.place(); assertFalse("$n $what", r.isEmpty); assertTrue("$n $what ${v.place()} $r", v.place().contains(r)) }
+                a.picture("height-$n-$what"); for (row in icons.groupBy { it.parent }.values) row.map { it.place().top + it.iconBounds().top * it.scale() }.let { t -> assertEquals("$n $what level", t.min(), t.max(), 1.5f) } }
+            look("first"); p[c.singleLine] = false; look("lines"); p[c.labelSize] = 24; look("large"); p[c.iconScale] = 150; p[P.desktopCell.iconScale] = 150; look("icons"); p[c.label] = false; look("none"); p[c.label] = true; p[c.labelSize] = 100; look("most")
+            for (k in listOf(c.label, c.labelSize, c.singleLine, c.iconScale, P.desktopCell.iconScale)) p.sp.edit().remove(k.key).commit()
+        } }
+    }
+    /** How much smaller it is shown than it is. */
+    private fun View.scale() = generateSequence(this) { it.parent as? View }.fold(1f) { s, v -> s * v.scaleY }
+
+    /** One with a long name is no higher up than those beside it, however low the cells are. */
+    @Test fun iconsAreLevel() { val c = P.desktopCell; p[c.singleLine] = false
+        for (size in listOf(8, 13, 24, 40)) for (scale in listOf(70, 100, 160)) { p[c.labelSize] = size; p[c.iconScale] = scale; val s = Look(app, p).desktop(app)
+            for (h in 40..260 step 4) for (w in listOf(120, 150, 190)) for (names in listOf(listOf("Phone", "", "Messages of the day"), listOf("Phone", "A", ""))) { val row = android.widget.LinearLayout(app)
+                val all = names.map { n -> IconView(app, s).apply { label = n }.also { row.addView(it, android.widget.LinearLayout.LayoutParams(w, h)) } }; row.measure(0, 0); row.layout(0, 0, w * 3, h)
+                val at = all.map { android.graphics.RectF(it.iconBounds()) }; val why = "size $size scale $scale $w x $h: $at"; assertEquals(why, 1, at.toSet().size); assertTrue(why, at[0].top >= 0 && at[0].bottom <= h && at[0].width() >= 1)
+            }
+        }
+    }
+
+    @Test @Config(sdk = [36]) fun iconsInTheDockAreLevel() { apps(); val c = P.dockCell; p[c.label] = true; p[c.singleLine] = false; app.store.inBox(Box.DOCK, 0).forEach(app.store::delete)
+        for ((i, n) in listOf("Phone", "Camera of mine", "App drawer", "Contacts", "Messages").withIndex()) app.store.save(Item(title = n, customTitle = true, target = Launchable.App(android.content.ComponentName("t.a", "t.a.Main"), -1), container = Box.DOCK, x = i.toFloat()))
+        for (size in listOf(13, 24)) { p[c.labelSize] = size; launcher { a ->
+            val all = a.window.decorView.all().filterIsInstance<IconView>().filter { it.isShown && it.style.label }.groupBy { it.parent }.values.filter { it.size > 2 }; a.picture("dock-level-$size"); assertTrue("${all.map { r -> r.map { it.label } }}", all.any { r -> r.map { it.label }.containsAll(listOf("Phone", "Camera of mine")) })
+            for (row in all) for (line in row.groupBy { it.place().top }.values) assertEquals("${line.map { it.label to it.iconBounds().top }}", 1, line.map { it.iconBounds().top }.toSet().size)
+        } }
+    }
 
     // ---- The long-press menu --------------------------------------------------------------------------------------
 

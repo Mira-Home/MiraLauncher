@@ -45,7 +45,7 @@ object ThemeFile {
         add(P.indicator, P.indicatorColor, P.searchBarColor, P.searchBarRadius, P.searchBarOutline, P.searchBarShadow, P.dockColor, P.dockRadius, P.dockCorners, P.dockShadow)
         add(P.drawerColor, P.drawerCards, P.drawerCardEach, P.drawerCardColor, P.drawerSearchColor, P.drawerSearchRadius, P.drawerSearchOutline, P.drawerSearchShadow, P.drawerTabStyle)
         add(P.folderPreview, P.folderIconShape, P.folderIconColor, P.folderMatch, P.folderIconOutline, P.folderBackground, P.folderRadius, P.folderShadow)
-        add(P.iconPack, P.iconShape, P.missingShape, P.iconShadow, P.roundLegacy, P.reshapeLegacy, P.maskUnthemed, P.iconFrames, P.fillSize, P.fillBorder, P.fillGrain, P.fillPaper, P.fillColor, P.normalizeIcons, P.monochrome, P.themeAll, P.iconStyle, P.iconTile, P.iconGlyph, P.iconManyTiles, P.glass, P.wallpaperColors)
+        add(P.iconPack, P.iconShape, P.missingShape, P.iconShadow, P.roundLegacy, P.reshapeLegacy, P.maskUnthemed, P.iconFrames, P.fillSize, P.fillBorder, P.fillGrain, P.fillPaper, P.fillColor, P.normalizeIcons, P.monochrome, P.themeAll, P.iconStyle, P.iconTile, P.iconGlyph, P.iconManyTiles, P.glass, P.wallpaperColors, P.wallpaperExcept)
         P.iconTiles.forEach { add(it) }; P.corners.forEach { add(it) }; P.iconDials.values.forEach { add(it) }; P.folderDials.values.forEach { add(it) }
         add(P.popupRadius, P.popupColor, P.nightMode, P.nightColor, P.nightStart, P.nightEnd, P.nightTargets); P.nightOwn.values.forEach { add(it) }
         add(P.searchColor, P.searchNightColor, P.searchRadius, P.badgeStyle, P.badgePosition, P.badgeSize, P.badgeRadius, P.badgeOutline, P.badgeColor, P.badgeAutoColor, P.badgeText, P.badgeLine)
@@ -79,6 +79,8 @@ object ThemeFile {
             // Whatever is no part of a look has no business in a theme from someone else.
             if (k !in keys) unknown += k else if (v is Int || v is Boolean || v is String || v is Set<*>) out[k] = v
         }
+        // One from before colours could be left out has none that are.
+        if (P.wallpaperColors.key in out) out.putIfAbsent(P.wallpaperExcept.key, emptySet<String>())
         (out[P.iconPack.key] as? String)?.let { if (it.isNotEmpty() && it !in IconPack.installed(context)) { out -= P.iconPack.key; unknown += context.str(R.string.icon_pack) + ": " + it } }
         return Theme(o.optString("name"), o.optString("author"), out, picture, unknown)
     }
@@ -126,7 +128,7 @@ object ThemeFile {
             rest(c, "color.", setOf("seed", "surfaces", "darkSurfaces"))
             val day = c.optJSONObject("surfaces"); val night = c.optJSONObject("darkSurfaces")
             // The wallpaper's colour would cover those that the theme brings.
-            set(P.wallpaperColors, false); set(P.nightTargets, P.nightTargets.default)
+            set(P.wallpaperColors, false); set(P.wallpaperExcept, emptySet()); set(P.nightTargets, P.nightTargets.default)
             // Whatever has no colour of its own takes on a hint of the main one.
             color(c, "seed")?.let { seed ->
                 val pale = ColorUtils.blendARGB(seed, Color.WHITE, .9f); val deep = ColorUtils.blendARGB(seed, 0xFF0E0F12.toInt(), .8f)

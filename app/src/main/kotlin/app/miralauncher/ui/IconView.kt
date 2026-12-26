@@ -66,7 +66,7 @@ class FolderLook(val preview: String, val shape: String, val color: Int, val out
 @SuppressLint("ViewConstructor")
 class IconView(context: Context, val style: CellStyle, private val horizontal: Boolean = false) : View(context) {
     var icon: Bitmap? = null; set(v) { field = v; invalidate() }
-    var label: String = ""; set(v) { field = v; contentDescription = v; text = null; invalidate() }
+    var label: String = ""; set(v) { field = v; contentDescription = v; text = null; long = null; invalidate(); together() }
     var faded = false
     /** Only the icon, as large as there is room for. */
     var alone = false
@@ -117,6 +117,8 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         if (style.shadow) it.setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), 0xB0000000.toInt())
     }
     private var text: StaticLayout? = null
+    /** Whether its name takes two lines, if it may. */
+    private var long: Boolean? = null
     private val box = RectF()
     private val slop = ViewConfiguration.get(context).scaledTouchSlop * 2
     private var downY = 0f
@@ -125,17 +127,35 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
 
     init { isClickable = true; isFocusable = true }
 
-    override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) { text = null }
+    override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) { text = null; long = null; together() }
+    override fun onDetachedFromWindow() { together(); super.onDetachedFromWindow() }
+
+    /** Those beside it may be of another size now: see [lines]. */
+    private fun together() { if (width > 0 && style.label && !style.singleLine && !roomy) (parent as? android.view.ViewGroup)?.let { g -> for (i in 0 until g.childCount) g.getChildAt(i).let { if (it is IconView) it.invalidate() } } }
 
     /** Whether the name is beside the icon: in a list, or where a cell is low and wide, as with the phone on its side. Below it, it would leave a tiny icon. */
     private val beside get() = !alone && (horizontal || style.label && width >= style.iconSize + dp(64) && height - textPaint.fontSpacing - dp(6) < style.iconSize * .75f)
 
-    private fun layoutText(w: Int): StaticLayout = text?.takeIf { it.width == w } ?: run {
-        val lines = if (style.singleLine || beside) 1 else 2
-        StaticLayout.Builder.obtain(label, 0, label.length, textPaint, w)
-            .setAlignment(if (beside) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_CENTER)
-            .setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build().also { text = it }
+    private var textLines = 0
+    private fun layoutText(w: Int, lines: Int): StaticLayout = text?.takeIf { it.width == w && textLines == lines } ?: StaticLayout.Builder.obtain(label, 0, label.length, textPaint, w)
+        .setAlignment(if (beside) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_CENTER)
+        .setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build().also { text = it; textLines = lines }
+
+    /** How high that many lines of a name are, with the space above them. */
+    private fun high(lines: Int) = textPaint.fontMetricsInt.run { descent - ascent } * lines + dp(4)
+    private val full get() = minOf(style.iconSize, width - dp(2))
+    /** Whether an icon of full size and two lines fit, whoever needs them. */
+    private val roomy get() = height - high(2) - dp(2) >= full
+
+    /**
+     * How many lines a name may have. None of this may depend on the name alone, or icons next to each other would be at different heights.
+     * Where two lines cost some of the icons' size, all have smaller ones as soon as one of the names is that long.
+     */
+    private fun lines(): Int = when {
+        style.singleLine -> 1; roomy -> 2; height - high(2) - dp(2) < full * .5f -> 1
+        else -> if ((parent as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).any { (g.getChildAt(it) as? IconView)?.isLong() == true } } ?: isLong()) 2 else 1
     }
+    private fun isLong(): Boolean = long ?: (style.label && !style.singleLine && !alone && width > 0 && layoutText(maxOf(1, width - dp(4)), 2).lineCount > 1).also { long = it }
 
     override fun onMeasure(w: Int, h: Int) {
         val lines = if (style.singleLine) 1 else 2
@@ -144,7 +164,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     }
 
     /** Whether there is room for the name. Where the icon would be tiny because of it, as with large text on a low screen, the icon alone says more. */
-    private fun named() = !alone && style.label && (beside || minOf(style.iconSize, width - dp(2)).let { full -> height - layoutText(maxOf(1, width - dp(4))).height - dp(6) >= full * .5f })
+    private fun named() = !alone && style.label && (beside || height - high(1) - dp(2) >= full * .5f)
 
     /** Where the icon is drawn; used to anchor popups and launch animations. */
     fun iconBounds(): RectF {
@@ -155,9 +175,10 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
             return box.apply { set(x, (height - s) / 2, x + s, (height + s) / 2) }
         }
         // An icon without a name leaves room for one, to be level with those beside it.
-        val th = if (named()) layoutText(maxOf(1, width - dp(4))).height + dp(4) else 0
-        val s = minOf(style.iconSize, width - dp(2), height - th - dp(2)).coerceAtLeast(1).toFloat()
-        val top = (height - th - s) / 2
+        val lines = if (named()) lines() else 0; val th = if (lines == 0) 0 else high(if (roomy) 1 else lines)
+        val s = minOf(full, height - th - dp(2)).coerceAtLeast(1).toFloat()
+        // With one line it is in the middle, and a second one goes on below. All move up a little if there would be no room for that.
+        val top = ((height - th - s) / 2).let { if (lines == 2) minOf(it, maxOf(height - high(2) - s, 0f)) else it }
         return box.apply { set((width - s) / 2, top, (width + s) / 2, top + s) }
     }
 
@@ -173,9 +194,9 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         if (named() && label.isNotEmpty() && !unnamed) {
             c.save()
             if (beside) {
-                val gap = dp(if (horizontal) 16 else 8); val l = layoutText(maxOf(1, (width - b.width() - dp(24) - gap).toInt()))
+                val gap = dp(if (horizontal) 16 else 8); val l = layoutText(maxOf(1, (width - b.width() - dp(24) - gap).toInt()), 1)
                 c.translate(if (rtl) dp(12).toFloat() else b.right + gap, (height - l.height) / 2f); l.draw(c)
-            } else { c.translate(dp(2).toFloat(), b.bottom + dp(4)); layoutText(maxOf(1, width - dp(4))).draw(c) }
+            } else { c.translate(dp(2).toFloat(), b.bottom + dp(4)); layoutText(maxOf(1, width - dp(4)), lines()).draw(c) }
             c.restore()
         }
     }

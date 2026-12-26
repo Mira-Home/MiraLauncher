@@ -695,6 +695,7 @@
     <string name="night_colors">Koyu moda özel renkler</string>
     <string name="night_colors_about">Renk ayarlanmayan yerlerde yukarıdaki arka plan rengi kullanılır. Tamamen saydam, otomatik demektir</string>
     <string name="drawer_search_field">Çekmecedeki arama kutusu</string>
+    <string name="drawer_card">Uygulama çekmecesindeki kartlar</string>
     <string name="folder_icons">Klasör simgeleri</string>
     <string name="back_up">Yedek oluştur</string>
     <string name="back_up_about">Düzeni, çekmeceyi, simgeleri ve ayarları bir dosyaya kaydet</string>
@@ -918,8 +919,6 @@
     <string name="icon_bounce">Dokununca simgeler zıplasın</string>
     <string name="wiggle">Sürüklerken simgeler sallansın</string>
     <string name="search_background">Arama arka planı</string>
-    <string name="background_night">Koyu moddaki arka plan rengi</string>
-    <string name="background_night_about">Koyu mod açıkken arama ekranının rengi</string>
     <string name="clear_search">Aramayı temizle</string>
     <string name="search_window">Aramayı pencerede göster</string>
     <string name="search_cards">Sonuçları kartlarda göster</string>

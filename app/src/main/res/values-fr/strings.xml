@@ -695,6 +695,7 @@
     <string name="night_colors">Couleurs individuelles du mode sombre</string>
     <string name="night_colors_about">Ce qui n’en a pas utilise la couleur d’arrière-plan ci-dessus. Entièrement transparent signifie automatique</string>
     <string name="drawer_search_field">Champ de recherche du tiroir</string>
+    <string name="drawer_card">Cartes du tiroir d’applis</string>
     <string name="folder_icons">Icônes de dossiers</string>
     <string name="back_up">Créer une sauvegarde</string>
     <string name="back_up_about">Enregistrer la disposition, le tiroir, les icônes et les paramètres dans un fichier</string>
@@ -937,8 +938,6 @@
     <string name="icon_bounce">Les icônes rebondissent quand on appuie dessus</string>
     <string name="wiggle">Les icônes remuent pendant le déplacement</string>
     <string name="search_background">Arrière-plan de la recherche</string>
-    <string name="background_night">Couleur d’arrière-plan du mode sombre</string>
-    <string name="background_night_about">Couleur de l’écran de recherche quand le mode sombre est activé</string>
     <string name="clear_search">Effacer la recherche</string>
     <string name="search_window">Afficher la recherche dans une fenêtre</string>
     <string name="search_cards">Afficher les résultats sur des cartes</string>

@@ -55,6 +55,10 @@ class Tiles(c: Context, private val pictures: (List<String>) -> List<View>) : Li
     @SuppressLint("ViewConstructor")
     private class Shelf(c: Context, private val rows: Rows) : ScrollView(c) {
         init { addView(rows) }
+        // As with [app.miralauncher.ui.FadingList].
+        override fun isPaddingOffsetRequired() = true
+        override fun getTopPaddingOffset() = -paddingTop
+        override fun getBottomPaddingOffset() = paddingBottom
         override fun onMeasure(wide: Int, high: Int) {
             super.onMeasure(wide, high); val room = measuredHeight - paddingTop
             if (rows.measuredHeight > room) rows.cut(room)?.let { setMeasuredDimension(measuredWidth, paddingTop + it) }

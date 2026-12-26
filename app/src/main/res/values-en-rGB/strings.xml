@@ -46,8 +46,6 @@
     <string name="wallpaper_colors">Colours from the wallpaper</string>
     <string name="wallpaper_colours">Wallpaper colours</string>
     <string name="wallpaper_colors_about">Drawer, folders, search and menus take on the wallpaper\'s main colour. How light or dark they are stays as you set it</string>
-    <string name="background_night">Dark mode background colour</string>
-    <string name="background_night_about">Colour of the search screen while dark mode is on</string>
     <string name="parcels">Parcel tracking</string>
     <string name="parcels_about">Recognises tracking numbers of UPS, FedEx, USPS, DHL and international post</string>
     <string name="weather_icon_sky">Weather, colours of the sky</string>

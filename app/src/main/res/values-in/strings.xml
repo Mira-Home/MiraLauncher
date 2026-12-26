@@ -695,6 +695,7 @@
     <string name="night_colors">Warna khusus mode gelap</string>
     <string name="night_colors_about">Jika tidak ada warna yang ditetapkan, warna latar belakang di atas digunakan. Transparan sepenuhnya berarti otomatis</string>
     <string name="drawer_search_field">Kolom penelusuran laci</string>
+    <string name="drawer_card">Kartu di laci aplikasi</string>
     <string name="folder_icons">Ikon folder</string>
     <string name="back_up">Buat cadangan</string>
     <string name="back_up_about">Simpan tata letak, laci, ikon, dan setelan ke file</string>
@@ -899,8 +900,6 @@
     <string name="icon_bounce">Ikon memantul saat diketuk</string>
     <string name="wiggle">Ikon bergoyang saat ditarik</string>
     <string name="search_background">Latar belakang penelusuran</string>
-    <string name="background_night">Warna latar belakang dalam mode gelap</string>
-    <string name="background_night_about">Warna layar penelusuran saat mode gelap aktif</string>
     <string name="clear_search">Hapus penelusuran</string>
     <string name="search_window">Tampilkan penelusuran di jendela</string>
     <string name="search_cards">Tampilkan hasil di kartu</string>

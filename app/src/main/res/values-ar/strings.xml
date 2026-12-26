@@ -695,6 +695,7 @@
     <string name="night_colors">ألوان مستقلة للوضع الداكن</string>
     <string name="night_colors_about">حيث لا يتم ضبط لون، يُستخدَم لون الخلفية أعلاه. الشفافية الكاملة تعني الاختيار التلقائي</string>
     <string name="drawer_search_field">مربّع البحث في درج التطبيقات</string>
+    <string name="drawer_card">البطاقات في درج التطبيقات</string>
     <string name="folder_icons">رموز المجلّدات</string>
     <string name="back_up">إنشاء نسخة احتياطية</string>
     <string name="back_up_about">حفظ التنسيق ودرج التطبيقات والرموز والإعدادات في ملف</string>
@@ -994,8 +995,6 @@
     <string name="icon_bounce">ارتداد الرموز عند النقر عليها</string>
     <string name="wiggle">اهتزاز الرموز أثناء السحب</string>
     <string name="search_background">خلفية البحث</string>
-    <string name="background_night">لون الخلفية في الوضع الداكن</string>
-    <string name="background_night_about">لون شاشة البحث عندما يكون الوضع الداكن مفعَّلاً</string>
     <string name="clear_search">محو البحث</string>
     <string name="search_window">عرض البحث في نافذة</string>
     <string name="search_cards">عرض النتائج على بطاقات</string>

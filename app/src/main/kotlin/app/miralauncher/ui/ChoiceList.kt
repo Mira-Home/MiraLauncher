@@ -46,6 +46,13 @@ fun searchField(c: Context, hint: String, changed: (String) -> Unit) = EditText(
     doAfterTextChanged { changed(it.toString()) }
 }
 
+/** A list that fades at its very ends, where there is more. Android fades where the padding ends, although the lines go on over that. */
+open class FadingList(c: Context) : ListView(c) {
+    override fun isPaddingOffsetRequired() = true
+    override fun getTopPaddingOffset() = -paddingTop
+    override fun getBottomPaddingOffset() = paddingBottom
+}
+
 /** Things to choose from under their headings, with a search once there are [enough]. Given [ticked], any number of them can be chosen. */
 @SuppressLint("ViewConstructor")
 class ChoiceList(c: Context, private var all: List<Choice>, hint: String, private val ticked: MutableSet<Choice>? = null, enough: Int = 8) : LinearLayout(c) {
@@ -57,7 +64,7 @@ class ChoiceList(c: Context, private var all: List<Choice>, hint: String, privat
     private val accent: Int
     private val nothing: TextView
     private val lines = Lines()
-    val list = ListView(c)
+    val list: ListView = FadingList(c)
     private val field = if (all.size >= enough) searchField(c, hint) { query = it.trim(); fill(); list.setSelection(0) } else null
 
     init {

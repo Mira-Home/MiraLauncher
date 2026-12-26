@@ -695,6 +695,7 @@
     <string name="night_colors">Pojedinačne boje tamnog načina</string>
     <string name="night_colors_about">Što nema svoju, upotrebljava gornju boju pozadine. Potpuno prozirno znači automatski</string>
     <string name="drawer_search_field">Polje za pretraživanje u ladici</string>
+    <string name="drawer_card">Okviri u ladici s aplikacijama</string>
     <string name="folder_icons">Ikone mapa</string>
     <string name="back_up">Izradi sigurnosnu kopiju</string>
     <string name="back_up_about">Spremite raspored, ladicu, ikone i postavke u datoteku</string>
@@ -937,8 +938,6 @@
     <string name="icon_bounce">Ikone odskaču kad ih dodirnete</string>
     <string name="wiggle">Ikone se njišu tijekom povlačenja</string>
     <string name="search_background">Pozadina pretraživanja</string>
-    <string name="background_night">Boja pozadine tamnog načina</string>
-    <string name="background_night_about">Boja zaslona za pretraživanje dok je uključen tamni način</string>
     <string name="clear_search">Izbriši pretraživanje</string>
     <string name="search_window">Prikaži pretraživanje kao prozor</string>
     <string name="search_cards">Prikaži rezultate u okvirima</string>

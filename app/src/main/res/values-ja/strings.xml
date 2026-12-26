@@ -695,6 +695,7 @@
     <string name="night_colors">ダークモード専用の色</string>
     <string name="night_colors_about">色を指定していない場所には、上の背景色を使います。完全に透明にすると自動になります</string>
     <string name="drawer_search_field">ドロワーの検索ボックス</string>
+    <string name="drawer_card">アプリドロワーのカード</string>
     <string name="folder_icons">フォルダのアイコン</string>
     <string name="back_up">バックアップを作成</string>
     <string name="back_up_about">レイアウト、ドロワー、アイコン、設定をファイルに保存します</string>
@@ -899,8 +900,6 @@
     <string name="icon_bounce">タップするとアイコンが弾む</string>
     <string name="wiggle">ドラッグするとアイコンが揺れる</string>
     <string name="search_background">検索の背景</string>
-    <string name="background_night">ダークモードの背景色</string>
-    <string name="background_night_about">ダークモードがONのときの検索画面の色</string>
     <string name="clear_search">検索をクリア</string>
     <string name="search_window">検索をウィンドウで表示</string>
     <string name="search_cards">結果をカードで表示</string>

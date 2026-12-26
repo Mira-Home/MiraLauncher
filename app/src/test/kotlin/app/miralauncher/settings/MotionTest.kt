@@ -84,6 +84,18 @@ class MotionTest {
         val end = scroll.at()[1] + scroll.height; val cut = d.all().filterIsInstance<Motion>().filter { it.at()[1] < end && it.at()[1] + it.height > end }; assertEquals("a row of two is cut", 2, cut.size); assertTrue(cut.all { end - it.at()[1] in it.height / 4..it.height * 3 / 4 })
     }
 
+    /** It begins at the very edge: above it, what has scrolled out would show in full again. */
+    @Test fun whatIsCutFadesAtTheVeryEdge() = ask("home_scroll", R.string.scroll_effect) { _, d ->
+        val v = d.all().filterIsInstance<android.widget.ScrollView>().single { v -> v.all().any { it is Motion } }; v.scrollBy(0, v.height / 3); settle()
+        save("popup-scrolled", d.shot()); edges(v)
+    }
+    private fun edges(v: View) {
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b).apply { translate(-v.scrollX.toFloat(), -v.scrollY.toFloat()) })
+        fun most(y: Int) = (0 until b.width).maxOf { android.graphics.Color.alpha(b.getPixel(it, y)) }
+        assertTrue("there is more above", v.canScrollVertically(-1)); val rows = (0 until b.height / 2).map(::most); assertTrue("something shows, ${rows.max()}", rows.max() > 200)
+        for (y in 0..v.context.resources.displayMetrics.density.toInt() * 6) assertTrue("$y: ${rows.take(60)}", rows[y] < 90)
+    }
+
     /** For whoever finds things that move hard to bear. */
     @Test fun nothingMovesWithoutAnimations() = ask("home_scroll", R.string.scroll_effect, 0f) { _, d ->
         val all = d.all().filterIsInstance<Motion>(); val then = all.map { it.shot().px() }; settle(1500); assertEquals(then, all.map { it.shot().px() }); assertTrue("still to be told apart", then.toSet().size > 9)

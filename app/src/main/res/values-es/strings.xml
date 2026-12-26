@@ -695,6 +695,7 @@
     <string name="night_colors">Colores individuales del modo oscuro</string>
     <string name="night_colors_about">Lo que no tenga uno usa el color de fondo de arriba. Totalmente transparente significa automático</string>
     <string name="drawer_search_field">Campo de búsqueda del cajón</string>
+    <string name="drawer_card">Tarjetas del cajón de aplicaciones</string>
     <string name="folder_icons">Iconos de carpetas</string>
     <string name="back_up">Crear copia de seguridad</string>
     <string name="back_up_about">Guarda el diseño, el cajón, los iconos y los ajustes en un archivo</string>
@@ -937,8 +938,6 @@
     <string name="icon_bounce">Los iconos rebotan al tocarlos</string>
     <string name="wiggle">Los iconos tiemblan al arrastrar</string>
     <string name="search_background">Fondo de la búsqueda</string>
-    <string name="background_night">Color de fondo del modo oscuro</string>
-    <string name="background_night_about">Color de la pantalla de búsqueda mientras el modo oscuro está activado</string>
     <string name="clear_search">Borrar búsqueda</string>
     <string name="search_window">Mostrar la búsqueda como ventana</string>
     <string name="search_cards">Mostrar los resultados en tarjetas</string>

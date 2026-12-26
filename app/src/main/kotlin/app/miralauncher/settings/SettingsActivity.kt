@@ -367,6 +367,27 @@ class Page : PreferenceFragmentCompat() {
         setOnPreferenceClickListener { Pickers.color(ctx, name, p[x], auto?.invoke()) { c -> p[x] = c; show(); f?.invoke() }; true }
     }
 
+    /**
+     * The colour of a surface, by its name in [Look]. It is always the one that shows now, or what is chosen would seem to do nothing: in dark mode the one for that,
+     * and one that is chosen no longer comes from the wallpaper. [dark]: the one for dark mode, whether that is on or not.
+     */
+    private fun surface(what: String, name: String, dark: Boolean = false): Preference = Preference(ctx).add(name).apply {
+        fun look() = Look(ctx, p, if (dark) true else null)
+        fun source() = if (dark) Look.atNight(what) else look().source(what)
+        val l = look(); val x = source(); val own = x in P.nightOwn.values || what == "DRAWER_SEARCH"; val auto = own && p[x] == 0 || l.follows(what)
+        summary = listOfNotNull(if (auto) str(R.string.color_automatic) else "#%08X".format(p[x]), str(R.string.wallpaper_colours).takeIf { l.follows(what) }, str(R.string.page_night).takeIf { !dark && x === Look.atNight(what) }).joinToString(" · ")
+        icon = Pickers.swatch(ctx, l.of(what)); isIconSpaceReserved = true
+        setOnPreferenceClickListener {
+            val seen = look().of(what)
+            Pickers.color(ctx, name, if (auto) 0 else p[x], if (auto || own || p[P.wallpaperColors] && Look.canFollow(what)) seen else null, { if (own) p[x] = 0; p[P.wallpaperExcept] -= x.key; again() }) { c ->
+                // Only more or less see-through: that is no reason to part with the wallpaper.
+                if (look().follows(what) && what != "DRAWER_CARD" && (c xor seen) and 0xFFFFFF == 0) p[x] = androidx.core.graphics.ColorUtils.setAlphaComponent(look().set(what), c ushr 24)
+                else { p[x] = c; if (p[P.wallpaperColors] && c != 0 && Look.canFollow(what)) p[P.wallpaperExcept] += x.key }
+                again()
+            }; true
+        }
+    }
+
     /** Something to open: an action, an app or a shortcut. */
     private fun open(x: Pref<String>, name: String) = link(name, PickerActivity.describe(ctx, Launchable.parse(p[x]))) {
         pendingGesture = x; pick.launch(PickerActivity.target(ctx, name, p[x]))
@@ -497,7 +518,10 @@ class Page : PreferenceFragmentCompat() {
         (same.firstOrNull { it.parent?.title?.toString() == section } ?: same.firstOrNull())?.let(::scrollToPreference)
     }
 
-    private fun sample(c: P.Cell, look: Boolean = false, older: Boolean = false) = keep("${c.label.key}$look$older") { framed(CellSample(ctx, c, look, older)) }
+    private fun sample(c: P.Cell, look: Boolean = false, older: Boolean = false, field: Boolean = false) = keep("${c.label.key}$look$older$field") {
+        // Always as high as this, whatever is chosen. The settings below would move away under the finger otherwise.
+        framed(CellSample(ctx, c, look, older, field), ctx.dp((resources.configuration.screenHeightDp * .19f).coerceIn(116f, 152f) + if (field) 40 else 0))
+    }
     /** With room around it, where the page is seen. */
     private fun framed(s: Sample, high: Int = -2) = android.widget.FrameLayout(ctx).apply { setPadding(dp(12), dp(12), dp(12), dp(12)); addView(s, android.widget.FrameLayout.LayoutParams(-1, high)) }
 
@@ -570,7 +594,7 @@ class Page : PreferenceFragmentCompat() {
         "cell" -> cell(P.desktopCell)
         "bar" -> {
             choice(P.searchBar, str(R.string.placement), mapOf("WIDGET" to str(R.string.placement_widget), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below), "NONE" to str(R.string.none)))
-            color(P.searchBarColor, str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, 28, "dp")
+            surface("SEARCH_BAR", str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, 28, "dp")
             switch(P.searchBarOutline, str(R.string.outline)); switch(P.searchBarShadow, str(R.string.shadow))
             choice(P.searchBarLogo, str(R.string.logo), mapOf("NONE" to str(R.string.none), "SEARCH" to str(R.string.logo_glass), "MIRA" to str(R.string.app_name)))
             many(P.searchBarButtons, str(R.string.bar_buttons), barButtons())
@@ -609,7 +633,7 @@ class Page : PreferenceFragmentCompat() {
             only(p[P.dockEnabled], str(R.string.show_dock)) {
                 section(str(R.string.layout)) { slider(P.dockCols, str(R.string.icons_per_page), 2, 12); slider(P.dockPages, str(R.string.pages), 1, 5); switch(P.dockInfinite, str(R.string.infinite_scroll)); switch(P.dockKeepPage, str(R.string.remember_position))
                     sub("dock_cell") }
-                section(str(R.string.background)) { color(P.dockColor, str(R.string.background_color)); sub("dock_corners"); if (!p[P.glass]) switch(P.dockShadow, str(R.string.shadow)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); sub("dock_space") }
+                section(str(R.string.background)) { surface("DOCK", str(R.string.background_color)); sub("dock_corners"); if (!p[P.glass]) switch(P.dockShadow, str(R.string.shadow)); switch(P.dockBehindBar, str(R.string.dock_behind_bar)); sub("dock_space") }
                 section(str(R.string.behaviour)) {
                     switch(P.dockOverlay, str(R.string.dock_overlay), str(R.string.dock_overlay_about)) { again() }
                     only(p[P.dockOverlay], str(R.string.dock_overlay)) { switch(P.dockAutoClose, str(R.string.dock_auto_close)) }
@@ -639,8 +663,8 @@ class Page : PreferenceFragmentCompat() {
         }
         "cell" -> cell(P.drawerCell)
         "colours" -> {
-            sample(P.drawerCell); color(P.drawerColor, str(R.string.background_color)); color(P.drawerSearchColor, str(R.string.search_field)) { Look.field(p[P.drawerColor]) }
-            switch(P.drawerCards, str(R.string.card_background)) { again() }; only(p[P.drawerCards], str(R.string.card_background)) { switch(P.drawerCardEach, str(R.string.card_each)); color(P.drawerCardColor, str(R.string.card_color)) }
+            sample(P.drawerCell, field = true); surface("DRAWER", str(R.string.background_color)); only(p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { surface("DRAWER_SEARCH", str(R.string.search_field)) }
+            switch(P.drawerCards, str(R.string.card_background)) { again() }; only(p[P.drawerCards], str(R.string.card_background)) { switch(P.drawerCardEach, str(R.string.card_each)); surface("DRAWER_CARD", str(R.string.card_color)) }
         }
         "search" -> {
             choice(P.drawerSearch, str(R.string.search_bar_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }
@@ -678,14 +702,14 @@ class Page : PreferenceFragmentCompat() {
         "icon" -> {
             sample(P.folderCell); choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + shapes(), pictures = { v -> v.map { folderTile(ctx, p[P.folderPreview], p.shape(P.folderIconShape, it)) } }) { app.icons.refresh(); reload() }; dial(P.folderIconShape, P.folderDials)
             only(p[P.folderIconShape] != "NONE", str(R.string.background_shape)) {
-                switch(P.folderMatch, str(R.string.match_window)) { again() }; only(!p[P.folderMatch], str(R.string.match_window)) { color(P.folderIconColor, str(R.string.background_color)) }
+                switch(P.folderMatch, str(R.string.match_window)) { again() }; only(!p[P.folderMatch], str(R.string.match_window)) { surface("FOLDER_ICON", str(R.string.background_color)) }
                 switch(P.folderIconOutline, str(R.string.outline))
             }
         }
         "grid" -> { slider(P.folderCols, str(R.string.columns), 2, 9); slider(P.folderRows, str(R.string.rows_at_least), 1, 9)
             choice(P.folderScroll, str(R.string.scroll_direction), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal))) }
         "window" -> {
-            sample(P.folderCell); color(P.folderBackground, str(R.string.background_color))
+            sample(P.folderCell); surface("FOLDER", str(R.string.background_color))
             only(p[P.folderStyle] == "WINDOW", str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp"); if (!p[P.glass]) switch(P.folderShadow, str(R.string.shadow)) }
         }
         "name" -> { switch(P.folderTitle, str(R.string.show_name)) { again() }; only(p[P.folderTitle], str(R.string.show_name)) { choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom))) } }
@@ -789,7 +813,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun longPress() {
         val menu = keep("menu") { MenuSample(ctx).let { m -> framed(m, ctx.dp((resources.configuration.screenHeightDp * .33f).coerceIn(190f, 250f))) } }?.getChildAt(0) as MenuSample?
-        section(str(R.string.look)) { color(P.popupColor, str(R.string.background_color)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp"); switch(P.popupGroup, str(R.string.group_shortcuts)) }
+        section(str(R.string.look)) { surface("POPUP", str(R.string.background_color)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp"); switch(P.popupGroup, str(R.string.group_shortcuts)) }
         section(str(R.string.entries)) { for (e in listOf(null) + MenuEntry.here) target.addPreference(EntryRow(ctx, e, menu) { view?.post(::reload) }.also { if (e == null) columns = it }) }
     }
 
@@ -892,7 +916,7 @@ class Page : PreferenceFragmentCompat() {
     /** At the end of the page about themes, as a theme sets all of it. */
     private fun colours() {
         section(str(R.string.colours)) {
-            if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about))
+            if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about)) { p[P.wallpaperExcept] = emptySet(); again() }
             switch(P.glass, str(R.string.glass), str(R.string.glass_about))
             choice(P.settingsColors, str(R.string.settings_colours), mapOf("THEME" to str(R.string.settings_colours_theme)) + (if (Shades.wallpaper) mapOf("WALLPAPER" to str(R.string.settings_colours_wallpaper)) else emptyMap()) + ("MIRA" to str(R.string.settings_colours_mira)))
         }
@@ -910,11 +934,12 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun nightColours() {
-        color(P.nightColor, str(R.string.background_color)); color(P.searchNightColor, str(R.string.search_background))
+        surface("NIGHT", str(R.string.background_color), true); only("SEARCH" in p[P.nightTargets], str(R.string.applies_to)) { surface("SEARCH", str(R.string.search_background), true) }
         section(str(R.string.night_colors)) {
             note(str(R.string.night_colors_about))
-            val names = mapOf("DOCK" to R.string.page_dock, "SEARCH_BAR" to R.string.search_bar, "DRAWER" to R.string.action_app_drawer, "DRAWER_SEARCH" to R.string.drawer_search_field, "FOLDER_ICON" to R.string.folder_icons, "FOLDER" to R.string.open_folders, "POPUP" to R.string.long_press_menu)
-            P.nightOwn.forEach { (k, x) -> color(x, str(names.getValue(k))) { Look.atNight(k) { p[it] } } }
+            val names = mapOf("DOCK" to R.string.page_dock, "SEARCH_BAR" to R.string.search_bar, "DRAWER" to R.string.action_app_drawer, "DRAWER_CARD" to R.string.drawer_card, "DRAWER_SEARCH" to R.string.drawer_search_field, "FOLDER_ICON" to R.string.folder_icons, "FOLDER" to R.string.open_folders, "POPUP" to R.string.long_press_menu)
+            // What dark mode leaves as it is has no use for a colour, and neither has what is not there.
+            for ((k, n) in names) only(k == "DOCK" || k == "FOLDER_ICON" || k.substringBefore("_CARD").removeSuffix("_SEARCH") in p[P.nightTargets], str(R.string.applies_to)) { only(k != "DRAWER_CARD" || p[P.drawerCards], str(R.string.card_background)) { only(k != "DRAWER_SEARCH" || p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { surface(k, str(n), true) } } }
         }
     }
 
@@ -946,7 +971,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing))) { reload() }
             only(p[P.searchTab] != "NONE", str(R.string.before_typing)) { slider(P.searchTabRows, str(R.string.before_typing_rows), 1, 10) }
             switch(P.searchWindow, str(R.string.search_window)) { again() }; only(p[P.searchWindow], str(R.string.search_window)) { slider(P.searchRadius, str(R.string.corner_radius), 0, 40, "dp") }; switch(P.searchCards, str(R.string.search_cards)); switch(P.searchOneRow, str(R.string.one_row))
-            color(P.searchColor, str(R.string.background_color)); only(p[P.nightMode] != "OFF", str(R.string.page_night)) { color(P.searchNightColor, str(R.string.background_night)).summary = str(R.string.background_night_about) }
+            surface("SEARCH", str(R.string.background_color))
         }
         section(str(R.string.keyboard)) {
             switch(P.searchPrivate, str(R.string.private_keyboard), str(R.string.private_keyboard_about))
@@ -1205,7 +1230,7 @@ class Page : PreferenceFragmentCompat() {
     private fun setupDrawer() {
         sample(P.drawerCell)
         choice(P.drawerStyle, str(R.string.drawer_style), mapOf("VERTICAL" to str(R.string.style_vertical), "HORIZONTAL" to str(R.string.style_horizontal), "LIST" to str(R.string.style_list)))
-        slider(P.drawerCols, str(R.string.columns), 2, 12); color(P.drawerColor, str(R.string.background_color))
+        slider(P.drawerCols, str(R.string.columns), 2, 12); surface("DRAWER", str(R.string.background_color))
         switch(P.drawerSmart, str(R.string.smart_folders), str(R.string.smart_folders_about)) { if (it) toast(count(R.plurals.n_sorted, SmartFolders.fill(app))) }
         switch(P.drawerFrequent, str(R.string.frequent_row))
     }

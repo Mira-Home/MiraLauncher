@@ -695,6 +695,7 @@
     <string name="night_colors">गहरे रंग वाले मोड के अलग रंग</string>
     <string name="night_colors_about">जहां रंग सेट नहीं है वहां ऊपर दिया गया बैकग्राउंड का रंग इस्तेमाल होता है। पूरी तरह पारदर्शी का मतलब है अपने-आप</string>
     <string name="drawer_search_field">ऐप ड्रॉअर का खोज बॉक्स</string>
+    <string name="drawer_card">ऐप ड्रॉअर के कार्ड</string>
     <string name="folder_icons">फ़ोल्डर के आइकॉन</string>
     <string name="back_up">बैकअप बनाएं</string>
     <string name="back_up_about">लेआउट, ऐप ड्रॉअर, आइकॉन और सेटिंग को फ़ाइल में सेव करें</string>
@@ -918,8 +919,6 @@
     <string name="icon_bounce">टैप करने पर आइकॉन उछलते हैं</string>
     <string name="wiggle">खींचते समय आइकॉन हिलते हैं</string>
     <string name="search_background">खोज का बैकग्राउंड</string>
-    <string name="background_night">गहरे रंग वाले मोड में बैकग्राउंड का रंग</string>
-    <string name="background_night_about">गहरे रंग वाला मोड चालू होने पर खोज की स्क्रीन का रंग</string>
     <string name="clear_search">खोज साफ़ करें</string>
     <string name="search_window">खोज को विंडो में दिखाएं</string>
     <string name="search_cards">नतीजे कार्ड पर दिखाएं</string>

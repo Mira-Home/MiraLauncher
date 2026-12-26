@@ -695,6 +695,7 @@
     <string name="night_colors">深色模式專用顏色</string>
     <string name="night_colors_about">未設定顏色的地方會使用上方的背景顏色。完全透明表示自動</string>
     <string name="drawer_search_field">應用程式抽屜搜尋框</string>
+    <string name="drawer_card">應用程式抽屜中的卡片</string>
     <string name="folder_icons">資料夾圖示</string>
     <string name="back_up">建立備份</string>
     <string name="back_up_about">將版面配置、應用程式抽屜、圖示和設定儲存至檔案</string>
@@ -899,8 +900,6 @@
     <string name="icon_bounce">輕觸時圖示彈跳</string>
     <string name="wiggle">拖曳時圖示晃動</string>
     <string name="search_background">搜尋背景</string>
-    <string name="background_night">深色模式的背景顏色</string>
-    <string name="background_night_about">深色模式開啟時搜尋畫面的顏色</string>
     <string name="clear_search">清除搜尋內容</string>
     <string name="search_window">在視窗中顯示搜尋</string>
     <string name="search_cards">在卡片上顯示結果</string>

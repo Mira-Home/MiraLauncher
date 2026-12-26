@@ -14,6 +14,7 @@ import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.model.P
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.Shades
 import app.miralauncher.ui.Look
 import org.junit.Assert.*
 import org.junit.Test
@@ -125,5 +126,45 @@ class SettingsDialogTest {
         val p = app.prefs; p[P.nightMode] = "ALWAYS"; p[P.nightColor] = argb("#FF102030"); p[P.folderBackground] = argb("#80FFFFFF"); p[P.dockColor] = argb("#FF445566"); p[P.popupColor] = argb("#FFFFFFFF")
         val l = Look(app, p); val at = { k: String -> Look.atNight(k) { p[it] } }
         assertEquals(l.folder, at("FOLDER")); assertEquals(l.dock, at("DOCK")); assertEquals(l.popup, at("POPUP")); assertEquals(l.drawer, at("DRAWER")); assertEquals(l.searchBar, at("SEARCH_BAR")); assertEquals(l.folderIcon, at("FOLDER_ICON"))
+        assertEquals(l.drawerCard, at("DRAWER_CARD")); p[P.nightOwn.getValue("DRAWER")] = argb("#C0335577"); assertEquals(Look(app, p).drawerCard, at("DRAWER_CARD"))
     }
+
+    /** Every row about a surface: the page it is on, what it says and what of [Look] it is about. */
+    private val rows = listOf(Triple("drawer_colours", R.string.background_color, "DRAWER"), Triple("drawer_colours", R.string.card_color, "DRAWER_CARD"), Triple("drawer_colours", R.string.search_field, "DRAWER_SEARCH"), Triple("folders_window", R.string.background_color, "FOLDER"),
+        Triple("folders_icon", R.string.background_color, "FOLDER_ICON"), Triple("menu", R.string.background_color, "POPUP"), Triple("dock", R.string.background_color, "DOCK"), Triple("home_bar", R.string.colour, "SEARCH_BAR"), Triple("search", R.string.background_color, "SEARCH"))
+
+    /** Whatever is chosen shows at once, whether it is dark mode, whether colours come from the wallpaper, and what each has at night. */
+    private fun chosenShows(night: String, wallpaper: Boolean, own: Boolean) {
+        val p = app.prefs; p[P.nightMode] = night; p[P.wallpaperColors] = wallpaper; p[P.drawerCards] = true; p[P.folderMatch] = false; if (own) P.nightOwn.values.forEach { p[it] = argb("#FF402010") }
+        for ((where, title, what) in rows) {
+            val name = "$night $wallpaper $own $where $what"
+            fun now() = Look(app, p).of(what)
+            val before = now(); val others = rows.map { it.third }.filter { it != what && !(what == "DRAWER" && it.startsWith("DRAWER_")) }.associateWith { Look(app, p).of(it) }
+            // The settings have these colours too, and start anew with other ones. So each step has its own.
+            page(where) { a -> val d = a.open(title); assertEquals("$name: starts as it looks", "#%08X".format(before), d.hex().text.toString()); d.press(AlertDialog.BUTTON_POSITIVE); assertEquals("$name: nothing was changed", before, now()) }
+            page(where) { a -> val d = a.open(title); d.hex().setText("#FF61FFFF"); d.press(AlertDialog.BUTTON_POSITIVE); assertEquals(name, argb("#FF61FFFF"), now()); for ((k, v) in others) assertEquals("$name: $k stays", v, Look(app, p).of(k)) }
+            page(where) { a -> assertTrue("$name: ${a.row(title).summary}", a.row(title).summary!!.startsWith("#FF61FFFF")); val d = a.open(title); assertEquals(name, "#FF61FFFF", d.hex().text.toString())
+                val back = d.getButton(AlertDialog.BUTTON_NEUTRAL)?.isShown == true; d.press(if (back) AlertDialog.BUTTON_NEUTRAL else AlertDialog.BUTTON_NEGATIVE); if (back) assertNotEquals("$name: goes back", argb("#FF61FFFF"), now()) }
+        }
+    }
+    @Test fun chosenShowsByDay() { for (w in listOf(false, true)) chosenShows("OFF", w, false) }
+    @Test fun chosenShowsAtNight() { for (w in listOf(false, true)) chosenShows("ALWAYS", w, false) }
+    @Test fun chosenShowsAtNightWithColorsForIt() { for (w in listOf(false, true)) chosenShows("ALWAYS", w, true) }
+
+    /** The whole picture on the page, not only what [Look] says. */
+    @Test fun thePreviewShowsTheColor() { TestPhone.install("t.a" to "One", "t.b" to "Two", "t.c" to "Three", "t.d" to "Four"); val p = app.prefs; p[P.drawerCards] = true; p[P.nightMode] = "ALWAYS"; p[P.wallpaperColors] = true; 
+        fun SettingsActivity.has(c: Int) = window.decorView.findViewById<android.view.View>(R.id.sample).let { v -> val b = androidx.core.graphics.createBitmap(v.width, v.height); v.draw(android.graphics.Canvas(b)); IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.count { it == c } > 2000 }
+        page("drawer_colours") { it.picture("colours-before") }
+        for ((title, c) in listOf(R.string.card_color to "#FF61FFFF", R.string.search_field to "#FFB05020", R.string.background_color to "#FF203010")) {
+            page("drawer_colours") { a -> assertFalse(c, a.has(argb(c))); val d = a.open(title); d.hex().setText(c); d.press(AlertDialog.BUTTON_POSITIVE) }
+            page("drawer_colours") { a -> assertTrue(c, a.has(argb(c))); a.picture("colours-$c"); assertEquals("$c: words are for the page, not for the card", Color.WHITE, Shades.of(a)!!.page.text) }
+        }
+    }
+
+    /** More or less see-through is no reason to part with the wallpaper, and turning it off and on takes everything from it again. */
+    @Test fun wallpaperColorsStayWithLessOpacity() { val p = app.prefs; p[P.wallpaperColors] = true; page("folders_window") { a ->
+        val was = Look(app, p).folder; assertEquals("Automatic · Wallpaper colors", a.row(R.string.background_color).summary); var d = a.open(R.string.background_color); d.move(R.string.opacity, 100); d.press(AlertDialog.BUTTON_POSITIVE)
+        assertEquals((was and 0xFFFFFF) or (100 shl 24), Look(app, p).folder); assertEquals("Automatic · Wallpaper colors", a.row(R.string.background_color).summary)
+        d = a.open(R.string.background_color); d.hex().setText("#FF61FFFF"); d.press(AlertDialog.BUTTON_POSITIVE); assertEquals("#FF61FFFF", a.row(R.string.background_color).summary); assertEquals(setOf(P.folderBackground.key), p[P.wallpaperExcept])
+    }; repeat(2) { page("themes") { a -> a.row(R.string.wallpaper_colours).performClick(); settle() } }; page("themes") { assertTrue(p[P.wallpaperColors]); assertEquals(emptySet<String>(), p[P.wallpaperExcept]); assertTrue(Look(app, p).follows("FOLDER")) } }
 }

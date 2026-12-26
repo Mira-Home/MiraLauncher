@@ -695,6 +695,7 @@
     <string name="night_colors">Colori singoli della modalità scura</string>
     <string name="night_colors_about">Ciò che non ne ha uno usa il colore di sfondo qui sopra. Completamente trasparente significa automatico</string>
     <string name="drawer_search_field">Campo di ricerca del drawer</string>
+    <string name="drawer_card">Riquadri nel drawer delle app</string>
     <string name="folder_icons">Icone delle cartelle</string>
     <string name="back_up">Crea backup</string>
     <string name="back_up_about">Salva layout, drawer, icone e impostazioni in un file</string>
@@ -937,8 +938,6 @@
     <string name="icon_bounce">Le icone rimbalzano quando le tocchi</string>
     <string name="wiggle">Le icone tremolano mentre trascini</string>
     <string name="search_background">Sfondo della ricerca</string>
-    <string name="background_night">Colore di sfondo della modalità scura</string>
-    <string name="background_night_about">Colore della schermata di ricerca quando la modalità scura è attiva</string>
     <string name="clear_search">Cancella ricerca</string>
     <string name="search_window">Mostra la ricerca in una finestra</string>
     <string name="search_cards">Mostra i risultati su riquadri</string>

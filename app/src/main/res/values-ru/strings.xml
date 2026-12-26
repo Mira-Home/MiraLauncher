@@ -695,6 +695,7 @@
     <string name="night_colors">Отдельные цвета тёмного режима</string>
     <string name="night_colors_about">Где цвет не задан, используется цвет фона, указанный выше. Полная прозрачность означает автоматический выбор</string>
     <string name="drawer_search_field">Поле поиска в меню приложений</string>
+    <string name="drawer_card">Карточки в меню приложений</string>
     <string name="folder_icons">Значки папок</string>
     <string name="back_up">Создать резервную копию</string>
     <string name="back_up_about">Сохранить макет, меню приложений, значки и настройки в файл</string>
@@ -956,8 +957,6 @@
     <string name="icon_bounce">Значки подпрыгивают при нажатии</string>
     <string name="wiggle">Значки покачиваются при перетаскивании</string>
     <string name="search_background">Фон поиска</string>
-    <string name="background_night">Цвет фона в тёмном режиме</string>
-    <string name="background_night_about">Цвет экрана поиска, когда включён тёмный режим</string>
     <string name="clear_search">Очистить поиск</string>
     <string name="search_window">Показывать поиск в окне</string>
     <string name="search_cards">Показывать результаты на карточках</string>

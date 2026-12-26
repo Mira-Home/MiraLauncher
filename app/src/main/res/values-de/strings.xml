@@ -695,6 +695,7 @@
     <string name="night_colors">Einzelne Farben im dunklen Modus</string>
     <string name="night_colors_about">Was keine hat, nutzt die Hintergrundfarbe oben. Ganz durchsichtig bedeutet automatisch</string>
     <string name="drawer_search_field">Suchfeld im Drawer</string>
+    <string name="drawer_card">Karten im App-Drawer</string>
     <string name="folder_icons">Ordnersymbole</string>
     <string name="back_up">Sicherung erstellen</string>
     <string name="back_up_about">Layout, Drawer, Symbole und Einstellungen in einer Datei speichern</string>
@@ -918,8 +919,6 @@
     <string name="icon_bounce">Symbole hüpfen beim Antippen</string>
     <string name="wiggle">Symbole wackeln beim Ziehen</string>
     <string name="search_background">Hintergrund der Suche</string>
-    <string name="background_night">Hintergrundfarbe im dunklen Modus</string>
-    <string name="background_night_about">Farbe des Suchbildschirms, solange der dunkle Modus an ist</string>
     <string name="clear_search">Suche leeren</string>
     <string name="search_window">Suche als Fenster zeigen</string>
     <string name="search_cards">Ergebnisse auf Karten zeigen</string>

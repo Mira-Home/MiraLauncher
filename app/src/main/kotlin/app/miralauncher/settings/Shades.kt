@@ -90,7 +90,8 @@ data class Shades(val page: Ink, val bar: Ink) {
         private fun touched(p: Prefs, look: Look) = look.drawer != P.drawerColor.default || listOf(P.drawerCell.labelColor, P.folderBackground).any { p[it] != it.default }
 
         private fun mine(app: App, p: Prefs, look: Look): Shades {
-            val label = look.drawerCell(app).color
+            // Names on a card go by that, but the settings lie on what is behind it.
+            val label = look.drawerCell(app, onCard = false).color
             // Nothing but the wallpaper would be left of a drawer that can be seen through, and it is not behind the settings.
             val ground = if (Color.alpha(look.drawer) >= 0x60) ColorUtils.setAlphaComponent(look.drawer, 255) else if (Look.textOn(label) == Color.WHITE) 0xFFF6F6F8.toInt() else 0xFF17181D.toInt()
             val dark = Look.textOn(ground) == Color.WHITE

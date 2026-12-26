@@ -695,6 +695,7 @@
     <string name="night_colors">Osobne kolory dla trybu ciemnego</string>
     <string name="night_colors_about">Elementy bez własnego koloru używają koloru tła podanego wyżej. Pełna przezroczystość oznacza automatyczny</string>
     <string name="drawer_search_field">Pole wyszukiwania w szufladzie</string>
+    <string name="drawer_card">Kafelki w szufladzie aplikacji</string>
     <string name="folder_icons">Ikony folderów</string>
     <string name="back_up">Utwórz kopię zapasową</string>
     <string name="back_up_about">Zapisz układ, szufladę, ikony i ustawienia w pliku</string>
@@ -956,8 +957,6 @@
     <string name="icon_bounce">Ikony podskakują po kliknięciu</string>
     <string name="wiggle">Ikony kołyszą się podczas przeciągania</string>
     <string name="search_background">Tło wyszukiwania</string>
-    <string name="background_night">Kolor tła w trybie ciemnym</string>
-    <string name="background_night_about">Kolor ekranu wyszukiwania, gdy włączony jest tryb ciemny</string>
     <string name="clear_search">Wyczyść wyszukiwanie</string>
     <string name="search_window">Pokazuj wyszukiwanie w oknie</string>
     <string name="search_cards">Pokazuj wyniki na kafelkach</string>

@@ -695,6 +695,7 @@
     <string name="night_colors">Màu riêng cho chế độ tối</string>
     <string name="night_colors_about">Nơi nào chưa đặt màu sẽ dùng màu nền ở trên. Trong suốt hoàn toàn nghĩa là tự động</string>
     <string name="drawer_search_field">Ô tìm kiếm trong ngăn ứng dụng</string>
+    <string name="drawer_card">Tấm thẻ trong ngăn ứng dụng</string>
     <string name="folder_icons">Biểu tượng thư mục</string>
     <string name="back_up">Tạo bản sao lưu</string>
     <string name="back_up_about">Lưu bố cục, ngăn ứng dụng, biểu tượng và chế độ cài đặt vào một tệp</string>
@@ -899,8 +900,6 @@
     <string name="icon_bounce">Biểu tượng nảy lên khi nhấn</string>
     <string name="wiggle">Biểu tượng lắc lư khi kéo</string>
     <string name="search_background">Nền của phần tìm kiếm</string>
-    <string name="background_night">Màu nền ở chế độ tối</string>
-    <string name="background_night_about">Màu của màn hình tìm kiếm khi chế độ tối đang bật</string>
     <string name="clear_search">Xóa nội dung tìm kiếm</string>
     <string name="search_window">Hiện phần tìm kiếm trong cửa sổ</string>
     <string name="search_cards">Hiện kết quả trên tấm thẻ</string>

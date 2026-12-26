@@ -53,9 +53,9 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
     }
 }
 
-/** Colours after night mode has been applied. */
-class Look(private val c: Context, private val p: Prefs) {
-    val night: Boolean = when (p[P.nightMode]) {
+/** Colours after night mode has been applied. [dark]: as if it were on now. */
+class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null) {
+    val night: Boolean = dark ?: when (p[P.nightMode]) {
         "ALWAYS" -> true
         "SYSTEM" -> systemNight()
         "TIME" -> Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }.let { now ->
@@ -68,25 +68,42 @@ class Look(private val c: Context, private val p: Prefs) {
     /** The wallpaper's main colour, if surfaces are to take it on. */
     private val tint: Int? = if (p[P.wallpaperColors]) wallpaperTint(c) else null
 
-    private fun surface(color: Int, target: String, nightly: Int = own(target) ?: ColorUtils.setAlphaComponent(p[P.nightColor], Color.alpha(color))): Int {
-        val base = if (night && target in p[P.nightTargets]) nightly else color
-        val dark = textOn(base) == Color.WHITE
-        return if (tint == null) base else ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tint, if (dark) 0xFF0E0F12.toInt() else Color.WHITE, if (dark) .8f else .84f), Color.alpha(base))
+    /** The setting that a surface has its colour from now: the one for the day, or the one for the night. */
+    fun source(name: String): Pref<Int> = DAY.getValue(name).let { day ->
+        // These two have always kept their colour at night, unless one is set for it.
+        if (!night || (if (name in STEADY) p[atNight(name)] == 0 else (if (name.startsWith("DRAWER")) "DRAWER" else name) !in p[P.nightTargets])) day else atNight(name)
     }
 
-    private fun own(target: String) = P.nightOwn[target]?.let { p[it] }?.takeIf { it != 0 }
+    /** Whether it has the wallpaper's colour, of whatever setting it would be. */
+    fun follows(name: String): Boolean = if (name == "DRAWER_CARD" && plain) follows("DRAWER") else tint != null && canFollow(name) && source(name).let { if (it in P.nightOwn.values && p[it] == 0) P.nightColor else it }.key !in p[P.wallpaperExcept]
+
+    /** What its setting says, before the wallpaper has a say. A setting for the night may have none. */
+    fun set(name: String): Int = p[source(name)].let { if (it == 0 && source(name) in P.nightOwn.values) atNight(name) { x -> p[x] } else it }
+
+    private fun surface(name: String): Int {
+        val base = set(name); if (tint == null || !follows(name)) return base
+        val dark = textOn(base) == Color.WHITE
+        return ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tint, if (dark) 0xFF0E0F12.toInt() else Color.WHITE, if (dark) .8f else .84f), Color.alpha(base))
+    }
 
     val glass = p[P.glass]
-    val drawer = surface(p[P.drawerColor], "DRAWER")
-    val drawerCard = surface(p[P.drawerCardColor], "DRAWER").let { if (night && "DRAWER" in p[P.nightTargets]) ColorUtils.blendARGB(it, Color.WHITE, .08f) else it }
-    val folder = surface(p[P.folderBackground], "FOLDER")
-    val popup = surface(p[P.popupColor], "POPUP")
-    val searchBar = surface(p[P.searchBarColor], "SEARCH_BAR")
-    // These two have always kept their colour at night, unless one is set for it.
-    val dock = (if (night) own("DOCK") else null) ?: p[P.dockColor]
-    val folderIcon = (if (night) own("FOLDER_ICON") else null) ?: p[P.folderIconColor]
-    val drawerSearch = (if (night && "DRAWER" in p[P.nightTargets]) own("DRAWER_SEARCH") ?: 0 else p[P.drawerSearchColor]).takeIf { it != 0 }
-    val search = surface(p[P.searchColor], "SEARCH", p[P.searchNightColor])
+    val drawer = surface("DRAWER")
+    /** Whether cards have no colour of their own at night. Then they are a little lighter than what they lie on, whatever that is. */
+    private val plain get() = source("DRAWER_CARD") in P.nightOwn.values && p[source("DRAWER_CARD")] == 0
+    val drawerCard = if (plain) ColorUtils.blendARGB(ColorUtils.setAlphaComponent(drawer, Color.alpha(p[atNight("DRAWER")].takeIf { it != 0 } ?: p[P.drawerCardColor])), Color.WHITE, .08f) else surface("DRAWER_CARD")
+    val folder = surface("FOLDER")
+    val popup = surface("POPUP")
+    val searchBar = surface("SEARCH_BAR")
+    val dock = set("DOCK")
+    val folderIcon = set("FOLDER_ICON")
+    val drawerSearch = p[source("DRAWER_SEARCH")].takeIf { it != 0 }
+    val search = surface("SEARCH")
+
+    /** What it looks like now. */
+    fun of(name: String): Int = when (name) {
+        "DRAWER" -> drawer; "DRAWER_CARD" -> drawerCard; "DRAWER_SEARCH" -> drawerSearch ?: field(drawer); "FOLDER" -> folder; "POPUP" -> popup
+        "SEARCH_BAR" -> searchBar; "SEARCH" -> search; "DOCK" -> dock; "NIGHT" -> surface(name); else -> folderIcon
+    }
 
     /** A card in the app drawer, for one app or for all of them. */
     fun card(c: Context) = rounded(drawerCard, c.dp(12).toFloat())
@@ -112,17 +129,23 @@ class Look(private val c: Context, private val p: Prefs) {
 
     fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
     fun dock(c: Context) = CellStyle(c, p, P.dockCell, if (seeThrough(dock)) null else dock, asSet = dock == p[P.dockColor])
-    fun drawerCell(c: Context) = CellStyle(c, p, P.drawerCell, seen(drawer).let { if (p[P.drawerCards]) seen(drawerCard, it) else it }, asSet = if (p[P.drawerCards]) drawerCard == p[P.drawerCardColor] else drawer == p[P.drawerColor])
+    fun drawerCell(c: Context, onCard: Boolean = p[P.drawerCards]) = CellStyle(c, p, P.drawerCell, seen(drawer).let { if (onCard) seen(drawerCard, it) else it }, asSet = if (onCard) drawerCard == p[P.drawerCardColor] else drawer == p[P.drawerColor] && !p[P.drawerCards])
     fun folderCell(c: Context, behind: Int? = null) = CellStyle(c, p, P.folderCell, seen(folder, behind), asSet = folder == p[P.folderBackground])
 
     /** Animation length scaled by the user's speed setting. 0 % means no animation. */
     fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)
 
     companion object {
-        private val DAY = mapOf("DOCK" to P.dockColor, "SEARCH_BAR" to P.searchBarColor, "DRAWER" to P.drawerColor, "FOLDER_ICON" to P.folderIconColor, "FOLDER" to P.folderBackground, "POPUP" to P.popupColor)
+        private val DAY = mapOf("DOCK" to P.dockColor, "SEARCH_BAR" to P.searchBarColor, "DRAWER" to P.drawerColor, "DRAWER_CARD" to P.drawerCardColor, "DRAWER_SEARCH" to P.drawerSearchColor, "FOLDER_ICON" to P.folderIconColor, "FOLDER" to P.folderBackground, "POPUP" to P.popupColor, "SEARCH" to P.searchColor, "NIGHT" to P.nightColor)
+        private val STEADY = setOf("DOCK", "FOLDER_ICON")
+        /** Whether the wallpaper may give it a colour. */
+        fun canFollow(name: String) = name !in STEADY && name != "DRAWER_SEARCH"
+        /** The setting for the night. "NIGHT" is the one for all that have none. */
+        fun atNight(name: String): Pref<Int> = if (name == "NIGHT") P.nightColor else if (name == "SEARCH") P.searchNightColor else P.nightOwn.getValue(name)
         /** What a surface has at night if no colour is set for it alone. The dock and folder icons keep their own. */
         fun atNight(target: String, get: (Pref<Int>) -> Int): Int = when (target) {
             "DRAWER_SEARCH" -> field(get(P.nightOwn.getValue("DRAWER")).takeIf { it != 0 } ?: atNight("DRAWER", get))
+            "DRAWER_CARD" -> (get(P.nightOwn.getValue("DRAWER")).takeIf { it != 0 } ?: ColorUtils.setAlphaComponent(get(P.nightColor), Color.alpha(get(P.drawerCardColor)))).let { ColorUtils.blendARGB(it, Color.WHITE, .08f) }
             "DOCK", "FOLDER_ICON" -> get(DAY.getValue(target))
             else -> ColorUtils.setAlphaComponent(get(P.nightColor), Color.alpha(get(DAY.getValue(target))))
         }

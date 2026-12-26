@@ -839,6 +839,8 @@
     <string name="night_colors">Individual dark mode colours</string>
     <string name="night_colors_about">Whatever has none uses the background colour above. Fully see-through means automatic</string>
     <string name="drawer_search_field">Drawer search field</string>
+    <!-- In a list of what can have a colour in dark mode: the card or cards that apps lie on in the drawer -->
+    <string name="drawer_card">Cards in the app drawer</string>
     <string name="folder_icons">Folder icons</string>
 
     <!-- Settings: backup and about -->
@@ -1085,8 +1087,6 @@
     <string name="icon_bounce">Icons bounce when tapped</string>
     <string name="wiggle">Icons wiggle while dragging</string>
     <string name="search_background">Search background</string>
-    <string name="background_night">Dark mode background colour</string>
-    <string name="background_night_about">Colour of the search screen while dark mode is on</string>
     <string name="clear_search">Clear search</string>
     <string name="search_window">Show search as a window</string>
     <string name="search_cards">Show results on cards</string>

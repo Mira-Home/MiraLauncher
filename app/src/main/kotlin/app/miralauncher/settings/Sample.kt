@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.core.graphics.ColorUtils
 import app.miralauncher.App
@@ -52,8 +53,21 @@ abstract class Sample(c: Context) : Hole(c), SharedPreferences.OnSharedPreferenc
     protected abstract fun fill()
 }
 
-/** Part of the home screen, dock, drawer or a folder. With [look], half of it are icons that an icon pack does not cover. With [older], all of it are older icons: those of apps that are here, and examples. */
-class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false) : Sample(c) {
+/** Holds one thing in its own size: in the middle, or at the bottom if it is [low]. If that is too much for the room there is, all of it is shown smaller. */
+private class Fit(c: Context, v: View, private val low: Boolean) : ViewGroup(c) {
+    init { addView(v); clipChildren = false }
+    override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), MeasureSpec.getSize(h)); getChildAt(0).measure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)) }
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) = getChildAt(0).run {
+        val room = b - t; val y = if (low) room - measuredHeight else (room - measuredHeight) / 2; layout(0, y, measuredWidth, y + measuredHeight)
+        pivotX = measuredWidth / 2f; pivotY = if (low) measuredHeight.toFloat() else measuredHeight / 2f; scaleX = minOf(1f, room / measuredHeight.coerceAtLeast(1).toFloat()); scaleY = scaleX
+    }
+}
+
+/**
+ * Part of the home screen, dock, drawer or a folder. With [look], half of it are icons that an icon pack does not cover. With [older], all of it are older icons:
+ * those of apps that are here, and examples. With [field], the drawer has its search field.
+ */
+class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false, private val field: Boolean = false) : Sample(c) {
     private val apps = app.sampleApps()
     private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
         ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
@@ -88,8 +102,9 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
 
     override fun fill() {
         val p = app.prefs; val look = Look(context, p); val pad = dp(12)
-        removeAllViews(); gravity = Gravity.CENTER; minimumHeight = dp(116); setPadding(pad, pad, pad, pad); over = null; part = if (cell === P.dockCell) 1f else .3f
-        when {
+        removeAllViews(); setPadding(pad, pad, pad, pad); over = null; part = if (cell === P.dockCell) 1f else .3f
+        val all = LinearLayout(context).apply { gravity = Gravity.CENTER; clipChildren = false }; addView(Fit(context, all, cell === P.dockCell), LinearLayout.LayoutParams(-1, -1))
+        with(all) { when {
             cell === P.dockCell -> {
                 val s = look.dock(context); val cols = p[P.dockCols]
                 val mine = app.store.inBox(Box.DOCK, 0).filter { it.x < cols }.associateBy { it.x.toInt() }
@@ -100,16 +115,19 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
                 }
                 // As on the home screen, it lies at the bottom.
                 val side = context.dp(p[P.dockPadW])
-                setPadding(0, context.dp(36), 0, 0); gravity = Gravity.BOTTOM
+                this@CellSample.setPadding(0, 0, 0, 0)
                 addView(dock, LinearLayout.LayoutParams(-1, -2).apply { setMargins(side, 0, side, 0) })
             }
             cell === P.drawerCell -> {
                 val s = look.drawerCell(context); val each = p[P.drawerCards] && p[P.drawerCardEach]
                 over = android.graphics.drawable.ColorDrawable(look.drawer)
+                orientation = LinearLayout.VERTICAL
+                val bar = if (field && p[P.drawerSearch] != "NONE") searchField(look) else null; fun bar(top: Boolean) = bar?.takeIf { top == (p[P.drawerSearch] == "TOP") }?.let { addView(it, LinearLayout.LayoutParams(-1, context.dp(46)).apply { if (top) bottomMargin = context.dp(10) else topMargin = context.dp(10) }) }
+                bar(true)
                 addView(LinearLayout(context).apply {
                     id = R.id.sample_drawer; gravity = Gravity.CENTER; if (p[P.drawerCards] && !each) background = look.card(context)
                     cells(apps.take(4).map { e -> icon(e, s).apply { if (each) background = look.card(context) } }, if (each) context.dp(4) else 0)
-                }, LinearLayout.LayoutParams(-1, -2))
+                }, LinearLayout.LayoutParams(-1, -2)); bar(false)
             }
             cell === P.folderCell -> {
                 // One that is closed, next to the window it opens.
@@ -126,6 +144,13 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
                 val mine = app.store.inBox(Box.DESKTOP, p[P.defaultPage]).sortedWith(compareBy({ it.y }, { it.x })).filter { i -> bare.none { it.key == (i.target as? Launchable.App)?.let(app.apps::find)?.key } }.mapNotNull { own(it, s, look) }.take(4 - bare.size)
                 cells(mine + (apps - bare.toSet()).take(4 - bare.size - mine.size).map { icon(it, s) } + bare.map { icon(it, s) })
             }
-        }
+        } }
+    }
+
+    /** As in the drawer, on the colour that shows behind it there. */
+    private fun searchField(look: Look) = android.widget.TextView(context).apply {
+        val p = app.prefs; val r = dp(p[P.drawerSearchRadius]).toFloat(); val bg = look.seen(look.drawer); val ink = Look.textOn(look.drawerSearch?.let { ColorUtils.compositeColors(it, ColorUtils.setAlphaComponent(bg, 255)) } ?: bg)
+        id = R.id.sample_search; text = context.str(R.string.search_apps); textSize = 15f; setTextColor(ink and 0x99FFFFFF.toInt()); gravity = Gravity.CENTER_VERTICAL or Gravity.START; textAlignment = TEXT_ALIGNMENT_VIEW_START; setPadding(dp(18), 0, dp(18), 0)
+        background = look.drawerSearch?.let { look.panel(it, r) } ?: Look.rounded(Look.tone(bg) and 0x14FFFFFF, r); if (p[P.drawerSearchOutline]) foreground = Look.rounded(android.graphics.Color.TRANSPARENT, r).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 110)) }
     }
 }

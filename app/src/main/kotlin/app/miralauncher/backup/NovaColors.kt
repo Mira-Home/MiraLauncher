@@ -70,7 +70,7 @@ internal class NovaColors(private val c: Context, private val seed: Int? = null,
             (night["FOLDER"] ?: night["DRAWER"])?.let { out[P.nightColor.key] = ColorUtils.setAlphaComponent(it.color, 255) }
             // What is not of one's own choice is dark everywhere, as it was.
             if (night.isNotEmpty()) out[P.nightTargets.key] = P.nightTargets.default
-            if (TINTED.all { day[it]?.follows == true }) out[P.wallpaperColors.key] = true
+            if (TINTED.all { day[it]?.follows == true }) { out[P.wallpaperColors.key] = true; out[P.wallpaperExcept.key] = emptySet<String>() }
         }
         /** For a colour of the night, 0 means that there is none. Seen through entirely is something else. */
         fun set(color: Int) = if (Color.alpha(color) == 0) 0x00010101 else color

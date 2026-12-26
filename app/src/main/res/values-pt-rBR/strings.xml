@@ -695,6 +695,7 @@
     <string name="night_colors">Cores individuais do modo escuro</string>
     <string name="night_colors_about">O que não tiver uma usa a cor de fundo acima. Totalmente transparente significa automática</string>
     <string name="drawer_search_field">Campo de pesquisa da gaveta</string>
+    <string name="drawer_card">Cards na gaveta de apps</string>
     <string name="folder_icons">Ícones das pastas</string>
     <string name="back_up">Criar backup</string>
     <string name="back_up_about">Salvar o layout, a gaveta, os ícones e as configurações em um arquivo</string>
@@ -937,8 +938,6 @@
     <string name="icon_bounce">Os ícones quicam ao serem tocados</string>
     <string name="wiggle">Os ícones balançam ao arrastar</string>
     <string name="search_background">Fundo da pesquisa</string>
-    <string name="background_night">Cor de fundo do modo escuro</string>
-    <string name="background_night_about">Cor da tela de pesquisa enquanto o modo escuro está ativado</string>
     <string name="clear_search">Limpar pesquisa</string>
     <string name="search_window">Mostrar a pesquisa como janela</string>
     <string name="search_cards">Mostrar os resultados em cards</string>

@@ -695,6 +695,7 @@
     <string name="night_colors">Apartaj koloroj por la malhela reĝimo</string>
     <string name="night_colors_about">Kie neniu koloro estas elektita, uziĝas la supra fonkoloro. Plena travidebleco signifas aŭtomatan elekton</string>
     <string name="drawer_search_field">Serĉokampo de la aplikaĵujo</string>
+    <string name="drawer_card">Kartoj en la aplikaĵujo</string>
     <string name="folder_icons">Piktogramoj de dosierujoj</string>
     <string name="back_up">Krei sekurkopion</string>
     <string name="back_up_about">Konservi aranĝon, aplikaĵujon, piktogramojn kaj agordojn en dosiero</string>
@@ -918,8 +919,6 @@
     <string name="icon_bounce">Piktogramoj saltetas je tuŝo</string>
     <string name="wiggle">Piktogramoj ŝanceliĝas dum ŝovado</string>
     <string name="search_background">Fono de la serĉo</string>
-    <string name="background_night">Fonkoloro en malhela reĝimo</string>
-    <string name="background_night_about">Koloro de la serĉekrano, kiam la malhela reĝimo estas ŝaltita</string>
     <string name="clear_search">Malplenigi serĉon</string>
     <string name="search_window">Montri serĉon en fenestro</string>
     <string name="search_cards">Montri rezultojn sur kartoj</string>

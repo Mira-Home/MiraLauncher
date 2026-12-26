@@ -695,6 +695,7 @@
     <string name="night_colors">다크 모드 전용 색상</string>
     <string name="night_colors_about">색상을 정하지 않은 곳에는 위의 배경 색상을 사용합니다. 완전히 투명하면 자동입니다</string>
     <string name="drawer_search_field">앱 서랍의 검색 상자</string>
+    <string name="drawer_card">앱 서랍의 카드</string>
     <string name="folder_icons">폴더 아이콘</string>
     <string name="back_up">백업 만들기</string>
     <string name="back_up_about">레이아웃, 앱 서랍, 아이콘, 설정을 파일로 저장</string>
@@ -899,8 +900,6 @@
     <string name="icon_bounce">탭하면 아이콘 튕기기</string>
     <string name="wiggle">드래그하면 아이콘 흔들기</string>
     <string name="search_background">검색 배경</string>
-    <string name="background_night">다크 모드 배경 색상</string>
-    <string name="background_night_about">다크 모드가 켜져 있을 때 검색 화면의 색상</string>
     <string name="clear_search">검색어 지우기</string>
     <string name="search_window">검색을 창으로 표시</string>
     <string name="search_cards">결과를 카드로 표시</string>

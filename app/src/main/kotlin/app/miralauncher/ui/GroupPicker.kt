@@ -36,7 +36,7 @@ object GroupPicker {
         val all = sorted(groups)
         val on = BooleanArray(all.size) { ticked(all[it]) }
         val shown = all.toMutableList()
-        val list = ListView(c).apply {
+        val list = FadingList(c).apply {
             id = R.id.group_list; divider = null; setPadding(0, c.dp(10), 0, 0); clipToPadding = false; choiceMode = ListView.CHOICE_MODE_MULTIPLE
             adapter = object : ArrayAdapter<Group>(c, android.R.layout.simple_list_item_multiple_choice, shown) {
                 override fun getView(i: Int, old: View?, parent: ViewGroup): View = (super.getView(i, old, parent) as CheckedTextView).apply {

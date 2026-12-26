@@ -19,7 +19,7 @@ object Pickers {
     fun swatch(c: Context, color: Int) = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color); setStroke(c.dp(1), Color.GRAY); setSize(c.dp(28), c.dp(28)) }
 
     /** ARGB sliders plus a hex field. A color that need not be set, which is 0 then, starts as what it is by itself, [auto]. */
-    fun color(c: Context, title: String, set: Int, auto: Int? = null, done: (Int) -> Unit) {
+    fun color(c: Context, title: String, set: Int, auto: Int? = null, reset: (() -> Unit)? = null, done: (Int) -> Unit) {
         val start = if (set == 0 && auto != null) auto else set
         var color = start
         val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(24), c.dp(12), c.dp(24), 0) }
@@ -51,8 +51,8 @@ object Pickers {
         })
         box.addView(hex); box.addView(show, 0, LinearLayout.LayoutParams(c.dp(48), c.dp(48)))
         sync(true)
-        Question(c).setTitle(title).setView(box).setPositiveButton(android.R.string.ok) { _, _ -> done(if (color == start) set else color) }.setNegativeButton(android.R.string.cancel, null)
-            .apply { if (auto != null) setNeutralButton(R.string.color_automatic) { _, _ -> done(0) } }.show()
+        Question(c).setTitle(title).setView(box).setPositiveButton(android.R.string.ok) { _, _ -> if (color != start) done(color) }.setNegativeButton(android.R.string.cancel, null)
+            .apply { if (auto != null) setNeutralButton(R.string.color_automatic) { _, _ -> reset?.invoke() ?: done(0) } }.show()
     }
 
     /** Checklist of every installed app; [done] receives the ticked keys. [original] lists apps by their own names. */

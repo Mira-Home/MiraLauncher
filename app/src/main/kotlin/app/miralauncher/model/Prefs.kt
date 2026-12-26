@@ -210,6 +210,8 @@ object P {
     val iconBounce = pref("icon_press_animation", false)
     val wiggle = pref("drag_wiggle", false)
     val wallpaperColors = pref("colors_from_wallpaper", false)
+    /** The settings of colours that were chosen since, and so are not taken from the wallpaper. */
+    val wallpaperExcept = pref("colors_from_wallpaper_except", emptySet<String>())
     val hideClock = pref("status_bar_clock", "SHOW")
     /** Whether Mira is what took the clock away, so that it only puts back what it removed. */
     val clockHidden = pref("status_bar_clock_hidden", false)
@@ -269,7 +271,7 @@ object P {
     val nightTargets = pref("night_targets", setOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"))
 
     /** A colour of its own at night for each surface. Fully clear means that [nightColor] does. */
-    val nightOwn = listOf("DOCK", "SEARCH_BAR", "DRAWER", "DRAWER_SEARCH", "FOLDER_ICON", "FOLDER", "POPUP").associateWith { pref("night_color_${it.lowercase()}", 0) }
+    val nightOwn = listOf("DOCK", "SEARCH_BAR", "DRAWER", "DRAWER_CARD", "DRAWER_SEARCH", "FOLDER_ICON", "FOLDER", "POPUP").associateWith { pref("night_color_${it.lowercase()}", 0) }
 
     // Search
     val searchProvider = pref("search_provider", "DUCKDUCKGO")

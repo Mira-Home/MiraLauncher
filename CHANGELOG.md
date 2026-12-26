@@ -43,10 +43,17 @@ lines that were added since the one before it, and a release lists all of its se
 - In the long-press menu, "Start again", "Close app" and "Save APK" have icons too.
 - In questions that scroll, the last row is cut off and fades out, and the scroll bar stays, so that it is clear there is more.
 - Settings for landscape are under a heading of their own, on the pages for the app drawer's grid and for the dock too.
+- The preview at the top of a settings page has one height, whatever is set, so the settings below it no longer move. The one for the app
+  drawer's background and cards has the search field too.
+- The cards in the app drawer can have a color of their own in dark mode.
 - The page for legacy icons shows some: those of your own apps, if there are any, and examples. So you can see what its two switches do.
 
 ### Fixed
 
+- Many color settings did nothing in dark mode or with "Wallpaper colors" on, such as the one for the cards in the app drawer. They changed
+  a color that was not in use. Now each changes the color you see, and says where that comes from as long as you have not chosen one.
+- With labels of two lines, icons next to each other in the dock, on the home screen and in the app drawer were not level.
+- In questions that scroll, the fade at the top started too far down, and what had scrolled out showed again above it.
 - On narrow screens and in large text, the symbols of the long-press menu go onto two lines when their names would get too small to read.
 - In some languages, the two buttons shown while you try a theme on did not fit next to each other.
 - The preview for the app drawer showed a card for each app, while the drawer puts them all on one.
