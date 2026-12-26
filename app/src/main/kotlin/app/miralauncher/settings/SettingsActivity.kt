@@ -379,7 +379,7 @@ class Page : PreferenceFragmentCompat() {
         icon = Pickers.swatch(ctx, l.of(what)); isIconSpaceReserved = true
         setOnPreferenceClickListener {
             val seen = look().of(what)
-            Pickers.color(ctx, name, if (auto) 0 else p[x], if (auto || own || p[P.wallpaperColors] && Look.canFollow(what)) seen else null, { if (own) p[x] = 0; p[P.wallpaperExcept] -= x.key; again() }) { c ->
+            Pickers.color(ctx, name, if (auto) 0 else p[x], if (auto || own || look().couldFollow(what)) seen else null, { if (own) p[x] = 0; p[P.wallpaperExcept] -= x.key; again() }) { c ->
                 // Only more or less see-through: that is no reason to part with the wallpaper.
                 if (look().follows(what) && what != "DRAWER_CARD" && (c xor seen) and 0xFFFFFF == 0) p[x] = androidx.core.graphics.ColorUtils.setAlphaComponent(look().set(what), c ushr 24)
                 else { p[x] = c; if (p[P.wallpaperColors] && c != 0 && Look.canFollow(what)) p[P.wallpaperExcept] += x.key }

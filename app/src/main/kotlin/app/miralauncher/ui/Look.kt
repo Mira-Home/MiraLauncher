@@ -74,8 +74,11 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null) 
         if (!night || (if (name in STEADY) p[atNight(name)] == 0 else (if (name.startsWith("DRAWER")) "DRAWER" else name) !in p[P.nightTargets])) day else atNight(name)
     }
 
+    /** Whether the wallpaper has a colour for it. Not every phone tells one. */
+    fun couldFollow(name: String) = tint != null && canFollow(name)
+
     /** Whether it has the wallpaper's colour, of whatever setting it would be. */
-    fun follows(name: String): Boolean = if (name == "DRAWER_CARD" && plain) follows("DRAWER") else tint != null && canFollow(name) && source(name).let { if (it in P.nightOwn.values && p[it] == 0) P.nightColor else it }.key !in p[P.wallpaperExcept]
+    fun follows(name: String): Boolean = if (name == "DRAWER_CARD" && plain) follows("DRAWER") else couldFollow(name) && source(name).let { if (it in P.nightOwn.values && p[it] == 0) P.nightColor else it }.key !in p[P.wallpaperExcept]
 
     /** What its setting says, before the wallpaper has a say. A setting for the night may have none. */
     fun set(name: String): Int = p[source(name)].let { if (it == 0 && source(name) in P.nightOwn.values) atNight(name) { x -> p[x] } else it }

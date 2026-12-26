@@ -162,7 +162,7 @@ class SettingsDialogTest {
     }
 
     /** More or less see-through is no reason to part with the wallpaper, and turning it off and on takes everything from it again. */
-    @Test fun wallpaperColorsStayWithLessOpacity() { val p = app.prefs; p[P.wallpaperColors] = true; page("folders_window") { a ->
+    @Test fun wallpaperColorsStayWithLessOpacity() { org.junit.Assume.assumeNotNull(Look.wallpaperTint(app)); val p = app.prefs; p[P.wallpaperColors] = true; page("folders_window") { a ->
         val was = Look(app, p).folder; assertEquals("Automatic · Wallpaper colors", a.row(R.string.background_color).summary); var d = a.open(R.string.background_color); d.move(R.string.opacity, 100); d.press(AlertDialog.BUTTON_POSITIVE)
         assertEquals((was and 0xFFFFFF) or (100 shl 24), Look(app, p).folder); assertEquals("Automatic · Wallpaper colors", a.row(R.string.background_color).summary)
         d = a.open(R.string.background_color); d.hex().setText("#FF61FFFF"); d.press(AlertDialog.BUTTON_POSITIVE); assertEquals("#FF61FFFF", a.row(R.string.background_color).summary); assertEquals(setOf(P.folderBackground.key), p[P.wallpaperExcept])
