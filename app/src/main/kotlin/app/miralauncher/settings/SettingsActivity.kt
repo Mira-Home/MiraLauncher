@@ -539,7 +539,7 @@ class Page : PreferenceFragmentCompat() {
         "scroll" -> { choice(P.scrollEffect, str(R.string.scroll_effect), names(EFFECTS), pictures = playing(Motion.Kind.PAGES)); switch(P.infiniteScroll, str(R.string.infinite_scroll))
             choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse)))
             if (Zoomer.works) switch(P.wallpaperZoom, str(R.string.wallpaper_zoom), str(R.string.wallpaper_zoom_about)) }
-        "indicator" -> { choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none))) { reload() }
+        "indicator" -> { choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none)), pictures = { l -> l.map { Turning(ctx, it, p[P.indicatorColor]) } }) { reload() }
             only(p[P.indicator] != "NONE", str(R.string.page_indicator)) { color(P.indicatorColor, str(R.string.indicator_color)) } }
         "feed" -> { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(ctx)) { reload() }
             only(p[P.feed].isNotEmpty(), str(R.string.feed_from)) { switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)) }

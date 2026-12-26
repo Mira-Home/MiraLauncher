@@ -23,8 +23,10 @@ import androidx.core.graphics.createBitmap
 import app.miralauncher.App
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.PageEffects
+import app.miralauncher.ui.PageIndicator
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.folderPose
+import app.miralauncher.ui.rtl
 import kotlin.math.hypot
 
 /** A small phone with the user's own icons, on which one of the animations plays over and over. That says more than its name. */
@@ -60,9 +62,7 @@ internal class Motion(c: Context, private val kind: Kind, private val name: Stri
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        // Whoever has animations turned off sees where it would be on its way.
-        if (!ValueAnimator.areAnimatorsEnabled()) { show(START + (END - START) * .3f); return }
-        clock = ValueAnimator.ofFloat(0f, 2f).apply { duration = 2 * ROUND; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator(); addUpdateListener { show(it.animatedValue as Float) }; start() }
+        clock = play(2, ::show)
     }
     override fun onDetachedFromWindow() { clock?.cancel(); clock = null; super.onDetachedFromWindow() }
 
@@ -166,20 +166,59 @@ internal class Motion(c: Context, private val kind: Kind, private val name: Stri
         private fun dock(c: Canvas) { val r = spot(0); for (i in 0..2) c.icon(i + 1, RectF(r).apply { offset(cell * i, this@Motion.height * .7f) }) }
     }
 
-    private fun small(b: Bitmap): Bitmap {
-        // In steps, as one large step would leave out much of the picture.
-        val want = dp(24); var x = b; while (x.width >= 2 * want) x = createBitmap(x.width / 2, x.height / 2).also { to -> Canvas(to).drawBitmap(x, null, RectF(0f, 0f, to.width.toFloat(), to.height.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG)) }
-        return x
-    }
-
     companion object {
+        /** So many rounds, over and over. Whoever has animations turned off sees where it would be on its way. */
+        internal fun play(rounds: Int, show: (Float) -> Unit): ValueAnimator? {
+            if (!ValueAnimator.areAnimatorsEnabled()) { show(START + (END - START) * .3f); return null }
+            return ValueAnimator.ofFloat(0f, rounds.toFloat()).apply { duration = rounds * ROUND; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator(); addUpdateListener { show(it.animatedValue as Float) }; start() }
+        }
         private const val HOME = 0; private const val NEXT = 1; private const val DRAWER = 2; private const val FOLDER = 3; private const val WINDOW = 4
         /** The icon that things come out of. */
         private const val OPENED = 5
         /** How long a round takes, and when in it things move: slower than on the real screen, as it is so small. */
         private const val ROUND = 2400L; const val START = .25f; const val END = .55f; const val BACK = .92f
-        private val SOFT: Interpolator = DecelerateInterpolator(1.8f); private val QUICK: Interpolator = DecelerateInterpolator(2f); private val EVEN: Interpolator = AccelerateDecelerateInterpolator(); private val OVER: Interpolator = OvershootInterpolator(2.2f)
+        internal val SOFT: Interpolator = DecelerateInterpolator(1.8f); private val QUICK: Interpolator = DecelerateInterpolator(2f); private val EVEN: Interpolator = AccelerateDecelerateInterpolator(); private val OVER: Interpolator = OvershootInterpolator(2.2f)
     }
+}
+
+/** An icon for one of the small phones. In steps, as one large step would leave out much of the picture. */
+private fun View.small(b: Bitmap): Bitmap {
+    val want = dp(24); var x = b; while (x.width >= 2 * want) x = createBitmap(x.width / 2, x.height / 2).also { to -> Canvas(to).drawBitmap(x, null, RectF(0f, 0f, to.width.toFloat(), to.height.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG)) }
+    return x
+}
+
+/** The lower end of a home screen on which pages are turned, with a page indicator as large as the real one. */
+@SuppressLint("ViewConstructor")
+internal class Turning(c: Context, private val style: String, color: Int) : View(c) {
+    private val app = App.of(c); private val icons = app.sampleApps().map { small(app.icons.of(it)) }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); private val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }; private val sky = Paint()
+    private var clock: ValueAnimator? = null
+
+    init {
+        // Two fit next to each other in a question, however narrow the screen.
+        minimumWidth = dp(((resources.configuration.screenWidthDp * .84f - 32) / 2 - 16).coerceIn(76f, 120f)); minimumHeight = dp(88)
+        clipToOutline = true; outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(11).toFloat()) }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); clock = Motion.play(2 * (PAGES - 1), ::show) }
+    override fun onDetachedFromWindow() { clock?.cancel(); clock = null; super.onDetachedFromWindow() }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { sky.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), 0xFF4A4C7B.toInt(), 0xFF8A6F9E.toInt(), Shader.TileMode.CLAMP) }
+
+    private var pos = 0f
+    /** Turns a page each round, to the last one and back again. */
+    fun show(time: Float) {
+        val t = Motion.SOFT.getInterpolation(((time % 1 - Motion.START) / (Motion.END - Motion.START)).coerceIn(0f, 1f)); val at = time.toInt() % (2 * (PAGES - 1)) + t
+        pos = if (at <= PAGES - 1) at else 2 * (PAGES - 1) - at; invalidate()
+    }
+
+    override fun onDraw(c: Canvas) {
+        c.drawPaint(sky); val w = width.toFloat(); val s = minOf(dp(26).toFloat(), w * .22f)
+        fun row(first: Int, left: Float, y: Float) { if (icons.isNotEmpty()) for (i in 0..2) { val x = left + w * (i + .5f) / 3; c.drawBitmap(icons[(first + i) % icons.size], null, RectF(x - s / 2, y - s / 2, x + s / 2, y + s / 2), paint) } }
+        for (i in 0 until PAGES) { val d = i - pos; if (d > -1 && d < 1) row(3 * i + 3, if (rtl) -d * w else d * w, height * .24f) }
+        row(0, 0f, height * .78f); PageIndicator.draw(c, this, style, mark, PAGES, pos, height * .51f)
+    }
+
+    private companion object { const val PAGES = 3 }
 }
 
 /** A phone on its side with the dock at one of its edges. */

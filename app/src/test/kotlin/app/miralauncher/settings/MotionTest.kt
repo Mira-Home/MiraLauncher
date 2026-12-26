@@ -97,6 +97,24 @@ class MotionTest {
         d.findViewWithTag<View>("GLYPH").performClick(); settle(); assertEquals("GLYPH", app.prefs[P.iconStyle])
     }
 
+    /** Pages are turned, and what tells them apart follows in the user's colour. */
+    @Test fun pageIndicatorsPlay() { app.prefs[P.indicatorColor] = 0xFF00E000.toInt(); indicators("usual") }
+    @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun pageIndicatorsPlayOnANarrowScreen() = indicators("narrow")
+    @Test @Config(qualifiers = "ar-w360dp-h720dp-xhdpi") fun pageIndicatorsPlayFromRightToLeft() = indicators("rtl")
+    private fun indicators(name: String) = ask("home_indicator", R.string.page_indicator) { _, d ->
+        val all = d.all().filterIsInstance<Turning>(); save("indicators-$name", d.shot()); assertEquals(4, all.size); assertEquals("two in a row", 2, all.map { it.at()[1] }.toSet().size)
+        for (v in all) { val seen = android.graphics.Rect().also(v::getGlobalVisibleRect); assertEquals("all of it is seen", v.width to v.height, seen.width() to seen.height()) }
+        val times = listOf(0f, Motion.START + .1f, 1f, 2f, 3f, 4f); val shots = all.map { v -> times.map { t -> v.show(t); v.shot().px() } }
+        val sheet = Bitmap.createBitmap((all[0].width + 6) * all.size, (all[0].height + 6) * times.size, Bitmap.Config.ARGB_8888); Canvas(sheet).run { drawColor(-1); all.forEachIndexed { x, v -> times.forEachIndexed { y, t -> v.show(t); drawBitmap(v.shot(), x * (v.width + 6f), y * (v.height + 6f), null) } } }; save("indicators-$name-sheet", sheet)
+        for ((i, t) in times.withIndex()) assertEquals("at $t, each looks different", 4, shots.map { it[i] }.toSet().size)
+        // Without one, only the icons tell, and here they all look alike.
+        for ((i, s) in shots.withIndex()) { assertEquals("three pages and one on the way", if (i < 3) 4 else 2, s.take(4).toSet().size); assertEquals("back again", s[2], s[4]); assertEquals("and over again", s[0], s[5]) }
+        // The same place on two pages: only the part between the icons tells them apart.
+        fun strip(l: List<Int>) = all[0].run { l.subList(width * (height * 46 / 100), width * (height * 56 / 100)) }
+        assertEquals("nothing there", strip(shots[3][0]), strip(shots[3][2])); for (i in 0..2) assertNotEquals(strip(shots[i][0]), strip(shots[i][2]))
+        d.findViewWithTag<View>("LINE").performClick(); settle(); assertEquals("LINE", app.prefs[P.indicator])
+    }
+
     /** What is drawn for each place has the dock at that place. */
     @Test fun theDockAtEachSide() = ask("dock", R.string.placement) { _, d ->
         save("dock-side-popup", d.shot()); val all = d.all().filterIsInstance<OnItsSide>(); assertEquals(3, all.size); assertTrue(all.all { it.width > it.height })

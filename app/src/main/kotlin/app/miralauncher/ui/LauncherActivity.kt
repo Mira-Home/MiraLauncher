@@ -1501,29 +1501,35 @@ class PageIndicator(private val l: LauncherActivity, private val style: String, 
 
     override fun onDraw(c: Canvas) {
         val n = pager.childCount
-        if (n < 2 || style == "NONE") return
-        val pos = if (pager.infinite) Math.floorMod((pager.position * 1000).toInt(), n * 1000) / 1000f else pager.position.coerceIn(0f, n - 1f)
-        val cy = height / 2f
-        if (rtl) c.scale(-1f, 1f, width / 2f, cy)
-        if (style == "LINE") {
-            val w = width / n.toFloat(); val t = dp(2).toFloat()
-            paint.alpha = 220; c.drawRect(pos * w, cy - t / 2, (pos + 1) * w, cy + t / 2, paint)
-        } else for (i in 0 until n) {
-            val near = maxOf(0f, 1 - abs(i - pos))
-            if (style == "CIRCLE") {
-                val x = width / 2f + (i - (n - 1) / 2f) * dp(16); val r = dp(3.5f).toFloat()
-                paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1.2f).toFloat(); paint.alpha = 220; c.drawCircle(x, cy, r, paint)
-                paint.style = Paint.Style.FILL; paint.alpha = (220 * near).toInt(); c.drawCircle(x, cy, r, paint)
-                continue
-            }
-            paint.alpha = (110 + 145 * near).toInt()
-            c.drawCircle(width / 2f + (i - (n - 1) / 2f) * dp(14), cy, dp(2.5f + 1.2f * near).toFloat(), paint)
-        }
+        draw(c, this, style, paint, n, if (pager.infinite) Math.floorMod((pager.position * 1000).toInt(), n.coerceAtLeast(1) * 1000) / 1000f else pager.position.coerceIn(0f, maxOf(n - 1f, 0f)), height / 2f)
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (pager.childCount < 2) return false
         if (e.actionMasked == MotionEvent.ACTION_UP) pager.goTo(((if (rtl) width - e.x else e.x) / width * pager.childCount).toInt().coerceIn(0, pager.childCount - 1))
         return true
+    }
+
+    companion object {
+        /** On [v], as wide as that is, at the height [cy]: page [pos] of [n], where the pages may be on their way. */
+        fun draw(c: Canvas, v: View, style: String, paint: Paint, n: Int, pos: Float, cy: Float): Unit = v.run {
+            if (n < 2 || style == "NONE") return
+            val was = c.save(); if (rtl) c.scale(-1f, 1f, width / 2f, cy)
+            if (style == "LINE") {
+                val w = width / n.toFloat(); val t = dp(2).toFloat()
+                paint.alpha = 220; c.drawRect(pos * w, cy - t / 2, (pos + 1) * w, cy + t / 2, paint)
+            } else for (i in 0 until n) {
+                val near = maxOf(0f, 1 - abs(i - pos))
+                if (style == "CIRCLE") {
+                    val x = width / 2f + (i - (n - 1) / 2f) * dp(16); val r = dp(3.5f).toFloat()
+                    paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1.2f).toFloat(); paint.alpha = 220; c.drawCircle(x, cy, r, paint)
+                    paint.style = Paint.Style.FILL; paint.alpha = (220 * near).toInt(); c.drawCircle(x, cy, r, paint)
+                    continue
+                }
+                paint.alpha = (110 + 145 * near).toInt()
+                c.drawCircle(width / 2f + (i - (n - 1) / 2f) * dp(14), cy, dp(2.5f + 1.2f * near).toFloat(), paint)
+            }
+            c.restoreToCount(was)
+        }
     }
 }

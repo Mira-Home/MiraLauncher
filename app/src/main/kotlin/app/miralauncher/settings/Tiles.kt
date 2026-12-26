@@ -27,7 +27,7 @@ class Tiles(c: Context, private val pictures: (List<String>) -> List<View>) : Li
     override fun onClick() {
         val c = context; val values = entryValues.map { it.toString() }; val all = pictures(values)
         val ink = c.screen?.shades?.bar ?: Ink(c.colorOf(android.R.attr.colorBackground), c.colorOf(android.R.attr.textColorPrimary), c.colorOf(androidx.appcompat.R.attr.colorAccent))
-        val round = c.dp(16).toFloat(); val ground = ColorUtils.blendARGB(ink.ground, ink.text, .1f); val rows = Rows(c, all.any { it.minimumHeight > c.dp(100) })
+        val round = c.dp(16).toFloat(); val ground = ColorUtils.blendARGB(ink.ground, ink.text, .1f); val rows = Rows(c, all.any { it.minimumHeight > c.dp(100) || it.minimumWidth > c.dp(80) })
         values.forEachIndexed { i, id ->
             val on = id == value; val words = entries[i]
             rows.addView(LinearLayout(c).apply {
