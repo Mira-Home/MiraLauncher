@@ -61,6 +61,15 @@ class SettingsDialogTest {
         d = a.open(R.string.open_folders); d.hex().setText("#FF336699"); d.press(AlertDialog.BUTTON_NEGATIVE); assertEquals("cancelled", 0, app.prefs[folder])
     }
 
+    /** What is written on a badge goes by the badge's own colour, which may be changed on the same page. */
+    @Test fun whatIsOnABadgeFollowsIt() { app.prefs[P.badgeStyle] = "COUNT"; app.prefs[P.badgeOutline] = true; page("badges") { a ->
+        for ((ground, ink) in listOf("#FFFFFFFF" to "#FF202124", "#FF000000" to "#FFFFFFFF")) {
+            var d = a.open(R.string.badge_colour); d.hex().setText(ground); d.press(AlertDialog.BUTTON_POSITIVE); settle()
+            for (x in listOf(R.string.badge_text_colour, R.string.outline_colour)) { assertEquals("Automatic", a.row(x).summary); d = a.open(x); assertEquals(ink, d.hex().text.toString()); d.press(AlertDialog.BUTTON_NEGATIVE) }
+        }
+        val d = a.open(R.string.badge_text_colour); d.hex().setText("#FF336699"); d.press(AlertDialog.BUTTON_POSITIVE); assertEquals(argb("#FF336699"), app.prefs[P.badgeText])
+    } }
+
     /** The dock has no background at first. Making it red is no use while it cannot be seen. */
     @Test fun aColorThatIsChosenCanBeSeen() = page("themes_night") { a ->
         app.prefs[P.dockColor] = 0; val d = a.open(R.string.page_dock); assertEquals("#00000000", d.hex().text.toString())

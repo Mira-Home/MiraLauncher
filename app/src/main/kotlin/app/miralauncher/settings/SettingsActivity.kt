@@ -359,7 +359,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     /** [auto] is what a colour is as long as it is not set, for one that need not be. */
-    private fun color(x: Pref<Int>, name: String, auto: (() -> Int)? = null, f: (() -> Unit)? = null) = Preference(ctx).add(name).apply {
+    private fun color(x: Pref<Int>, name: String, f: (() -> Unit)? = null, auto: (() -> Int)? = null) = Preference(ctx).add(name).apply {
         fun show() { val c = p[x]; val by = if (c == 0) auto?.invoke() else null; summary = if (by != null) str(R.string.color_automatic) else "#%08X".format(c); icon = Pickers.swatch(ctx, by ?: c) }
         show(); isIconSpaceReserved = true
         setOnPreferenceClickListener { Pickers.color(ctx, name, p[x], auto?.invoke()) { c -> p[x] = c; show(); f?.invoke() }; true }
@@ -1237,8 +1237,8 @@ class Page : PreferenceFragmentCompat() {
             slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); slider(P.badgeRadius, str(R.string.corner_radius), 0, 100, str(R.string.percent), 5)
             val on = { Look.textOn(p[P.badgeColor]) }
             switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour), f = again)
-            only(p[P.badgeStyle] != "DOT", str(R.string.badge_style)) { color(P.badgeText, str(R.string.badge_text_colour), on) }
-            switch(P.badgeOutline, str(R.string.outline)) { again() }; only(p[P.badgeOutline], str(R.string.outline)) { color(P.badgeLine, str(R.string.outline_colour), on) }
+            only(p[P.badgeStyle] != "DOT", str(R.string.badge_style)) { color(P.badgeText, str(R.string.badge_text_colour), auto = on) }
+            switch(P.badgeOutline, str(R.string.outline)) { again() }; only(p[P.badgeOutline], str(R.string.outline)) { color(P.badgeLine, str(R.string.outline_colour), auto = on) }
             switch(P.badgeOngoing, str(R.string.count_ongoing))
         }
         SwitchPreferenceCompat(ctx).add(str(R.string.badge_menu), str(R.string.badge_menu_about)) {
