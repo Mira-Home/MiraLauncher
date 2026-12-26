@@ -2,7 +2,7 @@ package app.miralauncher
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
-import android.os.Build
+import android.net.Uri
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,11 +16,14 @@ import app.miralauncher.online.Degrees
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.weather.Breezy
 import app.miralauncher.weather.WeatherFrom
+import org.breezyweather.datasharing.provider.ProviderLocation
+import org.breezyweather.datasharing.provider.ProviderUri
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.regex.Pattern
+import java.util.zip.GZIPInputStream
 
 /**
  * With the newest Breezy Weather, which `device-tests.sh` installs after Mira. How it shares the weather is still being tested over there. If this
@@ -45,8 +48,6 @@ class RealBreezyTest {
         open(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "weather"))
         assertTrue("no page about the weather", tap(exactly(app.getString(R.string.weather_from)))); assertTrue("not on offer", tap(exactly(app.getString(R.string.from_breezy))))
         val asks = !b.allowed(); assertTrue("nothing is explained", tap(exactly(app.getString(R.string.agree))))
-        // On a phone without a navigation bar, System UI of Android 8.0 fails in StatusBar.onKeyguardOccludedChanged at some windows, of other apps too. The question is still there behind the message about that.
-        if (Build.VERSION.SDK_INT == 26 && answer(By.res("android:id/aerr_close"), 4_000)) Log.w("MiraTest", "System UI has stopped")
         // Android 8.1 to 10 remember the answer even if Breezy Weather was uninstalled meanwhile.
         if (asks) assertTrue("Android does not ask", answer(By.res(Pattern.compile(".*:id/permission_allow_button"))))
         assertTrue("allowed, but nothing came of it", waitFor(10_000) { b.allowed() && WeatherFrom.ready(app) == WeatherFrom.BREEZY })
@@ -59,9 +60,16 @@ class RealBreezyTest {
             val x = b.look().second!!; assertTrue("it follows the phone", x.isCurrentPosition); val w = Breezy.read(x, Degrees.CELSIUS)
             assertTrue("$w", w != null && w.now in -70..60); assertTrue("${w!!.days}", w.days.isNotEmpty() && w.days.all { it.low <= it.high && it.low > -80 && it.high < 65 })
             theSameOnItsWidget(listOf(w, Breezy.read(x, Degrees.FAHRENHEIT)!!).map { it.now })
-        } else Log.w("MiraTest", "Breezy Weather has not found out where it is, so there was no weather to read")
+        } else Log.w("MiraTest", "Breezy Weather has not found out where it is, so there was no weather to read: ${sent()}")
         ins.runOnMainSync { WeatherFrom.use(app, null) }; device.pressHome()
     }
+
+    /** What Breezy Weather says itself, for the log. */
+    private fun sent() = app.contentResolver.query(Uri.parse("content://${Breezy.AUTHORITY}/${ProviderUri.LOCATIONS_PATH}"), null, null, null, null)!!.use { c ->
+        generateSequence { if (c.moveToNext()) c.getString(c.getColumnIndexOrThrow(ProviderLocation.COLUMN_ID)) to c.getString(c.getColumnIndexOrThrow(ProviderLocation.COLUMN_CITY)) else null }.toList()
+    }.map { (id, city) -> "$id in '$city': " + app.contentResolver.query(Uri.parse("content://${Breezy.AUTHORITY}/${ProviderUri.WEATHER_PATH}"), null, "${ProviderLocation.COLUMN_ID}=$id", null, null)!!.use { c ->
+        if (!c.moveToFirst()) "nothing" else c.getBlob(c.getColumnIndexOrThrow(ProviderLocation.COLUMN_WEATHER))?.let { GZIPInputStream(it.inputStream()).reader().readText().take(400) }
+    } }
 
     /** The other way for Mira to know the temperature, which has to come to the same. */
     private fun theSameOnItsWidget(expected: List<Int>) {

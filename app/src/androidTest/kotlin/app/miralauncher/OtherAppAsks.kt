@@ -17,7 +17,7 @@ class OtherAppAsks {
         val ins = InstrumentationRegistry.getInstrumentation(); val d = UiDevice.getInstance(ins); val c = ins.context
         c.startActivity(c.packageManager.getLaunchIntentForPackage("org.breezyweather")!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         fun tap(s: String) = d.wait(Until.findObject(By.text(Pattern.compile(Pattern.quote(s), Pattern.CASE_INSENSITIVE))), 8_000)?.click().also { android.util.Log.w("MiraTest", "$s: ${it != null}") }
-        tap("Add current location"); tap("Save"); tap("Allow"); Thread.sleep(3_000)
+        tap("Add current location"); tap("Save"); tap("Next"); tap("Allow"); Thread.sleep(3_000)
         android.util.Log.w("MiraTest", "message: ${d.findObject(By.res("android:id/aerr_close")) != null}, question: ${d.findObject(By.res(Pattern.compile(".*:id/permission_allow_button"))) != null}")
     }
 }

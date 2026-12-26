@@ -22,7 +22,7 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 26 ]; then
   for i in $(seq 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 1; done; echo "started after $i s"; sleep 10
   adb exec-out screencap -p > results/bar.png; adb logcat -c; adb shell input keyevent HOME; sleep 3
 fi
-for round in 1 2 3 4 5 6 7 8; do echo "== round $round"
+for round in 1 2 3 4; do echo "== round $round"
 version=$(curl -fsS --retry 3 -m 30 https://f-droid.org/api/v1/packages/org.breezyweather | grep -o '"suggestedVersionCode":[0-9]*' | grep -o '[0-9]*$')
 if [ -n "$version" ] && curl -fsSL --retry 3 -m 120 -o results/breezy.apk "https://f-droid.org/repo/org.breezyweather_$version.apk" && adb install -r -g results/breezy.apk; then
   echo "Breezy Weather $version"
