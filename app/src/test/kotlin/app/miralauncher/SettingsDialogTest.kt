@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.widget.EditText
 import android.widget.SeekBar
 import androidx.appcompat.app.AlertDialog
+import androidx.fragment.app.DialogFragment
+import androidx.preference.ListPreference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.TestPhone.all
@@ -78,6 +80,27 @@ class SettingsDialogTest {
             a.row(R.string.custom_address, androidx.preference.EditTextPreference::class.java).performClick(); settle(); val d = (a.supportFragmentManager.fragments.last { it is androidx.fragment.app.DialogFragment } as androidx.fragment.app.DialogFragment).requireDialog()
             val t = d.window!!.decorView.all().filterIsInstance<android.widget.TextView>().filter { it.isShown }.map { it.text.toString() }; d.window!!.decorView.picture("custom-address")
             assertTrue("$t", t.containsAll(listOf("Custom address", "Use an https:// address containing %s")))
+        }
+    }
+
+    /** With a quick finger, the list is another one before the question is there, or the page has been left. */
+    @Test fun aQuestionWhoseSettingIsGoneIsNotAsked() {
+        fun SettingsActivity.asked() = supportFragmentManager.fragments.filterIsInstance<DialogFragment>()
+        fun SettingsActivity.engine() = row(R.string.search_engine, ListPreference::class.java)
+        fun SettingsActivity.list() = supportFragmentManager.fragments.last { it is PreferenceFragmentCompat } as PreferenceFragmentCompat
+        page("search") { a -> val old = a.engine(); a.list().preferenceScreen.removeAll(); old.performClick(); settle(); assertEquals("a row from before", emptyList<DialogFragment>(), a.asked()) }
+        page("search") { a -> a.engine().performClick(); a.list().preferenceScreen.removeAll(); settle(); assertEquals("changed after the tap", 1, a.asked().size) }
+        page("search") { a -> val old = a.engine(); a.supportFragmentManager.beginTransaction().replace(android.R.id.content, androidx.fragment.app.Fragment()).addToBackStack(null).commit(); old.performClick(); settle(); assertEquals("the page was left", emptyList<DialogFragment>(), a.asked()) }
+    }
+
+    /** Turned, the phone brings an open question back. Here, the setting it is about has gone meanwhile. */
+    @Test fun aQuestionThatComesBackStillHasItsSetting() {
+        app.prefs[P.searchProvider] = "CUSTOM"
+        fun asked(a: SettingsActivity) = a.supportFragmentManager.fragments.filterIsInstance<DialogFragment>().size
+        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "search")).use { s ->
+            s.onActivity { a -> settle(); a.row(R.string.custom_address, androidx.preference.EditTextPreference::class.java).performClick(); settle(); assertEquals(1, asked(a)) }
+            s.recreate(); s.onActivity { a -> settle(); assertEquals("it is still there", 1, asked(a)); app.prefs[P.searchProvider] = "SYSTEM" }
+            s.recreate(); s.onActivity { a -> settle(); assertEquals("nothing to ask about", 0, asked(a)) }
         }
     }
 

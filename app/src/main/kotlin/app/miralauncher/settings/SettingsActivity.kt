@@ -466,10 +466,19 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
+    /** A question belongs to a setting that is on this page. Between a tap and the question, the page can be built anew without it, or be left: then there is nothing to ask. */
+    override fun onDisplayPreferenceDialog(x: Preference) {
+        if (!isAdded || isStateSaved) return
+        parentFragmentManager.executePendingTransactions()
+        if (view == null || findPreference<Preference>(x.key ?: return) == null) return
+        super.onDisplayPreferenceDialog(x); parentFragmentManager.executePendingTransactions()
+    }
+
     /** Coming from a search: brings the setting into view. */
     override fun onViewCreated(view: View, state: Bundle?) {
         super.onViewCreated(view, state); Bounce.on(listView); listView.itemAnimator = calm()
-        if (state != null) return
+        // Android brings an open question back, but its setting may not be there any more. It would be put together before it is dismissed, so it is also told not to be.
+        if (state != null) return parentFragmentManager.fragments.filterIsInstance<PreferenceDialogFragmentCompat>().filter { it.preference == null }.forEach { it.showsDialog = false; it.dismissAllowingStateLoss() }
         arguments?.getInt("at")?.takeIf { it > 0 }?.let { n -> view.post { if (this.view != null) (listView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.scrollToPositionWithOffset(n, 0) } }
         val name = arguments?.getString("find") ?: return
         fun all(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) all(it) else listOf(it) }

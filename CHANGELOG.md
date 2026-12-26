@@ -40,6 +40,7 @@ lines that were added since the one before it, and a release lists all of its se
 - In the theme Ink, tiles could not be told apart from the folder that they were in.
 - In landscape, a dock whose background goes on behind the navigation bar and that has no padding left a gap at the corners.
 - Turning the weather off and on again while it was still being fetched left it empty for a while.
+- Mira could stop if a setting was tapped just as the list around it changed.
 
 ## 0.4.0
 
