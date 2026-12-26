@@ -44,10 +44,11 @@ class RealBreezyTest {
         // As a user would. The permission is Breezy Weather's own, so it did not exist yet when Mira was installed.
         open(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "weather"))
         assertTrue("no page about the weather", tap(exactly(app.getString(R.string.weather_from)))); assertTrue("not on offer", tap(exactly(app.getString(R.string.from_breezy))))
-        assertTrue("nothing is explained", tap(exactly(app.getString(R.string.agree))))
+        val asks = !b.allowed(); assertTrue("nothing is explained", tap(exactly(app.getString(R.string.agree))))
         // On a phone without a navigation bar, System UI of Android 8.0 fails in StatusBar.onKeyguardOccludedChanged at some windows, of other apps too. The question is still there behind the message about that.
         if (Build.VERSION.SDK_INT == 26 && answer(By.res("android:id/aerr_close"), 4_000)) Log.w("MiraTest", "System UI has stopped")
-        assertTrue("Android does not ask", answer(By.res(Pattern.compile(".*:id/permission_allow_button"))))
+        // Android 8.1 to 10 remember the answer even if Breezy Weather was uninstalled meanwhile.
+        if (asks) assertTrue("Android does not ask", answer(By.res(Pattern.compile(".*:id/permission_allow_button"))))
         assertTrue("allowed, but nothing came of it", waitFor(10_000) { b.allowed() && WeatherFrom.ready(app) == WeatherFrom.BREEZY })
         assertEquals("no place yet", Breezy.State.EMPTY, b.look().first)
 

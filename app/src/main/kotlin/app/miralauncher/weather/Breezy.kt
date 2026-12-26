@@ -30,7 +30,7 @@ import java.util.zip.GZIPInputStream
  * is, remembers how far down in the list that was, and from then on asks for no more than that. Nothing of the answers is stored.
  */
 class Breezy(private val app: App) {
-    enum class State { /** Not installed, or too old to share anything. */ MISSING, /** It shares the weather in some way that is not known here. */ OTHER, /** It has no place yet, or no weather for it. */ EMPTY, READY }
+    enum class State { /** Not installed, or too old to share anything. */ MISSING, /** It shares the weather in some way that is not known here. */ OTHER, /** It has no place yet, or does not know how warm it is there. */ EMPTY, READY }
 
     /** How the last attempt went. Null before the first one. */
     var state: State? = null; private set
@@ -82,7 +82,8 @@ class Breezy(private val app: App) {
                 val here = all.here() ?: return State.EMPTY to null
                 // Its number can be another one the next time, so it is not kept.
                 val x = all.ask(ProviderUri.WEATHER_PATH, WHAT, "${ProviderLocation.COLUMN_ID}=${here.id}") { if (it.moveToFirst() && it.hasWeather()) BreezyLocation.toBreezyLocation(it) else null }
-                if (x?.weather == null) State.EMPTY to null else State.READY to x
+                // If only its forecast could not be fetched, Breezy Weather still shares the rest, as if it was new. Without a temperature, that is not enough here.
+                if (x == null || read(x, Degrees.CELSIUS) == null) State.EMPTY to null else State.READY to x
             } finally { all.close() }
         }
         catch (_: SecurityException) { State.EMPTY to null } // the permission has just been taken away

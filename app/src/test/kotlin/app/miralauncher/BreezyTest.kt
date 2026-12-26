@@ -174,6 +174,7 @@ class BreezyTest {
         assertEquals("not installed", Breezy.State.MISSING, state())
         begin(); assertEquals("no place", Breezy.State.EMPTY, state())
         FakeBreezy.spots = listOf(FakeBreezy.Spot("1&1&a", "Paris")); assertEquals("no weather for it yet", Breezy.State.EMPTY, state())
+        FakeBreezy.spots = listOf(FakeBreezy.Spot("1&1&a", "Paris", weather = BreezyWeather(refreshTime = System.currentTimeMillis()))); assertEquals("weather without a temperature", Breezy.State.EMPTY, state())
         FakeBreezy.spots = listOf(FakeBreezy.Spot("1&1&a", "Paris", weather = FakeBreezy.weather(3.0))); assertEquals(Breezy.State.READY, state())
         FakeBreezy.major = ProviderVersion.MAJOR + 1; FakeBreezy.asked.clear(); assertEquals("a new version", Breezy.State.OTHER, state()); assertEquals("and no more questions", listOf("version"), FakeBreezy.asked.toList()); FakeBreezy.major = ProviderVersion.MAJOR
         FakeBreezy.columns = FakeBreezy.ALL.filter { it != ProviderLocation.COLUMN_CITY }.toTypedArray(); assertEquals("a column is gone", Breezy.State.OTHER, state()); FakeBreezy.columns = FakeBreezy.ALL
@@ -182,7 +183,7 @@ class BreezyTest {
     }
 
     @Test fun theWeatherNow() {
-        fun read(w: BreezyWeather, unit: Degrees = Degrees.CELSIUS): Weather? { begin(FakeBreezy.Spot("1&1&a", "Paris", true, weather = w)); return Breezy.read(app.breezy.look().second!!, unit) }
+        fun read(w: BreezyWeather, unit: Degrees = Degrees.CELSIUS): Weather? { begin(FakeBreezy.Spot("1&1&a", "Paris", true, weather = w)); return app.breezy.look().second?.let { Breezy.read(it, unit) } }
         read(FakeBreezy.weather(-0.4))!!.run { assertEquals(0, now); assertEquals(Weather.Sky.RAIN, sky); assertTrue(day)
             assertEquals("today first, and no more than fit", (0L..3L).map { LocalDate.now(ZoneId.of("Europe/Berlin")).plusDays(it) }, days.map { it.date }); assertEquals(listOf(11, 1), days[0].run { listOf(high, low) }); assertEquals(Weather.Sky.SNOW, days[0].sky) }
         assertFalse(read(FakeBreezy.weather(5.0, light = false))!!.day)
