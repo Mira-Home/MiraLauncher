@@ -27,7 +27,11 @@ import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.press
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.texts
+import app.miralauncher.icons.WeatherIcons
+import app.miralauncher.model.AppOverride
+import app.miralauncher.model.Item
 import app.miralauncher.model.P
+import app.miralauncher.model.Shapes
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.weather.Spot
@@ -117,6 +121,42 @@ class WeatherWidgetTest {
             shadowOf(app.packageManager).run { val i = Intent(Intent.ACTION_MAIN).setPackage("t.wx"); for (c in listOf(Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_INFO)) addResolveInfoForIntent(Intent(i).addCategory(c), android.content.pm.ResolveInfo().apply { activityInfo = android.content.pm.ActivityInfo().apply { packageName = "t.wx"; name = "t.wx.Main" } }) }
             a.window.decorView.all().first { it.isShown && it.contentDescription == "24°" }.performClick(); settle(); assertEquals("t.wx", shadowOf(a).nextStartedActivity?.run { component?.packageName ?: `package` })
         }
+    }
+
+    /** Icons that show the weather have it from the widget as well: its picture, as Mira cannot know what that stands for, and the temperature. */
+    @Test fun anIconShowsWhatIsOnIt() {
+        fun look(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList()
+        /** White lines on nothing, as many widgets have it. */
+        val sun = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888).also { b -> val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 12f; strokeCap = Paint.Cap.ROUND }; val c = Canvas(b)
+            c.drawCircle(80f, 80f, 30f, p); repeat(8) { c.drawLine(80f, 26f, 80f, 10f, p); c.rotate(45f, 80f, 80f) } }
+        fun wait(what: String, until: () -> Boolean) { val end = System.currentTimeMillis() + 20_000; while (!until() && System.currentTimeMillis() < end) { Thread.sleep(10); settle() }; assertTrue(what, until()) }
+        take(); install("t.wx" to "Sunny", "t.a1" to "One"); val a = app.apps.all.first { it.label == "One" }
+        app.store.setOverride(AppOverride(a.key, null, WeatherIcons.of(app, "dark", null)!!.bytes())); app.store.save(Item(title = "One", target = a.target)); app.icons.forgetAll()
+        val seen = LinkedHashMap<String, Bitmap>(); fun all(name: String) { for (g in WeatherIcons.OWN.keys) seen["$name $g"] = app.icons.unstyled(WeatherIcons.of(app, g, null)!!.bytes(), "CIRCLE")!! }
+        launcher { l ->
+            settle(); val unknown = look(app.icons.of(a)); all("unknown")
+            show(widget("25°", sun)); wait("the icon on the home screen follows") { look(app.icons.of(a)) != unknown }; val now = look(app.icons.of(a)); all("sun"); l.picture("widget-icon")
+            show(widget("25°", sun.copy(Bitmap.Config.ARGB_8888, false))); val m = app.weatherWidget.moment; show(widget("25°", sun)); assertEquals("the same is not drawn anew", m, app.weatherWidget.moment)
+            show(widget("-14°", flat(Color.YELLOW, other = Color.BLUE))); wait("and again") { look(app.icons.of(a)) != now }; all("in colour")
+            show(widget("25°")); all("no picture"); show(widget("294 K", sun)); all("kelvins")
+            WeatherFrom.use(app, null); app.icons.tick(); wait("without it, nothing is known") { look(app.icons.of(a)) == unknown }
+        }
+        assertEquals("each looks different", seen.size, seen.values.map(::look).toSet().size)
+        val s = seen.values.first().width; val b = Bitmap.createBitmap(s * 3, s * seen.size / 3, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFF6A7488.toInt()); seen.values.forEachIndexed { i, x -> c.drawBitmap(x, i % 3 * s.toFloat(), i / 3 * s.toFloat(), null) }
+        System.getenv("PICTURES")?.let { f -> java.io.File(f, "widget-icons.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+    }
+
+    /** Whatever the shape cuts off, it must not be a part of the number or of the picture. */
+    @Test fun allOfItFitsInEveryShape() {
+        take(); val all = ArrayList<Bitmap>()
+        for ((text, picture) in listOf("-14°" to flat(Color.WHITE), "-88°" to null, "104°" to null, "294 K" to null)) {
+            show(widget(text, picture)); val m = WeatherIcons.of(app, "dark", null)!!
+            fun ink(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.let { l -> l.indices.filterTo(HashSet()) { Color.red(l[it]) > 200 && Color.alpha(l[it]) > 200 } }
+            val whole = ink(app.icons.unstyled(m.bytes(), "SQUARE")!!); assertTrue(text, whole.size > 40)
+            for (shape in Shapes.names - setOf("CUSTOM", "PACK")) { val b = app.icons.unstyled(m.bytes(), shape)!!; all += b; assertEquals("$text in $shape", 0, (whole - ink(b)).size) }
+        }
+        val s = all[0].width; val b = Bitmap.createBitmap(s * (all.size / 4), s * 4, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFF6A7488.toInt()); all.forEachIndexed { i, x -> c.drawBitmap(x, i % (all.size / 4) * s.toFloat(), i / (all.size / 4) * s.toFloat(), null) }
+        System.getenv("PICTURES")?.let { f -> java.io.File(f, "widget-shapes.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }
 
     /** White on white cannot be seen, but a picture with colours of its own keeps them. */

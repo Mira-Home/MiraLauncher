@@ -97,10 +97,11 @@ class WeatherWidget(private val app: App) {
     private val see = Runnable { see() }
     private fun soon() { ui.removeCallbacks(see); ui.post(see) }
 
-    private var value: WidgetReader.Number? = null
-    private var sign: Bitmap? = null
+    // Icons are drawn in the background.
+    @Volatile private var value: WidgetReader.Number? = null
+    @Volatile private var sign: Bitmap? = null
     /** A picture in one colour was made for the widget's own ground and takes the colour of what is around it here. */
-    private var plain = false
+    @Volatile var plain = false; private set
     private var seen = 0L
     var numbers: List<WidgetReader.Number> = emptyList(); private set
     var pictures: List<WidgetReader.Picture> = emptyList(); private set
@@ -117,15 +118,18 @@ class WeatherWidget(private val app: App) {
         val now = number?.let { s -> numbers.again(s) { it.spot } }
         // Some say "Updating…" for a while. The last number is good enough for that, but not for the whole day.
         if (now != null) { value = now; seen = System.currentTimeMillis() } else if (System.currentTimeMillis() - seen !in 0..LAST) value = null
-        if (now != null || value == null) picture?.let { s -> pictures.again(s) { it.spot } }.let { p -> sign = p?.view?.let(::draw); plain = sign?.let(::oneColour) == true }
-        watchers.toList().forEach { it() }
+        if (now != null || value == null) picture?.let { s -> pictures.again(s) { it.spot } }.let { p -> val b = p?.view?.let(::draw); if (b == null || sign?.sameAs(b) != true) { sign = b; plain = b?.let(::oneColour) == true } }
+        watchers.toList().forEach { it() }; app.icons.tick()
     }
     private fun exactly(n: Int) = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
 
-    /** What is known now. In one line with other things there, a picture in one colour gets their [ink]. */
-    fun glance(ink: Int): WeatherFrom.Glance? {
+    /** The same for as long as the same can be seen on it. Null as long as nothing is known. */
+    val moment: Any? get() = value?.let { listOf(it.value, it.kelvin, sign) }
+
+    /** What is known now. In one line with other things there, a picture in one colour gets their [ink], if there is one. */
+    fun glance(ink: Int?): WeatherFrom.Glance? {
         val n = value ?: return null; val t = app.str(if (n.kelvin) R.string.kelvins else R.string.degrees, n.value)
-        return WeatherFrom.Glance(sign?.let { BitmapDrawable(app.resources, it).apply { if (plain) colorFilter = PorterDuffColorFilter(ink, PorterDuff.Mode.SRC_IN) } }, t, t)
+        return WeatherFrom.Glance(sign?.let { BitmapDrawable(app.resources, it).apply { if (plain && ink != null) colorFilter = PorterDuffColorFilter(ink, PorterDuff.Mode.SRC_IN) } }, t, t)
     }
 
     fun drawn(p: WidgetReader.Picture): Drawable? = draw(p.view)?.let { BitmapDrawable(app.resources, it) }
