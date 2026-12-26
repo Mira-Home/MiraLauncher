@@ -533,6 +533,8 @@
     <string name="starts">Vrijeme početka</string>
     <string name="ends">Vrijeme završetka</string>
     <string name="applies_to">Primjenjuje se na</string>
+    <string name="pure_black">Potpuno crno</string>
+    <string name="pure_black_about">Potpuno crna boja s tankim obrubima za sve na što se primjenjuje tamni način. Štedi energiju na OLED zaslonima</string>
     <string name="drawer_icon">Ikona ladice s aplikacijama</string>
     <string name="menus">Izbornici</string>
     <string name="enable_actions">Omogući radnje pristupačnosti</string>

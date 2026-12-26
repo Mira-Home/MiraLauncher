@@ -19,7 +19,7 @@ object ThemePicture {
 
     /** Two that have this in common look the same, for a theme and the settings that it leaves to the user. */
     fun sameness(c: Context, t: Theme): Any {
-        val now = app.miralauncher.App.of(c).prefs; val uses = listOf(P.iconShape, P.folderIconShape, P.nightMode, P.glass, P.iconStyle, P.monochrome, P.iconTile, P.iconGlyph, P.iconManyTiles, P.searchBarColor, P.searchBarRadius, P.folderIconColor, P.drawerColor, P.dockColor, P.dockRadius, P.nightColor) + P.nightOwn.values + P.iconTiles
+        val now = app.miralauncher.App.of(c).prefs; val uses = listOf(P.iconShape, P.folderIconShape, P.nightMode, P.glass, P.iconStyle, P.monochrome, P.iconTile, P.iconGlyph, P.iconManyTiles, P.searchBarColor, P.searchBarRadius, P.folderIconColor, P.drawerColor, P.dockColor, P.dockRadius, P.nightColor, P.nightTargets, P.nightBlack, P.blackExcept) + P.nightOwn.values + P.iconTiles
         return listOf(t.painted, t.wallpaper?.contentHashCode(), Look.systemNight()) + uses.map { t.settings[it.key] ?: now[it] }
     }
 
@@ -31,7 +31,7 @@ object ThemePicture {
         fun shape(p: Pref<String>): String = get(p).let { if (it == "PACK" || it == "CUSTOM") "DEFAULT" else it }
         val system = app.miralauncher.ui.Look.systemNight()
         val night = get(P.nightMode).let { it == "ALWAYS" || it == "SYSTEM" && system }
-        fun color(p: Pref<Int>, own: String) = if (!night) get(p) else get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: app.miralauncher.ui.Look.atNight(own, ::get)
+        fun color(p: Pref<Int>, own: String) = if (!night) get(p) else if (get(P.nightBlack) && Look.blackens(own, ::get) && P.nightOwn.getValue(own).key !in get(P.blackExcept)) Color.BLACK else get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: app.miralauncher.ui.Look.atNight(own, ::get)
         val glass = get(P.glass); val style = get(P.iconStyle)
         val tones = if (style == "NORMAL" && get(P.monochrome) && Support.themedIcons) app.miralauncher.App.of(c).icons.tones(night) else null
         val out = createBitmap(w, h); val v = Canvas(out); val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); val u = w / 100f

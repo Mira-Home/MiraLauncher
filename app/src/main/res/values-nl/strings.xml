@@ -533,6 +533,8 @@
     <string name="starts">Begintijd</string>
     <string name="ends">Eindtijd</string>
     <string name="applies_to">Geldt voor</string>
+    <string name="pure_black">Puur zwart</string>
+    <string name="pure_black_about">Effen zwart met dunne randen, voor alles waarvoor de donkere modus geldt. Bespaart stroom op OLED-schermen</string>
     <string name="drawer_icon">Icoon van de app-lade</string>
     <string name="menus">Menu\'s</string>
     <string name="enable_actions">Toegankelijkheidsacties inschakelen</string>

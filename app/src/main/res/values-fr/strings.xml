@@ -533,6 +533,8 @@
     <string name="starts">Heure de début</string>
     <string name="ends">Heure de fin</string>
     <string name="applies_to">S’applique à</string>
+    <string name="pure_black">Noir pur</string>
+    <string name="pure_black_about">Noir uni avec de fins contours, pour tout ce à quoi s’applique le mode sombre. Économise de l’énergie sur les écrans OLED</string>
     <string name="drawer_icon">Icône du tiroir d’applis</string>
     <string name="menus">Menus</string>
     <string name="enable_actions">Activer les actions d’accessibilité</string>

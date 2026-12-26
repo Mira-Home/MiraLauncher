@@ -533,6 +533,8 @@
     <string name="starts">Время начала</string>
     <string name="ends">Время окончания</string>
     <string name="applies_to">Применяется к</string>
+    <string name="pure_black">Чистый чёрный</string>
+    <string name="pure_black_about">Сплошной чёрный цвет с тонкими контурами для всего, к чему применяется тёмный режим. Экономит заряд на экранах OLED</string>
     <string name="drawer_icon">Значок меню приложений</string>
     <string name="menus">Меню</string>
     <string name="enable_actions">Включить действия через специальные возможности</string>

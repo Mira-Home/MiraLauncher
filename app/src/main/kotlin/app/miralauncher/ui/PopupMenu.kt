@@ -178,7 +178,7 @@ class PopupMenu(c: Context, private val look: Look, ground: Int?, rows: List<Men
             p.reset(); p.addRoundRect(RectF(body).apply { inset(d, d) }, r, r, Path.Direction.CW)
             if (beakX >= 0) p.op(arrow(h, d), Path.Op.UNION)
         }
-        glass = if (look.glass) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape).apply { setBounds(0, 0, w, h + 2 * beak) } else null
+        glass = if (look.glassy(bg)) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape).apply { setBounds(0, 0, w, h + 2 * beak) } else null
     }
 
     /** The arrow, with a slightly rounded tip. It reaches a little into the menu, so that the two join without a seam. */

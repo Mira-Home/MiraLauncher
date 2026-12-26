@@ -374,15 +374,15 @@ class Page : PreferenceFragmentCompat() {
     private fun surface(what: String, name: String, dark: Boolean = false): Preference = Preference(ctx).add(name).apply {
         fun look() = Look(ctx, p, if (dark) true else null)
         fun source() = if (dark) Look.atNight(what) else look().source(what)
-        val l = look(); val x = source(); val own = x in P.nightOwn.values || what == "DRAWER_SEARCH"; val auto = own && p[x] == 0 || l.follows(what)
-        summary = listOfNotNull(if (auto) str(R.string.color_automatic) else "#%08X".format(p[x]), str(R.string.wallpaper_colours).takeIf { l.follows(what) }, str(R.string.page_night).takeIf { !dark && x === Look.atNight(what) }).joinToString(" · ")
+        val l = look(); val x = source(); val own = x in P.nightOwn.values || what == "DRAWER_SEARCH"; val auto = own && p[x] == 0 || l.follows(what) || l.isBlack(what)
+        summary = listOfNotNull(if (auto) str(R.string.color_automatic) else "#%08X".format(p[x]), str(R.string.wallpaper_colours).takeIf { l.follows(what) }, str(R.string.pure_black).takeIf { l.isBlack(what) }, str(R.string.page_night).takeIf { !dark && !l.isBlack(what) && x === Look.atNight(what) }).joinToString(" · ")
         icon = Pickers.swatch(ctx, l.of(what)); isIconSpaceReserved = true
         setOnPreferenceClickListener {
             val seen = look().of(what)
-            Pickers.color(ctx, name, if (auto) 0 else p[x], if (auto || own || look().couldFollow(what)) seen else null, { if (own) p[x] = 0; p[P.wallpaperExcept] -= x.key; again() }) { c ->
+            Pickers.color(ctx, name, if (auto) 0 else p[x], if (auto || own || look().couldFollow(what) || look().couldBeBlack(what)) seen else null, { if (!auto) { if (own) p[x] = 0; p[P.wallpaperExcept] -= x.key; p[P.blackExcept] -= x.key; again() } }) { c ->
                 // Only more or less see-through: that is no reason to part with the wallpaper.
                 if (look().follows(what) && what != "DRAWER_CARD" && (c xor seen) and 0xFFFFFF == 0) p[x] = androidx.core.graphics.ColorUtils.setAlphaComponent(look().set(what), c ushr 24)
-                else { p[x] = c; if (p[P.wallpaperColors] && c != 0 && Look.canFollow(what)) p[P.wallpaperExcept] += x.key }
+                else { p[x] = c; if (p[P.wallpaperColors] && c != 0 && Look.canFollow(what)) p[P.wallpaperExcept] += x.key; if (c != 0 && look().couldBeBlack(what)) p[P.blackExcept] += x.key }
                 again()
             }; true
         }
@@ -928,15 +928,16 @@ class Page : PreferenceFragmentCompat() {
             only(p[P.nightMode] == "TIME", str(R.string.page_night)) { time(P.nightStart, str(R.string.starts)); time(P.nightEnd, str(R.string.ends)) }
             only(p[P.nightMode] != "OFF", str(R.string.page_night)) {
                 many(P.nightTargets, str(R.string.applies_to), mapOf("SEARCH_BAR" to str(R.string.search_bar), "DRAWER" to str(R.string.action_app_drawer), "DRAWER_ICON" to str(R.string.drawer_icon), "FOLDER" to str(R.string.folders), "SEARCH" to str(R.string.search), "POPUP" to str(R.string.menus)))
+                switch(P.nightBlack, str(R.string.pure_black), str(R.string.pure_black_about)) { p[P.blackExcept] = emptySet(); again() }
                 sub("themes_night")
             }
         }
     }
 
     private fun nightColours() {
-        surface("NIGHT", str(R.string.background_color), true); only("SEARCH" in p[P.nightTargets], str(R.string.applies_to)) { surface("SEARCH", str(R.string.search_background), true) }
+        only(!p[P.nightBlack], str(R.string.pure_black)) { surface("NIGHT", str(R.string.background_color), true) }; only("SEARCH" in p[P.nightTargets], str(R.string.applies_to)) { surface("SEARCH", str(R.string.search_background), true) }
         section(str(R.string.night_colors)) {
-            note(str(R.string.night_colors_about))
+            if (!p[P.nightBlack]) note(str(R.string.night_colors_about)) // In pure black there is no such colour above.
             val names = mapOf("DOCK" to R.string.page_dock, "SEARCH_BAR" to R.string.search_bar, "DRAWER" to R.string.action_app_drawer, "DRAWER_CARD" to R.string.drawer_card, "DRAWER_SEARCH" to R.string.drawer_search_field, "FOLDER_ICON" to R.string.folder_icons, "FOLDER" to R.string.open_folders, "POPUP" to R.string.long_press_menu)
             // What dark mode leaves as it is has no use for a colour, and neither has what is not there.
             for ((k, n) in names) only(k == "DOCK" || k == "FOLDER_ICON" || k.substringBefore("_CARD").removeSuffix("_SEARCH") in p[P.nightTargets], str(R.string.applies_to)) { only(k != "DRAWER_CARD" || p[P.drawerCards], str(R.string.card_background)) { only(k != "DRAWER_SEARCH" || p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { surface(k, str(n), true) } } }

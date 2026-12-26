@@ -512,7 +512,7 @@ class LauncherActivity : AppCompatActivity() {
         v.label = nameOf(item)
         if (item.type == ItemType.FOLDER) {
             if (v.label.isEmpty()) v.contentDescription = str(R.string.folder_with, contentsOf(item).joinToString { nameOf(it).ifEmpty { str(R.string.folder_word) } })
-            val folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), p[P.folderIconOutline], p[P.glass])
+            val folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), look.folderLine, p[P.glass])
             v.folderLook = folderLook; v.refill = { preview(item, folderLook, style, 3) }; v.folder = v.refill!!()
             v.icon = ownIcon(item)
             v.setOnClickListener {

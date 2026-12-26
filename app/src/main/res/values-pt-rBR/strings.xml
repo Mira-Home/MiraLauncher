@@ -533,6 +533,8 @@
     <string name="starts">Hora de início</string>
     <string name="ends">Hora de término</string>
     <string name="applies_to">Aplica-se a</string>
+    <string name="pure_black">Preto puro</string>
+    <string name="pure_black_about">Preto sólido com contornos finos em tudo a que o modo escuro se aplica. Economiza energia em telas OLED</string>
     <string name="drawer_icon">Ícone da gaveta de apps</string>
     <string name="menus">Menus</string>
     <string name="enable_actions">Ativar ações de acessibilidade</string>

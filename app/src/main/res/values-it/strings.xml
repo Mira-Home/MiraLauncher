@@ -533,6 +533,8 @@
     <string name="starts">Ora di inizio</string>
     <string name="ends">Ora di fine</string>
     <string name="applies_to">Si applica a</string>
+    <string name="pure_black">Nero puro</string>
+    <string name="pure_black_about">Nero pieno con contorni sottili, per tutto ciò a cui si applica la modalità scura. Risparmia energia sugli schermi OLED</string>
     <string name="drawer_icon">Icona del drawer delle app</string>
     <string name="menus">Menu</string>
     <string name="enable_actions">Attiva le azioni di accessibilità</string>

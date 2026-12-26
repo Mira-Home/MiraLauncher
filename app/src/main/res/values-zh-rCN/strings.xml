@@ -533,6 +533,8 @@
     <string name="starts">开始时间</string>
     <string name="ends">结束时间</string>
     <string name="applies_to">应用于</string>
+    <string name="pure_black">纯黑</string>
+    <string name="pure_black_about">深色模式所应用的内容均显示为纯黑色并带有细边框。可在 OLED 屏幕上省电</string>
     <string name="drawer_icon">应用抽屉图标</string>
     <string name="menus">菜单</string>
     <string name="enable_actions">启用无障碍操作</string>

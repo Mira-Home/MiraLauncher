@@ -533,6 +533,8 @@
     <string name="starts">Başlangıç saati</string>
     <string name="ends">Bitiş saati</string>
     <string name="applies_to">Uygulandığı yer</string>
+    <string name="pure_black">Saf siyah</string>
+    <string name="pure_black_about">Koyu modun uygulandığı her şey ince kenarlıklarla tamamen siyah olur. OLED ekranlarda güç tasarrufu sağlar</string>
     <string name="drawer_icon">Çekmece simgesi</string>
     <string name="menus">Menü</string>
     <string name="enable_actions">Erişilebilirlik işlemlerini etkinleştir</string>

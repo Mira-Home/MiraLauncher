@@ -17,7 +17,7 @@ internal object Ready {
      */
     private fun coat(dark: Boolean, paper: Long, card: Long, dim: Long, ink: Long, home: Long = ink, tile: Long = card, glyph: Long = ink, pouch: Long = dim, window: Long = card, dock: Long = 0, badge: Long = glyph, dots: Long = home, vararg more: Pair<Pref<*>, Any>): Map<String, Any> {
         val onDark = androidx.core.graphics.ColorUtils.calculateLuminance(home.c()) > .5
-        return mapOf(P.nightMode.key to if (dark) "ALWAYS" else "OFF", P.iconStyle.key to "GLYPH", P.iconTile.key to tile.c(), P.iconGlyph.key to glyph.c(), P.iconManyTiles.key to false, P.glass.key to false, P.wallpaperColors.key to false,
+        return mapOf(P.nightMode.key to if (dark) "ALWAYS" else "OFF", P.iconStyle.key to "GLYPH", P.iconTile.key to tile.c(), P.iconGlyph.key to glyph.c(), P.iconManyTiles.key to false, P.glass.key to false, P.wallpaperColors.key to false, P.nightBlack.key to false,
             P.desktopCell.labelColor.key to home.c(), P.desktopCell.labelShadow.key to onDark, P.dockCell.labelColor.key to home.c(), P.dockCell.labelShadow.key to onDark, P.indicatorColor.key to dots.c(),
             P.dockColor.key to dock.c(), P.searchBarColor.key to card.c(), P.drawerColor.key to paper.c(), P.drawerSearchColor.key to dim.c(), P.drawerCell.labelColor.key to ink.c(), P.folderCell.labelColor.key to ink.c(),
             P.folderIconColor.key to pouch.c(), P.folderBackground.key to window.c(), P.popupColor.key to card.c(), P.searchColor.key to paper.c(), P.searchNightColor.key to paper.c(), P.nightColor.key to paper.c(), P.badgeColor.key to badge.c(), P.badgeAutoColor.key to false, P.badgeText.key to 0, P.badgeLine.key to 0) +
@@ -25,7 +25,7 @@ internal object Ready {
     }
     private fun shape(s: String) = arrayOf<Pair<Pref<*>, Any>>(P.iconShape to s, P.folderIconShape to s)
     /** Panels of glass by day and by night. */
-    private fun glass(style: String, shape: String, day: LongArray, night: LongArray, mode: String?) = mapOf(P.iconStyle.key to style, P.glass.key to true, P.iconShape.key to shape, P.folderIconShape.key to shape, P.wallpaperColors.key to false,
+    private fun glass(style: String, shape: String, day: LongArray, night: LongArray, mode: String?) = mapOf(P.iconStyle.key to style, P.glass.key to true, P.iconShape.key to shape, P.folderIconShape.key to shape, P.wallpaperColors.key to false, P.nightBlack.key to false,
         P.dockColor.key to day[0].c(), P.dockRadius.key to 28, P.dockCorners.key to P.dockCorners.default, P.searchBarColor.key to day[1].c(), P.drawerColor.key to day[2].c(), P.drawerSearchColor.key to day[3].c(),
         P.folderIconColor.key to day[4].c(), P.folderBackground.key to day[5].c(), P.popupColor.key to day[6].c(), P.searchColor.key to day[7].c(), P.searchNightColor.key to night[7].c()) +
         night("DOCK" to night[0].c(), "SEARCH_BAR" to night[1].c(), "DRAWER" to night[2].c(), "DRAWER_SEARCH" to night[3].c(), "FOLDER_ICON" to night[4].c(), "FOLDER" to night[5].c(), "POPUP" to night[6].c()) + (if (mode == null) emptyMap() else mapOf(P.nightMode.key to mode))

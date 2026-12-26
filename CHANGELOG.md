@@ -24,6 +24,8 @@ lines that were added since the one before it, and a release lists all of its se
   - Your photos, which you can move and zoom.
   - Your phone's other wallpaper apps, such as those with live wallpapers.
 - With the icon style "One color", backgrounds can have several colors. Each icon gets the one closest to its own, as in the theme Retro.
+- Dark mode can be pure black: Settings › Themes › Pure black. The app drawer, open folders, the search and menus are then solid black
+  with thin outlines, which saves power on OLED screens. You can still choose another color for any of them.
 - The number or icon on a notification badge can have a color of its own, and so can its outline. Nova backups and themes bring theirs along.
 
 ### Changed

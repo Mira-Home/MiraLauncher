@@ -533,6 +533,8 @@
     <string name="starts">وقت البدء</string>
     <string name="ends">وقت الانتهاء</string>
     <string name="applies_to">ينطبق على</string>
+    <string name="pure_black">أسود خالص</string>
+    <string name="pure_black_about">أسود تام بحدود رفيعة لكل ما يُطبَّق عليه الوضع الداكن. يوفّر الطاقة على شاشات OLED</string>
     <string name="drawer_icon">رمز درج التطبيقات</string>
     <string name="menus">القائمة</string>
     <string name="enable_actions">تفعيل إجراءات تسهيل الاستخدام</string>

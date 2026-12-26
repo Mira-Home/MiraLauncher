@@ -35,7 +35,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Icon packs, per-app icons and names, themed icons, also for apps that bring none | Built; icons stored in a Nova backup: Tested |
 | Icon styles: one colour, with backgrounds in one or several colours, glass; glass panels | Unit tests |
 | Themes: save, switch, share, undo; Nova's `.novatheme` files | Unit tests, and read with the six themes that come with Nova 9 |
-| Dark mode | Always-on tested; schedule and follow-system: Built |
+| Dark mode, also in pure black | Always-on tested; schedule and follow-system: Built; pure black: Unit tests |
 | Gestures | Swipes, double taps, pinches, turns and the Home button: Tested; Menu button: Built |
 | Per-icon swipe actions | Built |
 | Actions needing accessibility (lock, recents, screenshot, power) | Tested |

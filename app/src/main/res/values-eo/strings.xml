@@ -533,6 +533,8 @@
     <string name="starts">Komenca horo</string>
     <string name="ends">Fina horo</string>
     <string name="applies_to">Validas por</string>
+    <string name="pure_black">Pura nigro</string>
+    <string name="pure_black_about">Plena nigro kun maldikaj konturoj, por ĉio, al kio aplikiĝas la malhela reĝimo. Ŝparas energion ĉe OLED-ekranoj</string>
     <string name="drawer_icon">Piktogramo de la aplikaĵujo</string>
     <string name="menus">Menuo</string>
     <string name="enable_actions">Ŝalti alireblecajn agojn</string>

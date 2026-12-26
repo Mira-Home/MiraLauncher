@@ -44,7 +44,7 @@ class MenuSample(c: Context) : Sample(c) {
 
     override fun fill() {
         val p = app.prefs; val look = Look(context, p); val s = if (drawer) look.drawerCell(context) else look.desktop(context)
-        removeAllViews(); over = if (drawer) ColorDrawable(look.drawer) else null; part = .3f
+        removeAllViews(); over = if (drawer) look.patch(look.drawer, look.drawer, radius) else null; part = .3f
         val rows = rows(); val stage = Stage(context)
         if (rows.isNotEmpty()) stage.addView(PopupMenu(context, look, if (drawer) look.seen(look.drawer) else null, rows, resources.displayMetrics.widthPixels - dp(16)) {}.still())
         stage.addView(IconView(context, s).apply { alone = true; icon = shown?.first?.let(app.icons::of) ?: app.icons.example(0) }, LayoutParams(s.iconSize, s.iconSize))

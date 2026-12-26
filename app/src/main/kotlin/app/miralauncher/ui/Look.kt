@@ -71,19 +71,25 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null) 
     /** The setting that a surface has its colour from now: the one for the day, or the one for the night. */
     fun source(name: String): Pref<Int> = DAY.getValue(name).let { day ->
         // These two have always kept their colour at night, unless one is set for it.
-        if (!night || (if (name in STEADY) p[atNight(name)] == 0 else (if (name.startsWith("DRAWER")) "DRAWER" else name) !in p[P.nightTargets])) day else atNight(name)
+        if (!night || (if (name in STEADY) p[atNight(name)] == 0 else target(name) !in p[P.nightTargets])) day else atNight(name)
     }
+
+    private val black = night && p[P.nightBlack]
+    /** Whether it could be black, as dark mode is, if no colour were chosen for it. A search bar that is only an outline or only words stays that. */
+    fun couldBeBlack(name: String) = black && blackens(name) { p[it] } && (name != "SEARCH_BAR" || Color.alpha(set(name)) > 0)
+    fun isBlack(name: String) = couldBeBlack(name) && atNight(name).key !in p[P.blackExcept]
 
     /** Whether the wallpaper has a colour for it. Not every phone tells one. */
     fun couldFollow(name: String) = tint != null && canFollow(name)
 
     /** Whether it has the wallpaper's colour, of whatever setting it would be. */
-    fun follows(name: String): Boolean = if (name == "DRAWER_CARD" && plain) follows("DRAWER") else couldFollow(name) && source(name).let { if (it in P.nightOwn.values && p[it] == 0) P.nightColor else it }.key !in p[P.wallpaperExcept]
+    fun follows(name: String): Boolean = if (isBlack(name)) false else if (name == "DRAWER_CARD" && plain) follows("DRAWER") else couldFollow(name) && source(name).let { if (it in P.nightOwn.values && p[it] == 0) P.nightColor else it }.key !in p[P.wallpaperExcept]
 
     /** What its setting says, before the wallpaper has a say. A setting for the night may have none. */
     fun set(name: String): Int = p[source(name)].let { if (it == 0 && source(name) in P.nightOwn.values) atNight(name) { x -> p[x] } else it }
 
     private fun surface(name: String): Int {
+        if (isBlack(name)) return Color.BLACK
         val base = set(name); if (tint == null || !follows(name)) return base
         val dark = textOn(base) == Color.WHITE
         return ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tint, if (dark) 0xFF0E0F12.toInt() else Color.WHITE, if (dark) .8f else .84f), Color.alpha(base))
@@ -93,13 +99,13 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null) 
     val drawer = surface("DRAWER")
     /** Whether cards have no colour of their own at night. Then they are a little lighter than what they lie on, whatever that is. */
     private val plain get() = source("DRAWER_CARD") in P.nightOwn.values && p[source("DRAWER_CARD")] == 0
-    val drawerCard = if (plain) ColorUtils.blendARGB(ColorUtils.setAlphaComponent(drawer, Color.alpha(p[atNight("DRAWER")].takeIf { it != 0 } ?: p[P.drawerCardColor])), Color.WHITE, .08f) else surface("DRAWER_CARD")
+    val drawerCard = if (plain && !isBlack("DRAWER_CARD")) ColorUtils.blendARGB(ColorUtils.setAlphaComponent(drawer, Color.alpha(p[atNight("DRAWER")].takeIf { it != 0 } ?: p[P.drawerCardColor])), Color.WHITE, .08f) else surface("DRAWER_CARD")
     val folder = surface("FOLDER")
     val popup = surface("POPUP")
     val searchBar = surface("SEARCH_BAR")
     val dock = set("DOCK")
     val folderIcon = set("FOLDER_ICON")
-    val drawerSearch = p[source("DRAWER_SEARCH")].takeIf { it != 0 }
+    val drawerSearch = if (isBlack("DRAWER_SEARCH")) Color.BLACK else p[source("DRAWER_SEARCH")].takeIf { it != 0 }
     val search = surface("SEARCH")
 
     /** What it looks like now. */
@@ -108,12 +114,21 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null) 
         "SEARCH_BAR" -> searchBar; "SEARCH" -> search; "DOCK" -> dock; "NIGHT" -> surface(name); else -> folderIcon
     }
 
+    /** Black on black is told apart by a thin line around it. */
+    private fun lined(d: GradientDrawable, color: Int) = d.apply { if (black && color == Color.BLACK) setStroke(c.dp(1), LINE) }
+    /** Something that is set off from the [ground] it is on: by a [shade], or by a line where that is black. */
+    fun patch(ground: Int, shade: Int, radius: Float) = if (black && ground == Color.BLACK) lined(rounded(ground, radius), ground) else rounded(shade, radius)
+    /** Glass has a sheen, which black has not. */
+    fun glassy(color: Int) = glass && Color.alpha(color) > 0 && !(black && color == Color.BLACK)
+    /** Folders that are as black as their window would not be seen on a black wallpaper. */
+    val folderLine = p[P.folderIconOutline] || p[P.folderMatch] && isBlack("FOLDER")
+
     /** A card in the app drawer, for one app or for all of them. */
-    fun card(c: Context) = rounded(drawerCard, c.dp(12).toFloat())
+    fun card(c: Context) = lined(rounded(drawerCard, c.dp(12).toFloat()), drawerCard)
 
     /** The background of a panel, with these corners as [GradientDrawable.setCornerRadii] takes them. */
     fun panel(color: Int, radii: FloatArray): Drawable {
-        if (!glass || Color.alpha(color) == 0) return GradientDrawable().apply { setColor(color); cornerRadii = radii }
+        if (!glassy(color)) return lined(GradientDrawable().apply { setColor(color); cornerRadii = radii }, color)
         return app.miralauncher.icons.IconStyle.Panel(color, radii, c.dp(54).toFloat())
     }
     fun panel(color: Int, radius: Float) = panel(color, FloatArray(8) { radius })
@@ -141,6 +156,12 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null) 
     companion object {
         private val DAY = mapOf("DOCK" to P.dockColor, "SEARCH_BAR" to P.searchBarColor, "DRAWER" to P.drawerColor, "DRAWER_CARD" to P.drawerCardColor, "DRAWER_SEARCH" to P.drawerSearchColor, "FOLDER_ICON" to P.folderIconColor, "FOLDER" to P.folderBackground, "POPUP" to P.popupColor, "SEARCH" to P.searchColor, "NIGHT" to P.nightColor)
         private val STEADY = setOf("DOCK", "FOLDER_ICON")
+        private const val LINE = 0x40FFFFFF
+        /** What dark mode has to apply to for this to be dark. */
+        private fun target(name: String) = if (name.startsWith("DRAWER")) "DRAWER" else name
+        /** Whether dark mode makes this black. */
+        fun blackens(name: String, get: (Pref<Set<String>>) -> Set<String>) = name !in STEADY && (name == "NIGHT" || target(name) in get(P.nightTargets))
+
         /** Whether the wallpaper may give it a colour. */
         fun canFollow(name: String) = name !in STEADY && name != "DRAWER_SEARCH"
         /** The setting for the night. "NIGHT" is the one for all that have none. */

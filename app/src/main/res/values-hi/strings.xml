@@ -533,6 +533,8 @@
     <string name="starts">शुरू होने का समय</string>
     <string name="ends">खत्म होने का समय</string>
     <string name="applies_to">इन पर लागू</string>
+    <string name="pure_black">पूरा काला</string>
+    <string name="pure_black_about">जिन पर गहरे रंग वाला मोड लागू होता है, वे पतली रूपरेखा के साथ पूरी तरह काले दिखते हैं। OLED स्क्रीन पर बैटरी बचती है</string>
     <string name="drawer_icon">ऐप ड्रॉअर का आइकॉन</string>
     <string name="menus">मेन्यू</string>
     <string name="enable_actions">सुलभता कार्रवाइयां चालू करें</string>

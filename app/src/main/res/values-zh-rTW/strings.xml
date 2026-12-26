@@ -533,6 +533,8 @@
     <string name="starts">開始時間</string>
     <string name="ends">結束時間</string>
     <string name="applies_to">套用於</string>
+    <string name="pure_black">純黑</string>
+    <string name="pure_black_about">深色模式所套用的內容均顯示為純黑色並帶有細框線。可在 OLED 螢幕上省電</string>
     <string name="drawer_icon">應用程式抽屜圖示</string>
     <string name="menus">選單</string>
     <string name="enable_actions">啟用無障礙動作</string>

@@ -533,6 +533,8 @@
     <string name="starts">Godzina rozpoczęcia</string>
     <string name="ends">Godzina zakończenia</string>
     <string name="applies_to">Dotyczy</string>
+    <string name="pure_black">Czysta czerń</string>
+    <string name="pure_black_about">Jednolita czerń z cienkimi obramowaniami wszędzie tam, gdzie działa tryb ciemny. Oszczędza energię na ekranach OLED</string>
     <string name="drawer_icon">Ikona szuflady aplikacji</string>
     <string name="menus">Menu</string>
     <string name="enable_actions">Włącz działania ułatwień dostępu</string>

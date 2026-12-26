@@ -663,6 +663,8 @@
     <string name="starts">Start time</string>
     <string name="ends">End time</string>
     <string name="applies_to">Applies to</string>
+    <string name="pure_black">Pure black</string>
+    <string name="pure_black_about">Solid black with thin outlines, for whatever dark mode applies to. Saves power on OLED screens</string>
     <string name="drawer_icon">App drawer icon</string>
     <string name="menus">Menus</string>
     <string name="enable_actions">Enable accessibility actions</string>

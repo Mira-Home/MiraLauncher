@@ -110,6 +110,20 @@ class ThemeTest {
         for (r in themes.ready()) { assertTrue(r.name, ThemeFile.keys.containsAll(r.settings.keys)); for ((k, v) in r.settings) assertEquals("$k in ${r.name}", P.byKey(k)!!.default is Set<*>, v is Set<*>) }
     }
 
+    /** Themes bring their own dark colours, which nobody would see under black. */
+    @Test fun pureBlackIsPartOfALook() {
+        val themes = Themes(app); val green = 0xFF103020.toInt(); fun seen() = Look(app, p).run { listOf(drawer, folder, popup, search) }
+        val black = List(4) { Color.BLACK }
+        p[P.nightMode] = "ALWAYS"; val before = ThemeFile.write(ThemeFile.current(app, "Before").run { Theme(name, author, settings - P.nightBlack.key - P.blackExcept.key, null) }); val was = seen()
+        p[P.nightBlack] = true; assertEquals(black, seen())
+        p[P.folderBackground] = green; p[P.nightOwn.getValue("FOLDER")] = green; p[P.blackExcept] = setOf(P.nightOwn.getValue("FOLDER").key); val mixed = seen(); assertEquals(listOf(Color.BLACK, green, Color.BLACK, Color.BLACK), mixed)
+        val mine = ThemeFile.read(app, ThemeFile.write(ThemeFile.current(app, "Mine")))
+        themes.apply(ThemeFile.read(app, nova(coal, null))); assertEquals("Coal", 0xFF050505.toInt(), Look(app, p).drawer); themes.undo(); assertEquals("and back", mixed, seen())
+        themes.apply(themes.ready().first { it.settings[P.nightMode.key] == "ALWAYS" }); assertFalse(Color.BLACK == Look(app, p).folder); themes.undo(); assertEquals("and back", mixed, seen())
+        themes.apply(ThemeFile.read(app, before)); assertFalse(p[P.nightBlack]); assertEquals("one from before there was this", was, seen())
+        themes.apply(mine); assertEquals(mixed, seen())
+    }
+
     /** White on red, a multicoloured picture on white, a picture with no tile, and a photo. */
     private fun icons(n: Int): List<Bitmap> {
         fun make(f: (Canvas, Paint) -> Unit) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { f(Canvas(it), Paint(Paint.ANTI_ALIAS_FLAG)) }

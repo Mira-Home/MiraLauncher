@@ -533,6 +533,8 @@
     <string name="starts">시작 시간</string>
     <string name="ends">종료 시간</string>
     <string name="applies_to">적용 대상</string>
+    <string name="pure_black">완전한 검은색</string>
+    <string name="pure_black_about">다크 모드가 적용되는 곳을 얇은 테두리가 있는 완전한 검은색으로 표시합니다. OLED 화면에서 전력을 절약합니다</string>
     <string name="drawer_icon">앱 서랍 아이콘</string>
     <string name="menus">메뉴</string>
     <string name="enable_actions">접근성 동작 사용 설정</string>

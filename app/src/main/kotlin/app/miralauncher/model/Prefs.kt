@@ -270,6 +270,11 @@ object P {
     val nightEnd = pref("night_end_minutes", 7 * 60, 0 until 24 * 60)
     val nightTargets = pref("night_targets", setOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"))
 
+    /** What dark mode applies to is black, whatever its colours: where a screen lights each point by itself, it lights none there. */
+    val nightBlack = pref("night_pure_black", false)
+    /** The settings of colours that were chosen since, and so are seen all the same. */
+    val blackExcept = pref("night_pure_black_except", emptySet<String>())
+
     /** A colour of its own at night for each surface. Fully clear means that [nightColor] does. */
     val nightOwn = listOf("DOCK", "SEARCH_BAR", "DRAWER", "DRAWER_CARD", "DRAWER_SEARCH", "FOLDER_ICON", "FOLDER", "POPUP").associateWith { pref("night_color_${it.lowercase()}", 0) }
 

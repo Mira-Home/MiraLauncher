@@ -194,7 +194,7 @@ class WidgetPanel(c: Context, bg: Int, list: WidgetList, words: Boolean = true, 
     private val field = if (!search) null else android.widget.EditText(c).apply {
         id = R.id.choice_search; textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         hint = c.str(R.string.search_widgets); contentDescription = hint; setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
-        setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt()); background = Look.rounded(tone and 0x14FFFFFF, dp(22).toFloat())
+        setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt()); background = Look(context, app.miralauncher.App.of(context).prefs).patch(bg, tone and 0x14FFFFFF, dp(22).toFloat())
         imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or searchKeyboard(App.of(c).prefs)
         doAfterTextChanged { list.filter(it.toString()) }
     }

@@ -533,6 +533,8 @@
     <string name="starts">開始時刻</string>
     <string name="ends">終了時刻</string>
     <string name="applies_to">適用先</string>
+    <string name="pure_black">純粋な黒</string>
+    <string name="pure_black_about">ダークモードの適用先が、細い枠線付きの真っ黒になります。有機EL（OLED）画面では電池の節約になります</string>
     <string name="drawer_icon">ドロワーのアイコン</string>
     <string name="menus">メニュー</string>
     <string name="enable_actions">ユーザー補助の操作を有効にする</string>

@@ -502,7 +502,7 @@ object NovaMapper {
             }
 
             choice("night_mode", P.nightMode, nights()); if (known) { set(P.nightStart, 22 * 60); set(P.nightEnd, 6 * 60) }
-            set(P.nightColor, int("night_mode_bg_color"))
+            int("night_mode_bg_color")?.let { set(P.nightColor, it); set(P.nightBlack, false) }
             val targets = mapOf("night_mode_auto_searchbar" to "SEARCH_BAR", "night_mode_auto_drawer" to "DRAWER", "night_mode_auto_folder" to "FOLDER", "night_mode_auto_search_window" to "SEARCH", "night_mode_auto_drawer_icon" to "DRAWER_ICON")
             if (targets.keys.any { it in src }) {
                 used += targets.keys

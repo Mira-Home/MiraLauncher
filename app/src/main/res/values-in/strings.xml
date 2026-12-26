@@ -533,6 +533,8 @@
     <string name="starts">Waktu mulai</string>
     <string name="ends">Waktu berakhir</string>
     <string name="applies_to">Berlaku untuk</string>
+    <string name="pure_black">Hitam pekat</string>
+    <string name="pure_black_about">Hitam solid dengan garis tepi tipis, untuk semua yang memakai mode gelap. Menghemat daya di layar OLED</string>
     <string name="drawer_icon">Ikon laci</string>
     <string name="menus">Menu</string>
     <string name="enable_actions">Aktifkan tindakan aksesibilitas</string>

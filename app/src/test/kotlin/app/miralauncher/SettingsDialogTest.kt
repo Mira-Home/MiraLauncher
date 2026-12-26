@@ -134,12 +134,15 @@ class SettingsDialogTest {
         Triple("folders_icon", R.string.background_color, "FOLDER_ICON"), Triple("menu", R.string.background_color, "POPUP"), Triple("dock", R.string.background_color, "DOCK"), Triple("home_bar", R.string.colour, "SEARCH_BAR"), Triple("search", R.string.background_color, "SEARCH"))
 
     /** Whatever is chosen shows at once, whether it is dark mode, whether colours come from the wallpaper, and what each has at night. */
-    private fun chosenShows(night: String, wallpaper: Boolean, own: Boolean) {
-        val p = app.prefs; p[P.nightMode] = night; p[P.wallpaperColors] = wallpaper; p[P.drawerCards] = true; p[P.folderMatch] = false; if (own) P.nightOwn.values.forEach { p[it] = argb("#FF402010") }
+    private fun chosenShows(night: String, wallpaper: Boolean, own: Boolean, black: Boolean = false) {
+        val p = app.prefs; p[P.nightBlack] = black; p[P.nightMode] = night; p[P.wallpaperColors] = wallpaper; p[P.drawerCards] = true; p[P.folderMatch] = false; if (own) P.nightOwn.values.forEach { p[it] = argb("#FF402010") }
         for ((where, title, what) in rows) {
             val name = "$night $wallpaper $own $where $what"
             fun now() = Look(app, p).of(what)
             val before = now(); val others = rows.map { it.third }.filter { it != what && !(what == "DRAWER" && it.startsWith("DRAWER_")) }.associateWith { Look(app, p).of(it) }
+            val kept = P.nightOwn[what]?.let { p[it] }
+            if (black && night == "ALWAYS" && what != "DOCK" && what != "FOLDER_ICON") { assertEquals("$name: black", Color.BLACK, before)
+                page(where) { a -> assertEquals("$name: says why", "Automatic · Pure black", a.row(title).summary); val d = a.open(title); d.press(AlertDialog.BUTTON_NEUTRAL); if (kept != null) assertEquals("$name: its colour is kept for later", kept, p[P.nightOwn.getValue(what)]) } }
             // The settings have these colours too, and start anew with other ones. So each step has its own.
             page(where) { a -> val d = a.open(title); assertEquals("$name: starts as it looks", "#%08X".format(before), d.hex().text.toString()); d.press(AlertDialog.BUTTON_POSITIVE); assertEquals("$name: nothing was changed", before, now()) }
             page(where) { a -> val d = a.open(title); d.hex().setText("#FF61FFFF"); d.press(AlertDialog.BUTTON_POSITIVE); assertEquals(name, argb("#FF61FFFF"), now()); for ((k, v) in others) assertEquals("$name: $k stays", v, Look(app, p).of(k)) }
@@ -149,6 +152,21 @@ class SettingsDialogTest {
     }
     @Test fun chosenShowsByDay() { for (w in listOf(false, true)) chosenShows("OFF", w, false) }
     @Test fun chosenShowsAtNight() { for (w in listOf(false, true)) chosenShows("ALWAYS", w, false) }
+    @Test fun chosenShowsInPureBlack() { for (w in listOf(false, true)) chosenShows("ALWAYS", w, false, true) }
+    @Test fun chosenShowsInPureBlackWithColorsForTheNight() { for (w in listOf(false, true)) chosenShows("ALWAYS", w, true, true) }
+    @Test fun byDayNothingIsBlack() = chosenShows("OFF", false, true, true)
+
+    /** It only covers the colours that there are, and turning it on again covers all of them. */
+    @Test fun pureBlackComesAndGoes() { val p = app.prefs; p[P.nightMode] = "ALWAYS"; p[P.drawerCards] = true; p[P.nightOwn.getValue("DRAWER")] = argb("#90402010"); val names = rows.map { it.third }; fun all() = names.associateWith { Look(app, p).of(it) }
+        val was = all(); fun turn() = page("themes") { a -> a.row(R.string.pure_black).performClick(); settle() }
+        turn(); assertTrue(p[P.nightBlack]); for ((k, c) in all()) assertEquals(k, if (k in setOf("DOCK", "FOLDER_ICON")) was[k] else Color.BLACK, c)
+        page("folders_window") { a -> val d = a.open(R.string.background_color); d.hex().setText("#FF61FFFF"); d.press(AlertDialog.BUTTON_POSITIVE) }; assertEquals(argb("#FF61FFFF"), Look(app, p).folder); assertEquals(Color.BLACK, Look(app, p).drawer)
+        turn(); assertEquals(was - "FOLDER", all() - "FOLDER"); turn(); assertEquals("black again", Color.BLACK, Look(app, p).folder)
+        p[P.nightTargets] = setOf("FOLDER"); assertEquals("only what dark mode is for", p[P.drawerColor], Look(app, p).drawer); assertEquals(Color.BLACK, Look(app, p).folder)
+        p[P.nightTargets] = P.nightTargets.default; p[P.searchBarColor] = 0; assertEquals("a search bar without a background stays so", 0, Color.alpha(Look(app, p).searchBar))
+    }
+    @Test fun whoeverLooksForOledFindsIt() { app.prefs[P.nightMode] = "ALWAYS"; ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java)).use { s -> s.onActivity { a -> settle(); a.findViewById<EditText>(R.id.settings_search).setText("oled"); settle()
+        assertTrue(a.window.decorView.all().filterIsInstance<android.widget.TextView>().any { it.isShown && it.text.toString() == "Pure black" }) } } }
     @Test fun chosenShowsAtNightWithColorsForIt() { for (w in listOf(false, true)) chosenShows("ALWAYS", w, true) }
 
     /** The whole picture on the page, not only what [Look] says. */

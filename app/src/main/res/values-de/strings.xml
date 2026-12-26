@@ -533,6 +533,8 @@
     <string name="starts">Beginn</string>
     <string name="ends">Ende</string>
     <string name="applies_to">Gilt für</string>
+    <string name="pure_black">Reines Schwarz</string>
+    <string name="pure_black_about">Tiefschwarz mit dünnen Umrissen, für alles, wofür der dunkle Modus gilt. Spart auf OLED-Displays Strom</string>
     <string name="drawer_icon">App-Drawer-Symbol</string>
     <string name="menus">Menüs</string>
     <string name="enable_actions">Aktionen über Bedienungshilfen aktivieren</string>

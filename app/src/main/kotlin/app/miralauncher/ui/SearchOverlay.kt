@@ -65,7 +65,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         }
     }.apply {
         hint = str(R.string.search); setSingleLine(); textSize = 18f; setTextColor(fg); setHintTextColor(fg and 0x80FFFFFF.toInt())
-        background = if (prefs[P.searchWindow]) null else Look.rounded(tone and 0x14FFFFFF, dp(26).toFloat()); setPaddingRelative(dp(20), 0, dp(56), 0)
+        background = if (prefs[P.searchWindow]) null else l.look.patch(bg, tone and 0x14FFFFFF, dp(26).toFloat()); setPaddingRelative(dp(20), 0, dp(56), 0)
         imeOptions = EditorInfo.IME_ACTION_SEARCH or searchKeyboard(prefs)
     }
 
@@ -87,7 +87,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     }
     /** A place for results of one kind: a card, if they are to have one. */
     private fun sheet() = LinearLayout(l).apply {
-        orientation = VERTICAL; if (cards) { background = Look.rounded(cardColor, dp(16).toFloat()); clipToOutline = true }
+        orientation = VERTICAL; if (cards) { background = l.look.patch(bg, cardColor, dp(16).toFloat()); clipToOutline = true }
         results.addView(this, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (cards) setMargins(dp(12), dp(4), dp(12), dp(4)) })
     }
 
@@ -242,7 +242,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         chips = shortcuts.filter { it.first.`package` == e.component.packageName && it.second == e.profile }.sortedBy { it.first.rank }.take(4)
         val i = Item(target = e.target, title = e.label, container = 0, profile = e.profile)
         results.addView(LinearLayout(l).apply {
-            id = R.id.search_best; orientation = VERTICAL; background = Look.rounded(tone and 0x1AFFFFFF, dp(20).toFloat()); setPadding(dp(4), dp(8), dp(4), dp(8))
+            id = R.id.search_best; orientation = VERTICAL; background = l.look.patch(bg, tone and 0x1AFFFFFF, dp(20).toFloat()); setPadding(dp(4), dp(8), dp(4), dp(8))
             addView(LinearLayout(l).apply {
                 addView(l.iconFor(i, CellStyle(l, prefs, P.drawerCell, ground, big = true), true).apply { label = e.inSearch(prefs) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
                 addView(android.widget.ImageView(l).apply {
@@ -266,7 +266,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             for ((name, icon, act) in all) addView(TextView(l).apply {
                 text = name; textSize = 15f; setTextColor(fg); gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0); compoundDrawablePadding = dp(8)
                 icon?.let { setCompoundDrawablesRelative(it.apply { val s = dp(if (it is BitmapDrawable) 24 else 18); setBounds(0, 0, s, s) }, null, null, null) }
-                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(fg and 0x33FFFFFF), Look.rounded(tone and 0x14FFFFFF, dp(20).toFloat()), Look.rounded(android.graphics.Color.WHITE, dp(20).toFloat())); setOnClickListener { act() }
+                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(fg and 0x33FFFFFF), l.look.patch(bg, tone and 0x14FFFFFF, dp(20).toFloat()), Look.rounded(android.graphics.Color.WHITE, dp(20).toFloat())); setOnClickListener { act() }
             }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(44)).apply { marginEnd = dp(8) })
         })
     }
