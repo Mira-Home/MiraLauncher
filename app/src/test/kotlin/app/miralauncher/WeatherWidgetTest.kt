@@ -164,6 +164,16 @@ class WeatherWidgetTest {
         }
     }
 
+    /** Somebody who only looks at another widget and then turns back keeps the one there was. */
+    @Test fun withoutAYesTheOneBeforeStays() {
+        take(); show(widget("5°")); val before = app.weatherWidget.kept!!.id; TestPhone.widget("t.wx", "Later", 80); shadowOf(AppWidgetManager.getInstance(app)).setAllowedToBindAppWidgets(false)
+        page { a ->
+            a.press(R.string.card_widget); shadowOf(a).receiveResult(shadowOf(a).nextStartedActivityForResult.intent, android.app.Activity.RESULT_OK, Intent().putExtra(PickerActivity.RESULT_WIDGET, "t.wx/t.wx.Later")); settle()
+            shadowOf(a).receiveResult(shadowOf(a).nextStartedActivityForResult.intent, android.app.Activity.RESULT_CANCELED, null); settle()
+            assertEquals(WeatherFrom.WIDGET, WeatherFrom.ready(app)); assertEquals(before, app.weatherWidget.kept!!.id); assertEquals("5°", app.weatherWidget.glance(0)!!.text)
+        }
+    }
+
     /** On a page, the widget is laid out after it has changed. */
     @Test fun itsPictureIsFoundOnceItIsLaidOut() {
         take(); val on = android.widget.FrameLayout(app); on.addView(hidden()); show(widget("5°", flat(Color.RED))); assertEquals("5°", app.weatherWidget.glance(0)!!.text)

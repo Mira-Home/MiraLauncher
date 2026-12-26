@@ -1026,14 +1026,13 @@ class Page : PreferenceFragmentCompat() {
     private val weatherWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val name = r.data?.getStringExtra(PickerActivity.RESULT_WIDGET) ?: return@registerForActivityResult; val w = app.weatherWidget
         val info = android.appwidget.AppWidgetManager.getInstance(ctx).installedProviders.firstOrNull { it.provider.flattenToString() == name } ?: return@registerForActivityResult
-        WeatherFrom.use(ctx, WeatherFrom.WIDGET)
         if (w.take(info)) configure() else try { allowWidget.launch(w.ask(info)) } catch (_: android.content.ActivityNotFoundException) { gaveUp() }
     }
     private val allowWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == android.app.Activity.RESULT_OK) configure() else gaveUp() }
     private fun configure() { if (!app.weatherWidget.configure(requireActivity(), SettingsActivity.WIDGET_SET)) ready(true) }
     /** The widget's own settings were left. */
-    fun ready(fine: Boolean) { if (fine) { app.weatherWidget.begin(); begun() } else gaveUp() }
-    private fun gaveUp() { WeatherFrom.use(ctx, null); reload() }
+    fun ready(fine: Boolean) { if (fine) { app.weatherWidget.begin(); WeatherFrom.use(ctx, WeatherFrom.WIDGET); begun() } else gaveUp() }
+    private fun gaveUp() { app.weatherWidget.giveUp(); reload() }
 
     /** One thing that needs the internet: asks before it is turned on, and [then] does what belongs to that. */
     private fun goOnline(what: Online, name: Int, tells: Int, x: Pref<String>, then: () -> Unit = {}) {

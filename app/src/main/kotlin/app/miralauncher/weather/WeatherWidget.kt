@@ -148,21 +148,31 @@ class WeatherWidget(private val app: App) {
 
     // ---- Choosing -------------------------------------------------------------------------------------------------
 
+    /** The one that is being chosen, by its number. It is not in use before [begin], so that whatever there was stays if it comes to nothing. In a file, as Mira may be ended while the user is in the settings of the widget. */
+    private var trying: Int?
+        get() = try { next.takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull() } catch (_: java.io.IOException) { null }
+        set(x) { if (x == null) next.delete() else next.writeText("$x") }
+    private val next get() = File(app.noBackupFilesDir, "weather_widget_next")
+
     /** Takes a widget of [i] in. What Android wants to be asked for that, [ask] does: true if it does not need to be. */
     fun take(i: AppWidgetProviderInfo): Boolean {
-        drop(); val id = host.allocateAppWidgetId(); kept = Kept(id, i.provider)
+        giveUp(); val id = host.allocateAppWidgetId(); trying = id
         return manager.bindAppWidgetIdIfAllowed(id, i.profile, i.provider, null)
     }
     /** Android's question whether Mira may show widgets. */
-    fun ask(i: AppWidgetProviderInfo) = android.content.Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, kept!!.id).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, i.provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, i.profile)
+    fun ask(i: AppWidgetProviderInfo) = android.content.Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, trying!!).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, i.provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, i.profile)
 
     /** Shows the widget's own settings, if it has any that come first. False if not. */
     fun configure(a: Activity, code: Int): Boolean {
-        val k = kept ?: return false; if (info?.configure == null) return false
-        return try { host.startAppWidgetConfigureActivityForResult(a, k.id, 0, code, null); true } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
+        val id = trying ?: return false; if (manager.getAppWidgetInfo(id)?.configure == null) return false
+        return try { host.startAppWidgetConfigureActivityForResult(a, id, 0, code, null); true } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
     }
-    /** It is there, and set up. */
-    fun begin() { made = null; if (looking.isNotEmpty()) { listen(); view() } }
+    /** It is there, and set up. Only now it takes the place of the one before it. */
+    fun begin() {
+        val id = trying ?: return; val i = manager.getAppWidgetInfo(id) ?: return giveUp()
+        drop(); kept = Kept(id, i.provider); trying = null; if (looking.isNotEmpty()) { listen(); view() }
+    }
+    fun giveUp() { trying?.let(host::deleteAppWidgetId); trying = null }
 
     fun choose(n: WidgetReader.Number) { kept = kept?.run { Kept(id, provider, n.spot, picture, settled) }; soon() }
     fun choose(p: WidgetReader.Picture?) { kept = kept?.run { Kept(id, provider, number, p?.spot, true) }; soon() }
