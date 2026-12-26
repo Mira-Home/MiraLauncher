@@ -56,7 +56,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Hidden apps, tabs and folders, folders first (*Prime*) | Yes |
 | Work apps in their own tab | New |
 | Close after opening an app, remember position | Yes |
-| Cards: weather, map locations | New: each asks before it goes online |
+| Cards: weather, map locations | New: each asks before it goes online. The weather can also come from another app |
 | Cards: media controls, with a compact view, search and share buttons, and a list of apps to leave out | New |
 | Own cards: one app, shortcut or widget and up to six actions, shown by time, Wi-Fi network, Bluetooth device or weather | New: an app, shortcut, action or widget, shown by time, headphones, a certain audio device, charging, Wi-Fi or the weather. Not a certain Wi-Fi network, as Android tells its name only to apps that may see where you are |
 

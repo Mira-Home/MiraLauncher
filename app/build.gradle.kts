@@ -87,8 +87,11 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
+    // How Breezy Weather shares the weather with other apps. There are no versions of it yet, so this is the commit that Breezy Weather 6.2 uses.
+    implementation("com.github.breezy-weather:breezy-weather-data-sharing-lib:628de1cfd5395e4501da3470e95b1d3fe59ee907")
     if (zoom) implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0") // to answer as Breezy Weather does
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.test.ext:junit:1.2.1")

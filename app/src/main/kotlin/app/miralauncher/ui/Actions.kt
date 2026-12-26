@@ -26,6 +26,7 @@ import app.miralauncher.overwrite
 import app.miralauncher.service.ActionService
 import app.miralauncher.settings.SettingsActivity
 import app.miralauncher.str
+import app.miralauncher.weather.WeatherFrom
 import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -184,6 +185,12 @@ class Actions(private val l: LauncherActivity) {
     }
 
     fun openStore() = guard { l.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MARKET).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+    /** The app that says what the weather is or, if that is none, a search for it. */
+    fun weather() {
+        val app = WeatherFrom.app(l) ?: return webSearch(l.str(R.string.weather_in, WeatherFrom.place(l)))
+        guard { l.packageManager.getLaunchIntentForPackage(app)?.let { l.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    }
 
     fun calendar() = guard { l.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 

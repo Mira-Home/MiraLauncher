@@ -91,7 +91,7 @@ class OnlineTest {
         install("t.a1" to "One"); p[P.cardPlaces] = setOf("DRAWER"); p[P.weatherPlace] = berlin.write(); p[P.searchBar] = "TOP"; p[P.searchBarButtons] = setOf("WEATHER"); Online.WEATHER.allow(app, true)
         val names = listOf(R.string.celsius, R.string.fahrenheit, R.string.kelvin).map(app::getString)
         fun choose(name: String?): String { var now = ""
-            androidx.test.core.app.ActivityScenario.launch<SettingsActivity>(android.content.Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "cards")).use { s -> s.onActivity { a ->
+            androidx.test.core.app.ActivityScenario.launch<SettingsActivity>(android.content.Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "weather")).use { s -> s.onActivity { a ->
                 settle(); val f = a.supportFragmentManager.fragments.last() as androidx.preference.PreferenceFragmentCompat; val x = f.findPreference<androidx.preference.ListPreference>(P.weatherUnit.key)!!
                 assertEquals(app.getString(R.string.temperature_unit), x.title); assertEquals(names, x.entries.map { it.toString() })
                 if (name != null) { f.scrollToPreference(x); settle(); a.picture("cards-unit"); x.performClick(); settle(); val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog; d.window!!.decorView.picture("weather-unit")
@@ -200,6 +200,7 @@ class OnlineTest {
                 fun dialog() = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
                 fun ok() { dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle() }
                 tap(R.string.moving_icons); repeat(10) { Thread.sleep(10); settle() }; x.picture("moving-choices-weather"); tap(R.string.weather_icon_sky)
+                assertEquals(listOf(R.string.from_online, R.string.from_breezy).map(app::getString), (0 until dialog().listView.count).map { dialog().listView.getItemAtPosition(it) }); dialog().listView.performItemClick(null, 0, 0); settle()
                 assertFalse("only a question so far", Online.WEATHER.allowed(app)); assertEquals(emptyList<String>(), asked)
                 ok(); assertTrue(Online.WEATHER.allowed(app)); assertEquals("nothing before a place is given", emptyList<String>(), asked)
                 dialog().findViewById<android.widget.EditText>(R.id.place_name)!!.setText("Berlin"); val before = dialog(); ok(); wait { dialog() !== before }
@@ -300,15 +301,17 @@ class OnlineTest {
             s.onActivity { a ->
                 fun line(n: String) = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().last().preferenceScreen.all().first { it.title == n }
                 fun dialog() = ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
-                settle(); assertEquals("Off", line("Weather").summary); line("Weather").onPreferenceClickListener!!.onPreferenceClick(line("Weather")); settle()
+                fun press(n: String) { line(n).run { onPreferenceClickListener!!.onPreferenceClick(this) }; settle() }
+                fun internet() { press("Weather from"); dialog().listView.let { it.performItemClick(null, 0, 0) }; settle() }
+                settle(); assertEquals("Off", line("Weather").summary); press("Weather"); assertEquals("Off", line("Weather from").summary); internet()
                 assertTrue("Open-Meteo" in dialog().findViewById<android.widget.TextView>(android.R.id.message)!!.text); dialog().window!!.decorView.picture("online-ask")
-                dialog().getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick(); settle(); assertFalse(Online.WEATHER.allowed(app)); assertEquals("Off", line("Weather").summary)
-                line("Weather").onPreferenceClickListener!!.onPreferenceClick(line("Weather")); settle(); dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle()
+                dialog().getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick(); settle(); assertFalse(Online.WEATHER.allowed(app)); assertEquals("Off", line("Weather from").summary)
+                internet(); dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle()
                 assertTrue(Online.WEATHER.allowed(app)); assertFalse("one yes is not two", Online.MAP.allowed(app)); assertEquals("not until Search is pressed", emptyList<String>(), asked)
                 fun field(v: android.view.View): android.widget.EditText? = v as? android.widget.EditText ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { field(g.getChildAt(it)) } }
                 val ask = dialog(); field(ask.window!!.decorView)!!.setText("Berlin"); ask.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); wait { dialog() !== ask }
                 assertEquals("Berlin, Germany", dialog().listView.adapter.getItem(0)); dialog().listView.let { it.performItemClick(null, 0, 0) }; settle()
-                assertEquals("Berlin, Germany", line("Weather").summary); assertEquals(1, asked.size); assertTrue(asked[0].startsWith("https://geocoding-api.open-meteo.com/"))
+                assertEquals("Berlin, Germany", line("Place").summary); assertEquals("The internet", line("Weather from").summary); assertEquals(1, asked.size); assertTrue(asked[0].startsWith("https://geocoding-api.open-meteo.com/"))
             }
         }
     }

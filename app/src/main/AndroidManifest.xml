@@ -22,6 +22,9 @@
     <!-- Only for hiding the clock. It cannot be granted on the phone: it takes a command from a computer. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
+    <!-- Reading the weather in the app Breezy Weather, for whoever chooses to have it from there. Android knows it only where that app is. -->
+    <uses-permission android:name="org.breezyweather.READ_PROVIDER" />
+
     <!-- Asked for by some launchers before they share their layout for import. -->
     <uses-permission android:name="com.android.launcher.permission.READ_SETTINGS" />
     <uses-permission android:name="com.android.launcher3.permission.READ_SETTINGS" />

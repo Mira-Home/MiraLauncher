@@ -7,6 +7,7 @@ import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
+import app.miralauncher.weather.WeatherFrom
 import org.json.JSONException
 import org.json.JSONObject
 import java.util.Locale
@@ -48,7 +49,7 @@ enum class Degrees(@StringRes val label: Int, @StringRes val written: Int) {
     companion object { fun of(p: Prefs) = entries.firstOrNull { it.name == p[P.weatherUnit] } ?: CELSIUS }
 }
 
-/** The weather at a place, from Open-Meteo. */
+/** The weather at a place, from Open-Meteo or an app. */
 class Weather(val now: Int, /** Says more than [sky]. */ val code: Int, val day: Boolean, val days: List<Day>, val unit: Degrees) {
     val sky get() = sky(code)
     /** Such as 21°, or 294 K. */
@@ -61,10 +62,12 @@ class Weather(val now: Int, /** Says more than [sky]. */ val code: Int, val day:
     companion object {
         private const val HOUR = 3_600_000L
 
-        /** At the place the user has chosen, as far as it is known. Asks for something newer only while somebody is [looking]. */
+        /** From where the user has chosen, as far as it is known. Asks for something newer only while somebody is [looking]. A widget does not tell enough for this. */
         fun at(c: Context, looking: Boolean, changed: () -> Unit): Weather? {
-            val p = App.of(c).prefs; val at = Place.read(p[P.weatherPlace]) ?: return null
-            val unit = Degrees.of(p); return Net.kept(c, Online.WEATHER, url(at, unit == Degrees.FAHRENHEIT), HOUR, looking, 6 * HOUR, changed)?.let { parse(it, unit) }
+            val p = App.of(c).prefs; val unit = Degrees.of(p); val from = WeatherFrom.chosen(c)
+            if (from == WeatherFrom.BREEZY) return App.of(c).breezy.at(looking, unit, changed)
+            val at = if (from == WeatherFrom.ONLINE) Place.read(p[P.weatherPlace]) ?: return null else return null
+            return Net.kept(c, Online.WEATHER, url(at, unit == Degrees.FAHRENHEIT), HOUR, looking, 6 * HOUR, changed)?.let { parse(it, unit) }
         }
 
         /** To about a kilometre: enough for the weather, and it says no more about the user than it has to. */

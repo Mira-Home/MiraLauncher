@@ -50,7 +50,7 @@ class MotionTest {
     /** Each is on its way in a manner of its own, and all begin and end alike. */
     private fun moves(page: String, title: Int, name: String, still: Set<String>, some: Int) = ask(page, title) { _, d ->
         val all = d.all().filterIsInstance<Motion>(); assertEquals(name, some, all.size); val names = all.map { v -> generateSequence<View>(v) { it.parent as? View }.first { it.tag is String }.tag as String }
-        val times = listOf(0f, .3f, .34f, .4f, .48f, .7f, .96f); val shots = all.map { v -> times.map { t -> v.show(t); v.shot(); v.shot() } } // what was faded needs to be drawn twice to be quite itself again
+        val times = listOf(0f) + listOf(.17f, .3f, .5f, .77f).map { Motion.START + (Motion.END - Motion.START) * it } + listOf(.7f, .95f); val shots = all.map { v -> times.map { t -> v.show(t); v.shot(); v.shot() } } // what was faded needs to be drawn twice to be quite itself again
         val w = all[0].width; val h = all[0].height; val sheet = Bitmap.createBitmap((w + 6) * all.size, (h + 6) * times.size, Bitmap.Config.ARGB_8888); Canvas(sheet).run { drawColor(-1); shots.forEachIndexed { x, l -> l.forEachIndexed { y, b -> drawBitmap(b, x * (w + 6f), y * (h + 6f), null) } } }; save("motion-$name", sheet)
         save("motion-$name-popup", d.shot())
         val first = shots.map { it[0].px() }; assertEquals("all begin alike", 1, first.toSet().size)
@@ -76,6 +76,14 @@ class MotionTest {
         val v = d.all().filterIsInstance<Motion>().first(); val seen = HashSet<List<Int>>(); repeat(60) { settle(80); seen += v.shot().px() }; assertTrue("${seen.size}", seen.size > 8)
         d.findViewWithTag<View>("CUBE").performClick(); settle(); assertEquals("CUBE", app.prefs[P.scrollEffect]); assertFalse("over with the question", v.isAttachedToWindow)
     }
+    private fun View.at() = IntArray(2).also(::getLocationInWindow)
+
+    /** Nobody should take what is in view for all there is. */
+    @Test fun itCanBeSeenThatThereIsMore() = ask("home_scroll", R.string.scroll_effect) { _, d ->
+        val scroll = d.all().filterIsInstance<android.widget.ScrollView>().single { v -> v.all().any { it is Motion } }; assertTrue(scroll.canScrollVertically(1)); assertFalse("the bar stays", scroll.isScrollbarFadingEnabled); assertTrue(scroll.isVerticalScrollBarEnabled && scroll.isVerticalFadingEdgeEnabled)
+        val end = scroll.at()[1] + scroll.height; val cut = d.all().filterIsInstance<Motion>().filter { it.at()[1] < end && it.at()[1] + it.height > end }; assertEquals("a row of two is cut", 2, cut.size); assertTrue(cut.all { end - it.at()[1] in it.height / 4..it.height * 3 / 4 })
+    }
+
     /** For whoever finds things that move hard to bear. */
     @Test fun nothingMovesWithoutAnimations() = ask("home_scroll", R.string.scroll_effect, 0f) { _, d ->
         val all = d.all().filterIsInstance<Motion>(); val then = all.map { it.shot().px() }; settle(1500); assertEquals(then, all.map { it.shot().px() }); assertTrue("still to be told apart", then.toSet().size > 9)

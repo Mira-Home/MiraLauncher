@@ -52,6 +52,7 @@ import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.count
 import app.miralauncher.str
+import app.miralauncher.weather.WeatherFrom
 
 class LauncherActivity : AppCompatActivity() {
     @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
@@ -177,7 +178,7 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onStart() {
         val began = android.os.SystemClock.uptimeMillis()
-        super.onStart(); widgets.start(); feed?.onStart()
+        super.onStart(); widgets.start(); if (WeatherFrom.chosen(this) == WeatherFrom.WIDGET) app.weatherWidget.look(this); feed?.onStart()
         // Only Android itself can send any of these.
         registerReceiver(time, android.content.IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_DATE_CHANGED) })
         app.icons.movers += onMoved; app.icons.tick(); root.removeCallbacks(second); second.run(); if (app.icons.late.isNotEmpty()) { onMoved(app.icons.late); app.icons.late.clear() }
@@ -249,7 +250,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         look(root); return seen
     }
-    override fun onStop() { unregisterReceiver(time); root.removeCallbacks(second); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); feed?.onStop(); super.onStop() }
+    override fun onStop() { unregisterReceiver(time); root.removeCallbacks(second); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); app.weatherWidget.leave(this); feed?.onStop(); super.onStop() }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); feed?.attach() }
     override fun onResume() {
         super.onResume()

@@ -11,12 +11,10 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.PathParser
-import app.miralauncher.App
 import app.miralauncher.R
-import app.miralauncher.model.P
-import app.miralauncher.online.Place
 import app.miralauncher.online.Weather
 import app.miralauncher.online.Weather.Sky
+import app.miralauncher.weather.WeatherFrom
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -85,6 +83,6 @@ class SkySign(private val c: Context, private val code: Int, private val day: Bo
             return (hours / 24.0 / 29.530588).let { it - kotlin.math.floor(it) }.toFloat()
         }
 
-        fun south(c: Context) = (Place.read(App.of(c).prefs[P.weatherPlace])?.lat ?: 0.0) < 0
+        fun south(c: Context) = WeatherFrom.south(c)
     }
 }

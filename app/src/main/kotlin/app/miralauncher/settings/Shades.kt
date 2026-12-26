@@ -9,16 +9,19 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.widget.AbsListView
 import android.widget.CheckedTextView
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.annotation.RequiresApi
@@ -29,9 +32,11 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.appcompat.widget.Toolbar
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.recyclerview.widget.RecyclerView
 import app.miralauncher.App
 import app.miralauncher.LongScreenshots
 import app.miralauncher.R
@@ -121,7 +126,7 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
         val s = shades
         if (s != null) {
             window.setBackgroundDrawable(ColorDrawable(s.page.ground)); supportActionBar?.setBackgroundDrawable(ColorDrawable(s.bar.ground))
-            @Suppress("DEPRECATION") if (android.os.Build.VERSION.SDK_INT < 35) window.statusBarColor = if (supportActionBar == null) s.page.ground else s.bar.ground
+            @Suppress("DEPRECATION") if (Build.VERSION.SDK_INT < 35) window.statusBarColor = if (supportActionBar == null) s.page.ground else s.bar.ground
             window.shade(s.page, s.bar)
             supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
                 override fun onFragmentStarted(m: FragmentManager, f: Fragment) { (f as? DialogFragment)?.dialog?.shade() }
@@ -167,9 +172,22 @@ class Question(c: Context) : AlertDialog.Builder(c) {
 
 /** Gives a dialog the colours of the screen below it. */
 fun Dialog.shade() {
-    val s = context.screen?.shades ?: return; val w = window ?: return
+    val w = window ?: return; val s = context.screen?.shades
+    w.decorView.viewTreeObserver.addOnPreDrawListener { more(w.decorView, s?.bar?.dim ?: context.colorOf(android.R.attr.textColorSecondary)); true }
+    if (s == null) return
     w.setBackgroundDrawable(InsetDrawable(Look.rounded(s.bar.ground, context.dp(26).toFloat()), context.dp(20), context.dp(16), context.dp(20), context.dp(16)))
     w.shade(s.bar, s.bar)
+}
+
+/** Shows that there is more than what is in view: its end fades, and the bar at the side stays. */
+private fun more(v: View, color: Int) {
+    if (v is ScrollView || v is NestedScrollView || v is AbsListView || v is RecyclerView) {
+        if (v.getTag(R.id.shaded) != null) return
+        v.setTag(R.id.shaded, true); v.isVerticalFadingEdgeEnabled = true; v.setFadingEdgeLength(v.context.dp(36))
+        // Before Android 10, one that comes without a bar cannot be given one.
+        if (Build.VERSION.SDK_INT >= 29) { v.verticalScrollbarThumbDrawable = Look.rounded(color, v.context.dp(2).toFloat()); v.scrollBarSize = v.context.dp(4); v.isVerticalScrollBarEnabled = true }
+        if (v.isVerticalScrollBarEnabled) v.isScrollbarFadingEnabled = false
+    } else if (v is ViewGroup) for (i in 0 until v.childCount) more(v.getChildAt(i), color)
 }
 
 /**

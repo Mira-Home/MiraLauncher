@@ -1132,7 +1132,7 @@
     <string name="card_sky">In certain weather</string>
     <!-- A kind of weather, such as "Rain" -->
     <string name="card_sky_is">Weather: %1$s</string>
-    <string name="card_sky_needs">This needs the weather. Turn it on and choose a place under “Online cards” first.</string>
+    <string name="card_sky_needs">This needs to know the weather. Set it up under “Weather” first. A weather widget does not tell enough for this.</string>
     <string name="card_empty">Empty, so it is not shown</string>
     <string name="card_widget">Widget</string>
     <string name="card_widget_height">Widget height</string>
@@ -1189,6 +1189,33 @@
     <string name="online_about">Each of these is off until you agree to it, and gets something new only while you look at it.</string>
     <string name="weather">Weather</string>
     <string name="weather_tells">Mira will go online for this.\n\nIt gets the forecast from Open-Meteo, a free service. Open-Meteo is told the name you search for and the place you choose, to about a kilometre, and sees your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
+    <!-- Where the weather comes from, as a setting: "Weather from: The internet" -->
+    <string name="weather_from">Weather from</string>
+    <string name="from_online">The internet</string>
+    <!-- Breezy Weather is the name of an app -->
+    <string name="from_breezy">Breezy Weather (experimental)</string>
+    <string name="from_widget">A weather widget</string>
+    <string name="weather_about">From the internet, for a place you type. From the app Breezy Weather, if you have it. Or from a widget of another weather app, which gives just the temperature. For the last two, Mira does not go online itself.</string>
+    <string name="weather_in_bar">Show in the search bar</string>
+    <string name="place">Place</string>
+    <string name="breezy" translatable="false">Breezy Weather</string>
+    <string name="breezy_tells">Mira gets all its weather from Breezy Weather, for the place that follows your phone there, or else for the first in its list.\n\nAndroid’s permission for this covers all the places you have saved there. Mira stores none of them, and sends nothing anywhere.\n\nThis is an experiment: Breezy Weather is still testing it, and an update can stop it from working.</string>
+    <string name="breezy_get">Get it</string>
+    <string name="breezy_missing">This needs the app Breezy Weather, version 6.1 or newer.</string>
+    <string name="breezy_refused">Mira is not allowed to read the weather there. Tap to change that.</string>
+    <string name="breezy_other">This version of Breezy Weather shares the weather in a way that Mira does not know yet.</string>
+    <string name="breezy_empty">It has no weather to share yet. Tap to open it and add a place.</string>
+    <string name="why_breezy">For the weather, if you want it from that app.</string>
+    <string name="choose_widget">Choose a widget</string>
+    <string name="temperature">Temperature</string>
+    <string name="choose_number">Choose a number</string>
+    <!-- Above a list of the numbers on a widget -->
+    <string name="which_temperature">Which of these is the temperature now?</string>
+    <!-- The picture on a widget that stands for the weather, such as a cloud -->
+    <string name="picture">Picture</string>
+    <string name="picture_n">Picture %1$d</string>
+    <string name="widget_tells">Mira keeps this widget out of sight and shows the temperature from it. It is as new as the weather app keeps it.</string>
+    <string name="widget_unread">There is no number on this widget that Mira can read. Some need a moment, or a place to be chosen in their app first. Others draw the temperature as a picture; another widget of the same app may work.</string>
     <!-- Searched for on the web, with the name of a place -->
     <string name="weather_in">Weather %1$s</string>
     <string name="map">Map</string>

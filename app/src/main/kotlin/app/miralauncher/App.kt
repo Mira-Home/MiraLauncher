@@ -15,6 +15,8 @@ class App : Application() {
     private val repo = lazy { AppRepo(this) }
     val apps by repo
     val icons by lazy { Icons(this) }
+    val breezy by lazy { app.miralauncher.weather.Breezy(this) }
+    val weatherWidget by lazy { app.miralauncher.weather.WeatherWidget(this) }
 
     /** Called when settings or layout were changed outside the launcher screen. */
     val listeners = LinkedHashSet<() -> Unit>()

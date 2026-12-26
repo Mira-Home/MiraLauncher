@@ -41,8 +41,8 @@ internal class Motion(c: Context, private val kind: Kind, private val name: Stri
     private var clock: ValueAnimator? = null
 
     init {
-        minimumWidth = dp(48); minimumHeight = dp(84); addView(under); addView(over); setWillNotDraw(false)
-        clipToOutline = true; outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(7).toFloat()) }
+        minimumWidth = dp(76); minimumHeight = dp(133); addView(under); addView(over); setWillNotDraw(false)
+        clipToOutline = true; outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(11).toFloat()) }
     }
 
     override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), MeasureSpec.getSize(h))
@@ -168,7 +168,7 @@ internal class Motion(c: Context, private val kind: Kind, private val name: Stri
 
     private fun small(b: Bitmap): Bitmap {
         // In steps, as one large step would leave out much of the picture.
-        val want = dp(16); var x = b; while (x.width >= 2 * want) x = createBitmap(x.width / 2, x.height / 2).also { to -> Canvas(to).drawBitmap(x, null, RectF(0f, 0f, to.width.toFloat(), to.height.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG)) }
+        val want = dp(24); var x = b; while (x.width >= 2 * want) x = createBitmap(x.width / 2, x.height / 2).also { to -> Canvas(to).drawBitmap(x, null, RectF(0f, 0f, to.width.toFloat(), to.height.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG)) }
         return x
     }
 

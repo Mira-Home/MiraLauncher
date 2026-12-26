@@ -11,6 +11,12 @@ lines that were added since the one before it, and a release lists all of its se
 - Ten more built-in themes, each with a look of its own: Mira, Aurora, Dune, Forest, Blossom, Lagoon, Neon, Yellow neon, Blueprint and
   Retro.
 - With the apps in the drawer on a card, each app can have a card of its own: Settings › App drawer › Background and cards.
+- The weather can come from another app instead of the internet. In that case Mira itself doesn't go online for it. Settings › Cards ›
+  Weather has the choice:
+  - **Breezy Weather (experimental)**: everything that shows the weather gets it from there, for the place that follows your phone in that
+    app. Needs version 6.1 or newer. Their way of sharing it is still being tested, so an update can stop this from working.
+  - **A weather widget**: Mira keeps a widget of any weather app out of sight and shows the temperature from it, in the search bar on the
+    home screen and on the weather card.
 - With the icon style "One color", backgrounds can have several colors. Each icon gets the one closest to its own, as in the theme Retro.
 
 ### Changed

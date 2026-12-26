@@ -55,6 +55,11 @@ import app.miralauncher.ui.Look
 import app.miralauncher.ui.Match
 import app.miralauncher.ui.Searches
 import app.miralauncher.ui.OwnFeed
+import app.miralauncher.weather.Breezy
+import app.miralauncher.weather.Spot
+import app.miralauncher.weather.WeatherFrom
+import app.miralauncher.weather.WidgetReader
+import app.miralauncher.weather.WidgetReader.again
 
 /** Pads content clear of the system bars, which apps now draw behind. */
 fun AppCompatActivity.fitSystemBars(v: View) {
@@ -112,7 +117,14 @@ class SettingsActivity : ShadedActivity() {
 
     override fun onResume() { super.onResume(); retitle() }
 
+    @Deprecated("Deprecated in Java") override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(code, result, data)
+        // Android starts a widget's own settings by itself, and only in this old way.
+        if (code == WIDGET_SET) page?.ready(result == RESULT_OK)
+    }
+
     companion object {
+        const val WIDGET_SET = 0x4D57
         const val EXTRA_PAGE = "app.miralauncher.PAGE"
         /** Coming back from a preview: how far the page was scrolled. */
         const val EXTRA_AT = "app.miralauncher.AT"
@@ -293,7 +305,7 @@ class Page : PreferenceFragmentCompat() {
         when (page) {
             null -> menu()
             "themes" -> themes(); "themes_night" -> nightColours(); "bars" -> bars(); "menu" -> longPress()
-            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "packs" -> packs(); "fill" -> fill()
+            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "weather" -> weather(); "packs" -> packs(); "fill" -> fill()
             "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions" -> permissions(); "setup_permissions" -> permissions(setup = true); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
     }
@@ -397,7 +409,7 @@ class Page : PreferenceFragmentCompat() {
     private var bare = false
 
     private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about) { go(id) }.apply { setIcon(ICONS.getValue(id)); isIconSpaceReserved = true }
-    private fun go(id: String, find: String? = null, section: String? = null) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find); putString("section", section) } }).addToBackStack(id).commit()
+    private fun go(id: String, find: String? = null, section: String? = null, bar: Boolean = false) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find); putString("section", section); putBoolean("bar", bar) } }).addToBackStack(id).commit()
 
     // ---- Finding a setting ----------------------------------------------------------------------------------------
 
@@ -494,7 +506,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     /** What a search bar can have at its end. The weather only once the user has agreed to fetch it. */
-    private fun barButtons() = mapOf("DATE" to str(R.string.date)) + (if (Online.WEATHER.allowed(ctx)) mapOf("WEATHER" to str(R.string.weather)) else emptyMap()) + mapOf( "VOICE" to str(R.string.action_voice_search), "ASSISTANT" to str(R.string.action_assistant), "GOOGLE" to "Google", "STORE" to str(R.string.app_store), "DRAWER" to str(R.string.action_app_drawer))
+    private fun barButtons() = mapOf("DATE" to str(R.string.date)) + (if (WeatherFrom.chosen(ctx) != null) mapOf("WEATHER" to str(R.string.weather)) else emptyMap()) + mapOf( "VOICE" to str(R.string.action_voice_search), "ASSISTANT" to str(R.string.action_assistant), "GOOGLE" to "Google", "STORE" to str(R.string.app_store), "DRAWER" to str(R.string.action_app_drawer))
 
     private fun home(part: String) { when (part) {
         "grid" -> { slider(P.desktopRows, str(R.string.rows), 2, 16); slider(P.desktopCols, str(R.string.columns), 2, 12); switch(P.subgrid, str(R.string.half_cell), str(R.string.half_cell_about))
@@ -512,7 +524,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.searchBarLogo, str(R.string.logo), mapOf("NONE" to str(R.string.none), "SEARCH" to str(R.string.logo_glass), "MIRA" to str(R.string.app_name)))
             many(P.searchBarButtons, str(R.string.bar_buttons), barButtons())
             open(P.searchBarAction, str(R.string.bar_opens))
-            goOnline(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace) { p[P.searchBarButtons] = p[P.searchBarButtons] + "WEATHER" }
+            weatherLink(bar = true)
         }
         "scroll" -> { choice(P.scrollEffect, str(R.string.scroll_effect), names(EFFECTS), pictures = playing(Motion.Kind.PAGES)); switch(P.infiniteScroll, str(R.string.infinite_scroll))
             choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse)))
@@ -933,10 +945,95 @@ class Page : PreferenceFragmentCompat() {
     /** What Mira goes online for. Nothing leaves the phone before the user has read what that would be and said yes. */
     private fun online() = section(str(R.string.online_cards)) {
         note(str(R.string.online_about))
-        goOnline(Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace)
-        if (Online.WEATHER.allowed(ctx)) choice(P.weatherUnit, str(R.string.temperature_unit), Degrees.entries.associate { it.name to str(it.label) })
+        weatherLink()
         goOnline(Online.MAP, R.string.map, R.string.map_tells, P.mapPlace)
     }
+
+    /** From the page about the search [bar], the weather is meant to be shown there. */
+    private fun weatherLink(bar: Boolean = false) = link(str(R.string.weather), WeatherFrom.chosen(ctx).let { if (it == null) str(R.string.off) else listOf(str(it.label), WeatherFrom.place(ctx)).filter(String::isNotEmpty).joinToString(" · ") }) { go("weather", bar = bar) }
+
+    /** Who tells the weather, and what about it depends on that. */
+    private fun weather() {
+        val from = WeatherFrom.chosen(ctx); val o = WeatherFrom.entries; val c = ctx
+        note(str(R.string.weather_about))
+        link(str(R.string.weather_from), str(from?.label ?: R.string.off)) {
+            Question(c).setTitle(str(R.string.weather_from)).setItems((o.map { str(it.label) } + str(R.string.off)).toTypedArray()) { _, i -> if (isAdded) when (o.getOrNull(i)) {
+                WeatherFrom.ONLINE -> weatherSetup.online({ begun() }) { reload() }
+                WeatherFrom.BREEZY -> weatherSetup.breezy { begun() }
+                WeatherFrom.WIDGET -> chooseWidget()
+                null -> { WeatherFrom.use(c, null); reload() }
+            } }.show()
+        }
+        val here = str(R.string.weather_from)
+        only(from != null, here) {
+            // In the set of what the bar has at its end, which it shares with the buttons.
+            SwitchPreferenceCompat(c).add(str(R.string.weather_in_bar)) { isPersistent = false; isChecked = "WEATHER" in p[P.searchBarButtons]; setOnPreferenceChangeListener { _, on -> p[P.searchBarButtons] = p[P.searchBarButtons].let { if (on == true) it + "WEATHER" else it - "WEATHER" }; true } }
+        }
+        only(from == WeatherFrom.ONLINE, here) { link(str(R.string.place), Place.read(p[P.weatherPlace])?.name ?: str(R.string.choose_place)) { GoOnline.place(c, Online.WEATHER, P.weatherPlace, { isAdded && !isStateSaved }) { reload() } } }
+        if (from == WeatherFrom.BREEZY && !bare && !indexing) breezy()
+        only(from == WeatherFrom.WIDGET, here) { widgetWeather() }
+        // What is on a widget is in the unit of the app that made it.
+        only(from != null && from != WeatherFrom.WIDGET, here) { choice(P.weatherUnit, str(R.string.temperature_unit), Degrees.entries.associate { it.name to str(it.label) }) }
+    }
+    private val weatherSetup = WeatherSetup(this) { activity?.takeIf { isAdded && !isStateSaved } }
+    /** The weather was just turned on. */
+    private fun begun() { if (arguments?.getBoolean("bar") == true) p[P.searchBarButtons] = p[P.searchBarButtons] + "WEATHER"; reload() }
+
+    /** What Breezy Weather says, or why it says nothing. */
+    private fun breezy() {
+        val b = app.breezy; val w = b.at(true, Degrees.of(p)) { again() }
+        val says = when {
+            !b.installed() -> str(R.string.breezy_missing); !b.allowed() -> str(R.string.breezy_refused); b.state == Breezy.State.OTHER -> str(R.string.breezy_other); b.state == Breezy.State.EMPTY -> str(R.string.breezy_empty)
+            w == null -> str(R.string.weather_waiting); else -> listOf(b.place, w.text(ctx), str(Signs.SKY.getValue(w.sky))).filter(String::isNotEmpty).joinToString(" · ")
+        }
+        link(str(R.string.breezy), says) {
+            if (!b.installed() || !b.allowed()) weatherSetup.breezy { reload() }
+            else { b.again(); ctx.packageManager.getLaunchIntentForPackage(Breezy.APP)?.let { settings(it) } }
+        }
+        note(str(R.string.breezy_tells))
+    }
+
+    /** The widget with what can be read on it. */
+    private fun widgetWeather() {
+        val w = app.weatherWidget; val c = ctx
+        link(str(R.string.card_widget), w.info?.loadLabel(c.packageManager)?.let { str(R.string.name_and_value, w.appName, it) } ?: str(R.string.choose_widget)) { chooseWidget() }
+        val v = if (bare || indexing) null else w.view(); val size = w.info?.let(w::size)
+        if (v != null && size != null) target.addPreference(WidgetBox(c, v, size))
+        val all = w.numbers; val now = w.kept?.number
+        fun says(n: WidgetReader.Number) = str(if (n.kelvin) R.string.kelvins else R.string.degrees, n.value)
+        only(all.isNotEmpty(), str(R.string.card_widget)) {
+            link(str(R.string.temperature), all.again(now ?: Spot("", 0, "?")) { it.spot }?.takeIf { now != null }?.let(::says) ?: str(R.string.choose_number)) {
+                // A number that is only a part of a line is shown with the rest of it.
+                Question(c).setTitle(str(R.string.which_temperature)).setItems(all.map { n -> says(n).let { if (n.text.length > it.length + 2) "$it   (${n.text})" else it } }.toTypedArray()) { _, i -> w.choose(all[i]) }.show()
+            }
+            val signs = w.pictures
+            only(signs.isNotEmpty() && now != null, str(R.string.card_widget)) {
+                Tiles(c) { l -> l.map { i -> ImageView(c).apply { signs.getOrNull(i.toInt())?.let { setTag(R.id.tile_ground, WidgetBox.GROUND); setImageDrawable(w.drawn(it)) } } } }.add(str(R.string.picture)) {
+                    isPersistent = false; dialogTitle = str(R.string.picture); entryValues = (listOf(-1) + signs.indices).map { "$it" }.toTypedArray(); entries = (listOf(str(R.string.none)) + signs.indices.map { str(R.string.picture_n, it + 1) }).toTypedArray()
+                    value = w.kept?.picture?.let { s -> signs.again(s) { it.spot } }.let { "${signs.indexOf(it)}" }; summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
+                    setOnPreferenceChangeListener { _, i -> w.choose(signs.getOrNull((i as String).toInt())); true }
+                }
+            }
+        }
+        if (v != null) note(str(if (all.isEmpty()) R.string.widget_unread else R.string.widget_tells))
+    }
+    /** Something else is on the widget now. */
+    private val onWidget: () -> Unit = { if (arguments?.getString("page") == "weather") again() }
+    override fun onStart() { super.onStart(); if (arguments?.getString("page") == "weather") { app.weatherWidget.watchers += onWidget; app.weatherWidget.look(this) } }
+    override fun onStop() { app.weatherWidget.watchers -= onWidget; app.weatherWidget.leave(this); super.onStop() }
+
+    private fun chooseWidget() = weatherWidget.launch(Intent(ctx, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.WIDGET).putExtra(PickerActivity.EXTRA_NOW, app.weatherWidget.kept?.provider?.flattenToString().orEmpty()))
+    private val weatherWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val name = r.data?.getStringExtra(PickerActivity.RESULT_WIDGET) ?: return@registerForActivityResult; val w = app.weatherWidget
+        val info = android.appwidget.AppWidgetManager.getInstance(ctx).installedProviders.firstOrNull { it.provider.flattenToString() == name } ?: return@registerForActivityResult
+        WeatherFrom.use(ctx, WeatherFrom.WIDGET)
+        if (w.take(info)) configure() else try { allowWidget.launch(w.ask(info)) } catch (_: android.content.ActivityNotFoundException) { gaveUp() }
+    }
+    private val allowWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == android.app.Activity.RESULT_OK) configure() else gaveUp() }
+    private fun configure() { if (!app.weatherWidget.configure(requireActivity(), SettingsActivity.WIDGET_SET)) ready(true) }
+    /** The widget's own settings were left. */
+    fun ready(fine: Boolean) { if (fine) { app.weatherWidget.begin(); begun() } else gaveUp() }
+    private fun gaveUp() { WeatherFrom.use(ctx, null); reload() }
 
     /** One thing that needs the internet: asks before it is turned on, and [then] does what belongs to that. */
     private fun goOnline(what: Online, name: Int, tells: Int, x: Pref<String>, then: () -> Unit = {}) {
@@ -978,7 +1075,7 @@ class Page : PreferenceFragmentCompat() {
                     else Question(c).setTitle(str(R.string.card_device)).setItems(there) { _, n -> save(all, i, card.copy(shown = kind, having = there[n])) }.show()
                 } else if (kind == Card.SKY) {
                     val skies = Signs.SKY.entries.toList()
-                    if (!Online.WEATHER.allowed(c) || Place.read(p[P.weatherPlace]) == null) Question(c).setTitle(str(R.string.card_sky)).setMessage(str(R.string.card_sky_needs)).setPositiveButton(android.R.string.ok, null).show()
+                    if (!WeatherFrom.sky(c)) Question(c).setTitle(str(R.string.card_sky)).setMessage(str(R.string.card_sky_needs)).setPositiveButton(android.R.string.ok, null).show()
                     else Question(c).setTitle(str(R.string.card_sky)).setItems(skies.map { str(it.value) }.toTypedArray()) { _, n -> save(all, i, card.copy(shown = kind, having = skies[n].key.name)) }.show()
                 } else if (kind != Card.HOURS) save(all, i, card.copy(shown = kind)) else {
                     val h24 = android.text.format.DateFormat.is24HourFormat(c)
@@ -1037,6 +1134,7 @@ class Page : PreferenceFragmentCompat() {
         note(str(R.string.permissions_about))
         for (a in Access.entries) {
             if (a == Access.SEND && (setup || android.os.Build.VERSION.SDK_INT < 33)) continue // asked for by the one button that needs it
+            if (a == Access.BREEZY && (setup || !app.breezy.installed())) continue // the page about the weather asks for it
             val on = a.allowed(ctx)
             link(str(a.label), str(if (on) R.string.access_on else R.string.access_off, str(a.why))) { ask(a) }.apply { setIcon(if (on) R.drawable.ic_check_on else R.drawable.ic_check_off); isIconSpaceReserved = true }
             // Without a style, there is nothing to see on the icons. Later, that is on the page about notifications.
@@ -1186,7 +1284,7 @@ class Page : PreferenceFragmentCompat() {
         /** All pages. Those within another have its name before theirs. */
         val TITLES = mapOf(
             "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "icons" to R.string.icons, "themes" to R.string.page_colours, "bars" to R.string.page_bars,
-            "gestures" to R.string.page_gestures, "search" to R.string.search, "menu" to R.string.long_press_menu, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "backup" to R.string.page_backup, "permissions" to R.string.page_permissions, "about" to R.string.page_help,
+            "gestures" to R.string.page_gestures, "search" to R.string.search, "menu" to R.string.long_press_menu, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "weather" to R.string.weather, "backup" to R.string.page_backup, "permissions" to R.string.page_permissions, "about" to R.string.page_help,
             "packs" to R.string.icon_pack, "fill" to R.string.fill, "report" to R.string.page_report, "versions" to R.string.page_versions,
             "home_grid" to R.string.grid, "home_edges" to R.string.edges, "home_widgets" to R.string.menu_widgets, "home_cell" to R.string.icons_and_labels, "home_names" to R.string.name_style, "home_bar" to R.string.search_bar, "home_scroll" to R.string.scrolling, "home_indicator" to R.string.page_indicator, "home_feed" to R.string.feed,
             "dock_cell" to R.string.icons_and_labels, "dock_names" to R.string.name_style, "dock_corners" to R.string.corners, "dock_space" to R.string.space_around_icons,
@@ -1203,7 +1301,7 @@ class Page : PreferenceFragmentCompat() {
         private val CHIPS = setOf(P.drawerStyle, P.folderStyle, P.nightMode, P.badgeStyle)
         private val ICONS = mapOf("packs" to R.drawable.ic_page_look, "fill" to R.drawable.ic_page_look,
             "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "icons" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "bars" to R.drawable.ic_page_bars,
-            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "menu" to R.drawable.ic_page_menu, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
+            "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "menu" to R.drawable.ic_page_menu, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "weather" to R.drawable.ic_cloud, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade, R.string.effect_flip_vertical, R.string.effect_in_and_out)).toMap()
         private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom, R.string.shape_pack)).toMap()

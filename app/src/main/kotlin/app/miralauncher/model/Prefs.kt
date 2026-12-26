@@ -141,6 +141,8 @@ object P {
     val cards = pref("cards", "")
     /** Places chosen for the online cards, as [app.miralauncher.online.Place] writes them. Whether Mira may go online for them is not kept here. */
     val weatherPlace = pref("weather_place", "")
+    /** The name of a [app.miralauncher.weather.WeatherFrom]. */
+    val weatherFrom = pref("weather_from", "ONLINE")
     /** The name of a [app.miralauncher.online.Degrees]. */
     val weatherUnit = pref("weather_unit", "CELSIUS")
     val mapPlace = pref("map_place", "")

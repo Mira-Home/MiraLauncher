@@ -27,7 +27,7 @@ class Tiles(c: Context, private val pictures: (List<String>) -> List<View>) : Li
     override fun onClick() {
         val c = context; val values = entryValues.map { it.toString() }; val all = pictures(values)
         val ink = c.screen?.shades?.bar ?: Ink(c.colorOf(android.R.attr.colorBackground), c.colorOf(android.R.attr.textColorPrimary), c.colorOf(androidx.appcompat.R.attr.colorAccent))
-        val round = c.dp(16).toFloat(); val ground = ColorUtils.blendARGB(ink.ground, ink.text, .1f); val rows = Rows(c)
+        val round = c.dp(16).toFloat(); val ground = ColorUtils.blendARGB(ink.ground, ink.text, .1f); val rows = Rows(c, all.any { it.minimumHeight > c.dp(100) })
         values.forEachIndexed { i, id ->
             val on = id == value; val words = entries[i]
             rows.addView(LinearLayout(c).apply {
@@ -44,22 +44,35 @@ class Tiles(c: Context, private val pictures: (List<String>) -> List<View>) : Li
                 setOnClickListener { open?.dismiss(); if (id != value && callChangeListener(id)) value = id }
             })
         }
-        val scroll = ScrollView(c).apply { setPadding(c.dp(16), c.dp(12), c.dp(16), 0); clipToPadding = false; scrollBarStyle = View.SCROLLBARS_OUTSIDE_OVERLAY; addView(rows) }
+        val scroll = Shelf(c, rows).apply { setPadding(c.dp(16), c.dp(12), c.dp(16), 0); clipToPadding = false; scrollBarStyle = View.SCROLLBARS_OUTSIDE_OVERLAY }
         open?.dismiss()
         open = Question(c).setTitle(dialogTitle).setView(scroll).setNegativeButton(android.R.string.cancel, null).setOnDismissListener { open = null }.show()
         // What is chosen now may be further down.
         scroll.post { rows.findViewWithTag<View>(value)?.let { v -> scroll.scrollTo(0, (v.bottom - scroll.height + scroll.paddingTop + v.height / 2).coerceAtLeast(0)) } }
     }
 
-    /** As many in a row as fit, but at least three. */
-    private class Rows(c: Context) : ViewGroup(c) {
+    /** If there is more below, it ends in the middle of a row, so that nobody takes it for all there is. */
+    @SuppressLint("ViewConstructor")
+    private class Shelf(c: Context, private val rows: Rows) : ScrollView(c) {
+        init { addView(rows) }
+        override fun onMeasure(wide: Int, high: Int) {
+            super.onMeasure(wide, high); val room = measuredHeight - paddingTop
+            if (rows.measuredHeight > room) rows.cut(room)?.let { setMeasuredDimension(measuredWidth, paddingTop + it) }
+        }
+    }
+
+    /** As many in a row as fit, but at least three, or two if they are [large]. */
+    @SuppressLint("ViewConstructor")
+    private class Rows(c: Context, private val large: Boolean) : ViewGroup(c) {
         private var columns = 3; private var tall = IntArray(0)
         override fun onMeasure(wide: Int, high: Int) {
-            val w = MeasureSpec.getSize(wide); columns = maxOf(3, w / dp(96)); val each = MeasureSpec.makeMeasureSpec(w / columns, MeasureSpec.EXACTLY)
+            val w = MeasureSpec.getSize(wide); columns = if (large) maxOf(2, w / dp(128)) else maxOf(3, w / dp(96)); val each = MeasureSpec.makeMeasureSpec(w / columns, MeasureSpec.EXACTLY)
             tall = IntArray((childCount + columns - 1) / columns)
             for (i in 0 until childCount) getChildAt(i).run { measure(each, MeasureSpec.UNSPECIFIED); tall[i / columns] = maxOf(tall[i / columns], measuredHeight) }
             setMeasuredDimension(w, tall.sum())
         }
+        /** How high it can be for the last row in it to be cut in half. */
+        fun cut(room: Int): Int? { var top = 0; var best: Int? = null; for ((i, h) in tall.withIndex()) { val y = top + h / 2; if (i > 0 && y <= room) best = y; top += h }; return best }
         override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
             var y = 0
             for (i in 0 until childCount) {

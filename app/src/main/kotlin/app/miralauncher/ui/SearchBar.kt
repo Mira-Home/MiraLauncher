@@ -17,10 +17,8 @@ import app.miralauncher.R
 import app.miralauncher.model.Action
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
-import app.miralauncher.online.Online
-import app.miralauncher.online.Place
-import app.miralauncher.online.Weather
 import app.miralauncher.str
+import app.miralauncher.weather.WeatherFrom
 
 /** The search bar on the home screen: a logo, the words, and buttons. One that [stands] beside the dock has no room for words. */
 @SuppressLint("ViewConstructor")
@@ -55,11 +53,11 @@ open class BarWithButtons(protected val l: LauncherActivity, private val on: Set
     private var shade: Float? = null
     private var shadow: Shade? = null
     override fun onAttachedToWindow() {
-        super.onAttachedToWindow(); val r = shade ?: return
+        super.onAttachedToWindow(); if (weather != null) { l.app.weatherWidget.watchers += onWeather; weatherNow() }; val r = shade ?: return
         // The page that it is on or the whole home screen or drawer, as what is closer ends right beside it.
         generateSequence(parent as? ViewGroup) { it.parent as? ViewGroup }.firstOrNull { it is CellLayout || it is GestureLayer || it.parent is AppDrawer }?.let { shadow = Shade(this, it, r).apply { show() } }
     }
-    override fun onDetachedFromWindow() { shadow?.remove(); shadow = null; super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() { shadow?.remove(); shadow = null; l.app.weatherWidget.watchers -= onWeather; super.onDetachedFromWindow() }
 
     fun addButtons() {
         val p = l.app.prefs; val date = "DATE" in on && !stands
@@ -68,11 +66,11 @@ open class BarWithButtons(protected val l: LauncherActivity, private val on: Set
             format12Hour = pattern; format24Hour = pattern; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setPaddingRelative(0, 0, dp(12), 0)
             setOnClickListener { l.actions.calendar() }
         })
-        if ("WEATHER" in on && Online.WEATHER.allowed(l)) Place.read(p[P.weatherPlace])?.let { at ->
+        if ("WEATHER" in on && WeatherFrom.ready(l) != null) {
             val w = LinearLayout(l).apply {
                 orientation = this@BarWithButtons.orientation; gravity = Gravity.CENTER; visibility = GONE; if (stands) setPadding(0, dp(8), 0, dp(8)) else setPadding(dp(8), 0, dp(8), 0)
                 addView(ImageView(l), LayoutParams(dp(22), dp(22))); addView(TextView(l).apply { textSize = 14f; setTextColor(ink); maxLines = 1; if (!stands) setPaddingRelative(dp(4), 0, 0, 0) })
-                setOnClickListener { l.actions.webSearch(str(R.string.weather_in, at.name.substringBefore(","))) }; setOnLongClickListener { this@BarWithButtons.performLongClick() }
+                setOnClickListener { l.actions.weather() }; setOnLongClickListener { this@BarWithButtons.performLongClick() }
             }
             weather = w; addView(w); weatherNow()
         }
@@ -86,14 +84,15 @@ open class BarWithButtons(protected val l: LauncherActivity, private val on: Set
     }
 
     private var weather: LinearLayout? = null
+    private val onWeather = ::weatherNow
     private var seen = false
     /** Fetches something new only while the bar can be seen. */
     override fun onVisibilityAggregated(visible: Boolean) { super.onVisibilityAggregated(visible); seen = visible; if (visible) weatherNow() }
     private fun weatherNow() {
-        val v = weather ?: return; val w = Weather.at(l, seen, ::weatherNow)
+        val v = weather ?: return; val w = WeatherFrom.glance(l, seen, ink, onWeather)
         v.visibility = if (w == null) GONE else VISIBLE; if (w == null) return
-        val now = w.text(l); (v.getChildAt(0) as ImageView).setImageDrawable(SkySign(l, w.code, w.day, ink)); (v.getChildAt(1) as TextView).text = now
-        v.contentDescription = "${str(Signs.SKY.getValue(w.sky))}, $now"
+        v.getChildAt(0).run { visibility = if (w.sign == null) GONE else VISIBLE; (this as ImageView).setImageDrawable(w.sign) }
+        (v.getChildAt(1) as TextView).text = w.text; v.contentDescription = w.said
     }
 
     private fun add(v: ImageView, name: String, act: () -> Unit) {

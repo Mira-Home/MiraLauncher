@@ -21,7 +21,7 @@ import app.miralauncher.icons.WeatherPack
 import app.miralauncher.model.Action
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
-import app.miralauncher.online.Online
+import app.miralauncher.weather.WeatherFrom
 import app.miralauncher.model.Support
 import app.miralauncher.str
 import app.miralauncher.ui.Choice
@@ -45,6 +45,7 @@ class PickerActivity : ShadedActivity() {
     }
 
     @Suppress("DEPRECATION")
+    private val weather = WeatherSetup(this) { takeIf { !isDestroyed && !isFinishing } }
     private val shortcut = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == RESULT_OK) Makers.made(app, r.data) { made -> if (!isDestroyed) made?.target?.let(::done) }
     }
@@ -185,8 +186,11 @@ class PickerActivity : ShadedActivity() {
     }
 
     /** One that shows the weather, which has to be allowed first. */
-    private fun weather(name: String, section: String, ground: String, pack: String?) = Choice(name, section, about = if (pack == null) str(R.string.weather_source) else null, picture = { WeatherIcons.of(this, ground, pack)?.bytes()?.let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) {
-        GoOnline.ask(this, Online.WEATHER, R.string.weather, R.string.weather_tells, P.weatherPlace, { !isDestroyed && !isFinishing }) { WeatherIcons.of(this, ground, pack)?.let(::finishIcon) }
+    private fun weather(name: String, section: String, ground: String, pack: String?) = Choice(name, section, about = if (pack == null && WeatherFrom.chosen(this).let { it == null || it == WeatherFrom.ONLINE }) str(R.string.weather_source) else null, picture = { WeatherIcons.of(this, ground, pack)?.bytes()?.let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) {
+        fun done() { WeatherIcons.of(this, ground, pack)?.let(::finishIcon) }
+        // A widget tells how warm it is, but not whether it rains.
+        if (WeatherFrom.sky(this)) done()
+        else Question(this).setTitle(str(R.string.weather_from)).setItems(arrayOf(str(R.string.from_online), str(R.string.from_breezy))) { _, i -> if (i == 0) weather.online(done = ::done) else weather.breezy(::done) }.show()
     }
 
     private fun pack(pkg: String, name: String) {

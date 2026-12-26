@@ -31,6 +31,7 @@ import app.miralauncher.online.Weather
 import app.miralauncher.service.BadgeService
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.str
+import app.miralauncher.weather.WeatherFrom
 import java.time.LocalTime
 
 /** How the weather is shown and called. */
@@ -49,6 +50,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     private var watching = false
     /** Nothing is fetched for a card that nobody sees. */
     private var seen = false
+    private val onWeather = ::refresh
     private val callback = object : MediaController.Callback() {
         /** Some apps report how far they are every second, which no card shows. */
         override fun onPlaybackStateChanged(state: PlaybackState?) { if (players.map(::plays) != shown) refresh() }
@@ -63,7 +65,8 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
 
     /** Listens only while it can be seen. */
     override fun onVisibilityAggregated(visible: Boolean) { super.onVisibilityAggregated(visible); seen = visible; watch(visible); if (visible) refresh() }
-    override fun onDetachedFromWindow() { watch(false); super.onDetachedFromWindow() }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); l.app.weatherWidget.watchers += onWeather }
+    override fun onDetachedFromWindow() { watch(false); l.app.weatherWidget.watchers -= onWeather; super.onDetachedFromWindow() }
 
     private fun watch(on: Boolean) {
         if (on == watching) return
@@ -131,19 +134,20 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         if (!small) addView(LinearLayout(l).apply { gravity = Gravity.CENTER; controls() })
     }
 
-    private fun forecast() = Weather.at(l, seen, ::refresh)
+    private fun forecast() = Weather.at(l, seen, onWeather)
 
     private fun weather() {
-        if (!Online.WEATHER.allowed(l)) return
-        val at = Place.read(p[P.weatherPlace]) ?: return
-        val w = forecast()
+        val from = WeatherFrom.ready(l) ?: return
+        val w = forecast(); val now = WeatherFrom.glance(l, seen, fg, onWeather)
         card {
-            val sky = w?.let { str(Signs.SKY.getValue(it.sky)) } ?: str(R.string.weather_waiting)
+            // On a widget there is nothing but the temperature to be sure of.
+            val sky = if (w != null) str(Signs.SKY.getValue(w.sky)) else if (now == null) str(R.string.weather_waiting) else null
+            if (from != WeatherFrom.ONLINE) setOnClickListener { l.actions.weather() }
             addView(LinearLayout(l).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                if (w != null) addView(ImageView(l).apply { setImageDrawable(SkySign(l, w.code, w.day, fg)) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
-                addView(LinearLayout(l).apply { orientation = VERTICAL; addView(words(at.name.substringBefore(","), 16f)); addView(words(sky, 13f, true)) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-                if (w != null) addView(words(w.text(l), 28f))
+                now?.sign?.let { addView(ImageView(l).apply { setImageDrawable(it) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) }) }
+                addView(LinearLayout(l).apply { orientation = VERTICAL; addView(words(WeatherFrom.place(l).ifEmpty { str(R.string.weather) }, 16f)); if (sky != null) addView(words(sky, 13f, true)) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                if (now != null) addView(words(now.text, 28f))
             })
             val days = w?.days.orEmpty().filter { !it.date.isBefore(java.time.LocalDate.now().minusDays(1)) }
             if (days.isNotEmpty()) addView(LinearLayout(l).apply {
@@ -154,7 +158,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
                     addView(words(name, 12f, true).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER }); addView(ImageView(l).apply { setImageDrawable(SkySign(l, d.code, true, fg)) }, LayoutParams(dp(24), dp(24)).apply { topMargin = dp(4); bottomMargin = dp(4) }); addView(words(range, 12f).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER })
                 }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
-            source(R.string.weather_source, "https://open-meteo.com/")
+            if (from == WeatherFrom.ONLINE) source(R.string.weather_source, "https://open-meteo.com/")
         }
     }
 

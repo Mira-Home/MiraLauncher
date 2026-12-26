@@ -8,12 +8,14 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
 import app.miralauncher.service.ActionService
 import app.miralauncher.service.BadgeService
 import app.miralauncher.service.Clock
+import app.miralauncher.weather.Breezy
 
 private fun has(p: String): (Context) -> Boolean = { it.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED }
 
@@ -29,6 +31,8 @@ enum class Access(val label: Int, val why: Int, val permission: String? = null, 
     CALENDAR(R.string.access_calendar, R.string.why_calendar, Manifest.permission.READ_CALENDAR, P.searchCalendar, has(Manifest.permission.READ_CALENDAR)),
     PHONE(R.string.access_phone, R.string.why_phone, Manifest.permission.CALL_PHONE, null, has(Manifest.permission.CALL_PHONE)),
     SEND(R.string.access_send, R.string.why_send, "android.permission.POST_NOTIFICATIONS", null, { Build.VERSION.SDK_INT < 33 || has("android.permission.POST_NOTIFICATIONS")(it) }),
+    /** A permission that comes with the app Breezy Weather, so without that there is nothing to ask for. */
+    BREEZY(R.string.breezy, R.string.why_breezy, Breezy.PERMISSION, null, { App.of(it).breezy.allowed() }),
     CLOCK(R.string.access_clock, R.string.why_clock, Manifest.permission.WRITE_SECURE_SETTINGS, null, Clock::allowed);
 
     companion object {

@@ -70,6 +70,8 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
   - Calendar: finding your upcoming events in search. Mira reads them when you open the search, forgets them when you close it,
     and never changes your calendar.
   - Phone: calling someone straight from a shortcut on the home screen.
+  - Breezy Weather: the weather from that app, if you choose to have it from there. The permission is Breezy Weather's own, and covers the
+    places you have saved in it. Mira looks for the one that follows your phone and stores none of them.
   - Notifications (Android 13 and newer): only for the test notification that shows you what a badge looks like. Mira sends no others.
   - Hiding the status bar clock needs a command from a computer. Mira shows you which.
 - **Granted automatically**: going online (only for what is [listed below](#internet-access)), seeing whether the phone is on Wi-Fi
@@ -94,6 +96,8 @@ will be sent and to whom. This is everything the internet permission is used for
 - All of them see your IP address, as every website does, and that it is Mira asking and which version. Nothing else is sent: no account, no
   identifier, and nothing about your apps.
 - Mira never asks your phone where you are. You type the place yourself.
+- The weather can also come from an app on your phone, and then Mira doesn't ask Open-Meteo at all: from Breezy Weather (experimental), or
+  just the temperature from the widget of another weather app. What those apps go online for is up to them.
 - A card gets something new only while you look at it, and a weather icon only while the home screen is open. Nothing happens in the background.
 - Turning a card off deletes what it had fetched. Your yes is not part of a backup: on a new phone Mira asks again.
 - Anything new that needs the internet will be added to this list first.
@@ -162,7 +166,8 @@ Zooming the wallpaper takes a call that Android does not offer to apps, and a sm
 Mira Launcher is free software under the [GNU General Public License](LICENSE), version 3 or later. You may use, study, share
 and change it. If you pass on a changed version, it must stay under the same license, with its source code.
 
-Mira uses [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) by LSPosed (Apache License 2.0) to zoom the wallpaper.
+Mira uses [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) by LSPosed (Apache License 2.0) to zoom the wallpaper, and
+the [data sharing library](https://github.com/breezy-weather/breezy-weather-data-sharing-lib) of Breezy Weather (GNU Lesser General Public License 3.0).
 
 The logos of search engines were drawn by [Simple Icons](https://simpleicons.org/) (CC0). They are trademarks of their owners and only show
 whose search you are using; none of them has anything to do with Mira.
