@@ -343,6 +343,8 @@
     <string name="placement_below">Debajo del dock</string>
     <string name="colour">Color</string>
     <string name="badge_colour">Color de las insignias</string>
+    <string name="badge_text_colour">Color del número y del icono</string>
+    <string name="outline_colour">Color del contorno</string>
     <string name="corner_radius">Radio de las esquinas</string>
     <string name="scrolling">Desplazamiento</string>
     <string name="scroll_direction">Dirección del desplazamiento</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Esquina inferior izquierda</string>
     <string name="size">Tamaño de las insignias</string>
     <string name="match_icon">Adaptar el color de la insignia al icono</string>
+    <string name="badge_menu">Notificaciones en el menú al mantener pulsado</string>
+    <string name="badge_menu_about">Mantén pulsada una aplicación para leer sus notificaciones</string>
     <string name="count_ongoing">Incluir notificaciones permanentes</string>
     <string name="page_themes">Temas</string>
     <string name="save_look">Guardar la apariencia actual como tema</string>

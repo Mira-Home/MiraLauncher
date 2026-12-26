@@ -1,9 +1,8 @@
 package app.miralauncher
 
-import app.miralauncher.apps.AppEntry
-import app.miralauncher.apps.AppRepo
-import app.miralauncher.model.Store
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.view.View
 import android.widget.CheckedTextView
 import android.widget.EditText
@@ -18,11 +17,14 @@ import app.miralauncher.TestPhone.press
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
+import app.miralauncher.apps.AppEntry
+import app.miralauncher.apps.AppRepo
 import app.miralauncher.apps.Names
+import app.miralauncher.backup.MiraBackup
 import app.miralauncher.icons.Moving
 import app.miralauncher.icons.WeatherIcons
-import app.miralauncher.backup.MiraBackup
 import app.miralauncher.model.*
+import app.miralauncher.model.Store
 import app.miralauncher.service.Badge
 import app.miralauncher.service.BadgeService
 import app.miralauncher.settings.GroupsActivity
@@ -701,6 +703,19 @@ class DrawerTest {
     }
 
     /** An icon that is scrolled away for a moment is kept as it is, and hears nothing of notifications meanwhile. */
+    /** Small icons of notifications are white, which cannot be seen on a pale badge. */
+    @Test fun theIconOnABadgeStandsOut() {
+        install("t.a" to "Aa"); app.prefs[P.badgeStyle] = "DYNAMIC"; app.prefs[P.badgeAutoColor] = false; app.prefs[P.badgeColor] = Color.WHITE
+        launcher { a -> a.openDrawer(); settle()
+            fun drawn(plain: Boolean): Int {
+                org.robolectric.util.ReflectionHelpers.setStaticField(BadgeService::class.java, "badges", mapOf("t.a#-1" to Badge(1, android.graphics.drawable.Icon.createWithBitmap(Bitmap.createBitmap(9, 9, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }), plain = plain)))
+                BadgeService.onChange?.invoke(); settle(); val d = a.icon("Aa").badgeIcon!!; return Bitmap.createBitmap(9, 9, Bitmap.Config.ARGB_8888).also { d.setBounds(0, 0, 9, 9); d.draw(android.graphics.Canvas(it)) }.getPixel(4, 4)
+            }
+            assertEquals(Look.textOn(Color.WHITE), drawn(true)); assertEquals("a picture keeps its colours", Color.WHITE, drawn(false))
+            app.prefs[P.badgeText] = Color.RED; assertEquals(Color.RED, drawn(true))
+        }
+    }
+
     @Test fun noBadgeStaysBehind() {
         install(*(0 until 60).map { "t.a$it" to "App %02d".format(it) }.toTypedArray()); app.prefs[P.badgeStyle] = "COUNT"
         launcher { a ->

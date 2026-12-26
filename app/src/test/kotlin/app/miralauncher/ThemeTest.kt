@@ -56,7 +56,7 @@ class ThemeTest {
     } }.toByteArray()
 
     private val icy = """{"formatVersion":1,"id":"x","name":"Icy","author":"Tester","color":{"seed":"#3366CC","surfaces":{"dock":{"bg":"#22FFFFFF"},"drawer":{"bg":"#B0EEEEFF","fg":"#101820"},"drawerSearchBar":{"bg":"#30FFFFFF"},
-        "desktopFolderIcon":{"bg":"#44FFFFFF"},"numericBadge":{"bg":"#112233","fg":"#FFFFFF"},"novaSettings":{"bg":"#FFFFFF"}},"darkSurfaces":{"dock":{"bg":"#55101010"},"drawer":{"bg":"#C0101418"}}},
+        "desktopFolderIcon":{"bg":"#44FFFFFF"},"numericBadge":{"bg":"#112233","fg":"#FFEECC"},"novaSettings":{"bg":"#FFFFFF"}},"darkSurfaces":{"dock":{"bg":"#55101010"},"drawer":{"bg":"#C0101418"}}},
         "icons":{"type":"glass"},"shape":"squircle","surfaceStyle":"glass","wallpaper":{"file":"w.png"}}"""
     private val coal = """{"formatVersion":1,"name":"Coal","mode":"dark","color":{"surfaces":{"drawer":{"bg":"#050505","fg":"#EEEEEE"},"popupMenu":{"bg":"#131313"},"searchWindow":{"bg":"#060606"}}},"icons":{"type":"glyph","tile":"#050505","glyph":"#EEEEEE"},"font":"serif","shape":"blob"}"""
 
@@ -67,7 +67,7 @@ class ThemeTest {
         Themes(app).apply(t)
         assertEquals("GLASS", p[P.iconStyle]); assertTrue(p[P.glass]); assertEquals("SQUIRCLE", p[P.iconShape])
         assertEquals(0x22FFFFFF, p[P.dockColor]); assertEquals(0xB0EEEEFF.toInt(), p[P.drawerColor]); assertEquals(0xFF101820.toInt(), p[P.drawerCell.labelColor]); assertEquals(0x30FFFFFF, p[P.drawerSearchColor])
-        assertEquals(0xFF112233.toInt(), p[P.badgeColor]); assertFalse(p[P.badgeAutoColor])
+        assertEquals(0xFF112233.toInt(), p[P.badgeColor]); assertFalse(p[P.badgeAutoColor]); assertEquals(0xFFFFEECC.toInt(), p[P.badgeText])
         assertEquals("a theme for both leaves the user's choice", P.nightMode.default, p[P.nightMode])
         p[P.nightMode] = "OFF"; Look(app, p).run { assertEquals(0xB0EEEEFF.toInt(), drawer); assertEquals(0x22FFFFFF, dock); assertEquals(0x30FFFFFF, drawerSearch); assertTrue("tinted", Color.blue(folder) > Color.red(folder)) }
         p[P.nightMode] = "ALWAYS"; Look(app, p).run { assertEquals(0xC0101418.toInt(), drawer); assertEquals(0x55101010, dock); assertNull(drawerSearch); assertTrue("no colour of its own, so a dark one", Color.red(folderIcon) < 90); assertTrue("dark, tinted", Color.red(folder) < 60 && Color.blue(folder) > Color.red(folder)) }

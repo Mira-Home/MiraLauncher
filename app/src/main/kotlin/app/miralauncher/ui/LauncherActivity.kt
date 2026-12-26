@@ -558,21 +558,9 @@ class LauncherActivity : AppCompatActivity() {
         fun inside(i: Item): List<Launchable> = if (i.type == ItemType.FOLDER) contentsOf(i).flatMap(::inside) else listOfNotNull(i.target)
         val b = inside(item).distinct().mapNotNull(::of)
         v.badge = b.sumOf { it.count }
-        v.badgeIcon = if (p[P.badgeStyle] == "DYNAMIC") b.firstOrNull()?.icon?.loadDrawable(this) else null
-        val color = if (p[P.badgeAutoColor] && v.badge > 0) v.icon?.let(::dominant) ?: p[P.badgeColor] else p[P.badgeColor]
-        v.badgeLook = BadgeLook(p[P.badgeStyle], p[P.badgePosition], p[P.badgeSize] / 100f, color, p[P.badgeRadius] / 100f, p[P.badgeOutline])
-    }
-
-    /** The most saturated colour of the icon, for a badge that matches it. */
-    private fun dominant(b: Bitmap): Int? {
-        val hsv = FloatArray(3); var best: Int? = null; var score = .35f
-        for (y in b.height / 8 until b.height step b.height / 8) for (x in b.width / 8 until b.width step b.width / 8) {
-            val c = b.getPixel(x, y)
-            if (Color.alpha(c) < 200) continue
-            Color.colorToHSV(c, hsv)
-            if (hsv[1] * hsv[2] > score) { score = hsv[1] * hsv[2]; best = c }
-        }
-        return best
+        val look = BadgeLook.of(p, if (v.badge > 0) v.icon else null); v.badgeLook = look
+        // The small icon of a notification is white, whatever it is to lie on.
+        v.badgeIcon = if (p[P.badgeStyle] == "DYNAMIC") b.firstOrNull()?.run { icon?.loadDrawable(this@LauncherActivity)?.apply { if (plain) mutate().setTint(look.text) } } else null
     }
 
     // ---- Overlays -------------------------------------------------------------------------------------------------

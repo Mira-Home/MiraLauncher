@@ -343,6 +343,8 @@
     <string name="placement_below">Під доком</string>
     <string name="colour">Колір</string>
     <string name="badge_colour">Колір позначок</string>
+    <string name="badge_text_colour">Колір числа й значка</string>
+    <string name="outline_colour">Колір контуру</string>
     <string name="corner_radius">Радіус кутів</string>
     <string name="scrolling">Прокручування</string>
     <string name="scroll_direction">Напрямок прокручування</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Лівий нижній кут</string>
     <string name="size">Розмір позначок</string>
     <string name="match_icon">Добирати колір позначки до значка</string>
+    <string name="badge_menu">Сповіщення в меню довгого натискання</string>
+    <string name="badge_menu_about">Утримуйте застосунок, щоб прочитати його сповіщення</string>
     <string name="count_ongoing">Включати постійні сповіщення</string>
     <string name="page_themes">Теми</string>
     <string name="save_look">Зберегти поточний вигляд як тему</string>

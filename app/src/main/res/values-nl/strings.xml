@@ -343,6 +343,8 @@
     <string name="placement_below">Onder het dock</string>
     <string name="colour">Kleur</string>
     <string name="badge_colour">Badgekleur</string>
+    <string name="badge_text_colour">Kleur van getal en icoon</string>
+    <string name="outline_colour">Kleur van de omtrek</string>
     <string name="corner_radius">Hoekradius</string>
     <string name="scrolling">Scrollen</string>
     <string name="scroll_direction">Scrollrichting</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Linkeronderhoek</string>
     <string name="size">Badgegrootte</string>
     <string name="match_icon">Badgekleur aanpassen aan het icoon</string>
+    <string name="badge_menu">Meldingen in het menu bij vasthouden</string>
+    <string name="badge_menu_about">Houd een app vast om de meldingen ervan te lezen</string>
     <string name="count_ongoing">Doorlopende meldingen meenemen</string>
     <string name="page_themes">Thema\'s</string>
     <string name="save_look">Huidig uiterlijk als thema opslaan</string>

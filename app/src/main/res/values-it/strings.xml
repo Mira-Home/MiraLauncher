@@ -343,6 +343,8 @@
     <string name="placement_below">Sotto il dock</string>
     <string name="colour">Colore</string>
     <string name="badge_colour">Colore dei badge</string>
+    <string name="badge_text_colour">Colore del numero e dell’icona</string>
+    <string name="outline_colour">Colore del contorno</string>
     <string name="corner_radius">Raggio degli angoli</string>
     <string name="scrolling">Scorrimento</string>
     <string name="scroll_direction">Direzione di scorrimento</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Angolo in basso a sinistra</string>
     <string name="size">Dimensioni dei badge</string>
     <string name="match_icon">Adatta il colore del badge all\'icona</string>
+    <string name="badge_menu">Notifiche nel menu della pressione prolungata</string>
+    <string name="badge_menu_about">Tieni premuta un’app per leggere le sue notifiche</string>
     <string name="count_ongoing">Includi le notifiche permanenti</string>
     <string name="page_themes">Temi</string>
     <string name="save_look">Salva l\'aspetto attuale come tema</string>

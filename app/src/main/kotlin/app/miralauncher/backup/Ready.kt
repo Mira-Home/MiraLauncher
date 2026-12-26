@@ -20,7 +20,7 @@ internal object Ready {
         return mapOf(P.nightMode.key to if (dark) "ALWAYS" else "OFF", P.iconStyle.key to "GLYPH", P.iconTile.key to tile.c(), P.iconGlyph.key to glyph.c(), P.iconManyTiles.key to false, P.glass.key to false, P.wallpaperColors.key to false,
             P.desktopCell.labelColor.key to home.c(), P.desktopCell.labelShadow.key to onDark, P.dockCell.labelColor.key to home.c(), P.dockCell.labelShadow.key to onDark, P.indicatorColor.key to dots.c(),
             P.dockColor.key to dock.c(), P.searchBarColor.key to card.c(), P.drawerColor.key to paper.c(), P.drawerSearchColor.key to dim.c(), P.drawerCell.labelColor.key to ink.c(), P.folderCell.labelColor.key to ink.c(),
-            P.folderIconColor.key to pouch.c(), P.folderBackground.key to window.c(), P.popupColor.key to card.c(), P.searchColor.key to paper.c(), P.searchNightColor.key to paper.c(), P.nightColor.key to paper.c(), P.badgeColor.key to badge.c(), P.badgeAutoColor.key to false) +
+            P.folderIconColor.key to pouch.c(), P.folderBackground.key to window.c(), P.popupColor.key to card.c(), P.searchColor.key to paper.c(), P.searchNightColor.key to paper.c(), P.nightColor.key to paper.c(), P.badgeColor.key to badge.c(), P.badgeAutoColor.key to false, P.badgeText.key to 0, P.badgeLine.key to 0) +
             P.nightOwn.values.associate { it.key to 0 } + (if (dark) night("SEARCH_BAR" to card.c(), "FOLDER" to window.c(), "POPUP" to card.c(), "DRAWER_SEARCH" to dim.c()) else emptyMap()) + more.associate { it.first.key to it.second }
     }
     private fun shape(s: String) = arrayOf<Pair<Pref<*>, Any>>(P.iconShape to s, P.folderIconShape to s)

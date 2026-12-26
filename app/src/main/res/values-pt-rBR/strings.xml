@@ -343,6 +343,8 @@
     <string name="placement_below">Abaixo da dock</string>
     <string name="colour">Cor</string>
     <string name="badge_colour">Cor dos selos</string>
+    <string name="badge_text_colour">Cor do número e do ícone</string>
+    <string name="outline_colour">Cor do contorno</string>
     <string name="corner_radius">Raio dos cantos</string>
     <string name="scrolling">Rolagem</string>
     <string name="scroll_direction">Direção da rolagem</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Canto inferior esquerdo</string>
     <string name="size">Tamanho dos selos</string>
     <string name="match_icon">Combinar a cor do selo com o ícone</string>
+    <string name="badge_menu">Notificações no menu ao manter pressionado</string>
+    <string name="badge_menu_about">Mantenha um app pressionado para ler as notificações dele</string>
     <string name="count_ongoing">Incluir notificações permanentes</string>
     <string name="page_themes">Temas</string>
     <string name="save_look">Salvar a aparência atual como tema</string>

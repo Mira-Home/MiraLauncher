@@ -343,6 +343,8 @@
     <string name="placement_below">Rıhtımın altında</string>
     <string name="colour">Renk</string>
     <string name="badge_colour">Rozet rengi</string>
+    <string name="badge_text_colour">Sayı ve simge rengi</string>
+    <string name="outline_colour">Dış çizgi rengi</string>
     <string name="corner_radius">Köşe yarıçapı</string>
     <string name="scrolling">Kaydırma</string>
     <string name="scroll_direction">Kaydırma yönü</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Sol alt</string>
     <string name="size">Rozet boyutu</string>
     <string name="match_icon">Rozet rengini simgeye uydur</string>
+    <string name="badge_menu">Uzun basma menüsünde bildirimler</string>
+    <string name="badge_menu_about">Bildirimlerini okumak için bir uygulamaya uzun basın</string>
     <string name="count_ongoing">Kalıcı bildirimleri dahil et</string>
     <string name="page_themes">Temalar</string>
     <string name="save_look">Geçerli görünümü tema olarak kaydet</string>

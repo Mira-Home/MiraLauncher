@@ -21,12 +21,34 @@ import android.view.ViewGroup
 import androidx.core.graphics.ColorUtils
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.model.Item
+import app.miralauncher.model.P
+import app.miralauncher.model.Prefs
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int, /** 1 is a circle, 0 a square. */ val round: Float = 1f, val outline: Boolean = false)
+class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int, /** 1 is a circle, 0 a square. */ val round: Float = 1f, val outline: Boolean = false, /** For numbers and plain icons. */ val text: Int = Look.textOn(color), val line: Int = text) {
+    companion object {
+        /** As the user wants them, on an app with this [icon]. */
+        fun of(p: Prefs, icon: Bitmap?): BadgeLook {
+            val color = (if (p[P.badgeAutoColor]) icon?.let(::dominant) else null) ?: p[P.badgeColor]; val on = Look.textOn(color)
+            return BadgeLook(p[P.badgeStyle], p[P.badgePosition], p[P.badgeSize] / 100f, color, p[P.badgeRadius] / 100f, p[P.badgeOutline], p[P.badgeText].takeIf { it != 0 } ?: on, p[P.badgeLine].takeIf { it != 0 } ?: on)
+        }
+
+        /** The most saturated colour of the icon, for a badge that matches it. */
+        private fun dominant(b: Bitmap): Int? {
+            val hsv = FloatArray(3); var best: Int? = null; var score = .35f
+            for (y in b.height / 8 until b.height step b.height / 8) for (x in b.width / 8 until b.width step b.width / 8) {
+                val c = b.getPixel(x, y)
+                if (Color.alpha(c) < 200) continue
+                Color.colorToHSV(c, hsv)
+                if (hsv[1] * hsv[2] > score) { score = hsv[1] * hsv[2]; best = c }
+            }
+            return best
+        }
+    }
+}
 class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false, val glass: Boolean = false, /** How thick the outline is. */ private val line: Float = 1f) {
     /**
      * That of a folder in the preview of this one: the same, but it has to stand out from it. A colour that lets something through does, as there is
@@ -241,8 +263,8 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         val cy = if (top) b.top + d else b.bottom - d
         paint.color = l.color
         c.drawRoundRect(cx - r, cy - r, cx + r, cy + r, r * l.round, r * l.round, paint)
-        paint.color = Look.textOn(l.color)
         if (l.outline) {
+            paint.color = l.line
             val w = dp(1) * l.scale; val at = r - w / 2; val s = paint.style; paint.style = Paint.Style.STROKE; paint.strokeWidth = w
             c.drawRoundRect(cx - at, cy - at, cx + at, cy + at, at * l.round, at * l.round, paint); paint.style = s
         }
@@ -251,7 +273,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
             val s = (r * .72f).toInt()
             i.setBounds((cx - s).toInt(), (cy - s).toInt(), (cx + s).toInt(), (cy + s).toInt()); i.draw(c)
         } else if (l.style != "DOT") {
-            paint.textAlign = Paint.Align.CENTER; paint.textSize = r * 1.2f; paint.isFakeBoldText = true
+            paint.color = l.text; paint.textAlign = Paint.Align.CENTER; paint.textSize = r * 1.2f; paint.isFakeBoldText = true
             c.drawText(if (badge > 99) "99+" else badge.toString(), cx, cy + r * .42f, paint)
         }
         paint.color = Color.BLACK

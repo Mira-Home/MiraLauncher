@@ -308,6 +308,9 @@ object P {
     val badgeOutline = pref("badge_outline", false)
     val badgeColor = pref("badge_color", 0xFFD93025.toInt())
     val badgeAutoColor = pref("badge_auto_color", true)
+    /** What is written on badges, and their outline. 0: whatever stands out from the badge. */
+    val badgeText = pref("badge_text_color", 0)
+    val badgeLine = pref("badge_outline_color", 0)
     val badgeOngoing = pref("badge_ongoing", false)
 
     // Gestures. Values are serialized Launchables.

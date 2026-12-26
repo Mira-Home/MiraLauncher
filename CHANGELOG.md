@@ -24,6 +24,7 @@ lines that were added since the one before it, and a release lists all of its se
   - Your photos, which you can move and zoom.
   - Your phone's other wallpaper apps, such as those with live wallpapers.
 - With the icon style "One color", backgrounds can have several colors. Each icon gets the one closest to its own, as in the theme Retro.
+- The number or icon on a notification badge can have a color of its own, and so can its outline. Nova backups and themes bring theirs along.
 
 ### Changed
 
@@ -33,6 +34,8 @@ lines that were added since the one before it, and a release lists all of its se
 - The list of label fonts shows each name in its own font.
 - The question for the icon style shows one of your apps in each style. Those for page transitions and for how the app drawer, folders and
   apps open play each animation on a small phone, two in a row. The one for the page indicator shows each of them while pages turn.
+- The page for notification badges shows one of your apps with a badge. Tap next to a corner to put it there, and see its size, corners and
+  colors change right away. Whether the long-press menu shows notifications can be set there too.
 - In questions that scroll, the last row is cut off and fades out, and the scroll bar stays, so that it is clear there is more.
 - Settings for landscape are under a heading of their own, on the pages for the app drawer's grid and for the dock too.
 - The page for legacy icons shows some: those of your own apps, if there are any, and examples. So you can see what its two switches do.
@@ -46,6 +49,7 @@ lines that were added since the one before it, and a release lists all of its se
 - The search bar on the home screen always let a little of the wallpaper through, even in a solid color.
 - In the theme Ink, tiles could not be told apart from the folder that they were in.
 - In landscape, a dock whose background goes on behind the navigation bar and that has no padding left a gap at the corners.
+- With the badge style "Notification icon", white icons could not be seen on pale badges.
 - Turning the weather off and on again while it was still being fetched left it empty for a while.
 - Mira could stop if a setting was tapped just as the list around it changed.
 - When you edit an app or folder, the window shows its new icon at once. After "Default icon", or after turning content-aware fill on or

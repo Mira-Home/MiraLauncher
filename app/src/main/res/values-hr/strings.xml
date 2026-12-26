@@ -343,6 +343,8 @@
     <string name="placement_below">Ispod doka</string>
     <string name="colour">Boja</string>
     <string name="badge_colour">Boja znački</string>
+    <string name="badge_text_colour">Boja broja i ikone</string>
+    <string name="outline_colour">Boja obruba</string>
     <string name="corner_radius">Polumjer kutova</string>
     <string name="scrolling">Pomicanje</string>
     <string name="scroll_direction">Smjer pomicanja</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Donji lijevi kut</string>
     <string name="size">Veličina znački</string>
     <string name="match_icon">Uskladi boju značke s ikonom</string>
+    <string name="badge_menu">Obavijesti u izborniku dugog pritiska</string>
+    <string name="badge_menu_about">Dugo pritisnite aplikaciju da pročitate njezine obavijesti</string>
     <string name="count_ongoing">Uključi trajne obavijesti</string>
     <string name="page_themes">Teme</string>
     <string name="save_look">Spremi trenutačni izgled kao temu</string>

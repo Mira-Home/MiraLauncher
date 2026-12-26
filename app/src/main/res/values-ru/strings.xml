@@ -343,6 +343,8 @@
     <string name="placement_below">Под доком</string>
     <string name="colour">Цвет</string>
     <string name="badge_colour">Цвет индикаторов</string>
+    <string name="badge_text_colour">Цвет числа и значка</string>
+    <string name="outline_colour">Цвет контура</string>
     <string name="corner_radius">Радиус углов</string>
     <string name="scrolling">Прокрутка</string>
     <string name="scroll_direction">Направление прокрутки</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Левый нижний угол</string>
     <string name="size">Размер индикаторов</string>
     <string name="match_icon">Подбирать цвет индикатора под значок</string>
+    <string name="badge_menu">Уведомления в меню долгого нажатия</string>
+    <string name="badge_menu_about">Удерживайте приложение, чтобы прочитать его уведомления</string>
     <string name="count_ongoing">Включать постоянные уведомления</string>
     <string name="page_themes">Темы</string>
     <string name="save_look">Сохранить текущий вид как тему</string>

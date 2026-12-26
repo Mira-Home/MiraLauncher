@@ -593,8 +593,9 @@ object NovaMapper {
             val f = str("unread_count_badge_style")?.split(':') ?: return
             f.getOrNull(1)?.let { color(it) }?.let { set(P.badgeColor, it); set(P.badgeAutoColor, false) }
             f.getOrNull(3)?.toFloatOrNull()?.let { set(P.badgeSize, badgeSize(it.roundToInt())) }
+            f.getOrNull(2)?.let { color(it) }?.let { set(P.badgeText, it) }
             // A dot is always round and plain.
-            if (out[P.badgeStyle.key] != "DOT") { f.getOrNull(4)?.toFloatOrNull()?.let { set(P.badgeRadius, badgeRound(it)) }; set(P.badgeOutline, color(f[0])?.let { it != 0 } ?: false) }
+            if (out[P.badgeStyle.key] != "DOT") { f.getOrNull(4)?.toFloatOrNull()?.let { set(P.badgeRadius, badgeRound(it)) }; val line = color(f[0]) ?: 0; set(P.badgeOutline, line != 0); set(P.badgeLine, line) }
         }
 
         /** `{home:drawer}` for each row that can be chosen. */

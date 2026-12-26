@@ -343,6 +343,8 @@
     <string name="placement_below">ドックの下</string>
     <string name="colour">色</string>
     <string name="badge_colour">バッジの色</string>
+    <string name="badge_text_colour">数字とアイコンの色</string>
+    <string name="outline_colour">輪郭の色</string>
     <string name="corner_radius">角の丸み</string>
     <string name="scrolling">スクロール</string>
     <string name="scroll_direction">スクロールの方向</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">左下</string>
     <string name="size">バッジのサイズ</string>
     <string name="match_icon">バッジの色をアイコンに合わせる</string>
+    <string name="badge_menu">長押しメニューに通知を表示</string>
+    <string name="badge_menu_about">アプリを長押しすると通知を読めます</string>
     <string name="count_ongoing">常時表示の通知を含める</string>
     <string name="page_themes">テーマ</string>
     <string name="save_look">現在の外観をテーマとして保存</string>

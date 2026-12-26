@@ -343,6 +343,8 @@
     <string name="placement_below">Di bawah dok</string>
     <string name="colour">Warna</string>
     <string name="badge_colour">Warna badge</string>
+    <string name="badge_text_colour">Warna angka dan ikon</string>
+    <string name="outline_colour">Warna garis luar</string>
     <string name="corner_radius">Radius sudut</string>
     <string name="scrolling">Scroll</string>
     <string name="scroll_direction">Arah scroll</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Kiri bawah</string>
     <string name="size">Ukuran badge</string>
     <string name="match_icon">Sesuaikan warna badge dengan ikon</string>
+    <string name="badge_menu">Notifikasi di menu tekan lama</string>
+    <string name="badge_menu_about">Tekan lama aplikasi untuk membaca notifikasinya</string>
     <string name="count_ongoing">Sertakan notifikasi yang terus tampil</string>
     <string name="page_themes">Tema</string>
     <string name="save_look">Simpan tampilan saat ini sebagai tema</string>

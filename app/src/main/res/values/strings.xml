@@ -447,6 +447,8 @@
     <string name="placement_below">Below dock</string>
     <string name="colour">Colour</string>
     <string name="badge_colour">Badge colour</string>
+    <string name="badge_text_colour">Number and icon colour</string>
+    <string name="outline_colour">Outline colour</string>
     <string name="corner_radius">Corner radius</string>
     <string name="scrolling">Scrolling</string>
     <string name="scroll_direction">Scroll direction</string>
@@ -727,6 +729,8 @@
     <string name="bottom_left">Bottom-left corner</string>
     <string name="size">Badge size</string>
     <string name="match_icon">Match badge colour to the icon</string>
+    <string name="badge_menu">Notifications in the long-press menu</string>
+    <string name="badge_menu_about">Hold an app to read its notifications</string>
     <string name="count_ongoing">Include ongoing notifications</string>
 
     <!-- Settings: themes. A theme is a look: colours, shapes and icon style, not the apps or where they are -->

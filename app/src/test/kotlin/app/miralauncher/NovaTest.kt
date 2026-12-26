@@ -28,8 +28,8 @@ class NovaTest {
     @Test fun badges() {
         fun badge(kind: String, look: String) = file("unread_count" to true, "unread_count_provider" to kind, "unread_count_badge_style" to look)
         val a = badge("NUMERIC", "#dcffffff:#dcffffff:#ff535353:16:4")
-        a.has(P.badgeStyle, "COUNT").has(P.badgeSize, 115).has(P.badgeRadius, 50).has(P.badgeOutline, true).has(P.badgeColor, 0xDCFFFFFF.toInt())
-        badge("COUNTLESS", "#0:#dcffffff:#ff535353:12:8").has(P.badgeStyle, "DYNAMIC").has(P.badgeSize, 85).has(P.badgeRadius, 100).has(P.badgeOutline, false)
+        a.has(P.badgeStyle, "COUNT").has(P.badgeSize, 115).has(P.badgeRadius, 50).has(P.badgeOutline, true).has(P.badgeColor, 0xDCFFFFFF.toInt()).has(P.badgeText, 0xFF535353.toInt()).has(P.badgeLine, 0xDCFFFFFF.toInt())
+        badge("COUNTLESS", "#0:#dcffffff:#ff535353:12:8").has(P.badgeStyle, "DYNAMIC").has(P.badgeSize, 85).has(P.badgeRadius, 100).has(P.badgeOutline, false).has(P.badgeText, 0xFF535353.toInt()).has(P.badgeLine, 0)
         badge("DOTS", "#dcffffff:#dcffffff:#ff535353:14:3").has(P.badgeStyle, "DOT").has(P.badgeSize, 100).has(P.badgeRadius, 100).has(P.badgeOutline, false)
         export("badges.enabled" to true, "badges.type" to "countless", "badges.size" to "large", "badges.corner_radius" to 4, "badges.outline" to true, "badges.position" to "bottom_left")
             .has(P.badgeStyle, "DYNAMIC").has(P.badgeSize, 115).has(P.badgeRadius, 50).has(P.badgeOutline, true).has(P.badgePosition, "BOTTOM_LEFT")

@@ -343,6 +343,8 @@
     <string name="placement_below">Phía dưới thanh dock</string>
     <string name="colour">Màu</string>
     <string name="badge_colour">Màu huy hiệu</string>
+    <string name="badge_text_colour">Màu số và biểu tượng</string>
+    <string name="outline_colour">Màu đường viền</string>
     <string name="corner_radius">Bán kính góc</string>
     <string name="scrolling">Cuộn</string>
     <string name="scroll_direction">Hướng cuộn</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Dưới cùng bên trái</string>
     <string name="size">Kích thước huy hiệu</string>
     <string name="match_icon">Màu huy hiệu theo biểu tượng</string>
+    <string name="badge_menu">Thông báo trong trình đơn khi nhấn giữ</string>
+    <string name="badge_menu_about">Nhấn giữ một ứng dụng để đọc thông báo của ứng dụng đó</string>
     <string name="count_ongoing">Bao gồm thông báo thường trực</string>
     <string name="page_themes">Chủ đề</string>
     <string name="save_look">Lưu giao diện hiện tại làm chủ đề</string>

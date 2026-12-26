@@ -130,7 +130,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Home button action, only on the main page | Yes |
 | Swipes, double tap, two fingers, pinch, rotate (*Prime*) | Yes |
 | Swipe left and right (*Prime*) | New |
-| Notification badges (*Prime*) | Yes; size, roundness and outline: New |
+| Notification badges (*Prime*) | Yes; size, roundness, outline and the colours of text and outline: New |
 | Swipes up and down can be felt | New |
 | Holding the menu button, on phones that have one | Yes |
 | Feed page | Yes, see `FEATURES.md` for Google Discover; edge swipe: New |

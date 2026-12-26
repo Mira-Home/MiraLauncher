@@ -343,6 +343,8 @@
     <string name="placement_below">Pod dokiem</string>
     <string name="colour">Kolor</string>
     <string name="badge_colour">Kolor plakietek</string>
+    <string name="badge_text_colour">Kolor liczby i ikony</string>
+    <string name="outline_colour">Kolor konturu</string>
     <string name="corner_radius">Promień rogów</string>
     <string name="scrolling">Przewijanie</string>
     <string name="scroll_direction">Kierunek przewijania</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Lewy dolny róg</string>
     <string name="size">Rozmiar plakietek</string>
     <string name="match_icon">Dopasuj kolor plakietki do ikony</string>
+    <string name="badge_menu">Powiadomienia w menu po przytrzymaniu</string>
+    <string name="badge_menu_about">Przytrzymaj aplikację, aby przeczytać jej powiadomienia</string>
     <string name="count_ongoing">Uwzględniaj trwałe powiadomienia</string>
     <string name="page_themes">Motywy</string>
     <string name="save_look">Zapisz obecny wygląd jako motyw</string>

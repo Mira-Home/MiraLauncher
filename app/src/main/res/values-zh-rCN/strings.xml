@@ -343,6 +343,8 @@
     <string name="placement_below">停靠栏下方</string>
     <string name="colour">颜色</string>
     <string name="badge_colour">标记颜色</string>
+    <string name="badge_text_colour">数字和图标颜色</string>
+    <string name="outline_colour">轮廓颜色</string>
     <string name="corner_radius">圆角半径</string>
     <string name="scrolling">滚动</string>
     <string name="scroll_direction">滚动方向</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">左下角</string>
     <string name="size">标记大小</string>
     <string name="match_icon">标记颜色与图标匹配</string>
+    <string name="badge_menu">在长按菜单中显示通知</string>
+    <string name="badge_menu_about">长按应用即可查看其通知</string>
     <string name="count_ongoing">包含常驻通知</string>
     <string name="page_themes">主题</string>
     <string name="save_look">将当前外观保存为主题</string>

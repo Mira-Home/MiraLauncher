@@ -343,6 +343,8 @@
     <string name="placement_below">Unter dem Dock</string>
     <string name="colour">Farbe</string>
     <string name="badge_colour">Farbe der Punkte</string>
+    <string name="badge_text_colour">Farbe von Zahl und Symbol</string>
+    <string name="outline_colour">Farbe des Umrisses</string>
     <string name="corner_radius">Eckenradius</string>
     <string name="scrolling">Scrollen</string>
     <string name="scroll_direction">Scrollrichtung</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Ecke unten links</string>
     <string name="size">Größe der Punkte</string>
     <string name="match_icon">Farbe der Punkte an das Symbol anpassen</string>
+    <string name="badge_menu">Benachrichtigungen im Menü beim Gedrückthalten</string>
+    <string name="badge_menu_about">Halte eine App gedrückt, um ihre Benachrichtigungen zu lesen</string>
     <string name="count_ongoing">Laufende Benachrichtigungen einbeziehen</string>
     <string name="page_themes">Designs</string>
     <string name="save_look">Aktuelles Aussehen als Design speichern</string>

@@ -343,6 +343,8 @@
     <string name="placement_below">Sub la doko</string>
     <string name="colour">Koloro</string>
     <string name="badge_colour">Koloro de insignoj</string>
+    <string name="badge_text_colour">Koloro de nombro kaj piktogramo</string>
+    <string name="outline_colour">Koloro de la konturo</string>
     <string name="corner_radius">Radiuso de anguloj</string>
     <string name="scrolling">Rulumado</string>
     <string name="scroll_direction">Direkto de rulumado</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">Malsupre maldekstre</string>
     <string name="size">Grando de insignoj</string>
     <string name="match_icon">Akordigi la koloron de la insigno kun la piktogramo</string>
+    <string name="badge_menu">Sciigoj en la menuo je longa premo</string>
+    <string name="badge_menu_about">Premu aplikaĵon longe por legi ĝiajn sciigojn</string>
     <string name="count_ongoing">Inkluzivi daŭrajn sciigojn</string>
     <string name="page_themes">Etosoj</string>
     <string name="save_look">Konservi la nunan aspekton kiel etoson</string>

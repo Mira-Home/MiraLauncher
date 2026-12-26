@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.view.View
 import android.widget.TextView
@@ -29,7 +31,9 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.ui.BadgeLook
 import app.miralauncher.ui.PageEffects
+import app.miralauncher.ui.dp
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,6 +88,38 @@ class PartsTest {
         assertEquals("what is here already stays", listOf("One" to 3, "Two" to 9), names())
         assertTrue("an icon pack can be installed later", themes.files().values.any { f -> "not.installed.yet" in java.util.zip.ZipInputStream(f.inputStream()).run { nextEntry; String(readBytes()) } })
         val layout = java.io.ByteArrayOutputStream(); MiraBackup.write(app.store.snapshot(p), layout, MiraBackup.Part.LAYOUT, themes.files()); assertEquals(0, MiraBackup.readAny(app, layout.toByteArray().inputStream()).themes.size)
+    }
+
+    /** The corners around the app say where badges go, and the app itself shows all that is chosen. */
+    @Test fun badgesAreSeenWhileChosen() { TestPhone.install("t.a" to "Aa"); p[P.badgeStyle] = "COUNT"; p[P.badgeAutoColor] = false; p[P.badgeColor] = Color.GREEN; page("badges") { a, tap ->
+        fun corners() = a.shown().filterIsInstance<android.widget.RadioButton>().associateBy { it.tag as String }
+        fun shot() = (corners().getValue("TOP_LEFT").parent as View).let { v -> Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) } }
+        /** Where the badge is, from the left and from the top, and how much of it there is. */
+        fun green() = shot().run { var x = 0L; var y = 0L; var n = 0; for (i in 0 until width) for (j in 0 until height) if (getPixel(i, j) == Color.GREEN) { x += i; y += j; n++ }; assertTrue("there is one", n > 50); Triple(x / n < width / 2, y / n < height / 2, n) }
+        a.picture("badge-spot"); val whole = green().third; assertEquals(listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_LEFT", "BOTTOM_RIGHT"), a.shown().filterIsInstance<android.widget.RadioButton>().map { it.tag })
+        for (id in listOf("TOP_LEFT", "BOTTOM_RIGHT", "BOTTOM_LEFT", "TOP_RIGHT")) {
+            corners().getValue(id).performClick(); settle(); assertEquals(id, p[P.badgePosition]); assertEquals("only one", listOf(id), corners().values.filter { it.isChecked }.map { it.tag })
+            green().let { (left, top, _) -> assertEquals(id, id.endsWith("LEFT") to id.startsWith("TOP"), left to top) }; assertTrue("$id: not cut off", green().third > whole * .95)
+        }
+        // Each button takes a quarter, and is as large as a finger needs.
+        for (v in corners().values) assertTrue("${v.width} x ${v.height}", v.width >= a.dp(48) && v.height >= a.dp(48))
+        val was = green().third; p[P.badgeSize] = 200; settle(); assertTrue("grows at once", green().third > was * 2); val round = green().third; p[P.badgeRadius] = 0; settle(); assertTrue("and has corners", green().third > round)
+        fun has(c: Int) = shot().run { (0 until width).any { x -> (0 until height).any { y -> getPixel(x, y) == c } } }
+        assertFalse(has(Color.MAGENTA)); p[P.badgeText] = Color.MAGENTA; settle(); assertTrue("the number", has(Color.MAGENTA)); p[P.badgeStyle] = "DYNAMIC"; settle(); assertTrue("the notification's icon", has(Color.MAGENTA)); p[P.badgeStyle] = "DOT"; settle(); assertFalse("nothing is on a dot", has(Color.MAGENTA))
+        p[P.badgeLine] = Color.MAGENTA; p[P.badgeOutline] = true; settle(); assertTrue("the outline", has(Color.MAGENTA))
+        p[P.badgeAutoColor] = true; val red = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }; assertEquals("takes after the icon", Color.RED, BadgeLook.of(p, red).color)
+    } }
+
+    @Test @Config(qualifiers = "ar-w280dp-h650dp-night-xhdpi") fun badgeCornersOnANarrowScreen() { TestPhone.install("t.a" to "Aa"); p[P.badgeStyle] = "DYNAMIC"; page("badges") { a, _ ->
+        val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first(); list.scrollBy(0, a.dp(260)); settle(); a.picture("badge-spot-narrow")
+        val all = a.shown().filterIsInstance<android.widget.RadioButton>(); assertEquals(4, all.size); fun x(v: View) = IntArray(2).also(v::getLocationInWindow)[0]
+        for (v in all) { assertTrue(x(v) >= 0 && x(v) + v.width <= a.window.decorView.width); assertEquals("left is left in every language", (v.tag as String).endsWith("LEFT"), x(v) + v.width / 2 < a.window.decorView.width / 2) }
+    } }
+
+    /** One switch for both menus. */
+    @Test fun noticesInTheMenu() = page("badges") { _, tap ->
+        val n = "NOTIFICATIONS"; tap(app.getString(R.string.badge_menu)); assertFalse(n in p[P.popupItems] || n in p[P.popupItemsDrawer]); assertTrue("the others stay", "INFO" in p[P.popupItems] && "HIDE" in p[P.popupItemsDrawer])
+        tap(app.getString(R.string.badge_menu)); assertTrue(n in p[P.popupItems] && n in p[P.popupItemsDrawer])
     }
 
     @Test fun theTestNotificationAsksFirst() { p[P.badgeStyle] = "DOT"; page("badges") { _, tap ->

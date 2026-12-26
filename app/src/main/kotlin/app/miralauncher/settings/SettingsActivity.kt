@@ -333,7 +333,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     /** A few short ones are all in view and need one tap. [quiet]: the heading above says what they are for. */
-    private fun choice(x: Pref<String>, name: String, options: Map<String, String>, quiet: Boolean = false, pictures: ((List<String>) -> List<View>)? = null, f: (() -> Unit)? = null) = (if (pictures != null) Tiles(ctx, pictures) else if (x in CHIPS) Chips(ctx, quiet) else ListPreference(ctx)).add(name) {
+    private fun choice(x: Pref<String>, name: String, options: Map<String, String>, quiet: Boolean = false, pictures: ((List<String>) -> List<View>)? = null, own: ListPreference? = null, f: (() -> Unit)? = null) = (own ?: if (pictures != null) Tiles(ctx, pictures) else if (x in CHIPS) Chips(ctx, quiet) else ListPreference(ctx)).add(name) {
         // A backup from a newer device can hold a choice that this one does not have.
         if (p[x] !in options && x.default in options) p[x] = x.default
         key = x.key; setDefaultValue(x.default); dialogTitle = name
@@ -359,10 +359,10 @@ class Page : PreferenceFragmentCompat() {
     }
 
     /** [auto] is what a colour is as long as it is not set, for one that need not be. */
-    private fun color(x: Pref<Int>, name: String, auto: (() -> Int)? = null) = Preference(ctx).add(name).apply {
+    private fun color(x: Pref<Int>, name: String, auto: (() -> Int)? = null, f: (() -> Unit)? = null) = Preference(ctx).add(name).apply {
         fun show() { val c = p[x]; val by = if (c == 0) auto?.invoke() else null; summary = if (by != null) str(R.string.color_automatic) else "#%08X".format(c); icon = Pickers.swatch(ctx, by ?: c) }
         show(); isIconSpaceReserved = true
-        setOnPreferenceClickListener { Pickers.color(ctx, name, p[x], auto?.invoke()) { c -> p[x] = c; show() }; true }
+        setOnPreferenceClickListener { Pickers.color(ctx, name, p[x], auto?.invoke()) { c -> p[x] = c; show(); f?.invoke() }; true }
     }
 
     /** Something to open: an action, an app or a shortcut. */
@@ -1233,8 +1233,19 @@ class Page : PreferenceFragmentCompat() {
         if (!BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
         badgeStyle(str(R.string.badge_style)) { reload() }
         only(p[P.badgeStyle] != "OFF", str(R.string.badge_style)) {
-            choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)))
-            slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); slider(P.badgeRadius, str(R.string.corner_radius), 0, 100, str(R.string.percent), 5); switch(P.badgeOutline, str(R.string.outline)); switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour)); switch(P.badgeOngoing, str(R.string.count_ongoing))
+            choice(P.badgePosition, str(R.string.position), mapOf("TOP_RIGHT" to str(R.string.top_right), "TOP_LEFT" to str(R.string.top_left), "BOTTOM_RIGHT" to str(R.string.bottom_right), "BOTTOM_LEFT" to str(R.string.bottom_left)), own = Spot(ctx))
+            slider(P.badgeSize, str(R.string.size), 50, 200, str(R.string.percent), 10); slider(P.badgeRadius, str(R.string.corner_radius), 0, 100, str(R.string.percent), 5)
+            val on = { Look.textOn(p[P.badgeColor]) }
+            switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour), f = again)
+            only(p[P.badgeStyle] != "DOT", str(R.string.badge_style)) { color(P.badgeText, str(R.string.badge_text_colour), on) }
+            switch(P.badgeOutline, str(R.string.outline)) { again() }; only(p[P.badgeOutline], str(R.string.outline)) { color(P.badgeLine, str(R.string.outline_colour), on) }
+            switch(P.badgeOngoing, str(R.string.count_ongoing))
+        }
+        SwitchPreferenceCompat(ctx).add(str(R.string.badge_menu), str(R.string.badge_menu_about)) {
+            val menus = listOf(P.popupItems, P.popupItemsDrawer); isPersistent = false; isChecked = menus.any { "NOTIFICATIONS" in p[it] }
+            setOnPreferenceChangeListener { _, on -> menus.forEach { p[it] = if (on as Boolean) p[it] + "NOTIFICATIONS" else p[it] - "NOTIFICATIONS" }; true }
+        }
+        only(p[P.badgeStyle] != "OFF", str(R.string.badge_style)) {
             link(str(R.string.test_notification), str(R.string.test_notification_about)) { if (Access.SEND.allowed(ctx)) testBadge() else ask(Access.SEND) }
         }
     }

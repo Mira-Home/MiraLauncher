@@ -343,6 +343,8 @@
     <string name="placement_below">Dock 下方</string>
     <string name="colour">顏色</string>
     <string name="badge_colour">標記顏色</string>
+    <string name="badge_text_colour">數字和圖示顏色</string>
+    <string name="outline_colour">輪廓顏色</string>
     <string name="corner_radius">圓角半徑</string>
     <string name="scrolling">捲動</string>
     <string name="scroll_direction">捲動方向</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">左下角</string>
     <string name="size">標記大小</string>
     <string name="match_icon">標記顏色與圖示相符</string>
+    <string name="badge_menu">在長按選單中顯示通知</string>
+    <string name="badge_menu_about">長按應用程式即可查看其通知</string>
     <string name="count_ongoing">包含持續性通知</string>
     <string name="page_themes">主題</string>
     <string name="save_look">將目前外觀儲存為主題</string>

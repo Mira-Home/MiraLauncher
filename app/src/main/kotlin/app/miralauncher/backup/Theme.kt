@@ -48,7 +48,7 @@ object ThemeFile {
         add(P.iconPack, P.iconShape, P.missingShape, P.iconShadow, P.roundLegacy, P.reshapeLegacy, P.maskUnthemed, P.iconFrames, P.fillSize, P.fillBorder, P.fillGrain, P.fillPaper, P.fillColor, P.normalizeIcons, P.monochrome, P.themeAll, P.iconStyle, P.iconTile, P.iconGlyph, P.iconManyTiles, P.glass, P.wallpaperColors)
         P.iconTiles.forEach { add(it) }; P.corners.forEach { add(it) }; P.iconDials.values.forEach { add(it) }; P.folderDials.values.forEach { add(it) }
         add(P.popupRadius, P.popupColor, P.nightMode, P.nightColor, P.nightStart, P.nightEnd, P.nightTargets); P.nightOwn.values.forEach { add(it) }
-        add(P.searchColor, P.searchNightColor, P.searchRadius, P.badgeStyle, P.badgePosition, P.badgeSize, P.badgeRadius, P.badgeOutline, P.badgeColor, P.badgeAutoColor)
+        add(P.searchColor, P.searchNightColor, P.searchRadius, P.badgeStyle, P.badgePosition, P.badgeSize, P.badgeRadius, P.badgeOutline, P.badgeColor, P.badgeAutoColor, P.badgeText, P.badgeLine)
     }
 
     /** The look as it is now. */
@@ -143,7 +143,7 @@ object ThemeFile {
             surface("drawer", P.drawerColor, P.nightOwn["DRAWER"]); surface("drawerSearchBar", P.drawerSearchColor, P.nightOwn["DRAWER_SEARCH"])
             surface("desktopFolderIcon", P.folderIconColor, P.nightOwn["FOLDER_ICON"]); surface("desktopFolder", P.folderBackground, P.nightOwn["FOLDER"])
             surface("popupMenu", P.popupColor, P.nightOwn["POPUP"]); surface("searchWindow", P.searchColor, P.searchNightColor); surface("numericBadge", P.badgeColor, null)
-            if (P.badgeColor.key in out) set(P.badgeAutoColor, false)
+            if (P.badgeColor.key in out) { set(P.badgeAutoColor, false); set(P.badgeText, color(day?.optJSONObject("numericBadge"), "fg") ?: 0); set(P.badgeLine, 0) }
             for ((name, p) in listOf("dock" to P.dockCell, "drawer" to P.drawerCell, "desktopFolder" to P.folderCell)) color(day?.optJSONObject(name), "fg")?.let { set(p.labelColor, it) }
             // Text elsewhere is black or white by itself, whichever reads better.
             val known = setOf("dock", "desktopSearchBar", "drawer", "drawerSearchBar", "desktopFolderIcon", "desktopFolder", "popupMenu", "searchWindow", "numericBadge")

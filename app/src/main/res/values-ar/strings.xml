@@ -343,6 +343,8 @@
     <string name="placement_below">أسفل شريط الإرساء</string>
     <string name="colour">اللون</string>
     <string name="badge_colour">لون الشارات</string>
+    <string name="badge_text_colour">لون الرقم والرمز</string>
+    <string name="outline_colour">لون الإطار الخارجي</string>
     <string name="corner_radius">نصف قطر الزوايا</string>
     <string name="scrolling">التمرير</string>
     <string name="scroll_direction">اتجاه التمرير</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">أسفل اليسار</string>
     <string name="size">حجم الشارات</string>
     <string name="match_icon">مطابقة لون الشارة مع الرمز</string>
+    <string name="badge_menu">الإشعارات في قائمة الضغط مع الاستمرار</string>
+    <string name="badge_menu_about">اضغط مع الاستمرار على تطبيق لقراءة إشعاراته</string>
     <string name="count_ongoing">تضمين الإشعارات المستمرة</string>
     <string name="page_themes">المظاهر</string>
     <string name="save_look">حفظ الشكل الحالي كمظهر</string>

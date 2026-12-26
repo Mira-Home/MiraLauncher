@@ -27,8 +27,8 @@ class ActionService : AccessibilityService() {
     }
 }
 
-/** [shows] stands for the notification that [icon] is from. */
-class Badge(val count: Int, val icon: Icon?, val shows: String = "") {
+/** [shows] stands for the notification that [icon] is from. A [plain] one is only a shape, for the colour that suits what is behind it. */
+class Badge(val count: Int, val icon: Icon?, val shows: String = "", val plain: Boolean = false) {
     override fun equals(other: Any?) = other is Badge && other.count == count && other.shows == shows
     override fun hashCode() = 31 * count + shows.hashCode()
 }
@@ -66,7 +66,8 @@ class BadgeService : NotificationListenerService() {
             // A group summary stands in for its children, so it only counts when it has none.
             val children = all.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }.ifEmpty { all.take(1) }
             val last = children.maxBy { it.postTime }
-            Badge(children.sumOf { it.notification.number.coerceAtLeast(1) }, last.notification.run { getLargeIcon() ?: smallIcon }, "${last.key} ${last.postTime}")
+            val large = last.notification.getLargeIcon()
+            Badge(children.sumOf { it.notification.number.coerceAtLeast(1) }, large ?: last.notification.smallIcon, "${last.key} ${last.postTime}", large == null)
         }
         main.post { if (instance === this) { notices = texts; if (counts != badges) publish(counts) } }
     }

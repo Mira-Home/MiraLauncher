@@ -343,6 +343,8 @@
     <string name="placement_below">독 아래</string>
     <string name="colour">색상</string>
     <string name="badge_colour">배지 색상</string>
+    <string name="badge_text_colour">숫자와 아이콘 색상</string>
+    <string name="outline_colour">윤곽선 색상</string>
     <string name="corner_radius">모서리 반경</string>
     <string name="scrolling">스크롤</string>
     <string name="scroll_direction">스크롤 방향</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">왼쪽 아래</string>
     <string name="size">배지 크기</string>
     <string name="match_icon">배지 색상을 아이콘에 맞추기</string>
+    <string name="badge_menu">길게 누르기 메뉴에 알림 표시</string>
+    <string name="badge_menu_about">앱을 길게 누르면 알림을 읽을 수 있습니다</string>
     <string name="count_ongoing">지속 알림 포함</string>
     <string name="page_themes">테마</string>
     <string name="save_look">현재 모양을 테마로 저장</string>

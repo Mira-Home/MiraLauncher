@@ -15,6 +15,8 @@
     <string name="settings_colours">Match Settings colors to theme</string>
     <string name="colour">Color</string>
     <string name="badge_colour">Badge color</string>
+    <string name="badge_text_colour">Number and icon color</string>
+    <string name="outline_colour">Outline color</string>
     <string name="indicator_color">Indicator color</string>
     <string name="card_color">Card color</string>
     <string name="background_color">Background color</string>

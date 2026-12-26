@@ -343,6 +343,8 @@
     <string name="placement_below">डॉक के नीचे</string>
     <string name="colour">रंग</string>
     <string name="badge_colour">बैज का रंग</string>
+    <string name="badge_text_colour">संख्या और आइकॉन का रंग</string>
+    <string name="outline_colour">आउटलाइन का रंग</string>
     <string name="corner_radius">कोनों की गोलाई</string>
     <string name="scrolling">स्क्रोल करना</string>
     <string name="scroll_direction">स्क्रोल करने की दिशा</string>
@@ -593,6 +595,8 @@
     <string name="bottom_left">सबसे नीचे बाएं</string>
     <string name="size">बैज का साइज़</string>
     <string name="match_icon">बैज का रंग आइकॉन से मिलाएं</string>
+    <string name="badge_menu">दबाकर रखने पर खुलने वाले मेन्यू में सूचनाएं</string>
+    <string name="badge_menu_about">किसी ऐप की सूचनाएं पढ़ने के लिए उसे दबाकर रखें</string>
     <string name="count_ongoing">जारी सूचनाएं शामिल करें</string>
     <string name="page_themes">थीम</string>
     <string name="save_look">मौजूदा रंग-रूप को थीम के तौर पर सेव करें</string>
