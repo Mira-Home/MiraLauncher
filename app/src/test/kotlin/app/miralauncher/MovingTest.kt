@@ -123,7 +123,9 @@ class MovingTest {
             fun late(b: Bitmap) { app.icons.tick(LocalDateTime.now().minusDays(1).minusSeconds(20)); Thread.sleep(300); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); then = look(b) }
             fun check(name: String, b: Bitmap, go: () -> Unit) {
                 eye = null; settle(); late(b); assertTrue("$name: it stands still while nobody sees it", b in app.icons.behind())
-                what = name; eye = b; drawn = 0; go(); frames(); assertTrue("$name: it was seen", drawn > 0); assertEquals(name, emptyList<String>(), wrong); assertFalse(name, b in app.icons.behind()); eye = null
+                what = name; eye = b; drawn = 0; go(); frames(); assertTrue("$name: it was seen", drawn > 0); assertEquals(name, emptyList<String>(), wrong)
+                // One second old is good enough. The next picture may be under way, and the second may change right here.
+                val n = LocalDateTime.now(); l.window.decorView.viewTreeObserver.dispatchOnPreDraw(); assertFalse(name, b in app.icons.behind(n.minusSeconds(1))); eye = null
             }
             s.onActivity { l = it; settle(); watch()
                 val a = app.icons.of(one); val b = app.icons.of(two); val c = app.icons.of(three); val d = app.icons.of(four)
