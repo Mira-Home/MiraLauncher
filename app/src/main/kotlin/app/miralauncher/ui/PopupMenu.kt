@@ -104,13 +104,16 @@ class PopupMenu(c: Context, private val look: Look, ground: Int?, rows: List<Men
         val names = strip.map { row -> NameText(c, 11f).apply { text = row.label; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(3), dp(1), 0) } }
         // As wide as the names need, and longer ones get more of it.
         val needs = names.map { maxOf(it.need(), dp(60)) }
+        // On a narrow screen or in large letters they may not fit next to each other, and would get too small to read. Then they stand in two lines.
+        val less = maxOf(needs.sum() + dp(8) - room, 0) / strip.size.coerceAtLeast(1)
+        val parts = strip.indices.chunked(if (names.indices.any { names[it].need() > (needs[it] - less) * 1.08f }) (strip.size + 1) / 2 else strip.size.coerceAtLeast(1))
         // The names of shortcuts get the room they need too, but not every long message, which would make it as wide as the screen.
         val words = TextView(c).apply { textSize = 15f }.paint
         val rowNeeds = rows.filter { it !in strip }.maxOfOrNull { r -> ceil(words.measureText(r.label)).toInt() + dp(2) + (if (r.symbol != 0 || r.icon != null) dp(40) else 0) + if (r.drag != null) dp(64) else dp(28) } ?: 0
-        val width = minOf(maxOf(dp(230), needs.sum() + dp(8), minOf(rowNeeds, (dp(280) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())), room)
-        if (strip.isNotEmpty()) col.addView(LinearLayout(c).apply {
+        val width = minOf(maxOf(dp(230), (parts.maxOfOrNull { p -> p.sumOf(needs::get) } ?: 0) + dp(8), minOf(rowNeeds, (dp(280) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())), room)
+        for (part in parts) col.addView(LinearLayout(c).apply {
             setBackgroundColor(tint); setPadding(dp(4), 0, dp(4), 0)
-            strip.forEachIndexed { i, row -> addView(LinearLayout(c).apply {
+            for (i in part) { val row = strip[i]; addView(LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), dp(8).toFloat())
                 addView(ImageView(c).apply { setImageResource(row.symbol); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(dp(22), dp(22)))
                 addView(names[i], LinearLayout.LayoutParams(-1, -2))

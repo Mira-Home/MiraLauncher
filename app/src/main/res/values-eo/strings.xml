@@ -945,6 +945,8 @@
     <string name="feed_own">Enkonstruita</string>
     <string name="example">Ekzemplo</string>
     <string name="sample_notice">Nova mesaĝo</string>
+    <string name="column_home">Hejmo</string>
+    <string name="column_drawer">Ujo</string>
     <string name="prefer_round">Preferi rondajn malnovajn piktogramojn</string>
     <string name="page_cards">Kartoj</string>
     <string name="card_places">Kie montri kartojn</string>

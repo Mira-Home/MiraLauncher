@@ -945,6 +945,8 @@
     <string name="feed_own">Ingebouwd</string>
     <string name="example">Voorbeeld</string>
     <string name="sample_notice">Nieuw bericht</string>
+    <string name="column_home">Start</string>
+    <string name="column_drawer">Lade</string>
     <string name="prefer_round">Voorkeur voor ronde oude iconen</string>
     <string name="page_cards">Kaarten</string>
     <string name="card_places">Plaatsen voor kaarten</string>

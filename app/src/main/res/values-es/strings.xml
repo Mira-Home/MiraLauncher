@@ -964,6 +964,8 @@
     <string name="feed_own">Integrado</string>
     <string name="example">Ejemplo</string>
     <string name="sample_notice">Mensaje nuevo</string>
+    <string name="column_home">Inicio</string>
+    <string name="column_drawer">Cajón</string>
     <string name="prefer_round">Preferir iconos antiguos redondos</string>
     <string name="page_cards">Tarjetas</string>
     <string name="card_places">Ubicación de las tarjetas</string>

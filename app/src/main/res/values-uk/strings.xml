@@ -983,6 +983,8 @@
     <string name="feed_own">Вбудоване</string>
     <string name="example">Приклад</string>
     <string name="sample_notice">Нове повідомлення</string>
+    <string name="column_home">Головний екран</string>
+    <string name="column_drawer">Меню</string>
     <string name="prefer_round">Надавати перевагу круглим старим значкам</string>
     <string name="page_cards">Картки</string>
     <string name="card_places">Де показувати картки</string>

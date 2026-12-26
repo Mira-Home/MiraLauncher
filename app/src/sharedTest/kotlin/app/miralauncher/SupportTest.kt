@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceGroup
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -59,7 +60,10 @@ class SupportTest {
     }
 
     /** Something newer versions of Android took away. */
-    @Test fun closingApps() = assertEquals("Close app on API $sdk", sdk <= 33, page("menu") { "CLOSE" in findPreference<androidx.preference.MultiSelectListPreference>(P.popupItems.key)!!.entryValues })
+    @Test fun closingApps() = assertEquals("Close app on API $sdk", sdk <= 33, page("menu") {
+        fun all(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) all(it) else listOf(it) }
+        all(preferenceScreen).map { it.title?.toString() }.let { assertTrue("$it", ctx.getString(app.miralauncher.R.string.save_apk) in it); ctx.getString(app.miralauncher.R.string.close_app) in it }
+    })
 
     @Test fun aChoiceFromANewerDeviceFallsBack() {
         val prefs = App.of(ctx).prefs

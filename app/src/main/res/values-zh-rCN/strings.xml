@@ -926,6 +926,8 @@
     <string name="feed_own">内置</string>
     <string name="example">示例</string>
     <string name="sample_notice">新消息</string>
+    <string name="column_home">主屏幕</string>
+    <string name="column_drawer">抽屉</string>
     <string name="prefer_round">优先使用旧式圆形图标</string>
     <string name="page_cards">卡片</string>
     <string name="card_places">卡片显示位置</string>

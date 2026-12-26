@@ -62,7 +62,7 @@ class PreviewTest {
             org.robolectric.util.ReflectionHelpers.callStaticMethod<Any?>(android.animation.ValueAnimator::class.java, "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(Float::class.java, 1f))
         }
         fun pass(ms: Long) = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
-        val list = a.window.decorView.all().filterIsInstance<RecyclerView>().first(); val hole = a.shown().filterIsInstance<Hole>().first()
+        val list = a.window.decorView.all().filterIsInstance<RecyclerView>().first(); val hole = list.all().filterIsInstance<Hole>().first { it.isShown }
         fun at() = IntArray(2).also(hole::getLocationInWindow)[1]
         val was = at(); val f = list.edgeEffectFactory
         val e = f.javaClass.getDeclaredMethod("createEdgeEffect", RecyclerView::class.java, Int::class.java).apply { isAccessible = true }.invoke(f, list, RecyclerView.EdgeEffectFactory.DIRECTION_TOP) as EdgeEffect

@@ -157,14 +157,23 @@ class Look(private val c: Context, private val p: Prefs) {
     }
 }
 
-/** A name below a symbol. If the user's text size is so large that a word would not fit, the text gets smaller rather than being cut or broken within the word. */
+/** A name below a symbol. If the user's text size is so large that a word would not fit, the text gets smaller rather than being cut or broken within the word.
+ * Japanese and Chinese have no spaces between words. A name in them is kept on one line, unless it is said to [wrap]. */
 @android.annotation.SuppressLint("ViewConstructor", "AppCompatCustomView")
-class NameText(c: Context, private val sp: Float) : android.widget.TextView(c) {
+class NameText(c: Context, private val sp: Float, private val wrap: Boolean = false) : android.widget.TextView(c) {
     init { textSize = sp; gravity = android.view.Gravity.CENTER }
     /** Its longest word, or all of it on a single line, at full size. A little to spare, as widths do not grow evenly with the size. */
     private fun widest(): Float {
         val p = android.text.TextPaint(paint).apply { textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics) }
-        return (if (maxLines == 1) listOf(text.toString()) else text.split(' ')).maxOf { p.measureText(it) } * 1.05f + 1
+        val all = text.toString(); val words = if (maxLines == 1) listOf(all) else all.split(' ').flatMap(::words)
+        // Without spaces between them, words also have to share the lines there are.
+        val share = if (maxLines > 1 && ' ' !in all && words.size > 1) p.measureText(all) * 1.2f / maxLines else 0f
+        return maxOf(words.maxOf { p.measureText(it) }, share) * 1.05f + 1
+    }
+    private fun words(s: String): List<String> {
+        if (!wrap || s.none { Character.isIdeographic(it.code) || it in '\u3040'..'\u30ff' }) return listOf(s)
+        val b = java.text.BreakIterator.getWordInstance().apply { setText(s) }
+        return generateSequence(b.first()) { b.next().takeIf { n -> n != java.text.BreakIterator.DONE } }.zipWithNext().map { (from, to) -> s.substring(from, to) }.toList()
     }
     /** How wide it has to be to keep its full size. */
     fun need() = kotlin.math.ceil(widest()).toInt() + paddingLeft + paddingRight

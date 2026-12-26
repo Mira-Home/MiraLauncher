@@ -964,6 +964,8 @@
     <string name="feed_own">Ugrađeno</string>
     <string name="example">Primjer</string>
     <string name="sample_notice">Nova poruka</string>
+    <string name="column_home">Početni zaslon</string>
+    <string name="column_drawer">Ladica</string>
     <string name="prefer_round">Radije okrugle starije ikone</string>
     <string name="page_cards">Okviri</string>
     <string name="card_places">Mjesta za okvire</string>

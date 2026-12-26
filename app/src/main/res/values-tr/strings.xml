@@ -945,6 +945,8 @@
     <string name="feed_own">Yerleşik</string>
     <string name="example">Örnek</string>
     <string name="sample_notice">Yeni mesaj</string>
+    <string name="column_home">Ana ekran</string>
+    <string name="column_drawer">Çekmece</string>
     <string name="prefer_round">Eski yuvarlak simgeleri tercih et</string>
     <string name="page_cards">Kartlar</string>
     <string name="card_places">Kartların gösterileceği yer</string>

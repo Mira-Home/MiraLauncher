@@ -122,7 +122,7 @@ class HeadTest {
 
     /** Two columns of boxes say nothing without their names, so those stay at the top once the list has gone past them. */
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun theColumnsKeepTheirNames() { apps(); page("menu") { a ->
-        fun names() = a.shown().filter { (it as? TextView)?.text?.toString() == a.getString(R.string.action_app_drawer) && !it.place().isEmpty }.map { it.place().top }.toList()
+        fun names() = a.shown().filter { (it as? TextView)?.text?.toString() == a.getString(R.string.column_drawer) && !it.place().isEmpty }.map { it.place().top }.toList()
         val top = a.list.place().top; val before = names(); assertTrue("in its place: $before", before.none { it < top + 200 })
         var seen = 0; while (a.list.canScrollVertically(1)) { a.list.scrollBy(0, 40); settle(); val n = names(); if (n.isNotEmpty()) seen++ else assertEquals(0, seen); assertTrue("$n", n.all { it >= top }) }
         a.picture("menu-end"); assertTrue(seen > 3); val e = a.box(MenuEntry.UNINSTALL, true)!!; e.performClick(); settle(); a.picture("menu-end-drawer"); assertTrue(names().isNotEmpty())

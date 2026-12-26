@@ -93,12 +93,13 @@ class EntryRow(c: Context, private val entry: MenuEntry?, private val sample: Me
     override fun onBindViewHolder(h: PreferenceViewHolder) { super.onBindViewHolder(h); (h.itemView as ViewGroup).run { removeAllViews(); addView(line(), FrameLayout.LayoutParams(-1, -2)) } }
 
     fun line(): View {
-        val c = context; val narrow = c.resources.configuration.screenWidthDp < 320; val column = c.dp(if (narrow) 60 else 76)
+        // With little room, or large letters, the names need what the symbols would take.
+        val c = context; val large = c.resources.configuration.fontScale; val tight = c.resources.configuration.screenWidthDp / large < 320; val column = c.dp(if (tight) (large * 64).coerceIn(72f, 100f) else 76)
         return LinearLayout(c).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(c.dp(16), 0, c.dp(if (narrow) 4 else 8), 0); minimumHeight = c.dp(if (entry == null) 40 else 48)
+            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(c.dp(16), 0, c.dp(4), 0); minimumHeight = c.dp(if (entry == null) 40 else 48)
             if (entry != null) {
-                addView(ImageView(c).apply { setImageResource(entry.symbol); imageTintList = android.content.res.ColorStateList.valueOf(c.colorOf(android.R.attr.textColorSecondary)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(c.dp(24), c.dp(24)).apply { marginEnd = c.dp(if (narrow) 12 else 20) })
-                addView(NameText(c, 16f).apply { text = title; gravity = Gravity.START or Gravity.CENTER_VERTICAL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setTextColor(c.colorOf(android.R.attr.textColorPrimary)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(0, -2, 1f))
+                if (!tight) addView(ImageView(c).apply { setImageResource(entry.symbol); imageTintList = android.content.res.ColorStateList.valueOf(c.colorOf(android.R.attr.textColorSecondary)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(c.dp(24), c.dp(24)).apply { marginEnd = c.dp(20) })
+                addView(NameText(c, 16f, wrap = true).apply { text = title; maxLines = 3; gravity = Gravity.START or Gravity.CENTER_VERTICAL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setTextColor(c.colorOf(android.R.attr.textColorPrimary)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(0, -2, 1f))
             } else addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
             for (drawer in listOf(false, true)) addView(if (entry == null) heading(drawer) else if (entry.isIn(drawer)) tick(entry, drawer) else View(c), LinearLayout.LayoutParams(column, if (entry == null) -2 else c.dp(48)))
         }
@@ -107,7 +108,7 @@ class EntryRow(c: Context, private val entry: MenuEntry?, private val sample: Me
     private fun place(drawer: Boolean) = context.str(if (drawer) R.string.action_app_drawer else R.string.page_home)
 
     private fun heading(drawer: Boolean) = NameText(context, 12f).apply {
-        text = place(drawer); maxLines = 3; setPadding(dp(3), dp(6), dp(3), dp(6)); val on = sample != null && sample.drawer == drawer
+        text = context.str(if (drawer) R.string.column_drawer else R.string.column_home); maxLines = 3; setPadding(dp(1), dp(6), dp(1), dp(6)); val on = sample != null && sample.drawer == drawer
         setTextColor(context.colorOf(if (on) androidx.appcompat.R.attr.colorAccent else android.R.attr.textColorSecondary)); if (on) setTypeface(typeface, android.graphics.Typeface.BOLD)
         background = Look.pressable(0, dp(8).toFloat()); setOnClickListener { show(drawer) }; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }

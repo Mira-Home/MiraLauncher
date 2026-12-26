@@ -1114,6 +1114,9 @@
     <!-- The name under an icon that shows what a setting does and belongs to no app -->
     <string name="example">Example</string>
     <string name="sample_notice">New message</string>
+    <!-- Above two narrow columns: the home screen and the app drawer, as short as possible -->
+    <string name="column_home">Home</string>
+    <string name="column_drawer">Drawer</string>
     <string name="prefer_round">Prefer round legacy icons</string>
     <string name="page_cards">Cards</string>
     <string name="card_places">Card locations</string>

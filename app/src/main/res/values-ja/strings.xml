@@ -926,6 +926,8 @@
     <string name="feed_own">内蔵</string>
     <string name="example">例</string>
     <string name="sample_notice">新しいメッセージ</string>
+    <string name="column_home">ホーム</string>
+    <string name="column_drawer">ドロワー</string>
     <string name="prefer_round">古い丸形アイコンを優先</string>
     <string name="page_cards">カード</string>
     <string name="card_places">カードの表示場所</string>

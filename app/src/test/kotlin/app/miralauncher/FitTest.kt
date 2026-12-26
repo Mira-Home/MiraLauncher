@@ -59,6 +59,16 @@ class FitTest(private val language: String) {
         for (page in PAGES) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); check(it.window.decorView, page) } }
     }
 
+    /** Names, and two columns with names of their own next to them. */
+    private fun columns(where: String) { RuntimeEnvironment.setQualifiers("+$language"); ActivityScenario.launch<SettingsActivity>(Intent(TestPhone.app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "menu")).use { s -> s.onActivity { a ->
+        settle(); val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
+        var part = 0
+        do { check(if (part == 0) a.window.decorView else list, "menu, $where ${part++}"); val more = list.canScrollVertically(1); list.scrollBy(0, list.height / 2) } while (more)
+    } } }
+    @Test fun theMenuPageFits() = columns("usual")
+    @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun theMenuPageFitsOnANarrowScreen() = columns("narrow")
+    @Test @Config(fontScale = 1.5f) fun theMenuPageFitsInLargeText() = columns("large")
+
     private fun home(f: (LauncherActivity) -> Unit) {
         RuntimeEnvironment.setQualifiers("+$language"); TestPhone.install("t.a" to "Aa")
         TestPhone.launcher { a ->
@@ -86,8 +96,11 @@ class FitTest(private val language: String) {
         } finally { Paper.trying = null; Themes.trying = null }
     }
 
-    @Test fun theMenuFitsAndPointsAtItsIcon() = home { a ->
-        val icon = a.shown().filterIsInstance<IconView>().first { it.label == "Mail" }; icon.performLongClick(); settle(); check(a.window.decorView, "menu")
+    @Test fun theMenuFitsAndPointsAtItsIcon() = menu("usual")
+    @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun theMenuFitsOnANarrowScreen() = menu("narrow")
+    @Test @Config(fontScale = 1.5f) fun theMenuFitsInLargeText() = menu("large")
+    private fun menu(where: String) = home { a ->
+        val icon = a.shown().filterIsInstance<IconView>().first { it.label == "Mail" }; icon.performLongClick(); settle(); check(a.window.decorView, "press-$where")
         fun middle(v: View) = IntArray(2).also(v::getLocationInWindow)[0] + v.width / 2f
         assertEquals("whichever way the language runs", middle(icon), middle(a.shown().filterIsInstance<PopupMenu>().first()), 2f)
     }

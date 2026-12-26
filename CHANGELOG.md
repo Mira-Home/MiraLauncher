@@ -47,6 +47,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- On narrow screens and in large text, the symbols of the long-press menu go onto two lines when their names would get too small to read.
 - In some languages, the two buttons shown while you try a theme on did not fit next to each other.
 - The preview for the app drawer showed a card for each app, while the drawer puts them all on one.
 - With the apps in the drawer on a card, the names on its widgets tab could be hard to read.

@@ -945,6 +945,8 @@
     <string name="feed_own">अंतर्निहित</string>
     <string name="example">उदाहरण</string>
     <string name="sample_notice">नया संदेश</string>
+    <string name="column_home">होम</string>
+    <string name="column_drawer">ड्रॉअर</string>
     <string name="prefer_round">पुराने गोल आइकॉन को प्राथमिकता दें</string>
     <string name="page_cards">कार्ड</string>
     <string name="card_places">कार्ड कहां दिखाने हैं</string>
