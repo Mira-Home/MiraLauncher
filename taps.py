@@ -1,10 +1,10 @@
 import sys; sys.argv = ['walk.py', 'none']
-exec(open('walk.py').read().split('\nfor p in PAGES')[0])
+exec(open('walk.py').read().split('\nfor i, p in enumerate(PAGES')[0])
 # Do the buttons and the value of a slider answer to every tap?
 for wait in (.6, 2.5):
-    for p, t in [('drawer_grid', 'Columns'), ('drawer_grid', 'Columns in landscape'), ('drawer_grid', 'Rows in landscape'), ('home_grid', 'Columns')]:
+    for p, t, k in [('drawer_grid', 'Columns', 0), ('drawer_grid', 'Columns', 1), ('home_grid', 'Columns', 0)]:
         try:
-            reset({}); G = [g for g in listing(p) if g['title'] == t]; g = G[0]; res = []
+            reset({}); G = [g for g in listing(p) if g['title'] == t]; g = G[k]; res = []
             for i in range(6):
                 x = reach(p, g); time.sleep(wait); old = prefs(); say('      ', [(m.get('class', '').split('.')[-1], m.get('content-desc'), box(m)) for m in x['node'].iter('node')]) if i == 0 else None; n = [n for n in x['node'].iter('node') if n.get('class', '').endswith('ImageView')][-1]; tap(n); time.sleep(.9); new = prefs()
                 ch = {k: new.get(k) for k in {*old, *new} if old.get(k) != new.get(k)}; y = next((y for y in rows(tree()) if y['title'] == t), None)

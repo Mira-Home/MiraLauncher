@@ -13,7 +13,7 @@ def run(K, sizes, d, say, record, find, tree, mine, label, box, mid, home, resta
         except Exception as e: say('FAILED', name, repr(e)[:300])
     def look(tag, full=True):
         def a(): home(); record(tag + ' home', wait=1.2)
-        def b(): home(); swipe(.9, .4, .1, .4); record(tag + ' page 2')
+        def b(): home(); swipe(.7, .4, .1, .4); record(tag + ' page 2'); home(); swipe(.9, .4, .1, .4); record(tag + ' page 2 from the edge')
         def c(): up(); record(tag + ' drawer')
         def e(): up(); swipe(.5, .8, .5, .25, .3); record(tag + ' drawer scrolled')
         def f():
