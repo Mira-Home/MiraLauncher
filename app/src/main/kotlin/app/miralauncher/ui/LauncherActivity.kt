@@ -267,7 +267,7 @@ class LauncherActivity : AppCompatActivity() {
         inFront = true; app.turn()
         val night = look.night
         // Not before coming home: a slider passes through smaller grids on its way.
-        val gathered = Themes.trying == null && (turnGrid() or app.store.gather(app.prefs))
+        val gathered = !Themes(app).onTrial && (turnGrid() or app.store.gather(app.prefs))
         if (gathered || dirty && edited || Look(this, app.prefs).night != night) rebuild() else if (dirty) root.postDelayed(catchUp, 100)
         applyBars()
         Clock.update(this, true)
@@ -351,7 +351,7 @@ class LauncherActivity : AppCompatActivity() {
     /** Landscape can have a grid of its own, with places of its own. */
     private fun turnGrid(): Boolean {
         val p = app.prefs; val wide = resources.configuration.run { screenWidthDp > screenHeightDp }
-        return app.store.turn(wide && p[P.sideGrid], p).also { if (it && Themes.trying == null) app.store.gather(p) }
+        return app.store.turn(wide && p[P.sideGrid], p).also { if (it && !Themes(app).onTrial) app.store.gather(p) }
     }
 
     /** After a change that was not made here, such as an app that was updated: folders that are open stay open. */

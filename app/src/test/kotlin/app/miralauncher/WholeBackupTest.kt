@@ -115,8 +115,12 @@ class WholeBackupTest {
         // Other colours make the screen start anew, so that it can be another one by now.
         s.onActivity { a -> settle(); assertTrue("${a.texts()}", a.getString(R.string.import_done) in a.texts()) }
     }
-    private fun undo() = ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_UNDO, true)).use { it.onActivity { a -> settle(); goBack(a) } }
-    private fun goBack(a: Activity) { a.press(R.string.undo_button); until("the undoing") { a.getString(R.string.undo_done) in a.texts() } }
+    private fun undo() = ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_UNDO, true)).use(::goBack)
+    /** Another screen may take the place of the one where the button was: with other colours it starts anew. */
+    private fun goBack(s: ActivityScenario<ImportActivity>, meanwhile: () -> Unit = {}) {
+        s.onActivity { a -> settle(); a.press(R.string.undo_button) }; meanwhile(); var seen = emptyList<String>()
+        for (i in 0 until 200) { s.onActivity { a -> settle(); seen = a.texts() }; if (app.getString(R.string.undo_done) in seen) return; Thread.sleep(20) }; fail("waited for the undoing in vain: $seen")
+    }
 
     // ---- All of it ----------------------------------------------------------------------------------------------------
 
@@ -210,7 +214,7 @@ class WholeBackupTest {
         ActivityScenario.launch(ImportActivity::class.java).use { s ->
             s.onActivity { a -> choose(a, file) }; s.recreate()
             s.onActivity { a -> until("the file, once more") { a.getString(R.string.import_button) in a.texts() }; a.press(R.string.import_button) }
-            s.recreate(); s.onActivity { a -> settle(); assertTrue("${a.texts()}", a.getString(R.string.import_done) in a.texts()); assertEquals(was, everything()); goBack(a) }
+            s.recreate(); s.onActivity { a -> settle(); assertTrue("${a.texts()}", a.getString(R.string.import_done) in a.texts()); assertEquals(was, everything()) }; goBack(s) { s.recreate() }
             s.recreate(); s.onActivity { a -> settle(); assertTrue("${a.texts()}", a.getString(R.string.undo_done) in a.texts()); assertTrue(s().items.isEmpty()) }
         }
     }

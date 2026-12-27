@@ -5,6 +5,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.settle
+import app.miralauncher.backup.Choice
+import app.miralauncher.backup.Themes
 import app.miralauncher.model.Box
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
@@ -74,5 +76,12 @@ class SmallerGridTest {
         s.moveToState(Lifecycle.State.CREATED); app.prefs[P.desktopCols] = 3; app.changed(); settle()
         s.moveToState(Lifecycle.State.RESUMED); settle(); assertEquals(2f, far.x)
         s.onActivity { a -> assertTrue("in sight", a.window.decorView.all().filterIsInstance<IconView>().any { it.isShown && it.label == "far" }) }; Unit
+    }
+
+    /** Whoever has left the trial of a theme with the home button is not on trial any more, but the way back to its page is still known. */
+    @Test fun aThemeThatWasTriedOnIsNotInTheWay() = ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+        val far = app("far", 4, 4); val themes = Themes(app); val one = Choice(themes.ready().first())
+        s.moveToState(Lifecycle.State.CREATED); Themes.trying = one; themes.tryOn(one); app.prefs[P.desktopCols] = 3; s.moveToState(Lifecycle.State.RESUMED); settle(); assertEquals("nothing moves for a trial", 4f, far.x)
+        s.moveToState(Lifecycle.State.CREATED); themes.endTrial(); app.prefs[P.desktopCols] = 3; app.changed(); s.moveToState(Lifecycle.State.RESUMED); settle(); assertEquals(2f, far.x); Themes.trying = null
     }
 }

@@ -86,6 +86,7 @@ lines that were added since the one before it, and a release lists all of its se
   off, it kept the old one until you tapped "Done".
 - On the home screen, "Cancel" could leave an icon changed until the next start.
 - For an app that is not installed, an icon chosen in the app drawer did not show on the home screen if the backup had one for it.
+- After you tried a theme on and left with the home button, icons that no longer fit a smaller grid stayed out of sight until Mira started anew.
 
 ## 0.4.0
 

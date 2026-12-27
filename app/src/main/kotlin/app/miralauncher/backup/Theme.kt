@@ -433,6 +433,8 @@ class Themes(private val app: App) {
     // ---- Trying one on ----
 
     private val trial = File(app.filesDir, "trial-theme.json")
+    /** Whether one is being tried on now. [trying] also tells of the last one, for the way back to its page. */
+    val onTrial get() = trial.exists()
     /** Has the home screen look the way it would. What was there before is noted in a file, in case Mira is ended meanwhile. */
     fun tryOn(c: Choice) {
         endTrial()

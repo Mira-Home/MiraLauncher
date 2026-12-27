@@ -64,7 +64,7 @@ class ImportActivity : ShadedActivity() {
         look = state?.getInt("look") ?: intent.getIntExtra(EXTRA_LOOK, 0)
         val u = from; decorated = state?.getString("decorated"); decoratedDark = state?.getBoolean("decorated_dark") == true; val s = state?.getString("said")
         if (again != null) again.let { (p, y) -> theme(p.set, p.look, p.ticked(), p.dark); scroll.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener { override fun onGlobalLayout() { scroll.viewTreeObserver.removeOnGlobalLayoutListener(this); scroll.scrollTo(0, y) } }) }
-        else if (s != null) finished(s) else if (state?.getBoolean("worn") == true) dressed()
+        else if (state != null && undoing != null) { undoing = this; reading() } else if (s != null) finished(s) else if (state?.getBoolean("worn") == true) dressed()
         else if (intent.getBooleanExtra(EXTRA_UNDO, false)) { text(str(R.string.undo_title), 20f); text(str(R.string.undo_text)); undoButton() }
         else if (u == null && intent.getBooleanExtra(EXTRA_LAUNCHERS, false)) launchers()
         else if (intent.hasExtra(EXTRA_TRIED)) Themes.trying.let { c -> if (c != null) theme(c.set, state?.getInt("look") ?: c.look, c, c.dark) else finish() }
@@ -97,15 +97,13 @@ class ImportActivity : ShadedActivity() {
     }
     private fun show(x: Any) { if (x is ThemeSet) theme(x, look) else preview(x as ImportResult) }
 
-    private fun <T> load(show: (T) -> Unit, read: () -> T) = load({ e -> text(if (e is BackupException) e.message!! else str(R.string.file_not_read)); button(str(R.string.choose_other_file)) { choose() } }, show, read)
-    private fun <T> load(failed: (Throwable) -> Unit, show: (T) -> Unit, read: () -> T) {
-        shown = true
-        box.removeAllViews(); text(str(R.string.reading))
+    private fun <T> load(show: (T) -> Unit, read: () -> T) {
+        reading()
         thread {
             val r = try {
                 Result.success(read())
             } catch (e: IOException) { Result.failure(e) } catch (e: SecurityException) { Result.failure(e) }
-            runOnUiThread { if (!isDestroyed) r.fold(show) { e -> box.removeAllViews(); failed(e) } }
+            runOnUiThread { if (!isDestroyed) r.fold(show) { e -> box.removeAllViews(); text(if (e is BackupException) e.message!! else str(R.string.file_not_read)); button(str(R.string.choose_other_file)) { choose() } } }
         }
     }
 
@@ -327,20 +325,20 @@ class ImportActivity : ShadedActivity() {
 
     private fun undoButton() {
         val f = File(filesDir, UNDO)
-        fun failed(e: Throwable) = text(str(R.string.undo_failed, e.message.orEmpty()))
-        if (f.exists()) button(str(R.string.undo_button)) { load(::failed, ::goBack) { MiraBackup.readAny(this, f.inputStream(), here = true) } }
+        if (f.exists()) button(str(R.string.undo_button)) {
+            undoing = this; reading(); val app = App.of(this)
+            thread {
+                val r = try { Result.success(MiraBackup.readAny(app, f.inputStream(), here = true)) } catch (e: IOException) { Result.failure(e) }
+                android.os.Handler(app.mainLooper).post {
+                    val said = try { goBack(app, r.getOrThrow()); str(R.string.undo_done) } catch (e: IOException) { str(R.string.undo_failed, e.message.orEmpty()) }
+                    undoing?.takeIf { !it.isDestroyed }?.finished(said); undoing = null
+                }
+            }
+        }
     }
-    private fun goBack(to: ImportResult) {
-        val app = App.of(this)
-        app.store.apply(to.snapshot, app.prefs, layout = true, drawer = true, settings = true)
-        val problem = try { Themes(app).restore(to.worn); null } catch (e: IOException) { str(R.string.undo_failed, e.message.orEmpty()) }
-        done(problem ?: str(R.string.undo_done))
-    }
+    private fun reading() { shown = true; box.removeAllViews(); text(str(R.string.reading)) }
 
-    private fun done(s: String) {
-        val app = App.of(this)
-        app.icons.forgetAll(); app.apps.reload(); app.changed(); finished(s)
-    }
+    private fun done(s: String) { refresh(App.of(this)); finished(s) }
 
     private fun finished(s: String) {
         said = s; shown = true
@@ -351,6 +349,11 @@ class ImportActivity : ShadedActivity() {
     }
 
     companion object {
+        /** The page that shows how undoing went. That goes on if the screen starts anew meanwhile, or if it is left. */
+        private var undoing: ImportActivity? = null
+        private fun goBack(app: App, to: ImportResult) { app.store.apply(to.snapshot, app.prefs, layout = true, drawer = true, settings = true); try { Themes(app).restore(to.worn) } finally { refresh(app) } }
+        private fun refresh(app: App) { app.icons.forgetAll(); app.apps.reload(); app.changed() }
+
         /** The page that is made anew, and how far down it was. */
         private var next: Pair<Shown, Int>? = null
         /** The colours of the page that is about to open: a screen has to know them earlier than what it is asked to show. */
