@@ -20,6 +20,7 @@ import android.os.Handler
 import android.util.LruCache
 import android.view.View
 import androidx.annotation.RequiresApi
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.scale
 import app.miralauncher.App
 import app.miralauncher.icons.Glass
@@ -27,6 +28,7 @@ import app.miralauncher.icons.Through
 import app.miralauncher.settings.Paper
 import java.util.WeakHashMap
 import kotlin.concurrent.thread
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -139,12 +141,24 @@ class Backdrop(private val app: App) {
         true
     }
 
+    /** What a panel of [parts] looks like where [behind] is behind it, or null if it cannot show that. */
+    fun through(behind: Int, ink: Int, reads: Float): Int? {
+        if (seen == null && instead == null) return null
+        val (dark, bound) = bound(ink, reads); val y = ColorUtils.calculateLuminance(behind or Color.BLACK).toFloat(); val to = if (dark) bound + (1 - bound) * y else bound * (1 - exp(-y / bound))
+        return ColorUtils.XYZToColor(95.047 * to, 100.0 * to, 108.883 * to)
+    }
+    /** Whether what is written in [ink] is dark, and how bright the glass is at least then, or else at most. */
+    private fun bound(ink: Int, reads: Float): Pair<Boolean, Float> {
+        val l = ColorUtils.calculateLuminance(ink or Color.BLACK).toFloat() + .05f; val dark = l < .3f
+        return dark to ((if (dark) l * reads else l / reads) - .05f).coerceIn(.02f, .96f)
+    }
+
     // ---- Drawing it -------------------------------------------------------------------------------------------------
 
     /** What is seen through a panel that lies right on the wallpaper. */
     val wallpaper: Through = { c, v, b, round, _ -> under(c, v, b, round) }
-    /** And through one that lies above other parts of the home screen. */
-    fun parts(l: LauncherActivity): Through = { c, v, b, round, shape -> over(c, v, b, round, shape, l.root) }
+    /** And through one that lies above other parts of the home screen. What is written on it in [ink] stands out from all of it by at least [reads]. */
+    fun parts(l: LauncherActivity, ink: Int, reads: Float): Through = { c, v, b, round, shape -> over(c, v, b, round, shape, l.root, ink, reads) }
 
     /** Draws what is seen through a panel that is part of [v], at [b] there, with these corners as [Glass.Frame] takes them. Whether it could. */
     fun under(c: Canvas, v: View, b: RectF, round: FloatArray): Boolean {
@@ -167,22 +181,31 @@ class Backdrop(private val app: App) {
     /**
      * What is seen through something thicker that lies above other things in [root]: the wallpaper with those on it, out of focus.
      * [shape] is what it is cut to, [round] how round the corners of [b] are, as [Glass.Frame] takes them.
+     *
+     * Paint laid on top would make everything pale. So this makes it only as bright, or as dark, as the words in [ink] need, and all colours stay what
+     * they are. Towards the rim, where there are no words, the glass gets clearer and bends more.
      */
-    private fun over(c: Canvas, v: View, b: RectF, round: FloatArray, shape: Path, root: LauncherActivity.DragRoot): Boolean {
+    private fun over(c: Canvas, v: View, b: RectF, round: FloatArray, shape: Path, root: LauncherActivity.DragRoot, ink: Int, reads: Float): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33) return false
         val m = v.dp(24); val w = v.width + 2 * m; val h = v.height + 2 * m; val me = spot(v); val its = IntArray(2).also(root::getLocationOnScreen)
-        val layer = layers.getOrPut(v) { RenderNode("glass") } as RenderNode; layer.setPosition(0, 0, w, h); val to = layer.beginRecording(w, h)
+        val own = layers.getOrPut(v) { Layers() } as Layers; val layer = own.all; layer.setPosition(0, 0, w, h); val to = layer.beginRecording(w, h)
         try {
             to.translate(m.toFloat(), m.toFloat())
             to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = tone(s); shader = BitmapShader(s.sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply { setTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
             to.scale(1 / me[2], 1 / me[2]); to.translate(its[0] - me[0], its[1] - me[1]); root.behind(v, to)
         } finally { layer.endRecording() }
         val thick = programs!!.thick; thick.setFloatUniform("box", b.left + m, b.top + m, b.right + m, b.bottom + m); thick.setFloatUniform("corners", round); thick.setFloatUniform("rim", v.dp(22).toFloat()); thick.setFloatUniform("depth", v.dp(48).toFloat())
-        val r = v.dp(22).toFloat()
-        layer.setRenderEffect(RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(thick, "content"), RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP)))
-        c.save(); c.clipPath(shape); c.translate(-m.toFloat(), -m.toFloat()); c.drawRenderNode(layer); c.restore(); return true
+        bound(ink, reads).let { (dark, bound) -> thick.setFloatUniform("dark", if (dark) 1f else 0f); thick.setFloatUniform("bound", bound) }
+        c.save(); c.clipPath(shape); c.translate(-m.toFloat(), -m.toFloat())
+        for ((node, blur, rim) in listOf(Triple(own.middle, 13f, 0f), Triple(own.rim, 1.5f, 1f))) {
+            node.setPosition(0, 0, w, h); node.beginRecording(w, h).drawRenderNode(layer); node.endRecording(); val r = blur * v.resources.displayMetrics.density; thick.setFloatUniform("only", rim)
+            node.setRenderEffect(RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(thick, "content"), RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP))); c.drawRenderNode(node)
+        }
+        c.restore(); return true
     }
-    /** Those things drawn once more, for each piece of glass above them. */
+    /** Those things drawn once more, and what the middle and the rim of the glass make of them. */
+    @RequiresApi(29) private class Layers { val all = RenderNode("behind"); val middle = RenderNode("middle"); val rim = RenderNode("rim") }
+    /** For each piece of glass above others. */
     private val layers = WeakHashMap<View, Any>()
 
     private fun ready(c: Canvas, v: View): Pair<Seen, FloatArray>? {
@@ -195,7 +218,7 @@ class Backdrop(private val app: App) {
     }
 
     /** The programs for the graphics chip: for panels on the wallpaper, for small things of any shape, and for panels above other things. */
-    @RequiresApi(33) private class Programs { val panel = Lens(BOX); val small = Lens(SHAPE); val thick = RuntimeShader(CONTENT + BEND + BOX) }
+    @RequiresApi(33) private class Programs { val panel = Lens(BOX); val small = Lens(SHAPE); val thick = RuntimeShader(CONTENT + BEND + THICK + BOX.replace("seen(", "thick(")) }
     private val programs by lazy { if (Build.VERSION.SDK_INT >= 33) Programs() else null }
 
     @RequiresApi(33) private class Lens(code: String) {
@@ -261,6 +284,24 @@ class Backdrop(private val app: App) {
         private const val CONTENT = """
             uniform shader content;
             half3 behind(float2 p, half much) { return content.eval(p).rgb; }
+        """
+        /**
+         * What is seen, as bright or as dark as words need it: [bound] is how bright it is at least under [dark] ones, or else at most. What is far
+         * enough from that changes little, and all of it keeps its hue. [only] the rim is drawn over the rest, which is further out of focus.
+         */
+        private const val THICK = """
+            uniform float dark; uniform float bound; uniform float only;
+            half4 thick(float2 p, float2 way, float d) {
+                float u = 1. - clamp(d / rim, 0., 1.); float part = only > .5 ? smoothstep(.12, .7, u) : 1.; if (part <= 0.) return half4(0.);
+                float3 c = float3(seen(p, way, d).rgb); c *= c; float y = dot(c, float3(.2126, .7152, .0722));
+                float to = dark > .5 ? bound + (1. - bound) * y : bound * (1. - exp(-y / bound));
+                // The rim is clear.
+                to = mix(to, y, .55 * u * u);
+                float3 o = to + (c - y) * clamp(to / max(y, .001), .6, 1.7);
+                float most = max(o.r, max(o.g, o.b)); float least = min(o.r, min(o.g, o.b)); float fit = 1.;
+                if (most > 1.) fit = (1. - to) / (most - to); if (least < 0.) fit = min(fit, to / (to - least));
+                return half4(half3(sqrt(clamp(to + (o - to) * fit, 0., 1.))), 1.) * half(part);
+            }
         """
         /** Light that goes in at the rim is bent as by a rounded piece of glass that is [depth] thick, each colour a little differently. */
         private const val BEND = """

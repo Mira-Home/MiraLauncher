@@ -5,11 +5,14 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.HardwareRenderer
+import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RenderNode
 import android.media.ImageReader
 import android.view.View
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.test.core.app.ApplicationProvider
 import app.miralauncher.TestPhone.launcher
 import app.miralauncher.TestPhone.settle
@@ -19,6 +22,7 @@ import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.*
 import app.miralauncher.TestPhone.all
 import app.miralauncher.ui.AppDrawer
+import app.miralauncher.ui.dp
 import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
@@ -47,7 +51,7 @@ class GlassTest {
         val w = v.width; val h = v.height; val node = RenderNode("all").apply { setPosition(0, 0, w, h) }
         node.beginRecording(w, h).let { c -> c.drawBitmap(paper, null, android.graphics.Rect(0, 0, w, h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)); v.draw(c) }; node.endRecording()
         return ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 1).use { reader ->
-            HardwareRenderer().run { setSurface(reader.surface); setContentRoot(node); createRenderRequest().setWaitForPresent(true).syncAndDraw(); destroy() }
+            HardwareRenderer().run { setLightSourceGeometry(w / 2f, 0f, 1200f, 1600f); setLightSourceAlpha(.039f, .19f); setSurface(reader.surface); setContentRoot(node); createRenderRequest().setWaitForPresent(true).syncAndDraw(); destroy() }
             reader.acquireNextImage().use { i -> val p = i.planes[0]; val b = createBitmap(p.rowStride / p.pixelStride, h); b.copyPixelsFromBuffer(p.buffer); Bitmap.createBitmap(b, 0, 0, w, h) }
         }
     }
@@ -122,7 +126,7 @@ class GlassTest {
             fun on(b: Bitmap) { app.backdrop.stand(b); app.backdrop.away = true; val plain = chip(l.root, b); app.backdrop.away = false; until("the glass") { !chip(l.root, b).sameAs(plain) } }
             for ((paper, night) in listOf(Wallpapers.LAGOON to false, Wallpapers.GLASS to false, Wallpapers.AURORA to true, Wallpapers.RETRO to false)) {
                 app.prefs[P.nightMode] = if (night) "ALWAYS" else "NEVER"; app.changed(); wait(); val b = Wallpapers.paint(paper, w, h); on(b)
-                open("Phone", 2); chip(l.root, b).save("menu-glass-${paper.lowercase()}"); l.closePopup(now = true); settle()
+                open("Phone", 2); val red = l.root.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == app.getString(R.string.menu_uninstall) }.currentTextColor; assertTrue("%08X".format(red), Color.red(red) > 2 * Color.blue(red) || night); chip(l.root, b).save("menu-glass-${paper.lowercase()}"); l.closePopup(now = true); settle()
             }
             // Too many for the room there is: what can be done with the app moves together at the top.
             open("Phone", 9); m = menus().single(); assertTrue("${m.height}", m.height < h); assertTrue(words(m).size > 9)
@@ -158,13 +162,24 @@ class GlassTest {
         }
     }
 
-    /** Glass that lets more through must still leave its words easy to read, whatever is behind it. */
-    @Test fun wordsOnThinGlassCanBeRead() {
-        app.prefs[P.glass] = true; val look = Look(app, app.prefs)
-        for (ground in listOf(0xFF000000, 0xFF10141F, 0xFF3A4668, 0xFF808080, 0xFFB03020, 0xFFE8D9C0, 0xFFFFFFFF).map { it.toInt() }) for (rgb in listOf(0xFFFFFF, 0xECEFF4, 0x202124, 0x1565C0)) for (a in listOf(0x30, 0x80, 0xB0, 0xE0)) {
-            val color = (a shl 24) or rgb; val thin = look.thin(color, ground, .6f); val name = "%08X on %08X: %.2f".format(color, ground, thin); assertTrue(name, thin in .6f..1f); if (thin == 1f) continue
-            val ink = Look.textOn(look.seen(color, ground)); val now = androidx.core.graphics.ColorUtils.compositeColors((((a * thin).toInt()) shl 24) or rgb, ground); assertTrue(name, androidx.core.graphics.ColorUtils.calculateContrast(ink, now) >= 7.8)
+    /** On whatever wallpaper, what is written on a menu stands out from every part of the glass, and the glass still has the colour of what is behind it. */
+    @Test fun wordsOnThickGlassCanBeRead() {
+        TestPhone.install("t.a" to "Phone")
+        TestPhone.launcher { l ->
+            app.prefs[P.glass] = true; app.changed(); settle(); val w = l.root.width; val h = l.root.height
+            val all = listOf(0xFF000000, 0xFF101840, 0xFF0B5D3B, 0xFFB03020, 0xFF808080, 0xFFF0A010, 0xFF20C0E0, 0xFFFFFFFF).map { it.toInt() }
+            val b = createBitmap(w, h).also { o -> val c = Canvas(o); val p = Paint(); for ((i, k) in all.withIndex()) { p.color = k; c.drawRect(0f, h * i / 8f, w.toFloat(), h * (i + 1) / 8f, p) } }
+            app.backdrop.stand(b)
+            for ((color, ink) in listOf(0xE0F4F6FA to 0xFF202124, 0xE61B1F28 to 0xFFFFFFFF).map { it.first.toInt() to it.second.toInt() }) {
+                val v = View(l).apply { background = l.look.panel(color, l.dp(26).toFloat(), app.backdrop.parts(l, ink, 5.5f), .12f) }
+                l.root.addView(v, android.widget.FrameLayout.LayoutParams(w, h)); settle(); app.backdrop.away = true; val plain = chip(l.root, b); app.backdrop.away = false; until("the glass") { !chip(l.root, b).sameAs(plain) }
+                val now = chip(l.root, b); now.save("words-${"%08X".format(ink)}"); l.root.removeView(v)
+                for ((i, k) in all.withIndex()) {
+                    val at = now[w / 2, h * i / 8 + h / 16]; val name = "%08X on %08X: %08X".format(ink, k, at); assertTrue(name, ColorUtils.calculateContrast(ink, at) >= 5.4)
+                    val was = FloatArray(3); val then = FloatArray(3); Color.colorToHSV(k, was); Color.colorToHSV(at, then)
+                    if (was[1] > .6f) { val apart = kotlin.math.abs(was[0] - then[0]).let { minOf(it, 360 - it) }; assertTrue("$name: the same hue, not $apart apart", apart < 25); assertTrue("$name: not pale", then[1] > .08f) }
+                }
+            }
         }
-        assertEquals("as thin as wanted", .6f, look.thin(0xD0FFFFFF.toInt(), 0xFFE0E0E0.toInt(), .6f)); look.thin(0xC0FFFFFF.toInt(), 0xFF000000.toInt(), .6f).let { assertTrue("dark words need more of the white: $it", it > .7f) }
     }
 }

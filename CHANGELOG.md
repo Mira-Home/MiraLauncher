@@ -47,6 +47,8 @@ lines that were added since the one before it, and a release lists all of its se
   the icons behind them too. For that, Mira has to know the wallpaper: choose it on Mira's wallpaper page.
 - With glass, the long-press menu grows out of the icon you hold, which stays in focus while everything else steps back (Android 12 and newer).
   It is a thicker piece of glass without an arrow or outline, each entry has a line of its own, and "Uninstall" is red.
+- The glass of menus and open folders is no longer milky. It takes on the colors of what is behind it, only as bright or dark as the words on it
+  need, gets clearer toward its rim and casts a soft shadow (Android 13 and newer).
 - The theme Glass has a new wallpaper, with folds of light for its glass to bend.
 - The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
 - Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.
@@ -71,6 +73,9 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Icons drawn in a few flat colors, such as a sudoku, had soft shadows along their lines when icons are in one color.
+- In the list of an icon pack, the heading that stays at the top had a color of its own and ended short of the sides, and an icon made for the
+  app could go by its file name, such as "ic_0303". Now it goes by the name of the app.
 - Many color settings did nothing in dark mode or with "Wallpaper colors" on, such as the one for the cards in the app drawer. They changed
   a color that was not in use. Now each changes the color you see, and says where that comes from as long as you have not chosen one.
 - With labels of two lines, icons next to each other in the dock, on the home screen and in the app drawer were not level.

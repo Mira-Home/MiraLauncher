@@ -80,6 +80,9 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
     private val bg = look.popup
     private val ink = Look.textOn(look.seen(bg, ground))
     private val glassy = look.glassy(bg)
+    /** What the words are on: the background as it is seen. */
+    private val seen = (if (glassy) (c as? LauncherActivity)?.app?.backdrop?.through(look.seen(Color.TRANSPARENT, ground), ink, READS) else null)
+        ?.let { ColorUtils.compositeColors(ColorUtils.setAlphaComponent(bg, (Color.alpha(bg) * THIN).toInt()), it) } ?: look.seen(bg, ground)
     /** One or two buttons and nothing else would be a tiny menu: those get lines of their own instead. */
     private val lines = rows.size <= 2 || glassy && rows.size * dp(LINE) + 2 * dp(MARGIN) + dp(PARTING) <= tall
     private val strip = if (lines) emptyList() else rows.filter { it.symbol != 0 && !it.line }
@@ -132,7 +135,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
         val rest = rows.filter { it !in strip }; if (glassy && strip.isNotEmpty() && rest.isNotEmpty()) part()
         for ((i, row) in rest.withIndex()) {
           if (glassy && i > 0 && (row.symbol == 0) != (rest[i - 1].symbol == 0)) part()
-          val ink = if (glassy && row.symbol == R.drawable.ic_uninstall) Look.warning(ink, look.seen(bg, ground)) else ink
+          val ink = if (glassy && row.symbol == R.drawable.ic_uninstall) Look.warning(ink, seen) else ink
           col.addView(LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(if (glassy) 12 else 14), 0, dp(if (row.drag != null) 6 else 14), 0)
             background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), if (glassy) maxOf(round - dp(INSET), dp(8).toFloat()) else 0f)
@@ -218,7 +221,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
             p.reset(); p.addRoundRect(RectF(body).apply { inset(d, d) }, r, r, Path.Direction.CW)
             if (beakX >= 0) p.op(arrow(h, d), Path.Op.UNION)
         }
-        glass = if (glassy) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape, (context as? LauncherActivity)?.let { it.app.backdrop.parts(it) }, look.thin(bg, ground, .6f)).apply {
+        glass = if (glassy) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape, (context as? LauncherActivity)?.let { it.app.backdrop.parts(it, ink, READS) }, THIN).apply {
             part = body; view = this@PopupMenu; setBounds(0, 0, w, h + 2 * beak) } else null
     }
 
@@ -244,6 +247,10 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
     }
 
     private companion object {
+        /** How much the words on glass stand out from it at least. */
+        const val READS = 5.5f
+        /** How much of its own colour the glass has if it can show what is behind it. */
+        const val THIN = .12f
         /** In dp, for a menu of glass: how tall a line is, what is above the first one and below the last, how far they are from its sides, and what parts two groups. */
         const val LINE = 46; const val MARGIN = 8; const val INSET = 6; const val PARTING = 12
     }

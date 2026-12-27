@@ -127,13 +127,6 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     }
     fun panel(color: Int, radius: Float, through: Through? = null, thin: Float = 1f) = panel(color, FloatArray(8) { radius }, through, thin)
 
-    /** How much of its [color] glass keeps when what is behind it is out of focus: at least [least], and enough for words to stand out from it. [ground] as in [seen]. */
-    fun thin(color: Int, ground: Int?, least: Float): Float {
-        val ink = textOn(seen(color, ground)); val under = (ground ?: wall ?: Wall.main(c) ?: 0xFF3A4668.toInt()) or 0xFF000000.toInt()
-        fun reads(part: Float) = ColorUtils.calculateContrast(ink, ColorUtils.compositeColors(ColorUtils.setAlphaComponent(color, (Color.alpha(color) * part).toInt()), under)) >= 8
-        return generateSequence(least) { it + .08f }.takeWhile { it < 1 }.firstOrNull(::reads) ?: 1f
-    }
-
     /** The dock's background. One that stands at the side has its corners turned along with it. */
     fun dockPanel(at: DockSide = DockSide.BOTTOM, through: Through? = null): Drawable {
         val r = c.dp(p[P.dockRadius]).toFloat(); val on = p[P.dockCorners]
@@ -204,7 +197,7 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
         fun textOn(bg: Int): Int = if (ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(bg, 255)) > .35) 0xFF202124.toInt() else Color.WHITE
 
         /** Red for what cannot be undone, on [ground]. If red cannot be read there, it stays [ink]. */
-        fun warning(ink: Int, ground: Int): Int = (if (ink == Color.WHITE) listOf(0xFFFF6961, 0xFFFF9A94) else listOf(0xFFD70015, 0xFFA8000F)).map { it.toInt() }.firstOrNull { ColorUtils.calculateContrast(it, ground or Color.BLACK) >= 4.5 } ?: ink
+        fun warning(ink: Int, ground: Int): Int = (if (ink == Color.WHITE) listOf(0xFFFF6961, 0xFFFF9A94) else listOf(0xFFD70015, 0xFFA8000F, 0xFF7A0008)).map { it.toInt() }.firstOrNull { ColorUtils.calculateContrast(it, ground or Color.BLACK) >= 4.5 } ?: ink
 
         /** What to darken a pale ground with, or to lighten a dark one: near black or white if it is grey, or else of its hue, as plain grey on a coloured ground looks dull. */
         fun tone(ground: Int): Int {

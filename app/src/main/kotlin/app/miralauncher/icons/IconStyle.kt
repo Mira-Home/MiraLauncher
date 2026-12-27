@@ -96,8 +96,9 @@ object IconStyle {
         val even = told > .75f
         val own = back != null
         if (!own && solid < .5f * px.size) return Parts(FloatArray(px.size) { Color.alpha(px[it]) / 255f }, null, false)
-        if (!own && !even) return photo(px, rim)
-        val off = IntArray(px.size) { i -> if (Color.alpha(px[i]) < 128) 0 else apart(px[i], if (own && Color.alpha(back[i]) > 200) back[i] else ground?.at((i % w).toFloat() / w - .5f, (i / w).toFloat() / h - .5f) ?: rim) }
+        val plain = if (own || even) null else common(px)
+        if (!own && !even && plain == null) return photo(px, rim)
+        val off = IntArray(px.size) { i -> if (Color.alpha(px[i]) < 128) 0 else apart(px[i], if (own && Color.alpha(back[i]) > 200) back[i] else plain ?: ground?.at((i % w).toFloat() / w - .5f, (i / w).toFloat() / h - .5f) ?: rim) }
         // A picture that fills the whole icon can have an even edge too. A tile can be seen around the picture on it.
         if (!own && px.indices.count { Color.alpha(px[it]) > 200 && off[it] <= UNEVEN } < .24f * solid) return photo(px, rim)
         // How many points stand out by how much.
@@ -108,7 +109,7 @@ object IconStyle {
         /** What [share] of those that stand out do not go beyond. */
         fun amount(share: Float): Float { var left = clear * share; for (o in 25..255) { left -= many[o]; if (left < 0) return o.toFloat() }; return 255f }
         val full = (amount(.5f) * .6f).coerceAtLeast(40f); val most = amount(.9f)
-        val tile = if (own) mean(back.toList().filterIndexed { i, c -> i % 13 == 0 && Color.alpha(c) > 200 }.ifEmpty { listOf(rim) }) else rim
+        val tile = if (own) mean(back.toList().filterIndexed { i, c -> i % 13 == 0 && Color.alpha(c) > 200 }.ifEmpty { listOf(rim) }) else plain ?: rim
         // The more the picture stands out, the more of what hardly does is only an uneven tile.
         val least = maxOf(10f, .16f * most)
         val part = FloatArray(px.size) { ((off[it] - least) / (full - 10)).coerceIn(0f, 1f) * Color.alpha(px[it]) / 255f }
@@ -116,6 +117,16 @@ object IconStyle {
         unlined(part, inside, w)
         faint(part, depth, off, px, inside, most, w)
         return Parts(part, tile, false, depth)
+    }
+
+    /**
+     * What a drawing in a few flat colours is on, even if parts of it go beyond the edge of the icon, as the lines of a grid do: the colour that
+     * at least half of it has. Null for anything else.
+     */
+    private fun common(px: IntArray): Int? {
+        if (few(px, FloatArray(px.size) { Color.alpha(px[it]) / 255f }) < DRAWN) return null; val solid = px.filter { Color.alpha(it) > 200 }
+        val most = solid.groupBy { it shr 12 and 0xF00 or (it shr 8 and 0xF0) or (it shr 4 and 0xF) }.maxBy { it.value.size }.value.let { l -> mean(l) }
+        return most.takeIf { c -> solid.count { apart(it, c) <= UNEVEN } >= .5f * solid.size }
     }
 
     /** What is further from the edge of the icon than a line along it would be. */
@@ -227,6 +238,8 @@ object IconStyle {
         many.sort(); return (1..4).sumOf { many[many.size - it] } / all.coerceAtLeast(1).toFloat()
     }
     private const val FULL = .95f
+    /** How much of a flat drawing has one of its few colours. The rest is where one goes over into another. */
+    private const val DRAWN = .75f
     /** From this much on, an icon is not drawn flat. */
     private const val LOST = .01f
     /** How much weaker the darkest or the lightest of a picture on a tile may be. */
@@ -389,8 +402,8 @@ object IconStyle {
     }
 
     /**
-     * A panel of glass, with rounded corners or in a [shape] of its own. If [through] can draw what is behind it, out of focus, it needs less colour
-     * of its own for the words on it to be read: only as much as [thin] says.
+     * A panel of glass, with rounded corners or in a [shape] of its own. If [through] can draw what is behind it so that words on it can be read,
+     * it needs less colour of its own: only as much as [thin] says.
      */
     class Panel(private val color: Int, private val radii: FloatArray, private val size: Float, private val shape: Path? = null, private val through: Through? = null, private val thin: Float = 1f) : android.graphics.drawable.Drawable() {
         private val path = Path(); private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = this@Panel.color }; private val sheen = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -401,10 +414,13 @@ object IconStyle {
         }
         override fun draw(c: Canvas) {
             val b = RectF(bounds); val body = if (part != null) RectF(part) else b; val seen = through != null && whole && on()?.let { through(c, it, body, round, path) } == true
+            if (seen != solid) { solid = seen; on()?.let { it.post(it::invalidateOutline) } }
             fill.alpha = (Color.alpha(color) * if (seen) thin else 1f).toInt().let { if (whole) it else it * light.alpha / 255 }
             c.drawPath(path, fill); c.drawPath(path, sheen); light.draw(c, body)
         }
         private val whole get() = light.alpha == 255
+        /** Whether nothing that is under it is seen as it is, not even its own shadow. */
+        private var solid = false
         /** The part of it that has corners, if the [shape] has more, and the view it is drawn for if that has not taken it as its background. */
         var part: RectF? = null; var view: android.view.View? = null
         /** The view that this is the background of, or a part of that. */
@@ -412,7 +428,7 @@ object IconStyle {
         /** Lets the panel cast a shadow in its own shape. */
         override fun getOutline(o: android.graphics.Outline) {
             val r = radii.max(); if (radii.all { it == r }) o.setRoundRect(bounds, r) else o.setRect(bounds)
-            o.alpha = 0f // what is behind shows through, so no hard shadow under it
+            o.alpha = if (solid) .9f else 0f // while what is behind shows through, there can be no hard shadow under it
         }
         override fun setAlpha(a: Int) { sheen.alpha = a; light.alpha = a; invalidateSelf() }
         override fun setColorFilter(f: android.graphics.ColorFilter?) { fill.colorFilter = f }

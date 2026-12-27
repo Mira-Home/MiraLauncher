@@ -7,7 +7,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 /** Draggable scrollbar with a letter bubble, [thick] times as wide as usual. [offsetAt] is how far from the top a row belongs. */
-class FastScroller(private val rv: RecyclerView, private val color: Int, private val thick: Int = 1, private val offsetAt: (Int) -> Int = { 0 }, private val nameAt: (Int) -> String) : RecyclerView.ItemDecoration(), RecyclerView.OnItemTouchListener {
+class FastScroller(private val rv: RecyclerView, private val color: Int, private val thick: Int = 1, private val offsetAt: (Int) -> Int = { 0 }, /** How much at the top is covered by something else. */ private val head: () -> Int = { 0 }, private val nameAt: (Int) -> String) : RecyclerView.ItemDecoration(), RecyclerView.OnItemTouchListener {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var active = false
     private var y = 0f
@@ -20,7 +20,7 @@ class FastScroller(private val rv: RecyclerView, private val color: Int, private
         val h = p.height.toFloat(); val thumb = p.dp(44).toFloat()
         if (range <= extent || h <= thumb) return
         val w = p.dp(if (active) 6 else 3).toFloat() * thick
-        val top = if (active) (y - thumb / 2).coerceIn(0f, h - thumb) else (h - thumb) * p.computeVerticalScrollOffset() / (range - extent)
+        val from = head().toFloat(); val top = if (active) (y - thumb / 2).coerceIn(from, maxOf(from, h - thumb)) else from + (h - from - thumb) * p.computeVerticalScrollOffset() / (range - extent)
         paint.color = color; paint.alpha = if (active) 230 else 90
         val left = if (p.rtl) p.dp(3).toFloat() else p.width - w - p.dp(3)
         c.drawRoundRect(left, top, left + w, top + thumb, w, w, paint)
@@ -49,7 +49,7 @@ class FastScroller(private val rv: RecyclerView, private val color: Int, private
         y = to
         val n = rv.adapter?.itemCount ?: return
         if (n == 0) return
-        val i = (to / rv.height * n).toInt().coerceIn(0, n - 1)
+        val i = ((to - head()) / (rv.height - head()) * n).toInt().coerceIn(0, n - 1)
         (rv.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(i, offsetAt(i))
         letter = nameAt(i).trim().take(1).uppercase()
         rv.invalidate()

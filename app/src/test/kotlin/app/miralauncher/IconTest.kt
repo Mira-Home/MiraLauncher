@@ -314,6 +314,7 @@ class IconTest {
 
     @Test fun iconsAreChosenByLetter() {
         val names = listOf("Älpha", "alarm", "2048", "Browser", "zebra") + ('B'..'M').flatMap { c -> (10..29).map { "$c icon $it" } }
+        app.prefs[P.drawerColor] = 0xFF123A2C.toInt()
         var picked = ""; val opened = org.robolectric.Robolectric.buildActivity(PickerActivity::class.java, android.content.Intent().putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)).setup(); val a = opened.get()
         val g = IconGrid(a, names.map { n -> IconChoice(n, listOf("word-$n")) { Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888).apply { eraseColor(n.hashCode() or 0xFF000000.toInt()) } } }, false) { picked = it.name }
         a.setContentView(g); settle()
@@ -321,6 +322,8 @@ class IconTest {
         fun shown() = list.all().filterIsInstance<TextView>().map { it.text.toString() }
         assertEquals("signs, then letters whatever their marks", listOf("#", "2048", "A", "alarm", "Älpha", "B", "B icon 10"), shown().take(7)); assertEquals("#", top.text)
         a.picture("icons")
+        assertEquals("from side to side", g.width, top.width); assertEquals("in the colour of the page", a.shades!!.page.ground, (top.background as android.graphics.drawable.ColorDrawable).color)
+        assertEquals("above the others", list.all().first { it is TextView && it.text == "A" }.let { it.left + it.paddingLeft + list.left }, top.left + top.paddingLeft); assertEquals(a.shades!!.page.text, top.currentTextColor)
         val h = top.height
         list.scrollBy(0, 1); g.layout(g.left, g.top, g.right, g.bottom); assertEquals("#", top.text); assertEquals(0f, top.translationY)
         // Up to where the next letter touches the one on top, and then a little further.

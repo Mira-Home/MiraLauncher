@@ -71,20 +71,20 @@ class IconGrid(context: Context, choices: List<IconChoice>, private val slow: Bo
         all = choices.map { it to c.getCollationKey(it.name) }.sortedWith(
             compareBy<Pair<IconChoice, java.text.CollationKey>> { it.first.section != IconChoice.OTHER }.thenComparing({ it.first.section }, c).thenBy { it.second }).map { it.first }
         rows = byLetter()
-        val a = context.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground))
-        back = a.getColor(0, 0xFFFFFFFF.toInt()); a.recycle(); fore = Look.textOn(back)
+        val a = context.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground)); val page = (context as? ShadedActivity)?.shades?.page
+        back = page?.ground ?: a.getColor(0, 0xFFFFFFFF.toInt()); a.recycle(); fore = page?.text ?: Look.textOn(back)
 
         val columns = maxOf(3, (resources.configuration.screenWidthDp - 40) / 78)
         list.layoutManager = GridLayoutManager(context, columns).apply { spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() { override fun getSpanSize(i: Int) = if (rows.getOrNull(i) is IconChoice) 1 else columns } }
         list.setPaddingRelative(dp(12), 0, side, dp(24)); list.clipToPadding = false; list.itemAnimator = null
         list.adapter = Icons()
         // An icon goes below the letter that stays on top. A letter takes its place.
-        list.addItemDecoration(FastScroller(list, fore, 2, { i -> if (rows[i] is String) 0 else high }) { i -> section(i)?.takeIf { it != made?.title }.orEmpty() })
+        list.addItemDecoration(FastScroller(list, fore, 2, { i -> if (rows[i] is String) 0 else high }, { if (rows.firstOrNull() is String) high else 0 }) { i -> section(i)?.takeIf { it != made?.title }.orEmpty() })
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() { override fun onScrolled(r: RecyclerView, x: Int, y: Int) = follow() })
         addView(list, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
-        top = letter().apply { setBackgroundColor(back); isClickable = true; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO; id = R.id.icon_letter }
-        addView(top, LayoutParams(LayoutParams.MATCH_PARENT, high).apply { marginStart = dp(12); marginEnd = side })
+        top = letter().apply { setBackgroundColor(back); setPaddingRelative(dp(12) + paddingStart, 0, side, 0); isClickable = true; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO; id = R.id.icon_letter }
+        addView(top, LayoutParams(LayoutParams.MATCH_PARENT, high))
         nothing = TextView(context).apply { text = str(R.string.no_icons_found); textSize = 16f; setTextColor(fore); alpha = .7f; visibility = GONE }
         addView(nothing, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(48) })
     }

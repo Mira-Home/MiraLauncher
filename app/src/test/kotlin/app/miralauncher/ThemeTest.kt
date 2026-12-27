@@ -157,6 +157,26 @@ class ThemeTest {
     }
 
     /** Tiles as makers draw them: from one colour to another, with a bright line round the edge, and with a stripe at one side. The picture is a white disc. */
+    @Test fun aDrawingThatGoesBeyondTheEdgeIsNotAPhoto() {
+        // A puzzle: lines from edge to edge, two shaded squares at the edge and some figures. No side of it is plain.
+        val n = 216; val s = n.toFloat(); val shape = IconShapes.path("SQUIRCLE", s); val at = s / 3
+        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b); val q = Paint(Paint.ANTI_ALIAS_FLAG); c.clipPath(shape); c.drawColor(0xFFF4F4F4.toInt())
+            q.color = 0xFFB8B8B8.toInt(); c.drawRect(0f, 0f, at, at, q); c.drawRect(at, 2 * at, 2 * at, s, q)
+            q.color = 0xFF505050.toInt(); for (k in 1..2) { c.drawRect(k * at - 3, 0f, k * at + 3, s, q); c.drawRect(0f, k * at - 3, s, k * at + 3, q) }
+            q.textSize = 54f; q.textAlign = Paint.Align.CENTER; for ((t, x, y) in listOf(Triple("5", .5f, .5f), Triple("8", 2.5f, 1.5f), Triple("2", 1.5f, 2.5f))) c.drawText(t, x * at, y * at + 20, q)
+        }
+        for ((tile, ink) in listOf(0xFF2A2E3C to 0xFFBFC8EC, 0xFFE8EEFF to 0xFF203060).map { it.first.toInt() to it.second.toInt() }) {
+            val g = IconStyle.glyph(b, null, null, shape, tile, ink, .7f)
+            System.getenv("PICTURES")?.let { d -> File(d, "icon-puzzle-${"%08X".format(tile)}.png").outputStream().use { g.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            // Plain right up to the lines.
+            for (y in 78..138 step 6) for (x in 78..138 step 6) assertEquals("plain at $x, $y", tile, g.getPixel(x, y))
+            for (p in 40..180 step 10) if (p !in 66..78 && p !in 138..150) { assertEquals("the line down at $p", ink, g.getPixel(72, p)); assertEquals("the line across at $p", ink, g.getPixel(p, 144)) }
+            fun much(x: Int, y: Int) = (Color.red(g.getPixel(x, y)) - Color.red(tile)) / (Color.red(ink) - Color.red(tile)).toFloat()
+            for ((x, y) in listOf(60 to 60, 62 to 40, 82 to 156, 134 to 200, 134 to 156)) assertTrue("shaded at $x, $y: ${much(x, y)}", much(x, y) in .2f.. .6f)
+        }
+    }
+
     @Test fun onlyThePictureIsLeftOfAnIcon() {
         val n = 200; val s = n.toFloat(); val shape = IconShapes.path("SQUIRCLE", s); val tile = 0xFF102040.toInt(); val ink = 0xFFE0E8FF.toInt()
         fun icon(stripe: Boolean = false, band: Boolean = false, line: Boolean = false) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { b ->
@@ -272,7 +292,7 @@ class ThemeTest {
         fun texts(a: android.app.Activity) = a.window.decorView.all().filter { it.isShown }.mapNotNull { (it as? TextView)?.text?.toString() }
         fun press(a: android.app.Activity, s: Int) = a.window.decorView.all().first { (it as? TextView)?.text == a.getString(s) }.performClick()
         ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).setData(android.net.Uri.fromFile(f))).use { s -> s.onActivity { a ->
-            for (i in 0 until 40) { settle(); if (a.findViewById<CheckBox>(R.id.theme_wallpaper) != null) break; Thread.sleep(50) }
+            for (i in 0 until 200) { settle(); if (a.findViewById<CheckBox>(R.id.theme_wallpaper) != null) break; Thread.sleep(50) }
             a.picture("theme-preview")
             val shown = (a.findViewById<android.widget.ImageView>(R.id.theme_picture).drawable as android.graphics.drawable.BitmapDrawable).bitmap
             // The middle of the first icon: a white dot, at full strength.

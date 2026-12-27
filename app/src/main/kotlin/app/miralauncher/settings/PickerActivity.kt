@@ -226,13 +226,13 @@ class PickerActivity : ShadedActivity() {
     }
     private fun icon(n: String, name: String, words: List<String>, m: Moving?, pack: IconPack) = IconChoice(name, words, m?.let { { it } }, m) { if (m != null) app.icons.now(m) else pack.drawable(n)?.let(::bitmap) }
 
-    /** The icons that [pack] has for the app that this is about. */
+    /** The icons that [pack] has for the app that this is about. One whose own name says nothing goes by that of the app. */
     private fun made(pack: IconPack): Made? {
         val c = intent.getStringExtra(EXTRA_APP)?.let(android.content.ComponentName::unflattenFromString) ?: return null
         val same = app.apps.all.filter { it.component.packageName == c.packageName }; val e = same.firstOrNull { it.component == c } ?: same.singleOrNull()
         val label = e?.label ?: app.store.nameOf(c.packageName)
         // An app that a shortcut belongs to counts as a whole.
-        val all = pack.made(e?.component ?: c, e == null || app.apps.alone(e)).map { (n, m) -> icon(n, Names.ofIcon(n) ?: n.trim('_'), emptyList(), m, pack) }
+        val all = pack.made(e?.component ?: c, e == null || app.apps.alone(e)).map { (n, m) -> icon(n, Names.ofIcon(n) ?: label, emptyList(), m, pack) }
         return if (all.isEmpty()) null else Made(str(R.string.made_for, label), all)
     }
 
