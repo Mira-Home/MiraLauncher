@@ -106,6 +106,19 @@ class ReportTest {
         } }
     }
 
+    @Test fun itsButtonsDoWhatTheySay() {
+        val board = app.getSystemService(android.content.ClipboardManager::class.java); val file = File(app.cacheDir, "report.txt").apply { delete() }
+        androidx.test.core.app.ActivityScenario.launch<SettingsScreen>(android.content.Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "report")).use { it.onActivity { a ->
+            fun tap(id: Int) { TestPhone.settle(); (a.supportFragmentManager.fragments.last() as androidx.preference.PreferenceFragmentCompat).preferenceScreen.let { g -> (0 until g.preferenceCount).map(g::getPreference).first { it.title == a.getString(id) }.performClick() }; TestPhone.settle() }
+            fun copied() = board.primaryClip?.getItemAt(0)?.text?.toString().orEmpty().also { board.setPrimaryClip(android.content.ClipData.newPlainText("", "")) }
+            fun whole(s: String) = s.contains("When coming home was slow") && s.contains("Android")
+            tap(R.string.report_copy); copied().let { assertTrue(it, whole(it)) }; assertNull("it opens nothing", shadowOf(a).nextStartedActivity)
+            tap(R.string.report_open); copied().let { assertTrue(it, whole(it)) }; assertEquals("github.com", shadowOf(a).nextStartedActivity.data?.host)
+            tap(R.string.report_save); val asked = shadowOf(a).nextStartedActivityForResult.intent; assertEquals("Mira report.txt", asked.getStringExtra(android.content.Intent.EXTRA_TITLE)); assertEquals("", copied())
+            shadowOf(a).receiveResult(asked, android.app.Activity.RESULT_OK, android.content.Intent().setData(android.net.Uri.fromFile(file))); TestPhone.settle(); assertTrue(whole(file.readText()))
+        } }
+    }
+
     /** The form is opened with answers by the names of its fields. */
     @Test fun theFormHasTheFields() {
         val form = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, ".github/ISSUE_TEMPLATE/bug.yml") }.first { it.exists() }.readText()
