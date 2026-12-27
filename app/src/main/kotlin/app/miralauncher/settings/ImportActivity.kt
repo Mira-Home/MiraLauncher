@@ -97,14 +97,15 @@ class ImportActivity : ShadedActivity() {
     }
     private fun show(x: Any) { if (x is ThemeSet) theme(x, look) else preview(x as ImportResult) }
 
-    private fun <T> load(show: (T) -> Unit, read: () -> T) {
+    private fun <T> load(show: (T) -> Unit, read: () -> T) = load({ e -> text(if (e is BackupException) e.message!! else str(R.string.file_not_read)); button(str(R.string.choose_other_file)) { choose() } }, show, read)
+    private fun <T> load(failed: (Throwable) -> Unit, show: (T) -> Unit, read: () -> T) {
         shown = true
         box.removeAllViews(); text(str(R.string.reading))
         thread {
             val r = try {
                 Result.success(read())
             } catch (e: IOException) { Result.failure(e) } catch (e: SecurityException) { Result.failure(e) }
-            runOnUiThread { if (!isDestroyed) r.fold(show) { e -> box.removeAllViews(); text(if (e is BackupException) e.message!! else str(R.string.file_not_read)); button(str(R.string.choose_other_file)) { choose() } } }
+            runOnUiThread { if (!isDestroyed) r.fold(show) { e -> box.removeAllViews(); failed(e) } }
         }
     }
 
@@ -236,7 +237,7 @@ class ImportActivity : ShadedActivity() {
         val views = fields.map { (name, _, now) -> android.widget.EditText(this).apply { id = name; setSingleLine(); setText(now) } }
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), 0)
-            views.forEachIndexed { i, v -> if (views.size > 1) addView(TextView(context).apply { text = str(fields[i].second); textSize = 13f; labelFor = v.id; setPadding(dp(4), dp(8), 0, 0) }) else v.hint = str(fields[i].second); addView(v) }
+            views.forEachIndexed { i, v -> if (views.size > 1) addView(TextView(context).apply { text = str(fields[i].second); textSize = 13f; labelFor = v.id; setPaddingRelative(dp(4), dp(8), 0, 0) }) else v.hint = str(fields[i].second); addView(v) }
         }
         Question(this).setTitle(str(title)).setView(ScrollView(this).apply { addView(list) }).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save)) { _, _ -> done(views.map { it.text.toString().trim() }) }.show()
     }
@@ -326,14 +327,14 @@ class ImportActivity : ShadedActivity() {
 
     private fun undoButton() {
         val f = File(filesDir, UNDO)
-        if (f.exists()) button(str(R.string.undo_button)) {
-            try {
-                val app = App.of(this)
-                val b = MiraBackup.readAny(this, f.inputStream(), here = true)
-                app.store.apply(b.snapshot, app.prefs, layout = true, drawer = true, settings = true); Themes(app).restore(b.worn)
-                done(str(R.string.undo_done))
-            } catch (e: IOException) { text(str(R.string.undo_failed, e.message.orEmpty())) }
-        }
+        fun failed(e: Throwable) = text(str(R.string.undo_failed, e.message.orEmpty()))
+        if (f.exists()) button(str(R.string.undo_button)) { load(::failed, ::goBack) { MiraBackup.readAny(this, f.inputStream(), here = true) } }
+    }
+    private fun goBack(to: ImportResult) {
+        val app = App.of(this)
+        app.store.apply(to.snapshot, app.prefs, layout = true, drawer = true, settings = true)
+        val problem = try { Themes(app).restore(to.worn); null } catch (e: IOException) { str(R.string.undo_failed, e.message.orEmpty()) }
+        done(problem ?: str(R.string.undo_done))
     }
 
     private fun done(s: String) {

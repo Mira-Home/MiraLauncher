@@ -102,7 +102,7 @@ class ThemePageTest {
             menu(R.string.variant_delete); assertEquals(listOf("Cyan", "Pink", "Green"), themes.all().values.single().looks.map { it.variantName }); assertEquals(3, now.named(R.id.theme_variant).size)
             menu(R.string.variant_delete); menu(R.string.variant_delete); assertTrue("one is left, and has no variants", now.named(R.id.theme_variant).isEmpty()); assertFalse(s(R.string.variant_delete) in now.menu()); assertEquals(1, themes.all().values.single().looks.size)
             menu(R.string.theme_remove_wallpaper); assertFalse(themes.all().values.single().first.hasWallpaper); assertTrue(s(R.string.theme_add_wallpaper) in now.menu()); now.picture("theme-own")
-            menu(R.string.share); val i = shadowOf(now).nextStartedActivity; assertEquals(Intent.ACTION_CHOOSER, i.action); assertEquals(listOf("Glow.miratheme"), File(app.cacheDir, "shared").list()!!.toList())
+            TestPhone.forgetFolders(); menu(R.string.share); val i = shadowOf(now).nextStartedActivity; assertEquals(Intent.ACTION_CHOOSER, i.action); assertEquals(listOf("Glow.miratheme"), File(app.cacheDir, "shared").list()!!.toList())
             menu(R.string.theme_delete); assertTrue(themes.all().isEmpty()); assertTrue(gone)
         }
     }

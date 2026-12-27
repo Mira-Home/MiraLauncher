@@ -957,14 +957,16 @@ class Page : PreferenceFragmentCompat() {
         val paper = Paper.copy(c); val still = Paper.still(c)
         val wall = android.widget.CheckBox(c).apply { id = R.id.theme_wallpaper; text = str(R.string.save_wallpaper); isChecked = true }
         val warn = android.widget.TextView(c).apply { text = str(R.string.save_replaces); textSize = 13f; visibility = View.GONE; setPadding(c.dp(4), 0, c.dp(4), c.dp(6)) }
-        val kinds = android.widget.RadioGroup(c).apply {
-            setPadding(0, c.dp(4), 0, c.dp(4)); (listOf(str(R.string.save_as_new)) + listOf(R.string.save_as_variant, R.string.save_as_dark).flatMap { w -> mine.map { str(w, it.name.ifEmpty { str(R.string.unnamed_theme) }) } }).forEachIndexed { i, s -> addView(android.widget.RadioButton(c).apply { id = i + 1; text = s }, -1, -2) }
-            check(1)
-        }
+        // First a theme of its own, then a variant of each that there is, then the dark half of each.
+        val kinds = android.widget.RadioGroup(c).apply { setPadding(0, c.dp(4), 0, c.dp(4)) }
+        val ways = (listOf(str(R.string.save_as_new)) + listOf(R.string.save_as_variant, R.string.save_as_dark).flatMap { w -> mine.map { str(w, it.name.ifEmpty { str(R.string.unnamed_theme) }) } })
+            .map { words -> android.widget.RadioButton(c).apply { id = View.generateViewId(); text = words }.also { kinds.addView(it, -1, -2) } }
+        ways.first().isChecked = true
+        fun way() = ways.indexOfFirst { it.isChecked }
         fun name() = field.text.toString().trim()
         /** For the dark, a look needs no name. */
-        fun dim() = kinds.checkedRadioButtonId - 2 >= mine.size
-        fun to() = (kinds.checkedRadioButtonId - 2).let { if (it < 0) null else mine[it % mine.size] }
+        fun dim() = way() > mine.size
+        fun to() = (way() - 1).let { if (it < 0) null else mine[it % mine.size] }
         fun look() {
             val again = to() == null && mine.any { it.name == name() && name().isNotEmpty() }; val dark = dim() && to()!!.first.dark != null
             warn.visibility = if (again || dark) View.VISIBLE else View.GONE; if (dark) warn.text = str(R.string.save_replaces_dark) else warn.text = str(R.string.save_replaces); field.visibility = if (dim()) View.GONE else View.VISIBLE
