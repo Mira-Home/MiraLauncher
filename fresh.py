@@ -123,22 +123,31 @@ def widgets():
         home(2)
         for q in range(3): record(f'{tag} page {q + 1}', 1.5); d.swipe(int(W * .92), int(H * .84), int(W * .08), int(H * .84), .12); time.sleep(1)
     def connect():
-        """Each has to be tapped once: Android gives a widget only to the launcher that asks for it."""
-        home(2)
+        """Each has to be tapped once: Android gives a widget only to the launcher that asks for it. Some have questions, which are answered."""
+        home(2); known = re.compile(re.escape(S['tap_to_connect']).replace(re.escape('%1$s'), '.*').replace('\\\n', '\\s'), re.S)
         for q in range(3):
-            for _ in range(4):
-                n = seen(re.escape(S['tap_to_connect']).replace(re.escape('%1$s'), '.*').replace('\\\n', '\\s'))
+            tried = set()
+            for _ in range(5):
+                n = next((x for x in mine(tree()) if known.fullmatch(label(x)) and label(x) not in tried), None)
                 if n is None: break
-                what = label(n); tap(n); time.sleep(3); f = focus(); say('connected', repr(what), f)
-                if 'LauncherActivity' not in f: record('settings of ' + what); d.press('back'); time.sleep(1.5)
-                if 'LauncherActivity' not in focus(): home(1); break
+                what = label(n); tried.add(what); tap(n); time.sleep(3); say('connected', repr(what), focus())
+                for step in range(5):
+                    if 'LauncherActivity' in focus(): break
+                    record('settings of ' + what); a = None
+                    for word in ('Solid', 'Save', 'SAVE', 'Done', 'Add widget', 'SKIP', 'TAKE ME TO GMAIL', 'Allow', 'OK', 'Got it', 'Choose .*account.*'):
+                        a = seen(word, None)
+                        if a is not None: say('answer', word); tap(a); time.sleep(2.5); break
+                    if a is None: d.press('back'); time.sleep(1.5)
+                if 'LauncherActivity' not in focus():
+                    home(1)
+                    for _ in range(q): d.swipe(int(W * .92), int(H * .84), int(W * .08), int(H * .84), .12); time.sleep(1)
             d.swipe(int(W * .92), int(H * .84), int(W * .08), int(H * .84), .12); time.sleep(1)
     connect(); time.sleep(8); three('own')
     for i in (0, 2, 11, 3, 4): guard(f'widgets with {NAMES[i]}', lambda: (apply(i), three(NAMES[i])))
     if API >= 29: guard('widgets at night', lambda: (apply(0), inject({'night_mode': 'ALWAYS'}), d.press('home'), time.sleep(4), three('Glass at night')))
     for style in ('THEME', 'GLASS', 'GLASS_COLOR', 'OWN'): guard('all ' + style, lambda: (inject({'widget_style': style}), d.press('home'), time.sleep(4), three('Glass, ' + style)))
     def alone():
-        home(1.5); d.long_click(W // 2, int(H * .13), .9); r = record('hold a widget', 1.2); a = press(w('look'), 0); record('its look'); b = press(w('icon_style_glass_color'), 0); record('only this one of glass', 2); note('one widget alone', a and b); d.press('back'); home(); record('and home again')
+        home(1.5); d.swipe(int(W * .92), int(H * .84), int(W * .08), int(H * .84), .12); time.sleep(1.2); d.long_click(W // 2, int(H * .13), .9); r = record('hold a widget', 1.2); a = press(w('look'), 0); record('its look'); b = press(w('icon_style_glass_color'), 0); record('only this one of glass', 2); note('one widget alone', a and b); d.press('back'); home(); record('and home again')
     guard('alone', alone)
 
 def glass():
