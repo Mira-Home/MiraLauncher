@@ -260,4 +260,23 @@ def switch():
             page('about'); to('""'); reset({'badge_style': 'COUNT'}); to(l); time.sleep(1); page('icons'); page('about'); look(f'{q} starting', l)
     to('""')
 
+def tongue():
+    """What becomes of a change of language, step by step, for Mira and for an app of the phone."""
+    CLOCK = 'com.google.android.deskclock'
+    def has(p): return re.sub(r'.*are ', '', sh(f'cmd locale get-app-locales {p}').strip())
+    def pid(p): return sh(f'pidof {p}').strip()
+    def follow(p, l, tag):
+        sh('logcat -c'); was = (has(p), pid(p)); o = sh(f'cmd locale set-app-locales {p} --user 0 --locales {l} 2>&1; echo code $?').strip(); t0 = time.time(); seen_ = []
+        for _ in range(8): seen_.append((round(time.time() - t0, 1), has(p), pid(p))); time.sleep(.5)
+        ok = seen_[-1][1] == f'[{l}]'; note(f'{tag}: {l}', ok, (was, repr(o), seen_))
+        if not ok: say(sh('logcat -d -v time | grep -i -E "locale|ActivityTaskManager|WindowManager: Relaunch|AndroidRuntime|app.miralauncher" | cut -c1-260 | tail -40'))
+    def words(tag): r = tree(); say(tag, focus(), [label(n) for n in r.iter('node') if label(n)][:8])
+    for q in range(2):
+        for l in ('de', 'it', 'fr', 'es'): home(1); follow(N, l, f'{q} home in front'); words('shows')
+        for l in ('de', 'it', 'fr', 'es'): page('about'); follow(N, l, f'{q} settings in front'); words('shows'); home(1.5); words('home shows')
+        for l in ('de', 'it'): page('about'); time.sleep(4); follow(N, l, f'{q} settings in front for a while'); words('shows'); home(1.5); words('home shows')
+        for l in ('de', 'it'): sh(f'am start -W -n {N}/.settings.ImportActivity --es ready_theme 3'); time.sleep(1.5); follow(N, l, f'{q} a theme in front'); words('shows'); home(1.5); words('home shows')
+        for l in ('de', 'it', 'fr', 'es'): sh(f'am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p {CLOCK}'); time.sleep(1.5); follow(CLOCK, l, f'{q} the clock in front'); words('shows'); home(1)
+        for l in ('de', 'it', 'fr', 'es'): sh('am start -W -a android.settings.SETTINGS'); time.sleep(1.5); follow(N, l, f"{q} the phone's settings in front"); words('shows'); home(1.5); words('home shows')
+
 begin(); globals()[part](); say('done in', int(time.time() - T0), 's')
