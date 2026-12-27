@@ -26,6 +26,7 @@ import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
+import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.MenuEntry
 import app.miralauncher.ui.MenuRow
@@ -161,6 +162,18 @@ class GlassTest {
         assertEquals("without glass", light, look(false).thick(light))
     }
 
+    /** What Android calls the main colour of a wallpaper can be that of a small part. How light or dark all of it is counts for what is written on it. */
+    @Test fun aSmallBrightSpotDoesNotMakeAWallpaperLight() {
+        app.prefs[P.glass] = true; val light = 0x9EF4F6FA.toInt(); val moon = 0xFFE4E8F2.toInt(); val night = 0xFF101420.toInt(); val dusk = 0xFFD8DCE6.toInt()
+        launcher { l ->
+            fun ink(main: Int, hints: Int): Int { l.wallpaperIs(android.app.WallpaperColors(Color.valueOf(main), null, null, hints)); return Look(app, app.prefs, dark = false).run { Look.textOn(seen(thick(light))) } }
+            val dark = android.app.WallpaperColors.HINT_SUPPORTS_DARK_THEME; val bright = android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT
+            assertNotEquals("a light one", Color.WHITE, ink(moon, 0)); assertEquals("the moon in a black sky", Color.WHITE, ink(moon, dark))
+            assertEquals("found to be neither for once", Color.WHITE, ink(dusk, 0)); assertNotEquals("another one", Color.WHITE, ink(0xFFF4E0C0.toInt(), 0))
+            assertEquals("a dark one", Color.WHITE, ink(night, 0)); assertNotEquals("a black drawing on white", Color.WHITE, ink(night, bright))
+        }
+    }
+
     /** Whoever has a wallpaper from elsewhere learns how to get glass that bends it. */
     @Test fun theSettingsTellHowToBendTheWallpaper() {
         val words = app.getString(R.string.glass_paper); val m = android.app.WallpaperManager.getInstance(app); m.setBitmap(createBitmap(90, 200))
@@ -205,6 +218,26 @@ class GlassTest {
             }
             // All others are what Android says.
             for (c in listOf(0xFF707070, 0xFFB0B0B0)) { hang(plain(c)); assertEquals(.05f, hints(0), .001f); assertEquals(0f, hints(dark), 0f); assertEquals(.05f, hints(0), .001f) }
+        }
+    }
+
+    /** What Android says can still be about the wallpaper before. That is no reason to take this phone for one that dims by turns. */
+    @Test fun whatWasSaidAboutTheWallpaperBeforeDoesNotCount() {
+        furnish(); val dark = android.app.WallpaperColors.HINT_SUPPORTS_DARK_THEME
+        launcher { l ->
+            fun hints(k: Int): Float { l.wallpaperIs(android.app.WallpaperColors(Color.GRAY.toColor(), null, null, k)); settle(); return app.backdrop.dim }
+            hints(dark); val b = createBitmap(l.root.width, l.root.height).apply { eraseColor(0xFF9A9A9A.toInt()) }; assertTrue(Paper.hang(app, b)); val id = Paper.present(app)!!; Paper.keep(app, id, Wallpapers.file(b, Bitmap.CompressFormat.PNG, 100)); hints(dark)
+            until("the wallpaper") { Paper.now?.run { this.id == id && picture != null } == true }; Thread.sleep(300); settle(); hints(dark)
+            assertEquals("found to be neither, so it is dimmed", .05f, hints(0), .001f); assertEquals(.05f, hints(0), .001f)
+        }
+    }
+
+    /** Android starts the home screen anew when the wallpaper's colours change. It is on its first page then, and the wallpaper has to go along. */
+    @Test fun theWallpaperGoesAlongWhenTheHomeScreenStartsAnew() {
+        TestPhone.install("t.a" to "Phone"); app.prefs[P.onboarded] = true; app.prefs[P.pageCount] = 3
+        androidx.test.core.app.ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            s.onActivity { l -> settle(); assertEquals(0f, app.backdrop.moved, 0f); l.workspace.jumpTo(2); assertEquals(1f, app.backdrop.moved, 0f) }
+            s.recreate(); s.onActivity { l -> settle(); assertEquals(0, l.workspace.page); assertEquals(0f, app.backdrop.moved, 0f) }
         }
     }
 

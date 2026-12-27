@@ -84,7 +84,7 @@ class DressPhoneTest {
         for (theme in listOf("mira", "chalk", "glass")) {
             use(theme); show(theme); device.waitForIdle(); Thread.sleep(1500); screen("test-$theme")
             onMain {
-                val on = Look(app, app.prefs).run { seen(folder) }; fun reads(c: Int) = ColorUtils.calculateContrast(ColorUtils.compositeColors(c, on or Color.BLACK), on or Color.BLACK)
+                val on = Look(app, app.prefs).run { seen(thick(folder)) }; fun reads(c: Int) = ColorUtils.calculateContrast(ColorUtils.compositeColors(c, on or Color.BLACK), on or Color.BLACK)
                 for (id in listOf(new, old)) { val v = widget(id); v.findViewById<TextView>(T.id.test_title).let { t -> assertEquals(theme, "${t.text}"); assertTrue("$theme, $id: ${Integer.toHexString(t.currentTextColor)} on ${Integer.toHexString(on)}", reads(t.currentTextColor) >= 4.5) } }
                 val v = widget(new); assertEquals("a coloured button stays", Color.WHITE, v.findViewById<TextView>(T.id.test_button).currentTextColor); assertNotNull(v.findViewById<ImageView>(T.id.test_sign).imageTintList); assertTrue(reads(v.findViewById<TextView>(T.id.test_clock).currentTextColor) >= 3)
                 if (Build.VERSION.SDK_INT >= 31) v.findViewById<ListView>(T.id.test_list).let { l -> assertTrue("a list has its lines", l.childCount > 0); l.all().filterIsInstance<TextView>().forEach { assertTrue("$theme: ${it.text}", reads(it.currentTextColor) >= 4.5) } }

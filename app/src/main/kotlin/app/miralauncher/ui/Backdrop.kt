@@ -41,7 +41,7 @@ import kotlin.math.sqrt
  */
 class Backdrop(private val app: App) {
     /** The wallpaper, and the same out of focus: a little, and so far that nothing in it draws the eye away from words. */
-    private class Seen(val id: Int, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap) { /** Whether it only counts as dark once it is dimmed. */ val sways = sways(sharp) }
+    private class Seen(val id: Int, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap) { /** Whether it only counts as dark once it is dimmed. */ val sways = sways(sharp); /** Whether Android has found it to be neither light nor dark. */ var neither = false }
     private var seen: Seen? = null; private var working = 0
 
     /** How far the wallpaper has moved along with the pages, from 0 at its left to 1 at its right. */
@@ -65,7 +65,8 @@ class Backdrop(private val app: App) {
         val hints = Wall.colors(app)?.colorHints ?: return 0f; val neither = hints and (WallpaperColors.HINT_SUPPORTS_DARK_TEXT or WallpaperColors.HINT_SUPPORTS_DARK_THEME) == 0
         // Android may work out what the wallpaper suits from how it is dimmed at that moment. It dims it, finds it dark, stops, finds that it is
         // not dark after all, and so on, one step whenever it looks. For such a picture, what it says last is what it has not done yet.
-        if (seen?.sways == true) { if (!neither) asDimmed = true; if (asDimmed || Build.VERSION.SDK_INT >= 37) return if (neither) 0f else DIM }
+        // That a phone does so shows when it finds the same picture dark that was not. The answer may still be about the wallpaper before, though.
+        val s = seen; if (s?.sways == true) { if (neither) s.neither = true else if (s.neither && Paper.present(app) == s.id) asDimmed = true; if (asDimmed || Build.VERSION.SDK_INT >= 37) return if (neither) 0f else DIM }
         return if (neither) DIM else 0f
     }
     /** Whether this phone is known to do that. Android has a switch for it that apps cannot see. It is on in Android 17. In 15 and 16 it was off at first. */

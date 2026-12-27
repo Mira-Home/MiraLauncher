@@ -383,21 +383,33 @@ class LauncherTest {
         layout(icon("Aa", 1, 2)); see("Aa"); screen()
     }
 
+    /** Android 10 only has its own settings turn it on and off, so that is where this goes then, as anybody would. */
+    private fun darkMode(on: Boolean) {
+        val to = if (on) "yes" else "no"; if (to in device.executeShellCommand("cmd uimode night $to")) return
+        device.executeShellCommand("am start -W -a android.settings.DISPLAY_SETTINGS"); val name = "Dark theme"
+        assertTrue("its settings\n${screen()}", device.wait(Until.hasObject(By.pkg("com.android.settings").depth(0)), LONG)); androidx.test.uiautomator.UiScrollable(androidx.test.uiautomator.UiSelector().scrollable(true)).scrollTextIntoView(name)
+        see(By.text(name)).click(); val end = System.currentTimeMillis() + LONG
+        // It explains itself the first time.
+        device.wait(Until.findObject(By.res("android:id/button1")), 2_000)?.click()
+        while (to !in device.executeShellCommand("cmd uimode night")) { assertTrue("dark mode: $on\n${screen()}", System.currentTimeMillis() < end); Thread.sleep(200) }
+        device.pressBack(); assertTrue("back again\n${screen()}", device.wait(Until.hasObject(By.pkg(ins.targetContext.packageName).depth(0)), LONG))
+    }
+
     /** Open settings go along when the phone goes from dark to light, and not only when they are opened. */
     @Test fun settingsFollowThePhonesDarkMode() {
         assumeTrue("the phone has a dark mode of its own", Support.systemNight)
         try {
-            device.executeShellCommand("cmd uimode night no")
+            darkMode(false)
             ActivityScenario.launch(SettingsScreen::class.java).use {
                 for (dark in listOf(false, true, false)) {
-                    device.executeShellCommand("cmd uimode night ${if (dark) "yes" else "no"}"); val end = System.currentTimeMillis() + LONG
+                    darkMode(dark); val end = System.currentTimeMillis() + LONG
                     // Next to the edge, halfway down, there is nothing but the page.
                     while (ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false).getPixel(2, h / 2).let { c -> ColorUtils.calculateLuminance(c) < .4 } != dark) {
                         assertTrue("dark: $dark\n${screen()}", System.currentTimeMillis() < end); Thread.sleep(200)
                     }
                 }
             }
-        } finally { device.executeShellCommand("cmd uimode night no") }
+        } finally { darkMode(false) }
     }
 
     @Test fun everySettingsPageOpens() {

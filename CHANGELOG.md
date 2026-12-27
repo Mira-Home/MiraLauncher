@@ -55,6 +55,8 @@ lines that were added since the one before it, and a release lists all of its se
   need, gets clearer toward its rim and casts a soft shadow (Android 13 and newer).
 - Menus, open folders and widgets of light glass turn dark over a dark wallpaper, with white words, and stay light over a light one. Making them
   bright enough for dark words there took away what makes them look like glass.
+- Whether words on see-through panels are dark or light goes by the whole wallpaper, no longer by a color that may be that of a small part, such as
+  the moon in a black sky (Android 12 and newer).
 - The theme Glass has a new wallpaper, with folds of light for its glass to bend.
 - The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
 - Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.
@@ -79,6 +81,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- A wallpaper that moves along with the pages is at the right place as soon as the home screen starts. Until the first swipe, it could be where
+  it was for another page, and glass bent the wrong part of it.
 - Mira's settings stayed dark if they were open while your phone went from dark mode back to light.
 - Icons drawn in a few flat colors, such as a sudoku, had soft shadows along their lines when icons are in one color.
 - In the list of an icon pack, the heading that stays at the top had a color of its own and ended short of the sides, and an icon made for the

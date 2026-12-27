@@ -263,7 +263,11 @@ class LauncherActivity : AppCompatActivity() {
         look(root); return seen
     }
     override fun onStop() { unregisterReceiver(time); root.removeCallbacks(second); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); app.weatherWidget.leave(this); feed?.onStop(); super.onStop() }
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); feed?.attach() }
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow(); feed?.attach()
+        // Android moves the wallpaper only when told, and could still have it where the screen before this one was.
+        scrollWallpaper(workspace.position)
+    }
     override fun onResume() {
         super.onResume()
         inFront = true; app.turn()
@@ -1491,7 +1495,7 @@ class LauncherActivity : AppCompatActivity() {
         val f = (pos / (n - 1)).coerceIn(0f, 1f); return if ((app.prefs[P.wallpaperScroll] == "REVERSE") != root.rtl) 1 - f else f
     }
     private fun scrollWallpaper(pos: Float) {
-        val token = root.windowToken ?: return
+        val token = window.decorView.windowToken ?: return
         val n = workspace.childCount
         val m = WallpaperManager.getInstance(this); app.backdrop.moved = movedTo(pos) ?: .5f
         m.setWallpaperOffsetSteps(if (n > 1) 1f / (n - 1) else 1f, 0f)
