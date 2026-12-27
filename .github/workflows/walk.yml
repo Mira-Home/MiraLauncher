@@ -1,7 +1,7 @@
 name: Mira walkthrough
 on: { push: { branches: [claude/mira-walkthrough-2] } }
 permissions: { contents: read }
-concurrency: { group: mira-walk-2m, cancel-in-progress: true }
+concurrency: { group: mira-walk-${{ github.sha }}, cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: new themes 1/8, api: 36 }, { part: new papers, api: 36 }, { part: new widgets, api: 36 }, { part: new glass, api: 36 }, { part: new files, api: 33 }, { part: new update, api: 36 }, { part: new langs 1/7, api: 36 }, { part: all 5/16, api: 36 }]
+        include: [{ part: new switch, api: 36 }, { part: new switch, api: 33 }, { part: new widgets, api: 36 }, { part: new papers, api: 36 }, { part: new files, api: 33 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:

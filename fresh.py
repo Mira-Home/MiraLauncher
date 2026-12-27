@@ -80,6 +80,7 @@ def papers():
             for a in range(4):
                 for b in range(4): px[x + a, y + b] = c
     im.save('walk.jpg'); sh('mkdir -p /sdcard/Pictures'); adb('push', 'walk.jpg', '/sdcard/Pictures/walk.jpg'); sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/walk.jpg; content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
+    say('wallpaper apps', sh('cmd package query-activities --brief -a android.intent.action.SET_WALLPAPER'), sh('cmd package query-activities --brief -a android.service.wallpaper.LIVE_WALLPAPER_CHOOSER'))
     for at in (0, 1, 2, 3, 5): page('wallpaper', at); record(f'page wallpaper {at}')
     for name, where in (('Aurora', S['page_home']), ('Dune', S['wallpaper_lock']), ('Glass', S['wallpaper_both'])):
         def one():
@@ -87,7 +88,7 @@ def papers():
             c = press(re.escape(where), 0); record(name + ' at once', .3); time.sleep(5); note(f'wallpaper {name} for {where}', a and b and c and paper() != was, (was, paper())); scenes(name, ('home', 'page2', 'drawer', 'folder'))
         guard('paper ' + name, one)
     def photo():
-        page('wallpaper'); press(w('wallpaper_photo')); record('choose a photo', 3); ok = press(r'walk(\.jpg)?|.*walk\.jpg.*', 3, None)
+        page('wallpaper'); press(w('wallpaper_photo')); record('choose a photo', 3); ok = press(r'walk(\.jpg)?|.*walk\.jpg.*|Photo taken .*', 3, None)
         if not ok:
             for n in tree().iter('node'):
                 if n.get('package', '').endswith('documentsui') and n.get('clickable') == 'true' and box(n)[1] > H * .25: tap(n); time.sleep(2); break
@@ -120,7 +121,18 @@ def widgets():
     def three(tag):
         home(2)
         for q in range(3): record(f'{tag} page {q + 1}', 1.5); d.swipe(int(W * .92), int(H * .84), int(W * .08), int(H * .84), .12); time.sleep(1)
-    three('own')
+    def connect():
+        """Each has to be tapped once: Android gives a widget only to the launcher that asks for it."""
+        home(2)
+        for q in range(3):
+            for _ in range(4):
+                n = seen(re.escape(S['tap_to_connect']).replace(re.escape('%1$s'), '.*').replace('\\\n', '\\s'))
+                if n is None: break
+                what = label(n); tap(n); time.sleep(3); f = focus(); say('connected', repr(what), f)
+                if 'LauncherActivity' not in f: record('settings of ' + what); d.press('back'); time.sleep(1.5)
+                if 'LauncherActivity' not in focus(): home(1); break
+            d.swipe(int(W * .92), int(H * .84), int(W * .08), int(H * .84), .12); time.sleep(1)
+    connect(); time.sleep(8); three('own')
     for i in (0, 2, 11, 3, 4): guard(f'widgets with {NAMES[i]}', lambda: (apply(i), three(NAMES[i])))
     if API >= 29: guard('widgets at night', lambda: (apply(0), inject({'night_mode': 'ALWAYS'}), d.press('home'), time.sleep(4), three('Glass at night')))
     for style in ('THEME', 'GLASS', 'GLASS_COLOR', 'OWN'): guard('all ' + style, lambda: (inject({'widget_style': style}), d.press('home'), time.sleep(4), three('Glass, ' + style)))
@@ -218,5 +230,24 @@ def langs():
             theme(9); save(shot(), f'{l} theme'); d.swipe(W // 2, int(H * .8), W // 2, int(H * .2), .4); time.sleep(.6); save(shot(), f'{l} theme below'); home(1); d.long_click(W // 2, int(H * .52), .9); time.sleep(1.2); save(shot(), f'{l} editor'); d.press('back'); save(SEE['popup'](), f'{l} popup')
         guard('language ' + l, one)
         sh(f'cmd locale set-app-locales {N} --user 0 --locales ""')
+
+def switch():
+    """From one language to another, while the home screen is seen, while it is not, and just as Mira starts."""
+    WORDS = dict(de='Suche', it='Ricerca', fr='Recherche', es='Búsqueda', en='Search')
+    def to(l): sh(f'cmd locale set-app-locales {N} --user 0 --locales {l}')
+    def shows():
+        r = tree(); t = [label(n) for n in mine(r)]; return next((l for l, x in WORDS.items() if x in t), None), t[:6]
+    def look(way, l):
+        home(1.5); a, t = shows(); note(f'{way}: {l}', a == l, t)
+        if a == l: return
+        record(f'{way} {l} shows {a}'); say(sh('dumpsys activity activities | grep -n -A75 "ActivityRecord.*LauncherActivity" | grep -i -E "Record|config|state|locale" | cut -c1-400 | head -40')); say(sh(f'cmd locale get-app-locales {N}')); time.sleep(6); say('later', shows()[0]); page('about'); home(1.5); say('after another window', shows()[0]); d.press('home'); time.sleep(2); say('after home again', shows()[0])
+    for q in range(3):
+        for l in ('de', 'it', 'fr', 'es'):
+            home(1); to(l); time.sleep(2); look(f'{q} seen', l)
+        for l in ('de', 'it', 'fr', 'es'):
+            page('about'); to(l); time.sleep(1.5); look(f'{q} not seen', l)
+        for l in ('de', 'it', 'fr', 'es'):
+            page('about'); to('""'); reset({'badge_style': 'COUNT'}); to(l); time.sleep(1); page('icons'); page('about'); look(f'{q} starting', l)
+    to('""')
 
 begin(); globals()[part](); say('done in', int(time.time() - T0), 's')
