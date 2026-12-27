@@ -386,7 +386,7 @@ class BackupTest {
         val folder = Item(type = ItemType.FOLDER, title = "f|ü", customTitle = true, icon = pic, customIcon = true, swipeUp = go, swipeDown = app, swipeToOpen = true).also(store::save)
         for (t in listOf(app, go, Launchable.Shortcut("a.b", "id|1", 10, "l|\n", "a.b.D"), Launchable.Launch(android.content.Intent("x").setClassName("a", "b").putExtra("n", 5L).putExtra("s", "ß;="), "w|")))
             store.save(Item(container = folder.id, target = t, title = "t", rank = store.items.size, profile = 10))
-        store.save(Item(type = ItemType.WIDGET, provider = name, widgetId = 7, screen = 2, x = 1.5f, y = .5f, w = 2.5f, h = 3f, side = Seat(1, 2f, 1f, 3f, 2f))); store.save(Item(type = ItemType.SEARCH_BAR, w = 4f))
+        store.save(Item(type = ItemType.WIDGET, provider = name, widgetId = 7, screen = 2, x = 1.5f, y = .5f, w = 2.5f, h = 3f, side = Seat(1, 2f, 1f, 3f, 2f), look = "GLASS")); store.save(Item(type = ItemType.SEARCH_BAR, w = 4f))
         store.save(Item(type = ItemType.FOLDER, link = folder.id, container = Box.DOCK)); store.save(Item(type = ItemType.FOLDER, link = -3, y = 3f))
         for (t in GroupType.entries) store.save(Group(0, "g$t", t, t.ordinal, t.ordinal % 2 == 1, if (t == GroupType.TAB) listOf("a.b/a.b.C#10", "folder:3") else emptyList(), pic))
         store.setHidden("h/h.I#-1", true); store.setOverride(AppOverride("a.b/a.b.C#10", null, pic)); store.setOverride(AppOverride("o/p#-1", "name", null))
