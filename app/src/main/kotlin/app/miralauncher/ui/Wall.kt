@@ -4,6 +4,7 @@ import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Context
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.core.graphics.ColorUtils
 import kotlin.math.abs
 
@@ -40,5 +41,5 @@ object Wall {
         // Android can find one that is just about dark to be that and not to be that by turns. It stays dark until there is another.
         dark = hints and WallpaperColors.HINT_SUPPORTS_DARK_THEME != 0 || dark && !light && now != null && was != null && alike(now, was)
     }
-    private fun alike(a: WallpaperColors, b: WallpaperColors) = listOf(16, 8, 0).all { abs((a.primaryColor.toArgb() shr it and 255) - (b.primaryColor.toArgb() shr it and 255)) <= 16 }
+    @RequiresApi(27) private fun alike(a: WallpaperColors, b: WallpaperColors) = listOf(16, 8, 0).all { abs((a.primaryColor.toArgb() shr it and 255) - (b.primaryColor.toArgb() shr it and 255)) <= 16 }
 }
