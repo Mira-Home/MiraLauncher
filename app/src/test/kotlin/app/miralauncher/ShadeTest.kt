@@ -114,7 +114,8 @@ class ShadeTest {
         launcher { a -> a.wallpaperIs(paper(0xFF101018.toInt())); settle(); for (v in words(a)) { assertEquals("a solid bar hides the wallpaper", 0xFF202124.toInt(), v.currentTextColor); assertEquals(0f, v.shadowRadius) } }
     }
 
-    /** While a theme or a wallpaper is tried on, what counts is the one that is seen, not the one that is still behind it. */
+    /** While a theme or a wallpaper is tried on, what counts is the one that is seen, not the one that is still behind it. Android 8.0 does not tell of any colours. */
+    @Config(minSdk = 27)
     @Test fun namesOnAWallpaperThatIsTriedOn() {
         val night = 0xFF101018.toInt(); val day = 0xFFE4E8F2.toInt(); val brown = 0xFF4A2419.toInt(); val pale = 0xFFF0E0D8.toInt(); val dark = 0xFF202124.toInt(); val p = app.prefs; p[P.onboarded] = true
         app.store.save(Item(title = "Aa", customTitle = true, target = Launchable.Do(Action.DEFAULT_PAGE), x = 0f, y = 2f)); p[P.desktopCell.labelShadow] = false
