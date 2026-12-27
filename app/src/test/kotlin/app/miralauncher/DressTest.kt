@@ -48,6 +48,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.launcher
+import app.miralauncher.TestPhone.once
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.backup.Choice
 import app.miralauncher.backup.MiraBackup
@@ -260,8 +261,7 @@ class DressTest {
 
     @Test @Config(sdk = [28, 36]) fun theThemesPageAsksAboutWidgets() {
         val f = File(app.cacheDir, "x.miratheme").apply { writeText("""{"id":"x","name":"X","look":{"folders":{"color":"#102030"}}}""") }
-        for (on in listOf(true, false)) androidx.test.core.app.ActivityScenario.launch<ImportActivity>(android.content.Intent(app, ImportActivity::class.java).setData(android.net.Uri.fromFile(f))).use { s -> s.onActivity { a ->
-            for (i in 0 until 200) { settle(); if (a.findViewById<View>(R.id.theme_widgets) != null) break; Thread.sleep(20) }
+        for (on in listOf(true, false)) androidx.test.core.app.ActivityScenario.launch<ImportActivity>(android.content.Intent(app, ImportActivity::class.java).setData(android.net.Uri.fromFile(f))).use { s -> s.once(R.id.theme_widgets) { a ->
             val box = a.findViewById<android.widget.CheckBox>(R.id.theme_widgets); assertTrue("on unless switched off", box.isChecked); box.isChecked = on
             a.window.decorView.all().first { (it as? TextView)?.text == a.getString(R.string.theme_apply) }.performClick(); settle(); assertEquals(if (on) Dress.THEME else Dress.OWN, app.prefs[P.widgetStyle])
         } }

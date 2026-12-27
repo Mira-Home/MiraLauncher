@@ -68,6 +68,13 @@ object TestPhone {
 
     fun settle() = shadowOf(Looper.getMainLooper()).idleFor(700, TimeUnit.MILLISECONDS)
 
+    /** Goes on with the page that is on the screen once it has [id]: on the way there, one page can take the place of another. */
+    fun <A : Activity> ActivityScenario<A>.once(id: Int, test: (A) -> Unit) {
+        var there = false
+        for (i in 0 until 200) { onActivity { settle() }; onActivity { there = it.findViewById<View>(id) != null }; if (there) break; Thread.sleep(50) }
+        org.junit.Assert.assertTrue("waited for the page in vain", there); onActivity(test)
+    }
+
     /** Opens the launcher as on a phone already set up. */
     fun launcher(test: (LauncherActivity) -> Unit) {
         org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)

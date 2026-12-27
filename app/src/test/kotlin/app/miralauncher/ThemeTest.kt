@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.TestPhone.all
+import app.miralauncher.TestPhone.once
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.backup.BackupException
@@ -291,8 +292,7 @@ class ThemeTest {
         val f = File(app.cacheDir, "icy.novatheme").apply { writeBytes(nova(icy)) }
         fun texts(a: android.app.Activity) = a.window.decorView.all().filter { it.isShown }.mapNotNull { (it as? TextView)?.text?.toString() }
         fun press(a: android.app.Activity, s: Int) = a.window.decorView.all().first { (it as? TextView)?.text == a.getString(s) }.performClick()
-        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).setData(android.net.Uri.fromFile(f))).use { s -> s.onActivity { a ->
-            for (i in 0 until 200) { settle(); if (a.findViewById<CheckBox>(R.id.theme_wallpaper) != null) break; Thread.sleep(50) }
+        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).setData(android.net.Uri.fromFile(f))).use { s -> s.once(R.id.theme_wallpaper) { a ->
             a.picture("theme-preview")
             val shown = (a.findViewById<android.widget.ImageView>(R.id.theme_picture).drawable as android.graphics.drawable.BitmapDrawable).bitmap
             // The middle of the first icon: a white dot, at full strength.
