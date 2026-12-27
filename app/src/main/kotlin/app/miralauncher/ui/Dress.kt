@@ -5,7 +5,10 @@ import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -19,6 +22,7 @@ import android.view.ViewOutlineProvider
 import android.widget.AdapterView
 import android.widget.ImageView
 import android.widget.ProgressBar
+import android.widget.Space
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
@@ -32,15 +36,15 @@ import app.miralauncher.icons.Through
 import app.miralauncher.model.P
 import app.miralauncher.settings.Shades
 
-/** What a drawing looks like from afar: its mean [color], how much of its room it takes up, whether it is as [smooth] as a wall, and whether it is all of [one] colour. */
-internal class Sight(val color: Int, val cover: Float, val smooth: Boolean, val one: Boolean) {
+/** What a drawing looks like from afar: its mean [color], how much of its room it takes up, whether it is as [smooth] as a wall, whether it is all of [one] colour, and whether there are [marks] on it, such as a logo. */
+internal class Sight(val color: Int, val cover: Float, val smooth: Boolean, val one: Boolean, val marks: Boolean) {
     companion object {
         private const val N = 32; private const val EDGE = 4
         /** Null if there is nothing to be seen. Somebody else's drawing may do as it likes, so one that fails counts as a picture. */
         fun of(w: Int, h: Int, draw: (Canvas) -> Unit): Sight? {
             if (w <= 0 || h <= 0) return null
             val b = createBitmap(N, N); val px = IntArray(N * N)
-            try { draw(Canvas(b).apply { scale(N / w.toFloat(), N / h.toFloat()) }) } catch (_: RuntimeException) { return Sight(Color.GRAY, 1f, smooth = false, one = false) }
+            try { draw(Canvas(b).apply { scale(N / w.toFloat(), N / h.toFloat()) }) } catch (_: RuntimeException) { return Sight(Color.GRAY, 1f, smooth = false, one = false, marks = true) }
             b.getPixels(px, 0, N, 0, 0, N, N); val seen = px.filter { Color.alpha(it) > 12 }; if (seen.size < 6) return null
             val sum = seen.sumOf { Color.alpha(it) }; fun mean(f: (Int) -> Int) = seen.sumOf { f(it) * Color.alpha(it) } / sum
             val c = Color.argb(sum / seen.size, mean(Color::red), mean(Color::green), mean(Color::blue)); var pairs = 0; var rough = 0
@@ -49,7 +53,7 @@ internal class Sight(val color: Int, val cover: Float, val smooth: Boolean, val 
                 val a = px[y * N + x]; val z = px[y * N + x + o]; pairs++; if (apart(a, z) > 30) rough++
             }
             val solid = seen.filter { Color.alpha(it) > 90 }.ifEmpty { seen }
-            return Sight(c, seen.size / (N * N).toFloat(), rough < pairs * .03f, solid.count { apart(it or Color.BLACK, c or Color.BLACK) < 44 } > solid.size * .9f)
+            return Sight(c, seen.size / (N * N).toFloat(), rough < pairs * .03f, solid.count { apart(it or Color.BLACK, c or Color.BLACK) < 44 } > solid.size * .9f, rough > 0)
         }
         private fun apart(a: Int, b: Int) = maxOf(abs(Color.alpha(a) - Color.alpha(b)), if (Color.alpha(a) < 40 || Color.alpha(b) < 40) 0 else maxOf(abs(Color.red(a) - Color.red(b)), abs(Color.green(a) - Color.green(b)), abs(Color.blue(a) - Color.blue(b))))
     }
@@ -61,9 +65,9 @@ internal class Sight(val color: Int, val cover: Float, val smooth: Boolean, val 
  *
  * The background becomes a [panel] of the theme. Writing and plain symbols take on [ink], as strong or as faint as they were before. What has a colour
  * keeps it if it can be told from the [ground]. Pictures stay as they are, and so does a widget that is nothing but a picture. One without a background
- * gets none, unless it was chosen by itself.
+ * gets none, unless it was chosen by itself, and where parts of it have their own, each of those becomes one of the theme.
  */
-class Dress(internal val ground: Int, private val ink: Int, private val accent: Int, /** The wallpaper, and what is written on that. */ private val paper: Int, private val home: Int, /** Dresses even a widget without a background. */ private val always: Boolean,
+class Dress(internal val ground: Int, private val ink: Int, private val accent: Int, /** The wallpaper, and what is written on that. */ private val paper: Int, private val home: Int, /** Dresses even a widget without a background. */ private val always: Boolean, /** The colour of a panel, or null for glass, which is more than a colour. */ private val plain: Int?,
             /** The app's other colours, if it takes those from Android, or null to leave them. */ val palette: SparseIntArray?, /** Different if anything about it is. */ val key: Any, private val panel: () -> Drawable) {
     /** What was done to one view, and what it was like before. */
     private class Worn {
@@ -86,8 +90,8 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
     /** Whether [host] has a background of the theme now. */
     fun over(host: ViewGroup): Boolean {
         val root = host.getChildAt(0) ?: return false; if (root.width == 0 || root.height == 0) return false
-        grounds.clear(); cover = null; reached = false
-        search(root, host, root.findViewById(android.R.id.background))
+        grounds.clear(); cover = null; reached = false; room.setEmpty(); measure(root, 0, 0)
+        search(root, root.findViewById(android.R.id.background))
         bare = grounds.isEmpty() && (!always || cover != null)
         if (bare) {
             if (host.background != null && host.background === of(host).panel) host.background = null
@@ -104,14 +108,23 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
 
     // ---- What lies behind everything --------------------------------------------------------------------------------
 
-    private fun covers(v: View, host: View) = v.width >= host.width * .8f && v.height >= host.height * .6f
+    /** Where there is anything to be seen. That can be a good deal less than the room that the widget has. */
+    private val room = Rect()
+    private fun measure(v: View, x: Int, y: Int) {
+        if (v.visibility != View.VISIBLE || v.alpha < .05f) return
+        val l = x + v.left; val t = y + v.top
+        val something = when (v) { is AdapterView<*> -> true; is ViewGroup, is Space -> false; is TextView -> v.text.isNotEmpty(); is ImageView -> v.drawable != null; else -> v.javaClass != View::class.java }
+        if (something || v.background != null && back(v) != null) room.union(l, t, l + v.width, t + v.height)
+        if (v is ViewGroup && v !is AdapterView<*>) for (i in 0 until v.childCount) measure(v.getChildAt(i), l - v.scrollX, t - v.scrollY)
+    }
+    private fun covers(v: View) = v.width >= room.width() * .8f && v.height >= room.height() * .6f
     private fun holds(v: View, x: View?): Boolean { var p: Any? = x; while (p is View) { if (p === v) return true; p = p.parent }; return false }
 
     /** Goes from the lowest view up. False once there is a picture that covers the rest. [marked]: what the app says is the background. */
-    private fun search(v: View, host: ViewGroup, marked: View?): Boolean {
+    private fun search(v: View, marked: View?): Boolean {
         if (v.visibility != View.VISIBLE || v.alpha < .05f) return true
-        if (!covers(v, host) && !holds(v, marked)) return true
-        val w = of(v); val own = covers(v, host) || v === marked
+        if (!covers(v) && !holds(v, marked)) return true
+        val w = of(v); val own = covers(v) || v === marked
         if (own) back(v)?.let { s ->
             if (!s.smooth) { cover = v; return false }
             if (s.cover > .7f) grounds += v to s.color
@@ -119,7 +132,7 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         if (own && v is ImageView && v.drawable != null) picture(v)?.let { s ->
             if (s.cover > .7f) if (s.smooth) { grounds += v to s.color; w.hidden = true } else { cover = v; return false }
         }
-        if (v is ViewGroup && v !is AdapterView<*>) for (i in 0 until v.childCount) if (!search(v.getChildAt(i), host, marked)) return false
+        if (v is ViewGroup && v !is AdapterView<*>) for (i in 0 until v.childCount) if (!search(v.getChildAt(i), marked)) return false
         return true
     }
 
@@ -167,14 +180,16 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         if (v === cover) reached = true
         if (reached || v.visibility == View.GONE) return
         var before = was; var now = on; var pen = ink; val w = of(v)
-        if (v.background != null && v.background !== w.panel) back(v)?.let { s ->
+        if (v.background != null && (bare || v.background !== w.panel)) back(v)?.let { s ->
             val old = ColorUtils.compositeColors(s.color, was ?: on); before = old
             when {
-                !s.smooth -> { now = old; pen = Look.textOn(old) }
+                !s.smooth || s.marks -> { now = old; pen = Look.textOn(old) }
                 !neutral(s.color) -> { now = ColorUtils.compositeColors(s.color, on); pen = Look.textOn(now) }
+                // One of several backgrounds, each for a part of it.
+                bare && was == null && Color.alpha(s.color) > 90 -> { if (plain == null) lay(v) else tint(v, plain); now = ground; pen = this.ink }
                 else -> {
                     val c = veil(ColorUtils.calculateContrast(old, (was ?: on) or Color.BLACK), ink); now = ColorUtils.compositeColors(c, on); pen = if (Color.alpha(c) > 128) Look.textOn(now) else ink
-                    if (v.backgroundTintList == null || v.backgroundTintList !== w.backTint || w.backTint?.defaultColor != c) { w.backTint = ColorStateList.valueOf(c); v.backgroundTintList = w.backTint }
+                    tint(v, c)
                 }
             }
         }
@@ -182,8 +197,29 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
             is TextView -> write(v, before, now, pen)
             is ImageView -> if (!w.hidden) sign(v, before, now, pen)
             is ProgressBar -> fill(v, now, pen)
-            is ViewGroup -> for (i in 0 until v.childCount) walk(v.getChildAt(i), before, now, pen)
+            is ViewGroup -> {
+                var plate: View? = null
+                for (i in 0 until v.childCount) {
+                    val x = v.getChildAt(i); val p = plate
+                    if (p != null && x.left >= p.left && x.top >= p.top && x.right <= p.right && x.bottom <= p.bottom) walk(x, of(p).pictureSeen?.color, ground, this.ink) else walk(x, before, now, pen)
+                    if (before == null && x is ImageView && plate(x)) plate = x
+                }
+            }
+            else -> drawn(v, before, now, pen)
         }
+    }
+    private fun tint(v: View, c: Int) {
+        val w = of(v); if (v.backgroundTintList == null || v.backgroundTintList !== w.backTint || w.backTint?.defaultColor != c) { w.backTint = ColorStateList.valueOf(c); v.backgroundTintList = w.backTint }
+    }
+    /** Whether [v] is there for others to lie on, right on the wallpaper. */
+    private fun plate(v: ImageView) = bare && v.visibility == View.VISIBLE && picture(v)?.let { it.smooth && !it.marks && it.cover > .7f && neutral(it.color) && Color.alpha(it.color) > 90 } == true
+
+    /** A clock with hands, or whatever else draws itself, if that is in black, white or grey. */
+    private fun drawn(v: View, was: Int?, on: Int, pen: Int) {
+        val w = of(v); if (v.width == 0 || v.height == 0 || v.background != null) return
+        if (w.filter == null) { w.pictureSeen = Sight.of(v.width, v.height, v::draw); w.filter = 0 }
+        val s = w.pictureSeen?.takeIf { it.one && neutral(it.color) } ?: return; val to = turned(s.color or Color.BLACK, was, on, pen)
+        if (w.filter != to) { w.filter = to; v.setLayerType(View.LAYER_TYPE_HARDWARE, Paint().apply { colorFilter = PorterDuffColorFilter(to, PorterDuff.Mode.SRC_IN) }) }
     }
 
     /** Something neutral that stood out from what was behind it by [much] does so again: a little, or as much as writing does. */
@@ -225,8 +261,11 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
 
     /** A symbol of one colour is as good as writing. Anything else is a picture. */
     private fun sign(v: ImageView, was: Int?, on: Int, pen: Int) {
-        val w = of(v); val s = picture(v)?.takeIf { it.one } ?: return; val c = s.color or Color.BLACK
-        val to = if (s.cover > .9f && neutral(c)) veil(ColorUtils.calculateContrast(ColorUtils.compositeColors(s.color, (was ?: on) or Color.BLACK), (was ?: on) or Color.BLACK), pen) else turned(c, was, on, pen)
+        val w = of(v); val lies = was == null && plate(v); if (lies && plain == null) { w.hidden = true; lay(v); return }
+        val s = picture(v)?.takeIf { it.one || lies } ?: return; val c = s.color or Color.BLACK
+        // A tint would take what is drawn on it along.
+        if (s.cover > .9f && s.marks) return
+        val to = if (lies && plain != null) plain else if (s.cover > .9f && neutral(c)) veil(ColorUtils.calculateContrast(ColorUtils.compositeColors(s.color, (was ?: on) or Color.BLACK), (was ?: on) or Color.BLACK), pen) else turned(c, was, on, pen)
         // What the app does with setColorFilter comes before any tint.
         if (v.colorFilter != null) { if (v.colorFilter !== w.filter) { v.setColorFilter(to, PorterDuff.Mode.SRC_IN); w.filter = v.colorFilter } }
         else if (v.imageTintList == null || v.imageTintList !== w.pictureTint || w.pictureTint?.defaultColor != to) { w.pictureTint = ColorStateList.valueOf(to); v.imageTintList = w.pictureTint }
@@ -259,7 +298,7 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
             val seen = on(color); val ink = if (style == THEME && from == look.folder) look.folderCell(c).color else if (color == from) Look.textOn(seen) else Look.textOn(from)
             val ground = if (glass) app.backdrop.through(seen, ink, READS)?.let { ColorUtils.compositeColors(ColorUtils.setAlphaComponent(color, (Color.alpha(color) * THIN).toInt()), it) } ?: seen else seen; val accent = Shades.of(c)?.page?.accent ?: if (look.night) 0xFFFFB877.toInt() else 0xFFB4601B.toInt()
             val home = look.desktop(c).color
-            return Dress(ground, ink, accent, paper, home, always, if (style == THEME) palette(accent) else null, listOf(style, always, color, paper, home, if (glass) 0 else ground, ink, accent, r, glass)) {
+            return Dress(ground, ink, accent, paper, home, always, color.takeIf { !glass }, if (style == THEME) palette(accent) else null, listOf(style, always, color, paper, home, if (glass) 0 else ground, ink, accent, r, glass)) {
                 if (glass) IconStyle.Panel(color, FloatArray(8) { r }, c.dp(54).toFloat(), through = behind?.invoke(ink), thin = THIN) else look.panel(color, r)
             }
         }

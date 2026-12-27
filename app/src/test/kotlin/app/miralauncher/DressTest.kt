@@ -16,6 +16,7 @@ import android.graphics.PixelFormat
 import android.graphics.RenderNode
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.media.ImageReader
 import android.text.SpannableString
@@ -111,7 +112,51 @@ class DressTest {
     private fun dress(style: String = Dress.THEME, always: Boolean = false) = Dress.of(c, Look(c, app.prefs), style, always)!!
     private fun reads(ink: Int, on: Int) = ColorUtils.calculateContrast(ColorUtils.compositeColors(ink, on or Color.BLACK), on or Color.BLACK)
 
+    /** As small as it likes, in the middle of the room that it was given. */
+    private fun small(v: View, high: Int = 60) = FrameLayout(c).apply { addView(v, FrameLayout.LayoutParams(-1, c.dp(high), android.view.Gravity.CENTER).apply { setMargins(c.dp(12), 0, c.dp(12), 0) }) }
+    private fun messages() = column(
+        column(say("Messages", Color.WHITE)).apply { tag = "head"; background = ColorDrawable(0xFF689F38.toInt()) },
+        column(say("See you soon", 0xFF202020.toInt()), say("10:09", 0xFF757575.toInt(), 12f)).apply { tag = "body"; background = ColorDrawable(Color.WHITE) },
+    )
+    private fun searching() = small(column(column(say("", Color.BLACK)).apply { tag = "field"; background = object : android.graphics.drawable.ShapeDrawable() {
+        override fun draw(on: Canvas) { val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); p.color = 0xFFF0F0F0.toInt(); on.drawRect(bounds, p); p.color = 0xFF909090.toInt(); p.textSize = bounds.height() * .8f; p.typeface = android.graphics.Typeface.DEFAULT_BOLD; on.drawText("Logo", bounds.width() * .2f, bounds.height() * .8f, p) }
+    } }).apply { tag = "pill"; background = wall(Color.WHITE, 8) })
+    private class Hands(c: android.content.Context) : View(c) { override fun onDraw(on: Canvas) { val p = android.graphics.Paint().apply { color = Color.WHITE; style = android.graphics.Paint.Style.STROKE; strokeWidth = width / 20f }; on.drawCircle(width / 2f, height / 2f, height * .4f, p); on.drawLine(width / 2f, height / 2f, width / 2f, height * .2f, p) } }
+
     // ---- One by one -------------------------------------------------------------------------------------------------
+
+    /** The background of a widget need not fill the room that it has on the home screen. */
+    @Test fun aSmallWidgetHasItsBackgroundReplacedToo() {
+        use("mira"); val card = column(say("One line", 0xFF202020.toInt())).apply { tag = "card"; background = wall(Color.WHITE, 8) }; val v = small(card); val h = host(v); val was = card.background; val d = dress(); assertTrue(d.over(h)); d.over(h)
+        assertNotSame(was, card.background); assertNull("nothing around it", v.background); assertNull(h.background); assertTrue(reads(card.all().filterIsInstance<TextView>().first().currentTextColor, d.ground) >= 4.5)
+        // The same as a picture under the rest.
+        val under = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_XY; setImageDrawable(wall(Color.WHITE, 8)) }; val w = small(FrameLayout(c).apply { addView(under, FrameLayout.LayoutParams(-1, -1)); addView(say("One line", 0xFF202020.toInt())) }); val o = host(w); assertTrue(d.over(o)); assertEquals(0, under.imageAlpha)
+        assertTrue(reads(w.all().filterIsInstance<TextView>().first().currentTextColor, d.ground) >= 4.5)
+    }
+
+    @Test fun eachPartHasABackgroundOfItsOwn() {
+        for (theme in listOf("mira", "chalk", "glass", "neon")) for (style in listOf(Dress.THEME, Dress.GLASS)) for (picture in listOf(false, true)) {
+            use(theme); val d = dress(style); val v = messages(); val body = v.named<ViewGroup>("body"); val plate = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_XY; setImageDrawable(ColorDrawable(Color.WHITE)) }
+            if (picture) { body.background = null; v.removeView(body); v.addView(FrameLayout(c).apply { addView(plate, FrameLayout.LayoutParams(-1, -1)); addView(body, FrameLayout.LayoutParams(-1, -1)) }) }
+            for (i in 0 until v.childCount) v.getChildAt(i).layoutParams = LinearLayout.LayoutParams(-1, c.dp(45))
+            val h = host(v, 220, 90); assertFalse("only the wallpaper is behind all of it", d.over(h)); d.over(h); val say = "$theme, $style, as a picture $picture"
+            assertEquals(say, Color.WHITE, v.named<ViewGroup>("head").all().filterIsInstance<TextView>().first().currentTextColor); assertNull(say, v.named<View>("head").backgroundTintList)
+            val (first, second) = body.all().filterIsInstance<TextView>().toList(); assertTrue("$say: ${Integer.toHexString(first.currentTextColor)} on ${Integer.toHexString(d.ground)}", reads(first.currentTextColor, d.ground) >= 4.5); assertTrue(say, reads(second.currentTextColor, d.ground) >= 3)
+            if (theme in listOf("mira", "chalk", "glass") && !picture) { val b = createBitmap(h.width, h.height); h.draw(Canvas(b)); b.save("dress-parts-$theme-${style.lowercase()}") }
+            val changed = if (picture) plate.imageTintList != null || plate.imageAlpha == 0 else body.backgroundTintList != null || body.background !is ColorDrawable; assertTrue(say, changed)
+        }
+    }
+
+    @Test fun aLogoInABackgroundStays() {
+        use("mira"); val v = searching(); val h = host(v); val d = dress(); val pill = v.named<View>("pill").background; assertTrue(d.over(h)); d.over(h)
+        assertNotSame(pill, v.named<View>("pill").background); assertNull("or the logo would be gone", v.named<View>("field").backgroundTintList)
+    }
+
+    /** A white clock with hands on a light wallpaper. */
+    @Test fun whatDrawsItselfIsAsReadableAsTheLabels() {
+        use("chalk"); val v = Hands(c); val h = host(FrameLayout(c).apply { addView(v, FrameLayout.LayoutParams(-1, -1)) }, 100, 100); val d = dress(); assertFalse(d.over(h)); d.over(h)
+        val b = createBitmap(h.width, h.height); h.draw(Canvas(b)); val seen = b.getPixel(h.width / 2, (h.height * .3f).toInt()); assertEquals(Look(c, app.prefs).desktop(c).color or Color.BLACK, seen)
+    }
 
     @Test fun everyThemeCanDressWidgetsInEveryWay() {
         for (theme in Themes(app).ready().map { it.id.removePrefix("mira.") }) for (night in listOf(false, true)) { use(theme); app.prefs[P.nightMode] = if (night) "ALWAYS" else "OFF"
