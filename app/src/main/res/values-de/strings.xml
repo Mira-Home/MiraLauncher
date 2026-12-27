@@ -650,7 +650,7 @@
     <string name="variant_first">Original</string>
     <string name="variant_rename">Diese Variante umbenennen</string>
     <string name="variant_delete">Diese Variante löschen</string>
-    <string name="save_this_look">Dieses Aussehen speichern</string>
+    <string name="save_this_look">Aussehen speichern</string>
     <string name="save_as_new">Ein neues Design</string>
     <string name="save_as_variant">Eine Variante von %1$s</string>
     <string name="save_replaces">Du hast schon ein Design mit diesem Namen. Es wird hierdurch ersetzt.</string>

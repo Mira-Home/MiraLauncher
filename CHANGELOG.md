@@ -15,7 +15,7 @@ lines that were added since the one before it, and a release lists all of its se
   the dark mode of one of your themes, or look at both sides on the theme's page.
 - Themes have an author and a version. If you open a newer version of a theme you have, Mira offers to update yours.
 - Theme files are plain text that you can read and change with any text editor. [The guide](docs/THEME_FORMAT.md) explains all of it. If there
-  is a mistake in a file, Mira names the line.
+  is a mistake in a file, Mira names the line. Its name and description can be in several languages.
 - A theme can name the icon pack it is made for. If you don't have that, the theme works without it, has a button that leads to it in the app store,
   and starts to use it once it is installed. You can also keep your own icon pack.
 - When you choose an icon from an icon pack, the ones made for that app come first and are larger. Icons that move do so in the list, too.

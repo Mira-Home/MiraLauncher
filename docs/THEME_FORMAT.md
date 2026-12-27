@@ -11,6 +11,7 @@ what can be in there. You don't need to know any of it to use themes: you can al
 - [Dark mode](#dark-mode)
 - [Wallpapers](#wallpapers)
 - [Icon packs](#icon-packs)
+- [Other languages](#other-languages)
 - [Versions of a theme](#versions-of-a-theme)
 - [Older and newer versions of Mira](#older-and-newer-versions-of-mira)
 - [All the names](#all-the-names)
@@ -174,6 +175,18 @@ A theme can name an icon pack that it is made for, but never brings it along:
 The theme works without it, and starts to use it as soon as it's installed. That's why it makes sense to choose a `style` that goes with the theme, too.
 
 With `"pack": "none"`, icons are shown without any pack. A theme that says nothing about packs leaves the user's alone.
+
+## Other languages
+
+The names in this format, such as `drawer` or `color`, are the same in every language, so a theme works everywhere. What people read can be translated:
+`name`, `about`, `variant` and the `name` of a variant. Instead of one text, write one for each language:
+
+```json
+"about": { "en": "For bright days", "de": "Für helle Tage", "pt-BR": "Para dias claros" }
+```
+
+Mira shows the one for the language of the phone. If there is none, it takes the English one, or else the first. If your variants have such names, give them an
+`id` as well.
 
 ## Versions of a theme
 

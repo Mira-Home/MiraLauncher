@@ -145,7 +145,7 @@ class ImportActivity : ShadedActivity() {
         box.removeAllViews()
         text(t.name.ifEmpty { str(R.string.unnamed_theme) }, 22f)
         listOfNotNull(t.author.takeIf { it.isNotEmpty() }?.let { str(R.string.theme_by, it) }, if (set.own || set.doc.optString("version").isEmpty()) null else str(R.string.theme_version, set.version)).joinToString(" · ").let { if (it.isNotEmpty()) text(it, 14f) }
-        set.doc.optString("about").let { if (it.isNotEmpty()) text(it, 14f) }
+        ThemeWords.text(this, set.doc, "about").let { if (it.isNotEmpty()) text(it, 14f) }
         val picture = android.widget.ImageView(this).apply { id = R.id.theme_picture; contentDescription = str(R.string.theme_preview) }
         // Whatever goes with dark mode can be seen both ways.
         if (themes.changes(t)) box.addView(Lines(this, middle = true).apply {
@@ -178,8 +178,9 @@ class ImportActivity : ShadedActivity() {
         (stays.values + listOfNotNull(restyle, wall)).forEach { it.setOnCheckedChangeListener { _, _ -> draw() } }; draw()
         // Some colours come from the wallpaper.
         wall?.setOnCheckedChangeListener { _, _ -> if (worn(this, t, dark, choice()) == shades) draw() else theme(set, look, choice(), dark) }
-        // What is ticked for one of the looks holds for the others, except where they have nothing of the kind.
-        variants?.run { set.looks.indices.forEach { i -> addView(Shelf.card(context, Shelf.variant(context, set, i, i == look, dark) { if (i != look) theme(set, i, choice().let { c -> Choice(set, i, c.keep, c.mine, c.restyle, c.saveFirst, wall?.isChecked ?: true) }, dark) }, dp(72), dp(128)), ViewGroup.LayoutParams(dp(72), -2)) } }
+        // What is ticked for one of the looks holds for the others, except where they have nothing of the kind. Names have as much room in large letters.
+        val grown = (android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14f, resources.displayMetrics) / dp(14)).coerceIn(1f, 2f)
+        variants?.run { val wide = (72 * grown).toInt(); set.looks.indices.forEach { i -> addView(Shelf.card(context, Shelf.variant(context, set, i, i == look, dark) { if (i != look) theme(set, i, choice().let { c -> Choice(set, i, c.keep, c.mine, c.restyle, c.saveFirst, wall?.isChecked ?: true) }, dark) }, dp(wide), dp(wide * 16 / 9)), ViewGroup.LayoutParams(dp(wide), -2)) } }
         tryIt.setOnClickListener {
             Themes.trying = choice(); themes.tryOn(choice())
             // The way back opens this page anew, on top of the settings.

@@ -188,7 +188,7 @@ class WholeBackupTest {
             @Suppress("DEPRECATION") val u = shadowOf(a).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
             app.contentResolver.openInputStream(u)!!.use { i -> file.outputStream().use(i::copyTo) }
         } }
-        wipe(); restore(); assertEquals(was, everything()); assertEquals("Dusk", looks().single()[0])
+        wipe(); restore(); assertEquals(was, everything()); assertEquals("Dusk", looks().single()[1])
     }
 
     // ---- Widgets ------------------------------------------------------------------------------------------------------

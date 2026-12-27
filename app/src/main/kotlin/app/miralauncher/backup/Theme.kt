@@ -118,7 +118,7 @@ object ThemeFile {
 
     /** What [doc] says. Each variant has what the theme has, except for what it says itself. */
     fun parse(context: Context, doc: JSONObject, pictures: Map<String, ByteArray>, file: String? = null, own: Boolean = false): ThemeSet {
-        val name = doc.optString("name"); val author = doc.optString("author")
+        val name = ThemeWords.text(context, doc, "name"); val author = doc.optString("author")
         fun colours(o: JSONObject) = o.optJSONObject("palette")?.let { p -> p.keys().asSequence().mapNotNull { k -> ThemeWords.color(p.optString(k))?.let { k to it } }.toMap() }.orEmpty()
         val palette = colours(doc); val base = doc.optJSONObject("look") ?: JSONObject()
         val rest = if (doc.optString("everythingElse") == "default") P.all.filter { it.key in keys }.associate { it.key to it.default } else emptyMap()
@@ -126,7 +126,7 @@ object ThemeFile {
             o.optJSONObject("palette")?.let { p -> p.keys().asSequence().filter { ThemeWords.color(p.optString(it)) == null }.map { "${where}palette.$it: ${p.opt(it)}" }.toList() }.orEmpty()
         val odd = odd(doc, KNOWN); val ids = hashSetOf("")
         val looks = (listOf(doc) + variants(doc)).mapIndexed { i, o ->
-            val inks = if (i == 0) palette else palette + colours(o); val missed = ArrayList(odd); if (i > 0) missed += odd(o, OF_VARIANT, "variants[${o.optString("name")}]."); val more = if (i == 0) null else o.optJSONObject("look")
+            val inks = if (i == 0) palette else palette + colours(o); val missed = ArrayList(odd); if (i > 0) missed += odd(o, OF_VARIANT, "variants[${ThemeWords.text(context, o, "name")}]."); val more = if (i == 0) null else o.optJSONObject("look")
             // A variant can do with another palette alone, so the theme's own look is read again with that.
             val s = rest + ThemeWords.read(base, inks, missed) + (more?.let { ThemeWords.read(it, inks, missed) } ?: emptyMap())
             val paper = if (i > 0 && !o.has("wallpaper")) doc.optString("wallpaper") else o.optString("wallpaper")
@@ -149,8 +149,8 @@ object ThemeFile {
                 if (seen == day && from == paper) null else Theme(name, author, seen, pictures[from], painted = made, pack = ThemeWords.pack(its?.optJSONObject("icons")?.opt(ThemeWords.PACK) ?: pack)?.takeIf { it.pkg.isNotEmpty() })
             }
             // Each is known by its own name, so that the one in use can be told from the others.
-            var id = if (i == 0) "" else o.optString("id").ifEmpty { o.optString("name") }; if (i > 0) while (!ids.add(id)) id += "+"
-            Theme(name, author, settled(s), pictures[paper], missed.distinct(), painted, id, if (i == 0) o.optString("variant") else o.optString("name"), ThemeWords.pack(pack)?.takeIf { it.pkg.isNotEmpty() }, dark)
+            var id = if (i == 0) "" else o.optString("id").ifEmpty { ThemeWords.plain(o, "name") }; if (i > 0) while (!ids.add(id)) id += "+"
+            Theme(name, author, settled(s), pictures[paper], missed.distinct(), painted, id, ThemeWords.text(context, o, if (i == 0) "variant" else "name"), ThemeWords.pack(pack)?.takeIf { it.pkg.isNotEmpty() }, dark)
         }
         return ThemeSet(doc, pictures, looks, file, own)
     }
@@ -233,14 +233,14 @@ object ThemeFile {
     /** The part of the file that is about this one of its looks. */
     private fun JSONObject.part(look: Int) = if (look == 0) this else variants(this)[look - 1]
 
-    fun details(c: Context, t: ThemeSet, name: String, author: String, version: String) = edit(c, t) { put("name", name); put("author", author); put("version", version) }
-    fun call(c: Context, t: ThemeSet, look: Int, name: String) = edit(c, t) { part(look).apply { if (look > 0 && !has("id")) put("id", optString("name")) }.put(if (look == 0) "variant" else "name", name) }
+    fun details(c: Context, t: ThemeSet, name: String, author: String, version: String) = edit(c, t) { ThemeWords.say(c, this, "name", name); put("author", author); put("version", version) }
+    fun call(c: Context, t: ThemeSet, look: Int, name: String) = edit(c, t) { part(look).run { if (look > 0 && !has("id")) put("id", ThemeWords.plain(this, "name")); ThemeWords.say(c, this, if (look == 0) "variant" else "name", name) } }
     /** Another theme that is the same so far. */
     fun twin(c: Context, t: ThemeSet, name: String, id: String) = parse(c, JSONObject(t.doc.toString()).put("id", id).put("name", name), t.pictures)
 
     /** The look [t] as one more of [set]: only what differs from its first is written. */
     fun add(c: Context, set: ThemeSet, t: Theme, name: String): ThemeSet { val taken = set.looks.map { it.variant }; return add(c, set, t, name, generateSequence(1) { it + 1 }.map { "added-$it" }.first { it !in taken }, true) }
-    private fun add(c: Context, set: ThemeSet, t: Theme, name: String, id: String, here: Boolean): ThemeSet {
+    private fun add(c: Context, set: ThemeSet, t: Theme, /** One text, or one for each language. */ name: Any, id: String, here: Boolean): ThemeSet {
         val was = set.first.settings
         // What only this look sets is Mira's own in the first one, or else nobody knows.
         val differs = t.settings.filter { (k, v) -> was[k] != v && (k in was || v != P.byKey(k)?.default) }
@@ -273,9 +273,9 @@ object ThemeFile {
     /** Without this one of its looks. If it is the first, the next takes its place, and the others stay as they are. */
     fun drop(c: Context, t: ThemeSet, look: Int): ThemeSet {
         if (look > 0) return edit(c, t) { put("variants", JSONArray(variants(this).filterIndexed { i, _ -> i != look - 1 })) }
-        val next = t.looks[1]; val left = t.looks.drop(2); val here = variants(t.doc).filter { it.optBoolean(HERE) }.map { it.optString("id") }
-        val new = of(c, next, t.id, t.version).let { s -> edit(c, ThemeSet(s.doc, s.pictures, s.looks, t.file)) { put("variant", next.variantName); t.doc.opt("about")?.let { put("about", it) } } }
-        return left.fold(new) { s, l -> add(c, s, l, l.variantName, l.variant, l.variant in here) }
+        val next = t.looks[1]; val left = t.looks.drop(2); val here = variants(t.doc).filter { it.optBoolean(HERE) }.map { it.optString("id") }; val said = t.looks.zip(listOf(t.doc.opt("variant")) + variants(t.doc).map { it.opt("name") }) { l, n -> l.variant to (n ?: "") }.toMap()
+        val new = of(c, next, t.id, t.version).let { s -> edit(c, ThemeSet(s.doc, s.pictures, s.looks, t.file)) { put("variant", said[next.variant]); for (k in listOf("name", "about")) t.doc.opt(k)?.let { put(k, it) } } }
+        return left.fold(new) { s, l -> add(c, s, l, said.getValue(l.variant), l.variant, l.variant in here) }
     }
 
     /** With another wallpaper for one of its looks, or without any. [dark]: only for what that is in the dark. */

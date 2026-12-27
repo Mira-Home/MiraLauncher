@@ -79,6 +79,11 @@ class FitTest(private val language: String) {
 
     @Test fun theEditorFits() = home { a -> a.shown().filterIsInstance<GestureLayer>().first().onLongPress!!(); settle(); check(a.window.decorView, "editor") }
 
+    @Test fun thePageOfAThemeFits() = themes("usual")
+    @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun thePageOfAThemeFitsOnANarrowScreen() = themes("narrow")
+    @Test @Config(fontScale = 1.5f) fun thePageOfAThemeFitsInLargeText() = themes("large")
+    private fun themes(name: String) { RuntimeEnvironment.setQualifiers("+$language"); for (t in listOf("theme, light and dark", "theme with variants")) Screens.all.getValue(t).invoke { check(it, "$t, $name") } }
+
     /** Two buttons above the icons, while a wallpaper or a theme is looked at: next to each other, but on a narrow screen or with large letters below each other. */
     @Test fun theButtonsOfALookFit() = buttons("usual", true)
     @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun theButtonsOfALookFitOnANarrowScreen() = buttons("narrow")

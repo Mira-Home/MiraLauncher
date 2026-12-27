@@ -113,7 +113,19 @@ class ThemeFormatTest {
         assertEquals(emptyList<String>(), lack)
         // And the examples in there work.
         val examples = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(said).map { it.groupValues[1] }.filter { "\"look\"" in it && it.trimStart().startsWith("{") }.toList(); assertTrue(examples.isNotEmpty())
-        for (e in examples) for (l in read(e).looks) assertEquals(e, emptyList<String>(), l.unknown.filterNot { it.startsWith("wallpaper: ") })
+        for (e in examples) for (l in read(e).looks) assertEquals(e, emptyList<String>(), l.unknown.filterNot { it.substringAfter("inDark.").startsWith("wallpaper: ") })
+    }
+
+    @Test fun aThemeSpeaksSeveralLanguages() {
+        val file = """{"id":"x","name":{"en":"Sunny","de":"Sonnig","pt-BR":"Ensolarado","zh_TW":"晴"},"about":{"fr":"Pour les beaux jours","de":"Für helle Tage"},"variant":"Plain","look":{"dock":{"radius":1}},"variants":[{"name":{"en":"Yellow","de":"Gelb"},"look":{"dock":{"radius":2}}},{"id":"r","name":"Red"}]}"""
+        fun seen(language: String): List<String> { org.robolectric.RuntimeEnvironment.setQualifiers("+$language"); val t = read(file); return listOf(t.name, ThemeWords.text(app, t.doc, "about")) + t.looks.map { it.variantName } }
+        assertEquals(listOf("Sonnig", "Für helle Tage", "Plain", "Gelb", "Red"), seen("de-rAT")); assertEquals(listOf("Ensolarado", "Pour les beaux jours", "Plain", "Yellow", "Red"), seen("pt-rBR")); assertEquals("Sunny", seen("pt-rPT")[0]); assertEquals("晴", seen("zh-rTW")[0]); assertEquals("Sunny", seen("zh-rCN")[0])
+        seen("de"); val t = read(file); assertEquals(emptyList<String>(), t.looks.flatMap { it.unknown }); assertEquals("the same on every phone", "Yellow", t.looks[1].variant)
+        // What the user leaves as it is stays in all languages, and what they write is theirs.
+        var x = ThemeFile.read(app, ThemeFile.write(ThemeFile.details(app, t, "Sonnig", "Ich", "2"))); assertEquals("Sunny", x.doc.getJSONObject("name").getString("en")); x = ThemeFile.call(app, x, 1, "Gold"); assertEquals("Gold", x.looks[1].variantName); assertEquals("Yellow", x.looks[1].variant)
+        ThemeFile.details(app, x, "Meins", "Ich", "2").let { assertEquals("Meins", it.name); assertEquals("Meins", it.doc.get("name")) }
+        // Without the first of its looks.
+        ThemeFile.drop(app, t, 0).let { d -> assertEquals(listOf("Gelb", "Red"), d.looks.map { it.variantName }); seen("en"); val e = ThemeFile.read(app, ThemeFile.write(d)); assertEquals("Sunny", e.name); assertEquals(listOf("Yellow", "Red"), e.looks.map { it.variantName }) }
     }
 
     /** What the file of Mira 0.4 looked like. */

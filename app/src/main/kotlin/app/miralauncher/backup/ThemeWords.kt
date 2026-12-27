@@ -1,5 +1,6 @@
 package app.miralauncher.backup
 
+import android.content.Context
 import android.graphics.Color
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
@@ -143,6 +144,20 @@ object ThemeWords {
         }
         return out
     }
+
+    /**
+     * What a theme says about itself, such as its name: a text, or one for each language. Of those, the one for the phone's language, or else English,
+     * or else the first.
+     */
+    fun text(c: Context, o: JSONObject, key: String): String {
+        val all = o.optJSONObject(key) ?: return o.optString(key); val by = all.keys().asSequence().associateBy { it.replace('_', '-').lowercase(Locale.ROOT) }; val wanted = c.resources.configuration.locales
+        val names = (0 until wanted.size()).map(wanted::get).flatMap { l -> listOf(l.toLanguageTag(), "${l.toLanguageTag().split('-').first()}-${l.country}", "${l.toLanguageTag().split('-').first()}-${l.script}", l.toLanguageTag().split('-').first()) } + "en"
+        return (names.firstNotNullOfOrNull { by[it.lowercase(Locale.ROOT)] } ?: all.keys().asSequence().firstOrNull())?.let(all::optString).orEmpty()
+    }
+    /** The same on every phone. */
+    fun plain(o: JSONObject, key: String): String = o.optJSONObject(key)?.let { all -> all.optString("en").ifEmpty { all.keys().asSequence().firstOrNull()?.let(all::optString).orEmpty() } } ?: o.optString(key)
+    /** Another text there. If it is the one that is shown already, those in other languages stay, too. */
+    fun say(c: Context, o: JSONObject, key: String, new: String) { if (new != text(c, o, key)) o.put(key, new) }
 
     /** [s], and what was probably meant by it if that is only a letter or two away. */
     fun like(s: String, known: Collection<String>): String {
