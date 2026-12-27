@@ -59,6 +59,12 @@ class GlassTest {
     private fun Bitmap.save(name: String) { System.getenv("PICTURES")?.let { File(it, "$name.png").outputStream().use { o -> compress(Bitmap.CompressFormat.PNG, 100, o) } } }
     private fun until(what: String, done: () -> Boolean) { for (i in 0 until 200) { settle(); if (done()) return; Thread.sleep(20) }; fail("waited for $what in vain") }
 
+    /** What is still being found out about a wallpaper would be lost with the test that asked, and the next one would wait for it for ever. */
+    @org.junit.After fun rest() {
+        fun field(name: String) = Paper::class.java.getDeclaredField(name).apply { isAccessible = true }
+        until("the wallpaper to be known") { !field("busy").getBoolean(null) }; field("now").set(null, null)
+    }
+
     private fun furnish() {
         TestPhone.install("t.clock" to "Clock", "t.mail" to "Mail", "t.maps" to "Maps", "t.music" to "Music", "t.notes" to "Notes", "t.photos" to "Photos", "t.phone" to "Phone")
         val t = Themes(app); t.use(Choice(t.ready().first { it.id == "mira.glass" })); val all = app.apps.all.filter { it.component.packageName.startsWith("t.") }
