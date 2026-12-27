@@ -40,7 +40,7 @@ class FolderWindow(
         val cols = prefs[P.folderCols]
         // What the bars and a camera leave of the screen. On its side, a phone can have them left and right.
         val w = resources.displayMetrics.widthPixels - l.insets.left - l.insets.right; val h = resources.displayMetrics.heightPixels - l.insets.top - l.insets.bottom
-        val ground = l.ground(); val cell = look.folderCell(l, ground); val ink = Look.textOn(look.seen(look.folder, ground))
+        val ground = l.ground(); val cell = look.folderCell(l, ground); val color = look.thick(look.folder, ground); val ink = Look.textOn(look.seen(color, ground))
         val cellW = minOf((w - dp(56)) / cols, maxOf(dp(84), cell.iconSize + dp(12)))
         val probe = IconView(l, cell).apply { label = "x"; measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED) }
         val cellH = minOf(probe.measuredHeight, (h * 2 / 3) / prefs[P.folderRows])
@@ -71,7 +71,7 @@ class FolderWindow(
         panel.gravity = Gravity.CENTER_HORIZONTAL
         panel.isClickable = true
         panel.setPadding(dp(12), dp(12), dp(12), dp(12))
-        if (immersive) setBackgroundColor(look.folder) else { panel.background = look.panel(look.folder, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l, ink, 5f), .15f); if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
+        if (immersive) setBackgroundColor(color) else { panel.background = look.panel(color, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l, ink, 5f), .15f); if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
         var heading: View? = null; var headingSize: LinearLayout.LayoutParams? = null
         if (prefs[P.folderTitle]) {
         val name = EditText(l).apply {

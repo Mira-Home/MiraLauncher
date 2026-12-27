@@ -236,7 +236,7 @@ class DressTest {
         for (id in listOf("glass", "mira", "chalk", "neon", "retro", "forest")) for (own in if (id == "glass") listOf(true, false) else listOf(false)) {
             use(id); if (own) app.prefs[P.widgetStyle] = Dress.OWN
             launcher { l ->
-                fill(l, *made); val paper = Wallpapers.paint(id.uppercase(), l.root.width, l.root.height); if (id == "glass") app.backdrop.stand(paper)
+                val paper = Wallpapers.paint(id.uppercase(), l.root.width, l.root.height); if (id == "glass") { l.wallpaperIs(android.app.WallpaperColors.fromBitmap(paper)); settle(); app.backdrop.stand(paper) }; fill(l, *made)
                 l.hosts().first().viewTreeObserver.dispatchOnPreDraw(); var b = chip(l.root, paper); if (id == "glass") for (i in 0..60) { Thread.sleep(20); settle(); l.root.all().forEach(View::invalidate); b = chip(l.root, paper) }
                 b.save(if (own) "dress-own" else "dress-$id"); app.backdrop.stand(null)
             }

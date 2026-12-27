@@ -130,17 +130,30 @@ class GlassTest {
             fun rows(n: Int) = List(n) { i -> MenuRow(listOf("New message", "New private tab", "Scan", "Search")[i % 4], icon = icons.of(l.app.store.items.first { it.title == listOf("Mail", "Maps", "Clock", "Music")[i % 4] }), drag = {}) {} } +
                 MenuEntry.entries.filter { it.name in setOf("EDIT", "REMOVE", "INFO", "UNINSTALL") }.map { e -> MenuRow(app.getString(e.label), symbol = e.symbol) {} }
             fun open(name: String, n: Int) { val v = icon(name); val b = l.boundsInRoot(v); val i = v.iconBounds(); l.menu(rows(n), b.left + i.centerX().toInt(), b.top + i.top.toInt(), b.top + i.bottom.toInt(), v); wait() }
-            fun on(b: Bitmap) { app.backdrop.stand(b); app.backdrop.away = true; val plain = chip(l.root, b); app.backdrop.away = false; until("the glass") { !chip(l.root, b).sameAs(plain) } }
+            fun on(b: Bitmap) { l.wallpaperIs(android.app.WallpaperColors.fromBitmap(b)); app.backdrop.stand(b); app.backdrop.away = true; val plain = chip(l.root, b); app.backdrop.away = false; until("the glass") { !chip(l.root, b).sameAs(plain) } }
             for ((paper, night) in listOf(Wallpapers.LAGOON to false, Wallpapers.GLASS to false, Wallpapers.AURORA to true, Wallpapers.RETRO to false)) {
                 app.prefs[P.nightMode] = if (night) "ALWAYS" else "NEVER"; app.changed(); wait(); val b = Wallpapers.paint(paper, w, h); on(b)
-                open("Phone", 2); val red = l.root.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == app.getString(R.string.menu_uninstall) }.currentTextColor; assertTrue("%08X".format(red), Color.red(red) > 2 * Color.blue(red) || night); chip(l.root, b).save("menu-glass-${paper.lowercase()}"); l.closePopup(now = true); settle()
+                icon("Media").performClick(); wait(); chip(l.root, b).save("folder-glass-${paper.lowercase()}"); l.closeFolders(); wait(); open("Phone", 2); val red = l.root.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == app.getString(R.string.menu_uninstall) }.currentTextColor; assertTrue("%08X".format(red), Color.red(red) > Color.blue(red) + 40)
+                // Glass that is meant to be light is that only where it is light behind it.
+                val dark = l.root.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == app.getString(R.string.menu_info) }.currentTextColor != Color.WHITE; assertEquals(paper, paper == Wallpapers.RETRO, dark); chip(l.root, b).save("menu-glass-${paper.lowercase()}"); l.closePopup(now = true); settle()
             }
             // Too many for the room there is: what can be done with the app moves together at the top.
-            open("Phone", 9); m = menus().single(); assertTrue("${m.height}", m.height < h); assertTrue(words(m).size > 9)
-            val b = Wallpapers.paint(Wallpapers.GLASS, w, h); on(b); wait(); assertEquals("nothing shines through it", 1f, icon("Phone").transitionAlpha, 0f); chip(l.root, b).save("menu-glass-many"); l.closePopup(now = true); settle()
+            val b = Wallpapers.paint(Wallpapers.GLASS, w, h); on(b); wait(); open("Phone", 9); m = menus().single(); assertTrue("${m.height}", m.height < h); assertTrue(words(m).size > 9)
+            assertEquals("nothing shines through it", 1f, icon("Phone").transitionAlpha, 0f); chip(l.root, b).save("menu-glass-many"); l.closePopup(now = true); settle()
             icon("Media").performClick(); wait(); l.root.all().filterIsInstance<FolderWindow>().last().all().filterIsInstance<IconView>().first { it.label == "Maps" }.performLongClick(); wait(); chip(l.root, b).save("menu-glass-folder"); l.closePopup(now = true); l.closeFolders(); wait()
             l.openDrawer(); wait(); l.root.all().filterIsInstance<AppDrawer>().single().all().filterIsInstance<IconView>().first { it.isShown && it.label == "Photos" }.performLongClick(); wait(); chip(l.root, b).save("menu-glass-drawer")
         }
+    }
+
+    /** Light glass is dark in front of something dark. Nothing else changes: neither glass that is dark, nor what is no glass, nor what cannot be seen through. */
+    @Test fun lightGlassIsDarkInFrontOfSomethingDark() {
+        val p = app.prefs; fun look(glass: Boolean) = Look(app, p.also { it[P.glass] = glass }, dark = false, wall = 0xFF3A2A60.toInt())
+        val light = 0x9EF4F6FA.toInt(); val dark = 0x991B1F28.toInt(); val solid = 0xFFF4F6FA.toInt(); val pale = 0xFFE8E2D0.toInt()
+        val l = look(true); val now = l.thick(light); assertEquals(Color.WHITE, Look.textOn(now)); assertEquals("as clear as it was", Color.alpha(light), Color.alpha(now)); assertTrue("%08X".format(now), ColorUtils.calculateLuminance(now or Color.BLACK) < .05)
+        assertEquals("what lies behind it counts, not the wallpaper", light, l.thick(light, pale)); assertEquals(dark, l.thick(dark)); assertEquals("never too bright at night", dark, l.thick(dark, pale)); assertEquals(solid, l.thick(solid)); assertEquals("folders as Mira has them at first go with its menus", P.folderBackground.default, l.thick(P.folderBackground.default))
+        assertEquals("unless it is seen through all the same", Color.WHITE, Look.textOn(l.thick(solid, clear = true)))
+        p[P.folderBackground] = light; assertEquals("names in a folder go by it", Color.WHITE, look(true).folderCell(app).color); assertNotEquals(Color.WHITE, look(true).folderCell(app, pale).color)
+        assertEquals("without glass", light, look(false).thick(light))
     }
 
     /** Whoever has a wallpaper from elsewhere learns how to get glass that bends it. */

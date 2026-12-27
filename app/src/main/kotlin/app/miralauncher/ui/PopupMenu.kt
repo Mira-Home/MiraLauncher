@@ -77,7 +77,7 @@ enum class MenuEntry(@StringRes val label: Int, @DrawableRes val symbol: Int, @S
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility", "RtlHardcoded")
 class PopupMenu(c: Context, private val look: Look, private val ground: Int?, rows: List<MenuRow>, room: Int, tall: Int = Int.MAX_VALUE, private val close: () -> Unit) : FrameLayout(c) {
-    private val bg = look.popup
+    private val bg = look.thick(look.popup, ground)
     private val ink = Look.textOn(look.seen(bg, ground))
     private val glassy = look.glassy(bg)
     /** What the words are on: the background as it is seen. */

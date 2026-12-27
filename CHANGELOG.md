@@ -53,6 +53,8 @@ lines that were added since the one before it, and a release lists all of its se
   It is a thicker piece of glass without an arrow or outline, each entry has a line of its own, and "Uninstall" is red.
 - The glass of menus and open folders is no longer milky. It takes on the colors of what is behind it, only as bright or dark as the words on it
   need, gets clearer toward its rim and casts a soft shadow (Android 13 and newer).
+- Menus, open folders and widgets of light glass turn dark over a dark wallpaper, with white words, and stay light over a light one. Making them
+  bright enough for dark words there took away what makes them look like glass.
 - The theme Glass has a new wallpaper, with folds of light for its glass to bend.
 - The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
 - Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.

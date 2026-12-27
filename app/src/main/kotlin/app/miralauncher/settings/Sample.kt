@@ -155,7 +155,7 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
                 val s = look.folderCell(context)
                 addView(folder(name, apps.map(app.icons::of), look.desktop(context), look).apply { id = R.id.sample_folder }, LinearLayout.LayoutParams(0, -2, 1f))
                 addView(LinearLayout(context).apply {
-                    gravity = Gravity.CENTER; setPadding(context.dp(6), pad, context.dp(6), pad); background = look.panel(look.folder, context.dp(p[P.folderRadius]).toFloat())
+                    gravity = Gravity.CENTER; setPadding(context.dp(6), pad, context.dp(6), pad); background = look.panel(look.thick(look.folder), context.dp(p[P.folderRadius]).toFloat())
                     elevation = if (p[P.folderShadow]) context.dp(6).toFloat() else 0f; cells(apps.take(3).map { icon(it, s) })
                 }, LinearLayout.LayoutParams(0, -2, 2.6f).apply { marginStart = context.dp(6) })
             }

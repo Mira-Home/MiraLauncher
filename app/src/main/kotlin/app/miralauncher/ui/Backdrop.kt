@@ -28,7 +28,6 @@ import app.miralauncher.icons.Through
 import app.miralauncher.settings.Paper
 import java.util.WeakHashMap
 import kotlin.concurrent.thread
-import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -153,7 +152,7 @@ class Backdrop(private val app: App) {
     /** What a panel of [parts] looks like where [behind] is behind it, or null if it cannot show that. */
     fun through(behind: Int, ink: Int, reads: Float): Int? {
         if (seen == null && instead == null) return null
-        val (dark, bound) = bound(ink, reads); val y = ColorUtils.calculateLuminance(behind or Color.BLACK).toFloat(); val to = if (dark) bound + (1 - bound) * y else bound * (1 - exp(-y / bound))
+        val (dark, bound) = bound(ink, reads); val y = ColorUtils.calculateLuminance(behind or Color.BLACK).toFloat(); val to = if (dark) bound + (1 - bound) * y else y / sqrt(1 + y * y / (bound * bound))
         return ColorUtils.XYZToColor(95.047 * to, 100.0 * to, 108.883 * to)
     }
     /** Whether what is written in [ink] is dark, and how bright the glass is at least then, or else at most. */
@@ -213,7 +212,7 @@ class Backdrop(private val app: App) {
         val thick = programs!!.thick; thick.setFloatUniform("box", b.left + m, b.top + m, b.right + m, b.bottom + m); thick.setFloatUniform("corners", round); thick.setFloatUniform("rim", v.dp(22).toFloat()); thick.setFloatUniform("depth", v.dp(48).toFloat())
         bound(ink, reads).let { (dark, bound) -> thick.setFloatUniform("dark", if (dark) 1f else 0f); thick.setFloatUniform("bound", bound) }
         c.save(); c.clipPath(shape); c.translate(-m.toFloat(), -m.toFloat())
-        for ((node, blur, rim) in listOf(Triple(own.middle, 13f, 0f), Triple(own.rim, 1.5f, 1f))) {
+        for ((node, blur, rim) in listOf(Triple(own.middle, 13f, 0f), Triple(own.rim, 8f, 1f))) {
             node.setPosition(0, 0, w, h); node.beginRecording(w, h).drawRenderNode(layer); node.endRecording(); val r = blur * v.resources.displayMetrics.density; thick.setFloatUniform("only", rim)
             node.setRenderEffect(RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(thick, "content"), RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP))); c.drawRenderNode(node)
         }
@@ -238,12 +237,13 @@ class Backdrop(private val app: App) {
     private val programs by lazy { if (Build.VERSION.SDK_INT >= 33) Programs() else null }
 
     @RequiresApi(33) private class Lens(code: String, private val far: Boolean = false) {
-        private val program = RuntimeShader(PAPER + BEND + code); private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private var of: Seen? = null
+        private val program = RuntimeShader((if (far) PAPER.replace("rgb, much)", "rgb, much * .45)") else PAPER) + BEND + code); private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private var of: Seen? = null
         fun draw(c: Canvas, s: Seen, tone: ColorFilter?, at: FloatArray, rim: Float, depth: Float, how: RuntimeShader.(Paint) -> Unit): Boolean {
             if (of !== s) {
                 fun input(b: Bitmap) = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
                 val soft = if (far) s.far else s.soft
-                program.setInputShader("sharp", input(s.sharp)); program.setInputShader("soft", input(soft)); program.setFloatUniform("smaller", soft.width / s.sharp.width.toFloat(), soft.height / s.sharp.height.toFloat()); of = s
+                // Behind words even the rim is a little out of focus: borders of the wallpaper that are bent there would look like stains.
+                program.setInputShader("sharp", if (far) input(s.soft).apply { setLocalMatrix(android.graphics.Matrix().apply { setScale(s.sharp.width / s.soft.width.toFloat(), s.sharp.height / s.soft.height.toFloat()) }) } else input(s.sharp)); program.setInputShader("soft", input(soft)); program.setFloatUniform("smaller", soft.width / s.sharp.width.toFloat(), soft.height / s.sharp.height.toFloat()); of = s
             }
             program.setFloatUniform("place", at); program.setFloatUniform("rim", rim); program.setFloatUniform("depth", depth)
             paint.shader = program; paint.colorFilter = tone; program.how(paint); return true
@@ -318,10 +318,10 @@ class Backdrop(private val app: App) {
             half4 thick(float2 p, float2 way, float d) {
                 float u = 1. - clamp(d / rim, 0., 1.); float part = only > .5 ? smoothstep(.12, .7, u) : 1.; if (part <= 0.) return half4(0.);
                 float3 c = float3(seen(p, way, d).rgb); c *= c; float y = dot(c, float3(.2126, .7152, .0722));
-                float to = dark > .5 ? bound + (1. - bound) * y : bound * (1. - exp(-y / bound));
+                float to = dark > .5 ? bound + (1. - bound) * y : y / sqrt(1. + y * y / (bound * bound));
                 // The rim is clear.
                 to = mix(to, y, .55 * u * u);
-                float3 o = to + (c - y) * clamp(to / max(y, .001), .6, 1.7);
+                float3 o = to + (c - y) * clamp(to / max(y, .001), .7, 1.15);
                 float most = max(o.r, max(o.g, o.b)); float least = min(o.r, min(o.g, o.b)); float fit = 1.;
                 if (most > 1.) fit = (1. - to) / (most - to); if (least < 0.) fit = min(fit, to / (to - least));
                 return half4(half3(sqrt(clamp(to + (o - to) * fit, 0., 1.))), 1.) * half(part);

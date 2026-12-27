@@ -114,6 +114,17 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     fun patch(ground: Int, shade: Int, radius: Float) = if (black && ground == Color.BLACK) lined(rounded(ground, radius), ground) else rounded(shade, radius)
     /** Glass has a sheen, which black has not. */
     fun glassy(color: Int) = glass && Color.alpha(color) > 0 && !(black && color == Color.BLACK)
+    /**
+     * What colour a thick piece of glass has that is meant to be of [color], such as a menu, with that [behind] it as [seen] takes it. Light glass has
+     * dark words on it. In front of something dark it would have to be so much brighter than that that nothing of glass is left of it. So it is dark
+     * there, and can stay as clear as the rest. Glass that is meant to be dark never becomes light: that would
+     * dazzle at night. A colour that is as good as opaque stays what it is, unless told that it is [clear].
+     */
+    fun thick(color: Int, behind: Int? = null, clear: Boolean = glassy(color) && Color.alpha(color) < 0xF0): Int {
+        if (!clear || textOn(seen(color, behind)) == Color.WHITE) return color
+        val there = behind ?: wall ?: Wall.main(c) ?: return color
+        return if (ColorUtils.calculateLuminance(there or Color.BLACK) > DUSK) color else ColorUtils.setAlphaComponent(ColorUtils.blendARGB(color or Color.BLACK, 0xFF0E0F12.toInt(), .88f), Color.alpha(color))
+    }
     /** Folders that are as black as their window would not be seen on a black wallpaper. */
     val folderLine = p[P.folderIconOutline] || p[P.folderMatch] && isBlack("FOLDER")
 
@@ -137,12 +148,12 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     /** This colour as it is seen. If what lies [behind] it shows through, that counts too: unless told otherwise, the main colour of the wallpaper. */
     fun seen(color: Int, behind: Int? = null): Int = if (!seeThrough(color)) color else ColorUtils.compositeColors(color, ColorUtils.setAlphaComponent(behind ?: wall ?: Wall.main(c) ?: 0xFF3A4668.toInt(), 255))
     /** What is written in all the colours that may be see-through. */
-    fun inks(c: Context) = listOf(drawer, folder, popup, search, searchBar).map { textOn(seen(it)) } + drawerCell(c).color + folderCell(c).color + dock(c).color
+    fun inks(c: Context) = listOf(drawer, thick(folder), thick(popup), search, searchBar).map { textOn(seen(it)) } + drawerCell(c).color + folderCell(c).color + dock(c).color
 
     fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
     fun dock(c: Context) = CellStyle(c, p, P.dockCell, if (seeThrough(dock)) null else dock, asSet = dock == p[P.dockColor])
     fun drawerCell(c: Context, onCard: Boolean = p[P.drawerCards]) = CellStyle(c, p, P.drawerCell, seen(drawer).let { if (onCard) seen(drawerCard, it) else it }, asSet = if (onCard) drawerCard == p[P.drawerCardColor] else drawer == p[P.drawerColor] && !p[P.drawerCards])
-    fun folderCell(c: Context, behind: Int? = null) = CellStyle(c, p, P.folderCell, seen(folder, behind), asSet = folder == p[P.folderBackground])
+    fun folderCell(c: Context, behind: Int? = null) = thick(folder, behind).let { CellStyle(c, p, P.folderCell, seen(it, behind), asSet = it == p[P.folderBackground]) }
 
     /** Animation length scaled by the user's speed setting. 0 % means no animation. */
     fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)
@@ -164,6 +175,8 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
         private val DAY = mapOf("DOCK" to P.dockColor, "SEARCH_BAR" to P.searchBarColor, "DRAWER" to P.drawerColor, "DRAWER_CARD" to P.drawerCardColor, "DRAWER_SEARCH" to P.drawerSearchColor, "FOLDER_ICON" to P.folderIconColor, "FOLDER" to P.folderBackground, "POPUP" to P.popupColor, "SEARCH" to P.searchColor, "NIGHT" to P.nightColor)
         private val STEADY = setOf("DOCK", "FOLDER_ICON")
         private const val LINE = 0x40FFFFFF
+        /** Up to this, white words need less of a change to what is behind glass than dark ones do. */
+        private const val DUSK = .25
         /** What dark mode has to apply to for this to be dark. */
         private fun target(name: String) = if (name.startsWith("DRAWER")) "DRAWER" else name
         /** Whether dark mode makes this black. */
@@ -197,7 +210,7 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
         fun textOn(bg: Int): Int = if (ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(bg, 255)) > .35) 0xFF202124.toInt() else Color.WHITE
 
         /** Red for what cannot be undone, on [ground]. If red cannot be read there, it stays [ink]. */
-        fun warning(ink: Int, ground: Int): Int = (if (ink == Color.WHITE) listOf(0xFFFF6961, 0xFFFF9A94) else listOf(0xFFD70015, 0xFFA8000F, 0xFF7A0008)).map { it.toInt() }.firstOrNull { ColorUtils.calculateContrast(it, ground or Color.BLACK) >= 4.5 } ?: ink
+        fun warning(ink: Int, ground: Int): Int = (if (ink == Color.WHITE) listOf(0xFFFF6961, 0xFFFF9A94, 0xFFFFC2BD) else listOf(0xFFD70015, 0xFFA8000F, 0xFF7A0008)).map { it.toInt() }.firstOrNull { ColorUtils.calculateContrast(it, ground or Color.BLACK) >= 4.5 } ?: ink
 
         /** What to darken a pale ground with, or to lighten a dark one: near black or white if it is grey, or else of its hue, as plain grey on a coloured ground looks dull. */
         fun tone(ground: Int): Int {

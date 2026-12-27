@@ -289,13 +289,13 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
             if (style != THEME && style != GLASS) return null
             val app = App.of(c); val r = c.dp(app.prefs[P.widgetRadius]).toFloat()
             // Themes choose the folders' colour so that names on it can be read. Where that is as good as nothing, the menus' takes its place.
-            val from = if (Color.alpha(look.folder) > 40) look.folder else look.popup
-            val glass = style == GLASS || look.glassy(from)
+            val plain = if (Color.alpha(look.folder) > 40) look.folder else look.popup
+            val glass = style == GLASS || look.glassy(plain); val from = if (style == GLASS) look.thick(plain, clear = true) else look.thick(plain)
             val paper = look.seen(Color.TRANSPARENT) or Color.BLACK
             fun on(x: Int) = ColorUtils.compositeColors(x, paper)
             // As much of the wallpaper as words allow, should all of it be seen the way it is.
             val color = if (!glass || Look.seeThrough(from)) from else (0x8C..0xF0 step 10).map { ColorUtils.setAlphaComponent(from, it) }.let { all -> all.firstOrNull { ColorUtils.calculateContrast(Look.textOn(from), on(it)) >= 4.5 } ?: all.last() }
-            val seen = on(color); val ink = if (style == THEME && from == look.folder) look.folderCell(c).color else if (color == from) Look.textOn(seen) else Look.textOn(from)
+            val seen = on(color); val ink = if (style == THEME && plain == look.folder) look.folderCell(c).color else if (color == from) Look.textOn(seen) else Look.textOn(from)
             val ground = if (glass) app.backdrop.through(seen, ink, READS)?.let { ColorUtils.compositeColors(ColorUtils.setAlphaComponent(color, (Color.alpha(color) * THIN).toInt()), it) } ?: seen else seen; val accent = Shades.of(c)?.page?.accent ?: if (look.night) 0xFFFFB877.toInt() else 0xFFB4601B.toInt()
             val home = look.desktop(c).color
             return Dress(ground, ink, accent, paper, home, always, color.takeIf { !glass }, if (style == THEME) palette(accent) else null, listOf(style, always, color, paper, home, if (glass) 0 else ground, ink, accent, r, glass)) {

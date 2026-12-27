@@ -1466,7 +1466,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun cover(): Int? = if (drawer.isOpen || widgetPanel != null || feed is OwnFeed && feed!!.progress > .5f) look.drawer else null
     /** What a menu, a folder or the search that opens now lies on, as [Look.seen] takes it: null is the wallpaper. */
-    fun ground(): Int? = if (search != null) look.seen(look.search, cover()?.let(look::seen)) else cover()?.let(look::seen).let { if (folders.isEmpty()) it else look.seen(look.folder, it) }
+    fun ground(): Int? = if (search != null) look.seen(look.search, cover()?.let(look::seen)) else cover()?.let(look::seen).let { if (folders.isEmpty()) it else look.seen(look.thick(look.folder, it), it) }
     fun applyBars() {
         val p = app.prefs
         val c = WindowInsetsControllerCompat(window, root)

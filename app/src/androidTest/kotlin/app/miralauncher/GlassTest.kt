@@ -82,9 +82,9 @@ class GlassTest {
             assertTrue("$name: glass changes $differ points", differ > 200)
         }
         // What comes out of an icon, with its shadow and everything else out of focus, and an open folder.
-        for (night in listOf(false, true)) {
-            onMain { app.prefs[P.nightMode] = if (night) "ALWAYS" else "NEVER"; app.changed() }
-            assertTrue(Paper.hang(app, Wallpapers.forScreen(app, if (night) Wallpapers.AURORA else Wallpapers.GLASS))); device.pressHome(); device.waitForIdle(); Thread.sleep(3000); val at = if (night) "-night" else ""
+        for ((paper, at) in listOf(Wallpapers.GLASS to "", Wallpapers.AURORA to "-night", Wallpapers.RETRO to "-light")) {
+            onMain { app.prefs[P.nightMode] = if (at == "-night") "ALWAYS" else "NEVER"; app.changed() }
+            assertTrue(Paper.hang(app, Wallpapers.forScreen(app, paper))); device.pressHome(); device.waitForIdle(); Thread.sleep(3000)
             device.findObject(By.desc(all[5].label)).longClick(); Thread.sleep(1500); screen("held$at"); assertTrue("a menu", device.hasObject(By.text(app.getString(R.string.edit))))
             device.pressBack(); device.waitForIdle(); Thread.sleep(800); assertFalse("it is gone", device.hasObject(By.text(app.getString(R.string.edit)))); assertTrue("and the icon is back", device.hasObject(By.desc(all[5].label)))
             device.findObject(By.desc("Folder")).click(); Thread.sleep(1500); screen("opened$at"); device.pressBack(); device.waitForIdle()

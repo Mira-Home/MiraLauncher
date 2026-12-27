@@ -446,6 +446,6 @@ Everything at once.
 
 | Name | What it is | Can be | Usually |
 |---|---|---|---|
-| `glass` | Panels look like glass | `true`, `false` | `false` |
+| `glass` | Panels look like glass. Menus, open folders and widgets of light glass turn dark over a dark wallpaper | `true`, `false` | `false` |
 | `wallpaperColors` | Colors are taken from the wallpaper | `true`, `false` | `false` |
 | `wallpaperColorsExcept` | Names of settings that keep their color, such as `["home.labelColor"]` | a list of names | none |
