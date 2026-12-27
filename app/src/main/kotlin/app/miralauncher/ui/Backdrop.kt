@@ -86,7 +86,8 @@ class Backdrop(private val app: App) {
 
     /** Everything that lies on the wallpaper, and where it was when it was drawn. */
     private val glasses = WeakHashMap<View, FloatArray>()
-    private fun all() = glasses.keys.toList().forEach(View::invalidate)
+    /** One by one, not as a list: Android can clear away what is no longer shown at any moment, also between counting them and taking the first. */
+    private fun all() { for (v in glasses.keys) v.invalidate() }
 
     /** Finds out whether there is a copy of the present wallpaper. [on]: whether any glass needs it. */
     fun refresh(on: Boolean) {

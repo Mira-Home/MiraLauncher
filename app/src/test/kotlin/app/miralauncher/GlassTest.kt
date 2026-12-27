@@ -100,6 +100,13 @@ class GlassTest {
         }
     }
 
+    /** Android clears away views that are no longer shown whenever it likes. The last one can go just after it was counted. */
+    @Test fun glassThatIsGoneIsLeftAlone() { launcher { l ->
+        val b = (l.application as App).backdrop; val f = b.javaClass.getDeclaredField("glasses").apply { isAccessible = true }; val before = f.get(b)
+        f.set(b, object : java.util.WeakHashMap<View, FloatArray>() { override val keys get() = object : AbstractMutableSet<View>() { override val size = 1; override fun add(element: View) = false; override fun iterator() = mutableSetOf<View>().iterator() } })
+        try { b.dull = !b.dull; b.dull = !b.dull } finally { f.set(b, before) }
+    } }
+
     /** A folder and a menu lie above icons: those are seen through them too, bent and out of focus. */
     @Test fun whatLiesAboveIconsBendsThemToo() {
         furnish()
