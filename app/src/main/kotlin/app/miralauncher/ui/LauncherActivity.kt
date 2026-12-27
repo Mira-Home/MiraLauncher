@@ -120,7 +120,7 @@ class LauncherActivity : AppCompatActivity() {
         val made = android.os.SystemClock.uptimeMillis(); madeAt = made; if (started) window.decorView.post { Report.took("Making the home screen anew", made) }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         look = Look(this, app.prefs)
-        root = DragRoot(); root.viewTreeObserver.addOnPreDrawListener { upToDate(); true }
+        root = DragRoot(); root.clipChildren = false; root.viewTreeObserver.addOnPreDrawListener { upToDate(); true }
         home = GestureLayer(this)
         column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         home.addView(column)
@@ -685,7 +685,9 @@ class LauncherActivity : AppCompatActivity() {
         val on = look.glass && folders.isNotEmpty(); val back = if (held != null) focus else 0f
         for (i in 0 until root.childCount) root.getChildAt(i).let { v ->
             val r = dp(14) * maxOf(if (on && (v === home || v === drawer)) 1f else 0f, if (v is PopupMenu || v is Held) 0f else back)
-            if ((blurred[v] ?: 0f) != r) { blurred[v] = r; v.setRenderEffect(if (r > .5f) android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP) else null) }
+            // What is smaller than the screen has edges to be seen, and is out of focus beyond them. The others would only get darker toward theirs.
+            val edge = if (v.width < root.width || v.height < root.height) android.graphics.Shader.TileMode.DECAL else android.graphics.Shader.TileMode.CLAMP
+            if ((blurred[v] ?: 0f) != r) { blurred[v] = r; v.setRenderEffect(if (r > .5f) android.graphics.RenderEffect.createBlurEffect(r, r, edge) else null) }
         }
         window.setBackgroundBlurRadius((dp(28) * if (on || look.glass && (drawer.isOpen || search != null)) 1f else back).toInt())
     }

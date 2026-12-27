@@ -152,6 +152,19 @@ class GlassTest {
         }
     }
 
+    /** What is smaller than the screen goes out of focus beyond its own edges, too, such as the buttons that are there while a setting is looked at. */
+    @Test fun nothingBehindAMenuIsCutOff() {
+        furnish()
+        launcher { l ->
+            fun wait() { settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS); settle() }
+            LauncherActivity::class.java.getDeclaredMethod("preview", String::class.java, Int::class.java).run { isAccessible = true; invoke(l, "home", 0) }; wait()
+            val b = createBitmap(l.root.width, l.root.height).apply { eraseColor(0xFFE8E2D0.toInt()) }; val at = l.boundsInRoot(l.findViewById(R.id.way_back))
+            fun steps(p: Bitmap, edge: Int) = (edge - l.dp(10)..edge + l.dp(10)).maxOf { y -> val x = at.centerX(); kotlin.math.abs(Color.red(p.getPixel(x, y)) - Color.red(p.getPixel(x, y + 1))) }
+            val sharp = chip(l.root, b); assertTrue("it has an edge", steps(sharp, at.bottom) > 60); l.root.all().filterIsInstance<IconView>().first { it.isShown && it.label == "Notes" }.performLongClick(); wait(); chip(l.root, b); wait()
+            val p = chip(l.root, b); p.save("menu-glass-buttons"); for (edge in listOf(at.top, at.bottom)) assertTrue("at $edge of $at: ${steps(p, edge)}", steps(p, edge) < 16)
+        }
+    }
+
     /** Light glass is dark in front of something dark. Nothing else changes: neither glass that is dark, nor what is no glass, nor what cannot be seen through. */
     @Test fun lightGlassIsDarkInFrontOfSomethingDark() {
         val p = app.prefs; fun look(glass: Boolean) = Look(app, p.also { it[P.glass] = glass }, dark = false, wall = 0xFF3A2A60.toInt())
