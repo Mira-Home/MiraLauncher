@@ -96,7 +96,7 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         val root = host.getChildAt(0) ?: return false; if (root.width == 0 || root.height == 0) return false
         grounds.clear(); cover = null; reached = false; room.setEmpty(); measure(root, 0, 0)
         search(root, root.findViewById(android.R.id.background))
-        bare = grounds.isEmpty()
+        bare = grounds.isEmpty(); if (pictures != null) least = colourful(root)
         if (bare) {
             // Right on the wallpaper it is written as the names of the icons are.
             if (cover == null) walk(root, null, paper, home); return false
@@ -268,17 +268,33 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         else if (v.imageTintList == null || v.imageTintList !== w.pictureTint || w.pictureTint?.defaultColor != to) { if (v.imageTintList !== w.pictureTint) w.tintWas = v.imageTintList; w.pictureTint = ColorStateList.valueOf(to); v.imageTintList = w.pictureTint }
     }
 
-    /** Makes a small drawing in [v], such as one of the weather, of glass. Not what is thin, a photo, or a button: a plain symbol to be tapped, or one on a surface of its own. */
+    /** How large what [v] shows is there. */
+    private fun size(v: ImageView): Float { val r = RectF((v.drawable ?: return 0f).bounds); v.imageMatrix.mapRect(r); return maxOf(r.width(), r.height()) }
+    /** Whether [v] has a small drawing rather than a photo. */
+    private fun drawing(v: ImageView) = v.drawable !is android.graphics.drawable.Animatable && size(v) in v.dp(20).toFloat()..v.dp(140).toFloat() && picture(v)?.let { it.cover <= .8f } == true
+    private fun plain(s: Sight) = s.one && neutral(s.color)
+    /** The size of the smallest drawing that has any colour, if there is one: next to a yellow sun, a grey cloud is no symbol. */
+    private fun colourful(v: View): Float = when {
+        v.visibility != View.VISIBLE -> Float.MAX_VALUE
+        v is ImageView -> if ((v.drawable as? Piece)?.plain == false || v.drawable !is Piece && drawing(v) && picture(v)?.let(::plain) == false) size(v) else Float.MAX_VALUE
+        v is ViewGroup && v !is AdapterView<*> -> (0 until v.childCount).minOfOrNull { colourful(v.getChildAt(it)) } ?: Float.MAX_VALUE
+        else -> Float.MAX_VALUE
+    }
+    private var least = Float.MAX_VALUE
+
+    /**
+     * Makes a small drawing in [v], such as one of the weather, of glass. Not what is thin, a photo, or a plain symbol, which has to be seen as well as
+     * writing: one to be tapped, one on a surface of its own, or one no larger than symbols are.
+     */
     private fun glaze(v: ImageView, on: Int, pen: Int): Boolean {
         val own = pictures ?: return false; val here = on == paper || on == ground
         (v.drawable as? Piece)?.let { if (here) it.bends = bends && bare else v.setImageDrawable(it.of) }; if (!here || v.drawable is Piece) return here
-        val d = v.drawable ?: return false; val s = picture(v) ?: return false; val r = RectF(d.bounds); v.imageMatrix.mapRect(r); val size = maxOf(r.width(), r.height())
-        if (s.cover > .8f || size < v.dp(20) || size > v.dp(140) || d is android.graphics.drawable.Animatable || v.isClickable && s.one && neutral(s.color)) return false
-        val p = Piece(d, v, own, ColorUtils.calculateLuminance(pen) < .4); if (!p.cast(r)) return false
+        if (!drawing(v)) return false; val plain = plain(picture(v)!!); if (plain && (v.isClickable || size(v).let { it < v.dp(28) && it < least * .8f })) return false
+        val p = Piece(v.drawable, v, own, ColorUtils.calculateLuminance(pen) < .4, plain); if (!p.cast(RectF(v.drawable.bounds).also { v.imageMatrix.mapRect(it) })) return false
         p.bends = bends && bare; v.setImageDrawable(p); return true
     }
     /** A drawing of the app's in glass, which takes up as much room as that. */
-    internal class Piece(val of: Drawable, private val v: ImageView, private val own: Boolean, private val dark: Boolean) : Drawable() {
+    internal class Piece(val of: Drawable, private val v: ImageView, private val own: Boolean, private val dark: Boolean, val plain: Boolean) : Drawable() {
         /** Whether the wallpaper is right behind it. */
         var bends = false; set(b) { if (field != b) { field = b; invalidateSelf() } }
         private val turn = Matrix(); private val r = RectF(); private val paint = Paint(Paint.FILTER_BITMAP_FLAG); private var full = 255; private var cast: Cast? = null

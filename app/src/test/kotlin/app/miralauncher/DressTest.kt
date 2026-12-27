@@ -243,6 +243,10 @@ class DressTest {
         // A symbol on a surface of its own is a button, and has to be seen as well as before.
         for (style in listOf(Dress.GLASS, Dress.GLASS_COLOR)) { val m = music(); assertTrue(dress(style).over(host(m))); for (i in listOf("play", "photo", "back")) assertTrue("$style $i", m.named<ImageView>(i).drawable !is Dress.Piece) }
         dressed(Dress.GLASS).let { v -> val i = v.named<ImageView>("sky2"); val d = dress(Dress.GLASS); d.over(v.parent as ViewGroup); assertTrue(i.drawable is Dress.Piece); i.background = wall(0xFF1ED760.toInt()); d.over(v.parent as ViewGroup); assertTrue("it has one now", i.drawable is BitmapDrawable) }
+        // So is a plain one that is as small as symbols are, unless it is one of several drawings that have a colour. A larger one is a cloud.
+        fun pause(size: Int) = ImageView(c).apply { tag = "pause"; setImageBitmap(createBitmap(90, 90).also { b -> Canvas(b).run { val p = Paint().apply { color = Color.WHITE }; drawRect(15f, 15f, 40f, 75f, p); drawRect(50f, 15f, 75f, 75f, p) } }); layoutParams = LinearLayout.LayoutParams(c.dp(size), c.dp(size)) }
+        fun glazed(vararg v: View): Boolean { val box = LinearLayout(c).apply { v.forEach(::addView) }; dress(Dress.GLASS).over(host(box)); return box.named<ImageView>("pause").drawable is Dress.Piece }
+        assertFalse(glazed(pause(24))); assertTrue(glazed(pause(24), drawing(0, 26))); assertFalse(glazed(pause(24), drawing(0, 60))); assertTrue(glazed(pause(34)))
         // To go with the theme is to go with its icons.
         app.prefs[P.iconStyle] = "GLASS_COLOR"; assertTrue(dressed(Dress.THEME).named<ImageView>("sky2").seen().chroma() > 25)
         app.prefs[P.iconStyle] = "NORMAL"; assertTrue(dressed(Dress.THEME).named<ImageView>("sky2").drawable is BitmapDrawable)
