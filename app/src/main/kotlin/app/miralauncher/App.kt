@@ -48,7 +48,8 @@ class App : Application() {
     /** When Mira had started, whatever for. */
     var ready = 0L; private set
 
-    private var languages = ""
+    /** The languages that Mira has now. */
+    var languages = ""; private set
     override fun onConfigurationChanged(c: android.content.res.Configuration) {
         super.onConfigurationChanged(c); turn()
         // Apps can have another name in another language, and names another order.

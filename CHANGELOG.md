@@ -91,6 +91,7 @@ lines that were added since the one before it, and a release lists all of its se
   the names, the page dots or widgets without a background can't be read on your wallpaper, Mira now uses black or white, and the setting says
   so (Android 8.1 and newer).
 - Mira's settings stayed dark if they were open while your phone went from dark mode back to light.
+- If you changed Mira's language while it wasn't running or was just starting, the home screen could stay in the old one (Android 13 and newer).
 - Icons of liquid and smoky glass keep light and dark in what is drawn on them. A camera was a white disc, and a burger a white cloud. Icons that
   are full pictures have more contrast.
 - Icons drawn in a few flat colors, such as a sudoku, had soft shadows along their lines when icons are in one color.

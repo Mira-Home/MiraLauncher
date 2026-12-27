@@ -115,6 +115,16 @@ class LauncherActivity : AppCompatActivity() {
     }
     private val onAppChanged: () -> Unit = { if (inFront && !root.touched) refresh() else { dirty = true; if (!inFront) soon() } } // apps are often updated while another is in use
 
+    /**
+     * The languages that Mira has now, if this screen has others. If Mira's language is changed just as it starts, or while it is not running,
+     * Android leaves the home screen with the old one: it knew that from before, and only tells the rest of Mira. That can happen since Android 13.
+     */
+    private fun languages(c: android.content.Context) = if (android.os.Build.VERSION.SDK_INT < 33) null else (c.applicationContext as? App)?.languages?.takeIf { it.isNotEmpty() && it != c.resources.configuration.locales.toLanguageTags() }
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        languages(base)?.let { l -> applyOverrideConfiguration(android.content.res.Configuration().apply { setLocales(android.os.LocaleList.forLanguageTags(l)) }) }
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         val made = android.os.SystemClock.uptimeMillis(); madeAt = made; if (started) window.decorView.post { Report.took("Making the home screen anew", made) }
@@ -270,6 +280,8 @@ class LauncherActivity : AppCompatActivity() {
     }
     override fun onResume() {
         super.onResume()
+        // Once is enough for each: starting anew is no use if that does not help.
+        languages(this).let { l -> if (l != null && l != toldOf) { toldOf = l; recreate() } else if (l == null) toldOf = null }
         inFront = true; app.turn()
         val night = look.night
         // Not before coming home: a slider passes through smaller grids on its way.
@@ -1548,6 +1560,8 @@ class LauncherActivity : AppCompatActivity() {
         const val LIFT = 1.1f
         /** Whether this process has shown a home screen yet. */
         private var started = false
+        /** The languages for which the home screen last started anew. */
+        private var toldOf: String? = null
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val EXTRA_TARGET = "app.miralauncher.TARGET"
         /** The "page" to preview while a theme is being tried on. */
