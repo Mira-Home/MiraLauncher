@@ -321,7 +321,7 @@ def owner():
     """Whether it is the label of its files alone that keeps Mira from opening its database: taken away, given back, taken away again."""
     own = sh(label_of(DATA)).strip(); less = 'u:object_r:app_data_file:s0'; say('own label', own)
     def now(tag, want):
-        say(sh(f'ls -dZ {DATA} {DATA}/databases {DATA}/databases/* {DATA}/shared_prefs')); sh('logcat -b crash -c'); home(3); c = sh('logcat -b crash -d'); note(tag, ('SQLiteCantOpen' in c) == want, re.findall(r'[^\n]*Exception[^\n]*', c)[:2]); sh('logcat -b crash -c')
+        say(sh(f'ls -dZ {DATA} {DATA}/databases {DATA}/databases/* {DATA}/shared_prefs')); sh('logcat -b crash -c'); sh('am force-stop com.google.android.apps.nexuslauncher'); say(sh(f'am start -W -n {N}/.ui.LauncherActivity')); time.sleep(3); f = focus(); c = sh('logcat -b crash -d'); note(tag, ('SQLiteCantOpen' in c) == want and (want or N in f), f, re.findall(r'[^\n]*Exception[^\n]*', c)[:2]); d.press('back'); sh('logcat -b crash -c')
     now('as it is', False)
     for i in range(3):
         swap(f'chcon -R {less} {DATA}/databases'); now(f'{i} without the label it cannot be opened', True)
