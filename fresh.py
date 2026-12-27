@@ -64,8 +64,8 @@ def themes():
                 if n is not None: tap(n); record(f'{tag} {k}', 1.5)
             d.swipe(W // 2, int(H * .8), W // 2, int(H * .25), .4); record(tag + ' page below')
             theme(i, look); press(w('theme_try')); r = record(tag + ' tried on', 3); up(); record(tag + ' tried on, drawer'); d.press('back'); time.sleep(1)
-            note(tag + ': nothing kept while trying', {k: v for k, v in prefs().items() if before.get(k) != v} == {}, {k: (before.get(k), v) for k, v in prefs().items() if before.get(k) != v})
             back = press(w('back_to_settings'), 0); record(tag + ' and back', 2); note(tag + ': back to its page', back and 'ImportActivity' in focus(), focus())
+            note(tag + ': nothing kept while trying', {k: v for k, v in prefs().items() if before.get(k) != v} == {}, {k: (before.get(k), v) for k, v in prefs().items() if before.get(k) != v})
             theme(i, look); a = press(w('theme_apply')); record(tag + ' in use'); b = press(w('go_home')); time.sleep(4); note(tag + ' applied', a and b and prefs() != before, [k for k, v in prefs().items() if before.get(k) != v])
             note(tag + ': the wallpaper is another', paper() != was, (was, paper())); scenes(tag)
             if API >= 29: night(True); scenes(tag + ' at night', ('home', 'drawer', 'folder', 'popup', 'search')); night(False)
@@ -251,6 +251,10 @@ def switch():
         home(1.5); a, t = shows(); note(f'{way}: {l}', a == l, t)
         if a == l: return
         record(f'{way} {l} shows {a}'); say(sh('dumpsys activity activities | grep -n -A75 "ActivityRecord.*LauncherActivity" | grep -i -E "Record|config|state|locale" | cut -c1-400 | head -40')); say(sh(f'cmd locale get-app-locales {N}')); time.sleep(6); say('later', shows()[0]); page('about'); home(1.5); say('after another window', shows()[0]); d.press('home'); time.sleep(2); say('after home again', shows()[0])
+    for q in range(2):
+        for l in ('de', 'it', 'fr', 'es'):
+            # Android ends Mira while another app is in use, and the language is changed before it is started again.
+            home(1); sh('am start -W -a android.settings.SETTINGS'); time.sleep(2.5); was = sh(f'pidof {N}').strip(); sh(f'kill -9 {was}'); time.sleep(1); say('ended', was, 'now', sh(f'pidof {N}').strip(), sh('dumpsys activity activities | grep -c "ActivityRecord.*LauncherActivity"').strip()); to(l); time.sleep(1); look(f'{q} ended', l)
     for q in range(3):
         for l in ('de', 'it', 'fr', 'es'):
             home(1); to(l); time.sleep(2); look(f'{q} seen', l)
