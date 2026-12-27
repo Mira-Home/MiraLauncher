@@ -74,7 +74,8 @@ internal class Scene(private val b: Bitmap) {
     private fun fold(y: Float, lean: Float, rise: Float, phase: Float, turns: Float, deep: Float, color: Long) {
         val crest = { x: Float -> y - lean * (x - .5f) + rise * (.7f * sin(phase + turns * x) + .3f * sin(phase * 2.3f + turns * 2.1f * x)) }; val k = color.c(); val n = 160
         // A net of triangles, as the light has to follow the crest. Its upper edge is a little too high, and cut off smoothly.
-        val at = FloatArray((n + 1) * 8); val tint = IntArray((n + 1) * 4); val net = ShortArray(n * 18); var o = 0
+        // Android 8 and 9 read as many colours as there are numbers in [at], twice what they use, and end the app if there are fewer.
+        val at = FloatArray((n + 1) * 8); val tint = IntArray(at.size); val net = ShortArray(n * 18); var o = 0
         for (i in 0..n) { val x = i / n.toFloat(); for ((r, d) in listOf(-.01f, 0f, .35f, 1f).withIndex()) { val v = i * 4 + r; at[v * 2] = x * w; at[v * 2 + 1] = (crest(x) + d * deep) * h; tint[v] = k.at(Color.alpha(k) / 255f * floatArrayOf(1f, 1f, .38f, 0f)[r]) } }
         for (i in 0 until n) for (r in 0..2) { val a = i * 4 + r; for (v in intArrayOf(a, a + 1, a + 4, a + 1, a + 4, a + 5)) net[o++] = v.toShort() }
         val a = below(crest); plain(-1); within(a) { c.drawVertices(Canvas.VertexMode.TRIANGLES, at.size, at, 0, null, 0, tint, 0, net, 0, net.size, p) }
