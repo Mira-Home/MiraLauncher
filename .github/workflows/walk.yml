@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: new waking, api: 33 }, { part: new waking, api: 36 }]
+        include: [{ part: updated, api: 26 }, { part: new glass, api: 36 }, { part: new glass, api: 33 }, { part: new update, api: 26 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
@@ -33,6 +33,7 @@ jobs:
           pip install -q uiautomator2 pillow
           python3 old.py; rm packs/*.idsig; ls packs
           echo "NAME=$(echo "$PART ${{ matrix.api }}" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
+          case "$PART" in updated) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O before.apk;; esac
           case "$PART" in "new update"*) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O mira.apk --clobber; gh release download v0.5.0-dev.234 -R Mira-Home/MiraLauncher -p "*.apk" -O new.apk; ls -la *.apk;; esac
           case "$PART" in new*) echo "SCRIPT=fresh.py";; preview) echo "SCRIPT=preview.py";; does*) echo "SCRIPT=does.py";; looks) echo "SCRIPT=looks.py";; seconds) echo "SCRIPT=seconds.py";; starts) echo "SCRIPT=starts.py";; stuck) echo "SCRIPT=stuck.py";; taps) echo "SCRIPT=taps.py";; updated) echo "SCRIPT=updated.py";; clock) echo "SCRIPT=clock.py";; shade) echo "SCRIPT=shade.py";; words) echo "SCRIPT=words.py";; land*) echo "SCRIPT=land.py";; side*) echo "SCRIPT=sidepages.py";; *) echo "SCRIPT=walk.py";; esac >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
