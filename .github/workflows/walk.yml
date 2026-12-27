@@ -1,7 +1,7 @@
 name: Mira walkthrough
 on: { push: { branches: [claude/mira-walkthrough-2] } }
 permissions: { contents: read }
-concurrency: { group: mira-walk-${{ github.sha }}, cancel-in-progress: true }
+concurrency: { group: "mira-walk-${{ github.sha }}", cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
