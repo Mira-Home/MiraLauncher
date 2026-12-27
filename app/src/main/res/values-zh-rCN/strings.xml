@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\n未安装微件</string>
     <string name="search_icons">搜索图标</string>
     <string name="made_for">适用于%1$s</string>
+    <string name="similar_names">相似名称</string>
     <string name="no_icons_found">未找到图标</string>
     <string name="search_widgets">搜索微件</string>
     <string name="widgets_about">点按应用可查看其微件。点按微件即可添加，或长按后拖到所需位置。</string>

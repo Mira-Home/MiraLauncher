@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nWidget não instalado</string>
     <string name="search_icons">Pesquisar ícones</string>
     <string name="made_for">Feitos para %1$s</string>
+    <string name="similar_names">Nomes parecidos</string>
     <string name="no_icons_found">Nenhum ícone encontrado</string>
     <string name="search_widgets">Pesquisar widgets</string>
     <string name="widgets_about">Toque em um app para ver seus widgets. Toque em um widget para adicioná-lo, ou mantenha-o pressionado e arraste até o lugar.</string>

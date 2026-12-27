@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nWidget tidak terinstal</string>
     <string name="search_icons">Telusuri ikon</string>
     <string name="made_for">Dibuat untuk %1$s</string>
+    <string name="similar_names">Nama serupa</string>
     <string name="no_icons_found">Ikon tidak ditemukan</string>
     <string name="search_widgets">Telusuri widget</string>
     <string name="widgets_about">Ketuk aplikasi untuk melihat widgetnya. Ketuk widget untuk menambahkannya, atau tekan lama dan tarik ke tempatnya.</string>

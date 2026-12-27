@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nВіджет не встановлено</string>
     <string name="search_icons">Пошук значків</string>
     <string name="made_for">Для додатка «%1$s»</string>
+    <string name="similar_names">Схожі назви</string>
     <string name="no_icons_found">Значків не знайдено</string>
     <string name="search_widgets">Пошук віджетів</string>
     <string name="widgets_about">Торкніться додатка, щоб побачити його віджети. Торкніться віджета, щоб додати його, або втримуйте й перетягніть на місце.</string>

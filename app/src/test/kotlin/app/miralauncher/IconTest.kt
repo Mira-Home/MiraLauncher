@@ -26,6 +26,7 @@ import app.miralauncher.model.P
 import app.miralauncher.model.Shapes
 import app.miralauncher.settings.IconChoice
 import app.miralauncher.settings.IconGrid
+import app.miralauncher.ui.Match
 import app.miralauncher.settings.PickerActivity
 import org.junit.Assert.*
 import org.junit.Test
@@ -366,7 +367,7 @@ class IconTest {
         val clock = Moving("t", true, true, true) { t, s -> android.graphics.drawable.ColorDrawable(if (s) Color.rgb(t.second * 4, 90, 90) else Color.RED) }
         fun still(n: String) = IconChoice(n) { Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888).apply { eraseColor(n.hashCode() or 0xFF000000.toInt()) } }
         fun moving() = IconChoice("Watch", alive = clock) { app.icons.now(clock) }
-        val g = IconGrid(a, listOf(still("Alarm"), still("Bank"), still("Mail"), moving()), true, Made("Made for Watch", listOf(moving(), still("Watch 2")))) { picked = it.name }
+        val g = IconGrid(a, listOf(still("Alarm"), still("Bank"), still("Mail"), moving()), true, listOf(Made("Made for Watch", listOf(moving(), still("Watch 2"))))) { picked = it.name }
         a.setContentView(g); fun wait(f: () -> Boolean) { for (i in 0 until 100) { settle(); if (f()) return; Thread.sleep(20) }; fail("nothing came") }
         fun icons() = g.all().filterIsInstance<android.widget.ImageView>().filter { it.tag is IconChoice }
         fun all(name: String) = icons().filter { (it.tag as IconChoice).name == name }
@@ -378,6 +379,28 @@ class IconTest {
         val before = listOf(large, usual).map(::colour); val mail = colour(all("Mail")[0]); wait { colour(large) != before[0] && colour(usual) != before[1] }; assertEquals("the others stay", mail, colour(all("Mail")[0]))
         (large.parent as android.view.View).performClick(); assertEquals("Watch", picked)
         g.filter("mai"); settle(); assertEquals("a search finds each once", listOf("Mail"), icons().filter { it.isShown }.map { (it.tag as IconChoice).name }); g.filter(""); settle(); assertEquals(2, all("Watch").size); opened.destroy()
+    }
+
+    /** At the top, an icon is called what it is in the list below. What the pack has for the app itself is before those for apps with similar names. */
+    @Test @Config(qualifiers = "w360dp-h1000dp") fun similarNamesComeAfterTheAppItself() {
+        TestPhone.install("t.sky" to "Weather"); app.prefs[P.drawerColor] = 0xFF123A2C.toInt(); val sky = android.content.ComponentName("t.sky", "t.sky.Main")
+        val names = arrayOf("ic_0303", "ic_0303_2", "ic_0304", "ic_0305", "breezy_weather", "feather", "maps")
+        fun pack(own: String) = drawn(own + item("t.x/t.x.A", "ic_0304") + item("t.y/t.y.A", "ic_0305"), *names)
+        val opened = org.robolectric.Robolectric.buildActivity(PickerActivity::class.java, PickerActivity.icon(app, sky)).setup(); val a = opened.get()
+        fun made(p: IconPack) = a.choices(p, mapOf("t.sky" to "Weather", "t.x" to "Today Weather", "t.y" to "Weathering Heights")).let { named -> named to a.made(p, named) }
+        val (named, first) = made(pack(item("t.sky/t.sky.Main", "ic_0303"))); assertEquals("Weather", named.getValue("ic_0303").name)
+        assertEquals(listOf("Made for Weather" to listOf("Weather", "Weather"), "Similar names" to listOf("Today Weather", "Breezy weather")), first.map { m -> m.title to m.icons.map { it.name } })
+        assertEquals("nothing for the app itself", listOf("Similar names"), made(pack("")).second.map { it.title })
+        var picked = ""; val g = IconGrid(a, named.values.toList(), false, first) { picked = it.name }; a.setContentView(g); settle(); a.picture("icons-similar")
+        val shown = g.all().filterIsInstance<TextView>().filter { it.isShown && it.id != R.id.icon_letter }.map { "${it.text}" }
+        assertEquals(listOf("Made for Weather", "Weather", "Weather", "Similar names", "Today Weather", "Breezy weather"), shown.take(6))
+        fun icon(n: String) = g.all().filterIsInstance<android.widget.ImageView>().first { (it.tag as? IconChoice)?.name == n }
+        assertTrue("larger", icon("Weather").height > icon("Today Weather").height * 5 / 4); (icon("Today Weather").parent as android.view.View).performClick(); assertEquals("Today Weather", picked); opened.destroy()
+    }
+
+    @Test fun namesAreSimilarWordByWord() {
+        for ((name, of) in listOf("Today Weather" to "Weather", "YouTube Music" to "YouTube", "Météo France" to "meteo", "今日天气" to "天气")) assertTrue("$name, $of", Match.holds(name, of))
+        for ((name, of) in listOf("Weather" to "Today Weather", "Weathering" to "Weather", "Maps" to "", "Mega Man X" to "X")) assertFalse("$name, $of", Match.holds(name, of))
     }
 
     @Test fun picturesHaveReadableNames() {

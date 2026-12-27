@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nWidżet nie jest zainstalowany</string>
     <string name="search_icons">Szukaj ikon</string>
     <string name="made_for">Dla aplikacji %1$s</string>
+    <string name="similar_names">Podobne nazwy</string>
     <string name="no_icons_found">Nie znaleziono ikon</string>
     <string name="search_widgets">Szukaj widżetów</string>
     <string name="widgets_about">Kliknij aplikację, aby zobaczyć jej widżety. Kliknij widżet, aby go dodać, albo przytrzymaj i przeciągnij na miejsce.</string>

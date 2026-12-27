@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nالتطبيق المصغّر غير مثبَّت</string>
     <string name="search_icons">بحث في الرموز</string>
     <string name="made_for">مخصّصة لتطبيق %1$s</string>
+    <string name="similar_names">أسماء مشابهة</string>
     <string name="no_icons_found">لم يتم العثور على رموز</string>
     <string name="search_widgets">بحث في التطبيقات المصغّرة</string>
     <string name="widgets_about">انقر على تطبيق لعرض تطبيقاته المصغّرة. انقر على تطبيق مصغّر لإضافته، أو اضغط عليه مع الاستمرار واسحبه إلى مكانه.</string>

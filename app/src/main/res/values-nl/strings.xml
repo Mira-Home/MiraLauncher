@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nWidget niet geïnstalleerd</string>
     <string name="search_icons">Iconen zoeken</string>
     <string name="made_for">Gemaakt voor %1$s</string>
+    <string name="similar_names">Vergelijkbare namen</string>
     <string name="no_icons_found">Geen iconen gevonden</string>
     <string name="search_widgets">Widgets zoeken</string>
     <string name="widgets_about">Tik op een app om de widgets te zien. Tik op een widget om die toe te voegen, of houd vast en sleep naar de juiste plek.</string>

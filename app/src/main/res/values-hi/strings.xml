@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nविजेट इंस्टॉल नहीं है</string>
     <string name="search_icons">आइकॉन खोजें</string>
     <string name="made_for">%1$s के लिए बने</string>
+    <string name="similar_names">मिलते-जुलते नाम</string>
     <string name="no_icons_found">कोई आइकॉन नहीं मिला</string>
     <string name="search_widgets">विजेट खोजें</string>
     <string name="widgets_about">किसी ऐप के विजेट देखने के लिए उस पर टैप करें। विजेट जोड़ने के लिए उस पर टैप करें या उसे दबाकर रखें और खींचकर सही जगह पर रखें।</string>

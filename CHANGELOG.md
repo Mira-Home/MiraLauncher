@@ -18,7 +18,8 @@ lines that were added since the one before it, and a release lists all of its se
   is a mistake in a file, Mira names the line. Its name and description can be in several languages.
 - A theme can name the icon pack it is made for. If you don't have that, the theme works without it, has a button that leads to it in the app store,
   and starts to use it once it is installed. You can also keep your own icon pack.
-- When you choose an icon from an icon pack, the ones made for that app come first and are larger. Icons that move do so in the list, too.
+- When you choose an icon from an icon pack, the ones made for that app come first and are larger, then come some with
+  similar names. Icons that move do so in the list, too.
 - With the apps in the drawer on a card, each app can have a card of its own: Settings › App drawer › Background and cards.
 - The weather can come from another app instead of the internet. In that case Mira itself doesn't go online for it. Settings › Cards ›
   Weather has the choice:
@@ -75,7 +76,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 - Icons drawn in a few flat colors, such as a sudoku, had soft shadows along their lines when icons are in one color.
 - In the list of an icon pack, the heading that stays at the top had a color of its own and ended short of the sides, and an icon made for the
-  app could go by its file name, such as "ic_0303". Now it goes by the name of the app.
+  app could go by its file name, such as "ic_0303". Now it has the same name as further down in the list.
 - Many color settings did nothing in dark mode or with "Wallpaper colors" on, such as the one for the cards in the app drawer. They changed
   a color that was not in use. Now each changes the color you see, and says where that comes from as long as you have not chosen one.
 - With labels of two lines, icons next to each other in the dock, on the home screen and in the app drawer were not level.

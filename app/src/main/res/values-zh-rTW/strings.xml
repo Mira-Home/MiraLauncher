@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\n未安裝小工具</string>
     <string name="search_icons">搜尋圖示</string>
     <string name="made_for">適用於%1$s</string>
+    <string name="similar_names">相似名稱</string>
     <string name="no_icons_found">找不到圖示</string>
     <string name="search_widgets">搜尋小工具</string>
     <string name="widgets_about">輕觸應用程式即可查看小工具。輕觸小工具即可新增，或按住並拖曳到想要的位置。</string>

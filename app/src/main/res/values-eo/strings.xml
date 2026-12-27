@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nLa fenestraĵo ne estas instalita</string>
     <string name="search_icons">Serĉi piktogramojn</string>
     <string name="made_for">Faritaj por %1$s</string>
+    <string name="similar_names">Similaj nomoj</string>
     <string name="no_icons_found">Neniu piktogramo trovita</string>
     <string name="search_widgets">Serĉi fenestraĵojn</string>
     <string name="widgets_about">Tuŝu aplikaĵon por vidi ĝiajn fenestraĵojn. Tuŝu fenestraĵon por aldoni ĝin, aŭ tenu kaj ŝovu ĝin al ĝia loko.</string>

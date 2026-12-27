@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nВиджет не установлен</string>
     <string name="search_icons">Поиск значков</string>
     <string name="made_for">Для приложения «%1$s»</string>
+    <string name="similar_names">Похожие названия</string>
     <string name="no_icons_found">Значки не найдены</string>
     <string name="search_widgets">Поиск виджетов</string>
     <string name="widgets_about">Нажмите на приложение, чтобы увидеть его виджеты. Нажмите на виджет, чтобы добавить его, или удерживайте и перетащите на место.</string>

@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nWidget nicht installiert</string>
     <string name="search_icons">Symbole suchen</string>
     <string name="made_for">Für %1$s gemacht</string>
+    <string name="similar_names">Ähnliche Namen</string>
     <string name="no_icons_found">Keine Symbole gefunden</string>
     <string name="search_widgets">Widgets suchen</string>
     <string name="widgets_about">Tippe auf eine App, um ihre Widgets zu sehen. Tippe auf ein Widget, um es hinzuzufügen, oder halte es gedrückt und zieh es an seinen Platz.</string>

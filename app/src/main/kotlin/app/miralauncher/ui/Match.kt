@@ -33,6 +33,13 @@ object Match {
         }
     }
 
+    /** Whether every word of [of] is in [name] as well, as those of "Weather" are in "Today Weather". */
+    fun holds(name: String, of: String): Boolean {
+        val want = parts(of); if (want.sumOf { it.length } < 2) return false
+        // Some languages put no spaces between words.
+        return if (of.any { Character.isIdeographic(it.code) }) fold(of.trim()) in fold(name) else parts(name).containsAll(want)
+    }
+
     private fun parts(name: String) = HUMP.split(name).flatMap { SPLIT.split(fold(it)) }.filter { it.isNotEmpty() }
 
     /** Where [q] begins at a word of [n] when nothing but letters and digits counts in either. */

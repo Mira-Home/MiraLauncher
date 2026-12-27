@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nTiện ích chưa được cài đặt</string>
     <string name="search_icons">Tìm biểu tượng</string>
     <string name="made_for">Dành cho %1$s</string>
+    <string name="similar_names">Tên tương tự</string>
     <string name="no_icons_found">Không tìm thấy biểu tượng nào</string>
     <string name="search_widgets">Tìm tiện ích</string>
     <string name="widgets_about">Nhấn vào một ứng dụng để xem tiện ích của ứng dụng đó. Nhấn vào một tiện ích để thêm, hoặc giữ rồi kéo đến vị trí mong muốn.</string>

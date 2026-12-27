@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nウィジェットがインストールされていません</string>
     <string name="search_icons">アイコンを検索</string>
     <string name="made_for">%1$s用</string>
+    <string name="similar_names">似た名前</string>
     <string name="no_icons_found">アイコンが見つかりません</string>
     <string name="search_widgets">ウィジェットを検索</string>
     <string name="widgets_about">アプリをタップするとウィジェットが表示されます。ウィジェットをタップすると追加され、長押ししてドラッグすると好きな場所に置けます。</string>

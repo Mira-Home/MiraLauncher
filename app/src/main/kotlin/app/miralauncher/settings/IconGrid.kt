@@ -35,6 +35,8 @@ class IconChoice(val name: String, val words: List<String> = emptyList(), /** Sa
     internal var shown: Any? = null
     /** The letter it is listed under. Digits and signs share one place. */
     val section: String = Match.fold(name.trim()).take(1).uppercase().takeIf { it.isNotEmpty() && it[0].isLetter() } ?: OTHER
+    /** The same once more, for another place in the list. */
+    fun again() = IconChoice(name, words, moving, alive, load)
     companion object { const val OTHER = "#" }
 }
 
@@ -45,17 +47,19 @@ class Beat(private val f: () -> Unit) : Runnable {
     override fun run() { f(); IconGrid.main.postDelayed(this, next()) }
 }
 
-/** The icons that a pack has for one app, under a heading of their own. */
-class Made(val title: String, val icons: List<IconChoice>)
+/** Some icons of a pack that come before all others, under a heading of their own: those for one app, which are [large], or others that may suit it. */
+class Made(val title: String, val icons: List<IconChoice>, val large: Boolean = true)
 
 /**
  * Icons by letter. The letter of what is on top stays there while its icons scroll by, and the bar at the side goes through the letters.
- * With [slow], icons are read away from the main thread. Those [made] for the app that this is about come first, and a little larger.
+ * With [slow], icons are read away from the main thread. Those [made] for the app that this is about come first.
  */
 @SuppressLint("ViewConstructor", "NotifyDataSetChanged")
-class IconGrid(context: Context, choices: List<IconChoice>, private val slow: Boolean, private val made: Made? = null, private val pick: (IconChoice) -> Unit) : FrameLayout(context) {
+class IconGrid(context: Context, choices: List<IconChoice>, private val slow: Boolean, private val made: List<Made> = emptyList(), private val pick: (IconChoice) -> Unit) : FrameLayout(context) {
     private val all: List<IconChoice>
-    /** A heading, [Made], or an [IconChoice]. */
+    /** An icon that is not under its letter, but under [title]. */
+    private class Early(val title: String, val icon: IconChoice)
+    /** A heading, large icons that were [Made], an [Early] one, or an [IconChoice]. */
     private var rows: List<Any>
     private val back: Int
     private val fore: Int
@@ -75,11 +79,11 @@ class IconGrid(context: Context, choices: List<IconChoice>, private val slow: Bo
         back = page?.ground ?: a.getColor(0, 0xFFFFFFFF.toInt()); a.recycle(); fore = page?.text ?: Look.textOn(back)
 
         val columns = maxOf(3, (resources.configuration.screenWidthDp - 40) / 78)
-        list.layoutManager = GridLayoutManager(context, columns).apply { spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() { override fun getSpanSize(i: Int) = if (rows.getOrNull(i) is IconChoice) 1 else columns } }
+        list.layoutManager = GridLayoutManager(context, columns).apply { spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() { override fun getSpanSize(i: Int) = rows.getOrNull(i).let { if (it is IconChoice || it is Early) 1 else columns } } }
         list.setPaddingRelative(dp(12), 0, side, dp(24)); list.clipToPadding = false; list.itemAnimator = null
         list.adapter = Icons()
         // An icon goes below the letter that stays on top. A letter takes its place.
-        list.addItemDecoration(FastScroller(list, fore, 2, { i -> if (rows[i] is String) 0 else high }, { if (rows.firstOrNull() is String) high else 0 }) { i -> section(i)?.takeIf { it != made?.title }.orEmpty() })
+        list.addItemDecoration(FastScroller(list, fore, 2, { i -> if (rows[i] is String) 0 else high }, { if (rows.firstOrNull() is String) high else 0 }) { i -> section(i)?.takeIf { s -> made.none { it.title == s } }.orEmpty() })
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() { override fun onScrolled(r: RecyclerView, x: Int, y: Int) = follow() })
         addView(list, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
@@ -89,8 +93,8 @@ class IconGrid(context: Context, choices: List<IconChoice>, private val slow: Bo
         addView(nothing, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(48) })
     }
 
-    private fun byLetter(): List<Any> = (if (made == null) emptyList() else listOf(made.title, made)) + all.groupBy { it.section }.flatMap { (s, icons) -> listOf<Any>(s) + icons }
-    private fun section(i: Int) = when (val r = rows.getOrNull(i)) { is String -> r; is Made -> r.title; is IconChoice -> r.section; else -> null }
+    private fun byLetter(): List<Any> = made.flatMap { m -> listOf<Any>(m.title) + if (m.large) listOf(m) else m.icons.map { Early(m.title, it) } } + all.groupBy { it.section }.flatMap { (s, icons) -> listOf<Any>(s) + icons }
+    private fun section(i: Int) = when (val r = rows.getOrNull(i)) { is String -> r; is Made -> r.title; is Early -> r.title; is IconChoice -> r.section; else -> null }
 
     /** Shows only what has [q] in its name, best match first. An empty text brings back the letters. */
     fun filter(q: String) {
@@ -117,7 +121,7 @@ class IconGrid(context: Context, choices: List<IconChoice>, private val slow: Bo
     private val beat = Beat { list.icons().forEach { v -> val r = v.tag as IconChoice; if (r.alive != null && r.shown != moment(r)) read(v, r) } }
     private fun ViewGroup.icons(): List<ImageView> = (0 until childCount).map(::getChildAt).flatMap { if (it is ImageView && it.tag is IconChoice) listOf(it) else if (it is ViewGroup) it.icons() else emptyList() }
     private fun moment(r: IconChoice) = r.alive!!.moment(java.time.LocalDateTime.now(), App.of(context).icons.seconds())
-    override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); beat.go(v == VISIBLE && (all.any { it.alive != null } || made?.icons.orEmpty().any { it.alive != null })) }
+    override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); beat.go(v == VISIBLE && (all.any { it.alive != null } || made.any { m -> m.icons.any { it.alive != null } })) }
 
     private fun letter() = TextView(context).apply {
         maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(fore); gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(10), 0, 0, 0)
@@ -154,7 +158,7 @@ class IconGrid(context: Context, choices: List<IconChoice>, private val slow: Bo
 
     private inner class Icons : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun getItemCount() = rows.size
-        override fun getItemViewType(i: Int) = when (rows[i]) { is String -> 0; is IconChoice -> 1; else -> 2 }
+        override fun getItemViewType(i: Int) = when (rows[i]) { is String -> 0; is Made -> 2; else -> 1 }
         override fun onCreateViewHolder(p: ViewGroup, type: Int): RecyclerView.ViewHolder {
             if (type == 0) return Letter(letter().apply { layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, high) })
             if (type == 2) return First(Lines(context).apply { layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT); id = R.id.icons_made; setPadding(0, 0, 0, dp(8)) })
@@ -165,6 +169,7 @@ class IconGrid(context: Context, choices: List<IconChoice>, private val slow: Bo
             when (val r = rows[i]) {
                 is String -> (h as Letter).text.text = r
                 is IconChoice -> (h as Cell).show(r)
+                is Early -> (h as Cell).show(r.icon)
                 is Made -> (h as First).box.run { removeAllViews(); for (x in r.icons) cell(LARGE).let { addView(it.box, LayoutParams(dp(LARGE + 24), LayoutParams.WRAP_CONTENT)); it.show(x) } }
             }
         }

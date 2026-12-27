@@ -89,6 +89,7 @@
     <string name="widget_missing">%1$s\nWidget yüklü değil</string>
     <string name="search_icons">Simge ara</string>
     <string name="made_for">%1$s için yapılanlar</string>
+    <string name="similar_names">Benzer adlar</string>
     <string name="no_icons_found">Simge bulunamadı</string>
     <string name="search_widgets">Widget ara</string>
     <string name="widgets_about">Widget’larını görmek için bir uygulamaya dokunun. Eklemek için bir widget’a dokunun veya yerleştirmek için basılı tutup sürükleyin.</string>
