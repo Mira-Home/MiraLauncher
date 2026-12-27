@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: new owner, api: 26 }, { part: new files, api: 26 }, { part: new widgets, api: 31 }]
+        include: [{ part: new switch, api: 33 }, { part: new switch, api: 36 }, { part: new speech, api: 33 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
