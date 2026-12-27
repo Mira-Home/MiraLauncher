@@ -170,7 +170,7 @@ def glass():
             b = box(n); k = (b[0] // (W // 5), b[1] // (H // 8))
             if k in done: continue
             done.add(k); home(.5); d.long_click(*mid(b), .9); record(f'{tag} hold {label(n)} {k}', 1.1); d.press('back'); time.sleep(.4)
-        home(.5); H = {(label(n), tuple(box(n))) for n in mine(tree())}; f = seen('Things'); tap(f) if f is not None else None; record(tag + ' folder', 1.4); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and label(n) != 'Inside' and (label(n), tuple(box(n))) not in H][:6]
+        home(.5); there = {(label(n), tuple(box(n))) for n in mine(tree())}; f = seen('Things'); tap(f) if f is not None else None; record(tag + ' folder', 1.4); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and label(n) != 'Inside' and (label(n), tuple(box(n))) not in there][:6]
         for n in (L[:1] + L[-1:]): d.long_click(*mid(box(n)), .9); record(f'{tag} folder, hold {label(n)}', 1.1); d.press('back'); time.sleep(.6)
         n = seen('Inside'); tap(n) if n is not None else None; record(tag + ' folder in a folder', 1.4); d.press('back'); d.press('back')
         home(.5); up(); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and box(n)[1] > H * .15]; record(tag + ' drawer')
@@ -230,9 +230,19 @@ def update():
         page('backup'); record('backup in 0.4.0'); press(w('back_up')); record('where', 2); press(w('save'), 0); time.sleep(2); record('where to'); press('save', 0, None); time.sleep(3); record('saved'); say(sh('ls -la /sdcard/Download'))
     guard('0.4.0', set_up); n1 = sh(f'ls -laR {DATA}/files {DATA}/databases'); say(adb('install', '-r', 'new.apk', t=180)); time.sleep(5); d.press('home'); time.sleep(5); say(sh(f'dumpsys package {N} | grep versionName')); now = prefs(); lost = {k: (v, now.get(k)) for k, v in before.items() if now.get(k) != v}
     note('every setting is still there', not lost, lost); scenes('0.5.0'); page('themes', 2); record('themes in 0.5.0, below'); page('themes'); record('themes in 0.5.0'); note('its theme is still there', seen('From before.*') is not None); press('From before.*', 4); record('the theme from before'); a = press(w('theme_apply')); note('and can be used', a); press(w('go_home')); time.sleep(3); scenes('its own theme', ('home', 'drawer')); say(n1)
+    def stored(q, f):
+        # What is on the disk after an import, not only what the pictures show.
+        reset({'icon_shape': 'CIRCLE'}); adb('logcat', '-c'); sh(f'cp /sdcard/Download/{f} {DATA}/files/old.mirabackup; chown $(stat -c %u:%g {DATA}) {DATA}/files/old.mirabackup; restorecon -R {DATA}/files; am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/old.mirabackup -t application/octet-stream'); time.sleep(3); t = time.time(); press(w('import_button')); L = []
+        for k in range(8):
+            now = prefs(); L.append((round(time.time() - t, 1), len(now), sum(now.get(k) != v for k, v in before.items())))
+            if k == 3: press(w('go_home'), 0)
+            time.sleep(1.5)
+        note(f'stored {q}', L[-1][2] == 0, L)
+        if L[-1][2]: say(sh(f'ls -laZ {DATA}/shared_prefs; ls -dZ {DATA}; ps -A -Z | grep {N}'), sh('logcat -d | grep -i "SharedPref\\|avc.*mira\\|Couldn.t\\|AndroidRuntime\\|Killing.*mira\\|Start proc.*mira\\|Force stop" | tail -40'))
     def back():
         f = next((x.strip() for x in sh('ls /sdcard/Download').split('\n') if 'mirabackup' in x), None); note('a backup from 0.4.0', f); reset({'icon_shape': 'CIRCLE'}); sh(f'cp /sdcard/Download/{f} {DATA}/files/old.mirabackup; chown $(stat -c %u:%g {DATA}) {DATA}/files/old.mirabackup; restorecon -R {DATA}/files; am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/old.mirabackup -t application/octet-stream'); time.sleep(3); record('that backup'); press(w('import_button')); time.sleep(3); record('brought back'); press(w('go_home')); time.sleep(4)
         now = prefs(); lost = {k: (v, now.get(k)) for k, v in before.items() if now.get(k) != v}; note('all of it is back', not lost, lost); scenes('from the backup', ('home', 'page2', 'drawer', 'folder')); page('themes', 2); record('themes from the backup')
+        for q in range(6): guard(f'stored {q}', lambda: stored(q, f))
     guard('back', back)
 
 LANGS = 'de ar ja hi ru fr es it nl pl pt-BR hr eo in ko tr uk vi zh-CN zh-TW'.split()
