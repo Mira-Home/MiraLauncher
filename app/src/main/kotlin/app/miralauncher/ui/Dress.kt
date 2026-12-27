@@ -225,12 +225,12 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
     private val lab = DoubleArray(3)
 
     /** What [c] becomes, which was on [was] and is on [on] now. */
-    private fun turned(c: Int, was: Int?, on: Int, pen: Int): Int {
+    private fun turned(c: Int, was: Int?, on: Int, pen: Int, /** How much of it has to stand out: small words need more than pictures. */ least: Double = SEEN): Int {
         if (Color.alpha(c) == 0) return c
         fun reads(x: Int) = ColorUtils.calculateContrast(ColorUtils.compositeColors(x, on), on)
-        if (!neutral(c)) return if (bare) c else (0..5).map { ColorUtils.blendARGB(c, ColorUtils.setAlphaComponent(pen, Color.alpha(c)), it / 5f) }.firstOrNull { reads(it) >= 3 } ?: pen
+        if (!neutral(c)) return if (bare) c else (0..10).map { ColorUtils.blendARGB(c, ColorUtils.setAlphaComponent(pen, Color.alpha(c)), it / 10f) }.firstOrNull { reads(it) >= least } ?: pen
         val a = when (stood(c, was)) { in .85..9.0 -> 1f; in .62..1.0 -> .8f; in .35..1.0 -> .66f; else -> .4f }
-        return generateSequence(a) { it + .1f }.takeWhile { it < 1 }.map { ColorUtils.setAlphaComponent(pen, (Color.alpha(pen) * it).toInt()) }.firstOrNull { a < .5f || reads(it) >= 3.5 } ?: pen
+        return generateSequence(a) { it + .1f }.takeWhile { it < 1 }.map { ColorUtils.setAlphaComponent(pen, (Color.alpha(pen) * it).toInt()) }.firstOrNull { a < .5f || reads(it) >= maxOf(3.5, least) } ?: pen
     }
 
     /** How much writing in [c] stood out from [was], where 1 is as much as black or white would have: on some grounds that is not a lot. */
@@ -242,12 +242,13 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
 
     private fun write(v: TextView, was: Int?, on: Int, pen: Int) {
         val w = of(v); if (v.textColors !== w.text) w.textWas = v.textColors
-        val own = w.textWas ?: return; val to = turned(own.defaultColor, was, on, pen)
+        val own = w.textWas ?: return; val least = if (v.textSize < LARGE * v.resources.displayMetrics.density) READS.toDouble() else SEEN
+        val to = turned(own.defaultColor, was, on, pen, least)
         if (v.currentTextColor != to) { w.text = ColorStateList.valueOf(to); v.setTextColor(w.text) }
         val t = v.text
         // Single words may have a colour of their own.
         if (t is Spanned && t !== w.words) t.getSpans(0, t.length, ForegroundColorSpan::class.java).let { all ->
-            val new = all.map { it to turned(it.foregroundColor, was, on, pen) }.filter { (s, c) -> s.foregroundColor != c }
+            val new = all.map { it to turned(it.foregroundColor, was, on, pen, least) }.filter { (s, c) -> s.foregroundColor != c }
             if (new.isNotEmpty()) v.text = SpannableStringBuilder(t).apply { for ((s, c) in new) { val at = Triple(getSpanStart(s), getSpanEnd(s), getSpanFlags(s)); removeSpan(s); setSpan(ForegroundColorSpan(c), at.first, at.second, at.third) } }
             w.words = v.text
         }
@@ -362,6 +363,8 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         }
         /** How far words stand out from glass, and how much of its own colour that keeps, as for folders. */
         const val READS = 5f; private const val THIN = .15f
+        /** Enough for what is large, and from how many dp on words are that. */
+        private const val SEEN = 3.3; private const val LARGE = 24
 
         /** Android's own shades, from which many apps take their colours, all in the hue of [accent]. */
         fun palette(accent: Int) = SparseIntArray().apply {

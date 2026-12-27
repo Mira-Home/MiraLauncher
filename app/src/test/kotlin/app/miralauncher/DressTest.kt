@@ -140,6 +140,17 @@ class DressTest {
         assertTrue(reads(w.all().filterIsInstance<TextView>().first().currentTextColor, d.ground) >= 4.5)
     }
 
+    /** A line in the calendar's violet could hardly be read on glass. */
+    @Test fun smallWordsStandOutMoreThanLargeOnes() {
+        for (theme in listOf("glass", "aurora", "mira", "chalk", "retro")) for (style in listOf(Dress.THEME, Dress.GLASS)) for (own in listOf(0xFF6A4C93, 0xFF44546F, 0xFFB3261E, 0xFF757575)) {
+            use(theme); val d = dress(style); val v = column(say("Small", own.toInt(), 14f), say("Large", own.toInt(), 40f)).apply { background = wall(Color.WHITE, 8) }; val h = host(v); d.over(h)
+            val (small, large) = v.all().filterIsInstance<TextView>().toList(); val say = "$theme, $style, ${java.lang.Long.toHexString(own)}"
+            val end = maxOf(reads(Color.WHITE, d.ground), reads(Color.BLACK, d.ground))
+            assertTrue("$say small ${reads(small.currentTextColor, d.ground)} of $end", reads(small.currentTextColor, d.ground) >= minOf(5.0, end) - .01)
+            assertTrue("$say large ${reads(large.currentTextColor, d.ground)}", reads(large.currentTextColor, d.ground) >= 3.3)
+        }
+    }
+
     @Test fun eachPartHasABackgroundOfItsOwn() {
         for (theme in listOf("mira", "chalk", "glass", "neon")) for (style in listOf(Dress.THEME, Dress.GLASS)) for (picture in listOf(false, true)) {
             use(theme); val d = dress(style); val v = messages(); val body = v.named<ViewGroup>("body"); val plate = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_XY; setImageDrawable(ColorDrawable(Color.WHITE)) }
