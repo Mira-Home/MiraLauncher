@@ -462,7 +462,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun searchBar(fixed: Boolean = false): View = SearchBar(this).apply {
         if (fixed) ownMenu(this)
     }
-    private fun ownMenu(bar: View) = bar.setOnLongClickListener { v -> boundsInRoot(v).let { b -> menu(barRows(), b.centerX(), b.top, b.bottom) }; true }
+    private fun ownMenu(bar: View) = bar.setOnLongClickListener { v -> boundsInRoot(v).let { b -> menu(barRows(), b.centerX(), b.top, b.bottom, v) }; true }
 
     private fun barRows() = listOf(
         MenuRow(str(R.string.paste)) { openSearch(getSystemService(android.content.ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()) },
@@ -674,19 +674,22 @@ class LauncherActivity : AppCompatActivity() {
     /** Only the innermost folder shows. Going back brings the one it is in into view again. */
     private fun showInnermost() { folders.forEachIndexed { i, f -> f.visibility = if (i == folders.lastIndex) View.VISIBLE else View.INVISIBLE }; greyBehind(); blurBehind() }
 
+    private val blurred = java.util.WeakHashMap<View, Float>()
     /** Behind glass, things are out of focus. Android has offered this since version 12. */
     private fun blurBehind() {
         if (android.os.Build.VERSION.SDK_INT < 31) return
-        val on = look.glass && folders.isNotEmpty()
-        val r = dp(14).toFloat()
-        for (v in listOf(home, drawer)) v.setRenderEffect(if (on) android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.DECAL) else null)
-        window.setBackgroundBlurRadius(if (on || look.glass && (drawer.isOpen || search != null)) dp(28) else 0)
+        val on = look.glass && folders.isNotEmpty(); val back = if (held != null) focus else 0f
+        for (i in 0 until root.childCount) root.getChildAt(i).let { v ->
+            val r = dp(14) * maxOf(if (on && (v === home || v === drawer)) 1f else 0f, if (v is PopupMenu || v is Held) 0f else back)
+            if ((blurred[v] ?: 0f) != r) { blurred[v] = r; v.setRenderEffect(if (r > .5f) android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP) else null) }
+        }
+        window.setBackgroundBlurRadius((dp(28) * if (on || look.glass && (drawer.isOpen || search != null)) 1f else back).toInt())
     }
 
     /** What lies behind an open folder loses its colours, so that the folder stands out. */
     private fun greyBehind() {
         val grey = folders.isNotEmpty() && app.prefs[P.folderGrey]
-        app.backdrop.dull = grey || look.glass && folders.isNotEmpty()
+        app.backdrop.dull = grey || look.glass && folders.isNotEmpty() || held != null
         for (v in listOf(home, drawer)) if (grey != (v.layerType == View.LAYER_TYPE_HARDWARE)) v.setLayerType(if (grey) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE,
             if (grey) Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(.12f) }) } else null)
     }
@@ -728,13 +731,56 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     fun closeWidgets() { widgetPanel?.let { widgetPanel = null; hideKeyboard(); root.removeView(it); fadeHome(true) } }
-    fun closePopup() { popup?.let(root::removeView); popup = null }
+    /** [now]: without anything still on its way out, as when a drag begins. */
+    fun closePopup(now: Boolean = false) {
+        val p = popup ?: return; popup = null
+        if (now) root.removeView(p) else p.leave { root.removeView(p) }
+        if (held != null) focusTo(0f, now)
+    }
+
+    /** While a menu of glass is open, everything steps back behind it, except [v], which it belongs to. */
+    @androidx.annotation.RequiresApi(31) private inner class Held(val v: View) : View(this@LauncherActivity) {
+        private val at = boundsInRoot(v)
+        init { outlineProvider = null; elevation = dp(19).toFloat(); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO; v.transitionAlpha = 0f }
+        private var out = true
+        /** Among the others again, where it was. */
+        fun putBack() { out = false; v.transitionAlpha = 1f }
+        fun letGo() { putBack(); root.removeView(this) }
+        override fun onDraw(c: Canvas) {
+            c.drawColor((0x24 * focus).toInt() shl 24); if (!out) return
+            c.save(); c.translate(at.left.toFloat(), at.top.toFloat())
+            if (v is IconView) { val b = v.iconBounds(); val k = 1 + .06f * focus; c.scale(k, k, b.centerX(), b.centerY()); v.drawAtRest(c) } else v.draw(c)
+            c.restore()
+        }
+    }
+    private var held: Held? = null
+    /** How far everything else has stepped back, up to 1. */
+    private var focus = 0f
+    private var focusing: android.animation.ValueAnimator? = null
+
+    private fun hold(v: View) {
+        if (android.os.Build.VERSION.SDK_INT < 31 || !look.glassy(look.popup)) return
+        held?.letGo(); held = Held(v).also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
+        app.backdrop.kept = v; greyBehind(); focusTo(1f, false)
+    }
+    private fun focusTo(to: Float, now: Boolean) {
+        val before = focusing; focusing = null; before?.cancel()
+        fun at(x: Float) { focus = x; blurBehind(); held?.invalidate() }
+        fun done() { at(to); if (to == 0f && android.os.Build.VERSION.SDK_INT >= 31) { held?.letGo(); held = null; app.backdrop.kept = null; greyBehind() } }
+        val ms = if (now) 0 else look.ms(if (to > 0) 260 else 170); if (ms <= 0) return done()
+        focusing = android.animation.ValueAnimator.ofFloat(focus, to).apply {
+            duration = ms; addUpdateListener { if (focusing === this) at(it.animatedValue as Float) }
+            addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(a: android.animation.Animator) { if (focusing === a) { focusing = null; done() } } }); start()
+        }
+    }
     fun closeResize() { resize?.let(root::removeView); resize = null }
     fun goHomePage() = workspace.goTo(app.prefs[P.defaultPage])
 
-    fun menu(rows: List<MenuRow>, x: Int, top: Int, bottom: Int) {
-        closePopup()
-        popup = PopupMenu(this, look, ground(), rows, resources.displayMetrics.widthPixels - insets.left - insets.right - dp(16), ::closePopup).also { it.show(root, insets, x, top, bottom) }
+    /** A menu for what has its middle at [x], and goes from [top] to [bottom]. [of]: what was held for it, if it was not a button for a menu. */
+    fun menu(rows: List<MenuRow>, x: Int, top: Int, bottom: Int, of: View? = null) {
+        closePopup(); of?.let(::hold)
+        val half = if (of is IconView) (of.iconBounds().width() / 2).toInt() else 0; val tall = maxOf(top - insets.top, root.height - insets.bottom - bottom) - dp(18)
+        popup = PopupMenu(this, look, ground(), rows, resources.displayMetrics.widthPixels - insets.left - insets.right - dp(16), tall) { closePopup() }.also { it.show(root, insets, x, top, bottom, half); if (it.covers && android.os.Build.VERSION.SDK_INT >= 31) held?.putBack() }
     }
 
     /** Holding an empty spot: the page steps back, with everything for the home screen as a whole around it. */
@@ -771,13 +817,13 @@ class LauncherActivity : AppCompatActivity() {
             rows += MenuRow(str(R.string.install), symbol = R.drawable.ic_store) { actions.install(pkg) }
             if (!locked) offer(MenuEntry.EDIT) { editApp(item) }
             offer(MenuEntry.REMOVE) { app.apps.dismiss(pkg, true); rebuild() }
-            return menu(rows, b.centerX(), b.top, b.bottom)
+            return menu(rows, b.centerX(), b.top, b.bottom, v)
         }
         if ("SHORTCUTS" in show && t is Launchable.App) app.apps.shortcuts(t.component.packageName, t.profile).take(5).forEach { s ->
             val target = Launchable.Shortcut(s.`package`, s.id, t.profile, (s.shortLabel ?: s.id).toString())
             offers += MenuRow(target.label, app.icons.of(target), drag = if (locked) null else { v -> root.arm(Item(target = target, title = target.label), v, true) }) { actions.open(target) }
         }
-        if (app.prefs[P.popupGroup] && offers.size > 1) rows += MenuRow(count(R.plurals.n_shortcuts, offers.size)) { menu(offers, b.centerX(), b.top, b.bottom) } else rows += offers
+        if (app.prefs[P.popupGroup] && offers.size > 1) rows += MenuRow(count(R.plurals.n_shortcuts, offers.size)) { menu(offers, b.centerX(), b.top, b.bottom, v) } else rows += offers
         if (t is Launchable.App && "NOTIFICATIONS" in show) BadgeService.notices["${t.component.packageName}#${t.profile}"].orEmpty().take(3).forEach { n -> rows.add(0, MenuRow(n.text) { actions.openNotice(n) }) }
         if (item.type == ItemType.SEARCH_BAR) rows += barRows()
         val group = groupOf(item)
@@ -800,7 +846,7 @@ class LauncherActivity : AppCompatActivity() {
         if (t is Launchable.App && "CLOSE" in show && Support.closeApps && t.profile <= 0) offer(MenuEntry.CLOSE) { actions.close(t) }
         if (t is Launchable.App && "SAVE" in show) offer(MenuEntry.SAVE) { actions.saveApk(t) }
         if (t is Launchable.App && "UNINSTALL" in show) offer(MenuEntry.UNINSTALL) { actions.uninstall(t) }
-        if (rows.isNotEmpty()) menu(rows, b.centerX(), b.top, b.bottom)
+        if (rows.isNotEmpty()) menu(rows, b.centerX(), b.top, b.bottom, v)
         if (!locked) root.arm(item, v, fromDrawer)
     }
 
@@ -1333,7 +1379,7 @@ class LauncherActivity : AppCompatActivity() {
 
         private fun start(e: MotionEvent) {
             val i = item ?: return; val v = source ?: return
-            cancelBelow(e); closePopup(); dragging = true
+            cancelBelow(e); closePopup(now = true); dragging = true
             if (isNew) { item = i.copy(id = 0); closeSearch(false); closeWidgets(); drawer.close(); fadeHome(true); if (folder?.folder == null) closeFolders() }
             val b = createBitmap(maxOf(1, v.width), maxOf(1, v.height)).also { Canvas(it).let { c -> if (v is IconView) v.drawAtRest(c) else v.draw(c) } }
             shadow = ImageView(context).apply {

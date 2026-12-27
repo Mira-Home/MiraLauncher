@@ -402,13 +402,11 @@ object IconStyle {
         override fun draw(c: Canvas) {
             val b = RectF(bounds); val body = if (part != null) RectF(part) else b; val seen = through != null && whole && on()?.let { through(c, it, body, round, path) } == true
             fill.alpha = (Color.alpha(color) * if (seen) thin else 1f).toInt().let { if (whole) it else it * light.alpha / 255 }
-            c.drawPath(path, fill); c.drawPath(path, sheen); c.save(); gap?.let(c::clipOutRect); light.draw(c, body); c.restore()
+            c.drawPath(path, fill); c.drawPath(path, sheen); light.draw(c, body)
         }
         private val whole get() = light.alpha == 255
         /** The part of it that has corners, if the [shape] has more, and the view it is drawn for if that has not taken it as its background. */
         var part: RectF? = null; var view: android.view.View? = null
-        /** Where the edge of that part is open to the rest. */
-        var gap: RectF? = null
         /** The view that this is the background of, or a part of that. */
         private fun on(): android.view.View? { var x: Any? = callback; while (x is android.graphics.drawable.Drawable) x = x.callback; return view ?: x as? android.view.View }
         /** Lets the panel cast a shadow in its own shape. */

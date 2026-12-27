@@ -203,6 +203,9 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
 
         fun textOn(bg: Int): Int = if (ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(bg, 255)) > .35) 0xFF202124.toInt() else Color.WHITE
 
+        /** Red for what cannot be undone, on [ground]. If red cannot be read there, it stays [ink]. */
+        fun warning(ink: Int, ground: Int): Int = (if (ink == Color.WHITE) listOf(0xFFFF6961, 0xFFFF9A94) else listOf(0xFFD70015, 0xFFA8000F)).map { it.toInt() }.firstOrNull { ColorUtils.calculateContrast(it, ground or Color.BLACK) >= 4.5 } ?: ink
+
         /** What to darken a pale ground with, or to lighten a dark one: near black or white if it is grey, or else of its hue, as plain grey on a coloured ground looks dull. */
         fun tone(ground: Int): Int {
             val hsl = FloatArray(3); ColorUtils.colorToHSL(ground or Color.BLACK, hsl); val dark = textOn(ground) == Color.WHITE

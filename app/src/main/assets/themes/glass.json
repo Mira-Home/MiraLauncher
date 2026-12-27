@@ -4,7 +4,7 @@
   "id": "mira.glass",
   "name": "Glass",
   "author": "Mira",
-  "version": "1",
+  "version": "2",
   "wallpaper": "mira:glass",
   "palette": {
     "card": "#2EFFFFFF"
@@ -32,7 +32,8 @@
       "shape": "squircle"
     },
     "menus": {
-      "color": "#E0F4F6FA"
+      "color": "#E0F4F6FA",
+      "radius": 26
     },
     "search": {
       "color": "#E0EFF2F8",

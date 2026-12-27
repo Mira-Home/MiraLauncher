@@ -63,7 +63,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Right-to-left layout | Every screen is tested to be the mirror image of the other direction |
 | Automation (Tasker and similar) | Tested with commands from outside Mira; not with Tasker itself |
 | Nova import: layout, dock, folders, drawer, icons, settings | Tested with one real backup and one made by hand; settings: unit tests, written after changing each option in Nova 9 |
-| Liquid glass: clear icons and panels with lit edges, blur behind open folders (Android 12 and newer), and edges that bend what is behind them (Android 13 and newer) | Unit tests that draw as a graphics chip does; emulator tests of where the wallpaper is |
+| Liquid glass: clear icons and panels with lit edges, blur behind open folders and the long-press menu (Android 12 and newer), and edges that bend what is behind them (Android 13 and newer) | Unit tests that draw as a graphics chip does; emulator tests of where the wallpaper is |
 | Icons bounce in the direction of a swipe on them | Unit tests |
 | Folder animations: grow, pop, circle, fade, slide, unfold, flip, with an adjustable length | Unit tests |
 | Report a problem: a summary for bug reports without private details | Unit tests |

@@ -1,5 +1,6 @@
 package app.miralauncher.ui
 
+import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
@@ -19,6 +20,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -68,16 +71,20 @@ enum class MenuEntry(@StringRes val label: Int, @DrawableRes val symbol: Int, @S
  * Long-press menu: what can be done with the icon as a strip of buttons, and what the app itself offers below. It points at
  * what it belongs to. It lives in the launcher window so a drag can continue underneath it.
  * [ground] is the colour of what it lies on, and [room] how wide it may get at most.
+ *
+ * One of glass is a thick piece of it that grows out of what was held, without an arrow or a line around it. Each entry has a line of its own, unless
+ * that takes more than [tall], the height there is next to the icon.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility", "RtlHardcoded")
-class PopupMenu(c: Context, private val look: Look, private val ground: Int?, rows: List<MenuRow>, room: Int, private val close: () -> Unit) : FrameLayout(c) {
+class PopupMenu(c: Context, private val look: Look, private val ground: Int?, rows: List<MenuRow>, room: Int, tall: Int = Int.MAX_VALUE, private val close: () -> Unit) : FrameLayout(c) {
     private val bg = look.popup
     private val ink = Look.textOn(look.seen(bg, ground))
+    private val glassy = look.glassy(bg)
     /** One or two buttons and nothing else would be a tiny menu: those get lines of their own instead. */
-    private val lines = rows.size <= 2
+    private val lines = rows.size <= 2 || glassy && rows.size * dp(LINE) + 2 * dp(MARGIN) + dp(PARTING) <= tall
     private val strip = if (lines) emptyList() else rows.filter { it.symbol != 0 && !it.line }
     /** Lies over the background, which may be glass. */
-    private val tint = if (strip.size < rows.size) ColorUtils.setAlphaComponent(ink, 18) else Color.TRANSPARENT
+    private val tint = if (strip.size < rows.size && !glassy) ColorUtils.setAlphaComponent(ink, 18) else Color.TRANSPARENT
     private val beak = dp(8)
     private var below = false
     private var beakX = 0f
@@ -95,12 +102,14 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
     init {
         setWillNotDraw(false)
         // The shadow is that of the whole, not of a part in it, where it would be cut off at the edge.
-        elevation = dp(10).toFloat()
+        elevation = dp(if (glassy) 20 else 10).toFloat()
         outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) {
             if (Build.VERSION.SDK_INT >= 30) o.setPath(shape) else o.setRoundRect(body.left.toInt(), body.top.toInt(), body.right.toInt(), body.bottom.toInt(), round)
             o.alpha = Color.alpha(bg) / 255f
         } }
-        val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; if (glassy) setPadding(0, dp(MARGIN), 0, dp(MARGIN)) }
+        /** Between what the app itself offers and what can be done with it. */
+        fun part() = col.addView(View(c).apply { setBackgroundColor(ColorUtils.setAlphaComponent(ink, 34)) }, LinearLayout.LayoutParams(-1, maxOf(1, dp(1) / 2)).apply { marginStart = dp(18); marginEnd = dp(18); topMargin = dp(PARTING / 2); bottomMargin = dp(PARTING / 2) })
         val names = strip.map { row -> NameText(c, 11f).apply { text = row.label; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(3), dp(1), 0) } }
         // As wide as the names need, and longer ones get more of it.
         val needs = names.map { maxOf(it.need(), dp(60)) }
@@ -108,7 +117,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
         val less = maxOf(needs.sum() + dp(8) - room, 0) / strip.size.coerceAtLeast(1)
         val parts = strip.indices.chunked(if (names.indices.any { names[it].need() > (needs[it] - less) * 1.08f }) (strip.size + 1) / 2 else strip.size.coerceAtLeast(1))
         // The names of shortcuts get the room they need too, but not every long message, which would make it as wide as the screen.
-        val words = TextView(c).apply { textSize = 15f }.paint
+        val words = TextView(c).apply { textSize = if (glassy) 16f else 15f }.paint
         val rowNeeds = rows.filter { it !in strip }.maxOfOrNull { r -> ceil(words.measureText(r.label)).toInt() + dp(2) + (if (r.symbol != 0 || r.icon != null) dp(40) else 0) + if (r.drag != null) dp(64) else dp(28) } ?: 0
         val width = minOf(maxOf(dp(230), (parts.maxOfOrNull { p -> p.sumOf(needs::get) } ?: 0) + dp(8), minOf(rowNeeds, (dp(280) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())), room)
         for (part in parts) col.addView(LinearLayout(c).apply {
@@ -120,12 +129,17 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
                 setOnClickListener { close(); row.act() }
             }, LinearLayout.LayoutParams(needs[i], dp(62), 1f)) }
         }, LinearLayout.LayoutParams(width, -2))
-        for (row in rows) if (row !in strip) col.addView(LinearLayout(c).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(14), 0, dp(if (row.drag != null) 6 else 14), 0); background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), 0f)
+        val rest = rows.filter { it !in strip }; if (glassy && strip.isNotEmpty() && rest.isNotEmpty()) part()
+        for ((i, row) in rest.withIndex()) {
+          if (glassy && i > 0 && (row.symbol == 0) != (rest[i - 1].symbol == 0)) part()
+          val ink = if (glassy && row.symbol == R.drawable.ic_uninstall) Look.warning(ink, look.seen(bg, ground)) else ink
+          col.addView(LinearLayout(c).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(if (glassy) 12 else 14), 0, dp(if (row.drag != null) 6 else 14), 0)
+            background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), if (glassy) maxOf(round - dp(INSET), dp(8).toFloat()) else 0f)
             val icon = ImageView(c).apply { setImageBitmap(row.icon) }
-            if (row.symbol != 0) { icon.setImageResource(row.symbol); icon.imageTintList = ColorStateList.valueOf(ink); addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) }) }
-            else if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })
-            addView(TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = row.label; textSize = 15f; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (row.symbol != 0) { icon.setImageResource(row.symbol); icon.imageTintList = ColorStateList.valueOf(ink); if (glassy) icon.setPadding(dp(2), dp(2), dp(2), dp(2)); addView(icon, LinearLayout.LayoutParams(dp(if (glassy) 26 else 24), dp(if (glassy) 26 else 24)).apply { marginEnd = dp(if (glassy) 12 else 16) }) }
+            else if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(if (glassy) 26 else 28), dp(if (glassy) 26 else 28)).apply { marginEnd = dp(12) })
+            addView(TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = row.label; textSize = if (glassy) 16f else 15f; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
             row.drag?.let { drag ->
                 addView(ImageView(c).apply {
                     setImageResource(R.drawable.ic_handle); imageTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 110)); setPadding(dp(12), dp(12), dp(12), dp(12)); contentDescription = c.str(R.string.drag_to_home)
@@ -134,27 +148,42 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
                 setOnLongClickListener { drag(icon); true }
             }
             setOnClickListener { close(); row.act() }
-        }, LinearLayout.LayoutParams(width, dp(48)))
+          }, if (glassy) LinearLayout.LayoutParams(width - 2 * dp(INSET), dp(LINE)).apply { marginStart = dp(INSET); marginEnd = dp(INSET) } else LinearLayout.LayoutParams(width, dp(48)))
+        }
         card.addView(col)
     }
 
-    /** Above the icon if it fits there, otherwise below it. The icon has its middle at [x0], and goes from [top] to [bottom]. */
-    fun show(root: ViewGroup, insets: Rect, x0: Int, top: Int, bottom: Int) {
+    /** Whether there was no room for it beside what it belongs to, and it lies on that. */
+    var covers = false; private set
+
+    /** Above the icon if it fits there, otherwise below it. The icon has its middle at [x0], is twice as wide as [half], and goes from [top] to [bottom]. */
+    fun show(root: ViewGroup, insets: Rect, x0: Int, top: Int, bottom: Int, half: Int = 0) {
         card.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
         val w = card.measuredWidth
         val room = root.height - insets.top - insets.bottom - dp(16) - beak
         val h = minOf(card.measuredHeight, room)
-        val left = (x0 - w / 2).coerceIn(insets.left + dp(8), maxOf(insets.left + dp(8), root.width - insets.right - w - dp(8)))
+        // Without an arrow, it starts or ends where the icon does.
+        val left = (if (!glassy || half == 0) x0 - w / 2 else if (x0 <= root.width / 2) x0 - half else x0 + half - w).coerceIn(insets.left + dp(8), maxOf(insets.left + dp(8), root.width - insets.right - w - dp(8)))
         val above = top - h - beak - dp(2) >= insets.top + dp(8)
         below = !above && bottom + dp(2) + beak + h <= root.height - insets.bottom - dp(8)
         val corner = radius + beak
-        beakX = (x0 - left).toFloat().coerceIn(minOf(corner, w / 2).toFloat(), maxOf(w - corner, w / 2).toFloat())
+        beakX = if (glassy) -1f else (x0 - left).toFloat().coerceIn(minOf(corner, w / 2).toFloat(), maxOf(w - corner, w / 2).toFloat())
         hold(w, h)
         // Placed from the left, whichever way the language runs: x counts from there.
         root.addView(this, LayoutParams(w, h + 2 * beak, Gravity.TOP or Gravity.LEFT))
         x = left.toFloat()
-        y = (when { above -> top - h - 2 * beak - dp(2); below -> bottom + dp(2); else -> { beakX = -1f; insets.top + dp(8) } }).toFloat()
+        y = (when { above -> top - h - 2 * beak - dp(2); below -> bottom + dp(2); else -> { beakX = -1f; covers = true; insets.top + dp(8) } }).toFloat()
         draft(w, h)
+        if (glassy) {
+            // Out of the middle of what was held, wherever that is from here.
+            pivotX = x0 - x; pivotY = (top + bottom) / 2f - y; val ms = look.ms(340)
+            if (ms > 0) {
+                alpha = 0f; scaleX = .15f; scaleY = .15f; card.alpha = 0f
+                animate().scaleX(1f).scaleY(1f).setInterpolator(OvershootInterpolator(.9f)).setDuration(ms).start()
+                ObjectAnimator.ofFloat(this, View.ALPHA, 1f).setDuration(ms / 4).start(); card.animate().alpha(1f).setStartDelay(ms / 5).setDuration(ms / 3).start()
+            }
+            return
+        }
         val ms = look.ms(140)
         if (ms > 0) {
             pivotX = maxOf(beakX, 0f); pivotY = if (below) 0f else h + 2f * beak
@@ -162,10 +191,21 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
         }
     }
 
+    /** Whether it is on its way out, and no longer there to be touched. */
+    private var gone = false
+    /** Goes back into what it came from, then calls [done]. */
+    fun leave(done: () -> Unit) {
+        val ms = if (glassy) look.ms(170) else 0; gone = true
+        if (ms <= 0) return done()
+        card.animate().alpha(0f).setStartDelay(0).setDuration(ms / 2).start()
+        animate().scaleX(.3f).scaleY(.3f).alpha(0f).setInterpolator(AccelerateInterpolator()).setDuration(ms).withEndAction(done).start()
+    }
+    override fun dispatchTouchEvent(e: MotionEvent) = !gone && super.dispatchTouchEvent(e)
+
     /** Only to look at, above the middle of an icon. */
     fun still() = apply {
         card.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED); val w = card.measuredWidth; val h = card.measuredHeight
-        beakX = w / 2f; layoutParams = LayoutParams(w, h + 2 * beak); hold(w, h); draft(w, h)
+        beakX = if (glassy) -1f else w / 2f; layoutParams = LayoutParams(w, h + 2 * beak); hold(w, h); draft(w, h)
     }
 
     private fun hold(w: Int, h: Int) = addView(card, LayoutParams(w, h).apply { topMargin = beak; bottomMargin = beak })
@@ -178,9 +218,8 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
             p.reset(); p.addRoundRect(RectF(body).apply { inset(d, d) }, r, r, Path.Direction.CW)
             if (beakX >= 0) p.op(arrow(h, d), Path.Op.UNION)
         }
-        glass = if (look.glassy(bg)) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape, (context as? LauncherActivity)?.let { it.app.backdrop.parts(it, 10) }, look.thin(bg, ground, .6f)).apply {
-            part = body; view = this@PopupMenu; val y = if (below) body.top else body.bottom; val d = dp(3).toFloat()
-            if (beakX >= 0) gap = RectF(beakX - beak, y - d, beakX + beak, y + d); setBounds(0, 0, w, h + 2 * beak) } else null
+        glass = if (glassy) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape, (context as? LauncherActivity)?.let { it.app.backdrop.parts(it) }, look.thin(bg, ground, .6f)).apply {
+            part = body; view = this@PopupMenu; setBounds(0, 0, w, h + 2 * beak) } else null
     }
 
     /** The arrow, with a slightly rounded tip. It reaches a little into the menu, so that the two join without a seam. */
@@ -199,8 +238,13 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
 
     /** The line goes on top of everything, and all the way around: a shadow alone does not show on a dark background. */
     override fun dispatchDraw(c: Canvas) {
-        super.dispatchDraw(c)
+        super.dispatchDraw(c); if (glassy) return
         paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1).toFloat(); paint.color = ColorUtils.setAlphaComponent(ink, 38)
         c.drawPath(line, paint)
+    }
+
+    private companion object {
+        /** In dp, for a menu of glass: how tall a line is, what is above the first one and below the last, how far they are from its sides, and what parts two groups. */
+        const val LINE = 46; const val MARGIN = 8; const val INSET = 6; const val PARTING = 12
     }
 }

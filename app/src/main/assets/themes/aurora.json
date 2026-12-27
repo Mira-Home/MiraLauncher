@@ -4,7 +4,7 @@
   "id": "mira.aurora",
   "name": "Aurora",
   "author": "Mira",
-  "version": "1",
+  "version": "2",
   "wallpaper": "mira:aurora",
   "palette": {
     "paper": "#D9071A22",
@@ -42,7 +42,8 @@
       "shape": "circle"
     },
     "menus": {
-      "color": "#FB102E39"
+      "color": "#FB102E39",
+      "radius": 24
     },
     "search": {
       "color": "#EB071A22",

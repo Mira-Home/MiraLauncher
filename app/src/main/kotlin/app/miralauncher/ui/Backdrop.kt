@@ -51,6 +51,9 @@ class Backdrop(private val app: App) {
     /** While the home screen is grey or out of focus behind something. The wallpaper itself is not, so the real one has to be seen there. */
     var dull = false; set(v) { if (field != v) { field = v; all() } }
 
+    /** What stays as it is even then. */
+    var kept: View? = null
+
     /** How much of its light Android takes from the wallpaper, from 0 to 1. Mira's copy has all of it. */
     var dim = 0f; private set(v) { if (field != v) { field = v; all() } }
     /** From Android 15 on, that is a little if the wallpaper suits neither dark text nor a dark theme. If something else dims it further, as at bedtime, apps are not told. */
@@ -141,11 +144,11 @@ class Backdrop(private val app: App) {
     /** What is seen through a panel that lies right on the wallpaper. */
     val wallpaper: Through = { c, v, b, round, _ -> under(c, v, b, round) }
     /** And through one that lies above other parts of the home screen. */
-    fun parts(l: LauncherActivity, blur: Int): Through = { c, v, b, round, shape -> over(c, v, b, round, shape, l.root, blur) }
+    fun parts(l: LauncherActivity): Through = { c, v, b, round, shape -> over(c, v, b, round, shape, l.root) }
 
     /** Draws what is seen through a panel that is part of [v], at [b] there, with these corners as [Glass.Frame] takes them. Whether it could. */
     fun under(c: Canvas, v: View, b: RectF, round: FloatArray): Boolean {
-        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull) return false
+        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept) return false
         return programs!!.panel.draw(c, s, tone(s), at, v.dp(16).toFloat(), v.dp(30).toFloat()) { p ->
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setFloatUniform("corners", round); val r = round.max()
             if (round.all { it == r }) c.drawRoundRect(b, r, r, p) else c.drawPath(Path().apply { addRoundRect(b, FloatArray(8) { round[it / 2] }, Path.Direction.CW) }, p)
@@ -154,7 +157,7 @@ class Backdrop(private val app: App) {
 
     /** The same for something small in a shape of its own, which [key] tells from others. */
     fun under(c: Canvas, v: View, b: RectF, shape: Path, key: Any): Boolean {
-        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull) return false
+        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept) return false
         val f = fields.get(key) ?: field(shape, b).also { fields.put(key, it) }
         return programs!!.small.draw(c, s, tone(s), at, b.width() * .21f, b.width() * .39f) { p ->
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setInputBuffer("field", BitmapShader(f, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }); c.drawPath(shape, p)
@@ -162,10 +165,10 @@ class Backdrop(private val app: App) {
     }
 
     /**
-     * What is seen through something thicker that lies above other things in [root]: the wallpaper with those on it, out of focus by [blur] dp.
+     * What is seen through something thicker that lies above other things in [root]: the wallpaper with those on it, out of focus.
      * [shape] is what it is cut to, [round] how round the corners of [b] are, as [Glass.Frame] takes them.
      */
-    private fun over(c: Canvas, v: View, b: RectF, round: FloatArray, shape: Path, root: LauncherActivity.DragRoot, blur: Int): Boolean {
+    private fun over(c: Canvas, v: View, b: RectF, round: FloatArray, shape: Path, root: LauncherActivity.DragRoot): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33) return false
         val m = v.dp(24); val w = v.width + 2 * m; val h = v.height + 2 * m; val me = spot(v); val its = IntArray(2).also(root::getLocationOnScreen)
         val layer = layers.getOrPut(v) { RenderNode("glass") } as RenderNode; layer.setPosition(0, 0, w, h); val to = layer.beginRecording(w, h)
@@ -174,8 +177,8 @@ class Backdrop(private val app: App) {
             to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = tone(s); shader = BitmapShader(s.sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply { setTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
             to.scale(1 / me[2], 1 / me[2]); to.translate(its[0] - me[0], its[1] - me[1]); root.behind(v, to)
         } finally { layer.endRecording() }
-        val thick = programs!!.thick; thick.setFloatUniform("box", b.left + m, b.top + m, b.right + m, b.bottom + m); thick.setFloatUniform("corners", round); thick.setFloatUniform("rim", v.dp(16).toFloat()); thick.setFloatUniform("depth", v.dp(30).toFloat())
-        val r = v.dp(blur).toFloat()
+        val thick = programs!!.thick; thick.setFloatUniform("box", b.left + m, b.top + m, b.right + m, b.bottom + m); thick.setFloatUniform("corners", round); thick.setFloatUniform("rim", v.dp(22).toFloat()); thick.setFloatUniform("depth", v.dp(48).toFloat())
+        val r = v.dp(22).toFloat()
         layer.setRenderEffect(RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(thick, "content"), RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP)))
         c.save(); c.clipPath(shape); c.translate(-m.toFloat(), -m.toFloat()); c.drawRenderNode(layer); c.restore(); return true
     }

@@ -18,9 +18,12 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.*
 import app.miralauncher.TestPhone.all
+import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
+import app.miralauncher.ui.MenuEntry
+import app.miralauncher.ui.MenuRow
 import app.miralauncher.ui.PopupMenu
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
@@ -94,6 +97,38 @@ class GlassTest {
             l.closeFolders(); settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
             icon("Notes").performLongClick(); settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
             look("menu") { l.root.all().filterIsInstance<PopupMenu>().single() }
+        }
+    }
+
+    /** What is held for its menu stays as it is, everything else steps back, and all of it comes back afterwards. */
+    @Test fun aMenuOfGlassComesOutOfWhatIsHeld() {
+        furnish(); val icons = app.icons
+        launcher { l ->
+            val w = l.root.width; val h = l.root.height; fun wait() { settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS); settle() }
+            fun icon(name: String) = l.root.all().filterIsInstance<IconView>().first { it.isShown && it.label == name }
+            fun menus() = l.root.all().filterIsInstance<PopupMenu>()
+            fun words(m: PopupMenu) = m.all().filterIsInstance<android.widget.TextView>().filter { it.isShown }
+            icon("Notes").performLongClick(); wait(); var m = menus().single(); val held = icon("Notes")
+            assertEquals("it is drawn above the rest", 0f, held.transitionAlpha, 0f); assertEquals("the others are where they were", 1f, icon("Mail").transitionAlpha, 0f)
+            words(m).let { t -> assertTrue(t.size >= 4); assertEquals("each has a line of its own", t.size, t.map { v -> IntArray(2).also(v::getLocationInWindow)[1] }.distinct().size) }
+            val at = l.boundsInRoot(held).left + held.iconBounds().left; assertEquals("they start at the same place", at, m.x, 2f)
+            l.closePopup(); wait(); assertTrue(menus().isEmpty()); assertEquals(1f, held.transitionAlpha, 0f)
+            // One opened while the other is still on its way out.
+            icon("Phone").performLongClick(); wait(); l.closePopup(); icon("Mail").performLongClick(); wait(); assertEquals(1, menus().size); assertEquals(1f, icon("Phone").transitionAlpha, 0f); assertEquals(0f, icon("Mail").transitionAlpha, 0f)
+            l.closePopup(now = true); assertTrue(menus().isEmpty()); assertEquals(1f, icon("Mail").transitionAlpha, 0f)
+            fun rows(n: Int) = List(n) { i -> MenuRow(listOf("New message", "New private tab", "Scan", "Search")[i % 4], icon = icons.of(l.app.store.items.first { it.title == listOf("Mail", "Maps", "Clock", "Music")[i % 4] }), drag = {}) {} } +
+                MenuEntry.entries.filter { it.name in setOf("EDIT", "REMOVE", "INFO", "UNINSTALL") }.map { e -> MenuRow(app.getString(e.label), symbol = e.symbol) {} }
+            fun open(name: String, n: Int) { val v = icon(name); val b = l.boundsInRoot(v); val i = v.iconBounds(); l.menu(rows(n), b.left + i.centerX().toInt(), b.top + i.top.toInt(), b.top + i.bottom.toInt(), v); wait() }
+            fun on(b: Bitmap) { app.backdrop.stand(b); app.backdrop.away = true; val plain = chip(l.root, b); app.backdrop.away = false; until("the glass") { !chip(l.root, b).sameAs(plain) } }
+            for ((paper, night) in listOf(Wallpapers.LAGOON to false, Wallpapers.GLASS to false, Wallpapers.AURORA to true, Wallpapers.RETRO to false)) {
+                app.prefs[P.nightMode] = if (night) "ALWAYS" else "NEVER"; app.changed(); wait(); val b = Wallpapers.paint(paper, w, h); on(b)
+                open("Phone", 2); chip(l.root, b).save("menu-glass-${paper.lowercase()}"); l.closePopup(now = true); settle()
+            }
+            // Too many for the room there is: what can be done with the app moves together at the top.
+            open("Phone", 9); m = menus().single(); assertTrue("${m.height}", m.height < h); assertTrue(words(m).size > 9)
+            val b = Wallpapers.paint(Wallpapers.GLASS, w, h); on(b); wait(); assertEquals("nothing shines through it", 1f, icon("Phone").transitionAlpha, 0f); chip(l.root, b).save("menu-glass-many"); l.closePopup(now = true); settle()
+            icon("Media").performClick(); wait(); l.root.all().filterIsInstance<FolderWindow>().last().all().filterIsInstance<IconView>().first { it.label == "Maps" }.performLongClick(); wait(); chip(l.root, b).save("menu-glass-folder"); l.closePopup(now = true); l.closeFolders(); wait()
+            l.openDrawer(); wait(); l.root.all().filterIsInstance<AppDrawer>().single().all().filterIsInstance<IconView>().first { it.isShown && it.label == "Photos" }.performLongClick(); wait(); chip(l.root, b).save("menu-glass-drawer")
         }
     }
 

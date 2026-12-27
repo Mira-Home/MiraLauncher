@@ -71,7 +71,7 @@ class FolderWindow(
         panel.gravity = Gravity.CENTER_HORIZONTAL
         panel.isClickable = true
         panel.setPadding(dp(12), dp(12), dp(12), dp(12))
-        if (immersive) setBackgroundColor(look.folder) else { panel.background = look.panel(look.folder, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l, 12), look.thin(look.folder, ground, .7f)); if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
+        if (immersive) setBackgroundColor(look.folder) else { panel.background = look.panel(look.folder, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l), look.thin(look.folder, ground, .7f)); if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
         var heading: View? = null; var headingSize: LinearLayout.LayoutParams? = null
         if (prefs[P.folderTitle]) {
         val name = EditText(l).apply {
