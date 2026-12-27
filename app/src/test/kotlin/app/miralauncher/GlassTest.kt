@@ -59,10 +59,15 @@ class GlassTest {
     private fun Bitmap.save(name: String) { System.getenv("PICTURES")?.let { File(it, "$name.png").outputStream().use { o -> compress(Bitmap.CompressFormat.PNG, 100, o) } } }
     private fun until(what: String, done: () -> Boolean) { for (i in 0 until 200) { settle(); if (done()) return; Thread.sleep(20) }; fail("waited for $what in vain") }
 
-    /** What is still being found out about a wallpaper would be lost with the test that asked, and the next one would wait for it for ever. */
-    @org.junit.After fun rest() {
-        fun field(name: String) = Paper::class.java.getDeclaredField(name).apply { isAccessible = true }
-        until("the wallpaper to be known") { !field("busy").getBoolean(null) }; field("now").set(null, null)
+    /** The next test has another wallpaper of the same number. */
+    @org.junit.After fun rest() = Paper::class.java.getDeclaredField("now").run { isAccessible = true; set(null, null) }
+
+    /** What was still being found out when an app came to its end is never told. The next one has to look for itself. */
+    @Test fun aLookThatWasCutOffHoldsNobodyUp() {
+        Paper.look(object : android.content.ContextWrapper(app) { override fun getApplicationContext() = this }) { fail("told") }
+        for (i in 0 until 200) if (Thread.getAllStackTraces().keys.any { it.name == "wallpaper" }) Thread.sleep(20)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper().queue).reset()
+        var done = 0; Paper.look(app) { done++ }; Paper.look(app) { done++ }; until("both looks") { done == 2 }
     }
 
     private fun furnish() {

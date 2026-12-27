@@ -29,7 +29,8 @@ object Paper {
     /** The wallpaper with this number: its picture, if Mira has that, and its colours from top to bottom. */
     class Look(val id: Int, val picture: Bitmap?, val colours: IntArray)
     @Volatile var now: Look? = null; private set
-    private var busy = false; private val later = ArrayList<() -> Unit>()
+    /** The app that is looking just now. What another one had not finished when it ended does not count. */
+    private var busy: Context? = null; private val later = ArrayList<() -> Unit>()
 
     private fun folder(c: Context) = File(c.noBackupFilesDir, "wallpaper").apply { mkdirs() }
 
@@ -82,12 +83,11 @@ object Paper {
     /** Finds out about the wallpaper, unless it is known, and then runs [then] on the main thread. */
     fun look(context: Context, then: () -> Unit) {
         // The wallpaper may have changed since that began, so whoever asks now needs another look.
-        if (busy) { later += then; return }; busy = true
-        val c = context.applicationContext; val main = Handler(Looper.getMainLooper())
+        val c = context.applicationContext; if (busy === c) { later += then; return }; busy = c; later.clear(); val main = Handler(Looper.getMainLooper())
         thread(name = "wallpaper") {
             val found = try { read(c) } catch (_: RuntimeException) { null } catch (_: OutOfMemoryError) { null }
             main.post {
-                busy = false; if (found != null) now = found; val more = later.toList(); later.clear()
+                if (busy !== c) return@post; busy = null; if (found != null) now = found; val more = later.toList(); later.clear()
                 if (more.isNotEmpty()) look(c) { more.forEach { it() } }
                 then()
             }
