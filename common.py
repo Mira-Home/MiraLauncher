@@ -99,6 +99,8 @@ def swap(c):
 SWAPS = []; SWAPPED = [0.0]
 def stop(): swap('true')
 def keep(): swap(f'rm -rf /data/local/tmp/keep; cp -a {DATA} /data/local/tmp/keep')
+# If Mira is just writing, its file has another name for a moment, and this makes a new one that belongs to root: Mira could read that, but never change it.
+PUT = f'cat /data/local/tmp/p.xml > {XML}; rm -f {XML}.bak'
 def changed(more, base):
     """Stored settings with [more] in them, put where a swap can take them from."""
     r = E.fromstring(sh(f'cat {base}').encode())
@@ -110,7 +112,7 @@ def changed(more, base):
         else:
             s = E.SubElement(r, 'set', name=k)
             for x in v: E.SubElement(s, 'string').text = x
-    open('p.xml', 'wb').write(E.tostring(r)); adb('push', 'p.xml', '/data/local/tmp/p.xml'); return f'cat /data/local/tmp/p.xml > {XML}; rm -f {XML}.bak'
+    open('p.xml', 'wb').write(E.tostring(r)); adb('push', 'p.xml', '/data/local/tmp/p.xml'); return PUT + f'''; chown $(stat -c %u:%g {DATA}) {XML}; chmod 660 {XML}; chcon "$({label_of(DATA)})" {XML}'''
 def wrong(more): p = prefs(); return {k: p.get(k) for k, v in more.items() if p.get(k) != (v if isinstance(v, (bool, int, str)) else sorted(v))}
 def inject(more):
     c = changed(more, XML)

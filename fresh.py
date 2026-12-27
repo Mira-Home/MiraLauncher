@@ -356,6 +356,20 @@ def waking():
             say(sh(f"logcat -d -v time -b main,system,crash,events | grep -E 'Mira|locale|Locale|LauncherActivity|LocaleManager|app.miralauncher|onfigurationC' | grep -v 'avc:\\|SQLiteLog' | cut -c1-330 | head -60"))
             say(sh(f"dumpsys activity processes | grep -A60 'ProcessRecord.*app.miralauncher' | grep -i -E 'config|locale' | cut -c1-300 | head -12"))
 
+def unsaved():
+    """What an import does if the settings file belongs to root: that is how it is left if Mira is just writing while the script puts another there."""
+    import common as C
+    whole = C.changed
+    reset({'icon_shape': 'HEXAGON', 'badge_style': 'COUNT', 'drawer_cards': True}); before = prefs(); page('backup'); press(w('back_up')); time.sleep(1); press(w('save'), 0); time.sleep(2); press('save', 0, None); time.sleep(3); f = next((x.strip() for x in sh('ls /sdcard/Download').split('\n') if 'mirabackup' in x), None); say('backup', f)
+    def one(tag, bad):
+        # As Mira does it to write: the file gets another name first.
+        C.changed = (lambda more, base: (whole(more, base), f'mv {XML} {XML}.bak; ' + C.PUT)[1]) if bad else whole
+        try: reset({'icon_shape': 'CIRCLE'})
+        finally: C.changed = whole
+        say(tag, sh(f'ls -laZ {DATA}/shared_prefs/mira*')); sh('logcat -c'); sh(f'cp /sdcard/Download/{f} {DATA}/files/old.mirabackup; chown $(stat -c %u:%g {DATA}) {DATA}/files/old.mirabackup; restorecon -R {DATA}/files; am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/old.mirabackup -t application/octet-stream'); time.sleep(3); press(w('import_button')); time.sleep(3); record(tag + ' import'); press(w('go_home')); time.sleep(4); record(tag + ' home'); now = prefs(); lost = {k: (v, now.get(k)) for k, v in before.items() if now.get(k) != v}
+        note(f'{tag}: stored', not lost, lost); say(sh('logcat -d | grep -i "SharedPref\\|avc.*mira\\|Couldn.t" | tail -12'))
+    for q in range(3): guard(f'{q} usual', lambda: one(f'{q} usual', False)); guard(f"{q} root's", lambda: one(f"{q} root's", True))
+
 def owner():
     """Whether it is the label of its files alone that keeps Mira from opening its database: taken away, given back, taken away again."""
     own = sh(label_of(DATA)).strip(); less = 'u:object_r:app_data_file:s0'; say('own label', own)
