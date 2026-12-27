@@ -107,6 +107,22 @@ class GlassTest {
         val paper = Wallpapers.paint(Wallpapers.LAGOON, 90, 200); m.setBitmap(paper); Paper.keep(app, Paper.present(app)!!, Wallpapers.file(paper, Bitmap.CompressFormat.PNG, 100)); assertFalse("known", shown())
     }
 
+    /** From Android 15 on, a wallpaper that is neither light nor dark is dimmed a little. What is seen through glass has to be as dark. */
+    @Test fun glassIsAsDarkAsTheWallpaperBehindIt() {
+        furnish()
+        launcher { l ->
+            val w = l.root.width; val h = l.root.height; val paper = createBitmap(w, h).apply { eraseColor(0xFFC8C8C8.toInt()) }; assertTrue(Paper.hang(app, paper))
+            fun hints(k: Int) { l.wallpaperIs(android.app.WallpaperColors(Color.valueOf(0xFFC8C8C8.toInt()), null, null, k)); settle() }
+            val bar = l.root.all().first { it is app.miralauncher.ui.SearchBar && it.isShown }; val at = IntArray(2).also(bar::getLocationOnScreen)
+            fun through() = chip(l.root, paper).getPixel(at[0] + bar.width * 3 / 4, at[1] + bar.height / 2).let(Color::red)
+            app.backdrop.away = true; hints(android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT); val clear = through(); app.backdrop.away = false
+            assertEquals(0f, app.backdrop.dim, 0f); var light = through(); until("the glass") { light = through(); light != clear || Paper.now != null }
+            hints(0); assertEquals(.05f, app.backdrop.dim, .001f); until("dimmed glass") { through() < light }
+            val lost = light - through(); assertTrue("$light became ${light - lost}", lost in 3..11)
+            hints(android.app.WallpaperColors.HINT_SUPPORTS_DARK_THEME); assertEquals(0f, app.backdrop.dim, 0f)
+        }
+    }
+
     /** Glass that lets more through must still leave its words easy to read, whatever is behind it. */
     @Test fun wordsOnThinGlassCanBeRead() {
         app.prefs[P.glass] = true; val look = Look(app, app.prefs)

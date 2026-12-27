@@ -41,7 +41,7 @@ class GlassTest {
 
     private fun screen(name: String? = null): Bitmap = ins.uiAutomation.takeScreenshot()!!.copy(Bitmap.Config.ARGB_8888, false).also { b -> if (name != null) java.io.File(dir, "glass-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
 
-    /** A wallpaper on which each point says where it is: the redder, the further right, and the greener, the further down. */
+    /** A wallpaper on which each point says where it is: the redder, the further right, and the greener, the further down. Its blue tells whether Android dims it. */
     private fun chart(w: Int, h: Int) = createBitmap(w, h).apply { setPixels(IntArray(w * h) { Color.rgb(255 * (it % w) / w, 255 * (it / w) / h, 128) }, 0, w, 0, 0, w, h) }
 
     @Test fun theWallpaperIsWhereMiraTakesItToBe() {
@@ -52,13 +52,13 @@ class GlassTest {
                 onMain { app.prefs[P.dockEnabled] = false; app.changed() }
                 device.pressHome(); device.waitForIdle(); if (page == 1) device.swipe(w * 8 / 10, h / 2, w * 2 / 10, h / 2, 12); device.waitForIdle()
                 val spots = (2..8).flatMap { x -> (3..7).map { y -> w * x / 10 to h * y / 10 } }
-                fun off(b: Bitmap): Float = onMain { app.backdrop.place(w, h, pw, h) }!!.let { (k, x0, y0) -> spots.maxOf { (x, y) ->
-                    val c = b.getPixel(x, y); val sx = Color.red(c) / 255f * pw; val sy = Color.green(c) / 255f * h
-                    if (abs(Color.blue(c) - 128) > 12) 1f else maxOf(abs(x * k + x0 - sx), abs(y * k + y0 - sy)) / w
+                fun off(b: Bitmap): Float = onMain { app.backdrop.place(w, h, pw, h)!! + app.backdrop.dim }.let { (k, x0, y0, dim) -> spots.maxOf { (x, y) ->
+                    val c = b.getPixel(x, y); val light = 255 * (1 - dim); val sx = Color.red(c) / light * pw; val sy = Color.green(c) / light * h
+                    if (abs(Color.blue(c) - 128 * (1 - dim)) > 4) 1f else maxOf(abs(x * k + x0 - sx), abs(y * k + y0 - sy)) / w
                 } }
                 var best = 1f; for (i in 1..20) { best = off(screen()); if (best < .02f) break; Thread.sleep(500) }
                 val b = screen("chart-$wide-$page")
-                if (best >= .02f) wrong += "$name, page $page: off by $best of the width; " + onMain { app.backdrop.place(w, h, pw, h)!!.toList() } + spots.take(3).map { (x, y) -> b.getPixel(x, y).let { "$x,$y shows ${Color.red(it) / 255f * pw},${Color.green(it) / 255f * h}" } }
+                if (best >= .02f) wrong += "$name, page $page: off by $best of the width; " + onMain { "${app.backdrop.place(w, h, pw, h)!!.toList()}, dimmed by ${app.backdrop.dim}, " } + spots.take(3).map { (x, y) -> b.getPixel(x, y).let { "$x,$y shows ${Color.red(it) / 255f * pw},${Color.green(it) / 255f * h},${Color.blue(it)}" } }
             }
         }
         assertEquals("", wrong.joinToString("\n"))

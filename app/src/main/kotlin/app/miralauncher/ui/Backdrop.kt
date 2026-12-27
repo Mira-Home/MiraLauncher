@@ -1,9 +1,13 @@
 package app.miralauncher.ui
 
+import android.app.WallpaperColors
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.LightingColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -24,6 +28,7 @@ import app.miralauncher.settings.Paper
 import java.util.WeakHashMap
 import kotlin.concurrent.thread
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * Glass bends what is behind it, above all along its rounded rim. This lays the wallpaper under a piece of glass the way it is seen through it.
@@ -46,6 +51,16 @@ class Backdrop(private val app: App) {
     /** While the home screen is grey or out of focus behind something. The wallpaper itself is not, so the real one has to be seen there. */
     var dull = false; set(v) { if (field != v) { field = v; all() } }
 
+    /** How much of its light Android takes from the wallpaper, from 0 to 1. Mira's copy has all of it. */
+    var dim = 0f; private set(v) { if (field != v) { field = v; all() } }
+    /** From Android 15 on, that is a little if the wallpaper suits neither dark text nor a dark theme. If something else dims it further, as at bedtime, apps are not told. */
+    private fun dimmed(): Float {
+        if (Build.VERSION.SDK_INT < 35) return 0f
+        val hints = Wall.colors(app)?.colorHints ?: return 0f
+        return if (hints and (WallpaperColors.HINT_SUPPORTS_DARK_TEXT or WallpaperColors.HINT_SUPPORTS_DARK_THEME) == 0) DIM.coerceIn(0f, 1f) else 0f
+    }
+    private fun tone(s: Seen): ColorFilter? = if (dim == 0f || s === instead) null else (255 * (1 - dim)).roundToInt().let { LightingColorFilter(Color.rgb(it, it, it), 0) }
+
     /** Another picture that is shown in place of the wallpaper for now. It fills the screen, and stays where it is. */
     fun stand(p: Bitmap?) {
         if (Build.VERSION.SDK_INT < 33 || p == null && instead == null) return
@@ -62,6 +77,7 @@ class Backdrop(private val app: App) {
     fun refresh(on: Boolean) {
         if (Build.VERSION.SDK_INT < 33) return
         if (!on) { if (seen != null) { seen = null; all() }; return }
+        dim = dimmed()
         Paper.look(app) {
             val now = Paper.now; val p = now?.picture
             if (p == null) { if (seen != null) { seen = null; all() } } else if (seen?.id != now.id && working != now.id) {
@@ -130,7 +146,7 @@ class Backdrop(private val app: App) {
     /** Draws what is seen through a panel that is part of [v], at [b] there, with these corners as [Glass.Frame] takes them. Whether it could. */
     fun under(c: Canvas, v: View, b: RectF, round: FloatArray): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull) return false
-        return programs!!.panel.draw(c, s, at, v.dp(16).toFloat(), v.dp(30).toFloat()) { p ->
+        return programs!!.panel.draw(c, s, tone(s), at, v.dp(16).toFloat(), v.dp(30).toFloat()) { p ->
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setFloatUniform("corners", round); val r = round.max()
             if (round.all { it == r }) c.drawRoundRect(b, r, r, p) else c.drawPath(Path().apply { addRoundRect(b, FloatArray(8) { round[it / 2] }, Path.Direction.CW) }, p)
         }
@@ -140,7 +156,7 @@ class Backdrop(private val app: App) {
     fun under(c: Canvas, v: View, b: RectF, shape: Path, key: Any): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull) return false
         val f = fields.get(key) ?: field(shape, b).also { fields.put(key, it) }
-        return programs!!.small.draw(c, s, at, b.width() * .21f, b.width() * .39f) { p ->
+        return programs!!.small.draw(c, s, tone(s), at, b.width() * .21f, b.width() * .39f) { p ->
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setInputBuffer("field", BitmapShader(f, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }); c.drawPath(shape, p)
         }
     }
@@ -155,7 +171,7 @@ class Backdrop(private val app: App) {
         val layer = layers.getOrPut(v) { RenderNode("glass") } as RenderNode; layer.setPosition(0, 0, w, h); val to = layer.beginRecording(w, h)
         try {
             to.translate(m.toFloat(), m.toFloat())
-            to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { shader = BitmapShader(s.sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply { setTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
+            to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = tone(s); shader = BitmapShader(s.sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply { setTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
             to.scale(1 / me[2], 1 / me[2]); to.translate(its[0] - me[0], its[1] - me[1]); root.behind(v, to)
         } finally { layer.endRecording() }
         val thick = programs!!.thick; thick.setFloatUniform("box", b.left + m, b.top + m, b.right + m, b.bottom + m); thick.setFloatUniform("corners", round); thick.setFloatUniform("rim", v.dp(16).toFloat()); thick.setFloatUniform("depth", v.dp(30).toFloat())
@@ -181,13 +197,13 @@ class Backdrop(private val app: App) {
 
     @RequiresApi(33) private class Lens(code: String) {
         private val program = RuntimeShader(PAPER + BEND + code); private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private var of: Seen? = null
-        fun draw(c: Canvas, s: Seen, at: FloatArray, rim: Float, depth: Float, how: RuntimeShader.(Paint) -> Unit): Boolean {
+        fun draw(c: Canvas, s: Seen, tone: ColorFilter?, at: FloatArray, rim: Float, depth: Float, how: RuntimeShader.(Paint) -> Unit): Boolean {
             if (of !== s) {
                 fun input(b: Bitmap) = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
                 program.setInputShader("sharp", input(s.sharp)); program.setInputShader("soft", input(s.soft)); program.setFloatUniform("smaller", s.soft.width / s.sharp.width.toFloat(), s.soft.height / s.sharp.height.toFloat()); of = s
             }
             program.setFloatUniform("place", at); program.setFloatUniform("rim", rim); program.setFloatUniform("depth", depth)
-            paint.shader = program; program.how(paint); return true
+            paint.shader = program; paint.colorFilter = tone; program.how(paint); return true
         }
     }
 
@@ -196,18 +212,21 @@ class Backdrop(private val app: App) {
     private fun field(shape: Path, b: RectF): Bitmap {
         val n = FIELD; val f = Glass.field(Path(shape).apply { offset(-b.left, -b.top); transform(android.graphics.Matrix().apply { setScale(n / b.width(), n / b.height()) }) }, n, n)
         fun part(x: Float) = (x * 255).toInt().coerceIn(0, 255)
-        return Bitmap.createBitmap(IntArray(n * n) { i -> android.graphics.Color.rgb(part(f.outX[i] / 2 + .5f), part(f.outY[i] / 2 + .5f), part((f.depth[i] / n + EDGE) / DEEP)) }, n, n, Bitmap.Config.ARGB_8888)
+        return Bitmap.createBitmap(IntArray(n * n) { i -> Color.rgb(part(f.outX[i] / 2 + .5f), part(f.outY[i] / 2 + .5f), part((f.depth[i] / n + EDGE) / DEEP)) }, n, n, Bitmap.Config.ARGB_8888)
     }
 
     companion object {
         /** Whether enough of what is behind glass of this [color] is seen for it to matter how. */
-        fun shows(color: Int) = android.graphics.Color.alpha(color) in 1..0xB0
+        fun shows(color: Int) = Color.alpha(color) in 1..0xB0
         private const val SMALLER = 4; /** How far out of focus, in dp. */ private const val SOFT = 2.5f
         private const val FIELD = 96; private const val DEEP = .4f; private const val EDGE = .04f
         /** How much larger than the screen Android has the wallpaper at rest. Phones may have a number of their own. */
-        private val LARGEST: Float by lazy {
-            @Suppress("DiscouragedApi") val id = Resources.getSystem().getIdentifier("config_wallpaperMaxScale", "dimen", "android")
-            try { if (id != 0 && Build.VERSION.SDK_INT >= 29) Resources.getSystem().getFloat(id) else 1f } catch (_: Resources.NotFoundException) { 1f }
+        private val LARGEST by lazy { number("config_wallpaperMaxScale", 1f) }
+        /** How much Android dims a wallpaper that it dims. The same goes for this. */
+        private val DIM by lazy { number("config_wallpaperDimAmount", 0f) }
+        private fun number(name: String, otherwise: Float): Float {
+            @Suppress("DiscouragedApi") val id = Resources.getSystem().getIdentifier(name, "dimen", "android")
+            return try { if (id != 0 && Build.VERSION.SDK_INT >= 29) Resources.getSystem().getFloat(id) else otherwise } catch (_: Resources.NotFoundException) { otherwise }
         }
 
         private const val BOX = """
