@@ -32,7 +32,7 @@ def gestures():
         check('gesture ' + k, {f'gesture_{k}': A + 'APP_DRAWER', **({'desktop_pages': 1} if k in ('swipe_left', 'swipe_right') else {})}, do)
 def actions():
     sh(f'settings put secure enabled_accessibility_services {N}/.service.ActionService; settings put secure accessibility_enabled 1'); time.sleep(2)
-    want = {'APP_DRAWER': drawer_open, 'APP_SEARCH': keyboard, 'WEB_SEARCH': None, 'VOICE_SEARCH': None, 'ASSISTANT': None, 'EXPAND_NOTIFICATIONS': lambda: 'NotificationShade' in focus() or find('Clear all|Silent|Manage|No notifications', pkg='com.android.systemui') is not None, 'EXPAND_QUICK_SETTINGS': lambda: 'NotificationShade' in focus(), 'RECENT_APPS': lambda: N + '/.ui' not in focus(), 'PREVIOUS_APP': None, 'POWER_MENU': None, 'SCREENSHOT': None,
+    want = {'APP_DRAWER': drawer_open, 'APP_SEARCH': keyboard, 'WEB_SEARCH': None, 'VOICE_SEARCH': None, 'ASSISTANT': None, 'EXPAND_NOTIFICATIONS': lambda: 'NotificationShade' in focus() or find('Clear all|Silent|Manage|No notifications', pkg='com.android.systemui') is not None, 'EXPAND_QUICK_SETTINGS': lambda: 'NotificationShade' in focus(), 'RECENT_APPS': lambda: 'miralauncher.ui' not in focus(), 'PREVIOUS_APP': None, 'POWER_MENU': None, 'SCREENSHOT': None,
         'SHOW_PREVIEWS': None, 'DEFAULT_PAGE': None, 'NEXT_PAGE': None, 'PREVIOUS_PAGE': None, 'GO_TO_PAGE:1': None, 'FEED': None, 'TOGGLE_DOCK': None, 'TOGGLE_STATUS_BAR': None, 'TOGGLE_NIGHT_MODE': None, 'TOGGLE_LOCK': None, 'WIDGETS': None, 'WALLPAPER': None, 'SETTINGS': lambda: '.settings.Settings' in focus(), 'RESTART': None, 'LOCK_SCREEN': lambda: 'Awake' not in sh('dumpsys power | grep mWakefulness=')}
     def through_service(a, seen):
         """The tool that reads the screen makes Android turn off all other accessibility services, so it has to be gone meanwhile."""
@@ -43,7 +43,7 @@ def actions():
             on = N in sh('dumpsys accessibility | grep -A3 "Bound services"'); sh(f'am start -a app.miralauncher.ACTION --es action {a}'); time.sleep(3); got = seen(); f = focus(); sh('screencap -p /data/local/tmp/s.png'); adb('pull', '/data/local/tmp/s.png', f'out/service_{a}.png')
             sh('input keyevent WAKEUP; wm dismiss-keyguard; input keyevent BACK'); return got, f'service on: {on}, {f}'
         check('action ' + a, {'allow_automation': True}, do)
-    for a, seen in {'RECENT_APPS': lambda: N + '/.ui' not in focus(), 'PREVIOUS_APP': lambda: 'com.android.settings' in focus(), 'POWER_MENU': lambda: 'GlobalActions' in sh('dumpsys window windows') or 'ActionsDialog' in sh('dumpsys window windows'), 'SCREENSHOT': lambda: '.png' in sh('ls /sdcard/Pictures/Screenshots'), 'LOCK_SCREEN': lambda: 'Awake' not in sh('dumpsys power | grep mWakefulness=')}.items(): want.pop(a); through_service(a, seen)
+    for a, seen in {'RECENT_APPS': lambda: 'miralauncher.ui' not in focus(), 'PREVIOUS_APP': lambda: 'com.android.settings' in focus(), 'POWER_MENU': lambda: 'GlobalActions' in sh('dumpsys window windows') or 'ActionsDialog' in sh('dumpsys window windows'), 'SCREENSHOT': lambda: '.png' in sh('ls /sdcard/Pictures/Screenshots'), 'LOCK_SCREEN': lambda: 'Awake' not in sh('dumpsys power | grep mWakefulness=')}.items(): want.pop(a); through_service(a, seen)
     for a, w in want.items():
         def do():
             # Android turns the service off whenever Mira is stopped by force.
