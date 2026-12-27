@@ -170,7 +170,7 @@ def glass():
             b = box(n); k = (b[0] // (W // 5), b[1] // (H // 8))
             if k in done: continue
             done.add(k); home(.5); d.long_click(*mid(b), .9); record(f'{tag} hold {label(n)} {k}', 1.1); d.press('back'); time.sleep(.4)
-        home(.5); H = {(label(n), box(n)) for n in mine(tree())}; f = seen('Things'); tap(f) if f is not None else None; record(tag + ' folder', 1.4); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and label(n) != 'Inside' and (label(n), box(n)) not in H][:6]
+        home(.5); H = {(label(n), tuple(box(n))) for n in mine(tree())}; f = seen('Things'); tap(f) if f is not None else None; record(tag + ' folder', 1.4); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and label(n) != 'Inside' and (label(n), tuple(box(n))) not in H][:6]
         for n in (L[:1] + L[-1:]): d.long_click(*mid(box(n)), .9); record(f'{tag} folder, hold {label(n)}', 1.1); d.press('back'); time.sleep(.6)
         n = seen('Inside'); tap(n) if n is not None else None; record(tag + ' folder in a folder', 1.4); d.press('back'); d.press('back')
         home(.5); up(); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and box(n)[1] > H * .15]; record(tag + ' drawer')
