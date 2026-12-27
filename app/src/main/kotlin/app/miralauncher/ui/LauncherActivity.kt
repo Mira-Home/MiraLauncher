@@ -154,7 +154,7 @@ class LauncherActivity : AppCompatActivity() {
             (listOfNotNull(drawer, search, previews, widgetPanel, editor) + folders).forEach { inset(it, ime.bottom) }
             i
         }
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (wayBack != null) wayBack!!.performClick() else closeTop() } })
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (wayBack == null || layers() > layersThen) closeTop() else wayBack!!.performClick() } })
         app.listeners += onAppChanged; app.editListeners += onEdit; app.backdrop.follow(root)
         Wall.tells(this); if (android.os.Build.VERSION.SDK_INT >= 27) WallpaperManager.getInstance(this).addOnColorsChangedListener(onWallpaper!!, android.os.Handler(mainLooper))
         app.apps.onInstalled = added
@@ -321,6 +321,9 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun gesture(g: Gesture) = actions.open(Launchable.parse(app.prefs[P.gestures.getValue(g)]))
+
+    /** How many things lie on top of the home screen. */
+    private fun layers() = folders.size + listOf(popup != null, resize != null, search != null, previews != null, editor != null, widgetPanel != null, drawer.isOpen, dockOut).count { it }
 
     /** Closes whatever is topmost. Returns false when only the home screen is showing. */
     private fun closeTop(): Boolean {
@@ -897,6 +900,8 @@ class LauncherActivity : AppCompatActivity() {
 
     /** While the settings show what they have changed: the button that leads back to them. */
     private var wayBack: View? = null
+    /** How many there were when a preview began. What was opened since then is closed before that ends. */
+    private var layersThen = 0
 
     /** Shows what the settings page [page] is about. [at] is how far that page was scrolled. */
     private fun preview(page: String, at: Int) {
@@ -912,6 +917,7 @@ class LauncherActivity : AppCompatActivity() {
             // Wherever there are any.
             "cards" -> app.prefs.run { if ("DRAWER" in get(P.cardPlaces)) openDrawer() else if ("SEARCH" in get(P.cardPlaces)) openSearch() else if (get(P.feed) == OwnFeed.ID && "CARDS" in get(P.feedParts)) openFeed() }
         }
+        layersThen = layers()
         // Where it is least in the way.
         val below = drawer.isOpen || place == "folders"; val tried = Themes.trying.takeIf { page == TRIAL }
         fun pill(words: Int, name: Int, color: Int, act: () -> Unit) = TextView(this).apply {

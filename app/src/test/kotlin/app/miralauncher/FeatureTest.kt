@@ -25,6 +25,7 @@ import app.miralauncher.apps.SmartFolders
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.model.*
 import app.miralauncher.service.Clock
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.Actions
 import app.miralauncher.ui.GestureLayer
 import app.miralauncher.ui.IconView
@@ -112,6 +113,19 @@ class FeatureTest {
             come(homeKey); settle(); assertEquals("the feed is gone", 0f, feed.progress)
             feed.open(); settle(); come(preview("home")); settle(); assertEquals(0f, feed.progress)
         }
+    }
+
+    /** While a look is tried on, Back first closes what was opened there. Only then does it lead back to the settings. */
+    @Test fun backInAPreviewClosesWhatIsOpenFirst() {
+        phone(); p[P.onboarded] = true
+        for (page in listOf("home", "drawer")) androidx.test.core.app.ActivityScenario.launch<LauncherActivity>(android.content.Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, page)).use { s -> s.onActivity { a ->
+            settle(); val drawer = a.window.decorView.all().filterIsInstance<app.miralauncher.ui.AppDrawer>().single()
+            fun back() { a.onBackPressedDispatcher.onBackPressed(); settle() }
+            fun pill() = a.findViewById<android.view.View>(R.id.way_back)
+            assertNotNull(page, pill()); assertEquals(page, page == "drawer", drawer.isOpen)
+            if (page == "home") { a.window.decorView.all().filterIsInstance<GestureLayer>().first().onGesture!!(Gesture.SWIPE_UP); settle(); assertTrue(drawer.isOpen); back(); assertFalse("closed", drawer.isOpen); assertNotNull("still trying", pill()); assertNull(org.robolectric.Shadows.shadowOf(a).nextStartedActivity) }
+            back(); assertNull("$page: done", pill()); assertEquals(page, org.robolectric.Shadows.shadowOf(a).nextStartedActivity.getStringExtra(SettingsScreen.EXTRA_PAGE))
+        } }
     }
 
     /** A badge touches what it belongs to, whatever shape that has, and is never cut off. */

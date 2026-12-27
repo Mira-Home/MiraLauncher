@@ -103,6 +103,7 @@ lines that were added since the one before it, and a release lists all of its se
 - In questions that scroll, the fade at the top started too far down, and what had scrolled out showed again above it.
 - On narrow screens and in large text, the symbols of the long-press menu go onto two lines when their names would get too small to read.
 - In some languages, the two buttons shown while you try a theme on did not fit next to each other.
+- While you look at a setting or try a theme on, the back button closes an open app drawer or folder first. It used to end the preview at once.
 - The preview for the app drawer showed a card for each app, while the drawer puts them all on one.
 - With the apps in the drawer on a card, the names on its widgets tab could be hard to read.
 - Tapping a landscape setting found with the search in settings went to the one for upright, if both had the same name.

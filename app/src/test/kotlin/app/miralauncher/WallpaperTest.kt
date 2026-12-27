@@ -63,14 +63,16 @@ class WallpaperTest {
     /** Across, red tells how far to the right a point is, and green how far down. */
     private fun chart(w: Int, h: Int) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b -> val row = IntArray(w); for (y in 0 until h) { for (x in 0 until w) row[x] = Color.rgb(x * 255 / w, y * 255 / h, 128); b.setPixels(row, 0, w, 0, y, w, 1) } }
     private fun file(b: Bitmap) = File(app.cacheDir, "photo.png").apply { outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-    private fun other(pkg: String, name: String, action: String, open: Boolean = true) {
-        val i = ActivityInfo().apply { packageName = pkg; this.name = "$pkg.${name.filter(Char::isLetter)}"; nonLocalizedLabel = name; exported = open; applicationInfo = ApplicationInfo().apply { packageName = pkg; flags = ApplicationInfo.FLAG_INSTALLED } }
+    private fun other(pkg: String, name: String, action: String, open: Boolean = true, part: String = "") {
+        val i = ActivityInfo().apply { packageName = pkg; this.name = "$pkg.${name.filter(Char::isLetter)}$part"; nonLocalizedLabel = name; exported = open; applicationInfo = ApplicationInfo().apply { packageName = pkg; flags = ApplicationInfo.FLAG_INSTALLED } }
         shadowOf(app.packageManager).addOrUpdateActivity(i); shadowOf(app.packageManager).addIntentFilterForActivity(android.content.ComponentName(pkg, i.name), IntentFilter(action).apply { addCategory(Intent.CATEGORY_DEFAULT) })
     }
 
     @Test fun thePageHasThemAll() {
         other("w.photos", "Pictures", Intent.ACTION_SET_WALLPAPER); other("w.live", "Moving ones", WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)
         other("w.photos", "Twice", WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER); other("w.shut", "Locked", Intent.ACTION_SET_WALLPAPER, open = false)
+        // One app with two ways in that have the same name, and another that happens to be called that too.
+        other("w.photos", "Pictures", Intent.ACTION_SET_WALLPAPER, part = "Second"); other("w.more", "Pictures", Intent.ACTION_SET_WALLPAPER)
         Themes(app).run { keep(ThemeFile.current(app, "Mine").copy(wallpaper = Wallpapers.file(chart(90, 180), Bitmap.CompressFormat.PNG, 100))); keep(ThemeFile.current(app, "Bare")) }
         page { a ->
             assertEquals(a.getString(R.string.menu_wallpaper), a.title); a.picture("wallpaper-page")

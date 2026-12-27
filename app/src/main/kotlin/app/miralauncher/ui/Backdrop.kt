@@ -44,8 +44,8 @@ import kotlin.math.sqrt
  */
 class Backdrop(private val app: App) {
     /** The wallpaper, and the same out of focus: a little, and so far that nothing in it draws the eye away from words. */
-    private class Seen(val id: Int, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap) { /** Whether it only counts as dark once it is dimmed. */ val sways = sways(sharp); /** Whether Android has found it to be neither light nor dark. */ var neither = false }
-    private var seen: Seen? = null; private var working = 0
+    private class Seen(val id: Int, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap, /** How wide the screen was. On its side, the picture is larger, and so is all that is out of focus. */ val wide: Int) { /** Whether it only counts as dark once it is dimmed. */ val sways = sways(sharp); /** Whether Android has found it to be neither light nor dark. */ var neither = false }
+    private var seen: Seen? = null; private var working: Pair<Int, Int>? = null
 
     /** How far the wallpaper has moved along with the pages, from 0 at its left to 1 at its right. */
     var moved = .5f
@@ -94,15 +94,16 @@ class Backdrop(private val app: App) {
         if (!on) { if (seen != null) { seen = null; all() }; return }
         dim = dimmed()
         Paper.look(app) {
-            val now = Paper.now; val p = now?.picture
-            if (p == null) { if (seen != null) { seen = null; all() } } else if (seen?.id != now.id && working != now.id) {
-                working = now.id; val main = Handler(app.mainLooper)
-                thread(name = "glass") { val s = seen(now.id, p); main.post { if (working == now.id) { working = 0; seen = s; dim = dimmed(); all() } } }
+            val now = Paper.now; val p = now?.picture; val job = now?.let { it.id to wide() }
+            if (p == null) { if (seen != null) { seen = null; all() } } else if (seen?.let { it.id to it.wide } != job && working != job) {
+                working = job; val main = Handler(app.mainLooper)
+                thread(name = "glass") { val s = seen(now.id, p); main.post { if (working == job) { working = null; seen = s; dim = dimmed(); all() } } }
             }
         }
     }
 
-    private fun seen(id: Int, p: Bitmap) = try { soften(p, SMALLER, SOFT).let { Seen(id, p, it, soften(it, 2, FAR)) } } catch (_: OutOfMemoryError) { null }
+    private fun wide() = app.resources.displayMetrics.widthPixels
+    private fun seen(id: Int, p: Bitmap) = try { soften(p, SMALLER, SOFT).let { Seen(id, p, it, soften(it, 2, FAR), wide()) } } catch (_: OutOfMemoryError) { null }
 
     /** The picture out of focus by [much], in dp, and [less] times as small: each point is the mean of those around it. */
     private fun soften(p: Bitmap, less: Int, much: Float): Bitmap {
@@ -129,11 +130,11 @@ class Backdrop(private val app: App) {
 
     /**
      * Where on the picture a point of the screen is: that times the first number, plus the second and the third. Android has the picture fill the
-     * screen, moves it along with the pages if it is wider, and then makes the whole a little larger around the middle, which it takes back as
-     * the wallpaper steps back. Null for a picture that is not as wide as the screen, as with a phone on its side: how Android cuts those differs.
+     * screen, moves it along with the pages if it is wider, shows the middle of it if it is higher, as on a phone on its side, and then makes
+     * the whole a little larger around the middle, which it takes back as the wallpaper steps back.
      */
     fun place(w: Int, h: Int, pw: Int, ph: Int): FloatArray? {
-        if (w <= 0 || h <= 0 || pw.toFloat() / ph < w.toFloat() / h * .99f) return null
+        if (w <= 0 || h <= 0) return null
         val s = max(w / pw.toFloat(), h / ph.toFloat()); val x0 = -(pw * s - w) * if (asked != null) .5f else moved; val y0 = -(ph * s - h) / 2
         val z = if (asked != null) 1f else LARGEST + (1 - LARGEST) * back
         return floatArrayOf(1 / (z * s), (w / 2f * (1 - 1 / z) - x0) / s, (h / 2f * (1 - 1 / z) - y0) / s)

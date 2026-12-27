@@ -14,6 +14,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.toColor
 import androidx.core.graphics.get
+import androidx.core.graphics.scale
 import androidx.test.core.app.ApplicationProvider
 import app.miralauncher.TestPhone.launcher
 import app.miralauncher.TestPhone.settle
@@ -116,6 +117,24 @@ class GlassTest {
             l.closeFolders(); settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
             icon("Notes").performLongClick(); settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
             look("menu") { l.root.all().filterIsInstance<PopupMenu>().single() }
+        }
+    }
+
+    /** Android shows the middle of an upright wallpaper on a phone on its side, and that is what the glass there bends. */
+    @Test fun glassKnowsTheWallpaperOnASideToo() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("w800dp-h360dp-land-xhdpi"); furnish()
+        launcher { l ->
+            val w = l.root.width; val h = l.root.height; assertTrue(w > h); val paper = Wallpapers.paint(Wallpapers.LAGOON, h, w); assertTrue(Paper.hang(app, paper))
+            val high = h * h / w; val seen = Bitmap.createBitmap(paper, 0, (w - high) / 2, h, high).scale(w, h)
+            // The middle of the screen is the middle of the picture, and the screen is as wide as that.
+            val at = app.backdrop.apply { back = 1f }.place(w, h, h, w)!!; assertEquals(h / 2f, w / 2f * at[0] + at[1], .5f); assertEquals(w / 2f, h / 2f * at[0] + at[2], .5f); assertEquals(h.toFloat(), w * at[0], .5f); app.backdrop.back = 0f
+            l.wallpaperIs(android.app.WallpaperColors.fromBitmap(seen)); settle()
+            l.root.all().filterIsInstance<IconView>().first { it.isShown && it.label == "Notes" }.performLongClick(); settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+            val menu = l.root.all().filterIsInstance<PopupMenu>().single(); val on = IntArray(2).also(menu::getLocationInWindow)
+            app.backdrop.away = true; val plain = chip(l.root, seen); app.backdrop.away = false; var bent = plain
+            until("the glass") { bent = chip(l.root, seen); !bent.sameAs(plain) }; plain.save("side-menu-plain"); bent.save("side-menu")
+            var differ = 0; for (y in 0 until menu.height step 4) for (x in 0 until menu.width step 4) if (bent.getPixel(on[0] + x, on[1] + y) != plain.getPixel(on[0] + x, on[1] + y)) differ++
+            assertTrue("$differ", differ > menu.width * menu.height / 32)
         }
     }
 
