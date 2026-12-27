@@ -64,7 +64,7 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     val night: Boolean = dark ?: isNight(p)
 
     /** The wallpaper's main colour, if surfaces are to take it on. */
-    private val tint: Int? = if (p[P.wallpaperColors]) wall ?: wallpaperTint(c) else null
+    private val tint: Int? = if (p[P.wallpaperColors]) wall ?: Wall.instead ?: wallpaperTint(c) else null
 
     /** The setting that a surface has its colour from now: the one for the day, or the one for the night. */
     fun source(name: String): Pref<Int> = DAY.getValue(name).let { day ->

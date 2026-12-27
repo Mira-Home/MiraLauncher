@@ -11,21 +11,25 @@ import androidx.core.graphics.ColorUtils
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.app
 import app.miralauncher.TestPhone.install
+import app.miralauncher.TestPhone.key
 import app.miralauncher.TestPhone.launcher
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.shown
+import app.miralauncher.backup.Choice
+import app.miralauncher.backup.Theme
+import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.Themes
 import app.miralauncher.model.Action
-import app.miralauncher.model.Launchable
 import app.miralauncher.model.Box
-import app.miralauncher.model.Item
-import app.miralauncher.model.ItemType
-import app.miralauncher.model.P
-import app.miralauncher.model.Pref
-import app.miralauncher.TestPhone.key
-import app.miralauncher.TestPhone.shown
 import app.miralauncher.model.Group
 import app.miralauncher.model.GroupType
+import app.miralauncher.model.Item
+import app.miralauncher.model.ItemType
+import app.miralauncher.model.Launchable
+import app.miralauncher.model.P
+import app.miralauncher.model.Pref
+import app.miralauncher.settings.Paper
 import app.miralauncher.settings.ThemePicture
 import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.BarWithButtons
@@ -34,6 +38,7 @@ import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.MenuRow
+import app.miralauncher.ui.PaperView
 import app.miralauncher.ui.PopupMenu
 import app.miralauncher.ui.SearchBar
 import org.junit.Assert.*
@@ -107,6 +112,36 @@ class ShadeTest {
         }
         app.prefs[P.searchBarColor] = Color.WHITE
         launcher { a -> a.wallpaperIs(paper(0xFF101018.toInt())); settle(); for (v in words(a)) { assertEquals("a solid bar hides the wallpaper", 0xFF202124.toInt(), v.currentTextColor); assertEquals(0f, v.shadowRadius) } }
+    }
+
+    /** While a theme or a wallpaper is tried on, what counts is the one that is seen, not the one that is still behind it. */
+    @Test fun namesOnAWallpaperThatIsTriedOn() {
+        val night = 0xFF101018.toInt(); val day = 0xFFE4E8F2.toInt(); val brown = 0xFF4A2419.toInt(); val pale = 0xFFF0E0D8.toInt(); val dark = 0xFF202124.toInt(); val p = app.prefs; p[P.onboarded] = true
+        app.store.save(Item(title = "Aa", customTitle = true, target = Launchable.Do(Action.DEFAULT_PAGE), x = 0f, y = 2f)); p[P.desktopCell.labelShadow] = false
+        fun bitmap(left: Int, right: Int = left) = Bitmap.createBitmap(3000, 1200, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).run { drawColor(left); drawRect(1500f, 0f, 3000f, 1200f, android.graphics.Paint().apply { color = right }) } }
+        fun LauncherActivity.ink() = window.decorView.all().filterIsInstance<IconView>().single { it.isShown && it.label == "Aa" }.style.color
+        fun LauncherActivity.dots() = Look(this, p).dots
+        fun preview(page: String, f: (LauncherActivity) -> Unit) = androidx.test.core.app.ActivityScenario.launch<LauncherActivity>(android.content.Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, page)).use { s -> s.onActivity { a -> settle(); f(a) } }
+        // A theme with its own wallpaper, while the present one is the opposite of it.
+        for ((ground, mine, behind) in listOf(Triple(day, brown, night), Triple(night, pale, day))) {
+            p[P.desktopCell.labelColor] = Color.WHITE; p[P.indicatorColor] = Color.WHITE
+            val png = java.io.ByteArrayOutputStream().also { bitmap(ground).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            val c = Choice(ThemeFile.of(app, Theme("X", "", mapOf(P.desktopCell.labelColor.key to mine, P.indicatorColor.key to mine), png), "x"), wallpaper = true); val themes = Themes(app); Themes.trying = c; themes.tryOn(c)
+            preview(LauncherActivity.TRIAL) { a ->
+                assertEquals(mine, a.ink()); assertEquals(mine, a.dots()); a.picture("tried-${Integer.toHexString(ground)}")
+                a.wallpaperIs(WallpaperColors(Color.valueOf(behind), null, null)); settle(); assertEquals("the one behind is not seen", mine, a.ink()); assertEquals(mine, a.dots())
+                a.findViewById<View>(R.id.way_back).performClick(); settle(); assertEquals("and now it is", if (behind == day) dark else Color.WHITE, a.ink())
+            }
+            Themes.trying = null
+        }
+        // A photo that is dark on one side and light on the other: it depends on the part that is seen.
+        p[P.desktopCell.labelColor] = pale; Paper.trying = Paper.Trial(bitmap(night, day), true)
+        preview(LauncherActivity.PAPER) { a ->
+            val v = a.window.decorView.all().filterIsInstance<PaperView>().single(); val h = a.window.decorView.all().filterIsInstance<PaperView.Handle>().single()
+            fun lift() = android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_UP, 5f, 5f, 0).let { h.dispatchTouchEvent(it); it.recycle(); settle() }
+            v.move(9e6f, 0f); lift(); assertEquals("dark there", pale, a.ink()); v.move(-9e6f, 0f); lift(); assertEquals("light there", dark, a.ink()); a.picture("tried-photo"); v.move(9e6f, 0f); lift(); assertEquals(pale, a.ink())
+            v.move(-9e6f, 0f); lift(); a.wallpaperIs(WallpaperColors(Color.valueOf(night), null, null)); a.findViewById<View>(R.id.way_back).performClick(); settle(); assertEquals("the real one is dark", pale, a.ink())
+        }
     }
 
     /** Names, the dots and widgets right on the wallpaper as well: a theme has its colours for its own wallpaper, and people keep theirs. */

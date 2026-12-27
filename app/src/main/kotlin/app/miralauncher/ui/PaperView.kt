@@ -10,6 +10,7 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 
 /** What may become the wallpaper, as it would look: it fills the screen. Which part of it that takes can be changed. */
@@ -34,6 +35,11 @@ class PaperView(c: Context, val picture: Bitmap) : View(c) {
         fun at(v: Float, half: Float, all: Float) = if (half * 2 >= all) all / 2 else v.coerceIn(half, all - half)
         x = at(x, width / size / 2, wide); y = at(y, height / size / 2, tall); invalidate()
     }
+
+    /** The part that is on the screen, just large enough to tell its colours. */
+    fun small(): Bitmap? = if (width == 0 || height == 0) null else small(picture, seen)
+    /** Told when the fingers have let go. */
+    var rested: (() -> Unit)? = null
 
     /** Follows a finger. */
     fun move(dx: Float, dy: Float) { x -= dx / size; y -= dy / size; keepIn() }
@@ -64,8 +70,16 @@ class PaperView(c: Context, val picture: Bitmap) : View(c) {
             override fun onScroll(a: MotionEvent?, b: MotionEvent, dx: Float, dy: Float): Boolean { of.move(-dx, -dy); return true }
         }).apply { setIsLongpressEnabled(false) }
         @SuppressLint("ClickableViewAccessibility")
-        override fun onTouchEvent(e: MotionEvent): Boolean { larger.onTouchEvent(e); drag.onTouchEvent(e); return true }
+        override fun onTouchEvent(e: MotionEvent): Boolean { larger.onTouchEvent(e); drag.onTouchEvent(e); if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) of.rested?.invoke(); return true }
     }
 
-    private companion object { const val MOST = 4f }
+    companion object {
+        private const val MOST = 4f
+        /** The middle of a picture, as much of it as a screen of this size shows. */
+        fun small(p: Bitmap, w: Int, h: Int): Bitmap { val k = maxOf(w / p.width.toFloat(), h / p.height.toFloat()); val x = w / k / 2; val y = h / k / 2; return small(p, RectF(p.width / 2f - x, p.height / 2f - y, p.width / 2f + x, p.height / 2f + y)) }
+        private fun small(p: Bitmap, part: RectF): Bitmap {
+            val k = 150 / maxOf(part.width(), part.height()); val b = createBitmap((part.width() * k).toInt().coerceAtLeast(1), (part.height() * k).toInt().coerceAtLeast(1))
+            Canvas(b).drawBitmap(p, null, RectF(-part.left * k, -part.top * k, (p.width - part.left) * k, (p.height - part.top) * k), Paint(Paint.FILTER_BITMAP_FLAG)); return b
+        }
+    }
 }

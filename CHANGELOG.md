@@ -97,6 +97,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Icons drawn in a few flat colors, such as a sudoku, had soft shadows along their lines when icons are in one color.
 - A theme file or backup that is damaged in an unusual way, or made to do harm, could stop Mira. Now it says that it can't read the file.
 - A theme with a very large photo as its wallpaper could stop Mira when you tried it on.
+- While you tried on a theme or looked at a wallpaper, app names and page dots could be hard to read. Their color was chosen for the wallpaper you had, not for the one you were looking at.
 - In the list of an icon pack, the heading that stays at the top had a color of its own and ended short of the sides, and an icon made for the
   app could go by its file name, such as "ic_0303". Now it has the same name as further down in the list.
 - Many color settings did nothing in dark mode or with "Wallpaper colors" on, such as the one for the cards in the app drawer. They changed

@@ -65,7 +65,7 @@ class Backdrop(private val app: App) {
     /** From Android 15 on, that is a little if the wallpaper suits neither dark text nor a dark theme. If something else dims it further, as at bedtime, apps are not told. */
     private fun dimmed(): Float {
         if (Build.VERSION.SDK_INT < 35) return 0f
-        val hints = Wall.colors(app)?.colorHints ?: return 0f; val neither = hints and (WallpaperColors.HINT_SUPPORTS_DARK_TEXT or WallpaperColors.HINT_SUPPORTS_DARK_THEME) == 0
+        val hints = Wall.own(app)?.colorHints ?: return 0f; val neither = hints and (WallpaperColors.HINT_SUPPORTS_DARK_TEXT or WallpaperColors.HINT_SUPPORTS_DARK_THEME) == 0
         // Android may work out what the wallpaper suits from how it is dimmed at that moment. It dims it, finds it dark, stops, finds that it is
         // not dark after all, and so on, one step whenever it looks. For such a picture, what it says last is what it has not done yet.
         // That a phone does so shows when it finds the same picture dark that was not. The answer may still be about the wallpaper before, though.

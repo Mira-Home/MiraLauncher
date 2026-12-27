@@ -446,10 +446,11 @@ class Themes(private val app: App) {
         trial.writeText(JSONObject().apply { then.keys.forEach { k -> put(k, JSONArray(listOf(json(was[k])))) } }.toString())
         app.prefs.restore(then); app.changed()
     }
-    fun endTrial() {
-        if (!trial.exists()) return
+    /** Returns whether there was one. */
+    fun endTrial(): Boolean {
+        if (!trial.exists()) return false
         try { val o = JSONObject(trial.readText()); app.prefs.restore(o.keys().asSequence().associateWith { value(o.getJSONArray(it).get(0)) }) } catch (_: JSONException) { }
-        trial.delete(); app.changed(); turn()
+        trial.delete(); app.changed(); turn(); return true
     }
     /** Whether it would be dark if [t] were on now. [asIf]: rather than that, if [t] can be both. */
     fun isDark(t: Theme, asIf: Boolean? = null) = asIf?.takeIf { changes(t) } ?: Look.isNight(Prefs(app, earlier() + t.settings))

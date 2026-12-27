@@ -917,8 +917,11 @@ class LauncherActivity : AppCompatActivity() {
 
     /** Shows what the settings page [page] is about. [at] is how far that page was scrolled. */
     private fun preview(page: String, at: Int) {
-        val paper = Paper.trying.takeIf { page == PAPER }; lookedFrom = at
+        val paper = Paper.trying.takeIf { page == PAPER }; val tried = Themes.trying.takeIf { page == TRIAL }; lookedFrom = at
         endPreview(); closeAll()
+        val w = root.width.coerceAtLeast(1); val h = root.height.coerceAtLeast(1)
+        val instead = paper?.picture ?: tried?.takeIf { it.wallpaper }?.run { theme.half(Themes(app).isDark(theme, dark)) }?.let { t -> t.painted?.let { Wallpapers.paint(it, w, h) } ?: t.wallpaper?.let { Wallpapers.fit(it, w, h) } }
+        if (instead != null) standIn(PaperView.small(instead, w, h))
         if (dirty) rebuild()
         val place = page.substringBefore('_')
         when (place) {
@@ -931,7 +934,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         layersThen = layers()
         // Where it is least in the way.
-        val below = drawer.isOpen || place == "folders"; val tried = Themes.trying.takeIf { page == TRIAL }
+        val below = drawer.isOpen || place == "folders"
         fun pill(words: Int, name: Int, color: Int, act: () -> Unit) = TextView(this).apply {
             id = name; text = str(words); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(22), 0, dp(22), 0); elevation = dp(24).toFloat()
             background = Look.pressable(color, dp(24).toFloat()); setOnClickListener { act() }
@@ -961,14 +964,19 @@ class LauncherActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10); marginStart = dp(16); marginEnd = dp(16) })
         }
         if (paper != null) {
-            app.backdrop.away = true; val v = PaperView(this, paper.picture); stage = v; root.addView(v, 0, FrameLayout.LayoutParams(MATCH, MATCH))
+            app.backdrop.away = true; val v = PaperView(this, paper.picture); stage = v; v.rested = { v.small()?.let(::standIn) }; root.addView(v, 0, FrameLayout.LayoutParams(MATCH, MATCH))
             if (paper.loose) handle = PaperView.Handle(this, v).apply { contentDescription = str(R.string.wallpaper_move) }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         }
         if (tried?.wallpaper == true) stage = android.widget.ImageView(this).apply {
-            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            val t = tried.theme.run { half(Themes(app).isDark(this, tried.dark)) }; setImageBitmap(t.painted?.let { Wallpapers.paint(it, root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)) } ?: t.wallpaper?.let { Wallpapers.fit(it, root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)) })
-        }.also { root.addView(it, 0, FrameLayout.LayoutParams(MATCH, MATCH)); app.backdrop.stand((it.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap) }
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; setImageBitmap(instead)
+        }.also { root.addView(it, 0, FrameLayout.LayoutParams(MATCH, MATCH)); app.backdrop.stand(instead) }
         root.addView(wayBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(12) })
+    }
+    /** What is written over the wallpaper has to be readable on what stands in for it as well. */
+    private fun standIn(p: Bitmap?) {
+        val before = look.inks(this); if (!Wall.stands(p)) return
+        if (inFront) applyBars()
+        if (app.prefs[P.wallpaperColors] || look.inks(this) != before) onAppChanged()
     }
     /** Holds the buttons shown during a preview. */
     private var wayBox: View? = null
@@ -1015,7 +1023,9 @@ class LauncherActivity : AppCompatActivity() {
         if (wayBack == null) return
         app.backdrop.away = false; app.backdrop.stand(null)
         root.removeView(wayBox); stage?.let(root::removeView); handle?.let(root::removeView); wayBack = null; wayBox = null; stage = null; handle = null; Paper.trying = null
-        Themes(app).endTrial()
+        // The end of a theme's trial makes everything anew by itself.
+        val themes = Themes(app); if (themes.onTrial) Wall.stands(null) else standIn(null)
+        themes.endTrial()
     }
 
     private var undoBar: View? = null
