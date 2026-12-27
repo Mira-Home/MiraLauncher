@@ -909,8 +909,8 @@ class Page : PreferenceFragmentCompat() {
         // Those that move have a list of their own, which on some phones belongs to an app that has the others too.
         val others = apps(Intent.ACTION_SET_WALLPAPER).let { l -> l + apps(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).filter { x -> l.none { it.second.activityInfo.packageName == x.second.activityInfo.packageName } } }
         if (others.isNotEmpty()) section(str(R.string.wallpaper_apps)) {
-            // Some apps have several ways in with the same name, each for another part of the phone. The first is the one Android would take.
-            val named = others.map { (what, x) -> Triple(what, x, x.loadLabel(pm).toString()) }.distinctBy { (_, x, name) -> x.activityInfo.packageName to name }
+            // Once each: some apps have several ways in with the same name, and some phones have the same one twice, from Android and from Google.
+            val named = others.map { (what, x) -> Triple(what, x, x.loadLabel(pm).toString()) }.distinctBy { (_, x, name) -> x.activityInfo.packageName to name }.distinctBy { (_, x, name) -> x.activityInfo.name to name }
             for ((what, x, name) in named.sortedBy { it.third.lowercase() }) link(name) { settings(Intent(what).setClassName(x.activityInfo.packageName, x.activityInfo.name)) }.apply { icon = x.loadIcon(pm); isIconSpaceReserved = true }
         }
     }

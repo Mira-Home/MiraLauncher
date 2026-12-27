@@ -30,10 +30,7 @@ object ThemePicture {
     }
 
     /** The wallpaper of this look at this size, if it has one. */
-    fun paper(t: Theme, w: Int, h: Int): Bitmap? = t.painted?.let { Wallpapers.paint(it, w, h) } ?: t.wallpaper?.let { b ->
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(b, 0, b.size, o)
-        o.inSampleSize = maxOf(1, o.outHeight / (h * 2)); o.inJustDecodeBounds = false; BitmapFactory.decodeByteArray(b, 0, b.size, o)
-    }
+    fun paper(t: Theme, w: Int, h: Int): Bitmap? = t.painted?.let { Wallpapers.paint(it, w, h) } ?: t.wallpaper?.let { Wallpapers.fit(it, w, h) }
     /** Its main colour, as Android would tell it. */
     fun main(t: Theme): Int? = if (Build.VERSION.SDK_INT < 27) null else paper(t, 108, 192)?.let { android.app.WallpaperColors.fromBitmap(it).primaryColor.toArgb() }
 

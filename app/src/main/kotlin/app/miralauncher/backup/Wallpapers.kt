@@ -8,6 +8,7 @@ import android.os.Build
 import androidx.core.graphics.createBitmap
 import app.miralauncher.icons.Pictures
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import kotlin.math.roundToInt
 
 /** The wallpapers of Mira's own themes, painted in any size, and pictures that the user gives to theirs. */
@@ -25,13 +26,16 @@ object Wallpapers {
 
     /** A picture from the user, no larger than a wallpaper needs to be. */
     fun read(from: ContentResolver, uri: Uri, tall: Int): ByteArray {
-        return file(Pictures.read(from, uri) { _, h -> h / tall }, Bitmap.CompressFormat.JPEG, 92)
+        return file(Pictures.read(from, uri) { w, h -> drawable(w, h, h / tall) }, Bitmap.CompressFormat.JPEG, 92)
     }
 
     /** A photo to choose a part of, still sharp on a screen of [w] by [h] when it is made somewhat larger. */
     fun photo(from: ContentResolver, uri: Uri, w: Int, h: Int): Bitmap = Pictures.read(from, uri) { pw, ph -> skip(pw, ph, w, h) }
     /** The same for a picture that is here already. */
     fun photo(picture: ByteArray, w: Int, h: Int): Bitmap = Pictures.older({ picture.inputStream() }) { pw, ph -> skip(pw, ph, w, h, exact = false) }
+
+    /** Large enough for a screen of [w] by [h], whatever a theme brings. Null if it is no picture. */
+    fun fit(picture: ByteArray, w: Int, h: Int): Bitmap? = try { photo(picture, w, h) } catch (_: IOException) { null } catch (_: OutOfMemoryError) { null }
 
     /** The middle of it, filling a small screen. */
     fun small(picture: ByteArray, w: Int, h: Int): Bitmap = photo(picture, w, h).let { b ->
@@ -41,8 +45,11 @@ object Wallpapers {
 
     /** How many points to pass over for each that is read. Android draws no more than 100 MB. [exact]: before Android 9, only powers of two count. */
     internal fun skip(pw: Int, ph: Int, w: Int, h: Int, exact: Boolean = Build.VERSION.SDK_INT >= 28): Int {
-        var n = minOf(pw * 2 / (w * 3), ph * 2 / (h * 3)).coerceAtLeast(1); if (!exact) n = n.takeHighestOneBit()
-        while ((pw / n).toLong() * (ph / n) > MOST) n += if (exact) 1 else n
+        val n = minOf(pw * 2 / (w * 3), ph * 2 / (h * 3)).coerceAtLeast(1)
+        return drawable(pw, ph, n, exact)
+    }
+    private fun drawable(pw: Int, ph: Int, least: Int, exact: Boolean = Build.VERSION.SDK_INT >= 28): Int {
+        var n = least.coerceAtLeast(1); if (!exact) n = n.takeHighestOneBit(); while ((pw / n).toLong() * (ph / n) > MOST) n += if (exact) 1 else n
         return n
     }
     private const val MOST = 24_000_000L

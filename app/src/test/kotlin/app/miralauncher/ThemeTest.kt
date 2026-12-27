@@ -27,6 +27,7 @@ import app.miralauncher.icons.IconStyle
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
+import app.miralauncher.settings.ThemePicture
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SettingsScreen
@@ -402,6 +403,28 @@ class ThemeTest {
         themes.undo(); assertEquals(0xFF123456.toInt(), p[P.drawerColor])
         // Ended in the middle of it: the next start puts everything back.
         val now = p.snapshot(); themes.tryOn(Choice(ready)); assertNotEquals(now, p.snapshot()); Themes(app).endTrial(); assertEquals(now, p.snapshot())
+    }
+
+    /** A grey picture of any size, written line by line. */
+    private fun large(w: Int, h: Int) = ByteArrayOutputStream().also { o ->
+        val d = java.io.DataOutputStream(o); d.write(byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10))
+        fun part(name: String, b: ByteArray) { val all = name.toByteArray() + b; d.writeInt(b.size); d.write(all); d.writeInt(java.util.zip.CRC32().apply { update(all) }.value.toInt()) }
+        part("IHDR", java.nio.ByteBuffer.allocate(13).putInt(w).putInt(h).put(8).array())
+        part("IDAT", ByteArrayOutputStream().also { z -> java.util.zip.DeflaterOutputStream(z).use { val line = ByteArray(w + 1) { i -> if (i == 0) 0 else 0x60 }; repeat(h) { _ -> it.write(line) } } }.toByteArray()); part("IEND", ByteArray(0))
+    }.toByteArray()
+
+    /** Someone can put a photo of any size into a theme. Android stops an app that draws more than 100 MB. */
+    @Test fun aThemeMayHaveAHugePhoto() {
+        TestPhone.install("t.a" to "One"); p[P.onboarded] = true
+        for ((w, h) in listOf(7000 to 6000, 30000 to 1200)) {
+            val t = Theme("Huge", "", mapOf(P.iconShape.key to "HEXAGON"), large(w, h)); assertEquals(w to h, android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true; android.graphics.BitmapFactory.decodeByteArray(t.wallpaper!!, 0, t.wallpaper!!.size, this) }.let { it.outWidth to it.outHeight })
+            val themes = Themes(app); val c = Choice(ThemeFile.of(app, t, "huge"), wallpaper = true); Themes.trying = c; themes.tryOn(c)
+            ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.TRIAL)).use { s -> s.onActivity { a ->
+                settle(); val shown = a.window.decorView.all().filterIsInstance<android.widget.ImageView>().mapNotNull { (it.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap }.maxBy { it.byteCount }
+                assertTrue("${shown.width}×${shown.height}", shown.width >= 640 && shown.height >= 300 && shown.byteCount < 100_000_000); assertEquals(0xFF606060.toInt(), shown.getPixel(5, 5))
+            } }
+            themes.endTrial(); Themes.trying = null; val small = ThemePicture.paper(t, 108, 192)!!; assertTrue("${small.width}×${small.height}", small.height >= 192 && small.byteCount < 100_000_000)
+        }
     }
 
     /** Opens the question that saves the look, and answers it. */
