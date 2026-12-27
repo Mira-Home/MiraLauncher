@@ -27,7 +27,7 @@ def press(pattern, down=16, pkg=N, wait=1.2, up_first=False):
         x = shot()
         if last is not None and differ(x, last) < .001: break
         last = x; pull(.76, .34)
-    say('  no', pattern); return False
+    num[0] += 1; say('  no', pattern, focus(), [label(n) for n in mine(tree())][:12], save(shot(), f'{num[0]:03d} missed ' + pattern)); return False
 def idle(rid_, r=None): return next((n for n in mine(tree() if r is None else r) if rid(n) == rid_), None)
 def crash(where):
     c = crashes()
