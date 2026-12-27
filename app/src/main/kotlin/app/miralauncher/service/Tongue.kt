@@ -22,6 +22,9 @@ object Tongue {
     /** The setting that Android was last reminded of. Once is enough for each. */
     private var told: String? = null
 
+    /** What the home screen has to be made with, as Android would not take it. */
+    var instead: String? = null; private set
+
     /** Whether something with the languages [has] is wrong if [own] are set for Mira, or none are, and [phone] are those of the phone. */
     fun wrong(own: LocaleList, phone: LocaleList, has: LocaleList): Boolean {
         fun all(l: LocaleList) = (0 until l.size()).map { l[it].stripExtensions() }
@@ -38,14 +41,20 @@ object Tongue {
             val m = c.getSystemService(LocaleManager::class.java) ?: return@execute
             val (own, phone) = try { m.applicationLocales to m.systemLocales } catch (e: RuntimeException) { Log.w("Mira", "No word on the language", e); return@execute }
             // What Android gave it, whatever the screen has made of that.
-            main.post { if (!a.isDestroyed && !a.isFinishing) compare(c, own, phone, listOf(c, a.baseContext).map { it.resources.configuration.locales }) }
+            main.post { if (!a.isDestroyed && !a.isFinishing) compare(a, c, own, phone, listOf(c, a.baseContext).map { it.resources.configuration.locales }) }
         }
     }
-    @RequiresApi(33) private fun compare(c: Context, own: LocaleList, phone: LocaleList, has: List<LocaleList>) {
-        if (has.none { wrong(own, phone, it) }) { told = null; return }
+    @RequiresApi(33) private fun compare(a: Activity, c: Context, own: LocaleList, phone: LocaleList, has: List<LocaleList>) {
+        if (has.none { wrong(own, phone, it) }) { told = null; instead = null; return }
         val tags = own.toLanguageTags(); if (told == tags) return
-        told = tags; Log.i("Mira", "Has ${has.map { it.toLanguageTags() }}, but should have ${tags.ifEmpty { phone.toLanguageTags() }}")
-        worker.execute { try { tell(c, own) } catch (e: RuntimeException) { Log.w("Mira", "The language stays for now", e); main.post { Shown.renew() } } }
+        told = tags; instead = null; Log.i("Mira", "Has ${has.map { it.toLanguageTags() }}, but should have ${tags.ifEmpty { phone.toLanguageTags() }}")
+        worker.execute {
+            try { tell(c, own) } catch (e: RuntimeException) {
+                // Android refuses it for as long as this process runs. Until then, at least what is on the screen can be right.
+                Log.w("Mira", "The language stays for now", e)
+                main.post { Shown.renew(); if (!own.isEmpty && !a.isDestroyed && !a.isFinishing && wrong(own, phone, a.resources.configuration.locales)) { instead = tags; a.recreate() } }
+            }
+        }
     }
     /** Set again, it reaches everything that Mira has, even though it is the same. */
     @RequiresApi(33) @VisibleForTesting internal var tell: (Context, LocaleList) -> Unit = { c, own -> c.getSystemService(LocaleManager::class.java).applicationLocales = own }

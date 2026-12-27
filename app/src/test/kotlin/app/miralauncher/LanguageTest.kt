@@ -71,7 +71,7 @@ class LanguageTest {
     /** With Mira ended, only the setting changes: the home screen and all of Mira go on in the old language, and agree on it. */
     @Test fun theSettingCountsAndNotWhatAndroidStartsMiraWith() {
         val was = Tongue.tell; val told = ArrayList<String>(); Tongue.tell = { _, l -> told += l.toLanguageTags() }
-        val m = app.getSystemService(android.app.LocaleManager::class.java); app.prefs[P.onboarded] = true
+        val m = app.getSystemService(android.app.LocaleManager::class.java); app.prefs[P.onboarded] = true; app.prefs[P.searchBar] = "TOP"
         fun set(l: String) { m.applicationLocales = LocaleList.forLanguageTags(l) }
         try { ActivityScenario.launch(LauncherActivity::class.java).use { s ->
             fun again() { s.moveToState(Lifecycle.State.STARTED); s.moveToState(Lifecycle.State.RESUMED); repeat(3) { settle(); Tongue.settle() }; settle() }
@@ -82,7 +82,11 @@ class LanguageTest {
             set("en-US"); again(); set("fr"); again(); assertEquals("it was right in between", listOf("de", "fr", "fr"), told)
             // Refused: a new process has a clean record, so Mira starts anew when nobody sees it.
             val end = Shown.end; var ended = 0; Shown.end = { ended++ }; Tongue.tell = { _, _ -> throw IllegalStateException("Can't change activity type once set") }
-            try { set("it"); again(); s.moveToState(Lifecycle.State.CREATED); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(4)); assertEquals(1, ended) } finally { Shown.end = end }
+            try { set("it"); var first: LauncherActivity? = null; s.onActivity { first = it }; again()
+                // What is on the screen is right even before that, and stays so.
+                s.onActivity { assertNotSame(first, it); assertEquals("it", it.language); assertTrue("${it.said()}", "Ricerca" in it.said()); first = it }
+                again(); s.onActivity { assertSame("once", first, it); assertEquals("it", it.language) }; assertEquals("not while it is seen", 0, ended)
+                s.moveToState(Lifecycle.State.CREATED); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(4)); assertEquals(1, ended) } finally { Shown.end = end }
         } } finally { Tongue.tell = was; set("") }
     }
 

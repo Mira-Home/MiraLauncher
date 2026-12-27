@@ -43,6 +43,7 @@ import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
 import app.miralauncher.service.Updated
 import app.miralauncher.service.Clock
+import app.miralauncher.service.Tongue
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.PickerActivity
@@ -119,7 +120,7 @@ class LauncherActivity : AppCompatActivity() {
      * The languages that Mira has now, if this screen has others. If Mira's language is changed just as it starts, or while it is not running,
      * Android leaves the home screen with the old one: it knew that from before, and only tells the rest of Mira. That can happen since Android 13.
      */
-    private fun languages(c: android.content.Context) = if (android.os.Build.VERSION.SDK_INT < 33) null else (c.applicationContext as? App)?.languages?.takeIf { it.isNotEmpty() && it != c.resources.configuration.locales.toLanguageTags() }
+    private fun languages(c: android.content.Context) = if (android.os.Build.VERSION.SDK_INT < 33) null else (Tongue.instead ?: (c.applicationContext as? App)?.languages)?.takeIf { it.isNotEmpty() && it != c.resources.configuration.locales.toLanguageTags() }
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(base)
         languages(base)?.let { l -> applyOverrideConfiguration(android.content.res.Configuration().apply { setLocales(android.os.LocaleList.forLanguageTags(l)) }) }
