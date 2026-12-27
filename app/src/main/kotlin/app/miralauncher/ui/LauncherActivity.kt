@@ -491,7 +491,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun dockBackground() {
         if (!::dock.isInitialized) return
-        val p = app.prefs; val at = dockAt; val back = look.dockPanel(at, app.backdrop.wallpaper)
+        val p = app.prefs; val at = dockAt; val back = look.dockPanel(at, app.backdrop.wallpaper.takeIf { Backdrop.shows(look.dock) })
         // The dock ends before the navigation bar, its background need not. Without space at its ends, it reaches the edges of the screen there too.
         val on = p[P.dockBehindBar] && p[P.searchBar] != "DOCK_BELOW"; val whole = on && p[P.dockPadW] == 0
         val l = if (if (at.stands) on && at == DockSide.LEFT else whole) insets.left else 0; val r = if (if (at.stands) on && at == DockSide.RIGHT else whole) insets.right else 0

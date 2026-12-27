@@ -20,6 +20,7 @@ import app.miralauncher.model.*
 import app.miralauncher.TestPhone.all
 import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
+import app.miralauncher.ui.Look
 import app.miralauncher.ui.PopupMenu
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
@@ -104,5 +105,15 @@ class GlassTest {
                 (list.adapter as androidx.preference.PreferenceGroupAdapter).run { there = (0 until itemCount).any { getItem(it)?.title == words } } } }; return there }
         app.prefs[P.glass] = false; assertFalse("without glass", shown()); app.prefs[P.glass] = true; assertTrue("not known", shown())
         val paper = Wallpapers.paint(Wallpapers.LAGOON, 90, 200); m.setBitmap(paper); Paper.keep(app, Paper.present(app)!!, Wallpapers.file(paper, Bitmap.CompressFormat.PNG, 100)); assertFalse("known", shown())
+    }
+
+    /** Glass that lets more through must still leave its words easy to read, whatever is behind it. */
+    @Test fun wordsOnThinGlassCanBeRead() {
+        app.prefs[P.glass] = true; val look = Look(app, app.prefs)
+        for (ground in listOf(0xFF000000, 0xFF10141F, 0xFF3A4668, 0xFF808080, 0xFFB03020, 0xFFE8D9C0, 0xFFFFFFFF).map { it.toInt() }) for (rgb in listOf(0xFFFFFF, 0xECEFF4, 0x202124, 0x1565C0)) for (a in listOf(0x30, 0x80, 0xB0, 0xE0)) {
+            val color = (a shl 24) or rgb; val thin = look.thin(color, ground, .6f); val name = "%08X on %08X: %.2f".format(color, ground, thin); assertTrue(name, thin in .6f..1f); if (thin == 1f) continue
+            val ink = Look.textOn(look.seen(color, ground)); val now = androidx.core.graphics.ColorUtils.compositeColors((((a * thin).toInt()) shl 24) or rgb, ground); assertTrue(name, androidx.core.graphics.ColorUtils.calculateContrast(ink, now) >= 7.8)
+        }
+        assertEquals("as thin as wanted", .6f, look.thin(0xD0FFFFFF.toInt(), 0xFFE0E0E0.toInt(), .6f)); look.thin(0xC0FFFFFF.toInt(), 0xFF000000.toInt(), .6f).let { assertTrue("dark words need more of the white: $it", it > .7f) }
     }
 }

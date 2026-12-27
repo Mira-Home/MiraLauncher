@@ -130,7 +130,7 @@ class Backdrop(private val app: App) {
     /** Draws what is seen through a panel that is part of [v], at [b] there, with these corners as [Glass.Frame] takes them. Whether it could. */
     fun under(c: Canvas, v: View, b: RectF, round: FloatArray): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull) return false
-        return panel.draw(c, s, at, v.dp(16).toFloat(), v.dp(30).toFloat()) { p ->
+        return programs!!.panel.draw(c, s, at, v.dp(16).toFloat(), v.dp(30).toFloat()) { p ->
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setFloatUniform("corners", round); val r = round.max()
             if (round.all { it == r }) c.drawRoundRect(b, r, r, p) else c.drawPath(Path().apply { addRoundRect(b, FloatArray(8) { round[it / 2] }, Path.Direction.CW) }, p)
         }
@@ -140,7 +140,7 @@ class Backdrop(private val app: App) {
     fun under(c: Canvas, v: View, b: RectF, shape: Path, key: Any): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull) return false
         val f = fields.get(key) ?: field(shape, b).also { fields.put(key, it) }
-        return small.draw(c, s, at, b.width() * .21f, b.width() * .39f) { p ->
+        return programs!!.small.draw(c, s, at, b.width() * .21f, b.width() * .39f) { p ->
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setInputBuffer("field", BitmapShader(f, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }); c.drawPath(shape, p)
         }
     }
@@ -158,14 +158,13 @@ class Backdrop(private val app: App) {
             to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { shader = BitmapShader(s.sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply { setTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
             to.scale(1 / me[2], 1 / me[2]); to.translate(its[0] - me[0], its[1] - me[1]); root.behind(v, to)
         } finally { layer.endRecording() }
-        thick.setFloatUniform("box", b.left + m, b.top + m, b.right + m, b.bottom + m); thick.setFloatUniform("corners", round); thick.setFloatUniform("rim", v.dp(16).toFloat()); thick.setFloatUniform("depth", v.dp(30).toFloat())
+        val thick = programs!!.thick; thick.setFloatUniform("box", b.left + m, b.top + m, b.right + m, b.bottom + m); thick.setFloatUniform("corners", round); thick.setFloatUniform("rim", v.dp(16).toFloat()); thick.setFloatUniform("depth", v.dp(30).toFloat())
         val r = v.dp(blur).toFloat()
         layer.setRenderEffect(RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(thick, "content"), RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP)))
         c.save(); c.clipPath(shape); c.translate(-m.toFloat(), -m.toFloat()); c.drawRenderNode(layer); c.restore(); return true
     }
     /** Those things drawn once more, for each piece of glass above them. */
     private val layers = WeakHashMap<View, Any>()
-    @get:RequiresApi(33) private val thick by lazy { RuntimeShader(CONTENT + BEND + BOX) }
 
     private fun ready(c: Canvas, v: View): Pair<Seen, FloatArray>? {
         if (Build.VERSION.SDK_INT < 33) return null
@@ -176,8 +175,9 @@ class Backdrop(private val app: App) {
         return s to floatArrayOf(p[0] * now[2], now[0] * p[0] + p[1], now[1] * p[0] + p[2])
     }
 
-    @get:RequiresApi(33) private val panel by lazy { Lens(BOX) }
-    @get:RequiresApi(33) private val small by lazy { Lens(SHAPE) }
+    /** The programs for the graphics chip: for panels on the wallpaper, for small things of any shape, and for panels above other things. */
+    @RequiresApi(33) private class Programs { val panel = Lens(BOX); val small = Lens(SHAPE); val thick = RuntimeShader(CONTENT + BEND + BOX) }
+    private val programs by lazy { if (Build.VERSION.SDK_INT >= 33) Programs() else null }
 
     @RequiresApi(33) private class Lens(code: String) {
         private val program = RuntimeShader(PAPER + BEND + code); private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private var of: Seen? = null

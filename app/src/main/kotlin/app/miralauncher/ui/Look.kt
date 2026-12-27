@@ -123,9 +123,16 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     /** The background of a panel, with these corners as [GradientDrawable.setCornerRadii] takes them. [through] and [thin] are for glass: see [IconStyle.Panel]. */
     fun panel(color: Int, radii: FloatArray, through: Through? = null, thin: Float = 1f): Drawable {
         if (!glassy(color)) return lined(GradientDrawable().apply { setColor(color); cornerRadii = radii }, color)
-        return IconStyle.Panel(color, radii, c.dp(54).toFloat(), through = through?.takeIf { thin < 1 || Backdrop.shows(color) }, thin = thin)
+        return IconStyle.Panel(color, radii, c.dp(54).toFloat(), through = through, thin = thin)
     }
     fun panel(color: Int, radius: Float, through: Through? = null, thin: Float = 1f) = panel(color, FloatArray(8) { radius }, through, thin)
+
+    /** How much of its [color] glass keeps when what is behind it is out of focus: at least [least], and enough for words to stand out from it. [ground] as in [seen]. */
+    fun thin(color: Int, ground: Int?, least: Float): Float {
+        val ink = textOn(seen(color, ground)); val under = (ground ?: wall ?: Wall.main(c) ?: 0xFF3A4668.toInt()) or 0xFF000000.toInt()
+        fun reads(part: Float) = ColorUtils.calculateContrast(ink, ColorUtils.compositeColors(ColorUtils.setAlphaComponent(color, (Color.alpha(color) * part).toInt()), under)) >= 8
+        return generateSequence(least) { it + .08f }.takeWhile { it < 1 }.firstOrNull(::reads) ?: 1f
+    }
 
     /** The dock's background. One that stands at the side has its corners turned along with it. */
     fun dockPanel(at: DockSide = DockSide.BOTTOM, through: Through? = null): Drawable {

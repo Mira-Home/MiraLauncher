@@ -70,9 +70,22 @@ internal class Scene(private val b: Bitmap) {
     private fun shine(x: Float, y: Float, r: Float, color: Long) {
         val k = color.c(); plain(-1); p.shader = RadialGradient(x * w, y * h, r * maxOf(w, h / 2), intArrayOf(k, ColorUtils.setAlphaComponent(k, Color.alpha(k) / 3), k and 0xFFFFFF), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP); c.drawCircle(x * w, y * h, r * maxOf(w, h / 2), p); p.shader = null
     }
+    /** A broad fold of light: brightest along its crest, and fading out [deep] below it. The crest is [lean] higher at the right than at the left. */
+    private fun fold(y: Float, lean: Float, rise: Float, phase: Float, turns: Float, deep: Float, color: Long) {
+        val crest = { x: Float -> y - lean * (x - .5f) + rise * (.7f * sin(phase + turns * x) + .3f * sin(phase * 2.3f + turns * 2.1f * x)) }; val k = color.c(); val n = 160
+        // A net of triangles, as the light has to follow the crest. Its upper edge is a little too high, and cut off smoothly.
+        val at = FloatArray((n + 1) * 8); val tint = IntArray((n + 1) * 4); val net = ShortArray(n * 18); var o = 0
+        for (i in 0..n) { val x = i / n.toFloat(); for ((r, d) in listOf(-.01f, 0f, .35f, 1f).withIndex()) { val v = i * 4 + r; at[v * 2] = x * w; at[v * 2 + 1] = (crest(x) + d * deep) * h; tint[v] = k.at(Color.alpha(k) / 255f * floatArrayOf(1f, 1f, .38f, 0f)[r]) } }
+        for (i in 0 until n) for (r in 0..2) { val a = i * 4 + r; for (v in intArrayOf(a, a + 1, a + 4, a + 1, a + 4, a + 5)) net[o++] = v.toShort() }
+        val a = below(crest); plain(-1); within(a) { c.drawVertices(Canvas.VertexMode.TRIANGLES, at.size, at, 0, null, 0, tint, 0, net, 0, net.size, p) }
+        plain((-1).at(.2f)); p.style = Paint.Style.STROKE; p.strokeWidth = u * .0025f; c.drawPath(Path().apply { moveTo(0f, crest(0f) * h); for (i in 1..n) lineTo(w * i / n, crest(i / n.toFloat()) * h) }, p); p.style = Paint.Style.FILL
+    }
+    /** Something for glass to bend: lines and changes of colour, but nothing busy. */
     private fun glass() {
         slope(0xFF1B2450, 0xFF4A3478, 0xFFB8607E)
         shine(.1f, .2f, .9f, 0xB02E8BC0); shine(1f, .42f, .85f, 0xA0E07A5F); shine(.2f, .78f, .9f, 0x906C4AB6); shine(.85f, .95f, .7f, 0xA0F2B880)
+        fold(.16f, .3f, .05f, .4f, 3.2f, .34f, 0x7A54B4E6); fold(.36f, .42f, .06f, 2.1f, 2.7f, .36f, 0x6E7F7BE8); fold(.55f, .34f, .07f, 3.7f, 3.4f, .34f, 0x78E98AA0)
+        fold(.72f, .4f, .05f, 5.2f, 2.9f, .36f, 0x80A468D8); fold(.9f, .3f, .06f, .9f, 3.1f, .36f, 0x90F4B187)
     }
     private fun ink() {
         slope(0xFF14161C, 0xFF0B0C0F); hill(.72f, .1f, 0xFF101218); hill(.84f, .07f, 0xFF15181F); shine(.76f, .2f, .5f, 0x30E9E6DF); shine(.76f, .2f, .05f, 0xE0E9E6DF)

@@ -70,7 +70,7 @@ enum class MenuEntry(@StringRes val label: Int, @DrawableRes val symbol: Int, @S
  * [ground] is the colour of what it lies on, and [room] how wide it may get at most.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility", "RtlHardcoded")
-class PopupMenu(c: Context, private val look: Look, ground: Int?, rows: List<MenuRow>, room: Int, private val close: () -> Unit) : FrameLayout(c) {
+class PopupMenu(c: Context, private val look: Look, private val ground: Int?, rows: List<MenuRow>, room: Int, private val close: () -> Unit) : FrameLayout(c) {
     private val bg = look.popup
     private val ink = Look.textOn(look.seen(bg, ground))
     /** One or two buttons and nothing else would be a tiny menu: those get lines of their own instead. */
@@ -178,7 +178,7 @@ class PopupMenu(c: Context, private val look: Look, ground: Int?, rows: List<Men
             p.reset(); p.addRoundRect(RectF(body).apply { inset(d, d) }, r, r, Path.Direction.CW)
             if (beakX >= 0) p.op(arrow(h, d), Path.Op.UNION)
         }
-        glass = if (look.glassy(bg)) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape, (context as? LauncherActivity)?.let { it.app.backdrop.parts(it, 10) }, .68f).apply {
+        glass = if (look.glassy(bg)) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape, (context as? LauncherActivity)?.let { it.app.backdrop.parts(it, 10) }, look.thin(bg, ground, .6f)).apply {
             part = body; view = this@PopupMenu; val y = if (below) body.top else body.bottom; val d = dp(3).toFloat()
             if (beakX >= 0) gap = RectF(beakX - beak, y - d, beakX + beak, y + d); setBounds(0, 0, w, h + 2 * beak) } else null
     }

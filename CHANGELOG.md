@@ -45,6 +45,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Glass is closer to real glass. Light runs along its edge from where it falls, instead of an even line all around. On Android 13 and newer,
   icons, folders, the dock and the search bar of glass bend the wallpaper at their edges, and open folders and the long-press menu bend and blur
   the icons behind them too. For that, Mira has to know the wallpaper: choose it on Mira's wallpaper page.
+- The theme Glass has a new wallpaper, with folds of light for its glass to bend.
 - The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
 - Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.
 - The page with the themes opens at once, and their pictures follow. The one you use is at the top, then come yours and the built-in ones.
