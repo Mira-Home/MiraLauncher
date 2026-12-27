@@ -387,7 +387,9 @@ class LauncherTest {
     private fun darkMode(on: Boolean) {
         val to = if (on) "yes" else "no"; if (to in device.executeShellCommand("cmd uimode night $to")) return
         device.executeShellCommand("am start -W -a android.settings.DISPLAY_SETTINGS"); val name = "Dark theme"
-        assertTrue("its settings\n${screen()}", device.wait(Until.hasObject(By.pkg("com.android.settings").depth(0)), LONG)); androidx.test.uiautomator.UiScrollable(androidx.test.uiautomator.UiSelector().scrollable(true)).scrollTextIntoView(name)
+        assertTrue("its settings\n${screen()}", device.wait(Until.hasObject(By.pkg("com.android.settings").depth(0)), LONG))
+        // Where everything fits on the screen there is nothing to scroll.
+        if (!device.wait(Until.hasObject(By.text(name)), 3_000)) androidx.test.uiautomator.UiScrollable(androidx.test.uiautomator.UiSelector().scrollable(true)).scrollTextIntoView(name)
         see(By.text(name)).click(); val end = System.currentTimeMillis() + LONG
         // It explains itself the first time.
         device.wait(Until.findObject(By.res("android:id/button1")), 2_000)?.click()

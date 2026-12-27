@@ -121,7 +121,7 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
      * dazzle at night. A colour that is as good as opaque stays what it is, unless told that it is [clear].
      */
     fun thick(color: Int, behind: Int? = null, clear: Boolean = glassy(color) && Color.alpha(color) < 0xF0): Int {
-        if (!clear || textOn(seen(color, behind)) == Color.WHITE) return color
+        if (!clear || textOn(color) == Color.WHITE) return color
         val there = behind ?: wall ?: Wall.main(c) ?: return color
         return if (ColorUtils.calculateLuminance(there or Color.BLACK) > DUSK) color else ColorUtils.setAlphaComponent(ColorUtils.blendARGB(color or Color.BLACK, 0xFF0E0F12.toInt(), .88f), Color.alpha(color))
     }

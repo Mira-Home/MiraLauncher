@@ -22,6 +22,7 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.*
 import app.miralauncher.TestPhone.all
+import app.miralauncher.ui.Dress
 import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.FolderWindow
@@ -160,6 +161,15 @@ class GlassTest {
         assertEquals("unless it is seen through all the same", Color.WHITE, Look.textOn(l.thick(solid, clear = true)))
         p[P.folderBackground] = light; assertEquals("names in a folder go by it", Color.WHITE, look(true).folderCell(app).color); assertNotEquals(Color.WHITE, look(true).folderCell(app, pale).color)
         assertEquals("without glass", light, look(false).thick(light))
+    }
+
+    /** In front of something nearly black, white words can be read on light glass as well, and yet it is no different there. */
+    @Test fun glassIsNoLighterTheDarkerItsWallpaperIs() {
+        app.prefs[P.glass] = true; val light = 0x59F4F6FA; app.prefs[P.folderBackground] = light
+        for (paper in listOf(0xFF3A2A60, 0xFF0A0F2A, 0xFF070713, 0xFF000000).map { it.toInt() }) {
+            val l = Look(app, app.prefs, dark = false, wall = paper); val name = "%08X".format(paper); assertTrue(name, ColorUtils.calculateLuminance(l.thick(light) or Color.BLACK) < .05)
+            for (style in listOf(Dress.THEME, Dress.GLASS)) Dress.of(app, l, style, true)!!.ground.let { on -> assertTrue("$name, $style: a widget on %08X".format(on), ColorUtils.calculateLuminance(on or Color.BLACK) < .08) }
+        }
     }
 
     /** What Android calls the main colour of a wallpaper can be that of a small part. How light or dark all of it is counts for what is written on it. */
