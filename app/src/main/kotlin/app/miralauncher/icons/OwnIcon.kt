@@ -1,6 +1,5 @@
 package app.miralauncher.icons
 
-import android.app.Activity
 import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
@@ -40,8 +39,8 @@ enum class OwnIcon(private val entry: String, @StringRes val title: Int, @Drawab
         /** Whether this is Mira with an icon other than its first one, which somebody then chose for it. */
         fun chosen(c: ComponentName) = c.className.startsWith("$HOME.icon.") && entries.any { it != MIRA && c.className == "$HOME.${it.entry}" }
 
-        /** Gives Mira the icon it is to have. False if it has it already. [screen] is what the user looks at, if that belongs to the settings. */
-        fun wear(app: App, screen: Activity? = null): Boolean {
+        /** Gives Mira the icon it is to have. False if it has it already. [screen] is what the user looks at, if those are the settings. */
+        fun wear(app: App, screen: SettingsScreen? = null): Boolean {
             val to = wanted(app.prefs); if (to == app.ownIcon) return false
             val pm = app.packageManager
             fun on(i: OwnIcon) = pm.getComponentEnabledSetting(i.component(app)).let { it == COMPONENT_ENABLED_STATE_ENABLED || it == COMPONENT_ENABLED_STATE_DEFAULT && i == MIRA }
@@ -49,20 +48,24 @@ enum class OwnIcon(private val entry: String, @StringRes val title: Int, @Drawab
             val others = entries.filter { it != to && on(it) }; app.ownIcon = to
             if (others.isEmpty() && on(to)) return false
             turn(to, true)
-            if (screen != null) keep(screen, others.map { it.component(app) }, to.component(app))
+            if (screen != null) keep(screen, to.component(app))
             others.forEach { turn(it, false) }
             app.apps.again(app.packageName); return true
         }
 
         /**
-         * From Android 10 on, whatever was opened with an icon is closed when that icon is turned off, even while the user looks at it. Opening it with
-         * the new icon makes it belong to that one, and leaves the [screen] itself as it is, unless something else is below it.
+         * From Android 10 on, whatever was opened with an icon is closed when that icon is turned off, even while the user looks at it, and what is open
+         * cannot be told to belong to another. So the settings go on in a new window, which was opened with the new icon.
          */
-        private fun keep(screen: Activity, old: List<ComponentName>, new: ComponentName) {
-            @Suppress("DEPRECATION") val task = screen.getSystemService(ActivityManager::class.java).appTasks.firstNotNullOfOrNull { t -> try { t.taskInfo?.takeIf { it.id == screen.taskId } } catch (_: IllegalArgumentException) { null } } // one that has just been closed
-            if (task?.baseIntent?.component !in old) return
-            val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(new).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-            screen.startActivity(if (screen.isTaskRoot) i.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP) else i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra(SettingsScreen.EXTRA_PAGE, "icons"))
+        private fun keep(screen: SettingsScreen, new: ComponentName) {
+            val old = entries.map { it.component(screen) } - new
+            for (t in screen.getSystemService(ActivityManager::class.java).appTasks) {
+                val about = try { t.taskInfo } catch (_: IllegalArgumentException) { null } ?: continue // it has just been closed
+                @Suppress("DEPRECATION") if (about.id != screen.taskId || about.baseIntent.component !in old) continue
+                return screen.goOn(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(new)) {
+                    try { t.finishAndRemoveTask() } catch (_: IllegalArgumentException) { } // Android was faster
+                }
+            }
         }
     }
 }

@@ -77,10 +77,12 @@ fun AppCompatActivity.fitSystemBars(v: View) {
 
 class SettingsScreen : ShadedActivity() {
     override fun onCreate(state: Bundle?) {
-        super.onCreate(state); showWallpaper()
+        val from = left?.takeIf { state == null && intent.getStringExtra(EXTRA_GOES_ON) == it.to }; if (from != null) left = null
+        val was = state ?: from?.state; closes = from?.close
+        super.onCreate(was); showWallpaper()
         fitSystemBars(findViewById(android.R.id.content))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        if (state == null) {
+        if (was == null) {
             val id = intent.getStringExtra(EXTRA_PAGE)?.let { Page.MOVED[it] ?: it }?.takeIf { it in Page.TITLES }; val at = intent.getIntExtra(EXTRA_AT, -1)
             fun page(id: String?) = Page().apply { arguments = Bundle().apply { putString("page", id); putInt("at", at) } }
             // Back from a preview, the way out is through the list of pages again.
@@ -119,7 +121,24 @@ class SettingsScreen : ShadedActivity() {
     }
 
     override fun onResume() { super.onResume(); retitle(); OwnIcon.wear(App.of(this), this) } // a backup may have brought another icon
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); intent = i }
+
+    /** What the settings looked like that go on in another window, and how to close those. */
+    private class Left(val to: String, val state: Bundle, val close: () -> Unit)
+    /** Closes the window that these settings were in before. */
+    private var closes: (() -> Unit)? = null
+    private var gone = false
+
+    /** These settings go on as they are in another window, which [i] opens. As soon as the user is there, [close] is to close this one. */
+    fun goOn(i: Intent, close: () -> Unit) {
+        val to = i.component!!.className; gone = true
+        left = Left(to, Bundle().also(::onSaveInstanceState), close); onStateNotSaved()
+        // A plain colour in between, rather than the icon of an app that starts.
+        val how = if (android.os.Build.VERSION.SDK_INT >= 33) android.app.ActivityOptions.makeBasic().setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR).toBundle() else null
+        startActivity(i.putExtra(EXTRA_GOES_ON, to).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), how)
+    }
+    override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) { closes?.invoke(); closes = null } }
+    /** What is about to close takes no more orders: they would be lost. */
+    override fun dispatchTouchEvent(e: android.view.MotionEvent) = gone || super.dispatchTouchEvent(e)
 
     @Deprecated("Deprecated in Java") override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(code, result, data)
@@ -132,6 +151,8 @@ class SettingsScreen : ShadedActivity() {
         const val EXTRA_PAGE = "app.miralauncher.PAGE"
         /** Coming back from a preview: how far the page was scrolled. */
         const val EXTRA_AT = "app.miralauncher.AT"
+        private const val EXTRA_GOES_ON = "app.miralauncher.GOES_ON"
+        private var left: Left? = null
     }
 
     fun retitle() {
@@ -795,7 +816,7 @@ class Page : PreferenceFragmentCompat() {
             if (!indexing && !bare) { icon = (own() ?: picture(OwnIcon.wanted(p)))?.let { android.graphics.drawable.BitmapDrawable(resources, it) }; isIconSpaceReserved = true }
             setOnPreferenceChangeListener { _, v ->
                 if (v == custom) { pendingOwn = true; pick.launch(Intent(ctx, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)); false }
-                else { if (mine != null) app.store.setOverride(AppOverride(OwnIcon.wanted(p).key(ctx), app.store.overrides[OwnIcon.wanted(p).key(ctx)]?.title, null)); p[P.ownIcon] = v.toString(); if (!OwnIcon.wear(app, activity)) app.apps.again(ctx.packageName); again(); true }
+                else { if (mine != null) app.store.setOverride(AppOverride(OwnIcon.wanted(p).key(ctx), app.store.overrides[OwnIcon.wanted(p).key(ctx)]?.title, null)); p[P.ownIcon] = v.toString(); if (!OwnIcon.wear(app, activity as? SettingsScreen)) app.apps.again(ctx.packageName); again(); true }
             }
         }
         if (mine != null) note(str(R.string.own_icon_note))

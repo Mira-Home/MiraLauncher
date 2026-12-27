@@ -90,13 +90,26 @@ class OwnIconTest {
         }
     }
 
-    /** Android closes what was opened with an icon as soon as that is turned off. So the settings, if opened with it, have to become those of the new one first. */
-    @Test fun whatWasOpenedWithTheOldOneStaysOpen() = page { a ->
-        fun openedWith(i: ComponentName) = shadowOf(app.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(org.robolectric.shadows.ShadowAppTask.newInstance().also { t ->
-            shadowOf(t).setTaskInfo(ActivityManager.RecentTaskInfo().apply { @Suppress("DEPRECATION") id = a.taskId; baseIntent = Intent().setComponent(i) }) }))
-        openedWith(OwnIcon.MIRA.component(app)); a.choose("NEON")
-        val i = shadowOf(a).nextStartedActivity; assertEquals(OwnIcon.NEON.component(app), i.component); assertEquals("the same screen, not another", Intent.FLAG_ACTIVITY_SINGLE_TOP, i.flags and (Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TASK)); assertTrue(i.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
-        openedWith(ComponentName(app, SettingsScreen::class.java)); a.choose("DUNE"); assertNull("not opened with an icon", shadowOf(a).nextStartedActivity)
+    private fun openedWith(a: Activity, i: ComponentName) = org.robolectric.shadows.ShadowAppTask.newInstance().also { t ->
+        shadowOf(t).setTaskInfo(ActivityManager.RecentTaskInfo().apply { @Suppress("DEPRECATION") id = a.taskId; baseIntent = Intent().setComponent(i) })
+        shadowOf(app.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(t))
+    }
+
+    /** Android closes what was opened with an icon as soon as that is turned off. So the settings, if opened with it, go on in a window of the new one. */
+    @Test fun whatWasOpenedWithTheOldOneGoesOn() = page { a ->
+        val task = openedWith(a, OwnIcon.MIRA.component(app)); val title = a.title; a.choose("NEON")
+        val i = shadowOf(a).nextStartedActivity; assertEquals(OwnIcon.NEON.component(app), i.component)
+        val new = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK; assertEquals("a window of its own", new, i.flags and new)
+        fun touch() = android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, 5f, 5f, 0).let(a::dispatchTouchEvent)
+        assertTrue("nothing is chosen in the old one any more", touch())
+        val c = org.robolectric.Robolectric.buildActivity(SettingsScreen::class.java, i).create().start().postCreate(null).resume().visible(); val b = c.get(); settle()
+        assertEquals("the same page", title, b.title); assertTrue("as far down as before", b.window.decorView.all().any { it.isShown && (it as? TextView)?.text?.toString() == b.getString(R.string.own_icon) })
+        c.windowFocusChanged(true); settle(); assertTrue("the old one is closed", shadowOf(task).isFinishedAndRemoved()); assertFalse(b.isFinishing)
+        b.choose("DUNE"); assertEquals("and it still does what it is told", listOf(OwnIcon.DUNE.component(app)), on()); c.pause().stop().destroy()
+    }
+
+    @Test fun whatWasOpenedInAnotherWayStays() = page { a ->
+        openedWith(a, ComponentName(app, SettingsScreen::class.java)); a.choose("DUNE"); assertNull(shadowOf(a).nextStartedActivity)
     }
 
     /** What Mira itself shows for it, next to the icons of other apps. */
