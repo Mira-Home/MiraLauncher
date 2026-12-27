@@ -77,7 +77,7 @@ object Shown : Application.ActivityLifecycleCallbacks {
     override fun onActivityStarted(a: Activity) { main.removeCallbacks(afresh); if (screens++ == 0) note(true) }
     override fun onActivityStopped(a: Activity) { if (--screens == 0) { note(false); if (old) soon() } }
     override fun onActivityCreated(a: Activity, s: Bundle?) = Unit
-    override fun onActivityResumed(a: Activity) = Unit
+    override fun onActivityResumed(a: Activity) = Tongue.check(a)
     override fun onActivityPaused(a: Activity) = Unit
     override fun onActivitySaveInstanceState(a: Activity, s: Bundle) = Unit
     override fun onActivityDestroyed(a: Activity) = Unit

@@ -11,6 +11,7 @@ import app.miralauncher.TestPhone.settle
 import app.miralauncher.model.P
 import app.miralauncher.service.ActionService
 import app.miralauncher.service.Shown
+import app.miralauncher.service.Tongue
 import app.miralauncher.ui.LauncherActivity
 import org.junit.Assert.*
 import org.junit.Test
@@ -65,5 +66,31 @@ class LanguageTest {
             tell("fr,en-US"); wait(2); tell("it,en-US"); wait(2); assertEquals("once for both", 1, ended); wait(2); assertEquals(2, ended)
             ReflectionHelpers.setStaticField(ActionService::class.java, "instance", ActionService()); tell("es,en-US"); wait(9); assertEquals("Android would take it for a crash", 2, ended)
         } } finally { Shown.end = before; ReflectionHelpers.setStaticField(ActionService::class.java, "instance", null) }
+    }
+
+    /** With Mira ended, only the setting changes: the home screen and all of Mira go on in the old language, and agree on it. */
+    @Test fun theSettingCountsAndNotWhatAndroidStartsMiraWith() {
+        val was = Tongue.tell; val told = ArrayList<String>(); Tongue.tell = { _, l -> told += l.toLanguageTags() }
+        val m = app.getSystemService(android.app.LocaleManager::class.java); app.prefs[P.onboarded] = true
+        fun set(l: String) { m.applicationLocales = LocaleList.forLanguageTags(l) }
+        try { ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            fun again() { s.moveToState(Lifecycle.State.STARTED); s.moveToState(Lifecycle.State.RESUMED); repeat(3) { settle(); Tongue.settle() }; settle() }
+            again(); assertEquals("nothing is wrong", emptyList<String>(), told)
+            set("de"); s.onActivity { assertEquals("en-US", it.language); assertEquals("en-US", app.language) }
+            again(); assertEquals(listOf("de"), told); again(); assertEquals("once is enough", listOf("de"), told)
+            set("fr"); again(); assertEquals(listOf("de", "fr"), told)
+            set("en-US"); again(); set("fr"); again(); assertEquals("it was right in between", listOf("de", "fr", "fr"), told)
+            // Refused: a new process has a clean record, so Mira starts anew when nobody sees it.
+            val end = Shown.end; var ended = 0; Shown.end = { ended++ }; Tongue.tell = { _, _ -> throw IllegalStateException("Can't change activity type once set") }
+            try { set("it"); again(); s.moveToState(Lifecycle.State.CREATED); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(4)); assertEquals(1, ended) } finally { Shown.end = end }
+        } } finally { Tongue.tell = was; set("") }
+    }
+
+    @Test fun aLanguageIsOnlyWrongIfItIsNotTheOneThatWasChosen() {
+        fun l(t: String) = LocaleList.forLanguageTags(t)
+        fun wrong(own: String, phone: String, has: String) = Tongue.wrong(l(own), l(phone), l(has))
+        assertFalse("the phone's", wrong("", "en-US", "en-US")); assertFalse("Mira has no Danish", wrong("", "da-DK,de-DE", "de-DE,da-DK")); assertFalse("with a wish for units", wrong("", "en-AU-u-mu-celsius", "en-AU"))
+        assertTrue("still the one from before", wrong("", "en-US", "de,en-US")); assertFalse(wrong("de", "en-US", "de,en-US")); assertTrue(wrong("de", "en-US", "en-US")); assertTrue(wrong("it", "en-US", "de,en-US"))
+        assertTrue("the second of the phone's was chosen", wrong("de", "en-US,de", "en-US,de")); assertFalse("nothing is known", wrong("de", "en-US", ""))
     }
 }
