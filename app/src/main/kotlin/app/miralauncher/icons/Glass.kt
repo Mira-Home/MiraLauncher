@@ -93,7 +93,7 @@ object Glass {
         for (i in inside.indices) if (much[i] > 0) { val k = (f.depth[i] / (3 * u)).coerceIn(0f, 1f); f.outX[i] += (x[i] / much[i] - f.outX[i]) * k; f.outY[i] += (y[i] / much[i] - f.outY[i]) * k }
     }
 
-    private val shapes = object : LruCache<List<Any>, Bitmap>(1_500_000) { override fun sizeOf(key: List<Any>, value: Bitmap) = value.byteCount }
+    private val shapes = object : LruCache<List<Any>, Bitmap>(4_000_000) { override fun sizeOf(key: List<Any>, value: Bitmap) = value.byteCount }
     /** What tells one path from another: some of its points. */
     private fun sign(p: Path): List<Any> { val m = PathMeasure(p, true); val at = FloatArray(2); return (0 until 24).flatMap { m.getPosTan(m.length * it / 24, at, null); listOf((at[0] * 4).toInt(), (at[1] * 4).toInt()) } }
 

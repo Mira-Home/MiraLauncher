@@ -224,7 +224,7 @@ class DressTest {
         fun words(x: String, s: Float, thin: Boolean = false) = say(x, Color.WHITE, s).apply { if (thin) typeface = android.graphics.Typeface.create("sans-serif-light", 0); includeFontPadding = false }
         fun group(o: Int, g: Int, vararg v: View) = LinearLayout(c).apply { orientation = o; gravity = g; v.forEach { addView(it, it.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(-2, -2)) } }
         fun <T : View> T.sized(w: Int, h: Int = -2, weight: Float = 0f) = apply { layoutParams = LinearLayout.LayoutParams(w, h, weight) }
-        val time = group(1, Gravity.START, group(0, Gravity.BOTTOM, words("10", 60f, true), words("43", 42f, true), words(" pm", 20f, true)), words("SUN, 27 DEC | PERTH", 14f))
+        val time = group(1, Gravity.START, group(0, Gravity.BOTTOM, words("10", 60f, true), words("43", 42f, true), words(" pm", 20f, true)), words("SUN, 27 DEC | LISBON", 14f))
         val now = group(1, Gravity.END, sign(Color.WHITE).sized(c.dp(20), c.dp(20)), words("Feels like: 18°", 14f), group(0, Gravity.CENTER, drawing(2, 34), words(" 21°", 32f, true)), words("Clear", 14f))
         val days = listOf("SUN" to 0, "MON" to 1, "TUE" to 3, "WED" to 0, "THU" to 1).map { (d, k) -> group(1, Gravity.CENTER_HORIZONTAL, words(d, 14f), drawing(k), words("28°/12°", 14f)).sized(0, weight = 1f) }
         return group(1, Gravity.CENTER, group(0, Gravity.CENTER_VERTICAL, time.sized(0, weight = 1f), now).sized(-1), group(0, Gravity.CENTER, *days.toTypedArray()).sized(-1)).apply { setPadding(c.dp(18), 0, c.dp(18), 0) }

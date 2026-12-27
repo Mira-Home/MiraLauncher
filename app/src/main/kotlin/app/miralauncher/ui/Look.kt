@@ -219,12 +219,12 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
 
         /**
          * [ink], or black or white if that cannot be read on a wallpaper of the colour [paper]. Themes and people choose colours for one wallpaper and then
-         * have another. As that is not everywhere the same, only what would as good as vanish is changed. Light words that have a [shadow] stand out by that.
+         * have another. As that is not everywhere the same, and may be paler just where the dots are, only what would as good as vanish is changed. Light words that have a [shadow] stand out by that.
          */
         fun readable(ink: Int, paper: Int, shadow: Boolean): Int {
             fun reads(x: Int) = ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(x, 255), ColorUtils.setAlphaComponent(paper, 255))
             val other = textOn(paper)
-            return if (reads(ink) < (if (shadow && textOn(ink) != Color.WHITE) 1.8 else 2.5) && reads(other) > reads(ink) + .5) other else ink
+            return if (reads(ink) < (if (shadow && textOn(ink) != Color.WHITE) 1.8 else 2.0) && reads(other) > reads(ink) + .5) other else ink
         }
 
         /** Red for what cannot be undone, on [ground]. If red cannot be read there, it stays [ink]. */
