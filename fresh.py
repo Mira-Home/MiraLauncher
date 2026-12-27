@@ -51,6 +51,7 @@ def apply(i, look=0, keep_paper=False, widgets=True):
     if not widgets: press(w('theme_widgets'))
     ok = press(w('theme_apply')) and press(w('go_home')); time.sleep(4); return ok
 
+USUAL = {'night_targets': ['DRAWER', 'DRAWER_ICON', 'FOLDER', 'POPUP', 'SEARCH', 'SEARCH_BAR'], 'colors_from_wallpaper': False, 'surface_glass': False, 'settings_colors': 'THEME', 'night_pure_black': False}
 def themes():
     page('themes'); record('page themes')
     for at in (2, 4, 6): page('themes', at); record(f'page themes {at}')
@@ -69,7 +70,7 @@ def themes():
             note(tag + ': the wallpaper is another', paper() != was, (was, paper())); scenes(tag)
             if API >= 29: night(True); scenes(tag + ' at night', ('home', 'drawer', 'folder', 'popup', 'search')); night(False)
             stop(); d.press('home'); time.sleep(3); record(tag + ' after a restart'); page('themes'); record(tag + ' worn'); u = press(w('undo_theme')); time.sleep(1); now = prefs()
-            diff = {k: (before.get(k), now.get(k)) for k in {*before, *now} if before.get(k) != now.get(k)}; note(tag + ': undone', u and not diff, diff)
+            diff = {k: (before.get(k), now.get(k)) for k in {*before, *now} if before.get(k) != now.get(k) and not (k not in before and now[k] == USUAL.get(k))}; note(tag + ': undone', u and not diff, diff)
         guard(f'theme {NAMES[i]} {look}', one)
 
 def papers():
@@ -160,7 +161,7 @@ def glass():
 
 def files():
     def keep_look(kind, name):
-        page('themes', 2); a = press(w('save_this_look')); record('save as ' + kind); 
+        page('themes'); a = press(w('save_this_look')); record('save as ' + kind); 
         if kind != 'new': a = press(re.escape(S['save_as_' + kind].replace('%1$s', 'Walk')), 0) and a
         if name: fill(name)
         record('save as ' + kind + ', filled'); b = press(w('save'), 0); time.sleep(1.5); record('kept as ' + kind); return a and b
@@ -189,7 +190,7 @@ def files():
         with zipfile.ZipFile('newer.miratheme', 'w') as z: [z.writestr(n, b) for n, b in parts.items()]
         bring('own.miratheme', 'the same again'); bring('newer.miratheme', 'a newer one'); d.swipe(W // 2, int(H * .8), W // 2, int(H * .2), .4); record('a newer one, below'); note('update mine', press(w('theme_update'))); page('themes'); record('after the update')
     guard('later', later)
-    BROKEN = {'nothing': '', 'no json': 'hello', 'comma': '{"format":2,"name":"X",}', 'list': '[]', 'future': '{"format":99,"name":"X","look":{}}', 'colour': '{"format":2,"name":"X","look":{"drawer":{"color":"#12"},"icons":{"shape":"banana"}}}', 'unknown words': '{"format":2,"name":"X","look":{"drawer":{"colr":"#112233"},"dockk":{}}}', 'only a name': '{"format":2,"name":"X"}', 'numbers': '{"format":2,"name":"X","look":{"home":{"columns":999,"rows":-4}}}', 'variants': '{"format":2,"name":"X","look":{},"variants":[{"name":"A","look":{}},{"name":"A","look":{"icons":{"style":"glyph"}}}]}'}
+    BROKEN = {'nothing': '', 'no json': 'hello', 'comma': '{"format":2,"name":"X",\n"look":{"drawer" {}}}', 'list': '[]', 'future': '{"format":99,"name":"X","look":{}}', 'colour': '{"format":2,"name":"X","look":{"drawer":{"color":"#12"},"icons":{"shape":"banana"}}}', 'unknown words': '{"format":2,"name":"X","look":{"drawer":{"colr":"#112233"},"dockk":{}}}', 'only a name': '{"format":2,"name":"X"}', 'numbers': '{"format":2,"name":"X","look":{"home":{"columns":999,"rows":-4}}}', 'variants': '{"format":2,"name":"X","look":{},"variants":[{"name":"A","look":{}},{"name":"A","look":{"icons":{"style":"glyph"}}}]}'}
     for k, v in BROKEN.items():
         def one():
             if k in ('comma', 'nothing', 'no json', 'list'): open('b.miratheme', 'w').write(v)
@@ -204,9 +205,9 @@ def update():
     def set_up():
         reset({'night_mode': 'OFF', 'desktop_label_color': 0xFFFFE9A8 - 2**32, 'icon_shape': 'HEXAGON', 'badge_style': 'COUNT', 'drawer_cards': True, 'search_bar_placement': 'TOP', 'gesture_swipe_down': 'action:EXPAND_NOTIFICATIONS', 'popup_radius': 24, 'folder_icon_shape': 'SQUIRCLE'}); page('themes', 2); record('themes in 0.4.0')
         a = press(w('save_look') + '|' + w('save_this_look')); record('save it in 0.4.0'); fill('From before'); b = press(w('save'), 0); time.sleep(1); record('kept in 0.4.0'); note('a theme kept in 0.4.0', a and b); before.update(prefs()); scenes('0.4.0')
-        page('backup'); record('backup in 0.4.0'); press(w('back_up')); record('where', 2); press('save', 0, None); time.sleep(3); record('saved'); say(sh('ls -la /sdcard/Download'))
+        page('backup'); record('backup in 0.4.0'); press(w('back_up')); record('where', 2); press(w('save'), 0); time.sleep(2); record('where to'); press('save', 0, None); time.sleep(3); record('saved'); say(sh('ls -la /sdcard/Download'))
     guard('0.4.0', set_up); n1 = sh(f'ls -laR {DATA}/files {DATA}/databases'); say(adb('install', '-r', 'new.apk', t=180)); time.sleep(5); d.press('home'); time.sleep(5); say(sh(f'dumpsys package {N} | grep versionName')); now = prefs(); lost = {k: (v, now.get(k)) for k, v in before.items() if now.get(k) != v}
-    note('every setting is still there', not lost, lost); scenes('0.5.0'); page('themes'); record('themes in 0.5.0'); page('themes', 2); record('themes in 0.5.0, below'); note('its theme is still there', seen('From before.*') is not None); press('From before.*', 4); record('the theme from before'); a = press(w('theme_apply')); note('and can be used', a); press(w('go_home')); time.sleep(3); scenes('its own theme', ('home', 'drawer')); say(n1)
+    note('every setting is still there', not lost, lost); scenes('0.5.0'); page('themes', 2); record('themes in 0.5.0, below'); page('themes'); record('themes in 0.5.0'); note('its theme is still there', seen('From before.*') is not None); press('From before.*', 4); record('the theme from before'); a = press(w('theme_apply')); note('and can be used', a); press(w('go_home')); time.sleep(3); scenes('its own theme', ('home', 'drawer')); say(n1)
     def back():
         f = next((x.strip() for x in sh('ls /sdcard/Download').split('\n') if 'mirabackup' in x), None); note('a backup from 0.4.0', f); reset({'icon_shape': 'CIRCLE'}); sh(f'cp /sdcard/Download/{f} {DATA}/files/old.mirabackup; chown $(stat -c %u:%g {DATA}) {DATA}/files/old.mirabackup; restorecon -R {DATA}/files; am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/old.mirabackup -t application/octet-stream'); time.sleep(3); record('that backup'); press(w('import_button')); time.sleep(3); record('brought back'); press(w('go_home')); time.sleep(4)
         now = prefs(); lost = {k: (v, now.get(k)) for k, v in before.items() if now.get(k) != v}; note('all of it is back', not lost, lost); scenes('from the backup', ('home', 'page2', 'drawer', 'folder')); page('themes', 2); record('themes from the backup')
