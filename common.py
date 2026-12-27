@@ -95,8 +95,8 @@ def swap(c):
     """Changes files of Mira. Android starts the home screen again at once, so whatever has started meanwhile is ended without a chance to write anything, and the next start reads the new files."""
     # Android's own way to end it: a process that is killed before it has reported to Android makes it wait for ten seconds.
     t = "date '+SWAP %m-%d %H:%M:%S.%N'"; o = sh(f'{t}; am force-stop {N}; {c}; am force-stop {N}; {t}')
-    SWAPS.append([x[5:23] for x in re.findall(r'SWAP [^\n]*', o)]); return re.sub(r'SWAP [^\n]*\n?', '', o)
-SWAPS = []
+    SWAPPED[0] = time.time(); SWAPS.append([x[5:23] for x in re.findall(r'SWAP [^\n]*', o)]); return re.sub(r'SWAP [^\n]*\n?', '', o)
+SWAPS = []; SWAPPED = [0.0]
 def stop(): swap('true')
 def keep(): swap(f'rm -rf /data/local/tmp/keep; cp -a {DATA} /data/local/tmp/keep')
 def changed(more, base):
@@ -133,8 +133,12 @@ def reset(more=None):
 # ---- Places ----------------------------------------------------------------------------------------------------------
 def home(wait=1.2):
     d.press('home'); end = time.time() + 12
-    while time.time() < end and f'{N}/.ui.LauncherActivity' not in focus() : time.sleep(.3)
-    time.sleep(wait)
+    while time.time() < end and (f := focus()) is not None and f'{N}/.ui.LauncherActivity' not in f and f'{N}/{N}.ui.LauncherActivity' not in f:
+        # Android asks which home app to use after one has crashed, as Mira does if it starts just while its files are swapped.
+        if 'ResolverActivity' in f: say('asked for the home app'); d.press('back'); sh(f'cmd role add-role-holder android.app.role.HOME {N}; cmd package set-home-activity {N}/.ui.LauncherActivity'); time.sleep(1); d.press('home')
+        time.sleep(.3)
+    # One that has only just started draws its icons and widgets a little later.
+    time.sleep(wait + (2.5 if time.time() - SWAPPED[0] < 10 else .5))
 def up(): d.swipe(W // 2, int(H * .7), W // 2, int(H * .3), .12); time.sleep(1.1)
 def see_home(): home(); return shot()
 def see_page2(): home(); d.swipe(int(W * .9), int(H * .62), int(W * .1), int(H * .62), .12); time.sleep(1); p = shot(); home(.3); return p
