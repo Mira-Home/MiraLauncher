@@ -204,6 +204,27 @@ class TurnTest {
         if (slides) { show(false); assertEquals("out of sight again", setOf("Home"), a.places().keys) }
         turn(a, "+w360dp-h720dp-port-xhdpi"); if (!slides) assertEquals("along the bottom again", 1, (a.places() - "Home").values.map { it.top }.distinct().size)
     } }
+    /** A thumb at the side starts on the dock. As that has nothing to turn there, the home screen does. */
+    @Test fun aSwipeThatStartsOnTheDockTurnsThePage() { RuntimeEnvironment.setQualifiers("+ldltr"); TestPhone.launcher { a ->
+        val app = TestPhone.app; app.store.items.toList().forEach(app.store::delete); app.prefs[P.pageCount] = 3; app.prefs[P.dockPages] = 1
+        for (i in 0..3) app.store.save(Item(title = "D$i", customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), container = Box.DOCK, x = i.toFloat())); app.changed(); settle()
+        fun pages() = a.window.decorView.all().filterIsInstance<PagedView>().filter { it.isShown }.let { l -> l.first { it.childCount == 3 }.page to l.first { it.childCount != 3 }.page }
+        var time = 0L
+        fun swipe(from: Float, y: Float, by: Float) {
+            fun touch(action: Int, t: Float) = MotionEvent.obtain(time, time + (t * 200).toLong(), action, from + by * t, y, 0).let { a.dispatchTouchEvent(it); it.recycle() }
+            touch(MotionEvent.ACTION_DOWN, 0f); for (i in 1..10) touch(MotionEvent.ACTION_MOVE, i / 10f); touch(MotionEvent.ACTION_UP, 1f); time += 5000; settle()
+        }
+        val d = a.places().getValue("D1"); swipe(d.exactCenterX(), d.exactCenterY(), -300f); assertEquals("along the bottom it is the dock's own", 0 to 0, pages())
+        for (side in listOf("RIGHT", "LEFT")) {
+            app.prefs[P.dockSide] = side; app.prefs[P.dockPages] = 1; app.changed(); settle(); turn(a, "+w720dp-h360dp-land-xhdpi"); val by = if (side == "RIGHT") -600f else 600f
+            if (side == "LEFT") { swipe(1100f, 60f, -600f); assertEquals(1 to 0, pages()) }
+            val at = a.places().getValue("D1"); swipe(at.exactCenterX(), at.exactCenterY(), by); assertEquals("from the $side", (if (side == "RIGHT") 1 else 0) to 0, pages())
+            // A dock with pages of its own turns those.
+            app.prefs[P.dockPages] = 2; app.changed(); settle(); val before = pages(); val on = a.places().getValue("D1"); swipe(on.exactCenterX(), on.exactCenterY(), -300f); assertEquals("the dock has two", before.first to 1, pages())
+            turn(a, "+w360dp-h720dp-port-xhdpi"); swipe(600f, 300f, 600f); swipe(600f, 300f, 600f)
+        }
+    } }
+
     /** A camera at one side and the navigation buttons at the other: the dock ends before them, and its background goes on beneath if that is wanted. */
     private fun between(side: String) = TestPhone.launcher { a ->
         val app = TestPhone.app; app.store.items.toList().forEach(app.store::delete); app.prefs[P.dockSide] = side; app.prefs[P.dockBehindBar] = true; app.prefs[P.dockColor] = Color.RED; app.prefs[P.dockPadW] = 0; app.prefs[P.dockPadH] = 0

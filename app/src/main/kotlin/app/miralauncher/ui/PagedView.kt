@@ -25,6 +25,14 @@ class PagedView(context: Context) : ViewGroup(context) {
     /** What lies before the first page, if anything. */
     var edge: Edge? = null
 
+    /** What a swipe turns as long as there is only one page here, such as the home screen beside a dock that stands at the side. */
+    var instead: PagedView? = null
+    private inline fun passed(e: MotionEvent, to: PagedView.(MotionEvent) -> Boolean): Boolean? {
+        val o = instead?.takeIf { childCount < 2 } ?: return null
+        val a = IntArray(2).also(::getLocationInWindow); val b = IntArray(2).also(o::getLocationInWindow)
+        return MotionEvent.obtain(e).run { offsetLocation((a[0] - b[0]).toFloat(), (a[1] - b[1]).toFloat()); o.to(this).also { recycle() } }
+    }
+
     /** The same from the very side of the screen on any page. */
     var edgeAnywhere = false
     private var rim = false
@@ -160,9 +168,10 @@ class PagedView(context: Context) : ViewGroup(context) {
         move(p)
     }
 
-    override fun onInterceptTouchEvent(e: MotionEvent): Boolean = track(e)
+    override fun onInterceptTouchEvent(e: MotionEvent): Boolean = passed(e) { onInterceptTouchEvent(it) } ?: track(e)
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        passed(e) { onTouchEvent(it) }?.let { return it }
         track(e)
         if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
             if (dragging) {

@@ -39,15 +39,15 @@ import app.miralauncher.icons.Through
 import app.miralauncher.model.P
 import app.miralauncher.settings.Shades
 
-/** What a drawing looks like from afar: its mean [color], how much of its room it takes up, whether it is as [smooth] as a wall, whether it is all of [one] colour, and whether there are [marks] on it, such as a logo. */
-internal class Sight(val color: Int, val cover: Float, val smooth: Boolean, val one: Boolean, val marks: Boolean) {
+/** What a drawing looks like from afar: its mean [color], how much of its room it takes up, whether it is as [smooth] as a wall, whether it is all of [one] colour, whether there are [marks] on it, such as a logo, and whether there is something [faint], such as a grey disc on grey. */
+internal class Sight(val color: Int, val cover: Float, val smooth: Boolean, val one: Boolean, val marks: Boolean, val faint: Boolean) {
     companion object {
         private const val N = 32; private const val EDGE = 4
         /** Null if there is nothing to be seen. Somebody else's drawing may do as it likes, so one that fails counts as a picture. */
         fun of(w: Int, h: Int, draw: (Canvas) -> Unit): Sight? {
             if (w <= 0 || h <= 0) return null
             val b = createBitmap(N, N); val px = IntArray(N * N)
-            try { draw(Canvas(b).apply { scale(N / w.toFloat(), N / h.toFloat()) }) } catch (_: RuntimeException) { return Sight(Color.GRAY, 1f, smooth = false, one = false, marks = true) }
+            try { draw(Canvas(b).apply { scale(N / w.toFloat(), N / h.toFloat()) }) } catch (_: RuntimeException) { return Sight(Color.GRAY, 1f, smooth = false, one = false, marks = true, faint = true) }
             b.getPixels(px, 0, N, 0, 0, N, N); val seen = px.filter { Color.alpha(it) > 12 }; if (seen.size < 6) return null
             val sum = seen.sumOf { Color.alpha(it) }; fun mean(f: (Int) -> Int) = seen.sumOf { f(it) * Color.alpha(it) } / sum
             val c = Color.argb(sum / seen.size, mean(Color::red), mean(Color::green), mean(Color::blue)); var pairs = 0; var rough = 0
@@ -55,8 +55,14 @@ internal class Sight(val color: Int, val cover: Float, val smooth: Boolean, val 
             for (y in EDGE until N - EDGE) for (x in EDGE until N - EDGE) for (o in intArrayOf(1, N)) {
                 val a = px[y * N + x]; val z = px[y * N + x + o]; pairs++; if (apart(a, z) > 30) rough++
             }
+            // An edge, however weak, unlike a colour that slowly turns into another.
+            var edges = 0
+            for (y in EDGE until N - EDGE) for (x in EDGE until N - EDGE) for (o in intArrayOf(1, N)) {
+                val a = px[y * N + x - o]; val m = px[y * N + x]; val z = px[y * N + x + o]
+                if (Color.alpha(a) > 200 && Color.alpha(m) > 200 && Color.alpha(z) > 200 && abs(Color.green(a) + Color.green(z) - 2 * Color.green(m)) > 7) edges++
+            }
             val solid = seen.filter { Color.alpha(it) > 90 }.ifEmpty { seen }
-            return Sight(c, seen.size / (N * N).toFloat(), rough < pairs * .03f, solid.count { apart(it or Color.BLACK, c or Color.BLACK) < 44 } > solid.size * .9f, rough > 0)
+            return Sight(c, seen.size / (N * N).toFloat(), rough < pairs * .03f, solid.count { apart(it or Color.BLACK, c or Color.BLACK) < 44 } > solid.size * .9f, rough > 0, edges > 7)
         }
         private fun apart(a: Int, b: Int) = maxOf(abs(Color.alpha(a) - Color.alpha(b)), if (Color.alpha(a) < 40 || Color.alpha(b) < 40) 0 else maxOf(abs(Color.red(a) - Color.red(b)), abs(Color.green(a) - Color.green(b)), abs(Color.blue(a) - Color.blue(b))))
     }
@@ -208,7 +214,12 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         val w = of(v); if (v.backgroundTintList == null || v.backgroundTintList !== w.backTint || w.backTint?.defaultColor != c) { w.backTint = ColorStateList.valueOf(c); v.backgroundTintList = w.backTint }
     }
     /** Whether [v] is there for others to lie on, right on the wallpaper. */
-    private fun plate(v: ImageView) = bare && v.visibility == View.VISIBLE && picture(v)?.let { it.smooth && !it.marks && it.cover > .7f && neutral(it.color) && Color.alpha(it.color) > 90 } == true
+    private fun plate(v: ImageView) = bare && v.visibility == View.VISIBLE && picture(v)?.let { it.smooth && !it.marks && it.cover > .7f && neutral(it.color) && Color.alpha(it.color) > 90 && (!it.faint || bears(v)) } == true
+    /** Whether something else of the widget lies on [v]. */
+    private fun bears(v: View): Boolean {
+        val p = v.parent as? ViewGroup ?: return false
+        return (p.indexOfChild(v) + 1 until p.childCount).any { p.getChildAt(it).let { x -> x.visibility == View.VISIBLE && x.width > 0 && x.left >= v.left && x.top >= v.top && x.right <= v.right && x.bottom <= v.bottom } }
+    }
 
     /** A clock with hands, or whatever else draws itself, if that is in black, white or grey. */
     private fun drawn(v: View, was: Int?, on: Int, pen: Int) {
@@ -262,7 +273,7 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         val w = of(v); val lies = was == null && plate(v); if (lies && plain == null) { w.hidden = true; lay(v); return }
         val s = picture(v)?.takeIf { it.one || lies } ?: return; val c = s.color or Color.BLACK
         // A tint would take what is drawn on it along.
-        if (s.cover > .9f && s.marks) return
+        if (s.cover > .9f && (s.marks || s.faint && !bears(v))) return
         val to = if (lies && plain != null) plain else if (s.cover > .9f && neutral(c)) veil(ColorUtils.calculateContrast(ColorUtils.compositeColors(s.color, (was ?: on) or Color.BLACK), (was ?: on) or Color.BLACK), pen) else turned(c, was, on, pen)
         // What the app does with setColorFilter comes before any tint.
         if (v.colorFilter != null) { if (v.colorFilter !== w.filter) { v.setColorFilter(to, PorterDuff.Mode.SRC_IN); w.filter = v.colorFilter } }

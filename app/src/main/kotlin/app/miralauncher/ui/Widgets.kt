@@ -10,6 +10,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Outline
@@ -130,10 +131,13 @@ class Widgets(private val l: LauncherActivity) {
         return v
     }
 
+    /** What the app [pkg] is called, if it is there. It may have given up the widget since. */
+    private fun appName(pkg: String): String = try { l.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() } } catch (_: PackageManager.NameNotFoundException) { pkg }
+
     private fun placeholder(item: Item): View {
         val info = manager.installedProviders.firstOrNull { it.provider == item.provider }
         return TextView(l).apply {
-            text = info?.loadLabel(l.packageManager)?.let { l.str(R.string.tap_to_connect, it) } ?: l.str(R.string.widget_missing, item.provider?.packageName.orEmpty())
+            text = info?.loadLabel(l.packageManager)?.let { l.str(R.string.tap_to_connect, it) } ?: l.str(R.string.widget_missing, appName(item.provider?.packageName.orEmpty()))
             gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 13f; background = Look.pressable(0x66000000, dp(14).toFloat())
             setOnClickListener { if (info != null) bind(item, info) else l.actions.open(Launchable.App(item.provider!!, item.profile)) }
             setOnLongClickListener { l.beginPress(item, this, false); true }

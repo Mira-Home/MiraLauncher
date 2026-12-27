@@ -86,6 +86,8 @@ lines that were added since the one before it, and a release lists all of its se
 ### Fixed
 
 - With liquid glass icons, you could hardly see what an icon shows in a light app drawer or folder.
+- With the phone on its side, a swipe that started on the dock did not turn the page. It does now, unless the dock has pages of its own.
+- An empty space for a widget that is not installed has the name of its app if you have that, instead of something like "com.example.app".
 - A wallpaper that moves along with the pages is at the right place as soon as the home screen starts. Until the first swipe, it could be where
   it was for another page, and glass bent the wrong part of it.
 - While a menu of glass was open, the blur of the buttons that are there when you look at a setting or try a theme ended at a hard edge.

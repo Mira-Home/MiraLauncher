@@ -414,7 +414,7 @@ class LauncherActivity : AppCompatActivity() {
         indicator = PageIndicator(this, p[P.indicator], look.dots, workspace)
         workspace.onScroll = { indicator.invalidate(); scrollWallpaper(it) }
 
-        dock = PagedView(this).apply { infinite = p[P.dockInfinite]; durationMs = scroll }
+        dock = PagedView(this).apply { infinite = p[P.dockInfinite]; durationMs = scroll; if (stands) instead = workspace }
         val dockStyle = look.dock(this)
         for (s in 0 until p[P.dockPages]) dock.addView(CellLayout(this, p[P.dockCols], 1, at).apply {
             app.store.inBox(Box.DOCK, s).filter { it.x < p[P.dockCols] }.forEach { put(iconFor(it, dockStyle).apply { if (Color.alpha(look.dock) == 0) clear = app.backdrop }, it.x, 0f, 1f, 1f, it) }

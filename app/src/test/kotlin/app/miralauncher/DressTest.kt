@@ -164,6 +164,23 @@ class DressTest {
         }
     }
 
+    /** The empty cover of a music app: a grey disc on a slightly different grey. */
+    @Test fun aFaintDrawingStays() {
+        fun cover(disc: Int = 0xFF3F3F3F.toInt()) = ImageView(c).apply {
+            tag = "cover"; scaleType = ImageView.ScaleType.FIT_XY; layoutParams = LinearLayout.LayoutParams(c.dp(60), c.dp(60))
+            setImageBitmap(createBitmap(180, 180).also { b -> Canvas(b).run { drawColor(0xFF4F4F4F.toInt()); val p = Paint(Paint.ANTI_ALIAS_FLAG); p.color = disc; drawCircle(90f, 90f, 48f, p); p.color = 0xFF4F4F4F.toInt(); drawCircle(90f, 90f, 22f, p) } })
+        }
+        for (id in listOf("glass", "chalk")) {
+            use(id); val v = host(row(cover(), column(say("Nothing plays", Color.WHITE)).apply { background = wall(0xFF282828.toInt(), 0) })); val i = v.named<ImageView>("cover"); val was = i.seen()
+            dress(if (id == "glass") Dress.GLASS else Dress.THEME).over(v); assertTrue("$id: the disc is still there", i.seen().sameAs(was))
+            // Nothing to be seen on it, or a background after all.
+            val flat = host(row(cover(0xFF4F4F4F.toInt()), column(say("Nothing plays", Color.WHITE)).apply { background = wall(0xFF282828.toInt(), 0) })); val j = flat.named<ImageView>("cover"); val plain = j.seen()
+            dress(if (id == "glass") Dress.GLASS else Dress.THEME).over(flat); assertFalse("$id: a plain square", j.seen().sameAs(plain))
+            val under = host(row(FrameLayout(c).apply { addView(cover(), FrameLayout.LayoutParams(c.dp(120), c.dp(60))); addView(say("Song", Color.WHITE), FrameLayout.LayoutParams(-2, -2)) })); val k = under.named<ImageView>("cover"); val full = k.seen()
+            dress(if (id == "glass") Dress.GLASS else Dress.THEME).over(under); assertFalse("$id: with a name on it", k.seen().sameAs(full))
+        }
+    }
+
     @Test fun aLogoInABackgroundStays() {
         use("mira"); val v = searching(); val h = host(v); val d = dress(); val pill = v.named<View>("pill").background; assertTrue(d.over(h)); d.over(h)
         assertNotSame(pill, v.named<View>("pill").background); assertNull("or the logo would be gone", v.named<View>("field").backgroundTintList)

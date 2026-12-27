@@ -13,6 +13,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.RemoteViews
 import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.all
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,6 +73,16 @@ class WidgetTest {
 
     /** Android 12 looks for the size of a widget's outermost view in the launcher. Only the widget's app knows it, so the widget became an error message. */
     @Config(minSdk = 31)
+    /** An app can be there without the widget, as after an import from another phone, or when it no longer has it. */
+    @Test fun aMissingWidgetHasTheNameOfItsApp() {
+        TestPhone.install("t.radio" to "Radio"); val app = TestPhone.app; shadowOf(app.packageManager).getInternalMutablePackageInfo("t.radio").applicationInfo!!.nonLocalizedLabel = "Radio"; app.prefs[P.onboarded] = true
+        app.store.save(Item(type = ItemType.WIDGET, provider = ComponentName("t.radio", "t.radio.Gone"), w = 2f, h = 2f)); app.store.save(Item(type = ItemType.WIDGET, provider = ComponentName("t.other", "t.other.Gone"), y = 2f, w = 2f, h = 2f))
+        TestPhone.launcher { a ->
+            val said = a.window.decorView.all().filterIsInstance<android.widget.TextView>().map { it.text.toString() }
+            for (n in listOf("Radio", "t.other")) assertTrue("$n: $said", app.getString(R.string.widget_missing, n) in said)
+        }
+    }
+
     @Test fun aWidgetsSizesAreLookedUpInItsApp() {
         val app = ApplicationProvider.getApplicationContext<Context>(); val sizes = android.content.res.Resources.getSystem()
         // To this launcher, the resources of Mira are those of another app.
