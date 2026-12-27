@@ -99,8 +99,7 @@ class WidgetList(
         val shown = s === open || query.isNotEmpty()
         h.name.text = s.name; h.count.text = s.widgets.count { it.asked != null }.let { n -> listOf(R.plurals.n_widgets to s.widgets.size - n, R.plurals.n_shortcuts to n) }.filter { it.second > 0 }.joinToString(" · ") { (words, n) -> c.count(words, n) }; h.arrow.text = if (shown) "▴" else "▾"
         h.box.contentDescription = "${s.name}, ${h.count.text}"; h.box.isSelected = shown
-        h.icon.setImageBitmap(app.apps.all.firstOrNull { it.component.packageName == s.pkg }?.let(app.icons::of) ?: app.icons.of(
-            try { c.packageManager.getApplicationIcon(s.pkg) } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }))
+        h.icon.setImageBitmap(ofApp(s.pkg))
         h.box.setOnClickListener {
             if (query.isNotEmpty()) return@setOnClickListener
             open = if (shown) null else s
@@ -119,6 +118,9 @@ class WidgetList(
         return Card(box, preview, name, size)
     }
 
+    private fun ofApp(pkg: String) = app.apps.all.firstOrNull { it.component.packageName == pkg }?.let(app.icons::of)
+        ?: app.icons.of(try { c.packageManager.getApplicationIcon(pkg) } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null })
+
     private fun bind(h: Card, w: WidgetChoice) {
         h.name.text = w.label; h.size.text = if (w.asked != null) c.str(R.string.shortcut) else c.str(R.string.widget_cells, w.cols, w.rows)
         h.box.contentDescription = "${w.label}, ${h.size.text}"
@@ -131,7 +133,7 @@ class WidgetList(
             main.post { if (h.preview.tag === w) h.preview.addView(ImageView(c).apply { setImageBitmap(app.icons.of(d)) }, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER)) }
         }
         if (w.sign != 0) return h.preview.addView(ImageView(c).apply { setImageResource(w.sign); setColorFilter(fg); setPadding(dp(14), dp(14), dp(14), dp(14)); background = Look.rounded(fg and 0x1FFFFFFF, dp(28).toFloat()) }, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
-        if (w.info == null) return picture(h.preview, android.graphics.drawable.BitmapDrawable(resources, app.icons.of(app.icons.layers.own())))
+        if (w.info == null) return picture(h.preview, android.graphics.drawable.BitmapDrawable(resources, ofApp(c.packageName)))
         live(w.info)?.let { v ->
             val p = app.prefs; val m = resources.displayMetrics
             val cw = m.widthPixels / app.store.cols(p); val ch = m.heightPixels * 3 / 4 / app.store.rows(p)
@@ -176,10 +178,10 @@ class WidgetList(
         }
     }
 
-    private companion object {
-        const val MAX_HEIGHT = 170
+    internal companion object {
+        private const val MAX_HEIGHT = 170
         val loader = Executors.newSingleThreadExecutor()
-        val main = Handler(Looper.getMainLooper())
+        private val main = Handler(Looper.getMainLooper())
     }
 }
 
