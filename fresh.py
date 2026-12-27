@@ -192,7 +192,7 @@ def files():
     guard('own', own)
     adb('pull', '/sdcard/Download/' + next((x for x in sh('ls /sdcard/Download').split('\n') if x.strip().endswith('miratheme')), 'none').strip(), 'own.miratheme')
     def bring(path, tag):
-        adb('push', path, '/data/local/tmp/t.miratheme'); sh(f'mkdir -p {DATA}/files; cp /data/local/tmp/t.miratheme {DATA}/files/; chown $(stat -c %u:%g {DATA}) {DATA}/files/t.miratheme; restorecon -R {DATA}/files; am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/t.miratheme -t application/octet-stream'); time.sleep(2); return record(tag)
+        n = tag.replace(' ', '_'); adb('push', path, f'/data/local/tmp/{n}.miratheme'); sh(f'mkdir -p {DATA}/files; cp /data/local/tmp/{n}.miratheme {DATA}/files/; chown $(stat -c %u:%g {DATA}) {DATA}/files/{n}.miratheme; restorecon -R {DATA}/files; am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/{n}.miratheme -t application/octet-stream'); time.sleep(2); return record(tag)
     def later():
         with zipfile.ZipFile('own.miratheme') as z: parts = {n: z.read(n) for n in z.namelist()}
         say(list(parts), parts['theme.json'][:3000].decode()); o = json.loads(parts['theme.json']); o['version'] = '9.1'; o['about'] = {'en': 'A newer one', 'de': 'Eine neuere'}; parts['theme.json'] = json.dumps(o).encode()

@@ -76,7 +76,10 @@ def differ(a, b):
     if a.size != b.size: return 1.
     a, b = small(a), small(b); h = ImageChops.difference(a, b).convert('L').point(lambda v: 255 if v > 14 else 0).histogram(); return h[255] / (a.width * a.height)
 def crashes():
-    s = adb('logcat', '-d', '-b', 'crash'); adb('logcat', '-c', '-b', 'crash'); return s[:3000] if N in s else ''
+    s = adb('logcat', '-d', '-b', 'crash'); adb('logcat', '-c', '-b', 'crash'); 
+    if N not in s: return ''
+    for a in re.findall(r'(\d\d-\d\d \d\d:\d\d:\d\d\.\d+).*FATAL', s): say('crash at', a, 'WHILE ITS FILES WERE SWAPPED' if any(len(x) == 2 and x[0] <= a <= x[1] for x in SWAPS) else 'by itself')
+    return s[:3000]
 
 # ---- What Mira has stored -------------------------------------------------------------------------------------------
 XML = f'{DATA}/shared_prefs/mira.xml'
@@ -89,7 +92,9 @@ def prefs():
 def swap(c):
     """Changes files of Mira. Android starts the home screen again at once, so whatever has started meanwhile is ended without a chance to write anything, and the next start reads the new files."""
     # Android's own way to end it: a process that is killed before it has reported to Android makes it wait for ten seconds.
-    return sh(f'am force-stop {N}; {c}; am force-stop {N}')
+    t = "date '+SWAP %m-%d %H:%M:%S.%N'"; o = sh(f'{t}; am force-stop {N}; {c}; am force-stop {N}; {t}')
+    SWAPS.append([x[5:23] for x in re.findall(r'SWAP [^\n]*', o)]); return re.sub(r'SWAP [^\n]*\n?', '', o)
+SWAPS = []
 def stop(): swap('true')
 def keep(): swap(f'rm -rf /data/local/tmp/keep; cp -a {DATA} /data/local/tmp/keep')
 def changed(more, base):
@@ -113,7 +118,7 @@ def inject(more):
     say('not stored', wrong(more))
 def reset(more=None):
     """Mira as it was at the start, with some settings changed."""
-    K = '/data/local/tmp/keep'; c = f'for x in shared_prefs databases files cache; do rm -rf {DATA}/$x; [ -e {K}/$x ] && cp -a {K}/$x {DATA}/; done'
+    K = '/data/local/tmp/keep'; c = f'for x in shared_prefs databases files cache; do rm -rf {DATA}/$x.new {DATA}/$x.old; [ -e {K}/$x ] && cp -a {K}/$x {DATA}/$x.new; [ -e {DATA}/$x ] && mv {DATA}/$x {DATA}/$x.old; [ -e {DATA}/$x.new ] && mv {DATA}/$x.new {DATA}/$x; rm -rf {DATA}/$x.old; done'
     if more: c += '; ' + changed(more, f'{K}/shared_prefs/mira.xml')
     for _ in range(4):
         swap(c)
