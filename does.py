@@ -33,7 +33,7 @@ def gestures():
 def actions():
     sh(f'settings put secure enabled_accessibility_services {N}/.service.ActionService; settings put secure accessibility_enabled 1'); time.sleep(2)
     want = {'APP_DRAWER': drawer_open, 'APP_SEARCH': keyboard, 'WEB_SEARCH': None, 'VOICE_SEARCH': None, 'ASSISTANT': None, 'EXPAND_NOTIFICATIONS': lambda: 'NotificationShade' in focus() or find('Clear all|Silent|Manage|No notifications', pkg='com.android.systemui') is not None, 'EXPAND_QUICK_SETTINGS': lambda: 'NotificationShade' in focus(), 'RECENT_APPS': lambda: N + '/.ui' not in focus(), 'PREVIOUS_APP': None, 'POWER_MENU': None, 'SCREENSHOT': None,
-        'SHOW_PREVIEWS': None, 'DEFAULT_PAGE': None, 'NEXT_PAGE': None, 'PREVIOUS_PAGE': None, 'GO_TO_PAGE:1': None, 'FEED': None, 'TOGGLE_DOCK': None, 'TOGGLE_STATUS_BAR': None, 'TOGGLE_NIGHT_MODE': None, 'TOGGLE_LOCK': None, 'WIDGETS': None, 'WALLPAPER': None, 'SETTINGS': lambda: 'SettingsActivity' in focus(), 'RESTART': None, 'LOCK_SCREEN': lambda: 'Awake' not in sh('dumpsys power | grep mWakefulness=')}
+        'SHOW_PREVIEWS': None, 'DEFAULT_PAGE': None, 'NEXT_PAGE': None, 'PREVIOUS_PAGE': None, 'GO_TO_PAGE:1': None, 'FEED': None, 'TOGGLE_DOCK': None, 'TOGGLE_STATUS_BAR': None, 'TOGGLE_NIGHT_MODE': None, 'TOGGLE_LOCK': None, 'WIDGETS': None, 'WALLPAPER': None, 'SETTINGS': lambda: '.settings.Settings' in focus(), 'RESTART': None, 'LOCK_SCREEN': lambda: 'Awake' not in sh('dumpsys power | grep mWakefulness=')}
     def through_service(a, seen):
         """The tool that reads the screen makes Android turn off all other accessibility services, so it has to be gone meanwhile."""
         def do():
