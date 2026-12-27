@@ -222,7 +222,8 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
         fun shade(ground: Int): Int {
             fun reads(c: Int) = ColorUtils.calculateContrast(Color.WHITE, c or Color.BLACK)
             if (reads(ground) >= 2.2) return Color.TRANSPARENT
-            return (1..20).map { ColorUtils.setAlphaComponent(0xFF1A1E28.toInt(), it * 12) }.first { reads(ColorUtils.compositeColors(it, ground or Color.BLACK)) >= 3.4 }
+            val dark = ColorUtils.blendARGB(tone(ground), 0xFF1A1E28.toInt(), .5f) // With a hint of the same hue, as if that shone through.
+            return (1..42).map { ColorUtils.setAlphaComponent(dark, it * 6) }.firstOrNull { reads(ColorUtils.compositeColors(it, ground or Color.BLACK)) >= 2.9 } ?: ColorUtils.setAlphaComponent(dark, 252)
         }
 
         fun textOn(bg: Int): Int = if (ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(bg, 255)) > .35) 0xFF202124.toInt() else Color.WHITE

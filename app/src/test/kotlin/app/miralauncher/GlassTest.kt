@@ -170,7 +170,7 @@ class GlassTest {
             val b = Wallpapers.paint(Wallpapers.GLASS, w, h); on(b); wait(); open("Phone", 9); m = menus().single(); assertTrue("${m.height}", m.height < h); assertTrue(words(m).size > 9)
             assertEquals("nothing shines through it", 1f, icon("Phone").transitionAlpha, 0f); chip(l.root, b).save("menu-glass-many"); l.closePopup(now = true); settle()
             icon("Media").performClick(); wait(); l.root.all().filterIsInstance<FolderWindow>().last().all().filterIsInstance<IconView>().first { it.label == "Maps" }.performLongClick(); wait(); chip(l.root, b).save("menu-glass-folder"); l.closePopup(now = true); l.closeFolders(); wait()
-            l.openDrawer(); wait(); l.root.all().filterIsInstance<AppDrawer>().single().all().filterIsInstance<IconView>().first { it.isShown && it.label == "Photos" }.performLongClick(); wait(); chip(l.root, b).save("menu-glass-drawer")
+            l.openDrawer(); wait(); chip(l.root, b); wait(); chip(l.root, b).save("drawer-glass"); l.root.all().filterIsInstance<AppDrawer>().single().all().filterIsInstance<IconView>().first { it.isShown && it.label == "Photos" }.performLongClick(); wait(); chip(l.root, b).save("menu-glass-drawer")
         }
     }
 
