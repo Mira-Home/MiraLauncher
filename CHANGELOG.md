@@ -85,6 +85,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- With liquid glass icons, you could hardly see what an icon shows in a light app drawer or folder.
 - A wallpaper that moves along with the pages is at the right place as soon as the home screen starts. Until the first swipe, it could be where
   it was for another page, and glass bent the wrong part of it.
 - While a menu of glass was open, the blur of the buttons that are there when you look at a setting or try a theme ended at a hard edge.

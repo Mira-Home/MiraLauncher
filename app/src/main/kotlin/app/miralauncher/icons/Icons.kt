@@ -599,12 +599,12 @@ class Icons(private val app: App) {
         return when (style) {
             THEMED -> tones().let { (tile, ink) -> IconStyle.glyph(b, layers, glyph, path, tile, ink, SHADED) }
             "GLYPH" -> IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]).let { (tile, ink) -> IconStyle.glyph(b, layers, glyph, path, tile, ink, SHADED, flat = true) }
-            else -> IconStyle.glass(b, layers, glyph, path, style).also { panes[it] = Pane(name, path) }
+            else -> IconStyle.glass(b, layers, glyph, path, style).also { panes[it] = Pane(name, path, style == "LIQUID") }
         }
     }
 
-    /** The piece of glass that an icon is on. [name] is the same for all in the same shape. */
-    class Pane(val name: String, val shape: android.graphics.Path)
+    /** The piece of glass that an icon is on. [name] is the same for all in the same shape. [clear]: with white on it, and nothing but what is behind it for that to stand out from. */
+    class Pane(val name: String, val shape: android.graphics.Path, val clear: Boolean)
     private val panes: MutableMap<Bitmap, Pane> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
     fun pane(b: Bitmap): Pane? = panes[b]
 

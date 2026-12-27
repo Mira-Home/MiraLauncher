@@ -23,9 +23,11 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.*
 import app.miralauncher.TestPhone.all
+import app.miralauncher.ui.CellStyle
 import app.miralauncher.ui.Dress
 import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.dp
+import app.miralauncher.ui.FolderLook
 import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
@@ -346,5 +348,29 @@ class GlassTest {
                 }
             }
         }
+    }
+
+    /** White on clear glass, on a white drawer: what the icons show was as good as gone. */
+    @Test fun clearGlassIsDarkerWhereWhatIsBehindItIsPale() {
+        val p = app.prefs; p[P.iconStyle] = "LIQUID"; p[P.styleOwnIcons] = true; val q = Paint(Paint.ANTI_ALIAS_FLAG)
+        val icon = app.icons.picked(createBitmap(200, 200).also { b -> Canvas(b).run { drawColor(0xFF2060C0.toInt()); q.color = Color.WHITE; drawCircle(100f, 100f, 40f, q) } }.let { b -> java.io.ByteArrayOutputStream().also { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o) }.toByteArray() })!!
+        assertTrue("clear glass", app.icons.pane(icon)!!.clear)
+        fun drawn(ground: Int, folder: Boolean = false): Bitmap {
+            val v = IconView(app, CellStyle(app, p, P.drawerCell, ground)).apply { if (folder) { this.folder = listOf(icon); folderLook = FolderLook("GRID", "NONE", Color.TRANSPARENT) } else this.icon = icon }
+            v.measure(View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY)); v.layout(0, 0, 300, 300)
+            return createBitmap(300, 300).also { b -> val c = Canvas(b); c.drawColor(ground); v.draw(c) }
+        }
+        /** The white circle, and the glass beside it. */
+        fun stands(b: Bitmap, folder: Boolean): Double {
+            val size = app.dp(48).toFloat(); val x = 150 - (if (folder) size * .17f else 0f); val y = 149 - (if (folder) size * .17f else 0f); val far = (if (folder) size * .29f else size) * .31f
+            return ColorUtils.calculateContrast(b[x.toInt(), y.toInt()] or Color.BLACK, b[(x + far).toInt(), y.toInt()] or Color.BLACK)
+        }
+        val was = p[P.drawerCell.label]; p[P.drawerCell.label] = false
+        try {
+            for (ground in listOf(0xFFF7F7F7, 0xFFFFFFFF, 0xFFF2E6CF, 0xFFCFE3F5, 0xFF101114, 0xFF3A6EA5)) for (folder in listOf(false, true)) {
+                val b = drawn(ground.toInt(), folder); val name = java.lang.Long.toHexString(ground); b.save("clear-$name-$folder"); assertTrue("on $name, in a folder $folder: ${stands(b, folder)}", stands(b, folder) >= 2.4)
+            }
+            assertEquals("nothing over what is dark", Color.TRANSPARENT, CellStyle(app, p, P.drawerCell, 0xFF3A6EA5.toInt()).shade)
+        } finally { p[P.drawerCell.label] = was }
     }
 }

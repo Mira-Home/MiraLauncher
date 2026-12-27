@@ -51,6 +51,9 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
     /** Whether Mira has chosen the colour because the user's cannot be read on this wallpaper. That may be light in one place and dark in another, so names have a glow then. */
     val glow = onBackground == null && color != p[c.labelColor]
 
+    /** What makes clear glass dark enough for white on it. */
+    val shade = Look.shade(onBackground ?: paper ?: Color.BLACK)
+
     /** A folder icon's background, nudged if it would otherwise vanish into the surface behind it. */
     fun folderColor(chosen: Int): Int {
         val bg = ColorUtils.setAlphaComponent(onBackground ?: return chosen, 255)
@@ -213,6 +216,13 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
             android.os.Build.VERSION.SDK_INT >= 31 -> c.getColor(android.R.color.system_accent1_500)
             android.os.Build.VERSION.SDK_INT >= 27 -> android.app.WallpaperManager.getInstance(c).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)?.primaryColor?.toArgb()
             else -> null
+        }
+
+        /** What to lay over [ground] for white to be seen there. Nothing if it is anyway. */
+        fun shade(ground: Int): Int {
+            fun reads(c: Int) = ColorUtils.calculateContrast(Color.WHITE, c or Color.BLACK)
+            if (reads(ground) >= 2.2) return Color.TRANSPARENT
+            return (1..20).map { ColorUtils.setAlphaComponent(0xFF1A1E28.toInt(), it * 12) }.first { reads(ColorUtils.compositeColors(it, ground or Color.BLACK)) >= 3.4 }
         }
 
         fun textOn(bg: Int): Int = if (ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(bg, 255)) > .35) 0xFF202124.toInt() else Color.WHITE

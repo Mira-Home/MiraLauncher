@@ -190,7 +190,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         c.save(); c.scale(press, press, b.centerX(), b.centerY())
         paint.alpha = if (faded) 110 else 255
         val f = folder
-        if (f != null) drawFolder(c, b, f) else icon?.let { i -> if (!faded) clear?.let { under(it, i, c, b) }; c.drawBitmap(i, null, b, paint) }
+        if (f != null) drawFolder(c, b, f) else icon?.let { i -> if (!faded) clear?.let { under(it, i, c, b) }; shade(i, c, b, style.shade); c.drawBitmap(i, null, b, paint) }
         c.restore()
         drawBadge(c, b); c.restore()
         if (named() && label.isNotEmpty() && !unnamed) {
@@ -207,9 +207,17 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     var clear: Backdrop? = null
     /** An icon of glass lets through what is under it. That is seen through a rounded piece of glass, in the shape of the icon. */
     private fun under(d: Backdrop, i: Bitmap, c: Canvas, b: RectF) {
-        val pane = App.of(context).icons.pane(i) ?: return; val k = b.width() / i.width
-        d.under(c, this, b, android.graphics.Path(pane.shape).apply { transform(android.graphics.Matrix().apply { setScale(k, k); postTranslate(b.left, b.top) }) }, pane.name)
+        val pane = App.of(context).icons.pane(i) ?: return
+        d.under(c, this, b, at(pane, i, b), pane.name)
     }
+    private fun at(pane: app.miralauncher.icons.Icons.Pane, i: Bitmap, b: RectF) = (b.width() / i.width).let { k -> android.graphics.Path(pane.shape).apply { transform(android.graphics.Matrix().apply { setScale(k, k); postTranslate(b.left, b.top) }) } }
+    /** Clear glass has white on it, which would be as good as gone where it lies on something pale. */
+    private fun shade(i: Bitmap, c: Canvas, b: RectF, color: Int) {
+        if (color == Color.TRANSPARENT) return
+        val pane = App.of(context).icons.pane(i)?.takeIf { it.clear } ?: return
+        darker.color = color; darker.alpha = Color.alpha(color) * paint.alpha / 255; c.drawPath(at(pane, i, b), darker)
+    }
+    private val darker = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private fun drawFolder(c: Canvas, b: RectF, icons: List<Bitmap>) {
         icon?.let { c.drawBitmap(it, null, b, paint); return }
@@ -241,10 +249,10 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     }
 
     private fun drawPreview(c: Canvas, b: RectF, icons: List<Bitmap>, look: FolderLook) {
-        val s = b.width()
+        val s = b.width(); val shade = if (look.shape != "NONE" && Color.alpha(look.color) > 127) Look.shade(look.color) else style.shade
         fun put(i: Int, cx: Float, cy: Float, size: Float) {
             val r = RectF(b.left + s * (cx - size / 2), b.top + s * (cy - size / 2), b.left + s * (cx + size / 2), b.top + s * (cy + size / 2))
-            icons.getOrNull(i)?.let { c.drawBitmap(it, null, r, paint) }
+            icons.getOrNull(i)?.let { shade(it, c, r, shade); c.drawBitmap(it, null, r, paint) }
         }
         when (look.preview) {
             "GRID" -> for (i in 0 until 4) put(i, if (i % 2 == 0) .33f else .67f, if (i < 2) .33f else .67f, .29f)
