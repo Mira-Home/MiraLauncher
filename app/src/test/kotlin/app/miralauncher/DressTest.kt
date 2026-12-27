@@ -181,6 +181,19 @@ class DressTest {
         }
     }
 
+    /** The word in the search widget of a browser is no text, but what stands there for as long as there is none. */
+    @Test fun whatStandsInAnEmptyFieldIsReadable() {
+        for ((id, style, on) in listOf(Triple("glass", Dress.GLASS, null), Triple("mira", Dress.THEME, Color.WHITE), Triple("aurora", Dress.THEME, Color.WHITE), Triple("chalk", Dress.THEME, 0xFF202124.toInt()))) {
+            val under = on ?: Color.WHITE; use(id)
+            val field = say("", Color.BLACK).apply { tag = "field"; hint = "Search"; setHintTextColor(if (under == Color.WHITE) 0xFF5F6368.toInt() else 0xFF9AA0A6.toInt()) }
+            val v = host(row(field).apply { background = wall(under) }, 340, 60); val d = dress(style); assertTrue(id, d.over(v))
+            assertTrue("$id: ${reads(field.currentHintTextColor, d.ground)}", reads(field.currentHintTextColor, d.ground) >= 4.5)
+            val once = field.hintTextColors; d.over(v); assertSame("$id: only once", once, field.hintTextColors)
+            // The app gives it another one.
+            field.setHintTextColor(0xFF777777.toInt()); d.over(v); assertTrue("$id: again ${reads(field.currentHintTextColor, d.ground)}", reads(field.currentHintTextColor, d.ground) >= 4.5)
+        }
+    }
+
     @Test fun aLogoInABackgroundStays() {
         use("mira"); val v = searching(); val h = host(v); val d = dress(); val pill = v.named<View>("pill").background; assertTrue(d.over(h)); d.over(h)
         assertNotSame(pill, v.named<View>("pill").background); assertNull("or the logo would be gone", v.named<View>("field").backgroundTintList)

@@ -83,7 +83,7 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
     private class Worn {
         var back: Drawable? = null; var backSeen: Sight? = null; var backTint: ColorStateList? = null; var backWas: ColorStateList? = null
         var picture: Drawable? = null; var pictureSeen: Sight? = null; var pictureTint: ColorStateList? = null; var tintWas: ColorStateList? = null; var hidden = false; var filter: Any? = null
-        var text: ColorStateList? = null; var textWas: ColorStateList? = null; var words: CharSequence? = null; var signs: Drawable? = null
+        var text: ColorStateList? = null; var textWas: ColorStateList? = null; var hint: ColorStateList? = null; var hintWas: ColorStateList? = null; var words: CharSequence? = null; var signs: Drawable? = null
         /** The panel, for the view that it lies behind, or nothing for others that lay there. */ var panel: Drawable? = null
     }
     private val worn = WeakHashMap<View, Worn>()
@@ -119,7 +119,7 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
     private fun measure(v: View, x: Int, y: Int) {
         if (v.visibility != View.VISIBLE || v.alpha < .05f) return
         val l = x + v.left; val t = y + v.top
-        val something = when (v) { is AdapterView<*> -> true; is ViewGroup, is Space -> false; is TextView -> v.text.isNotEmpty(); is ImageView -> v.drawable != null; else -> v.javaClass != View::class.java }
+        val something = when (v) { is AdapterView<*> -> true; is ViewGroup, is Space -> false; is TextView -> v.text.isNotEmpty() || !v.hint.isNullOrEmpty(); is ImageView -> v.drawable != null; else -> v.javaClass != View::class.java }
         if (something || v.background != null && back(v) != null) room.union(l, t, l + v.width, t + v.height)
         if (v is ViewGroup && v !is AdapterView<*>) for (i in 0 until v.childCount) measure(v.getChildAt(i), l - v.scrollX, t - v.scrollY)
     }
@@ -256,6 +256,11 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         val own = w.textWas ?: return; val least = if (v.textSize < LARGE * v.resources.displayMetrics.density) READS.toDouble() else SEEN
         val to = turned(own.defaultColor, was, on, pen, least)
         if (v.currentTextColor != to) { w.text = ColorStateList.valueOf(to); v.setTextColor(w.text) }
+        // What stands in a field for as long as it is empty has a colour of its own.
+        if (!v.hint.isNullOrEmpty()) {
+            if (v.hintTextColors !== w.hint) w.hintWas = v.hintTextColors
+            w.hintWas?.let { h -> val c = turned(h.defaultColor, was, on, pen, least); if (v.currentHintTextColor != c) { w.hint = ColorStateList.valueOf(c); v.setHintTextColor(w.hint) } }
+        }
         val t = v.text
         // Single words may have a colour of their own.
         if (t is Spanned && t !== w.words) t.getSpans(0, t.length, ForegroundColorSpan::class.java).let { all ->
