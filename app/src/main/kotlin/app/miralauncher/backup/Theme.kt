@@ -87,7 +87,7 @@ object ThemeFile {
         }
     }
     /** Texts, which stay, and commas with nothing after them. */
-    private val SPARE = Regex("(\"(?:\\\\.|[^\"\\\\])*\")|,(?=\\s*[}\\]])")
+    private val SPARE = Regex("(\"(?:[^\"\\\\]++|\\\\.)*+\")|,(?=\\s*[}\\]])")
 
     private fun entries(b: ByteArray, context: Context? = null, want: (String) -> Boolean): Map<String, ByteArray> = ZipInputStream(b.inputStream()).use { zip ->
         val out = LinkedHashMap<String, ByteArray>()
@@ -110,7 +110,9 @@ object ThemeFile {
             parse(context, o, if (zip) entries(b, context) { it.removePrefix(folder) in names }.mapKeys { it.key.removePrefix(folder) } else emptyMap(), file)
         }
     } catch (e: BackupException) { throw e
-    } catch (e: Exception) { if (e is JSONException || e is IOException || e is IllegalArgumentException) throw BackupException(context.str(R.string.error_theme_damaged), e) else throw e }
+    } catch (e: Exception) { if (e is JSONException || e is IOException || e is IllegalArgumentException) throw BackupException(context.str(R.string.error_theme_damaged), e) else throw e
+    // One thing inside another a hundred thousand times over is no theme.
+    } catch (e: StackOverflowError) { throw BackupException(context.str(R.string.error_theme_damaged), e) }
 
     /** The names of the pictures that are used somewhere in there. */
     private fun pictures(o: JSONObject) = (listOf(o) + variants(o)).flatMap { listOfNotNull(it, it.optJSONObject(DARK)) }.map { it.optString("wallpaper") }.toSet()
@@ -473,7 +475,7 @@ class Themes(private val app: App) {
     /** To be called whenever dark mode may have begun or ended. */
     fun turn() {
         if (!halves.exist || trial.exists()) return
-        val dark = Look.isNight(app.prefs); val n = note; val next = try { halves.turn(dark, n, ::lacks) ?: return } catch (_: IOException) { return }
+        val dark = Look.isNight(app.prefs); val n = note; val next = try { halves.turn(dark, n, ::lacks) ?: return } catch (_: IOException) { return } catch (_: JSONException) { return halves.forget() }
         n?.let { before.writeText(it.toString()) }
         app.prefs.restore(next)
         halves.pack(dark)?.let { awaited.delete(); if (lacks(it)) await(it) }
@@ -533,7 +535,7 @@ class Themes(private val app: App) {
         val o = note ?: return null
         if (o.has("id")) return if (o.optString("id") == set.id) maxOf(0, set.looks.indexOfFirst { it.variant == o.optString("variant") }) else null
         // One from before themes had an id is known by what it has set.
-        val now = P.all.mapNotNull { p -> o.optJSONArray(p.key)?.let { p.key to value(it.get(1)) } }.toMap()
+        val now = P.all.mapNotNull { p -> o.optJSONArray(p.key)?.takeIf { it.length() > 1 }?.let { p.key to value(it.get(1)) } }.toMap()
         return set.looks.indexOfFirst { l -> now.isNotEmpty() && l.settings.all { (k, v) -> now[k] == v } && now.keys.all { it in l.settings } }.takeIf { it >= 0 }
     }
 
@@ -549,7 +551,7 @@ class Themes(private val app: App) {
     /** What the settings that a theme has changed go back to. */
     private fun earlier(): Map<String, Any?> = note?.let { o ->
         val back = HashMap<String, Any?>()
-        for (p in P.all) { val a = o.optJSONArray(p.key) ?: continue; if (app.prefs[p] == value(a.get(1))) back[p.key] = value(a.get(0)) }
+        for (p in P.all) { val a = o.optJSONArray(p.key)?.takeIf { it.length() > 1 } ?: continue; if (app.prefs[p] == value(a.get(1))) back[p.key] = value(a.get(0)) }
         back
     } ?: emptyMap() // nothing to go back to, or it cannot be read
 

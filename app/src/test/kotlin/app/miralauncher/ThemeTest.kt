@@ -85,6 +85,9 @@ class ThemeTest {
         assertFalse(ThemeFile.looksLike("no".toByteArray())); assertFalse(ThemeFile.looksLike(ByteArray(9) { if (it == 0) 'P'.code.toByte() else 'K'.code.toByte() }))
         for (bad in listOf("{", """{"color":{"seed":"blue-ish"}}""", """{"formatVersion":2}"""))
             try { ThemeFile.read(app, nova(bad)); fail(bad) } catch (_: BackupException) { }
+        // Nor is one made for that able to stop Mira.
+        for (bad in listOf("{\"look\":" + "[".repeat(300_000), "{\"look\":" + "{\"a\":".repeat(100_000))) try { ThemeFile.read(app, bad.toByteArray()); fail("deep") } catch (_: BackupException) { }
+        val long = "very \\\"long\\\", ".repeat(20_000); assertEquals("a long text is just that", long.replace("\\", ""), ThemeFile.read(app, "{\"id\":\"x\",\"name\":\"X\",\"about\":\"$long\",\"look\":{},}".toByteArray()).doc.getString("about"))
         assertEquals("a picture that is missing is no reason to fail", null, ThemeFile.read(app, nova(icy, null)).first.wallpaper)
     }
 
@@ -261,6 +264,27 @@ class ThemeTest {
         for ((tile, ink) in both) {
             val g = IconStyle.glyph(smile, null, null, shape, tile, ink, .7f); fun much(x: Int, y: Int) = (Color.green(g.getPixel(x, y)) - Color.green(tile)) / (Color.green(ink) - Color.green(tile)).toFloat()
             assertTrue("the face is seen first: ${much(100, 60)}", much(100, 60) > .9f); assertTrue("and its smile too: ${much(100, 120)}", much(100, 120) < .6f && much(80, 85) < .6f)
+        }
+    }
+
+    /** All of it in white, a camera would be a disc and a burger a cloud. What is no more than a symbol is white, whatever colour it had. */
+    @Test fun glassShowsWhatIsInThePicture() {
+        val n = 200; val shape = IconShapes.path("SQUIRCLE", n.toFloat())
+        fun icon(tile: Int, f: (Canvas, Paint) -> Unit) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { val c = Canvas(it); c.clipPath(shape); c.drawColor(tile); f(c, Paint(Paint.ANTI_ALIAS_FLAG)) }
+        fun seen(b: Bitmap, kind: String): (Int, Int) -> Int { val g = icon(Color.BLACK) { c, _ -> c.drawBitmap(IconStyle.glass(b, null, null, shape, kind), 0f, 0f, null) }; return { x, y -> Color.green(g.getPixel(x, y)) } }
+        val lens = icon(0xFFB8B9BD.toInt()) { c, q ->
+            for (k in 0..11) { q.color = Color.rgb(20 + k % 4 * 26, 24 + k % 3 * 18, 34 + k % 5 * 28); c.drawCircle(100f, 100f, 74f - 5 * k, q) }
+            q.color = 0xFFF0C8A0.toInt(); c.drawCircle(114f, 114f, 12f, q); q.color = 0xFFC8DCFF.toInt(); c.drawCircle(80f, 80f, 10f, q)
+        }
+        val burger = icon(0xFF7090F0.toInt()) { c, q -> for ((y, color) in listOf(60f to 0xFFE09030, 82f to 0xFF58B030, 96f to 0xFFD83828, 110f to 0xFF603010, 126f to 0xFFE8A040)) { q.color = color.toInt(); c.drawRect(50f, y, 150f, y + 16, q) } }
+        val hat = icon(0xFF5B8BDB.toInt()) { c, q -> q.color = 0xFFFBD84B.toInt(); c.drawCircle(100f, 100f, 50f, q) }
+        val dull = icon(0xFF707070.toInt()) { c, q -> for (x in 0..9) for (y in 0..9) { val l = 80 + (x * 7 + y * 3) % 10 * 8; q.color = Color.rgb(l, l, l); c.drawRect(x * 20f, y * 20f, x * 20f + 20, y * 20f + 20, q) } }
+        for (kind in listOf("LIQUID", "GLASS")) {
+            val a = seen(lens, kind); val shine = minOf(a(114, 114), a(80, 80)); val body = (30..170 step 3).filter { it !in 60..130 }.map { a(it, 100) }.average()
+            assertTrue("$kind: the light on the lens stands out: $shine, $body", shine > body + 60)
+            val b = seen(burger, kind); val layers = listOf(68, 90, 104, 118, 134).map { b(100, it) }; assertTrue("$kind: its layers can be told: $layers", layers.max() - layers.min() > 90 && layers.zipWithNext().count { (x, y) -> kotlin.math.abs(x - y) > 15 } >= 3)
+            assertTrue("$kind: a symbol is white: ${seen(hat, kind)(100, 100)}", seen(hat, kind)(100, 100) > 225)
+            val d = seen(dull, kind); val all = (30..170 step 20).flatMap { y -> (30..170 step 20).map { d(it, y) } }; assertTrue("$kind: ${all.min()} to ${all.max()}", all.max() - all.min() > 85)
         }
     }
 

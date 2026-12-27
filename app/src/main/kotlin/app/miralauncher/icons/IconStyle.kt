@@ -231,6 +231,12 @@ object IconStyle {
     /** The mean of [a] over the picture. */
     private fun mean(a: FloatArray, part: FloatArray): Float { var sum = 0f; var of = 0f; for (i in a.indices) { sum += a[i] * part[i]; of += part[i] }; return if (of > 0) sum / of else 0f }
 
+    /** What a tenth of the picture has more of than this, but not so little that a dull one would become harsh. */
+    private fun strong(a: FloatArray, part: FloatArray): Float {
+        val many = IntArray(256); for (i in a.indices) if (part[i] >= FULL) many[(a[i] * 255).toInt()]++
+        var left = many.sum() / 10; for (l in 255 downTo 0) { left -= many[l]; if (left < 0) return (l / 255f).coerceAtLeast(.4f) }; return 1f
+    }
+
     /** How much of the picture has one of its four most common colours. A symbol has hardly any others. */
     private fun few(px: IntArray, part: FloatArray): Float {
         val many = IntArray(4096); var all = 0
@@ -283,29 +289,38 @@ object IconStyle {
         val w = icon.width
         var found: Parts? = null
         val amount = if (mono != null) pixels(mono).let { p -> FloatArray(p.size) { Color.alpha(p[it]) / 255f } } else {
-            val px = pixels(icon); val x = parts(px, layers, w); found = x
-            val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5
-            /** How much of the ink each point gets if light stays light and dark stays dark, from none to all of it. */
-            fun natural(part: FloatArray): FloatArray { val from = lights(px, part); return FloatArray(px.size) { val l = ((light(px[it]) - from.start) / (from.endInclusive - from.start)).coerceIn(0f, 1f); if (pale) l else 1 - l } }
-            val detail = if (x.photo || x.depth == null || shaded <= 0) 0f else lost(px, x.part, w)
-            // Next to a tile, what stands out most from it gets the most ink.
-            val usual = if (x.photo || x.depth == null || shaded <= 0 || flat && detail < LOST) x.part else FloatArray(px.size) { x.part[it] * (1 - shaded * (1 - x.depth[it])) }
-            val symbol = detail < LOST || few(px, x.part) >= .5f
-            when {
-                // A photo keeps its light and dark, but there is more of the tile than of the other colour.
-                x.photo -> lean(natural(x.part), x.part, w)
-                // So does a picture on a tile. A face on a white tile would look like a negative, and a smile in it could be gone.
-                detail >= LOST && usual !== x.part && (lost(px, x.part, w, usual) >= LOST || detail >= 2 * LOST && !symbol) -> {
-                    val part = if (symbol) x.part else whole(px, x.part, w)
-                    val n = natural(part); val turned = symbol && mean(n, part) < .5f // the main thing about a symbol is its shape
-                    FloatArray(px.size) { part[it] * (1 - DEEP * if (turned) n[it] else 1 - n[it]) }
-                }
-                else -> usual
-            }
+            val px = pixels(icon); val x = parts(px, layers, w); found = x; val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5
+            // A photo keeps its light and dark, but there is more of the tile than of the other colour.
+            if (x.photo) lean(natural(px, x.part, pale), x.part, w) else tones(px, x, w, pale, shaded, flat)
         }
         val front = createBitmap(w, icon.height)
         front.setPixels(IntArray(amount.size) { ColorUtils.setAlphaComponent(ink, (Color.alpha(ink) * amount[it]).toInt()) }, 0, w, 0, 0, w, icon.height)
         return within(icon, shape) { c -> c.drawColor(tile); settle(c, found) { c.drawBitmap(front, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG)) } }
+    }
+
+    /** How much of the ink each point gets if light stays light and dark stays dark, from none to all of it. */
+    private fun natural(px: IntArray, part: FloatArray, pale: Boolean): FloatArray {
+        val from = lights(px, part)
+        return FloatArray(px.size) { val l = ((light(px[it]) - from.start) / (from.endInclusive - from.start)).coerceIn(0f, 1f); if (pale) l else 1 - l }
+    }
+
+    /**
+     * How much of a [pale] or a dark ink each point of a picture on a tile gets, so that what is within the picture can still be told.
+     * [bright]: what is strongest in it gets all of the ink, as there is no tile to make up for it.
+     */
+    private fun tones(px: IntArray, x: Parts, w: Int, pale: Boolean, shaded: Float, flat: Boolean, bright: Boolean = false): FloatArray {
+        if (x.depth == null || shaded <= 0) return x.part
+        val detail = lost(px, x.part, w)
+        // Next to a tile, what stands out most from it gets the most ink.
+        val usual = if (flat && detail < LOST) x.part else FloatArray(px.size) { x.part[it] * (1 - shaded * (1 - x.depth[it])) }
+        val symbol = detail < LOST || few(px, x.part) >= .5f
+        if (detail < LOST || usual === x.part || lost(px, x.part, w, usual) < LOST && (detail < 2 * LOST || symbol)) return usual
+        // Like a photo, it keeps its light and dark. A face on a white tile would look like a negative, and a smile in it could be gone.
+        val part = if (symbol) x.part else whole(px, x.part, w)
+        val n = natural(px, part, pale); val turned = symbol && mean(n, part) < .5f // the main thing about a symbol is its shape
+        if (turned) for (i in n.indices) n[i] = 1 - n[i]
+        val most = if (bright) strong(n, part) else 1f
+        return FloatArray(px.size) { part[it] * (1 - DEEP * (1 - (n[it] / most).coerceAtMost(1f))) }
     }
 
     /** A picture that had no tile gets one here, and so needs room around it. */
@@ -365,10 +380,16 @@ object IconStyle {
         val colored = kind == "GLASS_COLOR"; val smoky = kind == "GLASS"
         val brought = if (colored) null else mono?.let(::pixels)
         val x = if (brought != null) Parts(FloatArray(px.size) { Color.alpha(brought[it]) / 255f }, 0, false) else parts(px, layers, w)
+        // White alone would leave nothing but the outline of a camera, so light stays light in there and dark stays dark.
+        val much = when {
+            colored || brought != null -> x.part
+            x.photo -> natural(px, x.part, true).also { n -> for (i in n.indices) n[i] = x.part[i] * (.04f + .92f * n[i]) }
+            else -> tones(px, x, w, true, Icons.SHADED, flat = true, bright = true)
+        }
         val front = createBitmap(w, h)
         front.setPixels(IntArray(px.size) { i ->
             if (colored) ColorUtils.setAlphaComponent(px[i], ((if (x.photo) .82f else 1f) * 255 * x.part[i]).toInt())
-            else ColorUtils.setAlphaComponent(ColorUtils.blendARGB(Color.WHITE, 0xFFDCDDE1.toInt(), i / w / h.toFloat()), (255 * x.part[i] * if (x.photo) light(px[i]) else 1f).toInt())
+            else ColorUtils.setAlphaComponent(ColorUtils.blendARGB(Color.WHITE, 0xFFDCDDE1.toInt(), i / w / h.toFloat()), (255 * much[i]).toInt())
         }, 0, w, 0, 0, w, h)
         val tint = if (colored) x.tile ?: Color.WHITE else Color.WHITE
         val out = within(icon, shape) { c ->

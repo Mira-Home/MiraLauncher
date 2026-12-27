@@ -91,7 +91,10 @@ lines that were added since the one before it, and a release lists all of its se
   the names, the page dots or widgets without a background can't be read on your wallpaper, Mira now uses black or white, and the setting says
   so (Android 8.1 and newer).
 - Mira's settings stayed dark if they were open while your phone went from dark mode back to light.
+- Icons of liquid and smoky glass keep light and dark in what is drawn on them. A camera was a white disc, and a burger a white cloud. Icons that
+  are full pictures have more contrast.
 - Icons drawn in a few flat colors, such as a sudoku, had soft shadows along their lines when icons are in one color.
+- A theme file or backup that is damaged in an unusual way, or made to do harm, could stop Mira. Now it says that it can't read the file.
 - In the list of an icon pack, the heading that stays at the top had a color of its own and ended short of the sides, and an icon made for the
   app could go by its file name, such as "ic_0303". Now it has the same name as further down in the list.
 - Many color settings did nothing in dark mode or with "Wallpaper colors" on, such as the one for the cards in the app drawer. They changed

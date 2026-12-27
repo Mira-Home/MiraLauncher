@@ -102,7 +102,8 @@ class ImportActivity : ShadedActivity() {
         thread {
             val r = try {
                 Result.success(read())
-            } catch (e: IOException) { Result.failure(e) } catch (e: SecurityException) { Result.failure(e) }
+            } catch (e: IOException) { Result.failure(e) } catch (e: SecurityException) { Result.failure(e) } catch (e: OutOfMemoryError) { Result.failure(BackupException(str(R.string.error_too_large), e)) }
+            catch (e: StackOverflowError) { Result.failure(BackupException(str(R.string.error_not_nova), e)) }
             runOnUiThread { if (!isDestroyed) r.fold(show) { e -> box.removeAllViews(); text(if (e is BackupException) e.message!! else str(R.string.file_not_read)); button(str(R.string.choose_other_file)) { choose() } } }
         }
     }
