@@ -317,4 +317,15 @@ def speech():
             home(1); phone(1); to(l, f'{q} one of two'); to(m, f'{q} two of two'); home(2); a, t = shows(0); note(f'{q} two of two: {m} is shown', a == m, t); phone(6)
     say(sh(f'dumpsys activity exit-info {N} | grep -E "reason|timestamp" | head -60'))
 
+def owner():
+    """Whether it is the label of its files alone that keeps Mira from opening its database: taken away, given back, taken away again."""
+    own = sh(label_of(DATA)).strip(); less = 'u:object_r:app_data_file:s0'; say('own label', own)
+    def now(tag, want):
+        say(sh(f'ls -dZ {DATA} {DATA}/databases {DATA}/databases/* {DATA}/shared_prefs')); sh('logcat -b crash -c'); home(3); c = sh('logcat -b crash -d'); note(tag, ('SQLiteCantOpen' in c) == want, re.findall(r'[^\n]*Exception[^\n]*', c)[:2]); sh('logcat -b crash -c')
+    now('as it is', False)
+    for i in range(3):
+        swap(f'chcon -R {less} {DATA}/databases'); now(f'{i} without the label it cannot be opened', True)
+        swap(f'chcon -R {own} {DATA}/databases'); now(f'{i} with the label it can', False)
+    for i in range(3): reset({'icon_shape': 'CIRCLE'}); now(f'{i} after a reset', False)
+
 begin(); globals()[part](); say('done in', int(time.time() - T0), 's')

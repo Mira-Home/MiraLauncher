@@ -118,9 +118,12 @@ def inject(more):
         swap(c)
         if not wrong(more): return
     say('not stored', wrong(more))
+# What root makes on Android 8.0 lacks the part of the label that says whose user it is, and an app may only write to what has its own.
+def label_of(what): return f"ls -dZ {what} | grep -o 'u:object_r:[^ ]*'"
+OWN = f'L=$({label_of(DATA)}); [ -n "$L" ] && for x in shared_prefs databases files cache; do [ -e {DATA}/$x ] && chcon -R "$L" {DATA}/$x; done'
 def reset(more=None):
     """Mira as it was at the start, with some settings changed."""
-    K = '/data/local/tmp/keep'; c = f'for x in shared_prefs databases files cache; do rm -rf {DATA}/$x.new {DATA}/$x.old; [ -e {K}/$x ] && cp -a {K}/$x {DATA}/$x.new; [ -e {DATA}/$x ] && mv {DATA}/$x {DATA}/$x.old; [ -e {DATA}/$x.new ] && mv {DATA}/$x.new {DATA}/$x; rm -rf {DATA}/$x.old; done'
+    K = '/data/local/tmp/keep'; c = f'for x in shared_prefs databases files cache; do rm -rf {DATA}/$x.new {DATA}/$x.old; [ -e {K}/$x ] && cp -a {K}/$x {DATA}/$x.new; [ -e {DATA}/$x ] && mv {DATA}/$x {DATA}/$x.old; [ -e {DATA}/$x.new ] && mv {DATA}/$x.new {DATA}/$x; rm -rf {DATA}/$x.old; done; {OWN}'
     if more: c += '; ' + changed(more, f'{K}/shared_prefs/mira.xml')
     for _ in range(4):
         swap(c)
