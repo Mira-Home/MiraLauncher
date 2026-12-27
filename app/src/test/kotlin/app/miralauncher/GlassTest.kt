@@ -12,6 +12,7 @@ import android.media.ImageReader
 import android.view.View
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.toColor
 import androidx.core.graphics.get
 import androidx.test.core.app.ApplicationProvider
 import app.miralauncher.TestPhone.launcher
@@ -159,6 +160,19 @@ class GlassTest {
             hints(0); assertEquals(.05f, app.backdrop.dim, .001f); until("dimmed glass") { through() < light }
             val lost = light - through(); assertTrue("$light became ${light - lost}", lost in 3..11)
             hints(android.app.WallpaperColors.HINT_SUPPORTS_DARK_THEME); assertEquals(0f, app.backdrop.dim, 0f)
+        }
+    }
+
+    /** Newer versions of Android go by how a wallpaper looks while it is dimmed. One that is only dark then is dimmed and not dimmed by turns, and what Android says about it always comes before it does something else. */
+    @Test fun aWallpaperOnTheEdgeOfDarkIsAsAndroidShowsIt() {
+        furnish(); val dark = android.app.WallpaperColors.HINT_SUPPORTS_DARK_THEME
+        launcher { l ->
+            fun hints(k: Int): Float { l.wallpaperIs(android.app.WallpaperColors(Color.GRAY.toColor(), null, null, k)); settle(); return app.backdrop.dim }
+            fun hang(c: Int) { val was = Paper.now?.id; assertTrue(Paper.hang(app, createBitmap(l.root.width, l.root.height).apply { eraseColor(c) })); hints(0); until("the wallpaper") { Paper.now != null && Paper.now?.id != was }; Thread.sleep(300); settle() }
+            hang(0xFF9A9A9A.toInt()); assertEquals("as long as Android looks at the picture as such", .05f, hints(0), .001f)
+            assertEquals("found dark, so it is dimmed now", .05f, hints(dark), .001f); assertEquals("found not to be, so it is not", 0f, hints(0), 0f); assertEquals(.05f, hints(dark), .001f)
+            // All others are what Android says.
+            for (c in listOf(0xFF707070, 0xFFB0B0B0)) { hang(c.toInt()); assertEquals(.05f, hints(0), .001f); assertEquals(0f, hints(dark), 0f); assertEquals(.05f, hints(0), .001f) }
         }
     }
 

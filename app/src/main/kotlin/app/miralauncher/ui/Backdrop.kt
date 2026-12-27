@@ -31,6 +31,7 @@ import kotlin.concurrent.thread
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Glass bends what is behind it, above all along its rounded rim. This lays the wallpaper under a piece of glass the way it is seen through it.
@@ -41,7 +42,7 @@ import kotlin.math.roundToInt
  */
 class Backdrop(private val app: App) {
     /** The wallpaper, and the same out of focus: a little, and so far that nothing in it draws the eye away from words. */
-    private class Seen(val id: Int, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap)
+    private class Seen(val id: Int, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap) { /** Whether it only counts as dark once it is dimmed. */ val sways = sways(sharp) }
     private var seen: Seen? = null; private var working = 0
 
     /** How far the wallpaper has moved along with the pages, from 0 at its left to 1 at its right. */
@@ -62,9 +63,14 @@ class Backdrop(private val app: App) {
     /** From Android 15 on, that is a little if the wallpaper suits neither dark text nor a dark theme. If something else dims it further, as at bedtime, apps are not told. */
     private fun dimmed(): Float {
         if (Build.VERSION.SDK_INT < 35) return 0f
-        val hints = Wall.colors(app)?.colorHints ?: return 0f
-        return if (hints and (WallpaperColors.HINT_SUPPORTS_DARK_TEXT or WallpaperColors.HINT_SUPPORTS_DARK_THEME) == 0) DIM.coerceIn(0f, 1f) else 0f
+        val hints = Wall.colors(app)?.colorHints ?: return 0f; val neither = hints and (WallpaperColors.HINT_SUPPORTS_DARK_TEXT or WallpaperColors.HINT_SUPPORTS_DARK_THEME) == 0
+        // Android may work out what the wallpaper suits from how it is dimmed at that moment. It dims it, finds it dark, stops, finds that it is
+        // not dark after all, and so on, one step whenever it looks. For such a picture, what it says last is what it has not done yet.
+        if (seen?.sways == true) { if (!neither) asDimmed = true; if (asDimmed || Build.VERSION.SDK_INT >= 37) return if (neither) 0f else DIM }
+        return if (neither) DIM else 0f
     }
+    /** Whether this phone is known to do that. Android has a switch for it that apps cannot see. It is on in Android 17. In 15 and 16 it was off at first. */
+    private var asDimmed = false
     private fun tone(s: Seen): ColorFilter? = if (dim == 0f || s === instead) null else (255 * (1 - dim)).roundToInt().let { LightingColorFilter(Color.rgb(it, it, it), 0) }
 
     /** Another picture that is shown in place of the wallpaper for now. It fills the screen, and stays where it is. */
@@ -88,7 +94,7 @@ class Backdrop(private val app: App) {
             val now = Paper.now; val p = now?.picture
             if (p == null) { if (seen != null) { seen = null; all() } } else if (seen?.id != now.id && working != now.id) {
                 working = now.id; val main = Handler(app.mainLooper)
-                thread(name = "glass") { val s = seen(now.id, p); main.post { if (working == now.id) { working = 0; seen = s; all() } } }
+                thread(name = "glass") { val s = seen(now.id, p); main.post { if (working == now.id) { working = 0; seen = s; dim = dimmed(); all() } } }
             }
         }
     }
@@ -260,7 +266,14 @@ class Backdrop(private val app: App) {
         /** How much larger than the screen Android has the wallpaper at rest. Phones may have a number of their own. */
         private val LARGEST by lazy { number("config_wallpaperMaxScale", 1f) }
         /** How much Android dims a wallpaper that it dims. The same goes for this. */
-        private val DIM by lazy { number("config_wallpaperDimAmount", 0f) }
+        private val DIM by lazy { number("config_wallpaperDimAmount", 0f).coerceIn(0f, 1f) }
+        /** Whether this only counts as dark once it is dimmed. Android goes by the light of all of it, on average. */
+        private fun sways(p: Bitmap): Boolean {
+            val k = sqrt(SAMPLE.toDouble() * SAMPLE / (p.width.toDouble() * p.height)).coerceAtMost(1.0); val small = p.scale((p.width * k).toInt().coerceAtLeast(1), (p.height * k).toInt().coerceAtLeast(1))
+            val all = IntArray(small.width * small.height).also { small.getPixels(it, 0, small.width, 0, 0, small.width, small.height) }; val veil = Color.argb((255 * DIM).toInt(), 0, 0, 0)
+            return all.sumOf(ColorUtils::calculateLuminance) / all.size >= DARK && all.sumOf { ColorUtils.calculateLuminance(ColorUtils.compositeColors(veil, it)) } / all.size < DARK
+        }
+        private const val SAMPLE = 112; private const val DARK = .3f
         private fun number(name: String, otherwise: Float): Float {
             @Suppress("DiscouragedApi") val id = Resources.getSystem().getIdentifier(name, "dimen", "android")
             return try { if (id != 0 && Build.VERSION.SDK_INT >= 29) Resources.getSystem().getFloat(id) else otherwise } catch (_: Resources.NotFoundException) { otherwise }
