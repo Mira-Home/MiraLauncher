@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Sebelumnya: gambar atau ikon yang disediakan aplikasi.</string>
     <string name="limit_blur">Efek buram di balik tema kaca</string>
     <string name="limit_blur_without">Sebelumnya: kaca tanpa efek buram.</string>
+    <string name="limit_bend">Kaca yang membengkokkan apa yang ada di baliknya</string>
+    <string name="limit_bend_without">Sebelumnya: kaca yang hanya bening.</string>
     <string name="limit_language">Bahasa tersendiri untuk aplikasi</string>
     <string name="limit_language_without">Sebelumnya: Mira mengikuti bahasa ponsel.</string>
     <string name="limit_archived">Mengenali aplikasi yang diarsipkan</string>
@@ -725,6 +727,8 @@
     <string name="icon_many_n">Warna latar belakang %1$d</string>
     <string name="glass">Efek kaca</string>
     <string name="glass_about">Tepi terang dan kilau pada dok, folder, kotak penelusuran, dan menu. Terlihat paling bagus dengan warna semitransparan</string>
+    <string name="glass_paper">Pilih wallpaper Anda di Mira</string>
+    <string name="glass_paper_about">Kaca lalu bisa membengkokkannya di tepinya. Android tidak mengizinkan Mira melihat wallpaper yang dipasang di tempat lain.</string>
     <string name="search_field">Warna kolom penelusuran</string>
     <string name="color_automatic">Otomatis</string>
     <string name="night_colors">Warna khusus mode gelap</string>

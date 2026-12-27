@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Prima: l\'immagine o l\'icona fornita dall\'app.</string>
     <string name="limit_blur">Sfocatura dello sfondo nei temi in vetro</string>
     <string name="limit_blur_without">Prima: vetro senza sfocatura.</string>
+    <string name="limit_bend">Vetro che piega ciò che ha dietro</string>
+    <string name="limit_bend_without">Prima: vetro soltanto trasparente.</string>
     <string name="limit_language">Lingua per app</string>
     <string name="limit_language_without">Prima: Mira usa la lingua del telefono.</string>
     <string name="limit_archived">Rilevamento delle app archiviate</string>
@@ -727,6 +729,8 @@
     <string name="icon_many_n">Colore di sfondo %1$d</string>
     <string name="glass">Effetto vetro</string>
     <string name="glass_about">Un bordo luminoso e un riflesso su dock, cartelle, barra di ricerca e menu. Rende meglio con colori semitrasparenti</string>
+    <string name="glass_paper">Scegli il tuo sfondo in Mira</string>
+    <string name="glass_paper_about">Così il vetro può piegarlo lungo i bordi. Android non permette a Mira di vedere uno sfondo impostato altrove.</string>
     <string name="search_field">Colore del campo di ricerca</string>
     <string name="color_automatic">Automatico</string>
     <string name="night_colors">Colori singoli della modalità scura</string>

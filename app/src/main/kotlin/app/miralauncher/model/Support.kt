@@ -42,6 +42,7 @@ object Support {
         Limit(R.string.limit_status_icons, since = 31, without = R.string.limit_status_icons_without),
         Limit(R.string.limit_widgets, since = 31, without = R.string.limit_widgets_without),
         Limit(R.string.limit_blur, since = 31, without = R.string.limit_blur_without),
+        Limit(R.string.limit_bend, since = 33, without = R.string.limit_bend_without),
         Limit(R.string.themed_icons, since = 33), Limit(R.string.limit_language, since = 33, without = R.string.limit_language_without),
         Limit(R.string.limit_archived, since = 35), Limit(R.string.limit_private, since = 35),
         Limit(R.string.close_app, until = 33),

@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Trước đó: hình ảnh hoặc biểu tượng do ứng dụng cung cấp.</string>
     <string name="limit_blur">Làm mờ phía sau các chủ đề kính</string>
     <string name="limit_blur_without">Trước đó: kính không có hiệu ứng làm mờ.</string>
+    <string name="limit_bend">Kính bẻ cong những gì ở phía sau</string>
+    <string name="limit_bend_without">Trước đó: kính chỉ trong suốt.</string>
     <string name="limit_language">Ngôn ngữ riêng cho ứng dụng</string>
     <string name="limit_language_without">Trước đó: Mira dùng ngôn ngữ của điện thoại.</string>
     <string name="limit_archived">Nhận biết ứng dụng đã lưu trữ</string>
@@ -725,6 +727,8 @@
     <string name="icon_many_n">Màu nền %1$d</string>
     <string name="glass">Hiệu ứng kính</string>
     <string name="glass_about">Viền sáng và ánh bóng trên thanh dock, thư mục, thanh tìm kiếm và trình đơn. Đẹp nhất với màu bán trong suốt</string>
+    <string name="glass_paper">Chọn hình nền của bạn trong Mira</string>
+    <string name="glass_paper_about">Khi đó kính có thể bẻ cong hình nền ở các cạnh. Android không cho Mira xem hình nền được đặt ở nơi khác.</string>
     <string name="search_field">Màu ô tìm kiếm</string>
     <string name="color_automatic">Tự động</string>
     <string name="night_colors">Màu riêng cho chế độ tối</string>

@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">在此之前：应用提供的图片或图标。</string>
     <string name="limit_blur">玻璃主题背后的模糊效果</string>
     <string name="limit_blur_without">在此之前：没有模糊效果的玻璃。</string>
+    <string name="limit_bend">会折射背后内容的玻璃</string>
+    <string name="limit_bend_without">在此之前：只是透明的玻璃。</string>
     <string name="limit_language">应用单独的语言</string>
     <string name="limit_language_without">在此之前：Mira 跟随手机的语言。</string>
     <string name="limit_archived">识别已归档的应用</string>
@@ -725,6 +727,8 @@
     <string name="icon_many_n">背景颜色 %1$d</string>
     <string name="glass">玻璃效果</string>
     <string name="glass_about">为停靠栏、文件夹、搜索栏和菜单添加明亮的边缘和光泽。搭配半透明颜色效果最佳</string>
+    <string name="glass_paper">在 Mira 中选择您的壁纸</string>
+    <string name="glass_paper_about">这样玻璃就能在边缘处折射壁纸。Android 不允许 Mira 查看在其他地方设置的壁纸。</string>
     <string name="search_field">搜索框颜色</string>
     <string name="color_automatic">自动</string>
     <string name="night_colors">深色模式专用颜色</string>

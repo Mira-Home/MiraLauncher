@@ -29,6 +29,6 @@ class WallpaperZoom(private val l: LauncherActivity) {
         // Android passes each step on to the wallpaper, so none are sent that nobody could see.
         if (x == amount || x != 0f && x != 1f && abs(x - amount) < .01f) return
         val window = l.root.windowToken ?: return
-        amount = x; Zoomer.zoom(WallpaperManager.getInstance(l), window, x)
+        amount = x; Zoomer.zoom(WallpaperManager.getInstance(l), window, x); l.app.backdrop.back = if (Zoomer.works) x else 0f
     }
 }

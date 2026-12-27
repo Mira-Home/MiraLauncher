@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Avant : l’image ou l’icône fournie par l’appli.</string>
     <string name="limit_blur">Flou d’arrière-plan dans les thèmes en verre</string>
     <string name="limit_blur_without">Avant : du verre sans flou.</string>
+    <string name="limit_bend">Du verre qui déforme ce qui est derrière</string>
+    <string name="limit_bend_without">Avant : du verre simplement transparent.</string>
     <string name="limit_language">Langue par appli</string>
     <string name="limit_language_without">Avant : Mira utilise la langue du téléphone.</string>
     <string name="limit_archived">Détection des applis archivées</string>
@@ -727,6 +729,8 @@
     <string name="icon_many_n">Couleur d’arrière-plan %1$d</string>
     <string name="glass">Effet de verre</string>
     <string name="glass_about">Un bord lumineux et un reflet sur le dock, les dossiers, la barre de recherche et les menus. Rend mieux avec des couleurs translucides</string>
+    <string name="glass_paper">Choisir votre fond d’écran dans Mira</string>
+    <string name="glass_paper_about">Le verre peut alors le déformer sur ses bords. Android ne laisse pas Mira voir un fond d’écran appliqué ailleurs.</string>
     <string name="search_field">Couleur du champ de recherche</string>
     <string name="color_automatic">Automatique</string>
     <string name="night_colors">Couleurs individuelles du mode sombre</string>

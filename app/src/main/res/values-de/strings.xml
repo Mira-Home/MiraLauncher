@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Davor: das Bild oder Symbol, das die App mitbringt.</string>
     <string name="limit_blur">Unscharfer Hintergrund in Glas-Designs</string>
     <string name="limit_blur_without">Davor: Glas ohne Unschärfe.</string>
+    <string name="limit_bend">Glas, das bricht, was dahinter liegt</string>
+    <string name="limit_bend_without">Davor: Glas, das nur durchsichtig ist.</string>
     <string name="limit_language">Sprache pro App</string>
     <string name="limit_language_without">Davor: Mira nutzt die Sprache des Smartphones.</string>
     <string name="limit_archived">Archivierte Apps erkennen</string>
@@ -726,6 +728,8 @@
     <string name="icon_many_n">Hintergrundfarbe %1$d</string>
     <string name="glass">Glaseffekt</string>
     <string name="glass_about">Eine helle Kante und ein Schimmer auf Dock, Ordnern, Suchleiste und Menüs. Wirkt am besten mit durchscheinenden Farben</string>
+    <string name="glass_paper">Hintergrundbild in Mira auswählen</string>
+    <string name="glass_paper_about">Dann kann Glas es an seinen Rändern brechen. Ein Hintergrundbild, das anderswo festgelegt wurde, lässt Android Mira nicht sehen.</string>
     <string name="search_field">Farbe des Suchfelds</string>
     <string name="color_automatic">Automatisch</string>
     <string name="night_colors">Einzelne Farben im dunklen Modus</string>

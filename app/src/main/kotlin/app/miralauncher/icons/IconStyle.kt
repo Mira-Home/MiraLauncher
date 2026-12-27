@@ -375,7 +375,7 @@ object IconStyle {
                 c.drawBitmap(shade, at[0].toFloat(), at[1] + w * .012f, Paint().apply { color = if (colored) 0x26000000 else 0x4D000000 })
                 c.drawBitmap(front, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
             }
-            if (!smoky) edge(c, shape, RectF(0f, 0f, w.toFloat(), h.toFloat()), w.toFloat())
+            if (!smoky) Glass.edge(c, shape, RectF(0f, 0f, w.toFloat(), h.toFloat()), w.toFloat())
         }
         if (smoky) rim(Canvas(out), shape, RectF(0f, 0f, w.toFloat(), h.toFloat()))
         return out
@@ -389,45 +389,34 @@ object IconStyle {
     }
 
     /**
-     * What makes a flat shape look like a thick, rounded piece of glass: light gathers along the inside of its edge, a faint dark line
-     * gives the edge its depth, and two highlights lie across from each other. [size] is that of an icon with an edge as thick as wanted.
+     * A panel of glass, with rounded corners or in a [shape] of its own. If [through] can draw what is behind it, out of focus, it needs less colour
+     * of its own for the words on it to be read: only as much as [thin] says.
      */
-    fun edge(c: Canvas, shape: Path, b: RectF, size: Float) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        // Cut off with a drawing rather than a clip, which would leave steps.
-        c.saveLayer(b, null)
-        // Half of each line falls outside and is cut off. Several on top of each other fade inwards.
-        for (k in 16 downTo 1) { p.color = 0x07FFFFFF; p.strokeWidth = size * (.03f + .16f * (k / 16f) * (k / 16f)); c.drawPath(shape, p) }
-        for (k in 3 downTo 1) { p.color = 0x09000000; p.strokeWidth = size * (.036f + .012f * k); c.drawPath(shape, p) }
-        // Clockwise: brightest at the top left, then at the bottom right. Where such a circle of colours closes, graphics chips can get a dot
-        // wrong. So each half of the edge has a circle of its own, which closes on the other side.
-        p.color = Color.BLACK; p.strokeWidth = size * .036f; val middle = kotlin.math.round(b.centerX())
-        for (left in listOf(true, false)) {
-            val strong = if (left) intArrayOf(0x4D, 0xD9, 0x38, 0x4D, 0xFF, 0x66, 0x4D) else intArrayOf(0x4D, 0xFF, 0x66, 0x4D, 0xD9, 0x38, 0x4D)
-            p.shader = android.graphics.SweepGradient(b.centerX(), b.centerY(), IntArray(7) { Color.argb(strong[it], 255, 255, 255) }, floatArrayOf(0f, .125f, .27f, .5f, .625f, .77f, 1f))
-                .apply { if (!left) setLocalMatrix(android.graphics.Matrix().apply { setRotate(180f, b.centerX(), b.centerY()) }) }
-            c.save(); if (left) c.clipRect(b.left, b.top, middle, b.bottom) else c.clipRect(middle, b.top, b.right, b.bottom); c.drawPath(shape, p); c.restore()
-        }
-        // A layer that keeps only what lies under the shape. Clearing all that is outside of it, in one go, left steps on newer versions.
-        p.reset(); p.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        c.saveLayer(b, p); p.reset(); p.isAntiAlias = true; c.drawPath(shape, p); c.restore()
-        c.restore()
-    }
-
-    /** A panel of glass, with rounded corners or in a [shape] of its own. */
-    class Panel(private val color: Int, private val radii: FloatArray, private val size: Float, private val shape: Path? = null) : android.graphics.drawable.Drawable() {
+    class Panel(private val color: Int, private val radii: FloatArray, private val size: Float, private val shape: Path? = null, private val through: Through? = null, private val thin: Float = 1f) : android.graphics.drawable.Drawable() {
         private val path = Path(); private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = this@Panel.color }; private val sheen = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val round = FloatArray(4) { radii[it * 2] }; private val light = Glass.Frame(round, size / 54)
         override fun onBoundsChange(b: android.graphics.Rect) {
             if (shape != null) path.set(shape) else { path.reset(); path.addRoundRect(RectF(b), radii, Path.Direction.CW) }
-            sheen.shader = LinearGradient(b.left.toFloat(), b.top.toFloat(), b.left + b.width() * .4f, b.bottom.toFloat(), 0x30FFFFFF, 0x05FFFFFF, Shader.TileMode.CLAMP)
+            sheen.shader = LinearGradient(b.left.toFloat(), b.top.toFloat(), b.left + b.width() * .4f, b.bottom.toFloat(), 0x24FFFFFF, 0x05FFFFFF, Shader.TileMode.CLAMP)
         }
-        override fun draw(c: Canvas) { c.drawPath(path, fill); c.drawPath(path, sheen); edge(c, path, RectF(bounds), size) }
+        override fun draw(c: Canvas) {
+            val b = RectF(bounds); val body = if (part != null) RectF(part) else b; val seen = through != null && whole && on()?.let { through(c, it, body, round, path) } == true
+            fill.alpha = (Color.alpha(color) * if (seen) thin else 1f).toInt().let { if (whole) it else it * light.alpha / 255 }
+            c.drawPath(path, fill); c.drawPath(path, sheen); c.save(); gap?.let(c::clipOutRect); light.draw(c, body); c.restore()
+        }
+        private val whole get() = light.alpha == 255
+        /** The part of it that has corners, if the [shape] has more, and the view it is drawn for if that has not taken it as its background. */
+        var part: RectF? = null; var view: android.view.View? = null
+        /** Where the edge of that part is open to the rest. */
+        var gap: RectF? = null
+        /** The view that this is the background of, or a part of that. */
+        private fun on(): android.view.View? { var x: Any? = callback; while (x is android.graphics.drawable.Drawable) x = x.callback; return view ?: x as? android.view.View }
         /** Lets the panel cast a shadow in its own shape. */
         override fun getOutline(o: android.graphics.Outline) {
             val r = radii.max(); if (radii.all { it == r }) o.setRoundRect(bounds, r) else o.setRect(bounds)
             o.alpha = 0f // what is behind shows through, so no hard shadow under it
         }
-        override fun setAlpha(a: Int) { fill.alpha = Color.alpha(color) * a / 255; sheen.alpha = a; invalidateSelf() }
+        override fun setAlpha(a: Int) { sheen.alpha = a; light.alpha = a; invalidateSelf() }
         override fun setColorFilter(f: android.graphics.ColorFilter?) { fill.colorFilter = f }
         @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }

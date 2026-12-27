@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">在此之前：應用程式提供的圖片或圖示。</string>
     <string name="limit_blur">玻璃主題背後的模糊效果</string>
     <string name="limit_blur_without">在此之前：沒有模糊效果的玻璃。</string>
+    <string name="limit_bend">會折射背後內容的玻璃</string>
+    <string name="limit_bend_without">在此之前：只是透明的玻璃。</string>
     <string name="limit_language">應用程式專屬語言</string>
     <string name="limit_language_without">在此之前：Mira 跟隨手機的語言。</string>
     <string name="limit_archived">辨識已封存的應用程式</string>
@@ -725,6 +727,8 @@
     <string name="icon_many_n">背景顏色 %1$d</string>
     <string name="glass">玻璃效果</string>
     <string name="glass_about">為 Dock、資料夾、搜尋列和選單加上明亮的邊緣和光澤。搭配半透明顏色效果最好</string>
+    <string name="glass_paper">在 Mira 中選擇你的桌布</string>
+    <string name="glass_paper_about">這樣玻璃就能在邊緣折射桌布。Android 不允許 Mira 查看在其他地方設定的桌布。</string>
     <string name="search_field">搜尋框顏色</string>
     <string name="color_automatic">自動</string>
     <string name="night_colors">深色模式專用顏色</string>

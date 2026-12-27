@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">それ以前: アプリが用意した画像またはアイコン。</string>
     <string name="limit_blur">ガラスのテーマで背後をぼかす</string>
     <string name="limit_blur_without">それ以前: ぼかしのないガラス。</string>
+    <string name="limit_bend">背後のものを屈折させるガラス</string>
+    <string name="limit_bend_without">それ以前: 透明なだけのガラス。</string>
     <string name="limit_language">アプリごとの言語</string>
     <string name="limit_language_without">それ以前: Miraはデバイスの言語に従います。</string>
     <string name="limit_archived">アーカイブされたアプリの認識</string>
@@ -725,6 +727,8 @@
     <string name="icon_many_n">背景色 %1$d</string>
     <string name="glass">ガラス効果</string>
     <string name="glass_about">ドック、フォルダ、検索バー、メニューに明るい縁と光沢を付けます。半透明の色で最もきれいに見えます</string>
+    <string name="glass_paper">壁紙をMiraで選ぶ</string>
+    <string name="glass_paper_about">そうすると、ガラスの縁で壁紙が屈折します。ほかの場所で設定された壁紙は、AndroidによりMiraからは見えません。</string>
     <string name="search_field">検索ボックスの色</string>
     <string name="color_automatic">自動</string>
     <string name="night_colors">ダークモード専用の色</string>

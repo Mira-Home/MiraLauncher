@@ -16,6 +16,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.view.MotionEvent
 import android.view.View
+import app.miralauncher.App
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import androidx.core.graphics.ColorUtils
@@ -188,7 +189,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         c.save(); c.scale(press, press, b.centerX(), b.centerY())
         paint.alpha = if (faded) 110 else 255
         val f = folder
-        if (f != null) drawFolder(c, b, f) else icon?.let { c.drawBitmap(it, null, b, paint) }
+        if (f != null) drawFolder(c, b, f) else icon?.let { i -> if (!faded) clear?.let { under(it, i, c, b) }; c.drawBitmap(i, null, b, paint) }
         c.restore()
         drawBadge(c, b); c.restore()
         if (named() && label.isNotEmpty() && !unnamed) {
@@ -201,6 +202,14 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         }
     }
 
+    /** What bends the wallpaper under it if it is of glass and lies right on that. */
+    var clear: Backdrop? = null
+    /** An icon of glass lets through what is under it. That is seen through a rounded piece of glass, in the shape of the icon. */
+    private fun under(d: Backdrop, i: Bitmap, c: Canvas, b: RectF) {
+        val pane = App.of(context).icons.pane(i) ?: return; val k = b.width() / i.width
+        d.under(c, this, b, android.graphics.Path(pane.shape).apply { transform(android.graphics.Matrix().apply { setScale(k, k); postTranslate(b.left, b.top) }) }, pane.name)
+    }
+
     private fun drawFolder(c: Canvas, b: RectF, icons: List<Bitmap>) {
         icon?.let { c.drawBitmap(it, null, b, paint); return }
         val look = folderLook ?: return
@@ -211,6 +220,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
             // The same small margin that app icons have, so that folders are no larger than apps.
             val m = s * app.miralauncher.icons.Icons.MARGIN
             val path = IconShapes.path(look.shape, s - 2 * m).apply { offset(b.left + m, b.top + m) }
+            if (look.glass && Backdrop.shows(look.color)) clear?.under(c, this, b, path, look.shape)
             c.drawPath(path, paint)
             paint.color = Color.BLACK // The background may let the wallpaper through, but the apps on it are solid.
             // The shape is a mask: nothing inside may stick out. Drawn as a filled path, whose edge is smooth, unlike that of a clipped canvas.
@@ -220,7 +230,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
             paint.color = Color.BLACK
             paint.shader = android.graphics.BitmapShader(art, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP).apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(b.left, b.top) }) }
             c.drawPath(path, paint); paint.shader = null
-            if (look.glass) app.miralauncher.icons.IconStyle.edge(c, path, b, s)
+            if (look.glass) app.miralauncher.icons.Glass.edge(c, path, b, s)
             if (look.outline) {
                 paint.style = Paint.Style.STROKE; paint.strokeWidth = look.line(context); paint.color = FolderLook.OUTLINE
                 c.drawPath(path, paint); paint.style = Paint.Style.FILL

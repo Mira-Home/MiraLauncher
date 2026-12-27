@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">इससे पहले: ऐप की दी हुई इमेज या आइकॉन।</string>
     <string name="limit_blur">कांच वाली थीम के पीछे धुंधलापन</string>
     <string name="limit_blur_without">इससे पहले: बिना धुंधलेपन वाला कांच।</string>
+    <string name="limit_bend">कांच जो अपने पीछे की चीज़ों को मोड़ता है</string>
+    <string name="limit_bend_without">इससे पहले: सिर्फ़ पारदर्शी कांच।</string>
     <string name="limit_language">ऐप के लिए अलग भाषा</string>
     <string name="limit_language_without">इससे पहले: Mira फ़ोन की भाषा इस्तेमाल करता है।</string>
     <string name="limit_archived">संग्रहित ऐप की पहचान</string>
@@ -726,6 +728,8 @@
     <string name="icon_many_n">बैकग्राउंड का रंग %1$d</string>
     <string name="glass">कांच का इफ़ेक्ट</string>
     <string name="glass_about">डॉक, फ़ोल्डर, खोज बार और मेन्यू पर चमकदार किनारा और चमक। आधे पारदर्शी रंगों के साथ सबसे अच्छा दिखता है</string>
+    <string name="glass_paper">अपना वॉलपेपर Mira में चुनें</string>
+    <string name="glass_paper_about">तब कांच अपने किनारों पर इसे मोड़ सकता है। Android, Mira को कहीं और से सेट किया गया वॉलपेपर देखने नहीं देता।</string>
     <string name="search_field">खोज बॉक्स का रंग</string>
     <string name="color_automatic">अपने-आप</string>
     <string name="night_colors">गहरे रंग वाले मोड के अलग रंग</string>

@@ -16,6 +16,7 @@ Mira shows the same list, with your own version marked, in its settings under **
 | Automatic dark status bar icons | Android 12. Before that: on or off |
 | Live widget previews | Android 12. Before that: the picture or icon the app provides |
 | Background blur in glass themes | Android 12. Before that: glass without blur |
+| Glass that bends what is behind it | Android 13. Before that: glass that is only clear |
 | Themed icons | Android 13 |
 | Per-app language | Android 13. Before that: Mira uses the phone's language |
 | Detect archived apps | Android 15 |

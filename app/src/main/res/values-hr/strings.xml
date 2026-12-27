@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Prije toga: slika ili ikona koju daje aplikacija.</string>
     <string name="limit_blur">Zamućenje pozadine u staklenim temama</string>
     <string name="limit_blur_without">Prije toga: staklo bez zamućenja.</string>
+    <string name="limit_bend">Staklo koje savija ono što je iza njega</string>
+    <string name="limit_bend_without">Prije toga: staklo koje je samo prozirno.</string>
     <string name="limit_language">Jezik po aplikaciji</string>
     <string name="limit_language_without">Prije toga: Mira upotrebljava jezik telefona.</string>
     <string name="limit_archived">Prepoznavanje arhiviranih aplikacija</string>
@@ -727,6 +729,8 @@
     <string name="icon_many_n">Boja pozadine %1$d</string>
     <string name="glass">Efekt stakla</string>
     <string name="glass_about">Svijetli rub i sjaj na doku, mapama, traci za pretraživanje i izbornicima. Najbolje izgleda s poluprozirnim bojama</string>
+    <string name="glass_paper">Odaberite pozadinsku sliku u Miri</string>
+    <string name="glass_paper_about">Staklo je tada može savijati na rubovima. Android ne dopušta Miri da vidi pozadinsku sliku postavljenu drugdje.</string>
     <string name="search_field">Boja polja za pretraživanje</string>
     <string name="color_automatic">Automatski</string>
     <string name="night_colors">Pojedinačne boje tamnog načina</string>

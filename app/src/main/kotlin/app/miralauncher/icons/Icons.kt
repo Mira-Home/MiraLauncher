@@ -401,11 +401,11 @@ class Icons(private val app: App) {
     private fun moving(e: AppEntry, pack: IconPack?): Moving? = if (OwnIcon.chosen(e.component)) null else app.apps.alone(e).let { alone -> pack?.moving(e.component, alone) ?: if (pack?.has(e.component, alone) == true) null else Moving.ofApp(app, e.component) }
 
     private fun finish(e: AppEntry, icon: Bitmap): Bitmap {
-        val base = shaded(icon)
+        val base = shaded(icon); val pane = panes[icon]
         // Work-profile marking is the system's job, so it looks the same as everywhere else on the device.
-        return if (e.profile <= 0) base else draw { c ->
+        return (if (e.profile <= 0) base else draw { c ->
             app.packageManager.getUserBadgedIcon(android.graphics.drawable.BitmapDrawable(app.resources, base), e.info.user).run { setBounds(0, 0, size, size); draw(c) }
-        }
+        }).also { if (pane != null) panes[it] = pane }
     }
 
     /** The icon over a soft shadow of itself, if wanted. */
@@ -565,7 +565,7 @@ class Icons(private val app: App) {
             // One with a tile of its own fills the shape: larger copies below cover what its own outline leaves open.
             if (px.count { Color.alpha(it) > 200 } > .5f * px.size) for (more in listOf(.3f, .2f, .1f, 0f)) { val o = (size * more).toInt(); c.drawBitmap(b, all, android.graphics.Rect(-o, -o, size + o, size + o), paint) }
             else { c.drawColor(backgroundFor(b)); val o = size * 17 / 100; c.drawBitmap(b, all, android.graphics.Rect(o, o, size - o, size - o), paint) }
-        }, at = shape)
+        }, at = shape, name = "missing " + app.prefs[P.missingShape])
     }
 
     private fun decode(b: ByteArray): Bitmap? = BitmapFactory.decodeByteArray(b, 0, b.size)
@@ -590,18 +590,23 @@ class Icons(private val app: App) {
         else app.getColor(android.R.color.system_accent1_100) to app.getColor(android.R.color.system_accent1_700)
 
     /** The icon in the chosen style. [layers] are what the app made it of, if that is known, and [glyph] the one-colour picture that some apps bring. */
-    private fun styled(b: Bitmap, layers: IconStyle.Layers? = null, glyph: Bitmap? = null, at: android.graphics.Path? = null): Bitmap {
+    private fun styled(b: Bitmap, layers: IconStyle.Layers? = null, glyph: Bitmap? = null, at: android.graphics.Path? = null, name: String = app.prefs.shape(P.iconShape)): Bitmap {
         val p = app.prefs
         val style = style()
         if (style == "NORMAL" || style == THEMED && glyph == null && !p[P.themeAll]) return b
         val inset = size * MARGIN
-        val path = at ?: IconShapes.path(p.shape(P.iconShape), size - 2 * inset).apply { offset(inset, inset) }
+        val path = at ?: IconShapes.path(name, size - 2 * inset).apply { offset(inset, inset) }
         return when (style) {
             THEMED -> tones().let { (tile, ink) -> IconStyle.glyph(b, layers, glyph, path, tile, ink, SHADED) }
             "GLYPH" -> IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]).let { (tile, ink) -> IconStyle.glyph(b, layers, glyph, path, tile, ink, SHADED, flat = true) }
-            else -> IconStyle.glass(b, layers, glyph, path, style)
+            else -> IconStyle.glass(b, layers, glyph, path, style).also { panes[it] = Pane(name, path) }
         }
     }
+
+    /** The piece of glass that an icon is on. [name] is the same for all in the same shape. */
+    class Pane(val name: String, val shape: android.graphics.Path)
+    private val panes: MutableMap<Bitmap, Pane> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
+    fun pane(b: Bitmap): Pane? = panes[b]
 
     private fun shape(d: Drawable, cut: String = app.prefs.shape(P.iconShape)): Bitmap {
         val style = style()
@@ -610,7 +615,7 @@ class Icons(private val app: App) {
         // Layers are 108 units wide of which the middle 72 are visible.
         fun layer(x: Drawable) = draw { c -> x.setBounds(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed); x.draw(c) }
         val glyph = if (Build.VERSION.SDK_INT >= 33 && style != "GLASS_COLOR") d.monochrome?.let { layer(it.mutate()) } else null
-        return styled(plain(d, cut), d.background?.let { IconStyle.Layers(layer(it), d.foreground?.let(::layer)) }, glyph, IconShapes.path(cut, size - 2 * size * MARGIN).apply { offset(size * MARGIN, size * MARGIN) })
+        return styled(plain(d, cut), d.background?.let { IconStyle.Layers(layer(it), d.foreground?.let(::layer)) }, glyph, IconShapes.path(cut, size - 2 * size * MARGIN).apply { offset(size * MARGIN, size * MARGIN) }, cut)
     }
 
     /** Cut to the shape, as the app has it. */

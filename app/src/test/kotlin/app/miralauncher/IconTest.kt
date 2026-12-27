@@ -12,8 +12,8 @@ import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.apps.Names
-import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Frame
+import app.miralauncher.icons.Glass
 import app.miralauncher.icons.IconPack
 import app.miralauncher.settings.Made
 import app.miralauncher.icons.IconShapes
@@ -41,15 +41,20 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class IconTest {
-    /** The edge of glass is drawn in two halves. They have to meet without a step, wherever the middle is. */
-    @Test fun theHalvesOfAGlassEdgeMeet() {
-        for (w in listOf(288, 287, 97)) for (from in listOf(0f, .5f)) {
+    /** The light on the edge of a bar is worked out for its corners, and stretched between them: no step where these meet, and the brightest is what faces the light. */
+    @Test fun theEdgeOfGlassIsLitByWhereItFaces() {
+        for (w in listOf(288, 287, 97)) for (from in listOf(0f, .5f)) for (any in listOf(false, true)) {
             val h = 50; val b = android.graphics.Bitmap.createBitmap(w + 2, h, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF102010.toInt()) }
-            val box = android.graphics.RectF(from, 0f, from + w, h.toFloat()); val path = android.graphics.Path().apply { addRoundRect(box, 25f, 25f, android.graphics.Path.Direction.CW) }
-            IconStyle.edge(android.graphics.Canvas(b), path, box, 54f)
+            val box = android.graphics.RectF(from, 0f, from + w, h.toFloat()); val c = android.graphics.Canvas(b)
+            if (any) Glass.edge(c, android.graphics.Path().apply { addRoundRect(box, 25f, 25f, android.graphics.Path.Direction.CW) }, box, 54f) else Glass.Frame(FloatArray(4) { 25f }, 1f).draw(c, box)
             fun light(x: Int, y: Int) = android.graphics.Color.green(b.getPixel(x, y))
-            for (y in listOf(0, 1, h - 2, h - 1)) for (x in 26 until w - 27) assertTrue("$w from $from: $x, $y: ${light(x, y)}, ${light(x + 1, y)}", kotlin.math.abs(light(x, y) - light(x + 1, y)) < 25)
-            val top = (26 until w - 26).maxOf { light(it, 0) }; assertTrue("brightest at the top left: $top", top > 220 && (26 until w / 2).any { light(it, 0) == top }); assertTrue(light(w - 27, 0) < top - 60)
+            val name = "$w from $from, ${if (any) "any shape" else "bar"}"
+            for (y in listOf(0, 1, h - 2, h - 1)) for (x in 27 until w - 28) assertTrue("$name: $x, $y: ${light(x, y)}, ${light(x + 1, y)}", kotlin.math.abs(light(x, y) - light(x + 1, y)) < 12)
+            val top = light(w / 2, 0); val bottom = light(w / 2, h - 1); assertTrue("$name: above $top, below $bottom", top > bottom + 15 && bottom > 0x20 + 40)
+            // Up and to the left is where the light comes from. Up and to the right, the edge faces across it.
+            fun side(right: Boolean) = (7..11).maxOf { y -> (0 until 12).maxOf { x -> light(if (right) w - x else x + 1, y) } }
+            assertTrue("$name: left ${side(false)}, right ${side(true)}", side(false) > side(true) + 40)
+            assertEquals("$name: nothing in the middle", 0x20, light(w / 2, h / 2))
         }
     }
 

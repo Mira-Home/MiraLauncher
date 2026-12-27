@@ -997,18 +997,25 @@ class Page : PreferenceFragmentCompat() {
     /** What this page was built from, as far as that can change elsewhere: in Android's settings, or on a page that was opened from here. */
     private fun shows(): List<Any?> = Access.state(ctx) + when (arguments?.getString("page")) {
         null, "report", "fill" -> emptyList()
-        "themes" -> listOf(p.snapshot(), Themes(app).run { listOf(worn, kept()) })
+        "themes" -> listOf(p.snapshot(), Themes(app).run { listOf(worn, kept()) }, unbent())
         // Found out by the icons themselves, at any time.
         else -> listOf(p.snapshot() - P.packShape.key)
     }
     private var builtWith = emptyList<Any?>()
-    override fun onResume() { super.onResume(); if (builtWith != shows()) { every = null; reload() } }
+    override fun onResume() {
+        super.onResume(); if (builtWith != shows()) { every = null; reload() }
+        // Whether the wallpaper is one that Mira knows takes a moment to find out.
+        if (arguments?.getString("page") == "themes") Paper.look(ctx) { if (isResumed && builtWith != shows()) reload() }
+    }
+    /** Glass can only bend a wallpaper that is known. */
+    private fun unbent() = p[P.glass] && android.os.Build.VERSION.SDK_INT >= 33 && Paper.settable(ctx) && Paper.now.let { it != null && it.picture == null }
 
     /** At the end of the page about themes, as a theme sets all of it. */
     private fun colours() {
         section(str(R.string.colours)) {
             if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about)) { p[P.wallpaperExcept] = emptySet(); again() }
-            switch(P.glass, str(R.string.glass), str(R.string.glass_about))
+            switch(P.glass, str(R.string.glass), str(R.string.glass_about)) { again() }
+            if (unbent()) link(str(R.string.glass_paper), str(R.string.glass_paper_about)) { go("wallpaper") }
             choice(P.settingsColors, str(R.string.settings_colours), mapOf("THEME" to str(R.string.settings_colours_theme)) + (if (Shades.wallpaper) mapOf("WALLPAPER" to str(R.string.settings_colours_wallpaper)) else emptyMap()) + ("MIRA" to str(R.string.settings_colours_mira)))
         }
         section(str(R.string.page_night)) {

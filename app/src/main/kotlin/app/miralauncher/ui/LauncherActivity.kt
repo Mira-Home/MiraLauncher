@@ -155,7 +155,7 @@ class LauncherActivity : AppCompatActivity() {
             i
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (wayBack != null) wayBack!!.performClick() else closeTop() } })
-        app.listeners += onAppChanged; app.editListeners += onEdit
+        app.listeners += onAppChanged; app.editListeners += onEdit; app.backdrop.follow(root)
         Wall.tells(this); if (android.os.Build.VERSION.SDK_INT >= 27) WallpaperManager.getInstance(this).addOnColorsChangedListener(onWallpaper!!, android.os.Handler(mainLooper))
         app.apps.onInstalled = added
         BadgeService.onChange = heard
@@ -198,7 +198,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun sizes() = resources.configuration.run { Triple(screenWidthDp, screenHeightDp, densityDpi) }
     private val resized = Runnable { if (!isDestroyed && sizes() != builtFor) {
         // A photo is not chosen anew just because the phone was turned.
-        val paper = Paper.trying.takeIf { backdrop is PaperView && wayBox?.visibility == View.VISIBLE }; endPreview(); relay()
+        val paper = Paper.trying.takeIf { stage is PaperView && wayBox?.visibility == View.VISIBLE }; endPreview(); relay()
         if (paper != null) { Paper.trying = paper; preview(PAPER, lookedFrom) }
     } }
     /** How far down the settings were scrolled when the look at a wallpaper began. */
@@ -221,9 +221,11 @@ class LauncherActivity : AppCompatActivity() {
         root.removeCallbacks(resized); root.postDelayed(resized, 120)
     }
 
+    /** Glass needs to know the wallpaper that is behind it. */
+    private fun bend() = app.backdrop.refresh(look.glass || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR"))
     /** Everything that is written on a see-through colour may have to change along with the wallpaper. */
     internal fun wallpaperIs(now: android.app.WallpaperColors?) {
-        val before = look.inks(this); Wall.are(now); if (inFront) applyBars()
+        val before = look.inks(this); Wall.are(now); if (inFront) applyBars(); bend()
         if (look.inks(this) != before) onAppChanged()
     }
     private val onWallpaper = if (android.os.Build.VERSION.SDK_INT < 27) null else WallpaperManager.OnColorsChangedListener { now, which -> if (which and WallpaperManager.FLAG_SYSTEM != 0) wallpaperIs(now) }
@@ -269,7 +271,7 @@ class LauncherActivity : AppCompatActivity() {
         // Not before coming home: a slider passes through smaller grids on its way.
         val gathered = !Themes(app).onTrial && (turnGrid() or app.store.gather(app.prefs))
         if (gathered || dirty && edited || Look(this, app.prefs).night != night) rebuild() else if (dirty) root.postDelayed(catchUp, 100)
-        applyBars()
+        applyBars(); bend()
         Clock.update(this, true)
         feed?.onResume()
         // There may be a backup from which Mira is to have another icon.
@@ -396,7 +398,7 @@ class LauncherActivity : AppCompatActivity() {
         dock = PagedView(this).apply { infinite = p[P.dockInfinite]; durationMs = scroll }
         val dockStyle = look.dock(this)
         for (s in 0 until p[P.dockPages]) dock.addView(CellLayout(this, p[P.dockCols], 1, at).apply {
-            app.store.inBox(Box.DOCK, s).filter { it.x < p[P.dockCols] }.forEach { put(iconFor(it, dockStyle), it.x, 0f, 1f, 1f, it) }
+            app.store.inBox(Box.DOCK, s).filter { it.x < p[P.dockCols] }.forEach { put(iconFor(it, dockStyle).apply { if (Color.alpha(look.dock) == 0) clear = app.backdrop }, it.x, 0f, 1f, 1f, it) }
         })
         dock.jumpTo(dockPage)
 
@@ -453,7 +455,7 @@ class LauncherActivity : AppCompatActivity() {
             bar.setOnLongClickListener { beginPress(item, this, false); true }
             addView(bar, FrameLayout.LayoutParams(MATCH, dp(50), Gravity.CENTER).apply { setMargins(dp(8), 0, dp(8), 0) })
         }
-        else -> iconFor(item, look.desktop(this))
+        else -> iconFor(item, look.desktop(this)).apply { clear = app.backdrop }
     }
 
     /** [fixed] is for a bar that is not an item on a page, and so has no menu of its own. */
@@ -489,7 +491,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun dockBackground() {
         if (!::dock.isInitialized) return
-        val p = app.prefs; val at = dockAt; val back = look.dockPanel(at)
+        val p = app.prefs; val at = dockAt; val back = look.dockPanel(at, app.backdrop.wallpaper)
         // The dock ends before the navigation bar, its background need not. Without space at its ends, it reaches the edges of the screen there too.
         val on = p[P.dockBehindBar] && p[P.searchBar] != "DOCK_BELOW"; val whole = on && p[P.dockPadW] == 0
         val l = if (if (at.stands) on && at == DockSide.LEFT else whole) insets.left else 0; val r = if (if (at.stands) on && at == DockSide.RIGHT else whole) insets.right else 0
@@ -684,6 +686,7 @@ class LauncherActivity : AppCompatActivity() {
     /** What lies behind an open folder loses its colours, so that the folder stands out. */
     private fun greyBehind() {
         val grey = folders.isNotEmpty() && app.prefs[P.folderGrey]
+        app.backdrop.dull = grey || look.glass && folders.isNotEmpty()
         for (v in listOf(home, drawer)) if (grey != (v.layerType == View.LAYER_TYPE_HARDWARE)) v.setLayerType(if (grey) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE,
             if (grey) Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(.12f) }) } else null)
     }
@@ -885,19 +888,19 @@ class LauncherActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10); marginStart = dp(16); marginEnd = dp(16) })
         }
         if (paper != null) {
-            val v = PaperView(this, paper.picture); backdrop = v; root.addView(v, 0, FrameLayout.LayoutParams(MATCH, MATCH))
+            app.backdrop.away = true; val v = PaperView(this, paper.picture); stage = v; root.addView(v, 0, FrameLayout.LayoutParams(MATCH, MATCH))
             if (paper.loose) handle = PaperView.Handle(this, v).apply { contentDescription = str(R.string.wallpaper_move) }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         }
-        if (tried?.wallpaper == true) backdrop = android.widget.ImageView(this).apply {
+        if (tried?.wallpaper == true) stage = android.widget.ImageView(this).apply {
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             val t = tried.theme.run { half(Themes(app).isDark(this, tried.dark)) }; setImageBitmap(t.painted?.let { Wallpapers.paint(it, root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)) } ?: t.wallpaper?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) })
-        }.also { root.addView(it, 0, FrameLayout.LayoutParams(MATCH, MATCH)) }
+        }.also { root.addView(it, 0, FrameLayout.LayoutParams(MATCH, MATCH)); app.backdrop.stand((it.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap) }
         root.addView(wayBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(12) })
     }
     /** Holds the buttons shown during a preview. */
     private var wayBox: View? = null
     /** Stands in for the wallpaper of a theme that is being tried on: apps cannot bring the real one back. */
-    private var backdrop: View? = null
+    private var stage: View? = null
     /** Lies above the icons while the photo behind them can be moved. */
     private var handle: View? = null
 
@@ -908,7 +911,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun hang(paper: Paper.Trial, where: Int) {
-        val v = backdrop as? PaperView ?: return; wayBox?.visibility = View.INVISIBLE; handle?.visibility = View.INVISIBLE
+        val v = stage as? PaperView ?: return; wayBox?.visibility = View.INVISIBLE; handle?.visibility = View.INVISIBLE
         val home = WallpaperManager.FLAG_SYSTEM; val lock = WallpaperManager.FLAG_LOCK
         // Only the home screen moves its wallpaper along with the pages.
         val seen = v.seen; val at = movedTo(workspace.position); val b = paper.picture; val shape = maxOf(v.width, v.height) / minOf(v.width, v.height).toFloat(); val tall = Wallpapers.upright(this).second
@@ -921,10 +924,10 @@ class LauncherActivity : AppCompatActivity() {
             } } catch (_: RuntimeException) { false } catch (_: OutOfMemoryError) { false }
             android.os.Handler(mainLooper).post {
                 Toast.makeText(app, app.str(if (done) R.string.wallpaper_done else R.string.theme_wallpaper_failed), Toast.LENGTH_SHORT).show()
-                if (isDestroyed || backdrop !== v) return@post
+                if (isDestroyed || stage !== v) return@post
                 if (!done) { wayBox?.visibility = View.VISIBLE; handle?.visibility = View.VISIBLE; return@post }
                 // Android takes a moment to change what is behind.
-                v.animate().alpha(0f).setStartDelay(look.ms(400)).setDuration(look.ms(300)).withEndAction { if (backdrop === v) endPreview() }
+                v.animate().alpha(0f).setStartDelay(look.ms(400)).setDuration(look.ms(300)).withEndAction { if (stage === v) endPreview() }
             }
         }
     }
@@ -937,7 +940,8 @@ class LauncherActivity : AppCompatActivity() {
     }
     private fun endPreview() {
         if (wayBack == null) return
-        root.removeView(wayBox); backdrop?.let(root::removeView); handle?.let(root::removeView); wayBack = null; wayBox = null; backdrop = null; handle = null; Paper.trying = null
+        app.backdrop.away = false; app.backdrop.stand(null)
+        root.removeView(wayBox); stage?.let(root::removeView); handle?.let(root::removeView); wayBack = null; wayBox = null; stage = null; handle = null; Paper.trying = null
         Themes(app).endTrial()
     }
 
@@ -1224,6 +1228,12 @@ class LauncherActivity : AppCompatActivity() {
     /** Topmost view. Once a drag is armed it takes over the touch from the views below. */
     @SuppressLint("ViewConstructor")
     inner class DragRoot : FrameLayout(this@LauncherActivity) {
+        /** Draws what lies behind [v] the way it is seen now, which may be grey, out of focus or fading. */
+        fun behind(v: View, c: Canvas) {
+            val top = generateSequence(v) { it.parent as? View }.firstOrNull { it.parent === this } ?: return
+            for (i in 0 until indexOfChild(top)) getChildAt(i).let { if (it.visibility == VISIBLE && it.alpha > 0) drawChild(c, it, drawingTime) }
+        }
+
         var lastX = 0f; private set
         var lastY = 0f; private set
         var dragging = false; private set
@@ -1433,7 +1443,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun scrollWallpaper(pos: Float) {
         val token = root.windowToken ?: return
         val n = workspace.childCount
-        val m = WallpaperManager.getInstance(this)
+        val m = WallpaperManager.getInstance(this); app.backdrop.moved = movedTo(pos) ?: .5f
         m.setWallpaperOffsetSteps(if (n > 1) 1f / (n - 1) else 1f, 0f)
         m.setWallpaperOffsets(token, movedTo(pos) ?: .5f, .5f)
     }

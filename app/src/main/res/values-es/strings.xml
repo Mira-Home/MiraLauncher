@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Antes: la imagen o el icono que ofrece la aplicación.</string>
     <string name="limit_blur">Desenfoque del fondo en los temas de cristal</string>
     <string name="limit_blur_without">Antes: cristal sin desenfoque.</string>
+    <string name="limit_bend">Cristal que curva lo que hay detrás</string>
+    <string name="limit_bend_without">Antes: cristal que solo es transparente.</string>
     <string name="limit_language">Idioma por aplicación</string>
     <string name="limit_language_without">Antes: Mira usa el idioma del teléfono.</string>
     <string name="limit_archived">Detectar aplicaciones archivadas</string>
@@ -727,6 +729,8 @@
     <string name="icon_many_n">Color de fondo %1$d</string>
     <string name="glass">Efecto de cristal</string>
     <string name="glass_about">Un borde luminoso y un brillo en el dock, las carpetas, la barra de búsqueda y los menús. Queda mejor con colores translúcidos</string>
+    <string name="glass_paper">Elige tu fondo de pantalla en Mira</string>
+    <string name="glass_paper_about">Así el cristal puede curvarlo en sus bordes. Android no deja que Mira vea un fondo de pantalla aplicado en otro lugar.</string>
     <string name="search_field">Color del campo de búsqueda</string>
     <string name="color_automatic">Automático</string>
     <string name="night_colors">Colores individuales del modo oscuro</string>

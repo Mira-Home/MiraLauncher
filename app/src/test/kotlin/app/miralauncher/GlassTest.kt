@@ -1,0 +1,108 @@
+package app.miralauncher
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.HardwareRenderer
+import android.graphics.PixelFormat
+import android.graphics.RenderNode
+import android.media.ImageReader
+import android.view.View
+import androidx.core.graphics.createBitmap
+import androidx.test.core.app.ApplicationProvider
+import app.miralauncher.TestPhone.launcher
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.backup.Choice
+import app.miralauncher.backup.Themes
+import app.miralauncher.backup.Wallpapers
+import app.miralauncher.model.*
+import app.miralauncher.TestPhone.all
+import app.miralauncher.ui.FolderWindow
+import app.miralauncher.ui.IconView
+import app.miralauncher.ui.PopupMenu
+import app.miralauncher.settings.Paper
+import app.miralauncher.settings.SettingsScreen
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Glass as a graphics chip draws it. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h800dp-xxhdpi", sdk = [36])
+class GlassTest {
+    private val app = ApplicationProvider.getApplicationContext<App>()
+
+    /** [v] over [paper], in the way that a phone does it. Drawing into a picture in memory leaves out what only a graphics chip can do. */
+    private fun chip(v: View, paper: Bitmap): Bitmap {
+        val w = v.width; val h = v.height; val node = RenderNode("all").apply { setPosition(0, 0, w, h) }
+        node.beginRecording(w, h).let { c -> c.drawBitmap(paper, null, android.graphics.Rect(0, 0, w, h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)); v.draw(c) }; node.endRecording()
+        return ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 1).use { reader ->
+            HardwareRenderer().run { setSurface(reader.surface); setContentRoot(node); createRenderRequest().setWaitForPresent(true).syncAndDraw(); destroy() }
+            reader.acquireNextImage().use { i -> val p = i.planes[0]; val b = createBitmap(p.rowStride / p.pixelStride, h); b.copyPixelsFromBuffer(p.buffer); Bitmap.createBitmap(b, 0, 0, w, h) }
+        }
+    }
+    private fun Bitmap.save(name: String) { System.getenv("PICTURES")?.let { File(it, "$name.png").outputStream().use { o -> compress(Bitmap.CompressFormat.PNG, 100, o) } } }
+    private fun until(what: String, done: () -> Boolean) { for (i in 0 until 200) { settle(); if (done()) return; Thread.sleep(20) }; fail("waited for $what in vain") }
+
+    private fun furnish() {
+        TestPhone.install("t.clock" to "Clock", "t.mail" to "Mail", "t.maps" to "Maps", "t.music" to "Music", "t.notes" to "Notes", "t.photos" to "Photos", "t.phone" to "Phone")
+        val t = Themes(app); t.use(Choice(t.ready().first { it.id == "mira.glass" })); val all = app.apps.all.filter { it.component.packageName.startsWith("t.") }
+        fun icon(i: Int, box: Long, x: Int = i % 4, y: Int = 0) = app.store.save(Item(title = all[i].label, target = Launchable.App(all[i].component), x = x.toFloat(), y = y.toFloat(), container = box))
+        app.prefs[P.desktopCols] = 4; app.prefs[P.dockCols] = 4
+        for (i in 0..6) icon(i, Box.DESKTOP, y = 2 + i / 4); for (i in 0..3) icon(i + 2, Box.DOCK, i)
+        val f = Item(type = ItemType.FOLDER, title = "Media", customTitle = true, x = 3f, y = 3f, container = Box.DESKTOP); app.store.save(f); for (i in 0..3) icon(i, f.id)
+        app.store.save(Item(type = ItemType.SEARCH_BAR, x = 0f, y = 0f, w = 4f, h = 1f, container = Box.DESKTOP))
+    }
+
+    @Test fun glassBendsTheWallpaper() {
+        furnish()
+        launcher { l ->
+            fun grid(w: Int, h: Int) = createBitmap(w, h).also { b -> val c = Canvas(b); c.drawColor(0xFFE8D9C0.toInt()); val p = android.graphics.Paint().apply { strokeWidth = w / 180f }
+                for (i in 0..60) { p.color = if (i % 3 == 0) 0xFF1F3A5F.toInt() else 0xFFC0392B.toInt(); c.drawLine(i * w / 18f, 0f, i * w / 18f, h.toFloat(), p); p.color = if (i % 3 == 0) 0xFF1F3A5F.toInt() else 0xFF2E86AB.toInt(); c.drawLine(0f, i * w / 18f, w.toFloat(), i * w / 18f, p) } }
+            val w = l.root.width; val h = l.root.height
+            for ((name, paper) in listOf("grid" to grid(w, h)) + listOf(Wallpapers.LAGOON, Wallpapers.AURORA, Wallpapers.GLASS, Wallpapers.DUNE).map { it.lowercase() to Wallpapers.paint(it, w, h) }) {
+                app.backdrop.stand(null); val plain = chip(l.root, paper); app.backdrop.stand(paper); var bent = chip(l.root, paper)
+                until("the glass") { bent = chip(l.root, paper); !bent.sameAs(plain) }
+                plain.save("lens-$name-plain"); bent.save("lens-$name")
+            }
+        }
+    }
+
+    /** A folder and a menu lie above icons: those are seen through them too, bent and out of focus. */
+    @Test fun whatLiesAboveIconsBendsThemToo() {
+        furnish()
+        launcher { l ->
+            val w = l.root.width; val h = l.root.height; val paper = Wallpapers.paint(Wallpapers.LAGOON, w, h); app.backdrop.stand(paper); settle()
+            fun icon(name: String) = l.root.all().filterIsInstance<IconView>().first { it.isShown && it.label == name }
+            fun look(name: String, part: () -> View) {
+                app.backdrop.away = true; val plain = chip(l.root, paper); app.backdrop.away = false; var bent = plain
+                until("the glass of the $name") { bent = chip(l.root, paper); !bent.sameAs(plain) }
+                plain.save("lens-$name-plain"); bent.save("lens-$name")
+                val at = IntArray(2); part().let { v -> v.getLocationInWindow(at); var differ = 0; for (y in 0 until v.height step 4) for (x in 0 until v.width step 4) if (bent.getPixel(at[0] + x, at[1] + y) != plain.getPixel(at[0] + x, at[1] + y)) differ++; assertTrue("$name: $differ", differ > v.width * v.height / 32) }
+            }
+            icon("Media").performClick(); settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+            // The wallpaper keeps its colours behind an open folder, and so it does in what is of glass.
+            chip(l.root, paper).let { b -> val at = IntArray(2); icon("Clock").let { v -> v.getLocationInWindow(at); val c = b.getPixel(at[0] + v.width / 2, at[1] + v.height / 3); assertTrue("%08X".format(c), Color.blue(c) > Color.red(c) + 25) } }
+            look("folder") { l.root.all().filterIsInstance<FolderWindow>().last().panel }
+            l.closeFolders(); settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+            icon("Notes").performLongClick(); settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+            look("menu") { l.root.all().filterIsInstance<PopupMenu>().single() }
+        }
+    }
+
+    /** Whoever has a wallpaper from elsewhere learns how to get glass that bends it. */
+    @Test fun theSettingsTellHowToBendTheWallpaper() {
+        val words = app.getString(R.string.glass_paper); val m = android.app.WallpaperManager.getInstance(app); m.setBitmap(createBitmap(90, 200))
+        fun shown(): Boolean { var there = false; androidx.test.core.app.ActivityScenario.launch<SettingsScreen>(android.content.Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { s ->
+            val id = Paper.present(app)!!; s.onActivity { a -> until("the wallpaper") { Paper.now?.id == id }; settle(); val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
+                (list.adapter as androidx.preference.PreferenceGroupAdapter).run { there = (0 until itemCount).any { getItem(it)?.title == words } } } }; return there }
+        app.prefs[P.glass] = false; assertFalse("without glass", shown()); app.prefs[P.glass] = true; assertTrue("not known", shown())
+        val paper = Wallpapers.paint(Wallpapers.LAGOON, 90, 200); m.setBitmap(paper); Paper.keep(app, Paper.present(app)!!, Wallpapers.file(paper, Bitmap.CompressFormat.PNG, 100)); assertFalse("known", shown())
+    }
+}

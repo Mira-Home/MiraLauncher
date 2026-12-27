@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Daarvoor: de afbeelding of het icoon van de app.</string>
     <string name="limit_blur">Vervaagde achtergrond in glasthema\'s</string>
     <string name="limit_blur_without">Daarvoor: glas zonder vervaging.</string>
+    <string name="limit_bend">Glas dat buigt wat erachter ligt</string>
+    <string name="limit_bend_without">Daarvoor: glas dat alleen doorzichtig is.</string>
     <string name="limit_language">Taal per app</string>
     <string name="limit_language_without">Daarvoor: Mira gebruikt de taal van de telefoon.</string>
     <string name="limit_archived">Gearchiveerde apps herkennen</string>
@@ -726,6 +728,8 @@
     <string name="icon_many_n">Achtergrondkleur %1$d</string>
     <string name="glass">Glaseffect</string>
     <string name="glass_about">Een heldere rand en een glans op het dock, mappen, zoekbalk en menu\'s. Werkt het best met doorschijnende kleuren</string>
+    <string name="glass_paper">Kies je achtergrondfoto in Mira</string>
+    <string name="glass_paper_about">Glas kan die dan aan de randen buigen. Android laat Mira geen achtergrondfoto zien die ergens anders is ingesteld.</string>
     <string name="search_field">Kleur van het zoekveld</string>
     <string name="color_automatic">Automatisch</string>
     <string name="night_colors">Afzonderlijke kleuren voor de donkere modus</string>

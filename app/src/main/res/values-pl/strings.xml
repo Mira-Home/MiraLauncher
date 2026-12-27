@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Wcześniej: obraz lub ikona dostarczone przez aplikację.</string>
     <string name="limit_blur">Rozmycie tła w szklanych motywach</string>
     <string name="limit_blur_without">Wcześniej: szkło bez rozmycia.</string>
+    <string name="limit_bend">Szkło, które zagina to, co jest za nim</string>
+    <string name="limit_bend_without">Wcześniej: szkło tylko przezroczyste.</string>
     <string name="limit_language">Język osobno dla każdej aplikacji</string>
     <string name="limit_language_without">Wcześniej: Mira używa języka telefonu.</string>
     <string name="limit_archived">Wykrywanie zarchiwizowanych aplikacji</string>
@@ -728,6 +730,8 @@
     <string name="icon_many_n">Kolor tła %1$d</string>
     <string name="glass">Efekt szkła</string>
     <string name="glass_about">Jasna krawędź i połysk na doku, folderach, pasku wyszukiwania i menu. Najlepiej działa z półprzezroczystymi kolorami</string>
+    <string name="glass_paper">Wybierz tapetę w Mirze</string>
+    <string name="glass_paper_about">Szkło może ją wtedy zaginać na krawędziach. Android nie pozwala Mirze zobaczyć tapety ustawionej gdzie indziej.</string>
     <string name="search_field">Kolor pola wyszukiwania</string>
     <string name="color_automatic">Automatycznie</string>
     <string name="night_colors">Osobne kolory dla trybu ciemnego</string>

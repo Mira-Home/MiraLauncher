@@ -1,0 +1,258 @@
+package app.miralauncher.ui
+
+import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.RenderEffect
+import android.graphics.RenderNode
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.os.Build
+import android.os.Handler
+import android.util.LruCache
+import android.view.View
+import androidx.annotation.RequiresApi
+import androidx.core.graphics.scale
+import app.miralauncher.App
+import app.miralauncher.icons.Glass
+import app.miralauncher.icons.Through
+import app.miralauncher.settings.Paper
+import java.util.WeakHashMap
+import kotlin.concurrent.thread
+import kotlin.math.max
+
+/**
+ * Glass bends what is behind it, above all along its rounded rim. This lays the wallpaper under a piece of glass the way it is seen through it.
+ *
+ * Android draws the wallpaper behind the window of an app and does not let the app look at it. So this takes the copy that Mira may have (see
+ * [Paper]), and works out where on the screen Android has it. Programs for the graphics chip, which do the bending, came with Android 13. Where one
+ * of these is missing, glass is simply clear.
+ */
+class Backdrop(private val app: App) {
+    private class Seen(val id: Int, val sharp: Bitmap, val soft: Bitmap)
+    private var seen: Seen? = null; private var working = 0
+
+    /** How far the wallpaper has moved along with the pages, from 0 at its left to 1 at its right. */
+    var moved = .5f
+    /** How far it has stepped back, as [WallpaperZoom.amount]. */
+    var back = 0f
+    /** While something else than the wallpaper is behind the icons. */
+    var away = false; set(v) { if (field != v) { field = v; all() } }
+
+    /** While the home screen is grey or out of focus behind something. The wallpaper itself is not, so the real one has to be seen there. */
+    var dull = false; set(v) { if (field != v) { field = v; all() } }
+
+    /** Another picture that is shown in place of the wallpaper for now. It fills the screen, and stays where it is. */
+    fun stand(p: Bitmap?) {
+        if (Build.VERSION.SDK_INT < 33 || p == null && instead == null) return
+        instead = null; asked = p; all(); if (p == null) return
+        val main = Handler(app.mainLooper); thread(name = "glass") { val s = try { soften(p) } catch (_: OutOfMemoryError) { null }; main.post { if (asked === p && s != null) { instead = Seen(-1, p, s); all() } } }
+    }
+    private var instead: Seen? = null; private var asked: Bitmap? = null
+
+    /** Everything that lies on the wallpaper, and where it was when it was drawn. */
+    private val glasses = WeakHashMap<View, FloatArray>()
+    private fun all() = glasses.keys.toList().forEach(View::invalidate)
+
+    /** Finds out whether there is a copy of the present wallpaper. [on]: whether any glass needs it. */
+    fun refresh(on: Boolean) {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (!on) { if (seen != null) { seen = null; all() }; return }
+        Paper.look(app) {
+            val now = Paper.now; val p = now?.picture
+            if (p == null) { if (seen != null) { seen = null; all() } } else if (seen?.id != now.id && working != now.id) {
+                working = now.id; val main = Handler(app.mainLooper)
+                thread(name = "glass") { val s = try { soften(p) } catch (_: OutOfMemoryError) { null }; main.post { if (working == now.id) { working = 0; seen = s?.let { Seen(now.id, p, it) }; all() } } }
+            }
+        }
+    }
+
+    /** The picture out of focus: a quarter as large, each point the mean of those around it. */
+    private fun soften(p: Bitmap): Bitmap {
+        val w = max(1, p.width / SMALLER); val h = max(1, p.height / SMALLER); val px = IntArray(w * h); p.scale(w, h).copy(Bitmap.Config.ARGB_8888, false).getPixels(px, 0, w, 0, 0, w, h)
+        val r = max(1, (app.resources.displayMetrics.density * SOFT / SMALLER * p.width / app.resources.displayMetrics.widthPixels).toInt()); val out = IntArray(w * h)
+        // Three times in a row comes close to what a lens does.
+        repeat(3) { mean(px, out, w, h, r); mean(out, px, h, w, r) }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+    }
+    /** The mean along each line, turned by a quarter so that the next time does the other direction. */
+    private fun mean(from: IntArray, to: IntArray, w: Int, h: Int, r: Int) {
+        val n = 2 * r + 1
+        for (y in 0 until h) {
+            var a = 0; var b = 0; var g = 0; fun at(x: Int) = from[y * w + x.coerceIn(0, w - 1)]
+            for (x in -r..r) at(x).let { a += it shr 16 and 255; g += it shr 8 and 255; b += it and 255 }
+            for (x in 0 until w) {
+                to[x * h + y] = 0xFF000000.toInt() or (a / n shl 16) or (g / n shl 8) or (b / n)
+                val i = at(x + r + 1); val o = at(x - r); a += (i shr 16 and 255) - (o shr 16 and 255); g += (i shr 8 and 255) - (o shr 8 and 255); b += (i and 255) - (o and 255)
+            }
+        }
+    }
+
+    // ---- Where it is ------------------------------------------------------------------------------------------------
+
+    /**
+     * Where on the picture a point of the screen is: that times the first number, plus the second and the third. Android has the picture fill the
+     * screen, moves it along with the pages if it is wider, and then makes the whole a little larger around the middle, which it takes back as
+     * the wallpaper steps back. Null for a picture that is not as wide as the screen, as with a phone on its side: how Android cuts those differs.
+     */
+    fun place(w: Int, h: Int, pw: Int, ph: Int): FloatArray? {
+        if (w <= 0 || h <= 0 || pw.toFloat() / ph < w.toFloat() / h * .99f) return null
+        val s = max(w / pw.toFloat(), h / ph.toFloat()); val x0 = -(pw * s - w) * if (asked != null) .5f else moved; val y0 = -(ph * s - h) / 2
+        val z = if (asked != null) 1f else LARGEST + (1 - LARGEST) * back
+        return floatArrayOf(1 / (z * s), (w / 2f * (1 - 1 / z) - x0) / s, (h / 2f * (1 - 1 / z) - y0) / s)
+    }
+
+    private val at = IntArray(2)
+    /** Where [v] is on the screen, and how much larger than usual. */
+    private fun spot(v: View): FloatArray {
+        v.getLocationOnScreen(at); var k = v.scaleX; var p = v.parent; while (p is View) { k *= (p as View).scaleX; p = p.parent }
+        return floatArrayOf(at[0].toFloat(), at[1].toFloat(), k, moved, back)
+    }
+    private fun near(s: FloatArray, v: View) = v.resources.displayMetrics.widthPixels.let { s[0] < it * 1.1f && s[0] + v.width * s[2] > -it * .1f }
+
+    /** What lies on glass has to be drawn anew when it or the wallpaper has moved. */
+    fun follow(root: View) = root.viewTreeObserver.addOnPreDrawListener {
+        if (seen != null || instead != null) for ((v, was) in glasses.entries) if (v.isAttachedToWindow) { val now = spot(v); if (!now.contentEquals(was) && near(now, v)) v.invalidate() }
+        true
+    }
+
+    // ---- Drawing it -------------------------------------------------------------------------------------------------
+
+    /** What is seen through a panel that lies right on the wallpaper. */
+    val wallpaper: Through = { c, v, b, round, _ -> under(c, v, b, round) }
+    /** And through one that lies above other parts of the home screen. */
+    fun parts(l: LauncherActivity, blur: Int): Through = { c, v, b, round, shape -> over(c, v, b, round, shape, l.root, blur) }
+
+    /** Draws what is seen through a panel that is part of [v], at [b] there, with these corners as [Glass.Frame] takes them. Whether it could. */
+    fun under(c: Canvas, v: View, b: RectF, round: FloatArray): Boolean {
+        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull) return false
+        return panel.draw(c, s, at, v.dp(16).toFloat(), v.dp(30).toFloat()) { p ->
+            setFloatUniform("box", b.left, b.top, b.right, b.bottom); setFloatUniform("corners", round); val r = round.max()
+            if (round.all { it == r }) c.drawRoundRect(b, r, r, p) else c.drawPath(Path().apply { addRoundRect(b, FloatArray(8) { round[it / 2] }, Path.Direction.CW) }, p)
+        }
+    }
+
+    /** The same for something small in a shape of its own, which [key] tells from others. */
+    fun under(c: Canvas, v: View, b: RectF, shape: Path, key: Any): Boolean {
+        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull) return false
+        val f = fields.get(key) ?: field(shape, b).also { fields.put(key, it) }
+        return small.draw(c, s, at, b.width() * .21f, b.width() * .39f) { p ->
+            setFloatUniform("box", b.left, b.top, b.right, b.bottom); setInputBuffer("field", BitmapShader(f, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }); c.drawPath(shape, p)
+        }
+    }
+
+    /**
+     * What is seen through something thicker that lies above other things in [root]: the wallpaper with those on it, out of focus by [blur] dp.
+     * [shape] is what it is cut to, [round] how round the corners of [b] are, as [Glass.Frame] takes them.
+     */
+    private fun over(c: Canvas, v: View, b: RectF, round: FloatArray, shape: Path, root: LauncherActivity.DragRoot, blur: Int): Boolean {
+        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33) return false
+        val m = v.dp(24); val w = v.width + 2 * m; val h = v.height + 2 * m; val me = spot(v); val its = IntArray(2).also(root::getLocationOnScreen)
+        val layer = layers.getOrPut(v) { RenderNode("glass") } as RenderNode; layer.setPosition(0, 0, w, h); val to = layer.beginRecording(w, h)
+        try {
+            to.translate(m.toFloat(), m.toFloat())
+            to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { shader = BitmapShader(s.sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply { setTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
+            to.scale(1 / me[2], 1 / me[2]); to.translate(its[0] - me[0], its[1] - me[1]); root.behind(v, to)
+        } finally { layer.endRecording() }
+        thick.setFloatUniform("box", b.left + m, b.top + m, b.right + m, b.bottom + m); thick.setFloatUniform("corners", round); thick.setFloatUniform("rim", v.dp(16).toFloat()); thick.setFloatUniform("depth", v.dp(30).toFloat())
+        val r = v.dp(blur).toFloat()
+        layer.setRenderEffect(RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(thick, "content"), RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP)))
+        c.save(); c.clipPath(shape); c.translate(-m.toFloat(), -m.toFloat()); c.drawRenderNode(layer); c.restore(); return true
+    }
+    /** Those things drawn once more, for each piece of glass above them. */
+    private val layers = WeakHashMap<View, Any>()
+    @get:RequiresApi(33) private val thick by lazy { RuntimeShader(CONTENT + BEND + BOX) }
+
+    private fun ready(c: Canvas, v: View): Pair<Seen, FloatArray>? {
+        if (Build.VERSION.SDK_INT < 33) return null
+        // Remembered even if there is nothing to be seen yet, to be told as soon as there is.
+        val now = spot(v); glasses[v] = now; val s = instead ?: seen?.takeIf { asked == null } ?: return null; if (away || !c.isHardwareAccelerated) return null
+        // What is drawn may be in the middle of a wallpaper that reaches under the bars at the edges, so this takes the whole screen.
+        val (w, h) = v.rootView.let { it.width to it.height }; val p = place(w, h, s.sharp.width, s.sharp.height) ?: return null
+        return s to floatArrayOf(p[0] * now[2], now[0] * p[0] + p[1], now[1] * p[0] + p[2])
+    }
+
+    @get:RequiresApi(33) private val panel by lazy { Lens(BOX) }
+    @get:RequiresApi(33) private val small by lazy { Lens(SHAPE) }
+
+    @RequiresApi(33) private class Lens(code: String) {
+        private val program = RuntimeShader(PAPER + BEND + code); private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private var of: Seen? = null
+        fun draw(c: Canvas, s: Seen, at: FloatArray, rim: Float, depth: Float, how: RuntimeShader.(Paint) -> Unit): Boolean {
+            if (of !== s) {
+                fun input(b: Bitmap) = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
+                program.setInputShader("sharp", input(s.sharp)); program.setInputShader("soft", input(s.soft)); program.setFloatUniform("smaller", s.soft.width / s.sharp.width.toFloat(), s.soft.height / s.sharp.height.toFloat()); of = s
+            }
+            program.setFloatUniform("place", at); program.setFloatUniform("rim", rim); program.setFloatUniform("depth", depth)
+            paint.shader = program; program.how(paint); return true
+        }
+    }
+
+    private val fields = LruCache<Any, Bitmap>(8)
+    /** Which way is out, and how deep inside a point is, as a picture for the graphics chip. */
+    private fun field(shape: Path, b: RectF): Bitmap {
+        val n = FIELD; val f = Glass.field(Path(shape).apply { offset(-b.left, -b.top); transform(android.graphics.Matrix().apply { setScale(n / b.width(), n / b.height()) }) }, n, n)
+        fun part(x: Float) = (x * 255).toInt().coerceIn(0, 255)
+        return Bitmap.createBitmap(IntArray(n * n) { i -> android.graphics.Color.rgb(part(f.outX[i] / 2 + .5f), part(f.outY[i] / 2 + .5f), part((f.depth[i] / n + EDGE) / DEEP)) }, n, n, Bitmap.Config.ARGB_8888)
+    }
+
+    companion object {
+        /** Whether enough of what is behind glass of this [color] is seen for it to matter how. */
+        fun shows(color: Int) = android.graphics.Color.alpha(color) in 1..0xB0
+        private const val SMALLER = 4; /** How far out of focus, in dp. */ private const val SOFT = 2.5f
+        private const val FIELD = 96; private const val DEEP = .4f; private const val EDGE = .04f
+        /** How much larger than the screen Android has the wallpaper at rest. Phones may have a number of their own. */
+        private val LARGEST: Float by lazy {
+            @Suppress("DiscouragedApi") val id = Resources.getSystem().getIdentifier("config_wallpaperMaxScale", "dimen", "android")
+            try { if (id != 0 && Build.VERSION.SDK_INT >= 29) Resources.getSystem().getFloat(id) else 1f } catch (_: Resources.NotFoundException) { 1f }
+        }
+
+        private const val BOX = """
+            uniform float4 box; uniform float4 corners;
+            half4 main(float2 p) {
+                float2 h = (box.zw - box.xy) * .5; float2 q = p - (box.xy + box.zw) * .5; float least = min(h.x, h.y);
+                float r = min(q.y < 0. ? (q.x < 0. ? corners.x : corners.y) : (q.x < 0. ? corners.w : corners.z), least);
+                float2 a = abs(q) - h + r; float d = r - length(max(a, 0.)) - min(max(a.x, a.y), 0.);
+                // Rounder than the outline itself, so that there is no crease where two sides meet.
+                float2 b = max(abs(q) - h + min(max(r, rim * 1.2), least), 0.); float l = length(b);
+                return seen(p, l > .001 ? b / l * sign(q) : float2(0.), d);
+            }
+        """
+        private const val SHAPE = """
+            uniform float4 box; uniform shader field;
+            half4 main(float2 p) {
+                float2 size = box.zw - box.xy; half4 f = field.eval((p - box.xy) / size * $FIELD.);
+                float2 way = float2(f.rg) * 2. - 1.;
+                return seen(p, way / max(length(way), .2), (float(f.b) * $DEEP - $EDGE) * size.x);
+            }
+        """
+        /** What is behind a point of the glass. [much]: how much in focus. */
+        private const val PAPER = """
+            uniform shader sharp; uniform shader soft; uniform float2 smaller; uniform float3 place;
+            half3 behind(float2 p, half much) {
+                float2 at = p * place.x + place.yz; half3 blurred = soft.eval(at * smaller).rgb; return much > 0. ? mix(blurred, sharp.eval(at).rgb, much) : blurred;
+            }
+        """
+        private const val CONTENT = """
+            uniform shader content;
+            half3 behind(float2 p, half much) { return content.eval(p).rgb; }
+        """
+        /** Light that goes in at the rim is bent as by a rounded piece of glass that is [depth] thick, each colour a little differently. */
+        private const val BEND = """
+            uniform float rim; uniform float depth;
+            half4 seen(float2 p, float2 way, float d) {
+                float u = 1. - clamp(d / rim, .002, 1.); half3 c;
+                if (u > 0.) {
+                    float h = pow(max(1. - u * u * u * u, 1e-4), .25); float k = u * u * u / max(h * h * h, 1.25e-4);
+                    float r = k / sqrt(1. + k * k) / 1.5; float t = r / sqrt(1. - r * r);
+                    float2 s = way * depth * (.35 + .65 * h) * (k - t) / (1. + k * t); half m = half(min(u * 1.6, .9) * (1. - .7 * smoothstep(.8, 1., u)));
+                    c = half3(behind(p - s * .95, m).r, behind(p - s, m).g, behind(p - s * 1.05, m).b);
+                } else c = behind(p, 0.);
+                half g = dot(c, half3(.3, .59, .11)); return half4(clamp(g + (c - g) * 1.2, 0., 1.), 1.);
+            }
+        """
+    }
+}

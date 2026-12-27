@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Раніше: зображення або значок від додатка.</string>
     <string name="limit_blur">Розмиття фону в скляних темах</string>
     <string name="limit_blur_without">Раніше: скло без розмиття.</string>
+    <string name="limit_bend">Скло, яке викривляє те, що за ним</string>
+    <string name="limit_bend_without">Раніше: просто прозоре скло.</string>
     <string name="limit_language">Окрема мова для додатка</string>
     <string name="limit_language_without">Раніше: Mira використовує мову телефона.</string>
     <string name="limit_archived">Розпізнавання архівованих додатків</string>
@@ -728,6 +730,8 @@
     <string name="icon_many_n">Колір тла %1$d</string>
     <string name="glass">Ефект скла</string>
     <string name="glass_about">Яскравий край і полиск на доку, папках, рядку пошуку та меню. Найкраще виглядає з напівпрозорими кольорами</string>
+    <string name="glass_paper">Вибрати шпалери в Mira</string>
+    <string name="glass_paper_about">Тоді скло зможе заломлювати їх біля своїх країв. Android не дає Mira побачити шпалери, установлені в іншому місці.</string>
     <string name="search_field">Колір поля пошуку</string>
     <string name="color_automatic">Автоматично</string>
     <string name="night_colors">Окремі кольори темного режиму</string>

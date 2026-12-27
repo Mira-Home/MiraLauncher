@@ -9,6 +9,7 @@ import app.miralauncher.App
 import app.miralauncher.backup.Theme
 import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
+import app.miralauncher.icons.Glass
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Icons
@@ -54,7 +55,7 @@ object ThemePicture {
         }
         fun panel(r: RectF, color: Int, radius: Float) {
             paint.color = color; v.drawRoundRect(r, radius, radius, paint)
-            if (glass && Color.alpha(color) > 0) IconStyle.edge(v, Path().apply { addRoundRect(r, radius, radius, Path.Direction.CW) }, r, 17 * u)
+            if (glass && Color.alpha(color) > 0) Glass.Frame(FloatArray(4) { radius }, 17 * u / 54).draw(v, r)
         }
         val size = (17 * u).toInt().coerceAtLeast(8)
         val chosen = own.mapNotNull { app.icons.unstyled(it, shape(P.iconShape)) }
@@ -82,7 +83,7 @@ object ThemePicture {
         val m = size * Icons.MARGIN
         if (shape(P.folderIconShape) != "NONE") {
             val path = IconShapes.path(shape(P.folderIconShape), size - 2 * m).apply { offset(x(3) + m, y + m) }
-            paint.color = color(P.folderIconColor, "FOLDER_ICON"); v.drawPath(path, paint); if (glass) IconStyle.edge(v, path, RectF(x(3), y, x(3) + size, y + size), size.toFloat())
+            paint.color = color(P.folderIconColor, "FOLDER_ICON"); v.drawPath(path, paint); if (glass) Glass.edge(v, path, RectF(x(3), y, x(3) + size, y + size), size.toFloat())
         }
         val small = size * 3 / 10
         for (i in 0..3) icon(i + 3, x(3) + size * (if (i % 2 == 0) .19f else .51f), y + size * (if (i < 2) .19f else .51f), small.coerceAtLeast(4))

@@ -345,6 +345,8 @@
     <string name="limit_widgets_without">Before that: the picture or icon the app provides.</string>
     <string name="limit_blur">Background blur in glass themes</string>
     <string name="limit_blur_without">Before that: glass without blur.</string>
+    <string name="limit_bend">Glass that bends what is behind it</string>
+    <string name="limit_bend_without">Before that: glass that is only clear.</string>
     <string name="limit_language">Per-app language</string>
     <string name="limit_language_without">Before that: Mira uses the phone\'s language.</string>
     <string name="limit_archived">Detect archived apps</string>
@@ -887,6 +889,8 @@
     <string name="icon_many_n">Background colour %1$d</string>
     <string name="glass">Glass effect</string>
     <string name="glass_about">A bright edge and a sheen on the dock, folders, search bar and menus. Works best with see-through colours</string>
+    <string name="glass_paper">Choose your wallpaper in Mira</string>
+    <string name="glass_paper_about">Glass can then bend it at its edges. Android does not let Mira see a wallpaper that was set elsewhere.</string>
     <string name="search_field">Search field colour</string>
     <string name="color_automatic">Automatic</string>
     <string name="night_colors">Individual dark mode colours</string>

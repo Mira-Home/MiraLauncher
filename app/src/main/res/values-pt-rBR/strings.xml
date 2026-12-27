@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Antes: a imagem ou o ícone que o app fornece.</string>
     <string name="limit_blur">Desfoque de fundo nos temas de vidro</string>
     <string name="limit_blur_without">Antes: vidro sem desfoque.</string>
+    <string name="limit_bend">Vidro que curva o que está atrás dele</string>
+    <string name="limit_bend_without">Antes: vidro apenas transparente.</string>
     <string name="limit_language">Idioma por app</string>
     <string name="limit_language_without">Antes: o Mira usa o idioma do telefone.</string>
     <string name="limit_archived">Detectar apps arquivados</string>
@@ -727,6 +729,8 @@
     <string name="icon_many_n">Cor de fundo %1$d</string>
     <string name="glass">Efeito de vidro</string>
     <string name="glass_about">Uma borda brilhante e um reflexo na dock, nas pastas, na barra de pesquisa e nos menus. Fica melhor com cores translúcidas</string>
+    <string name="glass_paper">Escolha seu plano de fundo no Mira</string>
+    <string name="glass_paper_about">Assim o vidro pode curvá-lo nas bordas. O Android não deixa o Mira ver um plano de fundo definido em outro lugar.</string>
     <string name="search_field">Cor do campo de pesquisa</string>
     <string name="color_automatic">Automática</string>
     <string name="night_colors">Cores individuais do modo escuro</string>

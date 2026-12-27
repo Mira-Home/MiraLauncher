@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Bundan önce: uygulamanın sağladığı bir resim veya simge.</string>
     <string name="limit_blur">Cam temaların arkasında bulanıklık</string>
     <string name="limit_blur_without">Bundan önce: bulanıklık olmadan cam.</string>
+    <string name="limit_bend">Arkasındakini büken cam</string>
+    <string name="limit_bend_without">Bundan önce: yalnızca saydam cam.</string>
     <string name="limit_language">Uygulama için ayrı dil</string>
     <string name="limit_language_without">Bundan önce: Mira telefonun dilini kullanır.</string>
     <string name="limit_archived">Arşivlenen uygulamaların tanınması</string>
@@ -726,6 +728,8 @@
     <string name="icon_many_n">Arka plan rengi %1$d</string>
     <string name="glass">Cam efekti</string>
     <string name="glass_about">Rıhtıma, klasörlere, arama çubuğuna ve menülere parlak bir kenar ve parıltı ekler. En iyi yarı saydam renklerle görünür</string>
+    <string name="glass_paper">Duvar kağıdınızı Mira’da seçin</string>
+    <string name="glass_paper_about">Cam o zaman onu kenarlarında bükebilir. Android, Mira’nın başka yerde ayarlanan bir duvar kağıdını görmesine izin vermiyor.</string>
     <string name="search_field">Arama kutusu rengi</string>
     <string name="color_automatic">Otomatik</string>
     <string name="night_colors">Koyu moda özel renkler</string>

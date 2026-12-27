@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Antaŭe: la bildo aŭ piktogramo, kiun la aplikaĵo provizas.</string>
     <string name="limit_blur">Malklarigo malantaŭ vitraj etosoj</string>
     <string name="limit_blur_without">Antaŭe: vitro sen malklarigo.</string>
+    <string name="limit_bend">Vitro, kiu fleksas tion, kio estas malantaŭ ĝi</string>
+    <string name="limit_bend_without">Antaŭe: vitro, kiu estas nur travidebla.</string>
     <string name="limit_language">Aparta lingvo por la aplikaĵo</string>
     <string name="limit_language_without">Antaŭe: Mira uzas la lingvon de la telefono.</string>
     <string name="limit_archived">Rekono de arkivitaj aplikaĵoj</string>
@@ -726,6 +728,8 @@
     <string name="icon_many_n">Fonkoloro %1$d</string>
     <string name="glass">Vitra efekto</string>
     <string name="glass_about">Hela rando kaj brilo sur la doko, dosierujoj, serĉobreto kaj menuoj. Plej bele kun duontravideblaj koloroj</string>
+    <string name="glass_paper">Elekti vian ekranfonon en Mira</string>
+    <string name="glass_paper_about">Tiam vitro povas fleksi ĝin ĉe siaj randoj. Android ne lasas Mira vidi ekranfonon, kiu estis aplikita aliloke.</string>
     <string name="search_field">Koloro de la serĉokampo</string>
     <string name="color_automatic">Aŭtomate</string>
     <string name="night_colors">Apartaj koloroj por la malhela reĝimo</string>

@@ -11,6 +11,8 @@ import android.content.res.ColorStateList
 import android.util.TypedValue
 import android.view.View
 import androidx.core.graphics.ColorUtils
+import app.miralauncher.icons.IconStyle
+import app.miralauncher.icons.Through
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
 import app.miralauncher.model.Prefs
@@ -118,18 +120,18 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     /** A card in the app drawer, for one app or for all of them. */
     fun card(c: Context) = lined(rounded(drawerCard, c.dp(12).toFloat()), drawerCard)
 
-    /** The background of a panel, with these corners as [GradientDrawable.setCornerRadii] takes them. */
-    fun panel(color: Int, radii: FloatArray): Drawable {
+    /** The background of a panel, with these corners as [GradientDrawable.setCornerRadii] takes them. [through] and [thin] are for glass: see [IconStyle.Panel]. */
+    fun panel(color: Int, radii: FloatArray, through: Through? = null, thin: Float = 1f): Drawable {
         if (!glassy(color)) return lined(GradientDrawable().apply { setColor(color); cornerRadii = radii }, color)
-        return app.miralauncher.icons.IconStyle.Panel(color, radii, c.dp(54).toFloat())
+        return IconStyle.Panel(color, radii, c.dp(54).toFloat(), through = through?.takeIf { thin < 1 || Backdrop.shows(color) }, thin = thin)
     }
-    fun panel(color: Int, radius: Float) = panel(color, FloatArray(8) { radius })
+    fun panel(color: Int, radius: Float, through: Through? = null, thin: Float = 1f) = panel(color, FloatArray(8) { radius }, through, thin)
 
     /** The dock's background. One that stands at the side has its corners turned along with it. */
-    fun dockPanel(at: DockSide = DockSide.BOTTOM): Drawable {
+    fun dockPanel(at: DockSide = DockSide.BOTTOM, through: Through? = null): Drawable {
         val r = c.dp(p[P.dockRadius]).toFloat(); val on = p[P.dockCorners]
         val upright = listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT"); val by = when (at) { DockSide.BOTTOM -> 0; DockSide.RIGHT -> 1; DockSide.LEFT -> 3 }
-        return panel(dock, upright.indices.map { upright[(it + by) % 4] }.flatMap { k -> List(2) { if (k in on) r else 0f } }.toFloatArray())
+        return panel(dock, upright.indices.map { upright[(it + by) % 4] }.flatMap { k -> List(2) { if (k in on) r else 0f } }.toFloatArray(), through)
     }
 
     /** This colour as it is seen. If what lies [behind] it shows through, that counts too: unless told otherwise, the main colour of the wallpaper. */

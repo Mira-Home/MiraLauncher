@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">Раньше: изображение или значок от приложения.</string>
     <string name="limit_blur">Размытие фона в стеклянных темах</string>
     <string name="limit_blur_without">Раньше: стекло без размытия.</string>
+    <string name="limit_bend">Стекло, которое искажает то, что за ним</string>
+    <string name="limit_bend_without">Раньше: просто прозрачное стекло.</string>
     <string name="limit_language">Отдельный язык для приложения</string>
     <string name="limit_language_without">Раньше: Mira использует язык телефона.</string>
     <string name="limit_archived">Распознавание архивированных приложений</string>
@@ -728,6 +730,8 @@
     <string name="icon_many_n">Цвет фона %1$d</string>
     <string name="glass">Эффект стекла</string>
     <string name="glass_about">Яркий край и блик на доке, папках, строке поиска и меню. Лучше всего смотрится с полупрозрачными цветами</string>
+    <string name="glass_paper">Выбрать обои в Mira</string>
+    <string name="glass_paper_about">Тогда стекло сможет преломлять их у своих краёв. Обои, установленные в другом месте, Android не даёт Mira увидеть.</string>
     <string name="search_field">Цвет поля поиска</string>
     <string name="color_automatic">Автоматически</string>
     <string name="night_colors">Отдельные цвета тёмного режима</string>

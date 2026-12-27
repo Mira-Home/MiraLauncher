@@ -259,6 +259,8 @@
     <string name="limit_widgets_without">قبل ذلك: الصورة أو الرمز الذي يوفّره التطبيق.</string>
     <string name="limit_blur">تمويه الخلفية في المظاهر الزجاجية</string>
     <string name="limit_blur_without">قبل ذلك: زجاج بدون تمويه.</string>
+    <string name="limit_bend">زجاج يثني ما خلفه</string>
+    <string name="limit_bend_without">قبل ذلك: زجاج شفاف فقط.</string>
     <string name="limit_language">لغة مستقلة للتطبيق</string>
     <string name="limit_language_without">قبل ذلك: يستخدم Mira لغة الهاتف.</string>
     <string name="limit_archived">التعرّف على التطبيقات المؤرشفة</string>
@@ -730,6 +732,8 @@
     <string name="icon_many_n">لون الخلفية %1$d</string>
     <string name="glass">تأثير الزجاج</string>
     <string name="glass_about">حافة مضيئة ولمعان على شريط الإرساء والمجلّدات وشريط البحث والقوائم. يبدو أفضل مع الألوان شبه الشفافة</string>
+    <string name="glass_paper">اختيار خلفيتك في Mira</string>
+    <string name="glass_paper_about">يمكن للزجاج عندئذٍ أن يثنيها عند حوافه. لا يسمح Android لتطبيق Mira برؤية خلفية تم ضبطها في مكان آخر.</string>
     <string name="search_field">لون مربّع البحث</string>
     <string name="color_automatic">تلقائي</string>
     <string name="night_colors">ألوان مستقلة للوضع الداكن</string>
