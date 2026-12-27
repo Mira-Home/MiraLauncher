@@ -208,14 +208,17 @@ class WholeBackupTest {
 
     // ---- The screen itself --------------------------------------------------------------------------------------------
 
+    /** Has whichever screen is there start anew. The scenario can only do that to the one it knew before, and that may just have made way for one in other colours. */
+    private fun anew(s: ActivityScenario<ImportActivity>) { s.onActivity { it.recreate() } }
+
     /** Turning the phone in the middle of it loses nothing, and neither do the new colours that a backup can bring. */
     @Test fun theScreenStartsAnewWhereItWas() {
         furnish(); p[P.drawerColor] = 0xFFF0E0D0.toInt(); p[P.drawerCell.labelColor] = 0xFF101010.toInt(); val was = everything(); backUp(); wipe()
         ActivityScenario.launch(ImportActivity::class.java).use { s ->
             s.onActivity { a -> choose(a, file) }; s.recreate()
             s.onActivity { a -> until("the file, once more") { a.getString(R.string.import_button) in a.texts() }; a.press(R.string.import_button) }
-            s.recreate(); s.onActivity { a -> settle(); assertTrue("${a.texts()}", a.getString(R.string.import_done) in a.texts()); assertEquals(was, everything()) }; goBack(s) { s.recreate() }
-            s.recreate(); s.onActivity { a -> settle(); assertTrue("${a.texts()}", a.getString(R.string.undo_done) in a.texts()); assertTrue(s().items.isEmpty()) }
+            anew(s); s.onActivity { a -> settle(); assertTrue("${a.texts()}", a.getString(R.string.import_done) in a.texts()); assertEquals(was, everything()) }; goBack(s) { anew(s) }
+            anew(s); s.onActivity { a -> settle(); assertTrue("${a.texts()}", a.getString(R.string.undo_done) in a.texts()); assertTrue(s().items.isEmpty()) }
         }
     }
     private fun s() = s

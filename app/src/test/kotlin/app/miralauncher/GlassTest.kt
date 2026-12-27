@@ -139,7 +139,7 @@ class GlassTest {
             fun on(b: Bitmap) { l.wallpaperIs(android.app.WallpaperColors.fromBitmap(b)); app.backdrop.stand(b); app.backdrop.away = true; val plain = chip(l.root, b); app.backdrop.away = false; until("the glass") { !chip(l.root, b).sameAs(plain) } }
             for ((paper, night) in listOf(Wallpapers.LAGOON to false, Wallpapers.GLASS to false, Wallpapers.AURORA to true, Wallpapers.RETRO to false)) {
                 app.prefs[P.nightMode] = if (night) "ALWAYS" else "NEVER"; app.changed(); wait(); val b = Wallpapers.paint(paper, w, h); on(b)
-                icon("Media").performClick(); wait(); chip(l.root, b).save("folder-glass-${paper.lowercase()}"); l.closeFolders(); wait(); open("Phone", 2); val red = l.root.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == app.getString(R.string.menu_uninstall) }.currentTextColor; assertTrue("%08X".format(red), Color.red(red) > Color.blue(red) + 40)
+                icon("Media").performClick(); wait(); chip(l.root, b); wait(); chip(l.root, b).save("folder-glass-${paper.lowercase()}"); l.closeFolders(); wait(); open("Phone", 2); val red = l.root.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == app.getString(R.string.menu_uninstall) }.currentTextColor; assertTrue("%08X".format(red), Color.red(red) > Color.blue(red) + 40)
                 // Glass that is meant to be light is that only where it is light behind it.
                 val dark = l.root.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == app.getString(R.string.menu_info) }.currentTextColor != Color.WHITE; assertEquals(paper, paper == Wallpapers.RETRO, dark); chip(l.root, b).save("menu-glass-${paper.lowercase()}"); l.closePopup(now = true); settle()
             }
@@ -255,6 +255,7 @@ class GlassTest {
                 val now = chip(l.root, b); now.save("words-${"%08X".format(ink)}"); l.root.removeView(v)
                 for ((i, k) in all.withIndex()) {
                     val at = now[w / 2, h * i / 8 + h / 16]; val name = "%08X on %08X: %08X".format(ink, k, at); assertTrue(name, ColorUtils.calculateContrast(ink, at) >= 5.4)
+                    val y = ColorUtils.calculateLuminance(k); if (ink != Color.WHITE && y > .4) assertEquals("$name: light enough, so it stays as it is", y, ColorUtils.calculateLuminance(at), .13)
                     val was = FloatArray(3); val then = FloatArray(3); Color.colorToHSV(k, was); Color.colorToHSV(at, then)
                     if (was[1] > .6f) { val apart = kotlin.math.abs(was[0] - then[0]).let { minOf(it, 360 - it) }; assertTrue("$name: the same hue, not $apart apart", apart < 25); assertTrue("$name: not pale", then[1] > .08f) }
                 }

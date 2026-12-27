@@ -153,7 +153,7 @@ class Backdrop(private val app: App) {
     /** What a panel of [parts] looks like where [behind] is behind it, or null if it cannot show that. */
     fun through(behind: Int, ink: Int, reads: Float): Int? {
         if (seen == null && instead == null) return null
-        val (dark, bound) = bound(ink, reads); val y = ColorUtils.calculateLuminance(behind or Color.BLACK).toFloat(); val to = if (dark) bound + (1 - bound) * y else y / sqrt(1 + y * y / (bound * bound))
+        val (dark, bound) = bound(ink, reads); val y = ColorUtils.calculateLuminance(behind or Color.BLACK).toFloat(); val to = if (dark) minOf(sqrt(sqrt(y * y * y * y + bound * bound * bound * bound)), 1f) else y / sqrt(1 + y * y / (bound * bound))
         return ColorUtils.XYZToColor(95.047 * to, 100.0 * to, 108.883 * to)
     }
     /** Whether what is written in [ink] is dark, and how bright the glass is at least then, or else at most. */
@@ -319,10 +319,10 @@ class Backdrop(private val app: App) {
             half4 thick(float2 p, float2 way, float d) {
                 float u = 1. - clamp(d / rim, 0., 1.); float part = only > .5 ? smoothstep(.12, .7, u) : 1.; if (part <= 0.) return half4(0.);
                 float3 c = float3(seen(p, way, d).rgb); c *= c; float y = dot(c, float3(.2126, .7152, .0722));
-                float to = dark > .5 ? bound + (1. - bound) * y : y / sqrt(1. + y * y / (bound * bound));
+                float to = dark > .5 ? min(sqrt(sqrt(y * y * y * y + bound * bound * bound * bound)), 1.) : y / sqrt(1. + y * y / (bound * bound));
                 // The rim is clear.
-                to = mix(to, y, .55 * u * u);
-                float3 o = to + (c - y) * clamp(to / max(y, .001), .7, 1.15);
+                to = mix(to, y, .55 * u * u) * (1. - dark * pow(u, 6.) * (.2 + .16 * dot(way, float2(.45, .9))));
+                float3 o = to + (c - y) * clamp(to / max(y, .001), .7, 1.3);
                 float most = max(o.r, max(o.g, o.b)); float least = min(o.r, min(o.g, o.b)); float fit = 1.;
                 if (most > 1.) fit = (1. - to) / (most - to); if (least < 0.) fit = min(fit, to / (to - least));
                 return half4(half3(sqrt(clamp(to + (o - to) * fit, 0., 1.))), 1.) * half(part);
