@@ -2,6 +2,7 @@ package app.miralauncher
 
 import android.content.Intent
 import android.graphics.Point
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -13,6 +14,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -379,6 +381,23 @@ class LauncherTest {
     @Test fun homeScreenDrawsWithItsNewOptions() {
         onMain { app.prefs[P.statusBarClear] = false; app.prefs[P.navBarClear] = false; app.prefs[P.edgeShadow] = true; app.prefs[P.indicator] = "CIRCLE" }
         layout(icon("Aa", 1, 2)); see("Aa"); screen()
+    }
+
+    /** Open settings go along when the phone goes from dark to light, and not only when they are opened. */
+    @Test fun settingsFollowThePhonesDarkMode() {
+        assumeTrue("the phone has a dark mode of its own", Support.systemNight)
+        try {
+            device.executeShellCommand("cmd uimode night no")
+            ActivityScenario.launch(SettingsScreen::class.java).use {
+                for (dark in listOf(false, true, false)) {
+                    device.executeShellCommand("cmd uimode night ${if (dark) "yes" else "no"}"); val end = System.currentTimeMillis() + LONG
+                    // Next to the edge, halfway down, there is nothing but the page.
+                    while (ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false).getPixel(2, h / 2).let { c -> ColorUtils.calculateLuminance(c) < .4 } != dark) {
+                        assertTrue("dark: $dark\n${screen()}", System.currentTimeMillis() < end); Thread.sleep(200)
+                    }
+                }
+            }
+        } finally { device.executeShellCommand("cmd uimode night no") }
     }
 
     @Test fun everySettingsPageOpens() {

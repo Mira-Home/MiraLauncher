@@ -267,9 +267,9 @@ class Backdrop(private val app: App) {
         private val LARGEST by lazy { number("config_wallpaperMaxScale", 1f) }
         /** How much Android dims a wallpaper that it dims. The same goes for this. */
         private val DIM by lazy { number("config_wallpaperDimAmount", 0f).coerceIn(0f, 1f) }
-        /** Whether this only counts as dark once it is dimmed. Android goes by the light of all of it, on average. */
+        /** Whether this only counts as dark once it is dimmed. Android goes by the light of all of it, on average, and picks single points for that. */
         private fun sways(p: Bitmap): Boolean {
-            val k = sqrt(SAMPLE.toDouble() * SAMPLE / (p.width.toDouble() * p.height)).coerceAtMost(1.0); val small = p.scale((p.width * k).toInt().coerceAtLeast(1), (p.height * k).toInt().coerceAtLeast(1))
+            val k = sqrt(SAMPLE.toDouble() * SAMPLE / (p.width.toDouble() * p.height)).coerceAtMost(1.0); val small = p.scale((p.width * k).toInt().coerceAtLeast(1), (p.height * k).toInt().coerceAtLeast(1), filter = false)
             val all = IntArray(small.width * small.height).also { small.getPixels(it, 0, small.width, 0, 0, small.width, small.height) }; val veil = Color.argb((255 * DIM).toInt(), 0, 0, 0)
             return all.sumOf(ColorUtils::calculateLuminance) / all.size >= DARK && all.sumOf { ColorUtils.calculateLuminance(ColorUtils.compositeColors(veil, it)) } / all.size < DARK
         }

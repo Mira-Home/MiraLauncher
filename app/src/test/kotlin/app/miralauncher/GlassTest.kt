@@ -174,11 +174,19 @@ class GlassTest {
         furnish(); val dark = android.app.WallpaperColors.HINT_SUPPORTS_DARK_THEME
         launcher { l ->
             fun hints(k: Int): Float { l.wallpaperIs(android.app.WallpaperColors(Color.GRAY.toColor(), null, null, k)); settle(); return app.backdrop.dim }
-            fun hang(c: Int) { val was = Paper.now?.id; assertTrue(Paper.hang(app, createBitmap(l.root.width, l.root.height).apply { eraseColor(c) })); hints(0); until("the wallpaper") { Paper.now != null && Paper.now?.id != was }; Thread.sleep(300); settle() }
-            hang(0xFF9A9A9A.toInt()); assertEquals("as long as Android looks at the picture as such", .05f, hints(0), .001f)
-            assertEquals("found dark, so it is dimmed now", .05f, hints(dark), .001f); assertEquals("found not to be, so it is not", 0f, hints(0), 0f); assertEquals(.05f, hints(dark), .001f)
+            fun hang(b: Bitmap) {
+                // Without a phone, each new wallpaper is said to be the first, so its copy has to be put where it belongs.
+                assertTrue(Paper.hang(app, b)); val id = Paper.present(app)!!; Paper.keep(app, id, Wallpapers.file(b, Bitmap.CompressFormat.PNG, 100)); hints(0)
+                until("the wallpaper") { Paper.now?.run { this.id == id && picture != null } == true }; Thread.sleep(300); settle()
+            }
+            fun plain(c: Long) = createBitmap(l.root.width, l.root.height).apply { eraseColor(c.toInt()) }
+            hang(plain(0xFF9A9A9A)); assertEquals("as long as Android looks at the picture as such", .05f, hints(0), .001f)
+            // From here on this phone is known to be one that does so. The second is only just light enough, and not if it is made smaller in another way than Android's.
+            for (b in listOf(plain(0xFF9A9A9A), createBitmap(320, 640).apply { setPixels(IntArray(320 * 640) { Color.rgb(255 * (it % 320) / 320, 255 * (it / 320) / 640, 128) }, 0, 320, 0, 0, 320, 640) })) {
+                hang(b); assertEquals("found dark, so it is dimmed now", .05f, hints(dark), .001f); assertEquals("found not to be, so it is not", 0f, hints(0), 0f); assertEquals(.05f, hints(dark), .001f)
+            }
             // All others are what Android says.
-            for (c in listOf(0xFF707070, 0xFFB0B0B0)) { hang(c.toInt()); assertEquals(.05f, hints(0), .001f); assertEquals(0f, hints(dark), 0f); assertEquals(.05f, hints(0), .001f) }
+            for (c in listOf(0xFF707070, 0xFFB0B0B0)) { hang(plain(c)); assertEquals(.05f, hints(0), .001f); assertEquals(0f, hints(dark), 0f); assertEquals(.05f, hints(0), .001f) }
         }
     }
 
