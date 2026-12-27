@@ -221,9 +221,10 @@ def files():
             bring('b.miratheme', 'broken ' + k)
         guard('broken ' + k, one)
 
+def update_2(): update()
 def update():
     """From 0.4.0 as it was released to a build of 0.5.0 with the same signature."""
-    before = {}
+    before = {}; sh('logcat -G 16M')
     def set_up():
         reset({'night_mode': 'OFF', 'desktop_label_color': 0xFFFFE9A8 - 2**32, 'icon_shape': 'HEXAGON', 'badge_style': 'COUNT', 'drawer_cards': True, 'search_bar_placement': 'TOP', 'gesture_swipe_down': 'action:EXPAND_NOTIFICATIONS', 'popup_radius': 24, 'folder_icon_shape': 'SQUIRCLE'}); page('themes', 2); record('themes in 0.4.0')
         a = press(w('save_look') + '|' + w('save_this_look')); record('save it in 0.4.0'); fill('From before'); time.sleep(2); record('named in 0.4.0'); b = press(w('save'), 0); time.sleep(1.5); record('kept in 0.4.0'); note('a theme kept in 0.4.0', a and b and '.miratheme' in sh(f'ls -R {DATA}/files'), sh(f'ls -R {DATA}/files | head -20')); before.update(prefs()); scenes('0.4.0')
@@ -242,7 +243,9 @@ def update():
     def back():
         f = next((x.strip() for x in sh('ls /sdcard/Download').split('\n') if 'mirabackup' in x), None); note('a backup from 0.4.0', f)
         reset({'icon_shape': 'CIRCLE'}); sh(f'cp /sdcard/Download/{f} {DATA}/files/old.mirabackup; chown $(stat -c %u:%g {DATA}) {DATA}/files/old.mirabackup; restorecon -R {DATA}/files; am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/old.mirabackup -t application/octet-stream'); time.sleep(3); record('that backup'); press(w('import_button')); time.sleep(3); record('brought back'); press(w('go_home')); time.sleep(4)
-        now = prefs(); lost = {k: (v, now.get(k)) for k, v in before.items() if now.get(k) != v}; note('all of it is back', not lost, lost); scenes('from the backup', ('home', 'page2', 'drawer', 'folder')); page('themes', 2); record('themes from the backup')
+        now = prefs(); lost = {k: (v, now.get(k)) for k, v in before.items() if now.get(k) != v}; note('all of it is back', not lost, lost)
+        if lost: say('it says', now, sh(f'ls -laZ {DATA}/shared_prefs; date; ps -A -Z | grep {N}'), sh("logcat -v threadtime -d | grep -v 'gms\\|chatty\\|EGL\\|OpenGL' | grep -i 'mira\\|SharedPref\\|avc\\|Couldn.t\\|AndroidRuntime\\|Killing\\|Start proc\\|Force stop' | tail -120"))
+        scenes('from the backup', ('home', 'page2', 'drawer', 'folder')); page('themes', 2); record('themes from the backup')
     guard('back', back)
     def chain(q):
         # The same steps as above, as closely one after the other as there.
@@ -252,7 +255,10 @@ def update():
         record('brought back'); press(w('go_home')); time.sleep(4); now = prefs(); L.append((len(now), sum(now.get(k) != v for k, v in before.items()))); note(f'chain {q}', L[-1][1] == 0, L)
         if L[-1][1]: say(sh(f'ls -laZ {DATA} {DATA}/shared_prefs {DATA}/files; ps -A -Z | grep {N}; date; cat {XML}')); say(sh(f"logcat -v threadtime -d -T '{t0}' | grep -v 'gms\\|chatty\\|EGL\\|OpenGL' | grep -i 'mira\\|SharedPref\\|avc\\|Couldn.t\\|AndroidRuntime\\|Killing\\|Start proc\\|Force stop' | tail -90"))
     sh('logcat -G 16M')
-    for q in range(6): guard(f'chain {q}', lambda: chain(q))
+    def fresh_chain(q):
+        # The first one after an installation is the one that went wrong.
+        say(q, adb('install', '-r', 'new.apk', t=180).strip()[-20:]); time.sleep(5); d.press('home'); time.sleep(5); chain(q)
+    for q in range(14): guard(f'chain {q}', lambda: fresh_chain(q))
 
 LANGS = 'de ar ja hi ru fr es it nl pl pt-BR hr eo in ko tr uk vi zh-CN zh-TW'.split()
 def langs():
