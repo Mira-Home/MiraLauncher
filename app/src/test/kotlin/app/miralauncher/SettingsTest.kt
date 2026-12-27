@@ -100,6 +100,17 @@ class SettingsTest {
         } }
     }
 
+    /** Android keeps whether a screen was dark while it starts anew, which must not outlast the dark mode. */
+    @Test fun settingsBecomeLightAgain() {
+        val mira = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()); mira.prefs[P.nightMode] = "ALWAYS"
+        ActivityScenario.launch(SettingsScreen::class.java).use { s ->
+            fun light(): Boolean { var yes = false; s.onActivity { a -> settle(); val v = a.window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); yes = androidx.core.graphics.ColorUtils.calculateLuminance(b.getPixel(3, v.height / 2) or (0xFF shl 24)) > .4 }; return yes }
+            assertEquals(false, light()); mira.prefs[P.nightMode] = "OFF"
+            // Without a phone, a dark screen makes all of the app dark.
+            org.robolectric.RuntimeEnvironment.setQualifiers("+notnight"); s.recreate(); assertEquals("stays dark", true, light()); mira.prefs[P.nightMode] = "ALWAYS"; s.recreate(); assertEquals(false, light())
+        }
+    }
+
     /** From Android 15 whatever is at the top of a screen is also behind the clock and the battery. */
     private fun statusIconsStandOut() {
         if (android.os.Build.VERSION.SDK_INT < 35) return

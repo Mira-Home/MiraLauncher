@@ -123,7 +123,8 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
     override fun attachBaseContext(base: Context) {
         shades = colours(base)
         // What is not coloured here, such as a keyboard's field, then at least has the right one of Android's two looks.
-        shades?.let { delegate.localNightMode = if (it.page.dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO }
+        // A screen that starts anew has the one it had before, so it has to be told even if the phone decides.
+        delegate.localNightMode = shades.let { if (it == null) AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM else if (it.page.dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO }
         super.attachBaseContext(base)
     }
 

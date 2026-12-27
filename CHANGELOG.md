@@ -77,6 +77,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Mira's settings stayed dark if they were open while your phone went from dark mode back to light.
 - Icons drawn in a few flat colors, such as a sudoku, had soft shadows along their lines when icons are in one color.
 - In the list of an icon pack, the heading that stays at the top had a color of its own and ended short of the sides, and an icon made for the
   app could go by its file name, such as "ic_0303". Now it has the same name as further down in the list.
