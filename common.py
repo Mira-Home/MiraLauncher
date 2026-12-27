@@ -79,6 +79,8 @@ def crashes():
     s = adb('logcat', '-d', '-b', 'crash'); adb('logcat', '-c', '-b', 'crash'); 
     if N not in s: return ''
     for a in re.findall(r'(\d\d-\d\d \d\d:\d\d:\d\d\.\d+).*FATAL', s): say('crash at', a, 'WHILE ITS FILES WERE SWAPPED' if any(len(x) == 2 and x[0] <= a <= x[1] for x in SWAPS) else 'by itself')
+    say(s[:6000]); say(sh('logcat -d -v time | grep -E "SQLite|avc: |am_crash|Too many open" | cut -c1-260 | tail -30'))
+    say(sh(f'ls -laZ {DATA} {DATA}/databases {DATA}/shared_prefs; for p in $(pidof {N}); do echo files $(ls /proc/$p/fd | wc -l); done'))
     return s[:3000]
 
 # ---- What Mira has stored -------------------------------------------------------------------------------------------
@@ -137,7 +139,12 @@ def see_drawer(): home(.6); up(); p = shot(); home(.2); return p
 def see_folder():
     home(.6); n = find('Things')
     if n is not None: tap(n); time.sleep(1.1)
-    p = shot(); home(.2); return p
+    p = shot(); t0 = time.time()
+    # A folder that is not there yet is either late or never comes: only the first of the two is the emulator's.
+    if n is not None and find('Inside') is None:
+        while find('Inside') is None and time.time() - t0 < 12: time.sleep(.3)
+        say('ok ' if find('Inside') is not None else 'NOT', 'folder', f'late by {time.time() - t0:.1f} s'); p = shot()
+    home(.2); return p
 def see_popup():
     home(.6); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and box(n)[1] > H * .45 and label(n) and label(n) != 'Things']
     if L: d.long_click(*mid(box(L[0])), .8); time.sleep(1)
@@ -178,3 +185,11 @@ def begin():
         tap(b); time.sleep(3)
     if prefs().get('onboarded') is not True: stop(); inject({'onboarded': True, 'night_mode': 'OFF'})
     d.press('home'); time.sleep(5); save(shot(), '02 home'); say('home', texts(tree())); keep(); crashes()
+
+def gone(kind, e, at):
+    # When the phone itself dies, what it wrote about that says whose fault it was.
+    sys.__excepthook__(kind, e, at); time.sleep(60)
+    for q in ('logcat -b crash -d | tail -60', 'dumpsys dropbox --print | grep -A40 -E "system_server|SYSTEM_|system_app_crash|data_app" | cut -c1-220 | tail -160', 'logcat -b system,events -d | grep -E "Watchdog|am_crash|am_proc_died|am_kill|am_anr|FATAL" | cut -c1-240 | tail -60'):
+        try: say('AFTER', q); say(sh(q))
+        except BaseException as x: say('could not ask', x)
+sys.excepthook = gone

@@ -296,4 +296,25 @@ def tongue():
         for l in ('de', 'it', 'fr', 'es'): sh(f'am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p {CLOCK}'); time.sleep(1.5); follow(CLOCK, l, f'{q} the clock in front'); words('shows'); home(1)
         for l in ('de', 'it', 'fr', 'es'): sh('am start -W -a android.settings.SETTINGS'); time.sleep(1.5); follow(N, l, f"{q} the phone's settings in front"); words('shows'); home(1.5); words('home shows')
 
+def speech():
+    """Changes of language the way people make them: the phone's settings are in front, and Mira was last seen with its home screen or its settings."""
+    WORDS = dict(de=('Suche', 'Hilfe und Info'), it=('Ricerca', 'Guida e informazioni'), fr=('Recherche', 'Aide et à propos'), es=('Búsqueda', 'Ayuda e información'), en=('Search', 'Help and about'))
+    def has(): return re.sub(r'.*are ', '', sh(f'cmd locale get-app-locales {N}').strip())
+    def pid(): return sh(f'pidof {N}').strip()
+    def phone(s): sh('am start -W -a android.settings.SETTINGS'); time.sleep(s)
+    def shows(k): t = [label(n) for n in mine(tree())]; return next((l for l, x in WORDS.items() if x[k] in t), None), t[:7]
+    def to(l, tag):
+        was = pid(); o = sh(f'cmd locale set-app-locales {N} --user 0 --locales {l} 2>&1').strip(); time.sleep(1.5); note(f'{tag}: {l} is taken', has() == f'[{l}]', (o[:200], was, pid())); return was
+    for q in range(3):
+        for l in ('de', 'it', 'fr', 'es'):
+            home(1); phone(2); was = to(l, f'{q} after the home screen'); time.sleep(4); say('process', was, '->', pid()); home(2); a, t = shows(0); note(f'{q} after the home screen: {l} is shown', a == l, t)
+        for l in ('de', 'it', 'fr', 'es'):
+            page('about'); phone(2); was = to(l, f'{q} after the settings'); time.sleep(4); say('process', was, '->', pid()); home(2); a, t = shows(0); note(f'{q} after the settings: {l} is shown', a == l, t)
+            page('about'); time.sleep(1); a, t = shows(1); note(f'{q} after the settings: {l} is shown there too', a == l, t)
+        for l in ('de', 'it', 'fr', 'es'):
+            page('about'); was = to(l, f'{q} with the settings seen'); time.sleep(1); a, t = shows(1); note(f'{q} with the settings seen: {l} is shown', a == l, t); home(2); a, t = shows(0); note(f'{q} with the settings seen: {l} is shown at home', a == l, t); phone(6); say('process', was, '->', pid())
+        for l, m in (('de', 'it'), ('fr', 'es')):
+            home(1); phone(1); to(l, f'{q} one of two'); to(m, f'{q} two of two'); home(2); a, t = shows(0); note(f'{q} two of two: {m} is shown', a == m, t); phone(6)
+    say(sh(f'dumpsys activity exit-info {N} | grep -E "reason|timestamp" | head -60'))
+
 begin(); globals()[part](); say('done in', int(time.time() - T0), 's')
