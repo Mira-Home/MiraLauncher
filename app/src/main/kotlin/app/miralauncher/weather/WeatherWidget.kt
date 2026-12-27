@@ -57,7 +57,7 @@ class WeatherWidget(private val app: App) {
 
     /** Built with the application's context, as Android does not let widgets use the views that an activity puts in the place of its own. */
     @SuppressLint("ViewConstructor")
-    private inner class Hidden(c: Context) : AppWidgetHostView(c) {
+    private inner class Hidden(c: Context) : app.miralauncher.ui.WidgetView(c) {
         override fun updateAppWidget(v: RemoteViews?) { super.updateAppWidget(v); soon() }
         /** Where it can be seen, the page it is on decides when it is laid out, and before that its pictures have no size. */
         override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(changed, l, t, r, b); if (early) { early = false; soon() } }

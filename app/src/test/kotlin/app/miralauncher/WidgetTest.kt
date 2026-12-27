@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -23,6 +24,8 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.P
 import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.WidgetView
+import app.miralauncher.ui.widgetFrame
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
@@ -65,5 +68,23 @@ class WidgetTest {
                 Overflowing.full = true; awayAndBack { assertNotSame(before, it) }
             }
         } finally { Overflowing.full = false }
+    }
+
+    /** Android 12 looks for the size of a widget's outermost view in the launcher. Only the widget's app knows it, so the widget became an error message. */
+    @Config(minSdk = 31)
+    @Test fun aWidgetsSizesAreLookedUpInItsApp() {
+        val app = ApplicationProvider.getApplicationContext<Context>(); val sizes = android.content.res.Resources.getSystem()
+        // To this launcher, the resources of Mira are those of another app.
+        val launcher = object : android.content.ContextWrapper(app) {
+            override fun getPackageName() = "a.launcher"; override fun getApplicationContext() = this
+            override fun getResources() = sizes; override fun getTheme() = sizes.newTheme(); override fun getAssets() = sizes.assets
+        }
+        val info = AppWidgetProviderInfo().apply { provider = ComponentName(app, "Widget"); org.robolectric.util.ReflectionHelpers.setField(this, "providerInfo", android.content.pm.ActivityInfo().apply { packageName = app.packageName; applicationInfo = app.applicationInfo }) }
+        val views = RemoteViews(app.packageName, androidx.core.R.layout.notification_template_icon_group)
+        val wide = app.resources.getDimensionPixelSize(androidx.core.R.dimen.notification_large_icon_width)
+        assertThrows("the layout has such a size", RuntimeException::class.java) { views.apply(launcher, FrameLayout(launcher)) }
+        assertEquals(wide, views.apply(launcher, widgetFrame(launcher, info)).layoutParams.width)
+        val v = WidgetView(launcher); v.setAppWidget(5, info); v.updateAppWidget(views)
+        assertEquals("the widget and no error", androidx.core.R.id.icon_group, v.getChildAt(0).id); if (Build.VERSION.SDK_INT == 31) assertEquals(wide, views.apply(launcher, v).layoutParams.width)
     }
 }

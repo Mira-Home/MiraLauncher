@@ -158,7 +158,7 @@ class WidgetList(
         return try {
             val made = if (Build.VERSION.SDK_INT >= 35) Widgets.madePreview(c, info) else null
             val views = made ?: if (info.previewLayout != 0) RemoteViews(info.provider.packageName, info.previewLayout) else return null
-            views.apply(c.applicationContext, FrameLayout(c.applicationContext))
+            views.apply(c.applicationContext, widgetFrame(c.applicationContext, info))
         } catch (_: Exception) { null }
     }
 

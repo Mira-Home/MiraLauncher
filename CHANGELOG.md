@@ -93,6 +93,8 @@ lines that were added since the one before it, and a release lists all of its se
   so (Android 8.1 and newer).
 - Mira's settings stayed dark if they were open while your phone went from dark mode back to light.
 - If you changed Mira's language while it wasn't running or was just starting, the home screen could stay in the old one (Android 13 and newer).
+- Some widgets, such as Google's search, showed "Couldn't add widget" as soon as Mira had started again (Android 12, but not 12L).
+- More widgets show a live sample in the list of widgets, instead of a picture or their app's icon (Android 12 and newer).
 - If you had changed Mira's language once, changing it again could do nothing until Mira was restarted (Android 13 and newer).
 - Icons of liquid and smoky glass keep light and dark in what is drawn on them. A camera was a white disc, and a burger a white cloud. Icons that
   are full pictures have more contrast.

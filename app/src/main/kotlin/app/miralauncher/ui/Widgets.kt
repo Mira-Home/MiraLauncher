@@ -38,6 +38,36 @@ import app.miralauncher.str
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.Prefs
 
+/** Where the sizes in a widget's layout are to be looked up: only its app knows them. Null if that is not there any more. */
+@androidx.annotation.RequiresApi(31)
+internal fun theirs(c: Context, info: AppWidgetProviderInfo): Context? = try {
+    info.activityInfo.applicationInfo?.let(c.packageManager::getResourcesForApplication)?.let { r ->
+        val look = r.newTheme().apply { applyStyle(android.R.style.Theme_DeviceDefault_Light_DarkActionBar, true) }
+        object : android.content.ContextWrapper(c) { override fun getResources() = r; override fun getAssets() = r.assets; override fun getTheme() = look }
+    }
+} catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }
+
+/** What a widget of [info] is made in when it is only looked at. */
+@androidx.annotation.RequiresApi(31)
+internal fun widgetFrame(c: Context, info: AppWidgetProviderInfo): android.widget.FrameLayout {
+    val theirs = theirs(c, info) ?: c
+    return object : android.widget.FrameLayout(c) { override fun generateLayoutParams(a: android.util.AttributeSet) = LayoutParams(theirs, a) }
+}
+
+/**
+ * A widget. Android 12 itself, but not 12L or any other version, looks for the size of its outermost view in Mira instead of its app. It finds none,
+ * and shows "Couldn't add widget" from the second time on that the widget is made: at first, the layout for waiting puts that right by chance.
+ */
+internal open class WidgetView(c: Context) : AppWidgetHostView(c) {
+    private var whose: AppWidgetProviderInfo? = null
+    private var theirs: Context? = null
+    override fun generateLayoutParams(a: android.util.AttributeSet): LayoutParams {
+        if (android.os.Build.VERSION.SDK_INT != 31) return super.generateLayoutParams(a)
+        val i = appWidgetInfo; if (i !== whose) { whose = i; theirs = i?.let { theirs(context, it) } }
+        return theirs?.let { LayoutParams(it, a) } ?: super.generateLayoutParams(a)
+    }
+}
+
 /** A widget that can be added, or a shortcut that [maker] or Mira itself makes when [asked]. Without any of these it is Mira's search bar. */
 class WidgetChoice(
     val info: AppWidgetProviderInfo?, val app: String, val label: String, val cols: Int, val rows: Int, val maker: android.content.pm.ActivityInfo? = null,
@@ -194,7 +224,7 @@ class Widgets(private val l: LauncherActivity) {
     }
 
     /** Tells the widget how large it is, so that it can choose a suitable layout. */
-    private inner class HostView(c: Context) : AppWidgetHostView(c) {
+    private inner class HostView(c: Context) : WidgetView(c) {
         var onLong: (() -> Unit)? = null
         private val slop = ViewConfiguration.get(c).scaledTouchSlop
         private var x0 = 0f
