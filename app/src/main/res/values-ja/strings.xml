@@ -88,6 +88,7 @@
     <string name="tap_to_connect">%1$s\nタップして接続</string>
     <string name="widget_missing">%1$s\nウィジェットがインストールされていません</string>
     <string name="search_icons">アイコンを検索</string>
+    <string name="made_for">%1$s用</string>
     <string name="no_icons_found">アイコンが見つかりません</string>
     <string name="search_widgets">ウィジェットを検索</string>
     <string name="widgets_about">アプリをタップするとウィジェットが表示されます。ウィジェットをタップすると追加され、長押ししてドラッグすると好きな場所に置けます。</string>
@@ -320,7 +321,6 @@
     <string name="search_finds">結果</string>
     <string name="keyboard">キーボード</string>
     <string name="night_colours">ダークモードの色</string>
-    <string name="your_look">保存とインポート</string>
     <string name="settings_colours">設定の色をテーマに合わせる</string>
     <string name="settings_colours_theme">自分のテーマから</string>
     <string name="settings_colours_wallpaper">壁紙から</string>
@@ -602,7 +602,6 @@
     <string name="count_ongoing">常時表示の通知を含める</string>
     <string name="page_themes">テーマ</string>
     <string name="save_look">現在の外観をテーマとして保存</string>
-    <string name="save_look_about">現在の色、形、アイコン、ラベルを保存します。アプリやフォルダは含みません</string>
     <string name="save_wallpaper">壁紙も保存</string>
     <string name="save_wallpaper_choose">AndroidによりMiraはこの壁紙を読み取れないため、ここで画像を選んでください。</string>
     <string name="theme_name">名前</string>
@@ -641,6 +640,32 @@
     <string name="theme_wallpaper_about">元に戻しても、現在の壁紙は戻りません。ロック画面の壁紙は変わりません。</string>
     <string name="theme_own_icon_shape">アイコンの形を変えない</string>
     <string name="theme_own_folder_shape">フォルダの形を変えない</string>
+    <string name="theme_own_pack">アイコンパックを変えない</string>
+    <string name="theme_pack_missing">アイコンパック「%1$s」向けに作られていますが、インストールされていません。なくてもテーマは使えます。インストールすると、すぐにそのアイコンが使われます。</string>
+    <string name="theme_pack_get">アイコンパックを入手</string>
+    <plurals name="n_variants">
+        <item quantity="other">バリエーション%1$d個</item>
+    </plurals>
+    <string name="variant_first">オリジナル</string>
+    <string name="variant_rename">このバリエーションの名前を変更</string>
+    <string name="variant_delete">このバリエーションを削除</string>
+    <string name="save_this_look">この外観を保存</string>
+    <string name="save_as_new">新しいテーマ</string>
+    <string name="save_as_variant">「%1$s」のバリエーション</string>
+    <string name="save_replaces">この名前のテーマがすでにあります。保存すると置き換えられます。</string>
+    <string name="save_as_dark">「%1$s」のダークモード</string>
+    <string name="save_replaces_dark">ダークモードでのこのテーマの現在の外観が置き換えられます。</string>
+    <string name="light_mode">ライトモード</string>
+    <string name="theme_version">バージョン%1$s</string>
+    <string name="theme_have">このテーマのバージョン%1$sをすでにお持ちです。これはバージョン%2$sです。</string>
+    <string name="theme_replace">手元のテーマを置き換える</string>
+    <string name="theme_update">手元のテーマを更新</string>
+    <string name="theme_replaced">テーマを置き換えました</string>
+    <string name="theme_details">名前、作成者、バージョン</string>
+    <string name="theme_author">作成者</string>
+    <string name="theme_version_name">バージョン</string>
+    <string name="theme_copy">コピーを作成</string>
+    <string name="theme_copy_name">%1$sのコピー</string>
     <string name="full_preview">プレビュー</string>
     <string name="back_to_settings">設定に戻る</string>
     <string name="save_look_first">先に現在の外観を保存</string>
@@ -659,7 +684,7 @@
     <string name="wallpaper_lock">ロック画面</string>
     <string name="wallpaper_both">ホーム画面とロック画面</string>
     <string name="wallpaper_done">壁紙を設定しました。</string>
-    <string name="theme_unknown">Miraに相当する機能がまだないため、引き継がれませんでした:</string>
+    <string name="theme_unknown">Miraが意味を認識できないため、除外されました:</string>
     <string name="theme_apply">このテーマを使う</string>
     <string name="theme_applied">テーマを適用しました</string>
     <string name="theme_keep">後で使うために残す</string>
@@ -667,6 +692,8 @@
     <string name="theme_saved">テーマを保存しました</string>
     <string name="theme_delete">削除</string>
     <string name="error_theme_damaged">このテーマは破損しています。</string>
+    <string name="error_theme_line">このテーマは読み込めません。ファイルの%1$d行目に誤りがあります。</string>
+    <string name="error_newer_theme">このテーマには、より新しいバージョンのMiraが必要です。</string>
     <string name="error_newer_nova_theme">このテーマは、Miraが対応しているものより新しいNovaで作られています。</string>
     <string name="theme_glass">ガラス</string>
     <string name="theme_ink">インク</string>
@@ -677,7 +704,10 @@
     <string name="theme_blossom">桜</string>
     <string name="theme_lagoon">ラグーン</string>
     <string name="theme_neon">ネオン</string>
-    <string name="theme_neon_yellow">イエローネオン</string>
+    <string name="variant_cyan">シアン</string>
+    <string name="variant_yellow">イエロー</string>
+    <string name="variant_pink">ピンク</string>
+    <string name="variant_green">グリーン</string>
     <string name="theme_blueprint">青写真</string>
     <string name="theme_retro">レトロ</string>
     <string name="missing_shape">見つからないアプリの形</string>

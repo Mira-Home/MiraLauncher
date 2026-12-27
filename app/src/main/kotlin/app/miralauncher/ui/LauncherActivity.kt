@@ -890,7 +890,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         if (tried?.wallpaper == true) backdrop = android.widget.ImageView(this).apply {
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            val t = tried.theme.run { half(tried.dark ?: Themes(app).isDark(this)) }; setImageBitmap(t.painted?.let { Wallpapers.paint(it, root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)) } ?: t.wallpaper?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) })
+            val t = tried.theme.run { half(Themes(app).isDark(this, tried.dark)) }; setImageBitmap(t.painted?.let { Wallpapers.paint(it, root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)) } ?: t.wallpaper?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) })
         }.also { root.addView(it, 0, FrameLayout.LayoutParams(MATCH, MATCH)) }
         root.addView(wayBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(12) })
     }

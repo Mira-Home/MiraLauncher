@@ -8,6 +8,7 @@ what can be in there. You don't need to know any of it to use themes: you can al
 - [What a theme file has](#what-a-theme-file-has)
 - [Colors and the palette](#colors-and-the-palette)
 - [Variants](#variants)
+- [Dark mode](#dark-mode)
 - [Wallpapers](#wallpapers)
 - [Icon packs](#icon-packs)
 - [Versions of a theme](#versions-of-a-theme)
@@ -68,6 +69,7 @@ A theme changes only what it names. All else stays the way the user has it.
 | `wallpaper` | See [Wallpapers](#wallpapers) |
 | `palette` | Colors with a name: see [below](#colors-and-the-palette) |
 | `look` | The look itself: see [All the names](#all-the-names) |
+| `inDark` | What is different in dark mode: see [Dark mode](#dark-mode) |
 | `everythingElse` | With `"default"`, whatever the theme doesn't name goes back to how Mira comes, instead of staying the way the user has it |
 | `variants` | See [Variants](#variants) |
 
@@ -107,8 +109,49 @@ A theme can have several looks that have most in common. A variant only says wha
 }
 ```
 
-Each variant can have a `palette`, a `look` and a `wallpaper` of its own, and all of them are optional. Its `id` tells it from the others, so keep it the same when
+Each variant can have a `palette`, a `look`, a `wallpaper` and an `inDark` of its own, and all of them are optional. Its `id` tells it from the others, so keep it the same when
 you give the variant another name.
+
+## Dark mode
+
+You decide whether and how your theme goes along with dark mode:
+
+- **Leave it to the user.** Say nothing about it. Then Mira darkens the app drawer, folders and the like if the user has dark mode on.
+- **Always light or always dark.** Put `"dark": { "mode": "off" }` or `"dark": { "mode": "always" }` into the `look`.
+- **Choose the dark colors.** Under `dark` there is a color for all surfaces and one for each of them: see [`dark`](#dark). This is enough for many themes.
+- **Change anything.** `inDark` says what else is different while it's dark. Like a variant, it can have a `palette`, a `look` and a `wallpaper`, and only
+  names what changes:
+
+```json
+{
+  "format": 2,
+  "name": "Harbor",
+  "palette": { "paper": "#F4EFE6", "ink": "#23313D" },
+  "wallpaper": "morning.jpg",
+  "look": {
+    "drawer": { "color": "$paper", "labelColor": "$ink" },
+    "icons": { "style": "glyph", "tile": "$paper", "glyph": "$ink" },
+    "dark": { "mode": "system" }
+  },
+  "inDark": {
+    "palette": { "paper": "#101820", "ink": "#E8DCC4" },
+    "wallpaper": "night.jpg"
+  }
+}
+```
+
+Here, two other colors in the palette are all it takes to give the drawer, its names and the icons their dark side. `"mode": "system"` has dark mode follow
+the phone, and `"mode": "time"` a clock. If the theme leaves that out, the user's own setting counts.
+
+- A surface that has another color in `inDark` is shown in exactly that color. For all others, the colors under `dark` apply.
+- `mode`, `from` and `to` only count in the `look` itself, not in `inDark`.
+- A variant without an `inDark` uses the one of the theme, on top of what is different in the variant. If it has one, that counts instead. With
+  `"inDark": "none"` nothing else changes in the dark.
+- If users change something while such a theme is on, it holds for the half they changed it in. What both halves have in common changes in both.
+- Mira only swaps the wallpaper as long as the one of the theme is still there.
+
+The page of the theme has a switch to look at both. Without writing anything, you get the same if you set Mira up for the dark, tap **Save this look** and choose
+**The dark mode of** your theme.
 
 ## Wallpapers
 
@@ -167,6 +210,7 @@ These go into `look`, in groups. The last column is how it is in Mira if nobody 
 | `crop` | A square with its corners cut off |
 | `custom` | Each corner its own way: see `cornerTopLeft` and the others |
 | `pack` | The shape that the icon pack uses |
+
 
 ### `home`
 

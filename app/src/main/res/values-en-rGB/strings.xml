@@ -24,7 +24,6 @@
     <string name="fill_paper_color">A colour you choose</string>
     <string name="even_sizes">Normalise icon sizes</string>
     <string name="match_icon">Match badge colour to the icon</string>
-    <string name="save_look_about">Keeps the colours, shapes, icons and labels you have now, without apps or folders</string>
     <string name="theme_changes">Changes colours, shapes and icons. Your apps, folders and layout stay as they are.</string>
     <string name="icon_style_glyph">One colour</string>
     <string name="icon_style_glass_color">Coloured glass</string>

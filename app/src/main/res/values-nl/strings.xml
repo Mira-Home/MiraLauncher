@@ -88,6 +88,7 @@
     <string name="tap_to_connect">%1$s\nTik om te verbinden</string>
     <string name="widget_missing">%1$s\nWidget niet geïnstalleerd</string>
     <string name="search_icons">Iconen zoeken</string>
+    <string name="made_for">Gemaakt voor %1$s</string>
     <string name="no_icons_found">Geen iconen gevonden</string>
     <string name="search_widgets">Widgets zoeken</string>
     <string name="widgets_about">Tik op een app om de widgets te zien. Tik op een widget om die toe te voegen, of houd vast en sleep naar de juiste plek.</string>
@@ -320,7 +321,6 @@
     <string name="search_finds">Resultaten</string>
     <string name="keyboard">Toetsenbord</string>
     <string name="night_colours">Kleuren in donkere modus</string>
-    <string name="your_look">Opslaan en importeren</string>
     <string name="settings_colours">Kleuren van de instellingen aanpassen aan het thema</string>
     <string name="settings_colours_theme">Van mijn thema</string>
     <string name="settings_colours_wallpaper">Van de achtergrondfoto</string>
@@ -602,7 +602,6 @@
     <string name="count_ongoing">Doorlopende meldingen meenemen</string>
     <string name="page_themes">Thema\'s</string>
     <string name="save_look">Huidig uiterlijk als thema opslaan</string>
-    <string name="save_look_about">Bewaart de kleuren, vormen, iconen en labels die je nu hebt, zonder apps of mappen</string>
     <string name="save_wallpaper">Ook de achtergrondfoto opslaan</string>
     <string name="save_wallpaper_choose">Android laat Mira deze achtergrondfoto niet lezen, dus kies hierna de afbeelding ervan.</string>
     <string name="theme_name">Naam</string>
@@ -641,6 +640,33 @@
     <string name="theme_wallpaper_about">Ongedaan maken kan je huidige achtergrondfoto niet terugbrengen. Het vergrendelscherm houdt zijn eigen foto.</string>
     <string name="theme_own_icon_shape">Mijn icoonvorm behouden</string>
     <string name="theme_own_folder_shape">Mijn mapvorm behouden</string>
+    <string name="theme_own_pack">Mijn icoonpakket behouden</string>
+    <string name="theme_pack_missing">Gemaakt voor het icoonpakket %1$s, dat niet geïnstalleerd is. Het thema werkt ook zonder, en gebruikt het zodra je het installeert.</string>
+    <string name="theme_pack_get">Het icoonpakket halen</string>
+    <plurals name="n_variants">
+        <item quantity="one">%1$d variant</item>
+        <item quantity="other">%1$d varianten</item>
+    </plurals>
+    <string name="variant_first">Origineel</string>
+    <string name="variant_rename">Deze variant een andere naam geven</string>
+    <string name="variant_delete">Deze variant wissen</string>
+    <string name="save_this_look">Dit uiterlijk opslaan</string>
+    <string name="save_as_new">Een nieuw thema</string>
+    <string name="save_as_variant">Een variant van %1$s</string>
+    <string name="save_replaces">Je hebt al een thema met deze naam. Dit vervangt het.</string>
+    <string name="save_as_dark">De donkere modus van %1$s</string>
+    <string name="save_replaces_dark">Dit vervangt hoe dit thema er nu in de donkere modus uitziet.</string>
+    <string name="light_mode">Lichte modus</string>
+    <string name="theme_version">Versie %1$s</string>
+    <string name="theme_have">Je hebt al versie %1$s van dit thema. Dit is versie %2$s.</string>
+    <string name="theme_replace">Het mijne vervangen</string>
+    <string name="theme_update">Het mijne bijwerken</string>
+    <string name="theme_replaced">Thema vervangen</string>
+    <string name="theme_details">Naam, maker en versie</string>
+    <string name="theme_author">Maker</string>
+    <string name="theme_version_name">Versie</string>
+    <string name="theme_copy">Een kopie maken</string>
+    <string name="theme_copy_name">%1$s, kopie</string>
     <string name="full_preview">Voorbeeld</string>
     <string name="back_to_settings">Terug naar instellingen</string>
     <string name="save_look_first">Eerst het uiterlijk opslaan dat ik nu heb</string>
@@ -659,7 +685,7 @@
     <string name="wallpaper_lock">Vergrendelscherm</string>
     <string name="wallpaper_both">Startscherm en vergrendelscherm</string>
     <string name="wallpaper_done">De achtergrondfoto is ingesteld.</string>
-    <string name="theme_unknown">Niet overgenomen, omdat Mira nog niets vergelijkbaars heeft:</string>
+    <string name="theme_unknown">Weggelaten, omdat Mira niet weet wat het betekent:</string>
     <string name="theme_apply">Dit thema gebruiken</string>
     <string name="theme_applied">Thema in gebruik</string>
     <string name="theme_keep">Bewaren voor later</string>
@@ -667,6 +693,8 @@
     <string name="theme_saved">Thema opgeslagen</string>
     <string name="theme_delete">Wissen</string>
     <string name="error_theme_damaged">Dit thema is beschadigd.</string>
+    <string name="error_theme_line">Dit thema kan niet worden gelezen: er zit een fout in regel %1$d van het bestand.</string>
+    <string name="error_newer_theme">Dit thema heeft een nieuwere versie van Mira nodig.</string>
     <string name="error_newer_nova_theme">Dit thema is gemaakt met een nieuwere versie van Nova dan Mira kent.</string>
     <string name="theme_glass">Glas</string>
     <string name="theme_ink">Inkt</string>
@@ -677,7 +705,10 @@
     <string name="theme_blossom">Bloesem</string>
     <string name="theme_lagoon">Lagune</string>
     <string name="theme_neon">Neon</string>
-    <string name="theme_neon_yellow">Geel neon</string>
+    <string name="variant_cyan">Cyaan</string>
+    <string name="variant_yellow">Geel</string>
+    <string name="variant_pink">Roze</string>
+    <string name="variant_green">Groen</string>
     <string name="theme_blueprint">Blauwdruk</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Vorm van ontbrekende apps</string>

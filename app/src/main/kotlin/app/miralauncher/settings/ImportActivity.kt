@@ -140,7 +140,7 @@ class ImportActivity : ShadedActivity() {
         // A file of a theme that the user keeps already, or of another state of that.
         val mine = if (given.file != null || given.own) null else themes.all().values.firstOrNull { it.id == given.id && given.id.isNotEmpty() }
         val set = mine?.takeIf { it.doc.toString() == given.doc.toString() } ?: given; val other = mine.takeIf { set === given }
-        look = at.coerceIn(set.looks.indices); val t = set.looks[look]; val file = set.file; val keep = !set.own; val night = dark ?: themes.isDark(t)
+        look = at.coerceIn(set.looks.indices); val t = set.looks[look]; val file = set.file; val keep = !set.own; val night = themes.isDark(t, dark)
         val colours = worn(this, t, dark, was); page = Shown(set, look, dark, { was }, colours); if (!wear(colours)) return
         box.removeAllViews()
         text(t.name.ifEmpty { str(R.string.unnamed_theme) }, 22f)
@@ -357,7 +357,7 @@ class ImportActivity : ShadedActivity() {
         fun comes(c: android.content.Context, t: ThemeSet, look: Int) { soon = Soon(worn(c, t.looks[look], null, null)) }
         /** The colours of the settings with [t] on. */
         private fun worn(c: android.content.Context, t: Theme, dark: Boolean?, ticked: Choice?): Shades? {
-            val themes = Themes(App.of(c)); val night = dark ?: themes.isDark(t); val hangs = ticked?.wallpaper ?: Paper.settable(c)
+            val themes = Themes(App.of(c)); val night = themes.isDark(t, dark); val hangs = ticked?.wallpaper ?: Paper.settable(c)
             return Shades.of(c, Prefs(c, themes.then(t, night)), night, if (hangs) ThemePicture.main(t.half(night)) else null)
         }
 

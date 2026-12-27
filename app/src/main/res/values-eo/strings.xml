@@ -88,6 +88,7 @@
     <string name="tap_to_connect">%1$s\nTuŝu por konekti</string>
     <string name="widget_missing">%1$s\nLa fenestraĵo ne estas instalita</string>
     <string name="search_icons">Serĉi piktogramojn</string>
+    <string name="made_for">Faritaj por %1$s</string>
     <string name="no_icons_found">Neniu piktogramo trovita</string>
     <string name="search_widgets">Serĉi fenestraĵojn</string>
     <string name="widgets_about">Tuŝu aplikaĵon por vidi ĝiajn fenestraĵojn. Tuŝu fenestraĵon por aldoni ĝin, aŭ tenu kaj ŝovu ĝin al ĝia loko.</string>
@@ -320,7 +321,6 @@
     <string name="search_finds">Rezultoj</string>
     <string name="keyboard">Klavaro</string>
     <string name="night_colours">Koloroj de la malhela reĝimo</string>
-    <string name="your_look">Konservado kaj importo</string>
     <string name="settings_colours">Akordigi la kolorojn de la agordoj kun la etoso</string>
     <string name="settings_colours_theme">El mia etoso</string>
     <string name="settings_colours_wallpaper">El la ekranfono</string>
@@ -602,7 +602,6 @@
     <string name="count_ongoing">Inkluzivi daŭrajn sciigojn</string>
     <string name="page_themes">Etosoj</string>
     <string name="save_look">Konservi la nunan aspekton kiel etoson</string>
-    <string name="save_look_about">Konservas viajn nunajn kolorojn, formojn, piktogramojn kaj etikedojn, sen aplikaĵoj aŭ dosierujoj</string>
     <string name="save_wallpaper">Konservi ankaŭ la ekranfonon</string>
     <string name="save_wallpaper_choose">Android ne lasas Mira legi ĉi tiun ekranfonon, do nun elektu ĝian bildon.</string>
     <string name="theme_name">Nomo</string>
@@ -641,6 +640,33 @@
     <string name="theme_wallpaper_about">Malfaro ne povas revenigi vian nunan ekranfonon. La ŝlosekrano konservas sian propran.</string>
     <string name="theme_own_icon_shape">Konservi mian formon de piktogramoj</string>
     <string name="theme_own_folder_shape">Konservi mian formon de dosierujoj</string>
+    <string name="theme_own_pack">Konservi mian piktogramaron</string>
+    <string name="theme_pack_missing">Farita por la piktogramaro %1$s, kiu ne estas instalita. La etoso funkcias sen ĝi, kaj ekuzos ĝin, tuj kiam vi instalos ĝin.</string>
+    <string name="theme_pack_get">Akiri la piktogramaron</string>
+    <plurals name="n_variants">
+        <item quantity="one">%1$d varianto</item>
+        <item quantity="other">%1$d variantoj</item>
+    </plurals>
+    <string name="variant_first">Originalo</string>
+    <string name="variant_rename">Renomi ĉi tiun varianton</string>
+    <string name="variant_delete">Forviŝi ĉi tiun varianton</string>
+    <string name="save_this_look">Konservi ĉi tiun aspekton</string>
+    <string name="save_as_new">Nova etoso</string>
+    <string name="save_as_variant">Varianto de %1$s</string>
+    <string name="save_replaces">Vi jam havas etoson kun ĉi tiu nomo. Ĉi tiu anstataŭas ĝin.</string>
+    <string name="save_as_dark">La malhela reĝimo de %1$s</string>
+    <string name="save_replaces_dark">Ĉi tio anstataŭas la nunan aspekton de ĉi tiu etoso en malhela reĝimo.</string>
+    <string name="light_mode">Hela reĝimo</string>
+    <string name="theme_version">Versio %1$s</string>
+    <string name="theme_have">Vi jam havas version %1$s de ĉi tiu etoso. Ĉi tiu estas versio %2$s.</string>
+    <string name="theme_replace">Anstataŭigi la mian</string>
+    <string name="theme_update">Ĝisdatigi la mian</string>
+    <string name="theme_replaced">Etoso anstataŭigita</string>
+    <string name="theme_details">Nomo, aŭtoro kaj versio</string>
+    <string name="theme_author">Aŭtoro</string>
+    <string name="theme_version_name">Versio</string>
+    <string name="theme_copy">Fari kopion</string>
+    <string name="theme_copy_name">%1$s, kopio</string>
     <string name="full_preview">Antaŭvido</string>
     <string name="back_to_settings">Reen al la agordoj</string>
     <string name="save_look_first">Unue konservi mian nunan aspekton</string>
@@ -659,7 +685,7 @@
     <string name="wallpaper_lock">Ŝlosekrano</string>
     <string name="wallpaper_both">Hejmekrano kaj ŝlosekrano</string>
     <string name="wallpaper_done">La ekranfono estas aplikita.</string>
-    <string name="theme_unknown">Ne transprenita, ĉar Mira ankoraŭ havas nenion similan:</string>
+    <string name="theme_unknown">Preterlasita, ĉar Mira ne scias, kion ĝi signifas:</string>
     <string name="theme_apply">Uzi ĉi tiun etoson</string>
     <string name="theme_applied">Etoso aplikita</string>
     <string name="theme_keep">Konservi por poste</string>
@@ -667,6 +693,8 @@
     <string name="theme_saved">Etoso konservita</string>
     <string name="theme_delete">Forviŝi</string>
     <string name="error_theme_damaged">Ĉi tiu etoso estas difektita.</string>
+    <string name="error_theme_line">Ne eblas legi ĉi tiun etoson: estas eraro en linio %1$d de ĝia dosiero.</string>
+    <string name="error_newer_theme">Ĉi tiu etoso bezonas pli novan version de Mira.</string>
     <string name="error_newer_nova_theme">Ĉi tiu etoso venas el pli nova Nova, ol Mira konas.</string>
     <string name="theme_glass">Vitro</string>
     <string name="theme_ink">Inko</string>
@@ -677,7 +705,10 @@
     <string name="theme_blossom">Florado</string>
     <string name="theme_lagoon">Laguno</string>
     <string name="theme_neon">Neono</string>
-    <string name="theme_neon_yellow">Flava neono</string>
+    <string name="variant_cyan">Cejana</string>
+    <string name="variant_yellow">Flava</string>
+    <string name="variant_pink">Rozkolora</string>
+    <string name="variant_green">Verda</string>
     <string name="theme_blueprint">Blukopio</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Formo de mankantaj aplikaĵoj</string>

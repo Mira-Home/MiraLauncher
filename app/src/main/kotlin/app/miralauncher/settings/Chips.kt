@@ -35,7 +35,7 @@ class Chips(c: Context, /** Without a name of its own, if the heading above says
             val id = entryValues[i].toString(); val on = id == value
             row.addView(NameText(context, SIZE).apply {
                 text = words; isSelected = on; tag = id; maxLines = 2; minHeight = context.dp(48); setPadding(context.dp(6), context.dp(4), context.dp(6), context.dp(4))
-                background = Look.pressable(if (on) accent else ColorUtils.setAlphaComponent(ink, 0x14), round); setTextColor(if (on) Look.textOn(accent) else ink)
+                background = Look.pressable(if (on) accent else ColorUtils.setAlphaComponent(ink, 0x14), round); always(if (on) Look.textOn(accent) else ink)
                 accessibilityDelegate = object : View.AccessibilityDelegate() {
                     override fun onInitializeAccessibilityNodeInfo(v: View, n: AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(v, n); n.className = RadioButton::class.java.name; n.isCheckable = true; setChecked(n, on) }
                 }

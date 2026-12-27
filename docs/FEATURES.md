@@ -33,9 +33,11 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Icon shapes | Squircle tested; the rest: Built |
 | Icons that show the date or the time | Unit tests, and a test with an app that has them |
 | Icon packs, per-app icons and names, themed icons, also for apps that bring none | Built; icons stored in a Nova backup: Tested |
+| The icon picker shows the icons that a pack has for the app first, and moving ones move | Unit tests |
 | Another icon for Mira itself: ten that come with it, or one of your own | Unit tests, and emulators, which check that the settings stay open |
 | Icon styles: one colour, with backgrounds in one or several colours, glass; glass panels | Unit tests |
 | Themes: save, switch, share, undo; Nova's `.novatheme` files | Unit tests, and read with the six themes that come with Nova 9 |
+| Themes with variants, versions, a dark side and an icon pack, in [a format that people can write](THEME_FORMAT.md) | Unit tests |
 | Dark mode, also in pure black | Always-on tested; schedule and follow-system: Built; pure black: Unit tests |
 | Gestures | Swipes, double taps, pinches, turns and the Home button: Tested; Menu button: Built |
 | Per-icon swipe actions | Built |

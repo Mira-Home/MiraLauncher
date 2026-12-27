@@ -88,6 +88,7 @@
     <string name="tap_to_connect">%1$s\n点按即可连接</string>
     <string name="widget_missing">%1$s\n未安装微件</string>
     <string name="search_icons">搜索图标</string>
+    <string name="made_for">适用于%1$s</string>
     <string name="no_icons_found">未找到图标</string>
     <string name="search_widgets">搜索微件</string>
     <string name="widgets_about">点按应用可查看其微件。点按微件即可添加，或长按后拖到所需位置。</string>
@@ -320,7 +321,6 @@
     <string name="search_finds">结果</string>
     <string name="keyboard">键盘</string>
     <string name="night_colours">深色模式颜色</string>
-    <string name="your_look">保存和导入</string>
     <string name="settings_colours">让设置的颜色与主题一致</string>
     <string name="settings_colours_theme">取自我的主题</string>
     <string name="settings_colours_wallpaper">取自壁纸</string>
@@ -602,7 +602,6 @@
     <string name="count_ongoing">包含常驻通知</string>
     <string name="page_themes">主题</string>
     <string name="save_look">将当前外观保存为主题</string>
-    <string name="save_look_about">保存当前的颜色、形状、图标和标签，不含应用或文件夹</string>
     <string name="save_wallpaper">同时保存壁纸</string>
     <string name="save_wallpaper_choose">Android 不允许 Mira 读取此壁纸，因此请现在选择对应的图片。</string>
     <string name="theme_name">名称</string>
@@ -641,6 +640,32 @@
     <string name="theme_wallpaper_about">撤消操作无法恢复当前壁纸。锁定屏幕会保留自己的壁纸。</string>
     <string name="theme_own_icon_shape">保留我的图标形状</string>
     <string name="theme_own_folder_shape">保留我的文件夹形状</string>
+    <string name="theme_own_pack">保留我的图标包</string>
+    <string name="theme_pack_missing">此主题是为图标包“%1$s”制作的，但该图标包尚未安装。没有它也能使用此主题，安装后会立即启用。</string>
+    <string name="theme_pack_get">获取图标包</string>
+    <plurals name="n_variants">
+        <item quantity="other">%1$d 个变体</item>
+    </plurals>
+    <string name="variant_first">原版</string>
+    <string name="variant_rename">重命名此变体</string>
+    <string name="variant_delete">删除此变体</string>
+    <string name="save_this_look">保存此外观</string>
+    <string name="save_as_new">新主题</string>
+    <string name="save_as_variant">%1$s的变体</string>
+    <string name="save_replaces">您已有同名主题，此主题将替换它。</string>
+    <string name="save_as_dark">%1$s的深色模式</string>
+    <string name="save_replaces_dark">这将替换此主题目前在深色模式下的外观。</string>
+    <string name="light_mode">浅色模式</string>
+    <string name="theme_version">版本 %1$s</string>
+    <string name="theme_have">您已有此主题的版本 %1$s。这是版本 %2$s。</string>
+    <string name="theme_replace">替换我的主题</string>
+    <string name="theme_update">更新我的主题</string>
+    <string name="theme_replaced">主题已替换</string>
+    <string name="theme_details">名称、作者和版本</string>
+    <string name="theme_author">作者</string>
+    <string name="theme_version_name">版本</string>
+    <string name="theme_copy">创建副本</string>
+    <string name="theme_copy_name">%1$s，副本</string>
     <string name="full_preview">预览</string>
     <string name="back_to_settings">返回设置</string>
     <string name="save_look_first">先保存当前外观</string>
@@ -659,7 +684,7 @@
     <string name="wallpaper_lock">锁定屏幕</string>
     <string name="wallpaper_both">主屏幕和锁定屏幕</string>
     <string name="wallpaper_done">壁纸已设置。</string>
-    <string name="theme_unknown">以下内容未导入，因为 Mira 还没有类似的功能：</string>
+    <string name="theme_unknown">以下内容已略过，因为 Mira 不知道其含义：</string>
     <string name="theme_apply">使用此主题</string>
     <string name="theme_applied">已应用主题</string>
     <string name="theme_keep">留着以后用</string>
@@ -667,6 +692,8 @@
     <string name="theme_saved">主题已保存</string>
     <string name="theme_delete">删除</string>
     <string name="error_theme_damaged">此主题已损坏。</string>
+    <string name="error_theme_line">无法读取此主题：其文件的第 %1$d 行有错误。</string>
+    <string name="error_newer_theme">此主题需要更新版本的 Mira。</string>
     <string name="error_newer_nova_theme">此主题由比 Mira 所支持版本更新的 Nova 创建。</string>
     <string name="theme_glass">玻璃</string>
     <string name="theme_ink">墨水</string>
@@ -677,7 +704,10 @@
     <string name="theme_blossom">樱花</string>
     <string name="theme_lagoon">潟湖</string>
     <string name="theme_neon">霓虹</string>
-    <string name="theme_neon_yellow">黄色霓虹</string>
+    <string name="variant_cyan">青色</string>
+    <string name="variant_yellow">黄色</string>
+    <string name="variant_pink">粉色</string>
+    <string name="variant_green">绿色</string>
     <string name="theme_blueprint">蓝图</string>
     <string name="theme_retro">复古</string>
     <string name="missing_shape">缺少的应用的形状</string>

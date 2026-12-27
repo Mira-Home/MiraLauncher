@@ -89,6 +89,7 @@ data class Shades(val page: Ink, val bar: Ink) {
         /** Whether anything that the settings take their colours from is different from how Mira comes. */
         private fun touched(p: Prefs, look: Look) = look.drawer != P.drawerColor.default || listOf(P.drawerCell.labelColor, P.folderBackground).any { p[it] != it.default }
 
+        private fun stands(c: Int, on: Int) = ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(c, 255), on)
         private fun mine(app: App, p: Prefs, look: Look): Shades {
             // Names on a card go by that, but the settings lie on what is behind it.
             val label = look.drawerCell(app, onCard = false).color
@@ -99,7 +100,8 @@ data class Shades(val page: Ink, val bar: Ink) {
             val folder = ColorUtils.compositeColors(look.folder, ground)
             val bar = folder.takeIf { (Look.textOn(it) == Color.WHITE) == dark && ColorUtils.calculateContrast(it, ground) >= 1.08 } ?: ColorUtils.blendARGB(ground, if (dark) Color.WHITE else Color.BLACK, .07f)
             val accent = when {
-                p[P.iconStyle] == "GLYPH" -> p[P.iconGlyph]
+                // The symbols' colour, unless that is lost on this ground: theirs is the tile.
+                p[P.iconStyle] == "GLYPH" -> p[P.iconGlyph].takeIf { stands(it, ground) >= 3 } ?: listOf(p[P.iconGlyph], p[if (p[P.iconManyTiles]) P.iconTiles.first() else P.iconTile]).maxBy { stands(it, ground) }
                 p[P.badgeColor] != P.badgeColor.default -> p[P.badgeColor]
                 look.glass -> 0xFF3C6FB0.toInt()
                 else -> 0xFFE08A3C.toInt()
@@ -178,6 +180,10 @@ internal val Context.screen: ShadedActivity? get() = generateSequence(this) { (i
 
 /** The colours that apply here: those of the page, or in a question its own. Null for Mira's. */
 val Context.paint: Ink? get() = screen?.shades?.let { if (this is ShadedActivity) it.page else it.bar }
+
+/** A colour for words that is not to be changed, such as for those on a coloured button. */
+fun TextView.always(c: ColorStateList) { setTextColor(c); setTag(R.id.shaded_text, textColors) }
+fun TextView.always(c: Int) = always(ColorStateList.valueOf(c))
 
 /** The colour of the page. */
 fun Context.ground(): Int = screen?.shades?.page?.ground ?: obtainStyledAttributes(intArrayOf(android.R.attr.windowBackground)).run { getColor(0, 0).also { recycle() } }

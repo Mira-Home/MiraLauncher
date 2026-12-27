@@ -22,6 +22,8 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.model.P
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SettingsScreen
+import app.miralauncher.settings.Shades
+import app.miralauncher.ui.Look
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -140,6 +142,69 @@ class ThemePageTest {
         // One that the user has chosen is theirs, unless they say otherwise.
         p[P.iconPack] = "pack.mine"; one(file(ThemeFile.read(app, """{"name":"Bare","look":{"icons":{"pack":"none"}}}""".toByteArray()))) { assertTrue(now.findViewById<CheckBox>(R.id.theme_own_pack).isChecked); tap(s(R.string.theme_apply)); assertEquals("pack.mine", p[P.iconPack]) }
         one(kept("Bare")) { assertFalse("one that they keep is put on as it is", now.findViewById<CheckBox>(R.id.theme_own_pack).isChecked); tap(s(R.string.theme_apply)); assertEquals("", p[P.iconPack]) }
+    }
+
+    // ---- In the colours of the theme ----
+
+    private fun Activity.ground(): Int = window.decorView.run { val b = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888); draw(android.graphics.Canvas(b)); b.getPixel(2, height - 3) }
+    private fun Activity.written() = window.decorView.all().filterIsInstance<TextView>().filter { it.isShown && it.id == View.NO_ID && it.background == null && !it.hasOnClickListeners() }.map { it.currentTextColor }.toSet()
+
+    /** The page of a theme looks like the settings will once that is on. */
+    @Test fun thePageWearsTheTheme() {
+        val seen = HashSet<Int>()
+        for (t in themes.ready()) {
+            lateinit var here: Shades; var ground = 0
+            one(ready(t.id)) {
+                drawn(now); here = now.shades ?: return@one; ground = now.ground(); assertEquals(t.name, here.page.ground, ground); seen += ground; now.picture("theme-page-${t.id.substringAfter('.')}")
+                assertTrue("${t.name}: ${now.written()}", now.written().all { it in listOf(here.page.text, here.page.dim, here.page.accent, here.bar.text, here.bar.dim) })
+                // And so does the one that says that it is done, as it is one of the settings by then.
+                tap(s(R.string.theme_apply)); assertEquals(t.name, here, now.shades); assertEquals(t.name, ground, now.ground())
+            }
+            list { assertEquals("the settings themselves: ${t.name}", if (ground == 0) null else here, now.shades) }
+            themes.undo()
+        }
+        assertTrue("$seen", seen.size >= 9); list { assertNull("and none of it stays", now.shades) }
+        // Symbols that are lost on this ground are no colour for a button: the tiles they are on have one.
+        for ((id, c) in listOf("mira.blossom" to 0xFFD8648F, "mira.retro" to 0xFFD9552F, "mira.forest" to 0xFFDCEBDA)) one(ready(id)) { val a = now.shades!!.page.accent; val want = FloatArray(3).also { android.graphics.Color.colorToHSV(c.toInt(), it) }; val got = FloatArray(3).also { android.graphics.Color.colorToHSV(a, it) }; assertEquals("$id ${a.toUInt().toString(16)}", want[0], got[0], 8f); assertTrue(id, got[1] > .05f) }
+        // Whoever wants the settings to be in Mira's colours sees them like that here, too.
+        p[P.settingsColors] = "MIRA"; one(ready("mira.neon")) { assertNull(now.shades) }
+    }
+
+    private val sun = """{"id":"t.sun","name":"Sun","look":{"drawer":{"color":"#FFF4D6","labelColor":"#33260A"},"dark":{"mode":"time"}},"inDark":{"look":{"drawer":{"color":"#10141F","labelColor":"#FFE9A8"}},"wallpaper":"mira:aurora"},
+        "variants":[{"id":"r","name":"Red","look":{"drawer":{"color":"#FFD0D0"}}},{"id":"m","name":"Same","look":{"dark":{"mode":"off"}}}]}"""
+
+    @Test fun lightAndDarkCanBothBeSeen() {
+        p[P.dockRadius] = 5; p[P.folderIconShape] = "HEXAGON"
+        one(file(ThemeFile.read(app, sun.toByteArray()))) {
+            fun chips() = now.named(R.id.theme_day) + now.named(R.id.theme_night)
+            fun on() = chips().map { it.isSelected }
+            fun words(id: Int) = now.findViewById<TextView>(id).currentTextColor
+            fun light() = now.findViewById<View>(R.id.theme_day).let { it.performClick(); rest() }
+            fun dark() = now.findViewById<View>(R.id.theme_night).let { it.performClick(); rest() }
+            assertEquals(listOf(s(R.string.light_mode), s(R.string.page_night)), chips().map { "${(it as TextView).text}" }); light(); assertEquals(listOf(true, false), on())
+            assertEquals(0xFFFFF4D6.toInt(), now.ground()); val day = shot(now); now.picture("theme-light"); now.findViewById<CheckBox>(R.id.theme_save_first).isChecked = true; val was = now
+            dark(); assertEquals(listOf(false, true), on()); assertEquals(0xFF10141F.toInt(), now.ground()); assertNotEquals(day, shot(now)); now.picture("theme-dark"); assertEquals("words on a colour go by that", Look.textOn(now.shades!!.page.accent), words(R.id.theme_night)); assertEquals(now.shades!!.page.text, words(R.id.theme_day)); assertTrue("ticks stay", now.findViewById<CheckBox>(R.id.theme_save_first).isChecked); assertNotSame("only by starting anew", was, now)
+            light(); assertEquals(day, shot(now)); assertEquals(0xFFFFF4D6.toInt(), now.ground())
+            // From one to another that is as light, it all happens in place.
+            val here = now; variant(1); assertSame(here, now); assertEquals(0xFFFFD0D0.toInt(), now.ground()); assertEquals(listOf(true, false), on()); assertEquals(here.shades!!.bar.text, now.window.decorView.all().filterIsInstance<androidx.appcompat.widget.Toolbar>().flatMap { it.all() }.filterIsInstance<TextView>().first().currentTextColor)
+            dark(); variant(0); assertEquals("still in the dark", listOf(false, true), on()); variant(2); assertEquals("always light, so there is nothing to choose", emptyList<View>(), chips()); assertEquals(0xFFFFF4D6.toInt(), now.ground())
+            variant(0); dark(); tap(s(R.string.theme_try)); assertTrue("tried on in the dark", Look.isNight(p)); assertEquals(true, Themes.trying!!.dark); themes.endTrial(); settle(); assertTrue(themes.all().isEmpty())
+        }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h700dp-xhdpi") fun thePageStaysWhereItWas() = one(file(ThemeFile.read(app, sun.toByteArray()))) {
+        fun scroll() = now.window.decorView.all().filterIsInstance<android.widget.ScrollView>().single()
+        now.findViewById<View>(R.id.theme_day).performClick(); rest(); scroll().scrollTo(0, 150); assertEquals(150, scroll().scrollY); now.findViewById<View>(R.id.theme_night).performClick(); rest(); assertEquals(0xFF10141F.toInt(), now.shades!!.page.ground); assertEquals(150, scroll().scrollY)
+        // The same if the phone is turned meanwhile, or Mira has been away.
+        of.recreate(); rest(); assertEquals(0xFF10141F.toInt(), now.shades!!.page.ground); assertTrue(now.findViewById<View>(R.id.theme_night).isSelected)
+    }
+
+    @Test fun aLookIsSavedAsTheDarkMode() {
+        p[P.nightMode] = "OFF"; p[P.drawerColor] = 0xFFFFF0E0.toInt(); save { d -> d.findViewById<EditText>(R.id.theme_name)!!.setText("Mine") }
+        fun dark(warns: Boolean) = save { d -> d.window!!.decorView.all().filterIsInstance<RadioButton>().single { "${it.text}" == s(R.string.save_as_dark, "Mine") }.performClick(); settle(); val v = d.window!!.decorView; v.picture("theme-save-dark"); assertFalse("it needs no name", d.findViewById<EditText>(R.id.theme_name)!!.isShown); assertEquals(warns, v.all().any { it.isShown && (it as? TextView)?.text == s(R.string.save_replaces_dark) }) }
+        p[P.drawerColor] = 0xFF201008.toInt(); dark(false); val t = themes.all().values.single(); assertEquals(0xFFFFF0E0.toInt(), t.first.settings[P.drawerColor.key]); assertEquals(0xFF201008.toInt(), t.first.dark!!.settings[P.drawerColor.key])
+        p[P.drawerColor] = 0xFF081020.toInt(); dark(true); assertEquals(0xFF081020.toInt(), themes.all().values.single().first.dark!!.settings[P.drawerColor.key])
+        one(kept("Mine")) { now.findViewById<View>(R.id.theme_night).performClick(); rest(); assertEquals(0xFF081020.toInt(), now.shades!!.page.ground); assertTrue(now.menu().contains(s(R.string.theme_add_wallpaper))) }
     }
 
     @Test @Config(qualifiers = "ar-w320dp-h2600dp-xhdpi") fun itFitsTheOtherWayRound() {

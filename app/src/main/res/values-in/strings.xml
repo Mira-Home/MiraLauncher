@@ -88,6 +88,7 @@
     <string name="tap_to_connect">%1$s\nKetuk untuk menghubungkan</string>
     <string name="widget_missing">%1$s\nWidget tidak terinstal</string>
     <string name="search_icons">Telusuri ikon</string>
+    <string name="made_for">Dibuat untuk %1$s</string>
     <string name="no_icons_found">Ikon tidak ditemukan</string>
     <string name="search_widgets">Telusuri widget</string>
     <string name="widgets_about">Ketuk aplikasi untuk melihat widgetnya. Ketuk widget untuk menambahkannya, atau tekan lama dan tarik ke tempatnya.</string>
@@ -320,7 +321,6 @@
     <string name="search_finds">Hasil</string>
     <string name="keyboard">Keyboard</string>
     <string name="night_colours">Warna mode gelap</string>
-    <string name="your_look">Simpan dan impor</string>
     <string name="settings_colours">Sesuaikan warna setelan dengan tema</string>
     <string name="settings_colours_theme">Dari tema saya</string>
     <string name="settings_colours_wallpaper">Dari wallpaper</string>
@@ -602,7 +602,6 @@
     <string name="count_ongoing">Sertakan notifikasi yang terus tampil</string>
     <string name="page_themes">Tema</string>
     <string name="save_look">Simpan tampilan saat ini sebagai tema</string>
-    <string name="save_look_about">Menyimpan warna, bentuk, ikon, dan label Anda saat ini, tanpa aplikasi atau folder</string>
     <string name="save_wallpaper">Simpan juga wallpaper</string>
     <string name="save_wallpaper_choose">Android tidak mengizinkan Mira membaca wallpaper ini, jadi pilih gambarnya sekarang.</string>
     <string name="theme_name">Nama</string>
@@ -641,6 +640,32 @@
     <string name="theme_wallpaper_about">Mengurungkan tidak dapat mengembalikan wallpaper Anda saat ini. Layar kunci mempertahankan wallpapernya sendiri.</string>
     <string name="theme_own_icon_shape">Pertahankan bentuk ikon saya</string>
     <string name="theme_own_folder_shape">Pertahankan bentuk folder saya</string>
+    <string name="theme_own_pack">Pertahankan paket ikon saya</string>
+    <string name="theme_pack_missing">Dibuat untuk paket ikon %1$s, yang belum terinstal. Tema ini berfungsi tanpanya, dan mulai memakainya begitu Anda menginstalnya.</string>
+    <string name="theme_pack_get">Dapatkan paket ikon</string>
+    <plurals name="n_variants">
+        <item quantity="other">%1$d varian</item>
+    </plurals>
+    <string name="variant_first">Asli</string>
+    <string name="variant_rename">Ganti nama varian ini</string>
+    <string name="variant_delete">Hapus varian ini</string>
+    <string name="save_this_look">Simpan tampilan ini</string>
+    <string name="save_as_new">Tema baru</string>
+    <string name="save_as_variant">Varian dari %1$s</string>
+    <string name="save_replaces">Anda sudah punya tema dengan nama ini. Yang ini menggantikannya.</string>
+    <string name="save_as_dark">Mode gelap dari %1$s</string>
+    <string name="save_replaces_dark">Ini menggantikan tampilan tema ini dalam mode gelap saat ini.</string>
+    <string name="light_mode">Mode terang</string>
+    <string name="theme_version">Versi %1$s</string>
+    <string name="theme_have">Anda sudah punya versi %1$s dari tema ini. Yang ini versi %2$s.</string>
+    <string name="theme_replace">Ganti milik saya</string>
+    <string name="theme_update">Perbarui milik saya</string>
+    <string name="theme_replaced">Tema diganti</string>
+    <string name="theme_details">Nama, pembuat, dan versi</string>
+    <string name="theme_author">Pembuat</string>
+    <string name="theme_version_name">Versi</string>
+    <string name="theme_copy">Buat salinan</string>
+    <string name="theme_copy_name">%1$s, salinan</string>
     <string name="full_preview">Pratinjau</string>
     <string name="back_to_settings">Kembali ke setelan</string>
     <string name="save_look_first">Simpan dahulu tampilan saat ini</string>
@@ -659,7 +684,7 @@
     <string name="wallpaper_lock">Layar kunci</string>
     <string name="wallpaper_both">Layar utama dan layar kunci</string>
     <string name="wallpaper_done">Wallpaper telah dipasang.</string>
-    <string name="theme_unknown">Tidak dibawa, karena Mira belum memiliki yang serupa:</string>
+    <string name="theme_unknown">Dilewatkan, karena Mira tidak tahu artinya:</string>
     <string name="theme_apply">Gunakan tema ini</string>
     <string name="theme_applied">Tema diterapkan</string>
     <string name="theme_keep">Simpan untuk nanti</string>
@@ -667,6 +692,8 @@
     <string name="theme_saved">Tema disimpan</string>
     <string name="theme_delete">Hapus</string>
     <string name="error_theme_damaged">Tema ini rusak.</string>
+    <string name="error_theme_line">Tema ini tidak dapat dibaca: ada kesalahan di baris %1$d dalam filenya.</string>
+    <string name="error_newer_theme">Tema ini membutuhkan versi Mira yang lebih baru.</string>
     <string name="error_newer_nova_theme">Tema ini dibuat dengan Nova yang lebih baru daripada yang dikenal Mira.</string>
     <string name="theme_glass">Kaca</string>
     <string name="theme_ink">Tinta</string>
@@ -677,7 +704,10 @@
     <string name="theme_blossom">Bunga sakura</string>
     <string name="theme_lagoon">Laguna</string>
     <string name="theme_neon">Neon</string>
-    <string name="theme_neon_yellow">Neon kuning</string>
+    <string name="variant_cyan">Sian</string>
+    <string name="variant_yellow">Kuning</string>
+    <string name="variant_pink">Merah muda</string>
+    <string name="variant_green">Hijau</string>
     <string name="theme_blueprint">Cetak biru</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Bentuk aplikasi yang tidak ada</string>

@@ -88,6 +88,7 @@
     <string name="tap_to_connect">%1$s\nNhấn để kết nối</string>
     <string name="widget_missing">%1$s\nTiện ích chưa được cài đặt</string>
     <string name="search_icons">Tìm biểu tượng</string>
+    <string name="made_for">Dành cho %1$s</string>
     <string name="no_icons_found">Không tìm thấy biểu tượng nào</string>
     <string name="search_widgets">Tìm tiện ích</string>
     <string name="widgets_about">Nhấn vào một ứng dụng để xem tiện ích của ứng dụng đó. Nhấn vào một tiện ích để thêm, hoặc giữ rồi kéo đến vị trí mong muốn.</string>
@@ -320,7 +321,6 @@
     <string name="search_finds">Kết quả</string>
     <string name="keyboard">Bàn phím</string>
     <string name="night_colours">Màu của chế độ tối</string>
-    <string name="your_look">Lưu và nhập</string>
     <string name="settings_colours">Màu của phần cài đặt theo chủ đề</string>
     <string name="settings_colours_theme">Từ chủ đề của tôi</string>
     <string name="settings_colours_wallpaper">Từ hình nền</string>
@@ -602,7 +602,6 @@
     <string name="count_ongoing">Bao gồm thông báo thường trực</string>
     <string name="page_themes">Chủ đề</string>
     <string name="save_look">Lưu giao diện hiện tại làm chủ đề</string>
-    <string name="save_look_about">Lưu màu sắc, hình dạng, biểu tượng và nhãn hiện tại, không gồm ứng dụng hay thư mục</string>
     <string name="save_wallpaper">Lưu cả hình nền</string>
     <string name="save_wallpaper_choose">Android không cho Mira đọc hình nền này, vì vậy hãy chọn hình ảnh đó ngay bây giờ.</string>
     <string name="theme_name">Tên</string>
@@ -641,6 +640,32 @@
     <string name="theme_wallpaper_about">Hoàn tác không thể khôi phục hình nền hiện tại của bạn. Màn hình khóa giữ nguyên hình nền riêng.</string>
     <string name="theme_own_icon_shape">Giữ hình dạng biểu tượng của tôi</string>
     <string name="theme_own_folder_shape">Giữ hình dạng thư mục của tôi</string>
+    <string name="theme_own_pack">Giữ gói biểu tượng của tôi</string>
+    <string name="theme_pack_missing">Được làm cho gói biểu tượng %1$s, hiện chưa được cài đặt. Chủ đề vẫn hoạt động khi không có gói này và sẽ dùng nó ngay khi bạn cài đặt.</string>
+    <string name="theme_pack_get">Tải gói biểu tượng</string>
+    <plurals name="n_variants">
+        <item quantity="other">%1$d biến thể</item>
+    </plurals>
+    <string name="variant_first">Bản gốc</string>
+    <string name="variant_rename">Đổi tên biến thể này</string>
+    <string name="variant_delete">Xóa biến thể này</string>
+    <string name="save_this_look">Lưu giao diện này</string>
+    <string name="save_as_new">Một chủ đề mới</string>
+    <string name="save_as_variant">Một biến thể của %1$s</string>
+    <string name="save_replaces">Bạn đã có một chủ đề mang tên này. Chủ đề này sẽ thay thế nó.</string>
+    <string name="save_as_dark">Chế độ tối của %1$s</string>
+    <string name="save_replaces_dark">Giao diện này sẽ thay thế giao diện hiện tại của chủ đề ở chế độ tối.</string>
+    <string name="light_mode">Chế độ sáng</string>
+    <string name="theme_version">Phiên bản %1$s</string>
+    <string name="theme_have">Bạn đã có phiên bản %1$s của chủ đề này. Đây là phiên bản %2$s.</string>
+    <string name="theme_replace">Thay thế bản của tôi</string>
+    <string name="theme_update">Cập nhật bản của tôi</string>
+    <string name="theme_replaced">Đã thay thế chủ đề</string>
+    <string name="theme_details">Tên, tác giả và phiên bản</string>
+    <string name="theme_author">Tác giả</string>
+    <string name="theme_version_name">Phiên bản</string>
+    <string name="theme_copy">Tạo bản sao</string>
+    <string name="theme_copy_name">%1$s, bản sao</string>
     <string name="full_preview">Xem trước</string>
     <string name="back_to_settings">Quay lại phần cài đặt</string>
     <string name="save_look_first">Lưu giao diện hiện tại trước</string>
@@ -659,7 +684,7 @@
     <string name="wallpaper_lock">Màn hình khóa</string>
     <string name="wallpaper_both">Màn hình chính và màn hình khóa</string>
     <string name="wallpaper_done">Đã đặt hình nền.</string>
-    <string name="theme_unknown">Không được chuyển sang vì Mira chưa có gì tương tự:</string>
+    <string name="theme_unknown">Đã bỏ qua vì Mira không biết ý nghĩa:</string>
     <string name="theme_apply">Dùng chủ đề này</string>
     <string name="theme_applied">Đã áp dụng chủ đề</string>
     <string name="theme_keep">Để dành sau này</string>
@@ -667,6 +692,8 @@
     <string name="theme_saved">Đã lưu chủ đề</string>
     <string name="theme_delete">Xóa</string>
     <string name="error_theme_damaged">Chủ đề này bị hỏng.</string>
+    <string name="error_theme_line">Không thể đọc chủ đề này: có lỗi ở dòng %1$d trong tệp.</string>
+    <string name="error_newer_theme">Chủ đề này cần phiên bản Mira mới hơn.</string>
     <string name="error_newer_nova_theme">Chủ đề này được tạo bằng phiên bản Nova mới hơn phiên bản mà Mira biết.</string>
     <string name="theme_glass">Kính</string>
     <string name="theme_ink">Mực</string>
@@ -677,7 +704,10 @@
     <string name="theme_blossom">Hoa anh đào</string>
     <string name="theme_lagoon">Đầm phá</string>
     <string name="theme_neon">Neon</string>
-    <string name="theme_neon_yellow">Neon vàng</string>
+    <string name="variant_cyan">Lục lam</string>
+    <string name="variant_yellow">Vàng</string>
+    <string name="variant_pink">Hồng</string>
+    <string name="variant_green">Xanh lục</string>
     <string name="theme_blueprint">Bản vẽ kỹ thuật</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Hình dạng của ứng dụng còn thiếu</string>

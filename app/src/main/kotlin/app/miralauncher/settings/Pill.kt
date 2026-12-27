@@ -16,7 +16,7 @@ fun Context.pill(words: CharSequence, main: Boolean = false, act: Button.() -> U
     val accent = colorOf(androidx.appcompat.R.attr.colorAccent)
     val ink = if (main) Look.textOn(accent) else colorOf(android.R.attr.textColorPrimary) or (0xFF shl 24)
     val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf())
-    setTextColor(ColorStateList(states, intArrayOf(ColorUtils.setAlphaComponent(ink, 0x61), ink)))
+    always(ColorStateList(states, intArrayOf(ColorUtils.setAlphaComponent(ink, 0x61), ink)))
     val ground = if (main) accent else ColorUtils.setAlphaComponent(ink, 0x17)
     background = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 0x28)), Look.rounded(ground, dp(24).toFloat()), Look.rounded(Color.WHITE, dp(24).toFloat()))
     // It has its colours already: see Brush.

@@ -88,6 +88,7 @@
     <string name="tap_to_connect">%1$s\n輕觸即可連結</string>
     <string name="widget_missing">%1$s\n未安裝小工具</string>
     <string name="search_icons">搜尋圖示</string>
+    <string name="made_for">適用於%1$s</string>
     <string name="no_icons_found">找不到圖示</string>
     <string name="search_widgets">搜尋小工具</string>
     <string name="widgets_about">輕觸應用程式即可查看小工具。輕觸小工具即可新增，或按住並拖曳到想要的位置。</string>
@@ -320,7 +321,6 @@
     <string name="search_finds">結果</string>
     <string name="keyboard">鍵盤</string>
     <string name="night_colours">深色模式顏色</string>
-    <string name="your_look">儲存與匯入</string>
     <string name="settings_colours">讓設定的顏色與主題一致</string>
     <string name="settings_colours_theme">取自我的主題</string>
     <string name="settings_colours_wallpaper">取自桌布</string>
@@ -602,7 +602,6 @@
     <string name="count_ongoing">包含持續性通知</string>
     <string name="page_themes">主題</string>
     <string name="save_look">將目前外觀儲存為主題</string>
-    <string name="save_look_about">儲存目前的顏色、形狀、圖示和標籤，不含應用程式或資料夾</string>
     <string name="save_wallpaper">一併儲存桌布</string>
     <string name="save_wallpaper_choose">Android 不允許 Mira 讀取這張桌布，因此請現在選擇對應的圖片。</string>
     <string name="theme_name">名稱</string>
@@ -641,6 +640,32 @@
     <string name="theme_wallpaper_about">復原操作無法恢復目前的桌布。螢幕鎖定畫面會保留自己的桌布。</string>
     <string name="theme_own_icon_shape">保留我的圖示形狀</string>
     <string name="theme_own_folder_shape">保留我的資料夾形狀</string>
+    <string name="theme_own_pack">保留我的圖示包</string>
+    <string name="theme_pack_missing">這個主題是為圖示包「%1$s」製作的，但該圖示包尚未安裝。沒有它也能使用這個主題，安裝後會立即套用。</string>
+    <string name="theme_pack_get">取得圖示包</string>
+    <plurals name="n_variants">
+        <item quantity="other">%1$d 個變化版</item>
+    </plurals>
+    <string name="variant_first">原版</string>
+    <string name="variant_rename">重新命名這個變化版</string>
+    <string name="variant_delete">刪除這個變化版</string>
+    <string name="save_this_look">儲存這個外觀</string>
+    <string name="save_as_new">新主題</string>
+    <string name="save_as_variant">%1$s的變化版</string>
+    <string name="save_replaces">你已有同名的主題，這個主題會取代它。</string>
+    <string name="save_as_dark">%1$s的深色模式</string>
+    <string name="save_replaces_dark">這會取代這個主題目前在深色模式下的外觀。</string>
+    <string name="light_mode">淺色模式</string>
+    <string name="theme_version">版本 %1$s</string>
+    <string name="theme_have">你已有這個主題的版本 %1$s。這是版本 %2$s。</string>
+    <string name="theme_replace">取代我的主題</string>
+    <string name="theme_update">更新我的主題</string>
+    <string name="theme_replaced">已取代主題</string>
+    <string name="theme_details">名稱、作者和版本</string>
+    <string name="theme_author">作者</string>
+    <string name="theme_version_name">版本</string>
+    <string name="theme_copy">建立副本</string>
+    <string name="theme_copy_name">%1$s，副本</string>
     <string name="full_preview">預覽</string>
     <string name="back_to_settings">返回設定</string>
     <string name="save_look_first">先儲存目前外觀</string>
@@ -659,7 +684,7 @@
     <string name="wallpaper_lock">螢幕鎖定畫面</string>
     <string name="wallpaper_both">主畫面和螢幕鎖定畫面</string>
     <string name="wallpaper_done">桌布已設定。</string>
-    <string name="theme_unknown">以下項目未匯入，因為 Mira 還沒有類似的功能：</string>
+    <string name="theme_unknown">以下項目已略過，因為 Mira 不知道其含義：</string>
     <string name="theme_apply">使用這個主題</string>
     <string name="theme_applied">已套用主題</string>
     <string name="theme_keep">留著以後用</string>
@@ -667,6 +692,8 @@
     <string name="theme_saved">主題已儲存</string>
     <string name="theme_delete">刪除</string>
     <string name="error_theme_damaged">這個主題已損毀。</string>
+    <string name="error_theme_line">無法讀取這個主題：其檔案的第 %1$d 行有錯誤。</string>
+    <string name="error_newer_theme">這個主題需要較新版本的 Mira。</string>
     <string name="error_newer_nova_theme">這個主題是由比 Mira 支援版本更新的 Nova 所建立。</string>
     <string name="theme_glass">玻璃</string>
     <string name="theme_ink">墨水</string>
@@ -677,7 +704,10 @@
     <string name="theme_blossom">櫻花</string>
     <string name="theme_lagoon">潟湖</string>
     <string name="theme_neon">霓虹</string>
-    <string name="theme_neon_yellow">黃色霓虹</string>
+    <string name="variant_cyan">青色</string>
+    <string name="variant_yellow">黃色</string>
+    <string name="variant_pink">粉紅色</string>
+    <string name="variant_green">綠色</string>
     <string name="theme_blueprint">藍圖</string>
     <string name="theme_retro">復古</string>
     <string name="missing_shape">缺少的應用程式的形狀</string>

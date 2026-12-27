@@ -123,7 +123,7 @@ class WornRow(c: Context, private val set: ThemeSet, private val look: Int, priv
 fun chip(c: Context, name: Int, words: String, on: Boolean, act: () -> Unit) = TextView(c).apply {
     val primary = c.colorOf(android.R.attr.textColorPrimary); val accent = c.colorOf(androidx.appcompat.R.attr.colorAccent)
     id = name; text = words; textSize = 14f; gravity = Gravity.CENTER; minHeight = c.dp(40); minWidth = c.dp(48); maxLines = 2; isSelected = on
-    setPadding(c.dp(14), c.dp(4), c.dp(14), c.dp(4)); setTextColor(if (on) Look.textOn(accent) else primary)
+    setPadding(c.dp(14), c.dp(4), c.dp(14), c.dp(4)); always(if (on) Look.textOn(accent) else primary)
     background = if (on) Look.rounded(accent, c.dp(20).toFloat()) else Look.pressable(0, c.dp(20).toFloat()).apply { (getDrawable(0) as GradientDrawable).setStroke(c.dp(1), primary and 0x60FFFFFF) }
     setOnClickListener { if (!on) act() }
 }

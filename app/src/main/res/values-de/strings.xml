@@ -88,6 +88,7 @@
     <string name="tap_to_connect">%1$s\nZum Verbinden tippen</string>
     <string name="widget_missing">%1$s\nWidget nicht installiert</string>
     <string name="search_icons">Symbole suchen</string>
+    <string name="made_for">Für %1$s gemacht</string>
     <string name="no_icons_found">Keine Symbole gefunden</string>
     <string name="search_widgets">Widgets suchen</string>
     <string name="widgets_about">Tippe auf eine App, um ihre Widgets zu sehen. Tippe auf ein Widget, um es hinzuzufügen, oder halte es gedrückt und zieh es an seinen Platz.</string>
@@ -320,7 +321,6 @@
     <string name="search_finds">Ergebnisse</string>
     <string name="keyboard">Tastatur</string>
     <string name="night_colours">Farben im dunklen Modus</string>
-    <string name="your_look">Speichern und importieren</string>
     <string name="settings_colours">Farben der Einstellungen an das Design anpassen</string>
     <string name="settings_colours_theme">Aus meinem Design</string>
     <string name="settings_colours_wallpaper">Aus dem Hintergrundbild</string>
@@ -602,7 +602,6 @@
     <string name="count_ongoing">Laufende Benachrichtigungen einbeziehen</string>
     <string name="page_themes">Designs</string>
     <string name="save_look">Aktuelles Aussehen als Design speichern</string>
-    <string name="save_look_about">Behält die Farben, Formen, Symbole und Beschriftungen, die du jetzt hast, ohne Apps oder Ordner</string>
     <string name="save_wallpaper">Auch das Hintergrundbild speichern</string>
     <string name="save_wallpaper_choose">Android lässt Mira dieses Hintergrundbild nicht lesen. Wähle deshalb als Nächstes das Bild dazu aus.</string>
     <string name="theme_name">Name</string>
@@ -641,6 +640,33 @@
     <string name="theme_wallpaper_about">Dein jetziges Hintergrundbild lässt sich mit „Rückgängig“ nicht zurückholen. Der Sperrbildschirm behält sein eigenes.</string>
     <string name="theme_own_icon_shape">Meine Symbolform behalten</string>
     <string name="theme_own_folder_shape">Meine Ordnerform behalten</string>
+    <string name="theme_own_pack">Mein Symbolpaket behalten</string>
+    <string name="theme_pack_missing">Gemacht für das Symbolpaket %1$s, das nicht installiert ist. Das Design funktioniert auch ohne und verwendet es, sobald du es installierst.</string>
+    <string name="theme_pack_get">Symbolpaket holen</string>
+    <plurals name="n_variants">
+        <item quantity="one">%1$d Variante</item>
+        <item quantity="other">%1$d Varianten</item>
+    </plurals>
+    <string name="variant_first">Original</string>
+    <string name="variant_rename">Diese Variante umbenennen</string>
+    <string name="variant_delete">Diese Variante löschen</string>
+    <string name="save_this_look">Dieses Aussehen speichern</string>
+    <string name="save_as_new">Ein neues Design</string>
+    <string name="save_as_variant">Eine Variante von %1$s</string>
+    <string name="save_replaces">Du hast schon ein Design mit diesem Namen. Es wird hierdurch ersetzt.</string>
+    <string name="save_as_dark">Der dunkle Modus von %1$s</string>
+    <string name="save_replaces_dark">Ersetzt, wie dieses Design jetzt im dunklen Modus aussieht.</string>
+    <string name="light_mode">Heller Modus</string>
+    <string name="theme_version">Version %1$s</string>
+    <string name="theme_have">Du hast schon Version %1$s dieses Designs. Das hier ist Version %2$s.</string>
+    <string name="theme_replace">Meines ersetzen</string>
+    <string name="theme_update">Meines aktualisieren</string>
+    <string name="theme_replaced">Design ersetzt</string>
+    <string name="theme_details">Name, Autor und Version</string>
+    <string name="theme_author">Autor</string>
+    <string name="theme_version_name">Version</string>
+    <string name="theme_copy">Eine Kopie erstellen</string>
+    <string name="theme_copy_name">%1$s, Kopie</string>
     <string name="full_preview">Vorschau</string>
     <string name="back_to_settings">Zurück zu den Einstellungen</string>
     <string name="save_look_first">Zuerst mein jetziges Aussehen speichern</string>
@@ -659,7 +685,7 @@
     <string name="wallpaper_lock">Sperrbildschirm</string>
     <string name="wallpaper_both">Startbildschirm und Sperrbildschirm</string>
     <string name="wallpaper_done">Das Hintergrundbild wurde festgelegt.</string>
-    <string name="theme_unknown">Nicht übernommen, weil Mira noch nichts Vergleichbares hat:</string>
+    <string name="theme_unknown">Weggelassen, weil Mira nicht weiß, was es bedeutet:</string>
     <string name="theme_apply">Dieses Design verwenden</string>
     <string name="theme_applied">Design in Verwendung</string>
     <string name="theme_keep">Für später behalten</string>
@@ -667,6 +693,8 @@
     <string name="theme_saved">Design gespeichert</string>
     <string name="theme_delete">Löschen</string>
     <string name="error_theme_damaged">Dieses Design ist beschädigt.</string>
+    <string name="error_theme_line">Dieses Design kann nicht gelesen werden: In Zeile %1$d der Datei ist ein Fehler.</string>
+    <string name="error_newer_theme">Dieses Design braucht eine neuere Version von Mira.</string>
     <string name="error_newer_nova_theme">Dieses Design wurde mit einer neueren Version von Nova erstellt, als Mira kennt.</string>
     <string name="theme_glass">Glas</string>
     <string name="theme_ink">Tinte</string>
@@ -677,7 +705,10 @@
     <string name="theme_blossom">Blüte</string>
     <string name="theme_lagoon">Lagune</string>
     <string name="theme_neon">Neon</string>
-    <string name="theme_neon_yellow">Gelbes Neon</string>
+    <string name="variant_cyan">Cyan</string>
+    <string name="variant_yellow">Gelb</string>
+    <string name="variant_pink">Pink</string>
+    <string name="variant_green">Grün</string>
     <string name="theme_blueprint">Blaupause</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Form fehlender Apps</string>

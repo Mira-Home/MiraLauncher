@@ -24,7 +24,7 @@ object ThemePicture {
 
     /** Two that have this in common look the same, for a theme and the settings that it leaves to the user. */
     fun sameness(c: Context, t: Theme, dark: Boolean? = null): Any {
-        val app = App.of(c); val all = Themes(app); val n = dark ?: all.isDark(t); val h = t.half(n); val now = Prefs(c, all.then(t, n)); val uses = listOf(P.iconShape, P.folderIconShape, P.nightMode, P.glass, P.iconStyle, P.monochrome, P.iconTile, P.iconGlyph, P.iconManyTiles, P.searchBarColor, P.searchBarRadius, P.folderIconColor, P.drawerColor, P.dockColor, P.dockRadius, P.nightColor, P.nightTargets, P.nightBlack, P.blackExcept) + P.nightOwn.values + P.iconTiles
+        val app = App.of(c); val all = Themes(app); val n = all.isDark(t, dark); val h = t.half(n); val now = Prefs(c, all.then(t, n)); val uses = listOf(P.iconShape, P.folderIconShape, P.nightMode, P.glass, P.iconStyle, P.monochrome, P.iconTile, P.iconGlyph, P.iconManyTiles, P.searchBarColor, P.searchBarRadius, P.folderIconColor, P.drawerColor, P.dockColor, P.dockRadius, P.nightColor, P.nightTargets, P.nightBlack, P.blackExcept) + P.nightOwn.values + P.iconTiles
         return listOf(h.painted, h.wallpaper?.contentHashCode(), n) + uses.map { now[it] }
     }
 
@@ -38,7 +38,7 @@ object ThemePicture {
 
     fun draw(c: Context, t: Theme, w: Int, h: Int, /** Without a wallpaper of its own, leaves the background open. */ clear: Boolean = false,
         /** Off if the user does not want the theme's wallpaper. */ hang: Boolean = true, /** Icons that the user has chosen, which come first. */ own: List<ByteArray> = emptyList(), restyle: Boolean = false, /** As it is in the dark, or by day. Null: as it would be now. */ dark: Boolean? = null): Bitmap {
-        val app = App.of(c); val all = Themes(app); val night = dark ?: all.isDark(t); val now = Prefs(c, all.then(t, night))
+        val app = App.of(c); val all = Themes(app); val night = all.isDark(t, dark); val now = Prefs(c, all.then(t, night))
         fun <T : Any> get(p: Pref<T>): T = now[p]
         fun shape(p: Pref<String>): String = get(p).let { if (it == "PACK" || it == "CUSTOM") "DEFAULT" else it }
         fun color(p: Pref<Int>, own: String) = if (!night) get(p) else if (get(P.nightBlack) && Look.blackens(own, ::get) && P.nightOwn.getValue(own).key !in get(P.blackExcept)) Color.BLACK else get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: Look.atNight(own, ::get)

@@ -88,6 +88,7 @@
     <string name="tap_to_connect">%1$s\nBağlamak için dokunun</string>
     <string name="widget_missing">%1$s\nWidget yüklü değil</string>
     <string name="search_icons">Simge ara</string>
+    <string name="made_for">%1$s için yapılanlar</string>
     <string name="no_icons_found">Simge bulunamadı</string>
     <string name="search_widgets">Widget ara</string>
     <string name="widgets_about">Widget’larını görmek için bir uygulamaya dokunun. Eklemek için bir widget’a dokunun veya yerleştirmek için basılı tutup sürükleyin.</string>
@@ -320,7 +321,6 @@
     <string name="search_finds">Sonuçlar</string>
     <string name="keyboard">Klavye</string>
     <string name="night_colours">Koyu mod renkleri</string>
-    <string name="your_look">Kaydetme ve içe aktarma</string>
     <string name="settings_colours">Ayarların renklerini temaya uydur</string>
     <string name="settings_colours_theme">Temamdan</string>
     <string name="settings_colours_wallpaper">Duvar kağıdından</string>
@@ -602,7 +602,6 @@
     <string name="count_ongoing">Kalıcı bildirimleri dahil et</string>
     <string name="page_themes">Temalar</string>
     <string name="save_look">Geçerli görünümü tema olarak kaydet</string>
-    <string name="save_look_about">Şu anki renkleri, şekilleri, simgeleri ve etiketleri kaydeder; uygulamalar veya klasörler dahil değildir</string>
     <string name="save_wallpaper">Duvar kağıdını da kaydet</string>
     <string name="save_wallpaper_choose">Android, Mira’nın bu duvar kağıdını okumasına izin vermiyor. Bu yüzden şimdi resmini seçin.</string>
     <string name="theme_name">Ad</string>
@@ -641,6 +640,33 @@
     <string name="theme_wallpaper_about">Geri almak, geçerli duvar kağıdınızı geri getiremez. Kilit ekranı kendi duvar kağıdını korur.</string>
     <string name="theme_own_icon_shape">Simge şeklim kalsın</string>
     <string name="theme_own_folder_shape">Klasör şeklim kalsın</string>
+    <string name="theme_own_pack">Simge paketim kalsın</string>
+    <string name="theme_pack_missing">Yüklü olmayan %1$s simge paketi için yapılmış. Tema onsuz da çalışır ve siz yükler yüklemez onu kullanmaya başlar.</string>
+    <string name="theme_pack_get">Simge paketini edin</string>
+    <plurals name="n_variants">
+        <item quantity="one">%1$d çeşit</item>
+        <item quantity="other">%1$d çeşit</item>
+    </plurals>
+    <string name="variant_first">Özgün</string>
+    <string name="variant_rename">Bu çeşidi yeniden adlandır</string>
+    <string name="variant_delete">Bu çeşidi sil</string>
+    <string name="save_this_look">Bu görünümü kaydet</string>
+    <string name="save_as_new">Yeni bir tema</string>
+    <string name="save_as_variant">%1$s temasının bir çeşidi</string>
+    <string name="save_replaces">Bu adda bir temanız var. Bu onun yerine geçer.</string>
+    <string name="save_as_dark">%1$s temasının koyu modu</string>
+    <string name="save_replaces_dark">Bu temanın koyu moddaki şimdiki görünümünün yerine geçer.</string>
+    <string name="light_mode">Açık mod</string>
+    <string name="theme_version">Sürüm %1$s</string>
+    <string name="theme_have">Bu temanın %1$s sürümü sizde zaten var. Bu, %2$s sürümü.</string>
+    <string name="theme_replace">Benimkini değiştir</string>
+    <string name="theme_update">Benimkini güncelle</string>
+    <string name="theme_replaced">Tema değiştirildi</string>
+    <string name="theme_details">Ad, hazırlayan ve sürüm</string>
+    <string name="theme_author">Hazırlayan</string>
+    <string name="theme_version_name">Sürüm</string>
+    <string name="theme_copy">Kopyasını oluştur</string>
+    <string name="theme_copy_name">%1$s, kopya</string>
     <string name="full_preview">Önizleme</string>
     <string name="back_to_settings">Ayarlara dön</string>
     <string name="save_look_first">Önce geçerli görünümü kaydet</string>
@@ -659,7 +685,7 @@
     <string name="wallpaper_lock">Kilit ekranı</string>
     <string name="wallpaper_both">Ana ekran ve kilit ekranı</string>
     <string name="wallpaper_done">Duvar kağıdı ayarlandı.</string>
-    <string name="theme_unknown">Mira’da henüz benzeri olmadığı için aktarılmayanlar:</string>
+    <string name="theme_unknown">Mira ne anlama geldiğini bilmediği için dışarıda bırakılanlar:</string>
     <string name="theme_apply">Bu temayı kullan</string>
     <string name="theme_applied">Tema uygulandı</string>
     <string name="theme_keep">Sonrası için sakla</string>
@@ -667,6 +693,8 @@
     <string name="theme_saved">Tema kaydedildi</string>
     <string name="theme_delete">Sil</string>
     <string name="error_theme_damaged">Bu tema bozuk.</string>
+    <string name="error_theme_line">Bu tema okunamıyor: dosyasının %1$d. satırında bir hata var.</string>
+    <string name="error_newer_theme">Bu tema için Mira’nın daha yeni bir sürümü gerekiyor.</string>
     <string name="error_newer_nova_theme">Bu tema, Mira’nın bildiğinden daha yeni bir Nova ile oluşturulmuş.</string>
     <string name="theme_glass">Cam</string>
     <string name="theme_ink">Mürekkep</string>
@@ -677,7 +705,10 @@
     <string name="theme_blossom">Kiraz çiçeği</string>
     <string name="theme_lagoon">Lagün</string>
     <string name="theme_neon">Neon</string>
-    <string name="theme_neon_yellow">Sarı neon</string>
+    <string name="variant_cyan">Camgöbeği</string>
+    <string name="variant_yellow">Sarı</string>
+    <string name="variant_pink">Pembe</string>
+    <string name="variant_green">Yeşil</string>
     <string name="theme_blueprint">Teknik çizim</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Eksik uygulamaların şekli</string>

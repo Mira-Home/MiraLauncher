@@ -8,8 +8,17 @@ lines that were added since the one before it, and a release lists all of its se
 ### Added
 
 - With the phone on its side, the dock can be at the right, at the left, or along the whole bottom: Settings › Dock › Landscape.
-- Ten more built-in themes, each with a look of its own: Mira, Aurora, Dune, Forest, Blossom, Lagoon, Neon, Yellow neon, Blueprint and
-  Retro.
+- Nine more built-in themes, each with a look of its own: Mira, Aurora, Dune, Forest, Blossom, Lagoon, Neon, Blueprint and Retro.
+- A theme can have variants. Neon comes in cyan, yellow, pink and green. You switch between them on the page with the themes, and can save your
+  own look as a variant of a theme you have.
+- A theme can look different in dark mode: other icons, names and colors, and another wallpaper. Mira changes over by itself. Save your look as
+  the dark mode of one of your themes, or look at both sides on the theme's page.
+- Themes have an author and a version. If you open a newer version of a theme you have, Mira offers to update yours.
+- Theme files are plain text that you can read and change with any text editor. [The guide](docs/THEME_FORMAT.md) explains all of it. If there
+  is a mistake in a file, Mira names the line.
+- A theme can name the icon pack it is made for. If you don't have that, the theme works without it, has a button that leads to it in the app store,
+  and starts to use it once it is installed. You can also keep your own icon pack.
+- When you choose an icon from an icon pack, the ones made for that app come first and are larger. Icons that move do so in the list, too.
 - With the apps in the drawer on a card, each app can have a card of its own: Settings › App drawer › Background and cards.
 - The weather can come from another app instead of the internet. In that case Mira itself doesn't go online for it. Settings › Cards ›
   Weather has the choice:
@@ -35,7 +44,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 - The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
 - Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.
-- The page with the themes opens at once, and their pictures follow.
+- The page with the themes opens at once, and their pictures follow. The one you use is at the top, then come yours and the built-in ones.
+- The page of a theme has the colors that the settings will have with it.
 - The list of label fonts shows each name in its own font.
 - The question for the icon style shows one of your apps in each style. Those for page transitions and for how the app drawer, folders and
   apps open play each animation on a small phone, two in a row. The one for the page indicator shows each of them while pages turn.

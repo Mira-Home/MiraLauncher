@@ -438,7 +438,7 @@ class Themes(private val app: App) {
         endTrial()
         val was = app.prefs.snapshot(); val t = with(c.theme, c.mine); val then = then(t, c.dark) + (c.restyle?.let { mapOf(P.styleOwnIcons.key to it) } ?: emptyMap()) +
             // The other half than the one for now.
-            (c.dark?.takeIf { it != isDark(t) }?.let { mapOf(P.nightMode.key to if (it) "ALWAYS" else "OFF") } ?: emptyMap())
+            (isDark(t, c.dark).takeIf { it != isDark(t) }?.let { mapOf(P.nightMode.key to if (it) "ALWAYS" else "OFF") } ?: emptyMap())
         trial.writeText(JSONObject().apply { then.keys.forEach { k -> put(k, JSONArray(listOf(json(was[k])))) } }.toString())
         app.prefs.restore(then); app.changed()
     }
@@ -447,12 +447,12 @@ class Themes(private val app: App) {
         try { val o = JSONObject(trial.readText()); app.prefs.restore(o.keys().asSequence().associateWith { value(o.getJSONArray(it).get(0)) }) } catch (_: JSONException) { }
         trial.delete(); app.changed(); turn()
     }
-    /** Whether it would be dark if [t] were on now. */
-    fun isDark(t: Theme) = Look.isNight(Prefs(app, earlier() + t.settings))
+    /** Whether it would be dark if [t] were on now. [asIf]: rather than that, if [t] can be both. */
+    fun isDark(t: Theme, asIf: Boolean? = null) = asIf?.takeIf { changes(t) } ?: Look.isNight(Prefs(app, earlier() + t.settings))
     /** Whether [t] is not always light or always dark. */
     fun changes(t: Theme) = Prefs(app, earlier() + t.settings)[P.nightMode] in setOf("SYSTEM", "TIME")
     /** The settings that would be others with [t], and what they would be. */
-    fun then(t: Theme, dark: Boolean? = null): Map<String, Any?> = earlier() + possible(t.half(dark ?: isDark(t))).filterKeys { it in ThemeFile.keys }
+    fun then(t: Theme, dark: Boolean? = null): Map<String, Any?> = earlier() + possible(t.half(isDark(t, dark))).filterKeys { it in ThemeFile.keys }
 
     /** Puts a theme on. What an earlier one changed is put back first, so that looks do not pile up, except where the user has since chosen something else. */
     fun apply(t: Theme, note: JSONObject.() -> Unit = {}) {

@@ -88,6 +88,7 @@
     <string name="tap_to_connect">%1$s\nकनेक्ट करने के लिए टैप करें</string>
     <string name="widget_missing">%1$s\nविजेट इंस्टॉल नहीं है</string>
     <string name="search_icons">आइकॉन खोजें</string>
+    <string name="made_for">%1$s के लिए बने</string>
     <string name="no_icons_found">कोई आइकॉन नहीं मिला</string>
     <string name="search_widgets">विजेट खोजें</string>
     <string name="widgets_about">किसी ऐप के विजेट देखने के लिए उस पर टैप करें। विजेट जोड़ने के लिए उस पर टैप करें या उसे दबाकर रखें और खींचकर सही जगह पर रखें।</string>
@@ -320,7 +321,6 @@
     <string name="search_finds">नतीजे</string>
     <string name="keyboard">कीबोर्ड</string>
     <string name="night_colours">गहरे रंग वाले मोड के रंग</string>
-    <string name="your_look">सेव और इंपोर्ट करना</string>
     <string name="settings_colours">सेटिंग के रंग थीम से मिलाएं</string>
     <string name="settings_colours_theme">मेरी थीम से</string>
     <string name="settings_colours_wallpaper">वॉलपेपर से</string>
@@ -602,7 +602,6 @@
     <string name="count_ongoing">जारी सूचनाएं शामिल करें</string>
     <string name="page_themes">थीम</string>
     <string name="save_look">मौजूदा रंग-रूप को थीम के तौर पर सेव करें</string>
-    <string name="save_look_about">मौजूदा रंग, आकार, आइकॉन और लेबल सेव करता है, ऐप या फ़ोल्डर नहीं</string>
     <string name="save_wallpaper">वॉलपेपर भी सेव करें</string>
     <string name="save_wallpaper_choose">Android, Mira को यह वॉलपेपर पढ़ने नहीं देता, इसलिए अब इसकी इमेज चुनें।</string>
     <string name="theme_name">नाम</string>
@@ -641,6 +640,33 @@
     <string name="theme_wallpaper_about">पहले जैसा करने पर आपका मौजूदा वॉलपेपर वापस नहीं आ सकता। लॉक स्क्रीन का अपना वॉलपेपर बना रहता है।</string>
     <string name="theme_own_icon_shape">मेरे आइकॉन का आकार रहने दें</string>
     <string name="theme_own_folder_shape">मेरे फ़ोल्डर का आकार रहने दें</string>
+    <string name="theme_own_pack">मेरा आइकॉन पैक रहने दें</string>
+    <string name="theme_pack_missing">यह आइकॉन पैक %1$s के लिए बनी है, जो इंस्टॉल नहीं है। थीम इसके बिना भी काम करती है और इसे इंस्टॉल करते ही इस्तेमाल करने लगेगी।</string>
+    <string name="theme_pack_get">आइकॉन पैक पाएं</string>
+    <plurals name="n_variants">
+        <item quantity="one">%1$d वैरिएंट</item>
+        <item quantity="other">%1$d वैरिएंट</item>
+    </plurals>
+    <string name="variant_first">मूल</string>
+    <string name="variant_rename">इस वैरिएंट का नाम बदलें</string>
+    <string name="variant_delete">यह वैरिएंट मिटाएं</string>
+    <string name="save_this_look">यह रंग-रूप सेव करें</string>
+    <string name="save_as_new">एक नई थीम</string>
+    <string name="save_as_variant">%1$s का एक वैरिएंट</string>
+    <string name="save_replaces">आपके पास इस नाम की एक थीम है। यह उसकी जगह ले लेगी।</string>
+    <string name="save_as_dark">%1$s का गहरे रंग वाला मोड</string>
+    <string name="save_replaces_dark">इससे गहरे रंग वाले मोड में इस थीम का मौजूदा रंग-रूप बदल जाएगा।</string>
+    <string name="light_mode">हल्के रंग वाला मोड</string>
+    <string name="theme_version">वर्शन %1$s</string>
+    <string name="theme_have">आपके पास इस थीम का वर्शन %1$s पहले से है। यह वर्शन %2$s है।</string>
+    <string name="theme_replace">मेरी थीम बदलें</string>
+    <string name="theme_update">मेरी थीम अपडेट करें</string>
+    <string name="theme_replaced">थीम बदल दी गई</string>
+    <string name="theme_details">नाम, बनाने वाले और वर्शन</string>
+    <string name="theme_author">बनाने वाले</string>
+    <string name="theme_version_name">वर्शन</string>
+    <string name="theme_copy">कॉपी बनाएं</string>
+    <string name="theme_copy_name">%1$s, कॉपी</string>
     <string name="full_preview">झलक</string>
     <string name="back_to_settings">सेटिंग पर वापस जाएं</string>
     <string name="save_look_first">पहले मौजूदा रंग-रूप सेव करें</string>
@@ -659,7 +685,7 @@
     <string name="wallpaper_lock">लॉक स्क्रीन</string>
     <string name="wallpaper_both">होम स्क्रीन और लॉक स्क्रीन</string>
     <string name="wallpaper_done">वॉलपेपर सेट हो गया।</string>
-    <string name="theme_unknown">इन्हें साथ नहीं लाया गया, क्योंकि Mira में अभी ऐसा कुछ नहीं है:</string>
+    <string name="theme_unknown">इन्हें छोड़ दिया गया, क्योंकि Mira को इनका मतलब नहीं पता:</string>
     <string name="theme_apply">यह थीम इस्तेमाल करें</string>
     <string name="theme_applied">थीम लागू की गई</string>
     <string name="theme_keep">बाद के लिए रखें</string>
@@ -667,6 +693,8 @@
     <string name="theme_saved">थीम सेव की गई</string>
     <string name="theme_delete">मिटाएं</string>
     <string name="error_theme_damaged">यह थीम खराब है।</string>
+    <string name="error_theme_line">यह थीम पढ़ी नहीं जा सकती: इसकी फ़ाइल की लाइन %1$d में गलती है।</string>
+    <string name="error_newer_theme">इस थीम के लिए Mira का नया वर्शन चाहिए।</string>
     <string name="error_newer_nova_theme">यह थीम Nova के ऐसे नए वर्शन से बनी है जिसे Mira अभी नहीं पहचानता।</string>
     <string name="theme_glass">कांच</string>
     <string name="theme_ink">स्याही</string>
@@ -677,7 +705,10 @@
     <string name="theme_blossom">फूल</string>
     <string name="theme_lagoon">लैगून</string>
     <string name="theme_neon">नियॉन</string>
-    <string name="theme_neon_yellow">पीला नियॉन</string>
+    <string name="variant_cyan">सियान</string>
+    <string name="variant_yellow">पीला</string>
+    <string name="variant_pink">गुलाबी</string>
+    <string name="variant_green">हरा</string>
     <string name="theme_blueprint">ब्लूप्रिंट</string>
     <string name="theme_retro">रेट्रो</string>
     <string name="missing_shape">गायब ऐप का आकार</string>

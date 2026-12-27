@@ -422,7 +422,6 @@
     <string name="search_finds">Results</string>
     <string name="keyboard">Keyboard</string>
     <string name="night_colours">Dark mode colours</string>
-    <string name="your_look">Save and import</string>
     <!-- Which colours the settings themselves have -->
     <string name="settings_colours">Match Settings colours to theme</string>
     <string name="settings_colours_theme">From my theme</string>
@@ -740,7 +739,6 @@
     <!-- Settings: themes. A theme is a look: colours, shapes and icon style, not the apps or where they are -->
     <string name="page_themes">Themes</string>
     <string name="save_look">Save current look as theme</string>
-    <string name="save_look_about">Keeps the colours, shapes, icons and labels you have now, without apps or folders</string>
     <string name="save_wallpaper">Save the wallpaper too</string>
     <string name="save_wallpaper_choose">Android does not let Mira read this wallpaper, so choose its picture next.</string>
     <string name="theme_name">Name</string>
@@ -789,8 +787,8 @@
     <string name="theme_pack_get">Get the icon pack</string>
     <!-- A theme can have several variants, such as one with yellow icons and one with pink ones -->
     <plurals name="n_variants">
-        <item quantity="one">%d variant</item>
-        <item quantity="other">%d variants</item>
+        <item quantity="one">%1$d variant</item>
+        <item quantity="other">%1$d variants</item>
     </plurals>
     <!-- Name of the variant that was there before others were added -->
     <string name="variant_first">Original</string>
@@ -802,13 +800,13 @@
     <!-- %1$s is a theme -->
     <string name="save_as_variant">A variant of %1$s</string>
     <!-- Below the field for the name of a theme that is being saved -->
+    <string name="save_replaces">You have a theme with this name. This replaces it.</string>
     <!-- %1$s is a theme that the user has. The look there is now becomes what that theme looks like in dark mode -->
     <string name="save_as_dark">The dark mode of %1$s</string>
     <!-- That theme looks different in dark mode already -->
     <string name="save_replaces_dark">It replaces how this theme looks in dark mode now.</string>
     <!-- Next to “Dark mode”: shows how a theme looks when dark mode is off -->
     <string name="light_mode">Light mode</string>
-    <string name="save_replaces">You have a theme with this name. This replaces it.</string>
     <string name="theme_version">Version %1$s</string>
     <!-- Both are versions, such as 1.2 -->
     <string name="theme_have">You already have version %1$s of this theme. This is version %2$s.</string>

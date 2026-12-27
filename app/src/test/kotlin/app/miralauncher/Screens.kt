@@ -15,12 +15,14 @@ import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
+import app.miralauncher.backup.Themes
 import app.miralauncher.model.Box
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.settings.GroupsActivity
+import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.Hole
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.PickerActivity
@@ -68,6 +70,11 @@ object Screens {
     private fun window(c: Class<out android.app.Activity>, page: String? = null): ((View) -> Unit) -> Unit = { look ->
         ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); whole(it.window.decorView); look(it.window.decorView) } }
     }
+    /** The page of one of Mira's own themes. It starts anew for the colours of the theme. */
+    private fun theme(id: String): ((View) -> Unit) -> Unit = { look ->
+        val at = Themes(TestPhone.app).ready().indexOfFirst { it.id == id }
+        ActivityScenario.launch<ImportActivity>(Intent(TestPhone.app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_READY, "$at")).use { s -> repeat(3) { s.onActivity { settle() } }; s.onActivity { look(it.window.decorView) } }
+    }
     /** One page looks through all icons before it says what it found, and that is a part of it. */
     private fun whole(v: View) { val end = System.currentTimeMillis() + 10_000; while (v.findViewById<android.widget.TextView>(R.id.fill_time)?.text?.isEmpty() == true && System.currentTimeMillis() < end) { Thread.sleep(20); settle() } }
     private val cardWidgets: ((View) -> Unit) -> Unit = { look ->
@@ -86,5 +93,6 @@ object Screens {
         "home" to home {}, "drawer" to home { it.openDrawer() }, "search" to home { it.openSearch("a") }, "empty search" to home { it.openSearch() }, "widgets" to home { it.openWidgets(); drawn() }, "page previews" to home { it.openPreviews() },
         "editor" to home { a -> a.shown().filterIsInstance<GestureLayer>().first().onLongPress!!() }, "menu at the edge" to home { it.hold("Mail") }, "menu" to home { it.hold("Maps") }, "folder" to home { a -> a.openFolder(TestPhone.app.store.items.first { it.id == 900L }, a.shown().filterIsInstance<IconView>().first { it.label == "Games" }) },
         "widgets of a card" to cardWidgets, "setup" to window(SetupActivity::class.java), "groups" to window(GroupsActivity::class.java), "settings" to window(SettingsScreen::class.java),
+        "theme, light and dark" to theme("mira.glass"), "theme with variants" to theme("mira.neon"),
     ) + Page.TITLES.keys.associate { "settings $it" to window(SettingsScreen::class.java, it) }
 }
