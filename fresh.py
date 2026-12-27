@@ -13,7 +13,12 @@ def seen(pattern, pkg=N, r=None):
         if (pkg is None or n.get('package') == pkg) and re.fullmatch(pattern, label(n), re.I | re.S):
             b = box(n)
             if b[2] > b[0] and b[3] > b[1] and b[1] < H * .97: return n
-def press(pattern, down=8, pkg=N, wait=1.2, up_first=False):
+def pull(a, b):
+    """Scrolls as far as the finger goes and no further: what flies on can fly past what is looked for."""
+    t = d.touch; t.down(W // 2, int(H * a))
+    for i in range(1, 9): t.move(W // 2, int(H * (a + (b - a) * i / 8))); time.sleep(.015)
+    time.sleep(.25); t.up(W // 2, int(H * b)); time.sleep(.5)
+def press(pattern, down=16, pkg=N, wait=1.2, up_first=False):
     """Taps what is called that, scrolling for it if it has to."""
     last = None
     for _ in range(down + 1):
@@ -21,7 +26,7 @@ def press(pattern, down=8, pkg=N, wait=1.2, up_first=False):
         if n is not None and box(n)[3] - box(n)[1] > 20: tap(n); time.sleep(wait); return True
         x = shot()
         if last is not None and differ(x, last) < .001: break
-        last = x; d.swipe(W // 2, int(H * .74), W // 2, int(H * .38), .3); time.sleep(.6)
+        last = x; pull(.76, .34)
     say('  no', pattern); return False
 def idle(rid_, r=None): return next((n for n in mine(tree() if r is None else r) if rid(n) == rid_), None)
 def crash(where):
