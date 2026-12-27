@@ -884,10 +884,9 @@
     <string name="match_home_size">Sama grando kiel sur la hejmekrano</string>
     <string name="widget_radius">Radiuso de anguloj de fenestraĵoj</string>
     <string name="widget_style">Aspekto de fenestraĵoj de aliaj aplikaĵoj</string>
-    <string name="widget_style_about">Fonoj, skribaĵoj kaj simboloj transprenas la kolorojn de viaj dosierujoj. Bildoj restas kiaj ili estas, kaj ankaŭ fenestraĵoj desegnitaj kiel unu bildo. Por elekti nur por unu fenestraĵo, tenu ĝin.</string>
+    <string name="widget_style_about">Fonoj, skribaĵoj kaj simboloj transprenas la kolorojn de viaj dosierujoj. Fenestraĵo sen fono ne ricevas fonon. Kun vitro ankaŭ malgrandaj desegnaĵoj, ekzemple tiuj de la vetero, estas el vitro. Fotoj restas kiaj ili estas, kaj ankaŭ fenestraĵoj desegnitaj kiel unu bildo. Por elekti nur por unu fenestraĵo, tenu ĝin.</string>
     <string name="widget_style_own">Kiel la aplikaĵo faris ĝin</string>
     <string name="widget_style_theme">Laŭ la etoso</string>
-    <string name="widget_style_glass">Vitro</string>
     <string name="widget_style_same">Kiel ĉiuj fenestraĵoj</string>
     <string name="menu_widget_style">Aspekto</string>
     <string name="drop_targets">Celoj dum ŝovado</string>

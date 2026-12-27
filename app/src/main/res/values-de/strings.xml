@@ -884,10 +884,9 @@
     <string name="match_home_size">Symbolgröße des Startbildschirms übernehmen</string>
     <string name="widget_radius">Eckenradius der Widgets</string>
     <string name="widget_style">Aussehen der Widgets anderer Apps</string>
-    <string name="widget_style_about">Hintergründe, Schrift und Symbole übernehmen die Farben deiner Ordner. Bilder bleiben, wie sie sind, ebenso Widgets, die als ein einziges Bild gezeichnet sind. Um nur für ein Widget zu wählen, halte es gedrückt.</string>
+    <string name="widget_style_about">Hintergründe, Schrift und Symbole übernehmen die Farben deiner Ordner. Ein Widget ohne Hintergrund bekommt keinen. Bei Glas sind auch kleine Zeichnungen wie die vom Wetter aus Glas. Fotos bleiben, wie sie sind, ebenso Widgets, die als ein einziges Bild gezeichnet sind. Um nur für ein Widget zu wählen, halte es gedrückt.</string>
     <string name="widget_style_own">Wie von der App vorgesehen</string>
     <string name="widget_style_theme">Passend zum Design</string>
-    <string name="widget_style_glass">Glas</string>
     <string name="widget_style_same">Wie alle Widgets</string>
     <string name="menu_widget_style">Aussehen</string>
     <string name="drop_targets">Ziele beim Ziehen</string>

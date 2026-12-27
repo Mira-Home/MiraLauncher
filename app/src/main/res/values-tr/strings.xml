@@ -884,10 +884,9 @@
     <string name="match_home_size">Ana ekrandaki simge boyutuna uydur</string>
     <string name="widget_radius">Widget köşe yarıçapı</string>
     <string name="widget_style">Diğer uygulamaların widget görünümü</string>
-    <string name="widget_style_about">Arka planlar, yazılar ve simgeler klasörlerinizin renklerini alır. Resimler olduğu gibi kalır; tek bir resim olarak çizilmiş widget’lar da öyle. Yalnızca bir widget için seçmek üzere ona basılı tutun.</string>
+    <string name="widget_style_about">Arka planlar, yazılar ve simgeler klasörlerinizin renklerini alır. Arka planı olmayan bir widget’a arka plan eklenmez. Camda, hava durumu gibi küçük çizimler de camdan olur. Fotoğraflar olduğu gibi kalır; tek bir resim olarak çizilmiş widget’lar da öyle. Yalnızca bir widget için seçmek üzere ona basılı tutun.</string>
     <string name="widget_style_own">Uygulamanın yaptığı gibi</string>
     <string name="widget_style_theme">Temaya uygun</string>
-    <string name="widget_style_glass">Cam</string>
     <string name="widget_style_same">Tüm widget’lar gibi</string>
     <string name="menu_widget_style">Görünüm</string>
     <string name="drop_targets">Sürüklerken hedefler</string>

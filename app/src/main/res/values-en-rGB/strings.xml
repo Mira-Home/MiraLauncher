@@ -52,5 +52,5 @@
     <string name="weather_tells">Mira will go online for this.\n\nIt gets the forecast from Open-Meteo, a free service. Open-Meteo is told the name you search for and the place you choose, to about a kilometre, and sees your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
     <string name="place_hint">Town or postcode</string>
     <string name="feed_own">Inbuilt</string>
-    <string name="widget_style_about">Backgrounds, writing and symbols take on the colours of your folders. Pictures stay as they are, and so do widgets that are drawn as one picture. To choose for one widget alone, hold it.</string>
+    <string name="widget_style_about">Backgrounds, writing and symbols take on the colours of your folders. A widget without a background does not get one. With glass, small drawings such as those of the weather are made of glass too. Photos stay as they are, and so do widgets that are drawn as one picture. To choose for one widget alone, hold it.</string>
 </resources>

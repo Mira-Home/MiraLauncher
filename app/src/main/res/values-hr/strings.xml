@@ -902,10 +902,9 @@
     <string name="match_home_size">Ista veličina ikona kao na početnom zaslonu</string>
     <string name="widget_radius">Polumjer kutova widgeta</string>
     <string name="widget_style">Izgled widgeta drugih aplikacija</string>
-    <string name="widget_style_about">Pozadine, tekst i simboli preuzimaju boje vaših mapa. Slike ostaju kakve jesu, kao i widgeti nacrtani kao jedna slika. Za odabir samo za jedan widget, držite ga pritisnutim.</string>
+    <string name="widget_style_about">Pozadine, tekst i simboli preuzimaju boje vaših mapa. Widget bez pozadine ne dobiva je. Sa staklom su i mali crteži, poput onih za vrijeme, od stakla. Fotografije ostaju kakve jesu, kao i widgeti nacrtani kao jedna slika. Za odabir samo za jedan widget, držite ga pritisnutim.</string>
     <string name="widget_style_own">Kako ga je aplikacija napravila</string>
     <string name="widget_style_theme">Usklađeno s temom</string>
-    <string name="widget_style_glass">Staklo</string>
     <string name="widget_style_same">Kao svi widgeti</string>
     <string name="menu_widget_style">Izgled</string>
     <string name="drop_targets">Odredišta tijekom povlačenja</string>

@@ -376,11 +376,13 @@ App icons.
 ### `widgets`
 
 What widgets of other apps look like. Mira replaces their background and has their text and symbols take on the color of the names in folders
-(`folders.labelColor`). Whoever applies the theme can turn this off. Pictures, and widgets that are drawn as one picture, stay as they are.
+(`folders.labelColor`). A widget without a background does not get one. If the icons are of glass (`icons.style`), small drawings in widgets, such
+as those of the weather, are too. Photos, and widgets that are drawn as one picture, stay as they are. Whoever applies the theme can turn all of
+this off.
 
 | Name | What it is | Can be | Usually |
 |---|---|---|---|
-| `style` | Whether widgets go with the theme. A theme that does not say gets `theme` | `own` (as their apps made them), `theme`, `glass` | `theme` |
+| `style` | Whether widgets go with the theme. A theme that does not say gets `theme` | `own` (as their apps made them), `theme`, `glass` (clear), `glass-color` | `theme` |
 | `radius` | How round their corners are | 0 to 200 | `16` |
 
 ### `menus`

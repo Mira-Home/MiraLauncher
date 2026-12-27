@@ -10,6 +10,8 @@ import android.graphics.ColorFilter
 import android.graphics.LightingColorFilter
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
@@ -23,6 +25,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.scale
 import app.miralauncher.App
+import app.miralauncher.icons.Cast
 import app.miralauncher.icons.Glass
 import app.miralauncher.icons.Through
 import app.miralauncher.settings.Paper
@@ -196,6 +199,15 @@ class Backdrop(private val app: App) {
         }
     }
 
+    /** The same for a picture made of glass. */
+    fun under(c: Canvas, v: View, b: RectF, cast: Cast): Boolean {
+        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept) return false
+        return programs!!.small.draw(c, s, tone(s), at, b.width() * .21f, b.width() * .39f) { p ->
+            setFloatUniform("box", b.left, b.top, b.right, b.bottom); setInputBuffer("field", BitmapShader(cast.field, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR })
+            c.saveLayer(b, null); c.drawRect(b, p); c.drawBitmap(cast.mask, null, b, Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }); c.restore()
+        }
+    }
+
     /**
      * What is seen through something thicker that lies above other things in [root]: the wallpaper with those on it, out of focus.
      * [shape] is what it is cut to, [round] how round the corners of [b] are, as [Glass.Frame] takes them.
@@ -266,7 +278,7 @@ class Backdrop(private val app: App) {
         /** Whether enough of what is behind glass of this [color] is seen for it to matter how. */
         fun shows(color: Int) = Color.alpha(color) in 1..0xB0
         private const val SMALLER = 4; /** How far out of focus, in dp. */ private const val SOFT = 2.5f; private const val FAR = 11f
-        private const val FIELD = 96; private const val DEEP = .4f; private const val EDGE = .04f
+        private const val FIELD = Cast.FIELD; private const val DEEP = Cast.DEEP; private const val EDGE = Cast.EDGE
         /** How much larger than the screen Android has the wallpaper at rest. Phones may have a number of their own. */
         private val LARGEST by lazy { number("config_wallpaperMaxScale", 1f) }
         /** How much Android dims a wallpaper that it dims. The same goes for this. */

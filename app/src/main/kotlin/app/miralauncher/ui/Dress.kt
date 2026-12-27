@@ -5,10 +5,12 @@ import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -31,6 +33,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.ln
 import app.miralauncher.App
+import app.miralauncher.icons.Cast
 import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Through
 import app.miralauncher.model.P
@@ -64,15 +67,16 @@ internal class Sight(val color: Int, val cover: Float, val smooth: Boolean, val 
  * over them again before they are drawn whenever something has changed. It remembers what was the app's own doing.
  *
  * The background becomes a [panel] of the theme. Writing and plain symbols take on [ink], as strong or as faint as they were before. What has a colour
- * keeps it if it can be told from the [ground]. Pictures stay as they are, and so does a widget that is nothing but a picture. One without a background
- * gets none, unless it was chosen by itself, and where parts of it have their own, each of those becomes one of the theme.
+ * keeps it if it can be told from the [ground]. With glass, small drawings such as those of the weather are made of it too. Photos stay as they are, and so
+ * does a widget that is nothing but a picture. One without a background gets none, and where parts of it have their own, each of those becomes one of the theme.
  */
-class Dress(internal val ground: Int, private val ink: Int, private val accent: Int, /** The wallpaper, and what is written on that. */ private val paper: Int, private val home: Int, /** Dresses even a widget without a background. */ private val always: Boolean, /** The colour of a panel, or null for glass, which is more than a colour. */ private val plain: Int?,
-            /** The app's other colours, if it takes those from Android, or null to leave them. */ val palette: SparseIntArray?, /** Different if anything about it is. */ val key: Any, private val panel: () -> Drawable) {
+class Dress(internal val ground: Int, private val ink: Int, private val accent: Int, /** The wallpaper, and what is written on that. */ private val paper: Int, private val home: Int, /** The colour of a panel, or null for glass, which is more than a colour. */ private val plain: Int?,
+            /** The app's other colours, if it takes those from Android, or null to leave them. */ val palette: SparseIntArray?, /** Whether small drawings are made of glass: true in their own colours, false clear, and null not at all. */ private val pictures: Boolean?,
+            /** Whether glass right on the wallpaper bends that. */ private val bends: Boolean, /** Different if anything about it is. */ val key: Any, private val panel: () -> Drawable) {
     /** What was done to one view, and what it was like before. */
     private class Worn {
         var back: Drawable? = null; var backSeen: Sight? = null; var backTint: ColorStateList? = null; var backWas: ColorStateList? = null
-        var picture: Drawable? = null; var pictureSeen: Sight? = null; var pictureTint: ColorStateList? = null; var hidden = false; var filter: Any? = null
+        var picture: Drawable? = null; var pictureSeen: Sight? = null; var pictureTint: ColorStateList? = null; var tintWas: ColorStateList? = null; var hidden = false; var filter: Any? = null
         var text: ColorStateList? = null; var textWas: ColorStateList? = null; var words: CharSequence? = null; var signs: Drawable? = null
         /** The panel, for the view that it lies behind, or nothing for others that lay there. */ var panel: Drawable? = null
     }
@@ -92,16 +96,12 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         val root = host.getChildAt(0) ?: return false; if (root.width == 0 || root.height == 0) return false
         grounds.clear(); cover = null; reached = false; room.setEmpty(); measure(root, 0, 0)
         search(root, root.findViewById(android.R.id.background))
-        bare = grounds.isEmpty() && (!always || cover != null)
+        bare = grounds.isEmpty()
         if (bare) {
-            if (host.background != null && host.background === of(host).panel) host.background = null
             // Right on the wallpaper it is written as the names of the icons are.
             if (cover == null) walk(root, null, paper, home); return false
         }
-        if (grounds.isEmpty()) lay(host) else {
-            if (host.background != null && host.background === of(host).panel) host.background = null
-            lay(grounds[0].first); for ((v, _) in grounds.drop(1)) clear(v)
-        }
+        lay(grounds[0].first); for ((v, _) in grounds.drop(1)) clear(v)
         val was = grounds.fold(null as Int?) { under, (_, c) -> ColorUtils.compositeColors(c, under ?: if (Color.alpha(c) > 170) c or Color.BLACK else ground) }
         walk(root, was, ground, ink); return true
     }
@@ -150,15 +150,11 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
     private fun picture(v: ImageView): Sight? {
         val w = of(v); val d = v.drawable
         if (d !== w.picture || w.pictureTint == null && w.filter == null && v.colorFilter !== null && w.pictureSeen == null) {
+            if (w.pictureTint != null && v.imageTintList === w.pictureTint) v.imageTintList = w.tintWas
             w.picture = d; w.pictureTint = null; w.hidden = false; w.filter = null
             w.pictureSeen = d?.let { Sight.of(v.width, v.height) { c -> c.translate(v.paddingLeft.toFloat(), v.paddingTop.toFloat()); v.imageMatrix?.let(c::concat); show(it, c) } }
         }
         return w.pictureSeen
-    }
-    /** Pictures that only the graphics chip has cannot be drawn elsewhere. */
-    private fun show(d: Drawable, c: Canvas) {
-        val b = (d as? BitmapDrawable)?.bitmap
-        if (b == null || b.config != Bitmap.Config.HARDWARE) d.draw(c) else b.copy(Bitmap.Config.ARGB_8888, false)?.let { c.drawBitmap(it, null, d.bounds, null) }
     }
 
     /** Puts the panel in the place of what is behind everything. */
@@ -261,6 +257,7 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
 
     /** A symbol of one colour is as good as writing. Anything else is a picture. */
     private fun sign(v: ImageView, was: Int?, on: Int, pen: Int) {
+        if (glaze(v, on, pen)) return
         val w = of(v); val lies = was == null && plate(v); if (lies && plain == null) { w.hidden = true; lay(v); return }
         val s = picture(v)?.takeIf { it.one || lies } ?: return; val c = s.color or Color.BLACK
         // A tint would take what is drawn on it along.
@@ -268,7 +265,43 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         val to = if (lies && plain != null) plain else if (s.cover > .9f && neutral(c)) veil(ColorUtils.calculateContrast(ColorUtils.compositeColors(s.color, (was ?: on) or Color.BLACK), (was ?: on) or Color.BLACK), pen) else turned(c, was, on, pen)
         // What the app does with setColorFilter comes before any tint.
         if (v.colorFilter != null) { if (v.colorFilter !== w.filter) { v.setColorFilter(to, PorterDuff.Mode.SRC_IN); w.filter = v.colorFilter } }
-        else if (v.imageTintList == null || v.imageTintList !== w.pictureTint || w.pictureTint?.defaultColor != to) { w.pictureTint = ColorStateList.valueOf(to); v.imageTintList = w.pictureTint }
+        else if (v.imageTintList == null || v.imageTintList !== w.pictureTint || w.pictureTint?.defaultColor != to) { if (v.imageTintList !== w.pictureTint) w.tintWas = v.imageTintList; w.pictureTint = ColorStateList.valueOf(to); v.imageTintList = w.pictureTint }
+    }
+
+    /** Makes a small drawing in [v], such as one of the weather, of glass. Not what is thin, a photo, or a button: a plain symbol to be tapped, or one on a surface of its own. */
+    private fun glaze(v: ImageView, on: Int, pen: Int): Boolean {
+        val own = pictures ?: return false; val here = on == paper || on == ground
+        (v.drawable as? Piece)?.let { if (here) it.bends = bends && bare else v.setImageDrawable(it.of) }; if (!here || v.drawable is Piece) return here
+        val d = v.drawable ?: return false; val s = picture(v) ?: return false; val r = RectF(d.bounds); v.imageMatrix.mapRect(r); val size = maxOf(r.width(), r.height())
+        if (s.cover > .8f || size < v.dp(20) || size > v.dp(140) || d is android.graphics.drawable.Animatable || v.isClickable && s.one && neutral(s.color)) return false
+        val p = Piece(d, v, own, ColorUtils.calculateLuminance(pen) < .4); if (!p.cast(r)) return false
+        p.bends = bends && bare; v.setImageDrawable(p); return true
+    }
+    /** A drawing of the app's in glass, which takes up as much room as that. */
+    internal class Piece(val of: Drawable, private val v: ImageView, private val own: Boolean, private val dark: Boolean) : Drawable() {
+        /** Whether the wallpaper is right behind it. */
+        var bends = false; set(b) { if (field != b) { field = b; invalidateSelf() } }
+        private val turn = Matrix(); private val r = RectF(); private val paint = Paint(Paint.FILTER_BITMAP_FLAG); private var full = 255; private var cast: Cast? = null
+        /** Whether it can be made of glass where it takes up [r]. */
+        fun cast(r: RectF): Boolean {
+            val b = of.bounds; val dp = v.resources.displayMetrics.density; if (b.isEmpty || r.isEmpty) return false
+            val k = minOf(if (dp < 2.5f) 2f else 1f, 220 / maxOf(r.width(), r.height())); val to = createBitmap((r.width() * k).toInt().coerceAtLeast(1), (r.height() * k).toInt().coerceAtLeast(1))
+            try { Canvas(to).let { c -> c.scale(to.width / b.width().toFloat(), to.height / b.height().toFloat()); c.translate(-b.left.toFloat(), -b.top.toFloat()); show(of, c) } } catch (_: RuntimeException) { return false }
+            cast = Cast.of(to, dp * k, own, dark); return cast != null
+        }
+        override fun getIntrinsicWidth() = of.intrinsicWidth; override fun getIntrinsicHeight() = of.intrinsicHeight
+        /** Some apps have all the weather there is in one drawing, and only say which it is now. */
+        override fun onLevelChange(level: Int): Boolean { if (!of.setLevel(level)) return false; r.set(bounds); v.imageMatrix.mapRect(r); cast(r); invalidateSelf(); return true }
+        override fun draw(c: Canvas) {
+            val made = cast ?: return of.draw(c); r.set(bounds); v.imageMatrix.mapRect(r); r.offset(v.paddingLeft.toFloat(), v.paddingTop.toFloat()); c.save()
+            // What is behind it goes by where it is in the view.
+            if (!v.imageMatrix.isIdentity && v.imageMatrix.invert(turn)) c.concat(turn); c.translate(-v.paddingLeft.toFloat(), -v.paddingTop.toFloat()); if (full < 255) c.saveLayerAlpha(null, full)
+            if (bends) App.of(v.context).backdrop.under(c, v, r, made); c.drawBitmap(made.light, null, r, paint); if (full < 255) c.restore(); c.restore()
+        }
+        override fun setAlpha(a: Int) { full = a; invalidateSelf() }
+        override fun getAlpha() = full
+        override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
     private fun fill(v: ProgressBar, on: Int, pen: Int) {
@@ -278,19 +311,21 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
     }
 
     companion object {
-        const val OWN = "OWN"; const val THEME = "THEME"; const val GLASS = "GLASS"
-        val all = listOf(OWN, THEME, GLASS)
+        const val OWN = "OWN"; const val THEME = "THEME"; const val GLASS = "GLASS"; const val GLASS_COLOR = "GLASS_COLOR"
+        val all = listOf(OWN, THEME, GLASS, GLASS_COLOR)
+        /** Whether this is glass whatever the theme. */
+        fun glassy(style: String?) = style == GLASS || style == GLASS_COLOR
 
         /**
-         * For a widget in the home screen's [look], or null if it stays as its app made it. [style]: what the user has chosen, and [always] if that was for
-         * this one alone. [behind]: draws what is seen through glass on which words in a colour have to be read.
+         * For a widget in the home screen's [look], or null if it stays as its app made it. [style]: what the user has chosen.
+         * [behind]: draws what is seen through glass on which words in a colour have to be read.
          */
-        fun of(c: Context, look: Look, style: String, always: Boolean, behind: ((Int) -> Through)? = null): Dress? {
-            if (style != THEME && style != GLASS) return null
+        fun of(c: Context, look: Look, style: String, behind: ((Int) -> Through)? = null): Dress? {
+            if (style != THEME && !glassy(style)) return null
             val app = App.of(c); val r = c.dp(app.prefs[P.widgetRadius]).toFloat()
             // Themes choose the folders' colour so that names on it can be read. Where that is as good as nothing, the menus' takes its place.
             val plain = if (Color.alpha(look.folder) > 40) look.folder else look.popup
-            val glass = style == GLASS || look.glassy(plain); val from = if (style == GLASS) look.thick(plain, clear = true) else look.thick(plain)
+            val glass = glassy(style) || look.glassy(plain); val from = if (glassy(style)) look.thick(plain, clear = true) else look.thick(plain)
             val paper = look.seen(Color.TRANSPARENT) or Color.BLACK
             fun on(x: Int) = ColorUtils.compositeColors(x, paper)
             // As much of the wallpaper as words allow, should all of it be seen the way it is.
@@ -298,9 +333,16 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
             val seen = on(color); val ink = if (style == THEME && plain == look.folder) look.folderCell(c).color else if (color == from) Look.textOn(seen) else Look.textOn(from)
             val ground = if (glass) app.backdrop.through(seen, ink, READS)?.let { ColorUtils.compositeColors(ColorUtils.setAlphaComponent(color, (Color.alpha(color) * THIN).toInt()), it) } ?: seen else seen; val accent = Shades.of(c)?.page?.accent ?: if (look.night) 0xFFFFB877.toInt() else 0xFFB4601B.toInt()
             val home = look.desktop(c).color
-            return Dress(ground, ink, accent, paper, home, always, color.takeIf { !glass }, if (style == THEME) palette(accent) else null, listOf(style, always, color, paper, home, if (glass) 0 else ground, ink, accent, r, glass)) {
+            // To go with the theme is to go with its icons.
+            val pictures = when (if (style == THEME) app.prefs[P.iconStyle] else style) { "LIQUID", "GLASS" -> false; "GLASS_COLOR" -> true; else -> null }
+            return Dress(ground, ink, accent, paper, home, color.takeIf { !glass }, if (style == THEME) palette(accent) else null, pictures, behind != null, listOf(style, pictures, color, paper, home, if (glass) 0 else ground, ink, accent, r, glass)) {
                 if (glass) IconStyle.Panel(color, FloatArray(8) { r }, c.dp(54).toFloat(), through = behind?.invoke(ink), thin = THIN) else look.panel(color, r)
             }
+        }
+        /** Pictures that only the graphics chip has cannot be drawn elsewhere. */
+        private fun show(d: Drawable, c: Canvas) {
+            val b = (d as? BitmapDrawable)?.bitmap
+            if (b == null || b.config != Bitmap.Config.HARDWARE) d.draw(c) else b.copy(Bitmap.Config.ARGB_8888, false)?.let { c.drawBitmap(it, null, d.bounds, null) }
         }
         /** How far words stand out from glass, and how much of its own colour that keeps, as for folders. */
         const val READS = 5f; private const val THIN = .15f

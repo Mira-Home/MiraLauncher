@@ -902,10 +902,9 @@
     <string name="match_home_size">Igualar el tamaño de los iconos de la pantalla de inicio</string>
     <string name="widget_radius">Radio de las esquinas de los widgets</string>
     <string name="widget_style">Aspecto de los widgets de otras apps</string>
-    <string name="widget_style_about">Los fondos, los textos y los símbolos toman los colores de tus carpetas. Las imágenes se quedan como están, igual que los widgets dibujados como una sola imagen. Para elegir solo para un widget, mantenlo pulsado.</string>
+    <string name="widget_style_about">Los fondos, los textos y los símbolos toman los colores de tus carpetas. Un widget sin fondo no recibe ninguno. Con cristal, los dibujos pequeños, como los del tiempo, también son de cristal. Las fotos se quedan como están, igual que los widgets dibujados como una sola imagen. Para elegir solo para un widget, mantenlo pulsado.</string>
     <string name="widget_style_own">Como lo hizo la app</string>
     <string name="widget_style_theme">A juego con el tema</string>
-    <string name="widget_style_glass">Cristal</string>
     <string name="widget_style_same">Como todos los widgets</string>
     <string name="menu_widget_style">Aspecto</string>
     <string name="drop_targets">Destinos al arrastrar</string>

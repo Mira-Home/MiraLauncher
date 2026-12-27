@@ -884,10 +884,9 @@
     <string name="match_home_size">Zelfde icoongrootte als het startscherm</string>
     <string name="widget_radius">Hoekradius van widgets</string>
     <string name="widget_style">Uiterlijk van widgets van andere apps</string>
-    <string name="widget_style_about">Achtergronden, tekst en symbolen nemen de kleuren van je mappen over. Afbeeldingen blijven zoals ze zijn, net als widgets die als één afbeelding zijn getekend. Houd een widget ingedrukt om alleen daarvoor te kiezen.</string>
+    <string name="widget_style_about">Achtergronden, tekst en symbolen nemen de kleuren van je mappen over. Een widget zonder achtergrond krijgt er geen. Bij glas zijn ook kleine tekeningen, zoals die van het weer, van glas. Foto’s blijven zoals ze zijn, net als widgets die als één afbeelding zijn getekend. Houd een widget ingedrukt om alleen daarvoor te kiezen.</string>
     <string name="widget_style_own">Zoals de app het maakte</string>
     <string name="widget_style_theme">Passend bij het thema</string>
-    <string name="widget_style_glass">Glas</string>
     <string name="widget_style_same">Zoals alle widgets</string>
     <string name="menu_widget_style">Uiterlijk</string>
     <string name="drop_targets">Doelen tijdens het slepen</string>

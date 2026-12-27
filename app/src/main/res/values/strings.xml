@@ -1068,10 +1068,9 @@
     <string name="match_home_size">Match home screen icon size</string>
     <string name="widget_radius">Widget corner radius</string>
     <string name="widget_style">Look of other apps\' widgets</string>
-    <string name="widget_style_about">Backgrounds, writing and symbols take on the colours of your folders. Pictures stay as they are, and so do widgets that are drawn as one picture. To choose for one widget alone, hold it.</string>
+    <string name="widget_style_about">Backgrounds, writing and symbols take on the colours of your folders. A widget without a background does not get one. With glass, small drawings such as those of the weather are made of glass too. Photos stay as they are, and so do widgets that are drawn as one picture. To choose for one widget alone, hold it.</string>
     <string name="widget_style_own">As the app made it</string>
     <string name="widget_style_theme">Match the theme</string>
-    <string name="widget_style_glass">Glass</string>
     <string name="widget_style_same">Like all widgets</string>
     <string name="menu_widget_style">Look</string>
     <string name="drop_targets">Targets while dragging</string>

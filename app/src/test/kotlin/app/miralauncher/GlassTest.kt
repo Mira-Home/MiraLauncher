@@ -224,7 +224,7 @@ class GlassTest {
         app.prefs[P.glass] = true; val light = 0x59F4F6FA; app.prefs[P.folderBackground] = light
         for (paper in listOf(0xFF3A2A60, 0xFF0A0F2A, 0xFF070713, 0xFF000000).map { it.toInt() }) {
             val l = Look(app, app.prefs, dark = false, wall = paper); val name = "%08X".format(paper); assertTrue(name, ColorUtils.calculateLuminance(l.thick(light) or Color.BLACK) < .05)
-            for (style in listOf(Dress.THEME, Dress.GLASS)) Dress.of(app, l, style, true)!!.ground.let { on -> assertTrue("$name, $style: a widget on %08X".format(on), ColorUtils.calculateLuminance(on or Color.BLACK) < .08) }
+            for (style in listOf(Dress.THEME, Dress.GLASS)) Dress.of(app, l, style)!!.ground.let { on -> assertTrue("$name, $style: a widget on %08X".format(on), ColorUtils.calculateLuminance(on or Color.BLACK) < .08) }
         }
     }
 

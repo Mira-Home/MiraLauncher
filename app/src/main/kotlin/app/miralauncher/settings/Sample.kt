@@ -35,15 +35,27 @@ internal fun widgetTile(c: Context, style: String): View {
         id = android.R.id.background; orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; background = Look.rounded(0xFFF3F5FA.toInt(), c.dp(14).toFloat()); setPadding(c.dp(12), c.dp(8), c.dp(12), c.dp(8))
         addView(LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL; addView(say(now, 18f, 0xFF1D2433), LinearLayout.LayoutParams(0, -2, 1f))
-            addView(android.widget.ImageView(c).apply { setImageResource(R.drawable.ic_bell); setColorFilter(0xFF1D2433.toInt()) }, LinearLayout.LayoutParams(c.dp(16), c.dp(16)))
+            addView(android.widget.ImageView(c).apply { setImageDrawable(Sky()) }, LinearLayout.LayoutParams(c.dp(26), c.dp(26)))
         })
         addView(say(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM")), 11f, 0xFF6A7285), LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(2) })
         addView(View(c).apply { background = Look.rounded(0xFF3B7DE0.toInt(), c.dp(4).toFloat()) }, LinearLayout.LayoutParams(c.dp(56), c.dp(8)).apply { topMargin = c.dp(8) })
     }
-    val app = App.of(c); val dress = Dress.of(c, Look(c, app.prefs), style, true)
+    val app = App.of(c); val dress = Dress.of(c, Look(c, app.prefs), style)
     val host = object : android.widget.FrameLayout(c) { override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(changed, l, t, r, b); dress?.over(this) } }
     host.addView(made, android.widget.FrameLayout.LayoutParams(-1, -1))
     return Hole(c).apply { calm = true; radius = c.dp(12).toFloat(); minimumWidth = c.dp(140); minimumHeight = c.dp(96); setPadding(c.dp(8), c.dp(8), c.dp(8), c.dp(8)); addView(host, LinearLayout.LayoutParams(-1, -1)) }
+}
+
+/** The sun behind a cloud, as in the widgets of many weather apps. */
+private class Sky : android.graphics.drawable.Drawable() {
+    private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    override fun draw(c: android.graphics.Canvas) {
+        val x = bounds.left.toFloat(); val y = bounds.top.toFloat(); val w = bounds.width().toFloat(); fun ball(cx: Float, cy: Float, r: Float) = c.drawCircle(x + w * cx, y + w * cy, w * r, p)
+        p.color = 0xFFF2AE3A.toInt(); ball(.63f, .36f, .27f); p.color = 0xFF9FB0C8.toInt(); ball(.4f, .56f, .21f); ball(.66f, .66f, .17f); c.drawRoundRect(x + w * .08f, y + w * .56f, x + w * .86f, y + w * .86f, w * .15f, w * .15f, p)
+    }
+    override fun setAlpha(a: Int) {}
+    override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+    @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }
 
 /** What samples show: apps that are used often, and others. */

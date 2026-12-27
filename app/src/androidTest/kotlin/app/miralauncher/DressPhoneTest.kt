@@ -28,6 +28,7 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.*
 import app.miralauncher.settings.Paper
+import app.miralauncher.ui.Dress
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.Widgets
@@ -71,17 +72,19 @@ class DressPhoneTest {
 
     @Test fun whatAnAppShowsGoesWithTheTheme() {
         val me = ins.context.packageName; val p = manager.installedProviders.first { it.provider == ComponentName(me, TestWidget::class.java.name) }
-        val new = put(p, 0, 4); val old = put(p, 4, 3)
+        val new = put(p, 0, 4); val old = put(p, 4, 3); val plain = put(p, 7, 1); fun sky() = widget(plain).findViewById<ImageView>(T.id.test_sky)
         fun show(title: String) = onMain {
             manager.updateAppWidget(new, RemoteViews(me, T.layout.test_widget).apply {
                 setTextViewText(T.id.test_title, title); setTextColor(T.id.test_title, Color.BLACK)
                 if (Build.VERSION.SDK_INT >= 31) setRemoteAdapter(T.id.test_list, RemoteViews.RemoteCollectionItems.Builder().apply { for (i in 1L..3) addItem(i, RemoteViews(me, T.layout.test_line).apply { setTextViewText(T.id.test_line, "Line $i") }) }.build())
             }); manager.updateAppWidget(old, RemoteViews(me, T.layout.test_widget_old).apply { setTextViewText(T.id.test_title, title) })
+            manager.updateAppWidget(plain, RemoteViews(me, T.layout.test_widget_plain).apply { setTextViewText(T.id.test_title, title) })
         }
         show("As it was"); use("mira", widgets = false); screen("own")
         onMain { widget(new).findViewById<TextView>(T.id.test_title).let { assertEquals("As it was", "${it.text}"); assertEquals("nobody asked", Color.BLACK, it.currentTextColor) } }
 
         for (theme in listOf("mira", "chalk", "glass")) {
+            if (theme == "glass") onMain { Paper.hang(app, Wallpapers.forScreen(app, "GLASS")) }
             use(theme); show(theme); device.waitForIdle(); Thread.sleep(1500); screen("test-$theme")
             onMain {
                 val on = Look(app, app.prefs).run { seen(thick(folder)) }; fun reads(c: Int) = ColorUtils.calculateContrast(ColorUtils.compositeColors(c, on or Color.BLACK), on or Color.BLACK)
@@ -90,6 +93,9 @@ class DressPhoneTest {
                 if (Build.VERSION.SDK_INT >= 31) v.findViewById<ListView>(T.id.test_list).let { l -> assertTrue("a list has its lines", l.childCount > 0); l.all().filterIsInstance<TextView>().forEach { assertTrue("$theme: ${it.text}", reads(it.currentTextColor) >= 4.5) } }
             }
         }
+        // A drawing of the weather is made of glass, as the icons are, and nothing is put behind a widget that had nothing there.
+        onMain { assertTrue(sky().drawable is Dress.Piece); assertTrue(widget(plain).all().all { it.background == null }); app.store.items.first { it.widgetId == plain }.let { it.look = Dress.GLASS_COLOR; app.store.save(it) }; app.changed() }
+        device.waitForIdle(); Thread.sleep(1500); screen("test-glass-color"); onMain { assertTrue(sky().drawable is Dress.Piece) }
         // What the app changes later is restyled as well, without anything else going on.
         onMain { manager.partiallyUpdateAppWidget(new, RemoteViews(me, T.layout.test_widget).apply { setTextColor(T.id.test_title, Color.BLACK); setTextViewText(T.id.test_title, "Later") }) }
         var ink = 0; for (i in 0..20) { Thread.sleep(300); onMain { widget(new).findViewById<TextView>(T.id.test_title).let { ink = if ("${it.text}" == "Later") it.currentTextColor else 0 } }; if (ink != 0 && ink != Color.BLACK) break }

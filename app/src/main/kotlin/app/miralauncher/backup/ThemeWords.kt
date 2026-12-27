@@ -82,7 +82,7 @@ object ThemeWords {
         P.folderPreview to listOf("GRID", "GRID_9", "STACK", "FAN", "LINE", "RADIAL_5", "RADIAL_9", "FIRST", "NONE"), P.folderIconShape to Shapes.names + "NONE",
         P.iconStyle to listOf("NORMAL", "GLYPH", "LIQUID", "GLASS_COLOR", "GLASS"), P.iconShape to Shapes.names, P.missingShape to Shapes.names + "SAME",
         P.iconFrames to listOf("FILL", "CONTINUE", "MATCH", "NONE", "PACK"), P.fillBorder to listOf("KEEP", "REMOVE", "CONTINUE"), P.fillGrain to listOf("NONE", "LIGHT", "FULL"), P.fillPaper to listOf("PALE", "PACK", "COLOR"),
-        P.widgetStyle to listOf("OWN", "THEME", "GLASS"), P.badgeStyle to listOf("OFF", "COUNT", "DOT", "DYNAMIC"), P.badgePosition to spots,
+        P.widgetStyle to listOf("OWN", "THEME", "GLASS", "GLASS_COLOR"), P.badgeStyle to listOf("OFF", "COUNT", "DOT", "DYNAMIC"), P.badgePosition to spots,
         P.nightMode to listOf("OFF", "ALWAYS", "SYSTEM", "TIME"), P.nightTargets to listOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"),
     ) + P.corners.map { it to Shapes.corners }
     /** The same as they are written in a theme. */

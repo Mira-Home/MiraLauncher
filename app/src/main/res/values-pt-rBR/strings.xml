@@ -902,10 +902,9 @@
     <string name="match_home_size">Igualar o tamanho dos ícones da tela inicial</string>
     <string name="widget_radius">Raio dos cantos dos widgets</string>
     <string name="widget_style">Aparência dos widgets de outros apps</string>
-    <string name="widget_style_about">Fundos, textos e símbolos assumem as cores das suas pastas. As imagens ficam como estão, assim como os widgets desenhados como uma única imagem. Para escolher só para um widget, mantenha-o pressionado.</string>
+    <string name="widget_style_about">Fundos, textos e símbolos assumem as cores das suas pastas. Um widget sem fundo não ganha um. Com vidro, os desenhos pequenos, como os do tempo, também são de vidro. As fotos ficam como estão, assim como os widgets desenhados como uma única imagem. Para escolher só para um widget, mantenha-o pressionado.</string>
     <string name="widget_style_own">Como o app o fez</string>
     <string name="widget_style_theme">Combinar com o tema</string>
-    <string name="widget_style_glass">Vidro</string>
     <string name="widget_style_same">Como todos os widgets</string>
     <string name="menu_widget_style">Aparência</string>
     <string name="drop_targets">Alvos ao arrastar</string>

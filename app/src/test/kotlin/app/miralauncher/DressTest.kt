@@ -12,6 +12,8 @@ import android.graphics.Color
 import android.graphics.HardwareRenderer
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RenderNode
 import android.graphics.Shader
@@ -55,7 +57,10 @@ import app.miralauncher.backup.MiraBackup
 import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
+import app.miralauncher.icons.Cast
 import app.miralauncher.icons.IconStyle
+import app.miralauncher.model.Box
+import app.miralauncher.model.Launchable
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.P
@@ -110,7 +115,7 @@ class DressTest {
     private fun host(v: View, w: Int = 220, h: Int = 170) = FrameLayout(c).apply { addView(v, FrameLayout.LayoutParams(-1, -1)); lay(this, w, h) }
     private fun lay(v: View, w: Int = 220, h: Int = 170) { v.measure(View.MeasureSpec.makeMeasureSpec(c.dp(w), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(c.dp(h), View.MeasureSpec.EXACTLY)); v.layout(0, 0, c.dp(w), c.dp(h)) }
     private fun use(id: String) { app.prefs[P.onboarded] = true; val t = Themes(app); t.use(Choice(t.ready().first { it.id == "mira.$id" })) }
-    private fun dress(style: String = Dress.THEME, always: Boolean = false) = Dress.of(c, Look(c, app.prefs), style, always)!!
+    private fun dress(style: String = Dress.THEME, bent: Boolean = false) = Dress.of(c, Look(c, app.prefs), style, if (bent) { _ -> { _, _, _, _, _ -> false } } else null)!!
     private fun reads(ink: Int, on: Int) = ColorUtils.calculateContrast(ColorUtils.compositeColors(ink, on or Color.BLACK), on or Color.BLACK)
 
     /** As small as it likes, in the middle of the room that it was given. */
@@ -161,7 +166,7 @@ class DressTest {
 
     @Test fun everyThemeCanDressWidgetsInEveryWay() {
         for (theme in Themes(app).ready().map { it.id.removePrefix("mira.") }) for (night in listOf(false, true)) { use(theme); app.prefs[P.nightMode] = if (night) "ALWAYS" else "OFF"
-            for (style in listOf(Dress.THEME, Dress.GLASS)) for (make in listOf(::calendar, ::weather, ::music, ::clock)) { val v = make(); val h = host(v); val d = dress(style, true); assertTrue(d.over(h)); h.draw(Canvas(createBitmap(h.width, h.height)))
+            for (style in Dress.all - Dress.OWN) for (make in listOf(::calendar, ::weather, ::music)) { val v = make(); val h = host(v); val d = dress(style); assertTrue(d.over(h)); h.draw(Canvas(createBitmap(h.width, h.height)))
                 val on = d.ground; for (t in v.all().filterIsInstance<TextView>()) if (t.tag != "Lunch") assertTrue("$theme, $style, night $night: ${t.text} ${Integer.toHexString(t.currentTextColor)} on ${Integer.toHexString(on)}", reads(t.currentTextColor, on) >= 3.4) }
         }
     }
@@ -190,14 +195,86 @@ class DressTest {
 
     @Test fun aWidgetThatIsAPictureStaysOne() {
         use("mira"); val f = frame(); val was = f.background; assertFalse(dress().over(host(f))); assertSame(was, f.background); assertEquals(Color.WHITE, f.named<TextView>("Last summer").currentTextColor)
-        assertFalse("even if it was chosen", dress(always = true).over(f.parent as ViewGroup)); assertSame(was, f.background)
+        assertSame(was, f.background)
     }
 
-    @Test fun oneWithoutABackgroundGetsOneOnlyIfItWasChosen() {
-        use("chalk"); var v: View = clock(); var h = host(v); assertFalse(dress().over(h)); assertNull(h.background); assertEquals("as the names of the icons", app.prefs[P.desktopCell.labelColor], v.named<TextView>("10:09").currentTextColor); h.removeAllViews()
-        v = clock(); h = host(v); assertTrue(dress(always = true).over(h)); assertNotNull(h.background); assertTrue(reads(v.named<TextView>("10:09").currentTextColor, Look(c, app.prefs).folder) >= 4.5)
-        // Once the app comes with a background of its own, that takes its place.
-        h.removeAllViews(); h.addView(calendar()); lay(h); val d = dress(always = true); d.over(h)
+    @Test fun oneWithoutABackgroundGetsNone() {
+        for (style in Dress.all - Dress.OWN) for (theme in listOf("chalk", "glass")) {
+            use(theme); val v = clock(); val h = host(v); val d = dress(style); assertFalse(d.over(h)); assertTrue(h.all().all { it.background == null }); assertEquals("as the names of the icons", app.prefs[P.desktopCell.labelColor], v.named<TextView>("10:09").currentTextColor)
+            // Once the app comes with one of its own, that is replaced, and gone again without it.
+            h.removeAllViews(); val w = calendar(); val was = w.background; h.addView(w); lay(h); assertTrue(d.over(h)); assertNotSame(was, w.background); assertNull(h.background)
+            w.background = null; assertFalse(d.over(h)); assertNull(w.background)
+        }
+    }
+
+    /** What the weather is like, as many weather apps draw it: the sun, a cloud in front of it, the moon, or [kind] 3 for one that goes over from one colour into another. */
+    private fun sky(kind: Int, side: Int = 90): Bitmap = createBitmap(side, side).also { b ->
+        val on = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG); val w = side.toFloat(); val m = w / 2
+        fun sun(y: Float, r: Float) = repeat(2) { on.save(); on.rotate(45f * it, m, y); on.drawRect(m - r, y - r, m + r, y + r, p); on.restore() }
+        when (kind) {
+            0 -> { p.color = 0xFFF3B54A.toInt(); sun(m, w * .3f) }
+            1 -> { p.color = 0xFFF2A83E.toInt(); sun(w * .38f, w * .27f); p.color = 0xFFC9CBCF.toInt(); on.drawCircle(m, w * .58f, w * .2f, p); on.drawRoundRect(w * .1f, w * .6f, w * .9f, w * .92f, w * .16f, w * .16f, p); on.drawCircle(w * .7f, w * .66f, w * .2f, p) }
+            2 -> { p.color = 0xFFC381E0.toInt(); on.drawPath(Path().apply { addCircle(m, m, w * .42f, Path.Direction.CW); op(Path().apply { addCircle(w * .72f, w * .3f, w * .36f, Path.Direction.CW) }, Path.Op.DIFFERENCE) }, p) }
+            else -> { p.shader = android.graphics.LinearGradient(0f, 0f, 0f, w, 0xFFFFE070.toInt(), 0xFFE8682A.toInt(), android.graphics.Shader.TileMode.CLAMP); on.drawCircle(m, m, w * .4f, p) }
+        }
+    }
+    private fun drawing(kind: Int, size: Int = 32) = ImageView(c).apply { tag = "sky$kind"; setImageBitmap(sky(kind)); layoutParams = LinearLayout.LayoutParams(c.dp(size), c.dp(size)) }
+    /** The time, and the weather of today and the next days, right on the wallpaper. */
+    private fun forecast(): View {
+        fun words(x: String, s: Float, thin: Boolean = false) = say(x, Color.WHITE, s).apply { if (thin) typeface = android.graphics.Typeface.create("sans-serif-light", 0); includeFontPadding = false }
+        fun group(o: Int, g: Int, vararg v: View) = LinearLayout(c).apply { orientation = o; gravity = g; v.forEach { addView(it, it.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(-2, -2)) } }
+        fun <T : View> T.sized(w: Int, h: Int = -2, weight: Float = 0f) = apply { layoutParams = LinearLayout.LayoutParams(w, h, weight) }
+        val time = group(1, Gravity.START, group(0, Gravity.BOTTOM, words("10", 60f, true), words("43", 42f, true), words(" pm", 20f, true)), words("SUN, 27 DEC | PERTH", 14f))
+        val now = group(1, Gravity.END, sign(Color.WHITE).sized(c.dp(20), c.dp(20)), words("Feels like: 18°", 14f), group(0, Gravity.CENTER, drawing(2, 34), words(" 21°", 32f, true)), words("Clear", 14f))
+        val days = listOf("SUN" to 0, "MON" to 1, "TUE" to 3, "WED" to 0, "THU" to 1).map { (d, k) -> group(1, Gravity.CENTER_HORIZONTAL, words(d, 14f), drawing(k), words("28°/12°", 14f)).sized(0, weight = 1f) }
+        return group(1, Gravity.CENTER, group(0, Gravity.CENTER_VERTICAL, time.sized(0, weight = 1f), now).sized(-1), group(0, Gravity.CENTER, *days.toTypedArray()).sized(-1)).apply { setPadding(c.dp(18), 0, c.dp(18), 0) }
+    }
+    /** What [v] draws, on nothing. */
+    private fun ImageView.seen() = createBitmap(width, height).also { draw(Canvas(it)) }
+    private fun Bitmap.chroma(): Double { val lab = DoubleArray(3); val px = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }.filter { Color.alpha(it) > 60 }; return px.sumOf { ColorUtils.colorToLAB(it or Color.BLACK, lab); kotlin.math.hypot(lab[1], lab[2]) } / px.size }
+
+    @Test fun theWeatherIsMadeOfGlass() {
+        use("glass"); fun dressed(style: String) = forecast().also { val h = host(it, 340, 300); assertFalse(dress(style).over(h)) }
+        for ((style, own) in listOf(Dress.GLASS to false, Dress.GLASS_COLOR to true, Dress.THEME to false)) {
+            val v = dressed(style); val all = v.all().filterIsInstance<ImageView>().toList(); val (sky, plain) = all.partition { "${it.tag}".startsWith("sky") }; assertEquals(6, sky.size)
+            for (i in sky) { assertTrue("$style ${i.tag}", i.drawable is Dress.Piece); assertEquals("$style ${i.tag}: ${i.seen().chroma()}", own, i.seen().chroma() > 14) }
+            assertTrue("a bell is too thin for that", plain.single().drawable !is Dress.Piece)
+        }
+        // A symbol on a surface of its own is a button, and has to be seen as well as before.
+        for (style in listOf(Dress.GLASS, Dress.GLASS_COLOR)) { val m = music(); assertTrue(dress(style).over(host(m))); for (i in listOf("play", "photo", "back")) assertTrue("$style $i", m.named<ImageView>(i).drawable !is Dress.Piece) }
+        dressed(Dress.GLASS).let { v -> val i = v.named<ImageView>("sky2"); val d = dress(Dress.GLASS); d.over(v.parent as ViewGroup); assertTrue(i.drawable is Dress.Piece); i.background = wall(0xFF1ED760.toInt()); d.over(v.parent as ViewGroup); assertTrue("it has one now", i.drawable is BitmapDrawable) }
+        // To go with the theme is to go with its icons.
+        app.prefs[P.iconStyle] = "GLASS_COLOR"; assertTrue(dressed(Dress.THEME).named<ImageView>("sky2").seen().chroma() > 25)
+        app.prefs[P.iconStyle] = "NORMAL"; assertTrue(dressed(Dress.THEME).named<ImageView>("sky2").drawable is BitmapDrawable)
+    }
+
+    @Test fun eachPartOfADrawingIsAPieceOfGlass() {
+        val dp = 3.5f; fun cast(b: Bitmap, own: Boolean = true) = Cast.of(b, dp, own, false)
+        fun at(b: Bitmap, x: Float, y: Float) = b.getPixel((x * b.width).toInt(), (y * b.height).toInt())
+        val both = cast(sky(1, 120))!!.light; fun hue(x: Float, y: Float) = DoubleArray(3).also { ColorUtils.colorToLAB(at(both, x, y) or Color.BLACK, it) }
+        assertTrue("the sun is yellow", hue(.5f, .22f)[2] > 40); assertTrue("the cloud is grey", kotlin.math.abs(hue(.4f, .78f)[2]) < 12)
+        // Light runs along where the cloud is in front of the sun, and the clear cloud is brighter than what is behind it.
+        val clear = cast(sky(1, 120), false)!!.light; fun much(x: Float, y: Float) = Color.alpha(at(clear, x, y))
+        assertTrue(much(.4f, .78f) > much(.5f, .22f) + 25); assertTrue((34..44).maxOf { much(.5f, it / 100f) } > much(.5f, .22f) + 60)
+        // One that goes over into another colour is one piece: no light in the middle of it.
+        cast(sky(3, 120), false)!!.light.let { b -> val down = (30..70).map { Color.alpha(at(b, .5f, it / 100f)) }; assertTrue("$down", down.zipWithNext { x, y -> kotlin.math.abs(x - y) }.max() < 4) }
+        assertNull("nothing there", cast(createBitmap(120, 120)))
+        assertNull("a photo", cast(createBitmap(120, 120).also { b -> val r = java.util.Random(4); for (y in 0 until 120) for (x in 0 until 120) if (kotlin.math.hypot(x - 60f, y - 60f) < 55) b.setPixel(x, y, Color.rgb(r.nextInt(255), r.nextInt(255), r.nextInt(255))) }))
+        assertSame("worked out once", cast(sky(0, 120)), cast(sky(0, 120)))
+    }
+
+    @Test fun drawingsOfGlassFollowTheApp() {
+        use("glass"); val v = forecast(); val h = host(v, 340, 300); val d = dress(Dress.GLASS_COLOR); d.over(h); val i = v.named<ImageView>("sky2"); val moon = i.drawable
+        d.over(h); assertSame("nothing to do", moon, i.drawable); assertEquals("it takes up as much room", 90, moon.intrinsicWidth)
+        i.setImageBitmap(sky(0)); d.over(h); assertNotSame(moon, i.drawable); assertTrue(i.drawable is Dress.Piece)
+        // What was a thin symbol before and had the colour of the words.
+        i.setImageResource(R.drawable.ic_bell); d.over(h); assertTrue(i.drawable !is Dress.Piece); assertNotNull(i.imageTintList); i.setImageBitmap(sky(0)); d.over(h); assertTrue("in its own colour again", i.seen().chroma() > 25)
+        // An app that has all the weather in one drawing.
+        i.setImageDrawable(android.graphics.drawable.LevelListDrawable().apply { addLevel(0, 0, BitmapDrawable(c.resources, sky(0))); addLevel(1, 1, BitmapDrawable(c.resources, sky(2))) }); d.over(h); val before = i.seen(); i.setImageLevel(1); assertTrue(i.drawable is Dress.Piece); assertFalse(before.sameAs(i.seen()))
+        i.imageAlpha = 0; assertTrue("nothing to be seen", i.seen().sameAs(createBitmap(i.width, i.height))); i.imageAlpha = 255
+        // A plain symbol to tap stays one, and so does a photo.
+        val round = createBitmap(90, 90).also { b -> Canvas(b).drawCircle(45f, 45f, 40f, Paint().apply { color = Color.WHITE }) }; i.setImageBitmap(round); i.setOnClickListener { }; d.over(h); assertTrue(i.drawable is BitmapDrawable)
+        i.isClickable = false; i.setImageBitmap(round.copy(Bitmap.Config.ARGB_8888, true)); d.over(h); assertTrue("a grey cloud", i.drawable is Dress.Piece); i.setImageDrawable(photo()); d.over(h); assertTrue(i.drawable is BitmapDrawable)
     }
 
     @Test fun whatTheAppChangesLaterGoesAlong() {
@@ -243,6 +320,19 @@ class DressTest {
         }
     }
 
+    @Test @Config(sdk = [36]) fun glassWeatherOnTheWallpaper() {
+        for ((id, style) in listOf("glass" to Dress.GLASS, "glass" to Dress.GLASS_COLOR, "retro" to Dress.GLASS, "retro" to Dress.GLASS_COLOR, "chalk" to Dress.GLASS)) {
+            use(id); app.prefs[P.widgetStyle] = style; app.prefs[P.desktopCols] = 4; app.store.items.toList().forEach(app.store::delete); val (item) = furnish(3 to ::forecast); item.w = 4f; app.store.save(item)
+            launcher { l ->
+                val paper = Wallpapers.paint(id.uppercase(), l.root.width, l.root.height); l.wallpaperIs(android.app.WallpaperColors.fromBitmap(paper)); settle(); app.backdrop.stand(paper); fill(l, 3 to ::forecast); val h = l.hosts().first(); h.viewTreeObserver.dispatchOnPreDraw()
+                var b = chip(l.root, paper); for (i in 0..12) { Thread.sleep(20); settle(); l.root.all().forEach(View::invalidate); b = chip(l.root, paper) }; b.save("forecast-$id-${style.lowercase()}")
+                val moon = h.named<ImageView>("sky2"); assertTrue(moon.drawable is Dress.Piece); assertNull(h.background); val r = Rect(0, 0, moon.width, moon.height).also { l.root.offsetDescendantRectToMyCoords(moon, it) }
+                val part = Bitmap.createBitmap(b, r.left, r.top, r.width(), r.height()); moon.visibility = View.INVISIBLE; val without = Bitmap.createBitmap(chip(l.root, paper), r.left, r.top, r.width(), r.height()); fun Bitmap.light(x: Int, y: Int) = ColorUtils.calculateLuminance(getPixel(x, y))
+                val apart = (0 until r.height() step 3).flatMap { y -> (0 until r.width() step 3).map { x -> kotlin.math.abs(part.light(x, y) - without.light(x, y)) } }.sortedDescending().take(40).average(); assertTrue("$id $style: it can be seen, $apart", apart > .06); app.backdrop.stand(null)
+            }
+        }
+    }
+
     /** A theme has the widgets go along unless it or the user says otherwise. */
     @Test fun themesDressWidgetsUnlessToldNotTo() {
         val p = app.prefs; val t = Themes(app); p[P.widgetRadius] = 9
@@ -254,7 +344,7 @@ class DressTest {
         t.undo(); p[P.widgetStyle] = Dress.GLASS; t.use(Choice(ready("neon"), mine = listOf(P.widgetStyle))); assertEquals("what the user has chosen", Dress.GLASS, p[P.widgetStyle]); t.undo(); p[P.widgetStyle] = Dress.OWN
         // One that says no.
         fun read(w: String) = ThemeFile.read(app, """{"id":"x","name":"X","look":{"widgets":{"style":"$w"}}}""".toByteArray())
-        assertFalse(t.dresses(read("own").first)); t.use(Choice(read("own"))); assertEquals(Dress.OWN, p[P.widgetStyle]); assertEquals(emptyList<String>(), read("glass").first.unknown); t.use(Choice(read("glass"))); assertEquals(Dress.GLASS, p[P.widgetStyle]); t.undo()
+        assertFalse(t.dresses(read("own").first)); t.use(Choice(read("own"))); assertEquals(Dress.OWN, p[P.widgetStyle]); assertEquals(emptyList<String>(), read("glass").first.unknown); t.use(Choice(read("glass"))); assertEquals(Dress.GLASS, p[P.widgetStyle]); t.undo(); assertEquals(emptyList<String>(), read("glass-color").first.unknown); t.use(Choice(read("glass-color"))); assertEquals(Dress.GLASS_COLOR, p[P.widgetStyle]); t.undo()
         // The user's own look is kept as it is.
         t.keep(t.current("Mine", null)); assertFalse(t.dresses(t.named("Mine")!!.first))
     }
@@ -269,10 +359,11 @@ class DressTest {
 
     @Test fun theSettingsShowEachLook() {
         use("chalk"); val a = org.robolectric.Robolectric.buildActivity(SettingsScreen::class.java).setup().get()
-        val row = LinearLayout(a).apply { Dress.all.forEach { addView(widgetTile(a, it), LinearLayout.LayoutParams(a.dp(150), a.dp(110))) } }; a.setContentView(row); settle()
-        val seen = row.all().filterIsInstance<TextView>().filter { it.textSize > a.dp(16) }.map { it.currentTextColor }.toList(); assertEquals(3, seen.size); assertEquals(0xFF1D2433.toInt(), seen[0]); assertEquals("in the theme's ink", app.prefs[P.folderCell.labelColor], seen[1])
+        val row = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; Dress.all.chunked(2).forEach { two -> addView(LinearLayout(a).apply { two.forEach { addView(widgetTile(a, it), LinearLayout.LayoutParams(a.dp(150), a.dp(110))) } }) } }; a.setContentView(row); settle()
+        val seen = row.all().filterIsInstance<TextView>().filter { it.textSize > a.dp(16) }.map { it.currentTextColor }.toList(); assertEquals(4, seen.size); assertEquals(0xFF1D2433.toInt(), seen[0]); assertEquals("in the theme's ink", app.prefs[P.folderCell.labelColor], seen[1])
         val faint = row.all().filterIsInstance<TextView>().filter { it.textSize < a.dp(16) }.map { it.currentTextColor }.toList(); assertEquals("a grey is one even if it is a little blue", app.prefs[P.folderCell.labelColor] and 0xFFFFFF, faint[1] and 0xFFFFFF)
-        createBitmap(row.width, a.dp(110)).also { row.draw(Canvas(it)) }.save("dress-tiles")
+        val skies = row.all().filterIsInstance<ImageView>().toList(); assertEquals(listOf(false, false, true, true), skies.map { it.drawable is Dress.Piece }); assertTrue("one in its own colours, one clear", skies[3].seen().chroma() > skies[2].seen().chroma() + 10)
+        createBitmap(row.width, a.dp(220)).also { row.draw(Canvas(it)) }.save("dress-tiles")
     }
 
     /** From before there was such a choice. */
@@ -291,7 +382,7 @@ class DressTest {
             fill(l, 2 to ::calendar); val plain = drawn(l, 70); assertTrue("as its app made it", (plain.getChildAt(0).background as GradientDrawable).color!!.defaultColor == 0xFFF7F2FA.toInt())
             fun choose(name: Int) { l.beginPress(app.store.items.first { it.type == ItemType.WIDGET }, l.hosts().first(), false); settle(); fun tap(s: String) { l.root.all().filterIsInstance<TextView>().last { it.isShown && "${it.text}" == s && it.parentOfMenu() }.let { v -> generateSequence<View>(v) { it.parent as? View }.first { it.isClickable }.performClick() }; settle() }
                 tap(app.str(R.string.menu_widget_style)); tap(app.str(name)) }
-            choose(R.string.widget_style_glass); assertEquals("GLASS", app.store.items.first { it.type == ItemType.WIDGET }.look); fill(l, 2 to ::calendar); assertNotSame("made anew", plain, drawn(l, 70)); assertTrue(drawn(l, 70).getChildAt(0).background is IconStyle.Panel)
+            choose(R.string.icon_style_liquid); assertEquals("GLASS", app.store.items.first { it.type == ItemType.WIDGET }.look); fill(l, 2 to ::calendar); assertNotSame("made anew", plain, drawn(l, 70)); assertTrue(drawn(l, 70).getChildAt(0).background is IconStyle.Panel)
             assertEquals("it lasts", "GLASS", Store(app).run { items.first { it.type == ItemType.WIDGET }.look.also { close() } })
             assertEquals("and is in a backup", "GLASS", MiraBackup.readAny(app, java.io.ByteArrayOutputStream().also { o -> MiraBackup.write(app.store.snapshot(app.prefs), o) }.toByteArray().inputStream()).snapshot.items.first { it.type == ItemType.WIDGET }.look)
             choose(R.string.widget_style_same); assertNull(app.store.items.first { it.type == ItemType.WIDGET }.look); fill(l, 2 to ::calendar); assertTrue(drawn(l, 70).getChildAt(0).background is GradientDrawable)

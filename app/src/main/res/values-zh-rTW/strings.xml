@@ -866,10 +866,9 @@
     <string name="match_home_size">與主畫面圖示大小一致</string>
     <string name="widget_radius">小工具圓角半徑</string>
     <string name="widget_style">其他應用程式小工具的外觀</string>
-    <string name="widget_style_about">背景、文字和符號會採用你的資料夾的顏色。圖片維持原樣，整個畫成一張圖片的小工具也是。若只想為某個小工具選擇，請長按它。</string>
+    <string name="widget_style_about">背景、文字和符號會採用你的資料夾的顏色。沒有背景的小工具不會加上背景。選擇玻璃時，天氣之類的小圖也會變成玻璃。照片維持原樣，整個畫成一張圖片的小工具也是。若只想為某個小工具選擇，請長按它。</string>
     <string name="widget_style_own">維持應用程式原樣</string>
     <string name="widget_style_theme">配合主題</string>
-    <string name="widget_style_glass">玻璃</string>
     <string name="widget_style_same">與所有小工具相同</string>
     <string name="menu_widget_style">外觀</string>
     <string name="drop_targets">拖曳時的目標</string>

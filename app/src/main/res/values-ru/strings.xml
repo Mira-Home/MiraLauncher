@@ -920,10 +920,9 @@
     <string name="match_home_size">Размер значков как на главном экране</string>
     <string name="widget_radius">Радиус углов виджетов</string>
     <string name="widget_style">Вид виджетов других приложений</string>
-    <string name="widget_style_about">Фон, текст и символы принимают цвета ваших папок. Изображения остаются как есть, как и виджеты, нарисованные одной картинкой. Чтобы выбрать только для одного виджета, удерживайте его.</string>
+    <string name="widget_style_about">Фон, текст и символы принимают цвета ваших папок. Виджет без фона его не получает. Со стеклом маленькие рисунки, например погода, тоже становятся стеклянными. Фотографии остаются как есть, как и виджеты, нарисованные одной картинкой. Чтобы выбрать только для одного виджета, удерживайте его.</string>
     <string name="widget_style_own">Как сделало приложение</string>
     <string name="widget_style_theme">В стиле темы</string>
-    <string name="widget_style_glass">Стекло</string>
     <string name="widget_style_same">Как у всех виджетов</string>
     <string name="menu_widget_style">Вид</string>
     <string name="drop_targets">Цели при перетаскивании</string>

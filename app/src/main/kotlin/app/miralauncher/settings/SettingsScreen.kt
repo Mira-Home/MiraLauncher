@@ -622,7 +622,7 @@ class Page : PreferenceFragmentCompat() {
         "edges" -> { slider(P.desktopPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.desktopPadH, str(R.string.vertical_padding_home), 0, 48, "dp") }
         "widgets" -> {
             switch(P.overlapWidgets, str(R.string.widget_overlap)); slider(P.widgetRadius, str(R.string.widget_radius), 0, 32, "dp")
-            choice(P.widgetStyle, str(R.string.widget_style), mapOf(Dress.OWN to str(R.string.widget_style_own), Dress.THEME to str(R.string.widget_style_theme), Dress.GLASS to str(R.string.widget_style_glass)), pictures = { l -> l.map { widgetTile(ctx, it) } }); note(str(R.string.widget_style_about))
+            choice(P.widgetStyle, str(R.string.widget_style), mapOf(Dress.OWN to str(R.string.widget_style_own), Dress.THEME to str(R.string.widget_style_theme), Dress.GLASS to str(R.string.icon_style_liquid), Dress.GLASS_COLOR to str(R.string.icon_style_glass_color)), pictures = { l -> l.map { widgetTile(ctx, it) } }); note(str(R.string.widget_style_about))
         }
         "cell" -> cell(P.desktopCell)
         "bar" -> {

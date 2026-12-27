@@ -74,7 +74,7 @@ class Widgets(private val l: LauncherActivity) {
         val info = if (item.widgetId >= 0) manager.getAppWidgetInfo(item.widgetId) else null
         if (info == null) return placeholder(item)
         // On a card of Mira's page it goes with that. The user may have a look for this one alone.
-        val dress = if (item.container == 0L) null else Dress.of(l, l.look, item.look ?: l.app.prefs[P.widgetStyle], item.look != null) { ink -> l.app.backdrop.words(ink, Dress.READS) }
+        val dress = if (item.container == 0L) null else Dress.of(l, l.look, item.look ?: l.app.prefs[P.widgetStyle]) { ink -> l.app.backdrop.words(ink, Dress.READS) }
         // It is easier to get one anew than to take off everything that another look has changed.
         if (views[item.widgetId]?.let { it.dress?.key != dress?.key } == true) views.remove(item.widgetId)
         val v = views.getOrPut(item.widgetId) { host.createView(l.applicationContext, item.widgetId, info) as HostView }
@@ -206,7 +206,11 @@ class Widgets(private val l: LauncherActivity) {
         private val before = android.view.ViewTreeObserver.OnPreDrawListener { if (stale) { dress?.over(this); stale = false }; true }
         override fun onAttachedToWindow() { super.onAttachedToWindow(); viewTreeObserver.addOnPreDrawListener(before) }
         override fun onDetachedFromWindow() { viewTreeObserver.removeOnPreDrawListener(before); super.onDetachedFromWindow() }
-        override fun onDescendantInvalidated(child: View, target: View) { stale = true; super.onDescendantInvalidated(child, target) }
+        override fun onDescendantInvalidated(child: View, target: View) {
+            // Glass is drawn again whenever it moves. The app has not changed anything then.
+            if ((target as? android.widget.ImageView)?.drawable !is Dress.Piece) stale = true
+            super.onDescendantInvalidated(child, target)
+        }
         override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) { stale = true; super.onLayout(changed, l, t, r, b) }
         private val timer = Runnable { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onLong?.invoke() }
 

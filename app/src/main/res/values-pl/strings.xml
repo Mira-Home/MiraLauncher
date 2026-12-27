@@ -920,10 +920,9 @@
     <string name="match_home_size">Rozmiar ikon jak na ekranie głównym</string>
     <string name="widget_radius">Promień rogów widżetów</string>
     <string name="widget_style">Wygląd widżetów innych aplikacji</string>
-    <string name="widget_style_about">Tła, tekst i symbole przejmują kolory twoich folderów. Obrazy pozostają bez zmian, podobnie jak widżety narysowane jako jeden obraz. Aby wybrać tylko dla jednego widżetu, przytrzymaj go.</string>
+    <string name="widget_style_about">Tła, tekst i symbole przejmują kolory twoich folderów. Widżet bez tła go nie dostaje. Przy szkle małe rysunki, na przykład pogody, też są ze szkła. Zdjęcia pozostają bez zmian, podobnie jak widżety narysowane jako jeden obraz. Aby wybrać tylko dla jednego widżetu, przytrzymaj go.</string>
     <string name="widget_style_own">Tak jak zrobiła je aplikacja</string>
     <string name="widget_style_theme">Dopasowane do motywu</string>
-    <string name="widget_style_glass">Szkło</string>
     <string name="widget_style_same">Jak wszystkie widżety</string>
     <string name="menu_widget_style">Wygląd</string>
     <string name="drop_targets">Cele podczas przeciągania</string>

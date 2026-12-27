@@ -920,10 +920,9 @@
     <string name="match_home_size">Розмір значків як на головному екрані</string>
     <string name="widget_radius">Радіус кутів віджетів</string>
     <string name="widget_style">Вигляд віджетів інших застосунків</string>
-    <string name="widget_style_about">Тло, текст і символи набувають кольорів ваших тек. Зображення лишаються як є, так само як і віджети, намальовані одним зображенням. Щоб вибрати лише для одного віджета, утримуйте його.</string>
+    <string name="widget_style_about">Тло, текст і символи набувають кольорів ваших тек. Віджет без тла його не отримує. Зі склом маленькі малюнки, наприклад погода, теж стають скляними. Фотографії лишаються як є, так само як і віджети, намальовані одним зображенням. Щоб вибрати лише для одного віджета, утримуйте його.</string>
     <string name="widget_style_own">Як зробив застосунок</string>
     <string name="widget_style_theme">У стилі теми</string>
-    <string name="widget_style_glass">Скло</string>
     <string name="widget_style_same">Як усі віджети</string>
     <string name="menu_widget_style">Вигляд</string>
     <string name="drop_targets">Цілі під час перетягування</string>

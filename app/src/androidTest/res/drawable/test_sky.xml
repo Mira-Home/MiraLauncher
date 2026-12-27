@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sun behind a cloud. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+    <path android:fillColor="#FFF2AE3A" android:pathData="M20,3a9,9 0 1,0 0.01,0z" />
+    <path android:fillColor="#FFB9C2CF" android:pathData="M8,28a6,6 0 0,1 -0.6,-11.9a8,8 0 0,1 15.2,0.4a5.8,5.8 0 0,1 0.4,11.5z" />
+</vector>

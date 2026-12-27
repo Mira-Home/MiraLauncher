@@ -866,10 +866,9 @@
     <string name="match_home_size">ホーム画面のアイコン サイズに合わせる</string>
     <string name="widget_radius">ウィジェットの角の丸み</string>
     <string name="widget_style">ほかのアプリのウィジェットの外観</string>
-    <string name="widget_style_about">背景、文字、記号がフォルダの色に合わせて変わります。画像と、全体が一枚の画像として描かれているウィジェットはそのままです。一つのウィジェットだけ変えるには、それを長押しします。</string>
+    <string name="widget_style_about">背景、文字、記号がフォルダの色に合わせて変わります。背景のないウィジェットに背景は付きません。ガラスでは、天気などの小さな絵もガラスになります。写真と、全体が一枚の画像として描かれているウィジェットはそのままです。一つのウィジェットだけ変えるには、それを長押しします。</string>
     <string name="widget_style_own">アプリの作ったまま</string>
     <string name="widget_style_theme">テーマに合わせる</string>
-    <string name="widget_style_glass">ガラス</string>
     <string name="widget_style_same">すべてのウィジェットと同じ</string>
     <string name="menu_widget_style">外観</string>
     <string name="drop_targets">ドラッグ中の移動先</string>

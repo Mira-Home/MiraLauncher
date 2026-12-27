@@ -884,10 +884,9 @@
     <string name="match_home_size">होम स्क्रीन के आइकॉन के साइज़ से मिलाएं</string>
     <string name="widget_radius">विजेट के कोनों की गोलाई</string>
     <string name="widget_style">दूसरे ऐप्स के विजेट का रूप</string>
-    <string name="widget_style_about">बैकग्राउंड, लिखावट और चिह्न आपके फ़ोल्डरों के रंग ले लेते हैं। तस्वीरें वैसी ही रहती हैं, और वे विजेट भी जो एक ही तस्वीर के रूप में बने हैं। सिर्फ़ एक विजेट के लिए चुनने को उसे दबाकर रखें।</string>
+    <string name="widget_style_about">बैकग्राउंड, लिखावट और चिह्न आपके फ़ोल्डरों के रंग ले लेते हैं। जिस विजेट में बैकग्राउंड नहीं है, उसे कोई नहीं मिलता। काँच के साथ छोटे चित्र भी, जैसे मौसम के, काँच के बन जाते हैं। फ़ोटो वैसी ही रहती हैं, और वे विजेट भी जो एक ही तस्वीर के रूप में बने हैं। सिर्फ़ एक विजेट के लिए चुनने को उसे दबाकर रखें।</string>
     <string name="widget_style_own">जैसा ऐप ने बनाया</string>
     <string name="widget_style_theme">थीम के अनुरूप</string>
-    <string name="widget_style_glass">काँच</string>
     <string name="widget_style_same">सभी विजेट जैसा</string>
     <string name="menu_widget_style">रूप</string>
     <string name="drop_targets">खींचते समय लक्ष्य</string>

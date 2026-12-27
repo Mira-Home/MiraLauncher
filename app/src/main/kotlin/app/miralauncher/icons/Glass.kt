@@ -33,7 +33,7 @@ object Glass {
     private const val LIGHT_X = -.6f; private const val LIGHT_Y = -.8f
 
     /** What the light adds at a point [d] inside of the edge, which faces ([x], [y]). [u]: the size of what is a dp on an icon of usual size. */
-    private fun light(d: Float, x: Float, y: Float, u: Float): Int {
+    internal fun light(d: Float, x: Float, y: Float, u: Float): Int {
         val f = x * LIGHT_X + y * LIGHT_Y; val to = max(f, 0f).let { it * it }; val from = max(-f, 0f).let { it * it }
         val line = (1 - abs(d - .55f * u) / (.65f * u)).coerceIn(0f, 1f); val glow = exp(-max(d, 0f) / (3.2f * u))
         val bright = (line * (.16f + .8f * to + .55f * from) + glow * (.05f + .2f * to + .14f * from)).coerceIn(0f, 1f)

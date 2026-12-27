@@ -866,10 +866,9 @@
     <string name="match_home_size">홈 화면의 아이콘 크기에 맞추기</string>
     <string name="widget_radius">위젯 모서리 반경</string>
     <string name="widget_style">다른 앱 위젯의 모양</string>
-    <string name="widget_style_about">배경, 글자, 기호가 폴더의 색을 따릅니다. 사진과, 전체가 하나의 그림으로 그려진 위젯은 그대로 유지됩니다. 위젯 하나만 바꾸려면 그 위젯을 길게 누르세요.</string>
+    <string name="widget_style_about">배경, 글자, 기호가 폴더의 색을 따릅니다. 배경이 없는 위젯에는 배경이 생기지 않습니다. 유리에서는 날씨 그림 같은 작은 그림도 유리가 됩니다. 사진과, 전체가 하나의 그림으로 그려진 위젯은 그대로 유지됩니다. 위젯 하나만 바꾸려면 그 위젯을 길게 누르세요.</string>
     <string name="widget_style_own">앱이 만든 그대로</string>
     <string name="widget_style_theme">테마에 맞춤</string>
-    <string name="widget_style_glass">유리</string>
     <string name="widget_style_same">모든 위젯과 같게</string>
     <string name="menu_widget_style">모양</string>
     <string name="drop_targets">드래그할 때 놓을 곳</string>

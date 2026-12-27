@@ -902,10 +902,9 @@
     <string name="match_home_size">Stesse dimensioni delle icone della schermata Home</string>
     <string name="widget_radius">Raggio degli angoli dei widget</string>
     <string name="widget_style">Aspetto dei widget di altre app</string>
-    <string name="widget_style_about">Sfondi, testi e simboli prendono i colori delle tue cartelle. Le immagini restano come sono, e così i widget disegnati come un’unica immagine. Per scegliere solo per un widget, tienilo premuto.</string>
+    <string name="widget_style_about">Sfondi, testi e simboli prendono i colori delle tue cartelle. Un widget senza sfondo non ne riceve uno. Con il vetro, anche i piccoli disegni, come quelli del meteo, sono di vetro. Le foto restano come sono, e così i widget disegnati come un’unica immagine. Per scegliere solo per un widget, tienilo premuto.</string>
     <string name="widget_style_own">Come l’ha creato l’app</string>
     <string name="widget_style_theme">In linea con il tema</string>
-    <string name="widget_style_glass">Vetro</string>
     <string name="widget_style_same">Come tutti i widget</string>
     <string name="menu_widget_style">Aspetto</string>
     <string name="drop_targets">Destinazioni durante il trascinamento</string>

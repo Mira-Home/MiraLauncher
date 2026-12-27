@@ -866,10 +866,9 @@
     <string name="match_home_size">Samakan dengan ukuran ikon layar utama</string>
     <string name="widget_radius">Radius sudut widget</string>
     <string name="widget_style">Tampilan widget aplikasi lain</string>
-    <string name="widget_style_about">Latar, tulisan, dan simbol mengikuti warna folder Anda. Gambar tetap apa adanya, begitu juga widget yang digambar sebagai satu gambar. Untuk memilih bagi satu widget saja, tekan lama widget itu.</string>
+    <string name="widget_style_about">Latar, tulisan, dan simbol mengikuti warna folder Anda. Widget tanpa latar tidak diberi latar. Dengan kaca, gambar kecil seperti gambar cuaca juga menjadi kaca. Foto tetap apa adanya, begitu juga widget yang digambar sebagai satu gambar. Untuk memilih bagi satu widget saja, tekan lama widget itu.</string>
     <string name="widget_style_own">Sesuai buatan aplikasi</string>
     <string name="widget_style_theme">Sesuai tema</string>
-    <string name="widget_style_glass">Kaca</string>
     <string name="widget_style_same">Seperti semua widget</string>
     <string name="menu_widget_style">Tampilan</string>
     <string name="drop_targets">Tujuan saat menarik</string>
