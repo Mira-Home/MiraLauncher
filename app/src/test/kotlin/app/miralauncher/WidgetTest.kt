@@ -71,8 +71,6 @@ class WidgetTest {
         } finally { Overflowing.full = false }
     }
 
-    /** Android 12 looks for the size of a widget's outermost view in the launcher. Only the widget's app knows it, so the widget became an error message. */
-    @Config(minSdk = 31)
     /** An app can be there without the widget, as after an import from another phone, or when it no longer has it. */
     @Test fun aMissingWidgetHasTheNameOfItsApp() {
         TestPhone.install("t.radio" to "Radio"); val app = TestPhone.app; shadowOf(app.packageManager).getInternalMutablePackageInfo("t.radio").applicationInfo!!.nonLocalizedLabel = "Radio"; app.prefs[P.onboarded] = true
@@ -83,6 +81,8 @@ class WidgetTest {
         }
     }
 
+    /** Android 12 looks for the size of a widget's outermost view in the launcher. Only the widget's app knows it, so the widget became an error message. */
+    @Config(minSdk = 31)
     @Test fun aWidgetsSizesAreLookedUpInItsApp() {
         val app = ApplicationProvider.getApplicationContext<Context>(); val sizes = android.content.res.Resources.getSystem()
         // To this launcher, the resources of Mira are those of another app.
