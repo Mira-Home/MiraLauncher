@@ -117,6 +117,11 @@ def with_widgets():
     o['items'] = base; o['settings'].update(desktop_rows=6, desktop_cols=5)
     with zipfile.ZipFile('widgets.mirabackup', 'w') as f: f.writestr('mira.json', json.dumps(o))
     adb('push', 'widgets.mirabackup', '/data/local/tmp/w.mirabackup'); sh(f'cp /data/local/tmp/w.mirabackup {DATA}/files/; chown $(stat -c %u:%g {DATA}) {DATA}/files/w.mirabackup; restorecon -R {DATA}/files'); sh(f'am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/w.mirabackup -t application/octet-stream'); time.sleep(3); record('import widgets'); press(w('import_button')); time.sleep(3); press(w('go_home')); time.sleep(5); return got
+def moans(tag):
+    """What Android has written about widgets that it could not show."""
+    o = adb('logcat', '-d', '-v', 'time'); adb('logcat', '-c'); L = o.split('\n')
+    at = [i for i, x in enumerate(L) if re.search(r'/(AppWidgetHostView|RemoteViews|AppWidgetServiceI\w*|AppWidgetHost)\b', x)]
+    if at: say('MOANS', tag, len(at)); say('\n'.join('   ' + L[i][:300] for i in at[:60]))
 def widgets():
     got = with_widgets()
     def three(tag):
@@ -142,13 +147,21 @@ def widgets():
                     home(1)
                     for _ in range(q): d.swipe(int(W * .92), int(H * .84), int(W * .08), int(H * .84), .12); time.sleep(1)
             d.swipe(int(W * .92), int(H * .84), int(W * .08), int(H * .84), .12); time.sleep(1)
-    connect(); time.sleep(8); three('own')
-    for i in (0, 2, 11, 3, 4): guard(f'widgets with {NAMES[i]}', lambda: (apply(i), three(NAMES[i])))
+    adb('logcat', '-c'); connect(); time.sleep(8); three('own'); moans('own')
+    def again():
+        # Nothing has changed but that Mira was ended and has started again.
+        stop(); d.press('home'); time.sleep(5); three('own again'); moans('own again'); say(sh('dumpsys appwidget | grep -A14 -i "googlequicksearchbox" | head -120'))
+    guard('own again', again)
+    for i in (0, 2, 11, 3, 4): guard(f'widgets with {NAMES[i]}', lambda: (apply(i), three(NAMES[i]), moans(NAMES[i])))
     if API >= 29: guard('widgets at night', lambda: (apply(0), inject({'night_mode': 'ALWAYS'}), d.press('home'), time.sleep(4), three('Glass at night')))
     for style in ('THEME', 'GLASS', 'GLASS_COLOR', 'OWN'): guard('all ' + style, lambda: (inject({'widget_style': style}), d.press('home'), time.sleep(4), three('Glass, ' + style)))
     def alone():
         home(1.5); d.swipe(int(W * .92), int(H * .84), int(W * .08), int(H * .84), .12); time.sleep(1.2); d.long_click(W // 2, int(H * .13), .9); r = record('hold a widget', 1.2); a = press(w('look'), 0); record('its look'); b = press(w('icon_style_glass_color'), 0); record('only this one of glass', 2); note('one widget alone', a and b); d.press('back'); home(); record('and home again')
     guard('alone', alone)
+    def other():
+        h = next((x for x in sh('pm list packages').split() if re.search('nexuslauncher|launcher3', x)), ''); h = h.replace('package:', '')
+        for q in range(2): sh(f'am force-stop {h}'); adb('logcat', '-c'); sh(f'am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -p {h}'); time.sleep(6); record(f'the other home {q}'); moans(f'other home {q}')
+    guard('the other home', other)
 
 def glass():
     def around(tag):
