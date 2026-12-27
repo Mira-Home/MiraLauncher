@@ -49,7 +49,8 @@ class GlassTest {
         for ((name, wide) in listOf("as wide as the screen" to 1f, "wider" to 1.6f)) {
             val pw = (w * wide).toInt(); assertTrue(Paper.hang(app, chart(pw, h)))
             for (page in 0..1) {
-                onMain { app.prefs[P.dockEnabled] = false; app.changed() }
+                // Whether Android dims the wallpaper only matters to glass, so Mira keeps an eye on it only while there is some.
+                onMain { app.prefs[P.dockEnabled] = false; app.prefs[P.glass] = true; app.changed() }
                 device.pressHome(); device.waitForIdle(); if (page == 1) device.swipe(w * 8 / 10, h / 2, w * 2 / 10, h / 2, 12); device.waitForIdle()
                 val spots = (2..8).flatMap { x -> (3..7).map { y -> w * x / 10 to h * y / 10 } }
                 fun off(b: Bitmap): Float = onMain { app.backdrop.place(w, h, pw, h)!! + app.backdrop.dim }.let { (k, x0, y0, dim) -> spots.maxOf { (x, y) ->
