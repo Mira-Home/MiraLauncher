@@ -241,10 +241,18 @@ def update():
         say('after the import', sh(SEE)); say(sh('logcat -d | grep -i "SharedPref\\|avc\\|Couldn.t\\|AndroidRuntime\\|Killing\\|Start proc.*mira\\|Force stop\\|/Mira" | grep -v "gms\\|google" | tail -60'))
     def back():
         f = next((x.strip() for x in sh('ls /sdcard/Download').split('\n') if 'mirabackup' in x), None); note('a backup from 0.4.0', f)
-        for q in range(3): guard(f'stored {q}', lambda: stored(q, f))
         reset({'icon_shape': 'CIRCLE'}); sh(f'cp /sdcard/Download/{f} {DATA}/files/old.mirabackup; chown $(stat -c %u:%g {DATA}) {DATA}/files/old.mirabackup; restorecon -R {DATA}/files; am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/old.mirabackup -t application/octet-stream'); time.sleep(3); record('that backup'); press(w('import_button')); time.sleep(3); record('brought back'); press(w('go_home')); time.sleep(4)
         now = prefs(); lost = {k: (v, now.get(k)) for k, v in before.items() if now.get(k) != v}; note('all of it is back', not lost, lost); scenes('from the backup', ('home', 'page2', 'drawer', 'folder')); page('themes', 2); record('themes from the backup')
     guard('back', back)
+    def chain(q):
+        # The same steps as above, as closely one after the other as there.
+        page('themes'); press('From before.*', 4); a = press(w('theme_apply')); press(w('go_home')); time.sleep(3); scenes(f'chain {q}', ('home', 'drawer')); f = next((x.strip() for x in sh('ls /sdcard/Download').split('\n') if 'mirabackup' in x), None)
+        reset({'icon_shape': 'CIRCLE'}); t0 = sh('date "+%m-%d %H:%M:%S.000"').strip(); sh(f'cp /sdcard/Download/{f} {DATA}/files/old.mirabackup; chown $(stat -c %u:%g {DATA}) {DATA}/files/old.mirabackup; restorecon -R {DATA}/files; am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/old.mirabackup -t application/octet-stream'); time.sleep(3); record('that backup'); press(w('import_button')); L = []
+        for k in range(4): now = prefs(); L.append((len(now), sum(now.get(k) != v for k, v in before.items()))); time.sleep(.7)
+        record('brought back'); press(w('go_home')); time.sleep(4); now = prefs(); L.append((len(now), sum(now.get(k) != v for k, v in before.items()))); note(f'chain {q}', L[-1][1] == 0, L)
+        if L[-1][1]: say(sh(f'ls -laZ {DATA} {DATA}/shared_prefs {DATA}/files; ps -A -Z | grep {N}; date; cat {XML}')); say(sh(f"logcat -v threadtime -d -T '{t0}' | grep -v 'gms\\|chatty\\|EGL\\|OpenGL' | grep -i 'mira\\|SharedPref\\|avc\\|Couldn.t\\|AndroidRuntime\\|Killing\\|Start proc\\|Force stop' | tail -90"))
+    sh('logcat -G 16M')
+    for q in range(6): guard(f'chain {q}', lambda: chain(q))
 
 LANGS = 'de ar ja hi ru fr es it nl pl pt-BR hr eo in ko tr uk vi zh-CN zh-TW'.split()
 def langs():
