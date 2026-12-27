@@ -785,8 +785,8 @@ class LauncherActivity : AppCompatActivity() {
     /** A menu for what has its middle at [x], and goes from [top] to [bottom]. [of]: what was held for it, if it was not a button for a menu. */
     fun menu(rows: List<MenuRow>, x: Int, top: Int, bottom: Int, of: View? = null) {
         closePopup(); of?.let(::hold)
-        val half = if (of is IconView) (of.iconBounds().width() / 2).toInt() else 0; val tall = maxOf(top - insets.top, root.height - insets.bottom - bottom) - dp(18)
-        popup = PopupMenu(this, look, ground(), rows, resources.displayMetrics.widthPixels - insets.left - insets.right - dp(16), tall) { closePopup() }.also { it.show(root, insets, x, top, bottom, half); if (it.covers && android.os.Build.VERSION.SDK_INT >= 31) held?.putBack() }
+        val half = if (of is IconView) (of.iconBounds().width() / 2).toInt() else 0
+        popup = PopupMenu(this, look, ground(), rows, resources.displayMetrics.widthPixels - insets.left - insets.right - dp(16)) { closePopup() }.also { it.show(root, insets, x, top, bottom, half); if (it.covers && android.os.Build.VERSION.SDK_INT >= 31) held?.putBack() }
     }
 
     /** Holding an empty spot: the page steps back, with everything for the home screen as a whole around it. */

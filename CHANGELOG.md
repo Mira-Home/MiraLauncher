@@ -50,7 +50,7 @@ lines that were added since the one before it, and a release lists all of its se
   icons, folders, the dock and the search bar of glass bend the wallpaper at their edges, and open folders and the long-press menu bend and blur
   the icons behind them too. For that, Mira has to know the wallpaper: choose it on Mira's wallpaper page.
 - With glass, the long-press menu grows out of the icon you hold, which stays in focus while everything else steps back (Android 12 and newer).
-  It is a thicker piece of glass without an arrow or outline, each entry has a line of its own, and "Uninstall" is red.
+  It is a thicker piece of glass without an arrow or outline, its buttons are side by side as they are without glass, and "Uninstall" is red.
 - The glass of menus and open folders is no longer milky. It takes on the colors of what is behind it, only as bright or dark as the words on it
   need, gets clearer toward its rim and casts a soft shadow (Android 13 and newer).
 - Menus, open folders and widgets of light glass turn dark over a dark wallpaper, with white words, and stay light over a light one. Making them

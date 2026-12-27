@@ -72,20 +72,20 @@ enum class MenuEntry(@StringRes val label: Int, @DrawableRes val symbol: Int, @S
  * what it belongs to. It lives in the launcher window so a drag can continue underneath it.
  * [ground] is the colour of what it lies on, and [room] how wide it may get at most.
  *
- * One of glass is a thick piece of it that grows out of what was held, without an arrow or a line around it. Each entry has a line of its own, unless
- * that takes more than [tall], the height there is next to the icon.
+ * One of glass is a thick piece of it that grows out of what was held, without an arrow or a line around it.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility", "RtlHardcoded")
-class PopupMenu(c: Context, private val look: Look, private val ground: Int?, rows: List<MenuRow>, room: Int, tall: Int = Int.MAX_VALUE, private val close: () -> Unit) : FrameLayout(c) {
+class PopupMenu(c: Context, private val look: Look, private val ground: Int?, rows: List<MenuRow>, room: Int, private val close: () -> Unit) : FrameLayout(c) {
     private val bg = look.thick(look.popup, ground)
     private val ink = Look.textOn(look.seen(bg, ground))
     private val glassy = look.glassy(bg)
     /** What the words are on: the background as it is seen. */
     private val seen = (if (glassy) (c as? LauncherActivity)?.app?.backdrop?.through(look.seen(Color.TRANSPARENT, ground), ink, READS) else null)
         ?.let { ColorUtils.compositeColors(ColorUtils.setAlphaComponent(bg, (Color.alpha(bg) * THIN).toInt()), it) } ?: look.seen(bg, ground)
+    /** On glass, what cannot be undone is red. */
+    private fun inkOf(row: MenuRow) = if (glassy && row.symbol == R.drawable.ic_uninstall) Look.warning(ink, seen) else ink
     /** One or two buttons and nothing else would be a tiny menu: those get lines of their own instead. */
-    private val lines = rows.size <= 2 || glassy && rows.size * dp(LINE) + 2 * dp(MARGIN) + dp(PARTING) <= tall
-    private val strip = if (lines) emptyList() else rows.filter { it.symbol != 0 && !it.line }
+    private val strip = if (rows.size <= 2) emptyList() else rows.filter { it.symbol != 0 && !it.line }
     /** Lies over the background, which may be glass. */
     private val tint = if (strip.size < rows.size && !glassy) ColorUtils.setAlphaComponent(ink, 18) else Color.TRANSPARENT
     private val beak = dp(8)
@@ -113,29 +113,32 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; if (glassy) setPadding(0, dp(MARGIN), 0, dp(MARGIN)) }
         /** Between what the app itself offers and what can be done with it. */
         fun part() = col.addView(View(c).apply { setBackgroundColor(ColorUtils.setAlphaComponent(ink, 34)) }, LinearLayout.LayoutParams(-1, maxOf(1, dp(1) / 2)).apply { marginStart = dp(18); marginEnd = dp(18); topMargin = dp(PARTING / 2); bottomMargin = dp(PARTING / 2) })
-        val names = strip.map { row -> NameText(c, 11f).apply { text = row.label; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(3), dp(1), 0) } }
+        val names = strip.map { row -> NameText(c, 11f).apply { text = row.label; setTextColor(inkOf(row)); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(if (glassy) 5 else 3), dp(1), 0) } }
         // As wide as the names need, and longer ones get more of it.
         val needs = names.map { maxOf(it.need(), dp(60)) }
         // On a narrow screen or in large letters they may not fit next to each other, and would get too small to read. Then they stand in two lines.
-        val less = maxOf(needs.sum() + dp(8) - room, 0) / strip.size.coerceAtLeast(1)
+        val less = maxOf(needs.sum() + dp(if (glassy) 16 else 8) - room, 0) / strip.size.coerceAtLeast(1)
         val parts = strip.indices.chunked(if (names.indices.any { names[it].need() > (needs[it] - less) * 1.08f }) (strip.size + 1) / 2 else strip.size.coerceAtLeast(1))
+        // In two lines of as many, each stands right below another one, if there is room for that.
+        val columns = parts.takeIf { p -> p.size > 1 && p.all { it.size == p[0].size } }?.let { p -> p[0].indices.map { k -> p.maxOf { needs[it[k]] } } }?.takeIf { it.sum() + dp(if (glassy) 16 else 8) <= room }
+        fun wide(i: Int) = columns?.let { it[i % it.size] } ?: needs[i]
         // The names of shortcuts get the room they need too, but not every long message, which would make it as wide as the screen.
         val words = TextView(c).apply { textSize = if (glassy) 16f else 15f }.paint
         val rowNeeds = rows.filter { it !in strip }.maxOfOrNull { r -> ceil(words.measureText(r.label)).toInt() + dp(2) + (if (r.symbol != 0 || r.icon != null) dp(40) else 0) + if (r.drag != null) dp(64) else dp(28) } ?: 0
-        val width = minOf(maxOf(dp(230), (parts.maxOfOrNull { p -> p.sumOf(needs::get) } ?: 0) + dp(8), minOf(rowNeeds, (dp(280) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())), room)
+        val width = minOf(maxOf(dp(230), (parts.maxOfOrNull { p -> p.sumOf(::wide) } ?: 0) + dp(if (glassy) 16 else 8), minOf(rowNeeds, (dp(280) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())), room)
         for (part in parts) col.addView(LinearLayout(c).apply {
-            setBackgroundColor(tint); setPadding(dp(4), 0, dp(4), 0)
+            setBackgroundColor(tint); dp(if (glassy) 8 else 4).let { setPadding(it, 0, it, 0) }
             for (i in part) { val row = strip[i]; addView(LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), dp(8).toFloat())
-                addView(ImageView(c).apply { setImageResource(row.symbol); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(dp(22), dp(22)))
+                addView(ImageView(c).apply { setImageResource(row.symbol); imageTintList = ColorStateList.valueOf(inkOf(row)) }, LinearLayout.LayoutParams(dp(if (glassy) 24 else 22), dp(if (glassy) 24 else 22)))
                 addView(names[i], LinearLayout.LayoutParams(-1, -2))
                 setOnClickListener { close(); row.act() }
-            }, LinearLayout.LayoutParams(needs[i], dp(62), 1f)) }
+            }, LinearLayout.LayoutParams(wide(i), dp(62), 1f)) }
         }, LinearLayout.LayoutParams(width, -2))
         val rest = rows.filter { it !in strip }; if (glassy && strip.isNotEmpty() && rest.isNotEmpty()) part()
         for ((i, row) in rest.withIndex()) {
           if (glassy && i > 0 && (row.symbol == 0) != (rest[i - 1].symbol == 0)) part()
-          val ink = if (glassy && row.symbol == R.drawable.ic_uninstall) Look.warning(ink, seen) else ink
+          val ink = inkOf(row)
           col.addView(LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(if (glassy) 12 else 14), 0, dp(if (row.drag != null) 6 else 14), 0)
             background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), if (glassy) maxOf(round - dp(INSET), dp(8).toFloat()) else 0f)
@@ -251,7 +254,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
         const val READS = 5.5f
         /** How much of its own colour the glass has if it can show what is behind it. */
         const val THIN = .12f
-        /** In dp, for a menu of glass: how tall a line is, what is above the first one and below the last, how far they are from its sides, and what parts two groups. */
+        /** In dp, for a menu of glass: how tall a line is, what is above everything and below it, how far lines are from its sides, and what parts two groups. */
         const val LINE = 46; const val MARGIN = 8; const val INSET = 6; const val PARTING = 12
     }
 }

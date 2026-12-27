@@ -128,7 +128,8 @@ class GlassTest {
             fun words(m: PopupMenu) = m.all().filterIsInstance<android.widget.TextView>().filter { it.isShown }
             icon("Notes").performLongClick(); wait(); var m = menus().single(); val held = icon("Notes")
             assertEquals("it is drawn above the rest", 0f, held.transitionAlpha, 0f); assertEquals("the others are where they were", 1f, icon("Mail").transitionAlpha, 0f)
-            words(m).let { t -> assertTrue(t.size >= 4); assertEquals("each has a line of its own", t.size, t.map { v -> IntArray(2).also(v::getLocationInWindow)[1] }.distinct().size) }
+            words(m).let { t -> assertTrue(t.size >= 4); assertEquals("side by side", 1, t.map { v -> IntArray(2).also(v::getLocationInWindow)[1] }.distinct().size)
+                assertTrue("all of each name", t.all { v -> v.layout.getEllipsisCount(0) == 0 }) }
             val at = l.boundsInRoot(held).left + held.iconBounds().left; assertEquals("they start at the same place", at, m.x, 2f)
             l.closePopup(); wait(); assertTrue(menus().isEmpty()); assertEquals(1f, held.transitionAlpha, 0f)
             // One opened while the other is still on its way out.
@@ -162,6 +163,23 @@ class GlassTest {
             fun steps(p: Bitmap, edge: Int) = (edge - l.dp(10)..edge + l.dp(10)).maxOf { y -> val x = at.centerX(); kotlin.math.abs(Color.red(p.getPixel(x, y)) - Color.red(p.getPixel(x, y + 1))) }
             val sharp = chip(l.root, b); assertTrue("it has an edge", steps(sharp, at.bottom) > 60); l.root.all().filterIsInstance<IconView>().first { it.isShown && it.label == "Notes" }.performLongClick(); wait(); chip(l.root, b); wait()
             val p = chip(l.root, b); p.save("menu-glass-buttons"); for (edge in listOf(at.top, at.bottom)) assertTrue("at $edge of $at: ${steps(p, edge)}", steps(p, edge) < 16)
+        }
+    }
+
+    /** The buttons are side by side in every language, with all of their names. Where they need a second line, they stand right below each other. */
+    @Test fun theMenusButtonsAreSideBySideInEveryLanguage() {
+        furnish(); app.prefs[P.nightMode] = "ALWAYS"
+        launcher { l ->
+            val b = Wallpapers.paint(Wallpapers.GLASS, l.root.width, l.root.height); l.wallpaperIs(android.app.WallpaperColors.fromBitmap(b)); settle()
+            val v = l.root.all().filterIsInstance<IconView>().first { it.isShown && it.label == "Notes" }; val r = l.boundsInRoot(v); val few = setOf(MenuEntry.EDIT, MenuEntry.REMOVE, MenuEntry.WIDGETS, MenuEntry.INFO, MenuEntry.UNINSTALL)
+            for (lang in app.assets.locales.map(java.util.Locale::forLanguageTag).filter { it.language.isNotEmpty() }.distinct() + java.util.Locale.ENGLISH) for (set in listOf(few, few + MenuEntry.STORE)) {
+                val c = app.createConfigurationContext(android.content.res.Configuration(app.resources.configuration).apply { setLocale(lang) })
+                val names = MenuEntry.entries.filter { it in set }.map { c.getString(it.label) }; l.menu(MenuEntry.entries.filter { it in set }.mapIndexed { i, e -> MenuRow(names[i], symbol = e.symbol, line = e.line) {} }, r.centerX(), r.top, r.bottom, v); settle()
+                val m = l.root.all().filterIsInstance<PopupMenu>().single(); val all = m.all().filterIsInstance<android.widget.TextView>().toList(); val at = all.map { t -> IntArray(2).also(t::getLocationInWindow).let { it[0] + t.width / 2 to it[1] } }
+                assertEquals("$lang", names, all.map { "${it.text}" }); assertTrue("$lang: all of each name", all.all { it.layout.getEllipsisCount(0) == 0 }); assertTrue("$lang: on the screen", m.x >= 0 && m.x + m.width <= l.root.width)
+                val lines = at.groupBy({ it.second }, { it.first }).values.toList(); assertTrue("$lang: $lines", lines.size <= 2); if (lines.size == 2 && lines[0].size == lines[1].size) lines[0].zip(lines[1]).forEach { (x, y) -> assertEquals("$lang: $lines", x.toFloat(), y.toFloat(), 2f) }
+                if (lang.language == "de" && set.size > 5) { settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS); chip(l.root, b).save("row-de") }; l.closePopup(now = true); settle()
+            }
         }
     }
 
