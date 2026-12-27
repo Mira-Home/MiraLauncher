@@ -85,6 +85,8 @@ class WidgetTest {
     @Config(minSdk = 31)
     @Test fun aWidgetsSizesAreLookedUpInItsApp() {
         val app = ApplicationProvider.getApplicationContext<Context>(); val sizes = android.content.res.Resources.getSystem()
+        // Android 12L to 15 look for where the app's file is, which every phone knows of every app.
+        org.robolectric.util.ReflectionHelpers.setField(app.applicationInfo, "scanSourceDir", "/data/app/mira")
         // To this launcher, the resources of Mira are those of another app.
         val launcher = object : android.content.ContextWrapper(app) {
             override fun getPackageName() = "a.launcher"; override fun getApplicationContext() = this
@@ -93,7 +95,8 @@ class WidgetTest {
         val info = AppWidgetProviderInfo().apply { provider = ComponentName(app, "Widget"); org.robolectric.util.ReflectionHelpers.setField(this, "providerInfo", android.content.pm.ActivityInfo().apply { packageName = app.packageName; applicationInfo = app.applicationInfo }) }
         val views = RemoteViews(app.packageName, androidx.core.R.layout.notification_template_icon_group)
         val wide = app.resources.getDimensionPixelSize(androidx.core.R.dimen.notification_large_icon_width)
-        assertThrows("the layout has such a size", RuntimeException::class.java) { views.apply(launcher, FrameLayout(launcher)) }
+        val missing = assertThrows("the layout has such a size", RuntimeException::class.java) { views.apply(launcher, FrameLayout(launcher)) }
+        assertTrue("$missing", "You must supply a layout_width" in "$missing")
         assertEquals(wide, views.apply(launcher, widgetFrame(launcher, info)).layoutParams.width)
         val v = WidgetView(launcher); v.setAppWidget(5, info); v.updateAppWidget(views)
         assertEquals("the widget and no error", androidx.core.R.id.icon_group, v.getChildAt(0).id); if (Build.VERSION.SDK_INT == 31) assertEquals(wide, views.apply(launcher, v).layoutParams.width)
