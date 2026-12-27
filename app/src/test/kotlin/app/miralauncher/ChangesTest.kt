@@ -18,7 +18,7 @@ import app.miralauncher.settings.ImportActivity
 import app.miralauncher.TestPhone.all
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.PickerActivity
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.Card
 import app.miralauncher.ui.LauncherActivity
@@ -73,11 +73,11 @@ class ChangesTest {
     @Test fun cancelledLongScreenshotsDoNotCrash() {
         if (Build.VERSION.SDK_INT < 31) return
         app.prefs[P.onboarded] = true
-        val screens = app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_ACTIVITIES).activities!!.map { it.name }.filter { it.startsWith("app.miralauncher.") }
+        val screens = app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_ACTIVITIES).activities!!.map { it.targetActivity ?: it.name }.distinct().filter { it.startsWith("app.miralauncher.") }
         assertTrue(screens.size > 4)
         for (n in screens) assertTrue(n, Class.forName(n).getMethod("getMainExecutor").declaringClass.name.startsWith("app.miralauncher.")) // questions on top of a screen use its own
         val connection = Class.forName("android.view.ScrollCaptureConnection"); val remote = Class.forName("android.view.IScrollCaptureCallbacks")
-        for (c in listOf(LauncherActivity::class.java, SettingsActivity::class.java, PickerActivity::class.java)) ActivityScenario.launch<Activity>(Intent(app, c)).use { s -> s.onActivity { a ->
+        for (c in listOf(LauncherActivity::class.java, SettingsScreen::class.java, PickerActivity::class.java)) ActivityScenario.launch<Activity>(Intent(app, c)).use { s -> s.onActivity { a ->
             TestPhone.settle()
             val question = AlertDialog.Builder(a).setTitle("one").show()
             for (root in listOf(a.window.decorView, question.window!!.decorView)) {
@@ -105,7 +105,7 @@ class ChangesTest {
         fun all(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) all(it) else listOf(it) }
         val pm = org.robolectric.Shadows.shadowOf(app.packageManager)
         val said = mutableSetOf<String>()
-        for (id in Page.TITLES.keys) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java)).use { s -> s.onActivity { a ->
+        for (id in Page.TITLES.keys) ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java)).use { s -> s.onActivity { a ->
             val page = Page().apply { arguments = android.os.Bundle().apply { putString("page", id) } }
             a.supportFragmentManager.beginTransaction().replace(android.R.id.content, page).commitNow()
             for (x in all(page.preferenceScreen).filter { it.onPreferenceClickListener != null }) {
@@ -135,7 +135,7 @@ class ChangesTest {
     @Test fun answersThatComeAfterThePageHasClosed() {
         app.prefs[P.onboarded] = true
         var questions = 0
-        for (id in Page.TITLES.keys + "card:0" + "none") ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java)).use { s -> s.onActivity { a ->
+        for (id in Page.TITLES.keys + "card:0" + "none") ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java)).use { s -> s.onActivity { a ->
             if (id == "card:0") app.prefs[P.cards] = ModelCard.write(listOf(ModelCard(title = "one")))
             val page = Page().apply { arguments = android.os.Bundle().apply { if (id != "none") putString("page", id) } }
             a.supportFragmentManager.beginTransaction().replace(android.R.id.content, page).commitNow()

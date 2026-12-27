@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import app.miralauncher.model.*
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import java.io.File
 
 /** Takes pictures of the main screens, kept with each GitHub run, so a person can compare Android versions. */
@@ -75,8 +75,8 @@ class PicturesTest {
         device.wait(Until.findObject(By.desc("Folder")), 5_000)?.click(); take("glass-folder"); device.pressBack()
         ins.runOnMainSync { app.prefs[P.glass] = false; app.changed() }
         device.setOrientationLeft(); take("landscape-home"); device.setOrientationNatural()
-        ctx.startActivity(Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); take("settings")
-        ctx.startActivity(Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); take("settings-drawer"); device.pressHome()
+        ctx.startActivity(Intent(ctx, SettingsScreen::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); take("settings")
+        ctx.startActivity(Intent(ctx, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "drawer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); take("settings-drawer"); device.pressHome()
         // The menu of a real app, held in the drawer.
         val w = device.displayWidth; val h = device.displayHeight
         device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 15)

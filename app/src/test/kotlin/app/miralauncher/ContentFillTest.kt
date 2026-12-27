@@ -20,7 +20,7 @@ import app.miralauncher.icons.ContentFill
 import app.miralauncher.icons.Frame
 import app.miralauncher.icons.IconPack
 import app.miralauncher.model.P
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -123,7 +123,7 @@ class ContentFillTest {
 
     @Test fun thePageShowsWhatItDoes() {
         TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); app.prefs[P.iconFrames] = "CONTINUE"
-        val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "fill")).setup(); val a = c.get(); settle()
+        val c = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra(SettingsScreen.EXTRA_PAGE, "fill")).setup(); val a = c.get(); settle()
         assertTrue("${a.texts()}", a.texts().any { it.startsWith("Experimental") })
         assertTrue("no older icons", a.texts().any { it == a.getString(R.string.fill_no_icons) } || run { Thread.sleep(500); settle(); a.getString(R.string.fill_no_icons) in a.texts() })
         app.prefs[P.fillSize] = 80; app.prefs[P.fillGrain] = "NONE"
@@ -137,7 +137,7 @@ class ContentFillTest {
         assertFalse("one in layers fills a frame by itself", app.icons.continues(e))
         for (x in app.apps.all) { x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, raw()) }
         assertTrue(app.icons.continues(e))
-        val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "fill")).setup(); val a = c.get()
+        val c = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra(SettingsScreen.EXTRA_PAGE, "fill")).setup(); val a = c.get()
         val end = System.currentTimeMillis() + 20_000; while (a.texts().none { it.startsWith("About") }) { assertTrue("in time: ${a.texts()}", System.currentTimeMillis() < end); Thread.sleep(50); settle() }
         a.picture("fill-page"); c.destroy()
         TestPhone.launcher { l ->
@@ -157,7 +157,7 @@ class ContentFillTest {
         TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); app.prefs[P.iconPack] = app.packageName; app.prefs[P.iconFrames] = "CONTINUE"; app.icons.refresh(); ReflectionHelpers.setField(app.icons, "pack", pack())
         val old = BitmapDrawable(app.resources, icon(blue) { c, p -> p.color = red; c.drawRect(0f, 0f, 144f, 5f, p); c.drawRect(0f, 139f, 144f, 144f, p); c.drawRect(0f, 0f, 5f, 144f, p); c.drawRect(139f, 0f, 144f, 144f, p); val r = java.util.Random(3); for (x in 8..135) for (y in 8..135) { p.color = Color.rgb(30 + r.nextInt(60), 80, 190); c.drawPoint(x.toFloat(), y.toFloat(), p) } })
         for (x in app.apps.all) { x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, old) }
-        val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "fill")).setup(); val a = c.get(); val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
+        val c = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra(SettingsScreen.EXTRA_PAGE, "fill")).setup(); val a = c.get(); val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
         fun now(): IntArray? = a.shown().filterIsInstance<app.miralauncher.ui.IconView>().firstOrNull { it.icon != null }?.icon?.px()
         fun wait(what: String, ok: (IntArray?) -> Boolean): IntArray { val end = System.currentTimeMillis() + 15_000; while (!ok(now())) { assertTrue("the preview never followed: $what", System.currentTimeMillis() < end); Thread.sleep(30); settle() }; return now()!! }
         var last = wait("first") { it != null }
@@ -172,7 +172,7 @@ class ContentFillTest {
         TestPhone.install(*(1..8).map { "t.a$it" to "App $it" }.toTypedArray()); app.prefs[P.iconPack] = app.packageName; app.icons.refresh(); ReflectionHelpers.setField(app.icons, "pack", pack())
         // Only the last one is of the old kind.
         app.apps.all.last().let { x -> x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, raw()) }; val old = app.apps.all.last().label
-        val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "icons")).setup(); val a = c.get()
+        val c = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra(SettingsScreen.EXTRA_PAGE, "icons")).setup(); val a = c.get()
         fun sample() = a.shown().filterIsInstance<app.miralauncher.ui.IconView>()
         fun wait(what: String, ok: () -> Boolean) { val end = System.currentTimeMillis() + 15_000; while (!ok()) { assertTrue("$what: ${sample().map { it.label }}", System.currentTimeMillis() < end); Thread.sleep(30); settle() } }
         wait("an older icon is shown") { sample().any { it.label == old } }; assertEquals(4, sample().size)
@@ -183,7 +183,7 @@ class ContentFillTest {
     @Test fun iconsInLayersStandInForOlderOnes() {
         TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); app.prefs[P.iconPack] = app.packageName; app.prefs[P.iconFrames] = "CONTINUE"; app.icons.refresh(); ReflectionHelpers.setField(app.icons, "pack", pack())
         for (x in app.apps.all) { x.info.activityInfo.icon = 78; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 78, android.graphics.drawable.AdaptiveIconDrawable(Own { android.graphics.drawable.ColorDrawable(blue) }, Own { android.graphics.drawable.InsetDrawable(GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(red) }, 20) })) }
-        val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra(SettingsActivity.EXTRA_PAGE, "fill")).setup(); val a = c.get()
+        val c = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra(SettingsScreen.EXTRA_PAGE, "fill")).setup(); val a = c.get()
         fun now() = a.shown().filterIsInstance<app.miralauncher.ui.IconView>().firstOrNull { it.icon != null }?.icon?.px()
         fun wait(what: String, ok: () -> Boolean) { val end = System.currentTimeMillis() + 15_000; while (!ok()) { assertTrue(what, System.currentTimeMillis() < end); Thread.sleep(30); settle() } }
         wait("something is shown") { now() != null }; val first = now()!!; app.prefs[P.fillSize] = 75; wait("it follows") { now()?.contentEquals(first) == false }; wait("and says why") { a.getString(R.string.fill_no_icons) in a.texts() }; c.destroy()

@@ -15,7 +15,7 @@ import androidx.test.core.app.ActivityScenario
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import org.robolectric.RobolectricTestRunner
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -33,7 +33,7 @@ import org.robolectric.shadows.ShadowAppWidgetHost
 class WidgetTest {
     /** Why widgets are not built with the activity: it swaps in image views that widgets may not control. */
     @Test fun widgetsNeedAndroidsOwnViews() {
-        ActivityScenario.launch(SettingsActivity::class.java).use { s ->
+        ActivityScenario.launch(SettingsScreen::class.java).use { s ->
             s.onActivity { a ->
                 fun build(c: Context) = RemoteViews("android", android.R.layout.activity_list_item).apply { setImageViewResource(android.R.id.icon, android.R.drawable.ic_menu_add) }.apply(c, FrameLayout(c))
                 assertThrows(RuntimeException::class.java) { build(a) }

@@ -647,6 +647,9 @@
     <string name="look_before">変更前: %1$s、%2$s</string>
     <string name="style_own_icons">自分で選んだアイコンにもスタイルを適用</string>
     <string name="style_own_icons_about">自分で選んだアイコンにもスタイルを適用します。OFFにすると、選んだときのままになります</string>
+    <string name="own_icon">Miraのアイコン</string>
+    <string name="own_icon_custom">自分のアイコン</string>
+    <string name="own_icon_note">自分で選んだアイコンが表示されるのはMiraの中だけです。他のランチャーや最近使ったアプリの一覧には、Miraのアイコンのうち最後に選んだものが表示されます。Androidでは、アプリは付属のアイコンにしか切り替えられないためです。</string>
     <string name="theme_wallpaper_failed">壁紙を設定できませんでした。</string>
     <string name="wallpaper_photo">写真を選ぶ</string>
     <string name="wallpaper_photo_about">設定する前にアイコンの後ろに表示して確認できます</string>

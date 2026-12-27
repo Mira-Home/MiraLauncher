@@ -647,6 +647,9 @@
     <string name="look_before">Prije: %1$s, %2$s</string>
     <string name="style_own_icons">Primijeni stil na prilagođene ikone</string>
     <string name="style_own_icons_about">Ikone koje ste sami odabrali također dobivaju stil. Kad je isključeno, ostaju kakve ste ih odabrali</string>
+    <string name="own_icon">Ikona Mire</string>
+    <string name="own_icon_custom">Vaša vlastita</string>
+    <string name="own_icon_note">Vašu vlastitu ikonu prikazuje samo Mira. Drugi pokretači i popis nedavnih aplikacija prikazuju onu od Mirinih ikona koju ste zadnju odabrali jer Android aplikacijama dopušta prebacivanje samo između ikona s kojima su došle.</string>
     <string name="theme_wallpaper_failed">Pozadinska slika nije se mogla postaviti.</string>
     <string name="wallpaper_photo">Odaberite fotografiju</string>
     <string name="wallpaper_photo_about">Pogledajte je iza svojih ikona prije postavljanja</string>

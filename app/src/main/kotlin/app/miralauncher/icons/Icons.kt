@@ -166,7 +166,7 @@ class Icons(private val app: App) {
         val pack = pack; val old = ArrayList<AppEntry>(); val others = ArrayList<AppEntry>()
         for (e in apps) try {
             if (old.size == most) break
-            if (app.store.overrides[e.key]?.icon == null && pack?.icon(e.component, app.apps.alone(e)) == null && moving(e, pack) == null) (if (older(e)) old else others) += e
+            if (app.store.overrides[e.key]?.icon == null && !OwnIcon.chosen(e.component) && pack?.icon(e.component, app.apps.alone(e)) == null && moving(e, pack) == null) (if (older(e)) old else others) += e
         } catch (_: RuntimeException) { } catch (_: OutOfMemoryError) { break }
         val found = (old + others).take(most); main.post { show(found, old.size) }
     }
@@ -395,7 +395,7 @@ class Icons(private val app: App) {
         return follow(e.key, m) { t -> finish(e, render(e, m = m, t = t)) }
     }
 
-    private fun moving(e: AppEntry, pack: IconPack?): Moving? = app.apps.alone(e).let { alone -> pack?.moving(e.component, alone) ?: if (pack?.has(e.component, alone) == true) null else Moving.ofApp(app, e.component) }
+    private fun moving(e: AppEntry, pack: IconPack?): Moving? = if (OwnIcon.chosen(e.component)) null else app.apps.alone(e).let { alone -> pack?.moving(e.component, alone) ?: if (pack?.has(e.component, alone) == true) null else Moving.ofApp(app, e.component) }
 
     private fun finish(e: AppEntry, icon: Bitmap): Bitmap {
         val base = shaded(icon)
@@ -433,6 +433,8 @@ class Icons(private val app: App) {
     }
 
     private fun render(e: AppEntry, pack: IconPack? = this.pack, m: Moving? = moving(e, pack), t: LocalDateTime = LocalDateTime.now(), fill: Boolean = e.key !in app.prefs[P.fillNot]): Bitmap {
+        // Somebody picked this one for Mira, so it is not replaced by one from the pack.
+        if (OwnIcon.chosen(e.component)) layers.icon(e)?.let { d -> return if (app.prefs[P.styleOwnIcons]) shape(d) else plain(d) }
         if (m?.packed == true) picture(m, t, true)?.let { return it }
         pack?.icon(e.component, app.apps.alone(e))?.let { return styled(draw { c -> it.fit(c, normalize(it)) }) }
         val raw = m?.takeIf { !it.packed }?.draw(t, seconds()) ?: (if (app.prefs[P.roundLegacy]) round(e) else null) ?: raw(e) ?: app.packageManager.defaultActivityIcon
@@ -609,7 +611,8 @@ class Icons(private val app: App) {
     }
 
     /** Cut to the shape, as the app has it. */
-    private fun plain(d: Drawable, cut: String = app.prefs.shape(P.iconShape)): Bitmap {
+    /** In the shape alone, without a style. */
+    internal fun plain(d: Drawable, cut: String = app.prefs.shape(P.iconShape)): Bitmap {
         val p = app.prefs
         val inset = (size * MARGIN).toInt()
         val inner = size - 2 * inset

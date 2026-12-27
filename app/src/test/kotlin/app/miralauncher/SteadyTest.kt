@@ -22,7 +22,7 @@ import app.miralauncher.model.GroupType
 import app.miralauncher.model.P
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.Page
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.ShadedActivity
 import app.miralauncher.ui.OwnFeed
 import org.junit.Assert.*
@@ -40,9 +40,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w360dp-h4000dp-mdpi")
 class SteadyTest {
     private val app get() = TestPhone.app
-    private fun <T> page(name: String?, f: (SettingsActivity) -> T): T {
+    private fun <T> page(name: String?, f: (SettingsScreen) -> T): T {
         val out = ArrayList<T>()
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, name)).use { s -> s.onActivity { settle(); out += f(it) } }
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, name)).use { s -> s.onActivity { settle(); out += f(it) } }
         return out.single()
     }
     /** Whoever chooses Mira's own feed page finds out what is on it and gets to its cards. An app that fills the page has its own settings. */
@@ -87,7 +87,7 @@ class SteadyTest {
     private fun ShadedActivity.views() = rows().groupBy { (p, _) -> p.javaClass.simpleName + "|" + p.title }.filterValues { it.size == 1 }.mapValues { it.value.single().second }
 
     /** Changes a setting and says what became of the page: null if that asks something first, or changes the look of the settings themselves, which then open anew. */
-    private fun change(name: String, a: SettingsActivity, at: String, f: () -> Unit): Boolean? {
+    private fun change(name: String, a: SettingsScreen, at: String, f: () -> Unit): Boolean? {
         val adapter = a.list.adapter; val before = a.views(); val many = a.rows().size
         f(); settle(); if (a.isDestroyed || org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true) return null
         assertSame("$at: the list is still the same", adapter, a.list.adapter); val after = a.views()
@@ -101,7 +101,7 @@ class SteadyTest {
     }
 
     /** Goes over some settings of every page. [f] says whether the list changed, or null if the page has to be opened again for the next one. */
-    private inline fun <reified T : Preference> each(crossinline f: (String, SettingsActivity, T) -> Boolean?): Pair<Int, List<String>> {
+    private inline fun <reified T : Preference> each(crossinline f: (String, SettingsScreen, T) -> Boolean?): Pair<Int, List<String>> {
         org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.READ_CALENDAR)
         var changing = 0; val left = ArrayList<String>()
         for (name in Page.TITLES.keys) {

@@ -30,6 +30,7 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.count
 import app.miralauncher.icons.IconPack
+import app.miralauncher.icons.OwnIcon
 import app.miralauncher.model.*
 import app.miralauncher.online.Net
 import app.miralauncher.online.Degrees
@@ -74,7 +75,7 @@ fun AppCompatActivity.fitSystemBars(v: View) {
     }
 }
 
-class SettingsActivity : ShadedActivity() {
+class SettingsScreen : ShadedActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); showWallpaper()
         fitSystemBars(findViewById(android.R.id.content))
@@ -117,7 +118,8 @@ class SettingsActivity : ShadedActivity() {
         return true
     }
 
-    override fun onResume() { super.onResume(); retitle() }
+    override fun onResume() { super.onResume(); retitle(); OwnIcon.wear(App.of(this), this) } // a backup may have brought another icon
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); intent = i }
 
     @Deprecated("Deprecated in Java") override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(code, result, data)
@@ -251,6 +253,7 @@ class Page : PreferenceFragmentCompat() {
     private var pendingCard: IntArray? = null
     private val pick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val g = pendingGesture
+        if (pendingOwn) { pendingOwn = false; if (r.resultCode == android.app.Activity.RESULT_OK) ownIcon(r.data?.getByteArrayExtra(PickerActivity.RESULT_ICON)); return@registerForActivityResult }
         pendingIcon?.let { f -> pendingIcon = null; if (r.resultCode == android.app.Activity.RESULT_OK) f(r.data?.getByteArrayExtra(PickerActivity.RESULT_ICON)); return@registerForActivityResult }
         pendingCard?.let { (i, slot) ->
             pendingCard = null
@@ -268,11 +271,11 @@ class Page : PreferenceFragmentCompat() {
         if (r.resultCode == android.app.Activity.RESULT_OK && g != null) { p[g] = r.data?.getStringExtra(PickerActivity.RESULT_TARGET).orEmpty(); reload() }
     }
 
-    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("gesture", pendingGesture?.key); o.putIntArray("card", pendingCard); o.putString("part", part.name) }
+    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("gesture", pendingGesture?.key); o.putIntArray("card", pendingCard); o.putBoolean("own", pendingOwn); o.putString("part", part.name) }
 
     override fun onCreatePreferences(state: Bundle?, root: String?) {
         pendingGesture = @Suppress("UNCHECKED_CAST") (state?.getString("gesture")?.let(P::byKey) as Pref<String>?)
-        pendingCard = state?.getIntArray("card")
+        pendingCard = state?.getIntArray("card"); pendingOwn = state?.getBoolean("own") == true
         state?.getString("part")?.let { part = MiraBackup.Part.valueOf(it) }
         preferenceManager.sharedPreferencesName = Prefs.FILE
         reload()
@@ -769,8 +772,34 @@ class Page : PreferenceFragmentCompat() {
                 only(p[all[place].first.label], str(R.string.show_labels)) { sub(listOf("home_names", "dock_names", "drawer_names", "folders_names")[place]) }
             }
             section(str(R.string.fine_tuning)) { switch(P.normalizeIcons, str(R.string.even_sizes)); switch(P.iconShadow, str(R.string.icon_shadow)); switch(P.clockSeconds, str(R.string.clock_seconds), str(R.string.clock_seconds_about)); sub("icons_older"); sub("icons_move") }
+            section(str(R.string.app_name)) { ownIcon() }
         }
     } }
+
+    /** The picker was opened for Mira itself. */
+    private var pendingOwn = false
+    /** What the user has picked for Mira, in the app drawer or here. */
+    private fun ownPicture() = app.store.overrides[OwnIcon.wanted(p).key(ctx)]?.icon
+    private fun ownIcon(picture: ByteArray?) {
+        val key = OwnIcon.wanted(p).key(ctx); app.store.setOverride(AppOverride(key, app.store.overrides[key]?.title, picture)); app.apps.again(ctx.packageName); reload()
+    }
+
+    /** Pictures show each as it is, whatever style icons have: with some, all of these are the same. */
+    private fun ownIcon() {
+        val custom = "CUSTOM"; val mine = ownPicture(); fun own() = mine?.let { app.icons.unstyled(it, p.shape(P.iconShape)) }
+        fun picture(i: OwnIcon) = i.picture(ctx)?.let(app.icons::plain)
+        choice(P.ownIcon, str(R.string.own_icon), OwnIcon.entries.associate { it.name to str(it.title) } + (custom to str(R.string.own_icon_custom)), pictures = { all -> all.map { v -> ImageView(ctx).apply {
+            if (v != custom) setImageBitmap(picture(OwnIcon.valueOf(v))) else own()?.let { setImageBitmap(it) } ?: run { setImageResource(R.drawable.ic_picture); scaleType = ImageView.ScaleType.CENTER; imageTintList = android.content.res.ColorStateList.valueOf(ctx.paint?.text ?: ctx.colorOf(android.R.attr.textColorPrimary)) }
+        } } }).apply {
+            isPersistent = false; value = if (mine != null) custom else OwnIcon.wanted(p).name; (this as Tiles).asks = custom
+            if (!indexing && !bare) { icon = (own() ?: picture(OwnIcon.wanted(p)))?.let { android.graphics.drawable.BitmapDrawable(resources, it) }; isIconSpaceReserved = true }
+            setOnPreferenceChangeListener { _, v ->
+                if (v == custom) { pendingOwn = true; pick.launch(Intent(ctx, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)); false }
+                else { if (mine != null) app.store.setOverride(AppOverride(OwnIcon.wanted(p).key(ctx), app.store.overrides[OwnIcon.wanted(p).key(ctx)]?.title, null)); p[P.ownIcon] = v.toString(); if (!OwnIcon.wear(app, activity)) app.apps.again(ctx.packageName); again(); true }
+            }
+        }
+        if (mine != null) note(str(R.string.own_icon_note))
+    }
 
     /** Android's own icons in one colour are a style like the others, though they are kept as a setting of their own. */
     private fun iconStyle() {
@@ -1139,7 +1168,7 @@ class Page : PreferenceFragmentCompat() {
         if (w.take(info)) configure() else try { allowWidget.launch(w.ask(info)) } catch (_: android.content.ActivityNotFoundException) { gaveUp() }
     }
     private val allowWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == android.app.Activity.RESULT_OK) configure() else gaveUp() }
-    private fun configure() { if (!app.weatherWidget.configure(requireActivity(), SettingsActivity.WIDGET_SET)) ready(true) }
+    private fun configure() { if (!app.weatherWidget.configure(requireActivity(), SettingsScreen.WIDGET_SET)) ready(true) }
     /** The widget's own settings were left. */
     fun ready(fine: Boolean) { if (fine) { app.weatherWidget.begin(); WeatherFrom.use(ctx, WeatherFrom.WIDGET); begun() } else gaveUp() }
     private fun gaveUp() { app.weatherWidget.giveUp(); reload() }
@@ -1173,7 +1202,7 @@ class Page : PreferenceFragmentCompat() {
         link(str(R.string.card_title), card.title.ifEmpty { str(R.string.none) }) {
             val field = android.widget.EditText(c).apply { setText(card.title); setSingleLine() }
             Question(c).setTitle(str(R.string.card_title)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok) { _, _ -> save(all, i, card.copy(title = field.text.toString().trim())); (activity as? SettingsActivity)?.retitle() }.show()
+                .setPositiveButton(android.R.string.ok) { _, _ -> save(all, i, card.copy(title = field.text.toString().trim())); (activity as? SettingsScreen)?.retitle() }.show()
         }
         link(str(R.string.card_shown), whenShown(card)) {
             Question(c).setTitle(str(R.string.card_shown)).setItems(cardTimes.values.toTypedArray()) { _, k ->

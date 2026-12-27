@@ -40,7 +40,7 @@ import app.miralauncher.model.P
 import app.miralauncher.model.Shapes
 import app.miralauncher.online.Degrees
 import app.miralauncher.settings.PickerActivity
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.weather.Spot
 import app.miralauncher.weather.WeatherFrom
 import app.miralauncher.ui.IconView
@@ -230,8 +230,8 @@ class WeatherWidgetTest {
         p[P.weatherFrom] = "WIDGET"; assertNull("as after a backup from elsewhere", WeatherFrom.ready(app)); launcher { settle() }
     }
 
-    private fun page(test: (SettingsActivity) -> Unit) { assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "weather")).use { s -> s.onActivity { settle(); test(it) } } }
+    private fun page(test: (SettingsScreen) -> Unit) { assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "weather")).use { s -> s.onActivity { settle(); test(it) } } }
 
     @Test fun choosingAWidgetAndWhatIsReadOnIt() {
         install("t.wx" to "Sunny"); TestPhone.widget("t.wx", "Now", 80); shadowOf(AppWidgetManager.getInstance(app)).setAllowedToBindAppWidgets(true)
@@ -252,7 +252,7 @@ class WeatherWidgetTest {
     /** As it is on the widget, unless the user wants something else. */
     @Test fun inAnotherUnit() {
         take(); fun shown() = app.weatherWidget.glance(0)!!.text
-        fun row(a: SettingsActivity) = (a.supportFragmentManager.fragments.first() as PreferenceFragmentCompat).findPreference<ListPreference>("weather_widget_unit")
+        fun row(a: SettingsScreen) = (a.supportFragmentManager.fragments.first() as PreferenceFragmentCompat).findPreference<ListPreference>("weather_widget_unit")
         show(widget("77.4°F")); assertEquals("77°", shown())
         for ((to, s) in mapOf("CELSIUS" to "25°", "KELVIN" to "298 K", "FAHRENHEIT" to "77°", "" to "77°")) { val before = app.weatherWidget.moment; p[P.widgetUnit] = to; assertEquals(to, s, shown()); assertEquals(to, before == app.weatherWidget.moment, s == "77°" && to.isEmpty()) }
         p[P.widgetUnit] = "FAHRENHEIT"; for ((t, s) in mapOf("-40°C" to "-40°", "21,5 °C" to "71°", "300 K" to "80°", "270°" to "26°")) { show(widget(t)); assertEquals(t, s, shown()) }

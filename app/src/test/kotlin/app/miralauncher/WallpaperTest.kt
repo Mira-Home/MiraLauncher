@@ -31,7 +31,7 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.settings.Paper
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.PaperView
 import org.junit.After
@@ -55,7 +55,7 @@ import kotlin.math.abs
 class WallpaperTest {
     @After fun forget() { Paper.trying = null }
 
-    private fun page(f: (SettingsActivity) -> Unit) { ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "wallpaper")).use { s -> s.onActivity { settle(); f(it) } } }
+    private fun page(f: (SettingsScreen) -> Unit) { ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper")).use { s -> s.onActivity { settle(); f(it) } } }
     private fun preview(f: (LauncherActivity) -> Unit) { ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.PAPER)).use { s -> s.onActivity { settle(); f(it) } } }
     private fun wait(until: () -> Boolean) { for (i in 0 until 200) { settle(); if (until()) return; Thread.sleep(25) }; fail("nothing happened") }
     private val manager get() = WallpaperManager.getInstance(app)
@@ -172,7 +172,7 @@ class WallpaperTest {
         TestPhone.install("t.a" to "Aa"); app.prefs[P.onboarded] = true; Paper.trying = Paper.Trial(chart(300, 300), true)
         preview { a ->
             val before = manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM); a.onBackPressedDispatcher.onBackPressed(); settle()
-            val i = shadowOf(a).nextStartedActivity; assertEquals("wallpaper", i.getStringExtra(SettingsActivity.EXTRA_PAGE)); assertNull(Paper.trying); assertEquals(before, manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM)); assertTrue(a.window.decorView.all().none { it is PaperView })
+            val i = shadowOf(a).nextStartedActivity; assertEquals("wallpaper", i.getStringExtra(SettingsScreen.EXTRA_PAGE)); assertNull(Paper.trying); assertEquals(before, manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM)); assertTrue(a.window.decorView.all().none { it is PaperView })
         }
     }
 
@@ -187,10 +187,10 @@ class WallpaperTest {
     }
 
     @Test fun whereTheMenuLeads(): Unit = TestPhone.launcher { a ->
-        a.actions.run(Launchable.Do(Action.WALLPAPER)); settle(); assertEquals("wallpaper", shadowOf(a).nextStartedActivity.getStringExtra(SettingsActivity.EXTRA_PAGE))
+        a.actions.run(Launchable.Do(Action.WALLPAPER)); settle(); assertEquals("wallpaper", shadowOf(a).nextStartedActivity.getStringExtra(SettingsScreen.EXTRA_PAGE))
         shadowOf(manager).setIsSetWallpaperAllowed(false); a.actions.run(Launchable.Do(Action.WALLPAPER)); settle()
         assertEquals("where Mira may not set one, the phone's own apps", Intent.ACTION_CHOOSER, shadowOf(a).nextStartedActivity.action)
-        ActivityScenario.launch(SettingsActivity::class.java).use { s -> s.onActivity { settle(); assertFalse(it.getString(R.string.page_wallpaper_about) in it.texts()) } }
+        ActivityScenario.launch(SettingsScreen::class.java).use { s -> s.onActivity { settle(); assertFalse(it.getString(R.string.page_wallpaper_about) in it.texts()) } }
     }
 
     @Test fun oneThatIsRefused() {

@@ -10,7 +10,7 @@ import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.all
 import app.miralauncher.online.Online
 import app.miralauncher.settings.Access
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -71,7 +71,7 @@ class PrivacyTest {
     }
 
     /** Android's own switches do not say what Mira does with these two. */
-    @Test fun whatMiraDoesComesBeforeTheSwitch(): Unit = ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "permissions")).use { s -> s.onActivity { a ->
+    @Test fun whatMiraDoesComesBeforeTheSwitch(): Unit = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "permissions")).use { s -> s.onActivity { a ->
         fun next() = shadowOf(app).nextStartedActivity ?: shadowOf(a).nextStartedActivity
         fun button(which: Int) { (ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog).getButton(which).performClick(); settle() }
         settle(); while (next() != null) Unit

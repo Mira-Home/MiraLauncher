@@ -21,6 +21,8 @@ import app.miralauncher.ui.dp
 @SuppressLint("ViewConstructor")
 class Tiles(c: Context, private val pictures: (List<String>) -> List<View>) : ListPreference(c) {
     private var open: Dialog? = null
+    /** The one that asks for more, so that it does something even if it is chosen already. */
+    var asks: String? = null
     override fun onDetached() { open?.dismiss(); open = null; super.onDetached() }
     @Suppress("DEPRECATION") private fun setChecked(n: AccessibilityNodeInfo, on: Boolean) { n.isChecked = on }
 
@@ -41,7 +43,7 @@ class Tiles(c: Context, private val pictures: (List<String>) -> List<View>) : Li
                 accessibilityDelegate = object : View.AccessibilityDelegate() {
                     override fun onInitializeAccessibilityNodeInfo(v: View, n: AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(v, n); n.className = RadioButton::class.java.name; n.isCheckable = true; setChecked(n, on) }
                 }
-                setOnClickListener { open?.dismiss(); if (id != value && callChangeListener(id)) value = id }
+                setOnClickListener { open?.dismiss(); if ((id != value || id == asks) && callChangeListener(id)) value = id }
             })
         }
         val scroll = Shelf(c, rows).apply { setPadding(c.dp(16), c.dp(12), c.dp(16), 0); clipToPadding = false; scrollBarStyle = View.SCROLLBARS_OUTSIDE_OVERLAY }

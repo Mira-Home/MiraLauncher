@@ -17,7 +17,7 @@ import app.miralauncher.icons.Examples
 import app.miralauncher.model.P
 import app.miralauncher.settings.Hole
 import app.miralauncher.settings.Paper
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +31,7 @@ import kotlin.math.abs
 class PreviewTest {
     private val app = TestPhone.app
     private val p = app.prefs
-    private fun open(page: String, f: (SettingsActivity) -> Unit) = ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); f(it) } }
+    private fun open(page: String, f: (SettingsScreen) -> Unit) = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); f(it) } }
     private fun wait(until: () -> Boolean) { repeat(200) { settle(); if (until()) return; Thread.sleep(50) }; fail("never came") }
 
     private fun differ(a: Bitmap, b: Bitmap): Double { var d = 0L; for (y in 0 until a.height step 2) for (x in 0 until a.width step 2) { val i = a.getPixel(x, y); val j = b.getPixel(x, y); d += abs(Color.alpha(i) - Color.alpha(j)) + abs(Color.red(i) - Color.red(j)) + abs(Color.green(i) - Color.green(j)) + abs(Color.blue(i) - Color.blue(j)) }; return d / (a.width * a.height / 4.0) }

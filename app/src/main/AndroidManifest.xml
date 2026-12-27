@@ -70,18 +70,83 @@
         </activity>
 
         <activity
-            android:name=".settings.SettingsActivity"
+            android:name=".settings.SettingsScreen"
             android:exported="true"
             android:label="@string/settings_name">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Opens the settings from the list of apps. There is one for each icon that Mira can have, and a single one of them is on: see OwnIcon.
+             The first has the name that the settings themselves once had, as other launchers and icon packs know Mira by it. -->
+        <activity-alias android:name=".settings.SettingsActivity" android:targetActivity=".settings.SettingsScreen" android:enabled="true" android:exported="true" android:icon="@mipmap/ic_launcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Ink" android:targetActivity=".settings.SettingsScreen" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_ink">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Chalk" android:targetActivity=".settings.SettingsScreen" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_chalk">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Aurora" android:targetActivity=".settings.SettingsScreen" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_aurora">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Dune" android:targetActivity=".settings.SettingsScreen" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_dune">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Forest" android:targetActivity=".settings.SettingsScreen" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_forest">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Blossom" android:targetActivity=".settings.SettingsScreen" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_blossom">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Lagoon" android:targetActivity=".settings.SettingsScreen" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_lagoon">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Neon" android:targetActivity=".settings.SettingsScreen" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_neon">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Blueprint" android:targetActivity=".settings.SettingsScreen" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_blueprint">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icon.Retro" android:targetActivity=".settings.SettingsScreen" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_retro">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Opening a backup always shows a confirmation before anything is replaced. -->
         <activity

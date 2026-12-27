@@ -647,6 +647,9 @@
     <string name="look_before">Antaŭe: %1$s, %2$s</string>
     <string name="style_own_icons">Apliki la stilon ankaŭ al propraj piktogramoj</string>
     <string name="style_own_icons_about">Ankaŭ piktogramoj, kiujn vi mem elektis, ricevas la stilon. Kiam malŝaltita, ili restas, kiel vi elektis ilin</string>
+    <string name="own_icon">Piktogramo de Mira</string>
+    <string name="own_icon_custom">Via propra</string>
+    <string name="own_icon_note">Nur Mira mem montras vian propran piktogramon. Aliaj lanĉiloj kaj la listo de lastaj aplikaĵoj montras tiun el la piktogramoj de Mira, kiun vi laste elektis, ĉar Android permesas al aplikaĵoj ŝanĝi nur inter piktogramoj, kiujn ili kunportas.</string>
     <string name="theme_wallpaper_failed">Ne eblis apliki la ekranfonon.</string>
     <string name="wallpaper_photo">Elekti foton</string>
     <string name="wallpaper_photo_about">Vidu ĝin malantaŭ viaj piktogramoj, antaŭ ol apliki ĝin</string>

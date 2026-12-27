@@ -22,7 +22,7 @@ import app.miralauncher.model.*
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.GroupsActivity
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Widgets
 import app.miralauncher.ui.Zoomer
@@ -110,7 +110,7 @@ class LauncherTest {
         fun home() = seen.getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<LauncherActivity>()
         onMain { home().forEach { it.finish() } }
         repeat(30) { i ->
-            val c = if (i % 2 == 0) SettingsActivity::class.java else GroupsActivity::class.java
+            val c = if (i % 2 == 0) SettingsScreen::class.java else GroupsActivity::class.java
             androidx.test.core.app.ActivityScenario.launch<android.app.Activity>(Intent(ins.targetContext, c)).onActivity { it.finish() }
         }
         assertTrue(device.wait(Until.hasObject(By.pkg("app.miralauncher").depth(0)), LONG)); device.waitForIdle()
@@ -149,7 +149,7 @@ class LauncherTest {
         val normal = Regex("\\d+").findAll(device.executeShellCommand("wm density")).last().value.toInt(); device.executeShellCommand("wm density ${normal * 3 / 4}")
         try {
         for (page in listOf("dock", "themes")) {
-            ins.targetContext.startActivity(Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            ins.targetContext.startActivity(Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             see(By.text(text(Page.TITLES.getValue(page)))); device.waitForIdle()
             val hole = on(if (page == "dock") By.res(ins.targetContext.packageName, "sample") else By.res(ins.targetContext.packageName, "theme_card").hasDescendant(By.text("Mine"))) { it.visibleBounds }
             fun share(name: String): Float {
@@ -203,7 +203,7 @@ class LauncherTest {
         fun home() = m.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM)
         fun lock() = m.getWallpaperId(android.app.WallpaperManager.FLAG_LOCK)
         fun set(where: Int) {
-            ins.targetContext.startActivity(Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, LauncherActivity.PAPER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            ins.targetContext.startActivity(Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, LauncherActivity.PAPER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             see(By.text(text(R.string.wallpaper_photo))); tap(By.res(ins.targetContext.packageName, "theme_card")); tap(By.text(text(R.string.wallpaper_set))); tap(By.text(text(where)))
             assertTrue("the look did not end", device.wait(Until.gone(By.text(text(R.string.wallpaper_set))), LONG))
         }
@@ -213,7 +213,7 @@ class LauncherTest {
     }
 
     @Test fun fromSettingsToTheRealThingAndBack() {
-        ins.targetContext.startActivity(Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        ins.targetContext.startActivity(Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "drawer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         see(By.text(text(Page.TITLES.getValue("drawer"))))
         tap(By.desc(text(R.string.full_preview))); see(By.text(text(R.string.search_apps)))
         tap(By.text(text(R.string.back_to_settings))); see(By.text(text(Page.TITLES.getValue("drawer"))))
@@ -383,8 +383,8 @@ class LauncherTest {
 
     @Test fun everySettingsPageOpens() {
         for (page in Page.TITLES.keys) {
-            val i = Intent(ins.targetContext, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)
-            ActivityScenario.launch<SettingsActivity>(i).use { s ->
+            val i = Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)
+            ActivityScenario.launch<SettingsScreen>(i).use { s ->
                 repeat(3) { device.swipe(w / 2, h * 8 / 10, w / 2, h * 2 / 10, 8) }
                 assertEquals(page, Lifecycle.State.RESUMED, s.state)
             }

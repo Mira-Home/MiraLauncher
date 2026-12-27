@@ -647,6 +647,9 @@
     <string name="look_before">قبل: %1$s، %2$s</string>
     <string name="style_own_icons">تطبيق النمط على الرموز التي اخترتها</string>
     <string name="style_own_icons_about">تحصل الرموز التي اخترتها بنفسك على النمط أيضًا. عند الإيقاف، تبقى كما اخترتها</string>
+    <string name="own_icon">رمز Mira</string>
+    <string name="own_icon_custom">رمز من اختيارك</string>
+    <string name="own_icon_note">لا يظهر الرمز الذي اخترته بنفسك إلا في Mira. أما المشغّلات الأخرى وقائمة التطبيقات الأخيرة فتعرض آخر رمز اخترته من رموز Mira، لأن Android لا يسمح للتطبيقات بالتبديل إلا بين الرموز المرفقة بها.</string>
     <string name="theme_wallpaper_failed">تعذّر ضبط خلفية الشاشة.</string>
     <string name="wallpaper_photo">اختيار صورة</string>
     <string name="wallpaper_photo_about">شاهِدها خلف رموزك قبل ضبطها</string>

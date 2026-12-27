@@ -789,6 +789,11 @@
     <string name="look_before">Before %1$s, %2$s</string>
     <string name="style_own_icons">Apply style to custom icons</string>
     <string name="style_own_icons_about">Icons you picked by hand get the style too. When off, they stay as you picked them</string>
+    <!-- The icon of this app itself, which the user can change -->
+    <string name="own_icon">Mira\'s icon</string>
+    <!-- An icon that the user picks, in a list of icons that come with Mira -->
+    <string name="own_icon_custom">Your own</string>
+    <string name="own_icon_note">Only Mira itself shows your own icon. Other launchers and the list of recent apps show the last of Mira\'s icons that you chose, because Android only lets apps switch between icons they came with.</string>
     <string name="theme_wallpaper_failed">The wallpaper could not be set.</string>
     <string name="wallpaper_photo">Choose a photo</string>
     <string name="wallpaper_photo_about">See it behind your icons before you set it</string>

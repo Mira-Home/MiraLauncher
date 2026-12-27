@@ -38,6 +38,7 @@ import app.miralauncher.R
 import app.miralauncher.Report
 import app.miralauncher.apps.AppEntry
 import app.miralauncher.apps.SmartFolders
+import app.miralauncher.icons.OwnIcon
 import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
 import app.miralauncher.service.Updated
@@ -45,7 +46,7 @@ import app.miralauncher.service.Clock
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.PickerActivity
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.backup.Choice
 import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
@@ -271,6 +272,8 @@ class LauncherActivity : AppCompatActivity() {
         applyBars()
         Clock.update(this, true)
         feed?.onResume()
+        // There may be a backup from which Mira is to have another icon.
+        android.os.Looper.myQueue().addIdleHandler { if (!isDestroyed) OwnIcon.wear(app); false }
     }
 
     override fun onPause() {
@@ -585,7 +588,7 @@ class LauncherActivity : AppCompatActivity() {
     fun drawerSettled() { fadeHome(!drawer.isOpen); if (!drawer.isOpen && dirty) rebuild() }
     fun closeDrawer() { drawer.close(); fadeHome(true) }
 
-    fun openSettings(page: String?) = startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page))
+    fun openSettings(page: String?) = startActivity(Intent(this, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page))
 
     private var feedApp = ""
     /** Connects to the app that draws the page before the first one, if one is chosen. */
@@ -859,7 +862,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         val back = pill(R.string.back_to_settings, R.id.way_back, 0xF0232D4D.toInt()) {
             endPreview()
-            val to = Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, if (page == TRIAL) "themes" else page).putExtra(SettingsActivity.EXTRA_AT, at)
+            val to = Intent(this, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, if (page == TRIAL) "themes" else page).putExtra(SettingsScreen.EXTRA_AT, at)
             if (tried == null) startActivity(to) else startActivities(arrayOf(to.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_TRIED, true)))
         }
         wayBack = back

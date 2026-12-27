@@ -37,29 +37,33 @@ object TestPhone {
     /** Installs apps, each a package and its name. Only for the newest Android, whose way of describing an app this copies. */
     fun install(vararg apps: Pair<String, String>, category: Int = ApplicationInfo.CATEGORY_UNDEFINED) {
         org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
-        val shadow = org.robolectric.shadow.api.Shadow.extract<ShadowLauncherApps>(app.getSystemService(LauncherApps::class.java))
         for ((pkg, name) in apps) {
             val i = ActivityInfo().apply {
                 packageName = pkg; this.name = "$pkg.Main"; nonLocalizedLabel = name; exported = true
                 applicationInfo = ApplicationInfo().apply { packageName = pkg; flags = ApplicationInfo.FLAG_INSTALLED; enabled = true; this.category = category }
             }
             shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = pkg; applicationInfo = i.applicationInfo; activities = arrayOf(i) })
-            val inner = Class.forName("android.content.pm.LauncherActivityInfoInternal")
-            // Its arguments differ from one Android to the next: fill in those that matter by their type.
-            val make = inner.declaredConstructors.first { c -> ActivityInfo::class.java in c.parameterTypes }.apply { isAccessible = true }
-            val told = make.newInstance(*make.parameterTypes.map { t ->
-                when (t) {
-                    ActivityInfo::class.java -> i
-                    UserHandle::class.java -> Process.myUserHandle()
-                    Boolean::class.java -> true
-                    Class.forName("android.content.pm.IncrementalStatesInfo") -> ReflectionHelpers.callConstructor(t, from(Boolean::class.java, false), from(Float::class.java, 1f), from(Long::class.java, 0L))
-                    else -> null
-                }
-            }.toTypedArray())
-            val made = LauncherActivityInfo::class.java.getDeclaredConstructor(Context::class.java, inner).apply { isAccessible = true }.newInstance(app, told)
-            shadow.addActivity(Process.myUserHandle(), made as LauncherActivityInfo)
+            offer(i)
         }
         app.apps.reload()
+    }
+
+    /** Puts something in the list of apps. */
+    fun offer(i: ActivityInfo) {
+        val inner = Class.forName("android.content.pm.LauncherActivityInfoInternal")
+        // Its arguments differ from one Android to the next: fill in those that matter by their type.
+        val make = inner.declaredConstructors.first { c -> ActivityInfo::class.java in c.parameterTypes }.apply { isAccessible = true }
+        val told = make.newInstance(*make.parameterTypes.map { t ->
+            when (t) {
+                ActivityInfo::class.java -> i
+                UserHandle::class.java -> Process.myUserHandle()
+                Boolean::class.java -> true
+                Class.forName("android.content.pm.IncrementalStatesInfo") -> ReflectionHelpers.callConstructor(t, from(Boolean::class.java, false), from(Float::class.java, 1f), from(Long::class.java, 0L))
+                else -> null
+            }
+        }.toTypedArray())
+        val made = LauncherActivityInfo::class.java.getDeclaredConstructor(Context::class.java, inner).apply { isAccessible = true }.newInstance(app, told)
+        org.robolectric.shadow.api.Shadow.extract<ShadowLauncherApps>(app.getSystemService(LauncherApps::class.java)).addActivity(Process.myUserHandle(), made as LauncherActivityInfo)
     }
 
     fun settle() = shadowOf(Looper.getMainLooper()).idleFor(700, TimeUnit.MILLISECONDS)

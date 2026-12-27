@@ -15,6 +15,8 @@ class App : Application() {
     private val repo = lazy { AppRepo(this) }
     val apps by repo
     val icons by lazy { Icons(this) }
+    /** The icon that Mira itself has, once that is known. */
+    var ownIcon: app.miralauncher.icons.OwnIcon? = null
     val breezy by lazy { app.miralauncher.weather.Breezy(this) }
     val weatherWidget by lazy { app.miralauncher.weather.WeatherWidget(this) }
 

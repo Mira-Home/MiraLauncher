@@ -13,7 +13,7 @@ import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.model.P
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.Shades
 import app.miralauncher.ui.Look
 import org.junit.Assert.*
@@ -32,15 +32,15 @@ class SettingsDialogTest {
     private val app get() = TestPhone.app
     private val folder = P.nightOwn.getValue("FOLDER")
 
-    private fun page(name: String, f: (SettingsActivity) -> Unit) {
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, name)).use { s -> s.onActivity { settle(); f(it) } }
+    private fun page(name: String, f: (SettingsScreen) -> Unit) {
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, name)).use { s -> s.onActivity { settle(); f(it) } }
     }
-    private fun SettingsActivity.row(title: Int, of: Class<*> = androidx.preference.Preference::class.java) = (supportFragmentManager.fragments.last() as PreferenceFragmentCompat).run {
+    private fun SettingsScreen.row(title: Int, of: Class<*> = androidx.preference.Preference::class.java) = (supportFragmentManager.fragments.last() as PreferenceFragmentCompat).run {
         fun all(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) all(it) else listOf(it) }
         all(preferenceScreen).first { it.title == getString(title) && of.isInstance(it) }
     }
-    private fun SettingsActivity.titles() = (supportFragmentManager.fragments.last() as PreferenceFragmentCompat).preferenceScreen.run { (0 until preferenceCount).map { getPreference(it).title.toString() } }
-    private fun SettingsActivity.open(title: Int): AlertDialog { row(title).performClick(); settle(); return ShadowDialog.getLatestDialog() as AlertDialog }
+    private fun SettingsScreen.titles() = (supportFragmentManager.fragments.last() as PreferenceFragmentCompat).preferenceScreen.run { (0 until preferenceCount).map { getPreference(it).title.toString() } }
+    private fun SettingsScreen.open(title: Int): AlertDialog { row(title).performClick(); settle(); return ShadowDialog.getLatestDialog() as AlertDialog }
     private fun AlertDialog.views() = window!!.decorView.all()
     private fun AlertDialog.hex() = views().filterIsInstance<EditText>().single()
     private fun AlertDialog.press(which: Int) { getButton(which).performClick(); settle() }
@@ -95,9 +95,9 @@ class SettingsDialogTest {
 
     /** With a quick finger, the list is another one before the question is there, or the page has been left. */
     @Test fun aQuestionWhoseSettingIsGoneIsNotAsked() {
-        fun SettingsActivity.asked() = supportFragmentManager.fragments.filterIsInstance<DialogFragment>()
-        fun SettingsActivity.engine() = row(R.string.search_engine, ListPreference::class.java)
-        fun SettingsActivity.list() = supportFragmentManager.fragments.last { it is PreferenceFragmentCompat } as PreferenceFragmentCompat
+        fun SettingsScreen.asked() = supportFragmentManager.fragments.filterIsInstance<DialogFragment>()
+        fun SettingsScreen.engine() = row(R.string.search_engine, ListPreference::class.java)
+        fun SettingsScreen.list() = supportFragmentManager.fragments.last { it is PreferenceFragmentCompat } as PreferenceFragmentCompat
         page("search") { a -> val old = a.engine(); a.list().preferenceScreen.removeAll(); old.performClick(); settle(); assertEquals("a row from before", emptyList<DialogFragment>(), a.asked()) }
         page("search") { a -> a.engine().performClick(); a.list().preferenceScreen.removeAll(); settle(); assertEquals("changed after the tap", 1, a.asked().size) }
         page("search") { a -> val old = a.engine(); a.supportFragmentManager.beginTransaction().replace(android.R.id.content, androidx.fragment.app.Fragment()).addToBackStack(null).commit(); old.performClick(); settle(); assertEquals("the page was left", emptyList<DialogFragment>(), a.asked()) }
@@ -106,8 +106,8 @@ class SettingsDialogTest {
     /** Turned, the phone brings an open question back. Here, the setting it is about has gone meanwhile. */
     @Test fun aQuestionThatComesBackStillHasItsSetting() {
         app.prefs[P.searchProvider] = "CUSTOM"
-        fun asked(a: SettingsActivity) = a.supportFragmentManager.fragments.filterIsInstance<DialogFragment>().size
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "search")).use { s ->
+        fun asked(a: SettingsScreen) = a.supportFragmentManager.fragments.filterIsInstance<DialogFragment>().size
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "search")).use { s ->
             s.onActivity { a -> settle(); a.row(R.string.custom_address, androidx.preference.EditTextPreference::class.java).performClick(); settle(); assertEquals(1, asked(a)) }
             s.recreate(); s.onActivity { a -> settle(); assertEquals("it is still there", 1, asked(a)); app.prefs[P.searchProvider] = "SYSTEM" }
             s.recreate(); s.onActivity { a -> settle(); assertEquals("nothing to ask about", 0, asked(a)) }
@@ -165,13 +165,13 @@ class SettingsDialogTest {
         p[P.nightTargets] = setOf("FOLDER"); assertEquals("only what dark mode is for", p[P.drawerColor], Look(app, p).drawer); assertEquals(Color.BLACK, Look(app, p).folder)
         p[P.nightTargets] = P.nightTargets.default; p[P.searchBarColor] = 0; assertEquals("a search bar without a background stays so", 0, Color.alpha(Look(app, p).searchBar))
     }
-    @Test fun whoeverLooksForOledFindsIt() { app.prefs[P.nightMode] = "ALWAYS"; ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java)).use { s -> s.onActivity { a -> settle(); a.findViewById<EditText>(R.id.settings_search).setText("oled"); settle()
+    @Test fun whoeverLooksForOledFindsIt() { app.prefs[P.nightMode] = "ALWAYS"; ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java)).use { s -> s.onActivity { a -> settle(); a.findViewById<EditText>(R.id.settings_search).setText("oled"); settle()
         assertTrue(a.window.decorView.all().filterIsInstance<android.widget.TextView>().any { it.isShown && it.text.toString() == "Pure black" }) } } }
     @Test fun chosenShowsAtNightWithColorsForIt() { for (w in listOf(false, true)) chosenShows("ALWAYS", w, true) }
 
     /** The whole picture on the page, not only what [Look] says. */
     @Test fun thePreviewShowsTheColor() { TestPhone.install("t.a" to "One", "t.b" to "Two", "t.c" to "Three", "t.d" to "Four"); val p = app.prefs; p[P.drawerCards] = true; p[P.nightMode] = "ALWAYS"; p[P.wallpaperColors] = true; 
-        fun SettingsActivity.has(c: Int) = window.decorView.findViewById<android.view.View>(R.id.sample).let { v -> val b = androidx.core.graphics.createBitmap(v.width, v.height); v.draw(android.graphics.Canvas(b)); IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.count { it == c } > 2000 }
+        fun SettingsScreen.has(c: Int) = window.decorView.findViewById<android.view.View>(R.id.sample).let { v -> val b = androidx.core.graphics.createBitmap(v.width, v.height); v.draw(android.graphics.Canvas(b)); IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.count { it == c } > 2000 }
         page("drawer_colours") { it.picture("colours-before") }
         for ((title, c) in listOf(R.string.card_color to "#FF61FFFF", R.string.search_field to "#FFB05020", R.string.background_color to "#FF203010")) {
             page("drawer_colours") { a -> assertFalse(c, a.has(argb(c))); val d = a.open(title); d.hex().setText(c); d.press(AlertDialog.BUTTON_POSITIVE) }

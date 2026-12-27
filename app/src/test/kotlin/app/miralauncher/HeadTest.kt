@@ -22,7 +22,7 @@ import app.miralauncher.model.P
 import app.miralauncher.model.Support
 import app.miralauncher.settings.MenuSample
 import app.miralauncher.settings.Sample
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
@@ -40,8 +40,8 @@ import org.robolectric.annotation.Config
 class HeadTest {
     private val app get() = TestPhone.app
     private val p get() = app.prefs
-    private fun page(name: String, f: (SettingsActivity) -> Unit) { ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, name)).use { s -> s.onActivity { settle(); f(it) } } }
-    private val SettingsActivity.list get() = (supportFragmentManager.fragments.last() as PreferenceFragmentCompat).listView
+    private fun page(name: String, f: (SettingsScreen) -> Unit) { ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, name)).use { s -> s.onActivity { settle(); f(it) } } }
+    private val SettingsScreen.list get() = (supportFragmentManager.fragments.last() as PreferenceFragmentCompat).listView
     private fun View.place() = Rect().also { if (!isShown || !getGlobalVisibleRect(it)) it.setEmpty() }
     private fun View.within(o: View) = generateSequence(this) { it.parent as? View }.any { it === o }
 
@@ -123,10 +123,10 @@ class HeadTest {
 
     // ---- The long-press menu --------------------------------------------------------------------------------------
 
-    private fun SettingsActivity.menu() = findViewById<MenuSample>(R.id.sample)
-    private fun SettingsActivity.said() = menu().all().filterIsInstance<TextView>().filter { v -> v.within(menu().all().filterIsInstance<PopupMenu>().firstOrNull() ?: return@filter false) }.map { it.text.toString() }.toList()
+    private fun SettingsScreen.menu() = findViewById<MenuSample>(R.id.sample)
+    private fun SettingsScreen.said() = menu().all().filterIsInstance<TextView>().filter { v -> v.within(menu().all().filterIsInstance<PopupMenu>().firstOrNull() ?: return@filter false) }.map { it.text.toString() }.toList()
     /** The box for this entry in the one column or the other. */
-    private fun SettingsActivity.box(e: MenuEntry, drawer: Boolean): View? {
+    private fun SettingsScreen.box(e: MenuEntry, drawer: Boolean): View? {
         val said = getString(R.string.name_and_value, getString(if (drawer) R.string.action_app_drawer else R.string.page_home), getString(e.title))
         for (i in 0 until list.adapter!!.itemCount) { list.scrollToPosition(i); settle(); list.all().firstOrNull { it.isShown && it.contentDescription == said }?.let { return it } }
         return null
@@ -157,7 +157,7 @@ class HeadTest {
     @Test fun onlyWhatThisAndroidAllows() { assertEquals(Support.closeApps, MenuEntry.CLOSE in MenuEntry.here); page("menu") { a -> assertEquals(Support.closeApps, a.box(MenuEntry.CLOSE, false) != null) } }
 
     /** An entry is found by its name, and the settings then open where its boxes are. */
-    @Test fun entriesAreFound() { ActivityScenario.launch(SettingsActivity::class.java).use { s -> s.onActivity { a ->
+    @Test fun entriesAreFound() { ActivityScenario.launch(SettingsScreen::class.java).use { s -> s.onActivity { a ->
         settle(); a.findViewById<android.widget.EditText>(R.id.settings_search).setText(a.getString(R.string.save_apk)); settle(); a.press(R.string.save_apk)
         assertTrue(a.shown().any { it.contentDescription == a.getString(R.string.name_and_value, a.getString(R.string.page_home), a.getString(R.string.save_apk)) }); a.picture("menu-found")
     } } }
@@ -184,7 +184,7 @@ class HeadTest {
         val e = MenuEntry.INFO; val x = listOf(false, true).map { d -> a.box(e, d)!!.place() }; assertTrue("read from the right: $x", x[0].left >= x[1].right && x[1].left >= 0)
     } }
 
-    private fun SettingsActivity.press(id: Int) {
+    private fun SettingsScreen.press(id: Int) {
         val row = shown().first { it !is android.widget.EditText && (it as? TextView)?.text?.toString() == getString(id) }
         generateSequence(row) { it.parent as? View }.first { it.isClickable }.performClick(); settle()
     }

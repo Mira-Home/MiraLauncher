@@ -234,6 +234,8 @@ object P {
     val themeAll = pref("icon_monochrome_all", true)
     /** NORMAL, GLYPH (one colour on a plain tile), LIQUID (white on clear glass), GLASS (white on smoky glass) or GLASS_COLOR. */
     val iconStyle = pref("icon_style", "NORMAL")
+    /** Which of its icons Mira itself has, by the name of one in OwnIcon. */
+    val ownIcon = pref("own_icon", "MIRA")
     /** Whether icons that the user has picked take on the style too. */
     val styleOwnIcons = pref("icon_style_own", true)
     val iconTile = pref("icon_tile_color", 0xFFF4F2EC.toInt())

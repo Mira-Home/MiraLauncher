@@ -26,6 +26,9 @@ lines that were added since the one before it, and a release lists all of its se
 - With the icon style "One color", backgrounds can have several colors. Each icon gets the one closest to its own, as in the theme Retro.
 - Dark mode can be pure black: Settings › Themes › Pure black. The app drawer, open folders, the search and menus are then solid black
   with thin outlines, which saves power on OLED screens. You can still choose another color for any of them.
+- Mira itself can have another icon: Settings › Icons, at the bottom. There are ten more, one to go with each of ten built-in themes. Or
+  use an icon of your own, from a picture, an icon pack or another app. Only Mira shows that one, as Android only lets apps switch
+  between icons they came with.
 - The number or icon on a notification badge can have a color of its own, and so can its outline. Nova backups and themes bring theirs along.
 
 ### Changed

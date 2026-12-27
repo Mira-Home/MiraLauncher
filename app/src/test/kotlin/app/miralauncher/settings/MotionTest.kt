@@ -37,9 +37,9 @@ class MotionTest {
     private fun Bitmap.px() = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }.toList()
     private fun save(name: String, b: Bitmap) { System.getenv("PICTURES")?.let { d -> File(d, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
 
-    private fun ask(page: String, title: Int, scale: Float? = null, f: (SettingsActivity, View) -> Unit) {
-        TestPhone.install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc", "t.d" to "Dd"); val i = Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)
-        ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a ->
+    private fun ask(page: String, title: Int, scale: Float? = null, f: (SettingsScreen, View) -> Unit) {
+        TestPhone.install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc", "t.d" to "Dd"); val i = Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)
+        ActivityScenario.launch<SettingsScreen>(i).use { s -> s.onActivity { a ->
             settle(); a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first().let { l -> if (page == "bars" || page == "dock") { l.scrollToPosition(l.adapter!!.itemCount - 1); settle() } }
             val row = a.window.decorView.all().first { it.isShown && (it as? TextView)?.text?.toString() == a.getString(title) }
             // Time is only taken in hand once the page is there, as none would open without it.

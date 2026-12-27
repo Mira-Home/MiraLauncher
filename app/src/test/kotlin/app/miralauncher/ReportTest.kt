@@ -4,7 +4,7 @@ import android.content.ComponentName
 import app.miralauncher.TestPhone.app
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.model.*
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -90,8 +90,8 @@ class ReportTest {
 
     @Test fun thePageShowsAllOfIt() {
         app.prefs[P.desktopCols] = 7
-        val i = android.content.Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "report")
-        androidx.test.core.app.ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a ->
+        val i = android.content.Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "report")
+        androidx.test.core.app.ActivityScenario.launch<SettingsScreen>(i).use { s -> s.onActivity { a ->
             shadowOf(android.os.Looper.getMainLooper()).idle(); a.picture("page-report")
             val f = a.supportFragmentManager.findFragmentById(android.R.id.content) as androidx.preference.PreferenceFragmentCompat; val screen = f.preferenceScreen
             val all = (0 until screen.preferenceCount).map(screen::getPreference); val text = (all.last() as androidx.preference.PreferenceGroup).getPreference(0).summary.toString()

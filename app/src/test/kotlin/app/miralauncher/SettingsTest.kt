@@ -11,7 +11,7 @@ import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.icons.Examples
 import app.miralauncher.model.*
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.GestureLayer
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
@@ -40,7 +40,7 @@ class SettingsTest {
     }
 
     @Test fun settingsCanBeSearched() {
-        ActivityScenario.launch(SettingsActivity::class.java).use { s ->
+        ActivityScenario.launch(SettingsScreen::class.java).use { s ->
             s.onActivity { a ->
                 settle(); a.picture("settings")
                 val field = a.findViewById<android.widget.EditText>(R.id.settings_search)
@@ -56,7 +56,7 @@ class SettingsTest {
 
     /** Upright and landscape have settings of the same name. The one that was tapped is the one that is gone to. */
     @Test @org.robolectric.annotation.Config(qualifiers = "w360dp-h320dp-xhdpi") fun theSettingThatWasFoundIsShown() {
-        for (side in listOf(false, true)) ActivityScenario.launch(SettingsActivity::class.java).use { s -> s.onActivity { a ->
+        for (side in listOf(false, true)) ActivityScenario.launch(SettingsScreen::class.java).use { s -> s.onActivity { a ->
             settle(); val grid = "${a.getString(R.string.action_app_drawer)} › ${a.getString(R.string.grid)}"; val at = if (side) "$grid › ${a.getString(R.string.landscape)}" else grid
             a.findViewById<android.widget.EditText>(R.id.settings_search).setText(a.getString(R.string.columns)); settle()
             fun list() = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first { it.isShown }
@@ -94,7 +94,7 @@ class SettingsTest {
     }
 
     @Test @org.robolectric.annotation.Config(qualifiers = "fr-rFR") fun settingsAreFoundWithoutAccents() {
-        ActivityScenario.launch(SettingsActivity::class.java).use { s -> s.onActivity { a ->
+        ActivityScenario.launch(SettingsScreen::class.java).use { s -> s.onActivity { a ->
             settle(); val name = a.getString(R.string.infinite_scroll); assertTrue(name, name.startsWith("D\u00e9filement"))
             for (q in listOf("defilement infini", "DÉFILEMENT inf")) { a.findViewById<android.widget.EditText>(R.id.settings_search).setText(q); settle(); assertTrue("$q ${a.texts()}", name in a.texts()) }
         } }
@@ -104,7 +104,7 @@ class SettingsTest {
     private fun statusIconsStandOut() {
         if (android.os.Build.VERSION.SDK_INT < 35) return
         val mira = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext())
-        for (drawer in listOf(P.drawerColor.default, 0xFFF4F1EA.toInt(), 0xFF101318.toInt())) for (c in listOf(SettingsActivity::class.java, app.miralauncher.settings.ImportActivity::class.java,
+        for (drawer in listOf(P.drawerColor.default, 0xFFF4F1EA.toInt(), 0xFF101318.toInt())) for (c in listOf(SettingsScreen::class.java, app.miralauncher.settings.ImportActivity::class.java,
             app.miralauncher.settings.SetupActivity::class.java, app.miralauncher.settings.GroupsActivity::class.java, app.miralauncher.settings.PickerActivity::class.java)) {
             mira.prefs[P.drawerColor] = drawer
             ActivityScenario.launch<Activity>(android.content.Intent(mira, c)).use { s -> s.onActivity { a ->
@@ -119,8 +119,8 @@ class SettingsTest {
 
     @Test fun iconPagesShowASample() {
         for (page in listOf("home", "home_grid", "dock", "drawer", "folders", "icons")) {
-            val i = android.content.Intent(App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)
-            ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a -> settle(); a.picture("page-$page"); if (page != "home_grid") assertNotNull(page, a.findViewById<View>(R.id.sample)) else {
+            val i = android.content.Intent(App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()), SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)
+            ActivityScenario.launch<SettingsScreen>(i).use { s -> s.onActivity { a -> settle(); a.picture("page-$page"); if (page != "home_grid") assertNotNull(page, a.findViewById<View>(R.id.sample)) else {
                     val rows = App.of(a).prefs[P.desktopRows]
                     a.window.decorView.all().first { it.contentDescription == a.getString(R.string.more_of, a.getString(R.string.rows)) }.performClick(); settle()
                     assertEquals(rows + 1, App.of(a).prefs[P.desktopRows])
@@ -133,9 +133,9 @@ class SettingsTest {
         val row = window.decorView.all().first { it.isShown && (it as? TextView)?.text?.toString() == getString(id) }
         generateSequence(row) { it.parent as? View }.first { it.isClickable }.performClick(); settle()
     }
-    private fun page(name: String, f: (SettingsActivity) -> Unit) {
-        val i = android.content.Intent(App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, name)
-        ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { settle(); f(it) } }
+    private fun page(name: String, f: (SettingsScreen) -> Unit) {
+        val i = android.content.Intent(App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext()), SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, name)
+        ActivityScenario.launch<SettingsScreen>(i).use { s -> s.onActivity { settle(); f(it) } }
     }
 
     @Test fun eachFontIsWrittenInItself() = page("home_names") { a ->
@@ -245,7 +245,7 @@ class SettingsTest {
     private fun look(v: View, name: String) = TestPhone.run { v.picture(name) }
 
     @Test fun aSearchEngineIsAddedAndChanged() {
-        ActivityScenario.launch<SettingsActivity>(android.content.Intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "search")).use { s ->
+        ActivityScenario.launch<SettingsScreen>(android.content.Intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(), SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "search")).use { s ->
             s.onActivity { a ->
                 val p = App.of(a).prefs; val f = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first(); settle()
                 fun open() { fun every(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) every(it) else listOf(it) }
@@ -263,7 +263,7 @@ class SettingsTest {
     }
 
     @Test fun aSliderTakesATypedValue() {
-        ActivityScenario.launch<SettingsActivity>(android.content.Intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "home_grid")).use { s ->
+        ActivityScenario.launch<SettingsScreen>(android.content.Intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(), SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "home_grid")).use { s ->
             s.onActivity { a ->
                 settle(); a.findViewById<TextView>(androidx.preference.R.id.seekbar_value).performClick(); settle()
                 val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
@@ -433,7 +433,7 @@ class SettingsTest {
         val app = TestPhone.app; TestPhone.install("t.a" to "Aa"); val same = ArrayList<String>()
         for (tag in "en-rGB en-rUS de fr es it pt-rBR nl pl hr ru uk ja ko zh-rCN zh-rTW tr in vi hi ar eo".split(' ')) {
             org.robolectric.RuntimeEnvironment.setQualifiers("+$tag")
-            ActivityScenario.launch<SettingsActivity>(android.content.Intent(app, SettingsActivity::class.java)).use { s -> s.onActivity { a -> settle()
+            ActivityScenario.launch<SettingsScreen>(android.content.Intent(app, SettingsScreen::class.java)).use { s -> s.onActivity { a -> settle()
                 val page = a.supportFragmentManager.fragments.first(); val all = org.robolectric.util.ReflectionHelpers.callInstanceMethod<List<Any>>(page, "everything"); assertTrue("${all.size}", all.size > 200)
                 fun Any.of(field: String) = org.robolectric.util.ReflectionHelpers.getField<String?>(this, field)
                 same += all.groupBy { listOf(it.of("page"), it.of("section"), it.of("name")) }.filterValues { it.size > 1 }.keys.map { "$tag $it" }

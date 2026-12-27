@@ -24,7 +24,7 @@ import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.Hole
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.PickerActivity
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.CellLayout
 import app.miralauncher.ui.GestureLayer
@@ -65,7 +65,7 @@ object Screens {
     }
     private fun icon(name: String, x: Float, y: Float) = Item(title = name, customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), x = x, y = y)
     private fun window(c: Class<out android.app.Activity>, page: String? = null): ((View) -> Unit) -> Unit = { look ->
-        ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); whole(it.window.decorView); look(it.window.decorView) } }
+        ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); whole(it.window.decorView); look(it.window.decorView) } }
     }
     /** One page looks through all icons before it says what it found, and that is a part of it. */
     private fun whole(v: View) { val end = System.currentTimeMillis() + 10_000; while (v.findViewById<android.widget.TextView>(R.id.fill_time)?.text?.isEmpty() == true && System.currentTimeMillis() < end) { Thread.sleep(20); settle() } }
@@ -82,6 +82,6 @@ object Screens {
     val all =     mapOf(
         "home" to home {}, "drawer" to home { it.openDrawer() }, "search" to home { it.openSearch("a") }, "empty search" to home { it.openSearch() }, "widgets" to home { it.openWidgets() }, "page previews" to home { it.openPreviews() },
         "editor" to home { a -> a.shown().filterIsInstance<GestureLayer>().first().onLongPress!!() }, "menu at the edge" to home { it.hold("Mail") }, "menu" to home { it.hold("Maps") }, "folder" to home { a -> a.openFolder(TestPhone.app.store.items.first { it.id == 900L }, a.shown().filterIsInstance<IconView>().first { it.label == "Games" }) },
-        "widgets of a card" to cardWidgets, "setup" to window(SetupActivity::class.java), "groups" to window(GroupsActivity::class.java), "settings" to window(SettingsActivity::class.java),
-    ) + Page.TITLES.keys.associate { "settings $it" to window(SettingsActivity::class.java, it) }
+        "widgets of a card" to cardWidgets, "setup" to window(SetupActivity::class.java), "groups" to window(GroupsActivity::class.java), "settings" to window(SettingsScreen::class.java),
+    ) + Page.TITLES.keys.associate { "settings $it" to window(SettingsScreen::class.java, it) }
 }

@@ -86,7 +86,7 @@ class BadgeService : NotificationListenerService() {
         fun test(c: Context) {
             val m = c.getSystemService(android.app.NotificationManager::class.java); val name = c.getString(R.string.test_notification)
             m.createNotificationChannel(android.app.NotificationChannel(TEST, name, android.app.NotificationManager.IMPORTANCE_DEFAULT).apply { setShowBadge(true) })
-            val open = android.content.Intent(c, app.miralauncher.settings.SettingsActivity::class.java).putExtra(app.miralauncher.settings.SettingsActivity.EXTRA_PAGE, "badges")
+            val open = android.content.Intent(c, app.miralauncher.settings.SettingsScreen::class.java).putExtra(app.miralauncher.settings.SettingsScreen.EXTRA_PAGE, "badges")
             m.notify(1, Notification.Builder(c, TEST).setSmallIcon(R.drawable.ic_bell).setContentTitle(name).setContentText(c.getString(R.string.test_notification_text)).setAutoCancel(true).setTimeoutAfter(10 * 60_000L)
                 .setContentIntent(android.app.PendingIntent.getActivity(c, 0, open, android.app.PendingIntent.FLAG_IMMUTABLE)).build())
         }

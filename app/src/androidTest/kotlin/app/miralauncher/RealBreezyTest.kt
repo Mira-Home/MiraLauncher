@@ -13,7 +13,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import app.miralauncher.model.P
 import app.miralauncher.online.Degrees
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.weather.Breezy
 import app.miralauncher.weather.WeatherFrom
 import org.breezyweather.datasharing.provider.ProviderLocation
@@ -45,7 +45,7 @@ class RealBreezyTest {
         ins.runOnMainSync { app.prefs[P.onboarded] = true; WeatherFrom.use(app, null) }
 
         // As a user would. The permission is Breezy Weather's own, so it did not exist yet when Mira was installed.
-        open(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "weather"))
+        open(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "weather"))
         assertTrue("no page about the weather", tap(exactly(app.getString(R.string.weather_from)))); assertTrue("not on offer", tap(exactly(app.getString(R.string.from_breezy))))
         val asks = !b.allowed(); assertTrue("nothing is explained", tap(exactly(app.getString(R.string.agree))))
         // Android 8.1 to 10 remember the answer even if Breezy Weather was uninstalled meanwhile.

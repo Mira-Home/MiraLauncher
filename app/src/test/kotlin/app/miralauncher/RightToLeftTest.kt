@@ -19,7 +19,7 @@ import app.miralauncher.model.Launchable
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.Hole
 import app.miralauncher.settings.Page
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.CellLayout
 import app.miralauncher.ui.GestureLayer

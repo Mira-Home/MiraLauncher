@@ -31,7 +31,7 @@ import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.Pickers
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.CellStyle
 import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
@@ -426,10 +426,10 @@ class DrawerTest {
     }
 
     @Test fun theOwnSearchAddressShowsOnlyWhenChosen() {
-        val i = android.content.Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "search")
+        val i = android.content.Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "search")
         for ((engine, there) in listOf("DUCKDUCKGO" to false, "CUSTOM" to true)) {
             app.prefs[P.searchProvider] = engine
-            androidx.test.core.app.ActivityScenario.launch<SettingsActivity>(i).use { s -> s.onActivity { a ->
+            androidx.test.core.app.ActivityScenario.launch<SettingsScreen>(i).use { s -> s.onActivity { a ->
                 settle(); val f = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first()
                 assertEquals(engine, there, f.findPreference<androidx.preference.Preference>(P.searchProviderUrl.key) != null)
                 val pick = f.findPreference<androidx.preference.ListPreference>(P.searchProvider.key)!!

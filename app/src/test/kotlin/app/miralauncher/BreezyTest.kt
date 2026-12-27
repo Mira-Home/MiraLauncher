@@ -22,7 +22,7 @@ import app.miralauncher.online.Net
 import app.miralauncher.online.Online
 import app.miralauncher.online.Place
 import app.miralauncher.online.Weather
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.weather.Breezy
 import app.miralauncher.weather.WeatherFrom
 import kotlinx.serialization.json.Json
@@ -213,10 +213,10 @@ class BreezyTest {
         assertNull(WeatherFrom.ready(app)); launcher { a -> settle(); Thread.sleep(50); settle(); assertFalse("7°" in a.texts()) }; assertEquals(emptyList<String>(), FakeBreezy.asked.toList())
     }
 
-    private fun page(test: (SettingsActivity) -> Unit) { org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "weather")).use { s -> s.onActivity { settle(); test(it) } } }
+    private fun page(test: (SettingsScreen) -> Unit) { org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "weather")).use { s -> s.onActivity { settle(); test(it) } } }
     private fun dialog() = ShadowDialog.getLatestDialog() as AlertDialog
-    private fun choose(a: SettingsActivity, name: Int) { TestPhone.run { a.press(R.string.weather_from) }; val l = dialog().listView; l.performItemClick(null, (0 until l.count).first { l.getItemAtPosition(it) == app.getString(name) }, 0); settle() }
+    private fun choose(a: SettingsScreen, name: Int) { TestPhone.run { a.press(R.string.weather_from) }; val l = dialog().listView; l.performItemClick(null, (0 until l.count).first { l.getItemAtPosition(it) == app.getString(name) }, 0); settle() }
 
     @Test fun goingOverToIt() {
         FakeBreezy.start(); FakeBreezy.spots = listOf(FakeBreezy.Spot("1&1&a", "Paris", true, weather = FakeBreezy.weather(7.0))); p[P.weatherPlace] = Place("Berlin", 52.5, 13.4).write(); Online.WEATHER.allow(app, true)

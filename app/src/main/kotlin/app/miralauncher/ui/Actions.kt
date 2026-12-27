@@ -24,7 +24,7 @@ import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.overwrite
 import app.miralauncher.service.ActionService
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.str
 import app.miralauncher.weather.WeatherFrom
 import java.io.File
@@ -136,7 +136,7 @@ class Actions(private val l: LauncherActivity) {
             Action.TOGGLE_LOCK -> { prefs[P.desktopLock] = !prefs[P.desktopLock]; toast(if (prefs[P.desktopLock]) l.str(R.string.desktop_locked) else l.str(R.string.desktop_unlocked)) }
             Action.WIDGETS -> l.openWidgets()
             Action.WALLPAPER -> if (app.miralauncher.settings.Paper.settable(l)) l.openSettings(LauncherActivity.PAPER) else guard { l.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), l.str(R.string.menu_wallpaper))) }
-            Action.SETTINGS -> l.startActivity(Intent(l, SettingsActivity::class.java))
+            Action.SETTINGS -> l.startActivity(Intent(l, SettingsScreen::class.java))
             Action.RESTART -> l.recreate()
         }
     }

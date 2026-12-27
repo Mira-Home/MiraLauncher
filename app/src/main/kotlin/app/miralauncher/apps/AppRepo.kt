@@ -61,6 +61,8 @@ class AppRepo(private val app: App) {
 
     var onInstalled: ((AppEntry) -> Unit)? = null
 
+    /** Mira has changed something about an app that Android will only report in a while. */
+    fun again(pkg: String) = refresh(pkg, Process.myUserHandle())
     private fun refresh(pkg: String, u: UserHandle) { app.icons.forget(pkg); reload(listOf(pkg), u); app.changed() }
 
     /** Everything about an app that can be seen in Mira. An updated app lies in a new folder. */

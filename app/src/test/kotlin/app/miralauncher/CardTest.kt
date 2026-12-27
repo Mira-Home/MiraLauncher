@@ -22,7 +22,7 @@ import app.miralauncher.TestPhone.texts
 import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
 import app.miralauncher.service.Notice
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.CardsView
 import app.miralauncher.ui.AppDrawer
@@ -126,7 +126,7 @@ class CardTest {
             p[P.feedParts] = parts.toSet(); var said = emptyList<String>()
             launcher { a -> a.openFeed(); settle(); val feed = a.shown().filterIsInstance<OwnFeed>().single(); val texts = feed.all().filter { it.isShown }.mapNotNull { (it as? android.widget.TextView)?.text?.toString() }
                 said = listOfNotNull("CLOCK".takeIf { feed.all().any { it is android.widget.TextClock } }, "CARDS".takeIf { "On the way" in texts }, "APPS".takeIf { feed.all().any { it is IconView } && app.getString(R.string.frequent_apps) in texts }, "NOTICES".takeIf { "Turn left" in texts }, more.takeIf { it in texts })
-                if (more in said) { feed.all().first { (it as? android.widget.TextView)?.text == more && it.isShown }.performClick(); assertEquals("home_feed", shadowOf(a).nextStartedActivity.getStringExtra(SettingsActivity.EXTRA_PAGE)) }
+                if (more in said) { feed.all().first { (it as? android.widget.TextView)?.text == more && it.isShown }.performClick(); assertEquals("home_feed", shadowOf(a).nextStartedActivity.getStringExtra(SettingsScreen.EXTRA_PAGE)) }
             }
             return said
         }
@@ -145,7 +145,7 @@ class CardTest {
 
     @Test fun cardsAreMadeInSettings() {
         install("t.a" to "One")
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "cards")).use { s -> s.onActivity { a ->
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "cards")).use { s -> s.onActivity { a ->
             settle(); fun screen() = (a.supportFragmentManager.fragments.last() as androidx.preference.PreferenceFragmentCompat).preferenceScreen
             fun every(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) every(it) else listOf(it) }
             fun tap(name: String) { every(screen()).first { it.title == name }.performClick(); settle() }
@@ -163,7 +163,7 @@ class CardTest {
 
     @Test fun folderSettingsShowAFolder() {
         install("t.a" to "One", "t.b" to "Two", "t.c" to "Three", "t.d" to "Four", "t.e" to "Five")
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "folders")).use { s -> s.onActivity { a ->
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "folders")).use { s -> s.onActivity { a ->
             settle(); a.picture("page-folders")
             fun folder() = a.findViewById<IconView>(R.id.sample_folder)
             assertEquals(4, folder().folder!!.size); assertTrue(folder().isShown && folder().width > 0)
@@ -174,7 +174,7 @@ class CardTest {
 
     @Test fun theRealThingIsOneTapAway() {
         install("t.a" to "One")
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer")).use { s -> s.onActivity { a ->
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "drawer")).use { s -> s.onActivity { a ->
             settle(); a.press(R.string.full_preview)
             val i = shadowOf(a).nextStartedActivity; assertEquals("drawer", i.getStringExtra(LauncherActivity.EXTRA_PREVIEW)); assertTrue(a.isFinishing)
         } }
@@ -182,10 +182,10 @@ class CardTest {
         for (page in listOf("drawer", "home")) ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, page).putExtra(LauncherActivity.EXTRA_AT, 3)).use { s -> s.onActivity { a ->
             settle(); a.picture("preview-$page"); assertEquals(page == "drawer", a.shown().any { it is AppDrawer })
             if (page == "home") a.press(R.string.back_to_settings) else a.onBackPressedDispatcher.onBackPressed(); settle()
-            val i = shadowOf(a).nextStartedActivity; assertEquals(page, i.getStringExtra(SettingsActivity.EXTRA_PAGE)); assertEquals(3, i.getIntExtra(SettingsActivity.EXTRA_AT, 0))
+            val i = shadowOf(a).nextStartedActivity; assertEquals(page, i.getStringExtra(SettingsScreen.EXTRA_PAGE)); assertEquals(3, i.getIntExtra(SettingsScreen.EXTRA_AT, 0))
             assertNull("the button is gone", a.findViewById(R.id.way_back))
         } }
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "dock").putExtra(SettingsActivity.EXTRA_AT, 3)).use { s -> s.onActivity { a ->
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "dock").putExtra(SettingsScreen.EXTRA_AT, 3)).use { s -> s.onActivity { a ->
             settle(); assertEquals(app.getString(R.string.page_dock), a.title)
             val m = a.shown().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first().layoutManager as androidx.recyclerview.widget.LinearLayoutManager; assertEquals("the same row is first", 3, m.findFirstVisibleItemPosition()); a.onBackPressedDispatcher.onBackPressed(); settle(); assertEquals("the list of pages is behind it", app.getString(R.string.settings_name), a.title)
         } }
@@ -195,7 +195,7 @@ class CardTest {
         install("t.a" to "One", "t.b" to "Two", "t.c" to "Three")
         app.store.save(Item(container = Box.DOCK, x = 1f, title = "Phone", customTitle = true, target = target("t.b")))
         p[P.dockColor] = 0x66FF0000; p[P.dockRadius] = 20
-        for (page in listOf("dock", "drawer", "home", "packs")) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { a ->
+        for (page in listOf("dock", "drawer", "home", "packs")) ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s -> s.onActivity { a ->
             settle(); a.picture("sample-$page")
             fun icons() = a.shown().filterIsInstance<IconView>().map { it.label }
             when (page) {
@@ -213,7 +213,7 @@ class CardTest {
     /** A tap anywhere on a pack chooses it, on its icons too. */
     @Test fun aPackIsChosenByATapOnItsIcons() {
         install("t.a" to "One", "t.b" to "Two", "t.c" to "Three"); p[P.iconPack] = "some.pack"
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "packs")).use { s -> s.onActivity { a ->
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "packs")).use { s -> s.onActivity { a ->
             settle(); val root = a.window.decorView; val icon = a.shown().filterIsInstance<IconView>().first()
             val at = IntArray(2).also(icon::getLocationInWindow); val began = android.os.SystemClock.uptimeMillis()
             for (what in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {

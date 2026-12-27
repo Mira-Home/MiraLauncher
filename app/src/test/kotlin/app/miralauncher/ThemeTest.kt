@@ -28,7 +28,7 @@ import app.miralauncher.model.P
 import app.miralauncher.model.Pref
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.ImportActivity
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.Look
 import org.junit.Assert.*
 import org.junit.Test
@@ -283,7 +283,7 @@ class ThemeTest {
             a.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked = false; press(a, R.string.theme_apply); settle()
             assertEquals("GLASS", p[P.iconStyle])
         } }
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a ->
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a ->
             settle(); a.picture("page-themes"); val t = texts(a)
             assertTrue("$t", "Icy" in t && a.getString(R.string.theme_in_use) in t && a.getString(R.string.undo_theme) in t)
         } }
@@ -357,7 +357,7 @@ class ThemeTest {
     }
 
     /** Opens the question that saves the look, and answers it. */
-    private fun saveLook(name: String, check: (android.view.View) -> Unit) = ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a ->
+    private fun saveLook(name: String, check: (android.view.View) -> Unit) = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a ->
         settle(); val f = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first()
         fun every(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) every(it) else listOf(it) }
         every(f.preferenceScreen).first { it.title == a.getString(R.string.save_look) }.performClick(); settle()
@@ -450,7 +450,7 @@ class ThemeTest {
 
     /** The pictures of the themes come one after the other, and are there at once the next time. */
     @Test fun themesAreShownOnceTheyAreDrawn() {
-        fun open(f: (List<ImageView>) -> Unit) = ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a -> settle()
+        fun open(f: (List<ImageView>) -> Unit) = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a -> settle()
             f(a.window.decorView.all().filter { it.id == R.id.theme_card }.map { c -> c.all().filterIsInstance<ImageView>().first() }); TestPhone.run { a.picture("themes-page") } } }
         val n = Themes(app).ready().size; assertTrue(n > 3)
         open { all -> assertEquals(n, all.size); val end = System.currentTimeMillis() + 20_000; while (all.any { it.drawable == null } && System.currentTimeMillis() < end) { Thread.sleep(30); settle() }
@@ -460,8 +460,8 @@ class ThemeTest {
 
     /** A page that is drawn anew right after it opens jumps before the user's eyes. */
     @Test fun pagesAreDrawnOnceUnlessSomethingChanged() {
-        for (page in listOf("badges", "themes", "icons", "home")) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s ->
-            fun list(a: SettingsActivity) = (a.supportFragmentManager.fragments.first() as androidx.preference.PreferenceFragmentCompat).preferenceScreen
+        for (page in listOf("badges", "themes", "icons", "home")) ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s ->
+            fun list(a: SettingsScreen) = (a.supportFragmentManager.fragments.first() as androidx.preference.PreferenceFragmentCompat).preferenceScreen
             var first: Any? = null
             s.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); s.onActivity { first = list(it) }
             s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); s.onActivity { settle(); assertSame(page, first, list(it)) }

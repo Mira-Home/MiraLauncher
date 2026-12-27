@@ -30,7 +30,7 @@ import app.miralauncher.model.Effects
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.settings.PickerActivity
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.BadgeLook
 import app.miralauncher.ui.PageEffects
 import app.miralauncher.ui.dp
@@ -66,7 +66,7 @@ class PartsTest {
         assertEquals(listOf(2, 2, 1), listOf(layout, settings, all).map(::version))
     }
 
-    private fun page(name: String, f: (SettingsActivity, (String) -> Unit) -> Unit) { ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, name)).use { s -> s.onActivity { a ->
+    private fun page(name: String, f: (SettingsScreen, (String) -> Unit) -> Unit) { ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, name)).use { s -> s.onActivity { a ->
         settle(); fun every(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) every(it) else listOf(it) }
         f(a) { t -> every((a.supportFragmentManager.fragments.last() as androidx.preference.PreferenceFragmentCompat).preferenceScreen).first { it.title == t }.performClick(); settle() }
     } } }
@@ -153,8 +153,8 @@ class PartsTest {
         launcher { a -> a.openWidgets(); settle(); a.press("Alpha"); home = names(a).filter { it in listOf("Alpha", "Delta", "Clock", "Month", "Secret") || "×" in it }; a.picture("widgets-home") }
         assertEquals("the home screen offers them", listOf("Alpha", "Clock", "Month", "Delta"), home.filter { "×" !in it })
 
-        p[P.cards] = Card.write(listOf(Card("Mine", widget = "", rows = 2))); val page = Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "cards")
-        ActivityScenario.launch<SettingsActivity>(page).use { s -> s.onActivity { a -> settle(); a.press("Mine")
+        p[P.cards] = Card.write(listOf(Card("Mine", widget = "", rows = 2))); val page = Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "cards")
+        ActivityScenario.launch<SettingsScreen>(page).use { s -> s.onActivity { a -> settle(); a.press("Mine")
             fun choose(look: (PickerActivity) -> Unit) {
                 settle(); a.press(app.getString(R.string.card_widget)); val q = shadowOf(a).nextStartedActivityForResult.intent; assertEquals(PickerActivity.WIDGET, q.getStringExtra(PickerActivity.EXTRA_MODE))
                 org.robolectric.Robolectric.buildActivity(PickerActivity::class.java, q).setup().use { c -> settle(); look(c.get()); assertTrue(c.get().isFinishing); val r = shadowOf(c.get()); shadowOf(a).receiveResult(q, r.resultCode, r.resultIntent) }; settle()

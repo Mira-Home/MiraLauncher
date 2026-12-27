@@ -647,6 +647,9 @@
     <string name="look_before">Önce: %1$s, %2$s</string>
     <string name="style_own_icons">Stili kendi simgelerime de uygula</string>
     <string name="style_own_icons_about">Kendi seçtiğiniz simgeler de bu stili alır. Kapalıyken, seçtiğiniz gibi kalırlar</string>
+    <string name="own_icon">Mira’nın simgesi</string>
+    <string name="own_icon_custom">Kendi simgeniz</string>
+    <string name="own_icon_note">Kendi simgenizi yalnızca Mira gösterir. Başka launcher’lar ve son uygulamalar listesi, Mira’nın simgelerinden en son seçtiğinizi gösterir, çünkü Android uygulamaların yalnızca kendileriyle gelen simgeler arasında geçiş yapmasına izin verir.</string>
     <string name="theme_wallpaper_failed">Duvar kağıdı ayarlanamadı.</string>
     <string name="wallpaper_photo">Fotoğraf seç</string>
     <string name="wallpaper_photo_about">Ayarlamadan önce simgelerinizin arkasında görün</string>

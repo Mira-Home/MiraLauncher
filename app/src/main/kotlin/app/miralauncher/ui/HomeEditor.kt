@@ -22,7 +22,7 @@ import app.miralauncher.R
 import app.miralauncher.model.Action
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.str
 import kotlin.math.abs
 
@@ -58,7 +58,7 @@ class HomeEditor(private val l: LauncherActivity, private val home: View, from: 
             }
             add(R.drawable.ic_wallpaper, R.string.menu_wallpaper) { l.actions.run(Launchable.Do(Action.WALLPAPER)) }
             add(if (locked) R.drawable.ic_unlock else R.drawable.ic_lock, if (locked) R.string.menu_unlock else R.string.menu_lock) { l.closeEditor(); l.actions.run(Launchable.Do(Action.TOGGLE_LOCK)) }
-            add(R.drawable.ic_settings, R.string.settings) { l.closeEditor(); l.startActivity(Intent(l, SettingsActivity::class.java)) }
+            add(R.drawable.ic_settings, R.string.settings) { l.closeEditor(); l.startActivity(Intent(l, SettingsScreen::class.java)) }
         }, LayoutParams(-1, dp(BOTTOM), Gravity.BOTTOM))
         if (locked) star.visibility = INVISIBLE
         mark()

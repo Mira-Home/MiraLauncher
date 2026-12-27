@@ -647,6 +647,9 @@
     <string name="look_before">Antes de %1$s, %2$s</string>
     <string name="style_own_icons">Aplicar o estilo aos ícones personalizados</string>
     <string name="style_own_icons_about">Os ícones que você escolheu à mão também recebem o estilo. Quando desativado, eles ficam como você os escolheu</string>
+    <string name="own_icon">Ícone do Mira</string>
+    <string name="own_icon_custom">O seu</string>
+    <string name="own_icon_note">Só o Mira mostra o seu próprio ícone. Outros launchers e a lista de apps recentes mostram o último ícone do Mira que você escolheu, porque o Android só deixa os apps alternarem entre os ícones que vêm com eles.</string>
     <string name="theme_wallpaper_failed">Não foi possível definir o plano de fundo.</string>
     <string name="wallpaper_photo">Escolher uma foto</string>
     <string name="wallpaper_photo_about">Veja a foto atrás dos seus ícones antes de usá-la</string>

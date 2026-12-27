@@ -647,6 +647,9 @@
     <string name="look_before">Przed: %1$s, %2$s</string>
     <string name="style_own_icons">Stosuj styl do własnych ikon</string>
     <string name="style_own_icons_about">Ikony wybrane przez Ciebie też otrzymują styl. Gdy wyłączone, pozostają takie, jak je wybrano</string>
+    <string name="own_icon">Ikona Miry</string>
+    <string name="own_icon_custom">Twoja własna</string>
+    <string name="own_icon_note">Twoją własną ikonę pokazuje tylko Mira. Inne launchery i lista ostatnich aplikacji pokazują tę z ikon Miry, którą wybrano ostatnio, ponieważ Android pozwala aplikacjom przełączać się tylko między ikonami, które mają w zestawie.</string>
     <string name="theme_wallpaper_failed">Nie udało się ustawić tapety.</string>
     <string name="wallpaper_photo">Wybierz zdjęcie</string>
     <string name="wallpaper_photo_about">Zobacz je za swoimi ikonami, zanim je ustawisz</string>

@@ -37,7 +37,7 @@ are no ads, accounts or tracking.
 - **A drawer that works your way.** Tabs, folders, hidden apps, and vertical, horizontal or list layouts. Apps can sort
   themselves into folders.
 - **Icons just so.** Icon packs, 16 ready-made shapes you can pick from, many with a slider, a shape of your own corner by
-  corner, or one matched to your icon pack.
+  corner, or one matched to your icon pack. Mira itself has a choice of icons too.
 - **Gestures for everything.** Swipes, double taps, pinches and turns, plus a swipe of its own for every icon.
 - **Search that knows your apps.** Finds an app by the name you gave it or its original one, along with shortcuts and
   contacts. It also does sums and converts units.

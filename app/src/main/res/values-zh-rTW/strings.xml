@@ -647,6 +647,9 @@
     <string name="look_before">先前：%1$s、%2$s</string>
     <string name="style_own_icons">將樣式套用至自選圖示</string>
     <string name="style_own_icons_about">你自己選擇的圖示也會採用這個樣式。如果關閉，它們會維持你選擇時的樣子</string>
+    <string name="own_icon">Mira 的圖示</string>
+    <string name="own_icon_custom">你自己的</string>
+    <string name="own_icon_note">只有 Mira 本身會顯示你自己的圖示。其他啟動器和最近使用的應用程式清單會顯示你上次選擇的 Mira 圖示，因為 Android 只允許應用程式在自帶的圖示之間切換。</string>
     <string name="theme_wallpaper_failed">無法設定桌布。</string>
     <string name="wallpaper_photo">選擇相片</string>
     <string name="wallpaper_photo_about">設定前先看看它在圖示後面的樣子</string>

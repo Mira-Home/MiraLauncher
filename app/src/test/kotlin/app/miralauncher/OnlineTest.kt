@@ -20,7 +20,7 @@ import app.miralauncher.model.Prefs
 import app.miralauncher.model.Shapes
 import app.miralauncher.online.*
 import app.miralauncher.settings.PickerActivity
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.SkySign
 import org.junit.After
 import org.junit.Assert.*
@@ -91,7 +91,7 @@ class OnlineTest {
         install("t.a1" to "One"); p[P.cardPlaces] = setOf("DRAWER"); p[P.weatherPlace] = berlin.write(); p[P.searchBar] = "TOP"; p[P.searchBarButtons] = setOf("WEATHER"); Online.WEATHER.allow(app, true)
         val names = listOf(R.string.celsius, R.string.fahrenheit, R.string.kelvin).map(app::getString)
         fun choose(name: String?): String { var now = ""
-            androidx.test.core.app.ActivityScenario.launch<SettingsActivity>(android.content.Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "weather")).use { s -> s.onActivity { a ->
+            androidx.test.core.app.ActivityScenario.launch<SettingsScreen>(android.content.Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "weather")).use { s -> s.onActivity { a ->
                 settle(); val f = a.supportFragmentManager.fragments.last() as androidx.preference.PreferenceFragmentCompat; val x = f.findPreference<androidx.preference.ListPreference>(P.weatherUnit.key)!!
                 assertEquals(app.getString(R.string.temperature_unit), x.title); assertEquals(names, x.entries.map { it.toString() })
                 if (name != null) { f.scrollToPreference(x); settle(); a.picture("cards-unit"); x.performClick(); settle(); val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog; d.window!!.decorView.picture("weather-unit")
@@ -300,7 +300,7 @@ class OnlineTest {
 
     @Test fun settingsAskFirst() {
         fun PreferenceGroup.all(): List<Preference> = (0 until preferenceCount).flatMap { i -> getPreference(i).let { listOf(it) + ((it as? PreferenceGroup)?.all() ?: emptyList()) } }
-        ActivityScenario.launch<SettingsActivity>(android.content.Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "cards")).use { s ->
+        ActivityScenario.launch<SettingsScreen>(android.content.Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "cards")).use { s ->
             s.onActivity { a ->
                 fun line(n: String) = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().last().preferenceScreen.all().first { it.title == n }
                 fun dialog() = ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog

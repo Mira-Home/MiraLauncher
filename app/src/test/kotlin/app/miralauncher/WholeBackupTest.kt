@@ -22,7 +22,7 @@ import app.miralauncher.backup.Theme
 import app.miralauncher.backup.Themes
 import app.miralauncher.model.*
 import app.miralauncher.settings.ImportActivity
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Widgets
@@ -89,7 +89,7 @@ class WholeBackupTest {
     /** Settings > Backup > Back up, with the [n]th choice, into [to] unless the user backs out. Returns the name it suggests. */
     private fun backUp(n: Int = 0, to: Uri? = Uri.fromFile(file)): String {
         var name = ""
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "backup")).use { it.onActivity { a ->
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "backup")).use { it.onActivity { a ->
             settle(); fun every(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) every(it) else listOf(it) }
             every((a.supportFragmentManager.fragments.last() as PreferenceFragmentCompat).preferenceScreen).first { it.title == a.getString(R.string.back_up) }.performClick(); settle()
             val d = ShadowDialog.getLatestDialog() as AlertDialog
@@ -182,7 +182,7 @@ class WholeBackupTest {
     @Test fun aSharedBackupIsTheSame() {
         furnish(); val was = everything()
         TestPhone.forgetFolders()
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "backup")).use { it.onActivity { a ->
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "backup")).use { it.onActivity { a ->
             settle(); ((a.supportFragmentManager.fragments.last() as PreferenceFragmentCompat).preferenceScreen).let { g -> (0 until g.preferenceCount).map(g::getPreference).first { it.title == a.getString(R.string.back_up) }.performClick() }; settle()
             (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_NEUTRAL).performClick(); settle()
             @Suppress("DEPRECATION") val u = shadowOf(a).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
@@ -282,7 +282,7 @@ class WholeBackupTest {
 
     @Test fun resettingLeavesNoClockHidden() {
         p[P.clockHidden] = true; furnish(); val was = everything()
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "backup")).use { it.onActivity { a ->
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "backup")).use { it.onActivity { a ->
             settle(); ((a.supportFragmentManager.fragments.last() as PreferenceFragmentCompat).preferenceScreen).let { g -> (0 until g.preferenceCount).map(g::getPreference).first { it.title == a.getString(R.string.reset_settings) }.performClick() }; settle()
             (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick(); settle()
         } }

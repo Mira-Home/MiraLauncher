@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import app.miralauncher.model.*
 import app.miralauncher.settings.PickerActivity
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 
 /** What this Android version cannot do must not be offered, and what it can do must be. Looks at the real screens. */
 @RunWith(AndroidJUnit4::class)
@@ -31,7 +31,7 @@ class SupportTest {
 
     private fun <T> page(id: String, read: PreferenceFragmentCompat.() -> T): T {
         var r: T? = null
-        look<SettingsActivity>(Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, id)) { a ->
+        look<SettingsScreen>(Intent(ctx, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, id)) { a ->
             a.supportFragmentManager.executePendingTransactions(); r = (a.supportFragmentManager.findFragmentById(android.R.id.content) as PreferenceFragmentCompat).read()
         }
         return r!!

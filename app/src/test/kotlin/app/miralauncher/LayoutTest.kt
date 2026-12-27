@@ -20,7 +20,7 @@ import app.miralauncher.settings.Bounce
 import app.miralauncher.settings.Hole
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.Ink
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.Shades
 import app.miralauncher.ui.FolderLook
 import app.miralauncher.ui.IconView
@@ -37,8 +37,8 @@ import org.robolectric.annotation.Config
 class LayoutTest {
     private val app = TestPhone.app
     private val p = app.prefs
-    private fun open(page: String?, f: (SettingsActivity) -> Unit) = ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); f(it) } }
-    private fun texts(a: SettingsActivity) = a.shown().filterIsInstance<TextView>().filter { it.text.isNotBlank() && it.alpha == 1f }
+    private fun open(page: String?, f: (SettingsScreen) -> Unit) = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); f(it) } }
+    private fun texts(a: SettingsScreen) = a.shown().filterIsInstance<TextView>().filter { it.text.isNotBlank() && it.alpha == 1f }
 
     @Test fun optionsThatDoNothingAreLeftOutButCanBeFound() {
         TestPhone.install("t.a" to "Aa"); p[P.dockEnabled] = false
@@ -107,7 +107,7 @@ class LayoutTest {
     }
 
     @Test fun aNewColourShowsAtOnceAndTheUserStaysWhereTheyAre() {
-        ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "drawer")).use { s ->
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "drawer")).use { s ->
             s.onActivity { settle(); assertNull(it.shades); p[P.drawerColor] = 0xFF102030.toInt(); settle() }
             s.onActivity { settle(); assertEquals(0xFF102030.toInt(), it.shades!!.page.ground); assertEquals(app.getString(R.string.action_app_drawer), it.title) }
         }

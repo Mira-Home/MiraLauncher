@@ -15,7 +15,7 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.settings.Paper
-import app.miralauncher.settings.SettingsActivity
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.GestureLayer
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
@@ -56,11 +56,11 @@ class FitTest(private val language: String) {
 
     @Test fun settingsFit() {
         RuntimeEnvironment.setQualifiers("+$language"); val app = TestPhone.app
-        for (page in PAGES) ActivityScenario.launch<SettingsActivity>(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); check(it.window.decorView, page) } }
+        for (page in PAGES) ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); check(it.window.decorView, page) } }
     }
 
     /** Names, and two columns with names of their own next to them. */
-    private fun columns(where: String) { RuntimeEnvironment.setQualifiers("+$language"); ActivityScenario.launch<SettingsActivity>(Intent(TestPhone.app, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "menu")).use { s -> s.onActivity { a ->
+    private fun columns(where: String) { RuntimeEnvironment.setQualifiers("+$language"); ActivityScenario.launch<SettingsScreen>(Intent(TestPhone.app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "menu")).use { s -> s.onActivity { a ->
         settle(); val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
         var part = 0
         do { check(if (part == 0) a.window.decorView else list, "menu, $where ${part++}"); val more = list.canScrollVertically(1); list.scrollBy(0, list.height / 2) } while (more)
