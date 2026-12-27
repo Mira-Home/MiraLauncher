@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import app.miralauncher.apps.AppRepo
+import app.miralauncher.backup.Themes
 import app.miralauncher.icons.Icons
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
@@ -32,16 +33,22 @@ class App : Application() {
     private val onSetting = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == P.iconPack.key) icons.changePack() else if (key == P.packShape.key) Unit // found out by the icons themselves
         else if (key == null || key.startsWith("icon_") || key.startsWith("night_") || key == P.folderIconShape.key || key == P.glass.key) icons.refresh()
+        if (key == null || key in Themes.MODE) main.run { removeCallbacks(turning); post(turning) }
         if (key != P.clockHidden.key) edited() // that one notes what is, not what the user wants
     }
 
-    override fun onCreate() { super.onCreate(); languages = resources.configuration.locales.toLanguageTags(); Report.watch(this); app.miralauncher.service.Shown.watch(this); app.miralauncher.backup.Themes(this).endTrial(); prefs.sp.registerOnSharedPreferenceChangeListener(onSetting); ready = android.os.SystemClock.uptimeMillis() }
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val turning = Runnable { turn() }
+    /** Whenever dark mode may have begun or ended: a theme can have another look for that. */
+    fun turn() = Themes(this).turn()
+
+    override fun onCreate() { super.onCreate(); languages = resources.configuration.locales.toLanguageTags(); Report.watch(this); app.miralauncher.service.Shown.watch(this); Themes(this).run { endTrial(); arrived(); turn() }; prefs.sp.registerOnSharedPreferenceChangeListener(onSetting); ready = android.os.SystemClock.uptimeMillis() }
     /** When Mira had started, whatever for. */
     var ready = 0L; private set
 
     private var languages = ""
     override fun onConfigurationChanged(c: android.content.res.Configuration) {
-        super.onConfigurationChanged(c)
+        super.onConfigurationChanged(c); turn()
         // Apps can have another name in another language, and names another order.
         if (languages != c.locales.toLanguageTags()) { languages = c.locales.toLanguageTags(); if (repo.isInitialized()) { apps.reload(); changed() } }
     }

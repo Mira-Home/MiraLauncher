@@ -1,0 +1,91 @@
+{
+  "help": "https://github.com/Mira-Home/MiraLauncher/blob/main/docs/THEME_FORMAT.md",
+  "format": 2,
+  "id": "mira.blueprint",
+  "name": "Blueprint",
+  "author": "Mira",
+  "version": "1",
+  "wallpaper": "mira:blueprint",
+  "palette": {
+    "paper": "#123A76",
+    "card": "#1C4C93",
+    "field": "#2A5CA6",
+    "ink": "#EFF5FF"
+  },
+  "look": {
+    "home": {
+      "labelSize": 11,
+      "labelColor": "$ink",
+      "labelShadow": true,
+      "labelFont": "monospace",
+      "pageDotsColor": "$ink",
+      "searchBarColor": "$card",
+      "searchBarRadius": 2,
+      "searchBarOutline": true
+    },
+    "dock": {
+      "labelSize": 11,
+      "labelColor": "$ink",
+      "labelShadow": true,
+      "labelFont": "monospace",
+      "color": "#00000000"
+    },
+    "drawer": {
+      "labelSize": 11,
+      "labelColor": "$ink",
+      "labelFont": "monospace",
+      "color": "$paper",
+      "searchColor": "$field",
+      "searchRadius": 2
+    },
+    "folders": {
+      "labelSize": 11,
+      "labelColor": "$ink",
+      "labelFont": "monospace",
+      "shape": "square",
+      "iconColor": "#1A4486",
+      "iconOutline": true,
+      "color": "$card",
+      "radius": 4
+    },
+    "icons": {
+      "style": "glyph",
+      "tile": "#2458A6",
+      "glyph": "#FFFFFF",
+      "manyTiles": false,
+      "shape": "square"
+    },
+    "menus": {
+      "color": "$card",
+      "radius": 4
+    },
+    "search": {
+      "color": "$paper",
+      "darkColor": "$paper",
+      "radius": 4
+    },
+    "badges": {
+      "color": "#FFD166",
+      "colorOfIcon": false,
+      "textColor": "auto",
+      "outlineColor": "auto"
+    },
+    "dark": {
+      "mode": "always",
+      "color": "$paper",
+      "black": false,
+      "dock": "auto",
+      "searchBar": "$card",
+      "drawer": "auto",
+      "drawerCard": "auto",
+      "drawerSearch": "$field",
+      "folderIcon": "auto",
+      "folders": "$card",
+      "menus": "$card"
+    },
+    "all": {
+      "glass": false,
+      "wallpaperColors": false
+    }
+  }
+}

@@ -28,11 +28,15 @@ fun Activity.showWallpaper() {
     window.decorView.viewTreeObserver.addOnPreDrawListener { page.follow(); true }
 }
 
+/** Gives the page another colour. Its holes stay. */
+internal fun android.view.Window.ground(color: Int) { val d = android.graphics.drawable.ColorDrawable(color); (decorView.background as? PageWithHoles)?.let { it.color = d } ?: setBackgroundDrawable(d) }
+
 /**
  * The background of a page, left open wherever there is a [Hole]. It is this that has to be open: a hole cut into what lies above does
  * nothing as soon as Android draws that on its own, as it does with a list that stretches when it is scrolled past its end.
  */
-private class PageWithHoles(private val color: Drawable) : Drawable() {
+private class PageWithHoles(color: Drawable) : Drawable() {
+    var color = color; set(v) { field = v; invalidateSelf() }
     val holes = LinkedHashSet<Hole>()
     private var open = emptyList<Triple<Rect, Rect, Float>>()
 

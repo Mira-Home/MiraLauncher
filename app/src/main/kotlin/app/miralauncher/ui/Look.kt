@@ -41,7 +41,7 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
     val color = p[c.labelColor].let { chosen ->
         val bg = ColorUtils.setAlphaComponent(onBackground ?: return@let chosen, 255); val other = Look.textOn(bg)
         fun reads(ink: Int) = ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(ink, 255), bg)
-        val needs = if (!p.sp.contains(c.labelColor.key)) reads(other) else if (asSet) 1.3 else 3.0
+        val needs = if (!p.has(c.labelColor)) reads(other) else if (asSet) 1.3 else 3.0
         if (reads(chosen) < needs) other else chosen
     }
 
@@ -53,20 +53,12 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
     }
 }
 
-/** Colours after night mode has been applied. [dark]: as if it were on now. */
-class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null) {
-    val night: Boolean = dark ?: when (p[P.nightMode]) {
-        "ALWAYS" -> true
-        "SYSTEM" -> systemNight()
-        "TIME" -> Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }.let { now ->
-            val s = p[P.nightStart]; val e = p[P.nightEnd]
-            if (s <= e) now in s until e else now >= s || now < e
-        }
-        else -> false
-    }
+/** Colours after night mode has been applied. [dark]: as if it were on now, or were not. [wall]: the main colour of another wallpaper than the present one. */
+class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, private val wall: Int? = null) {
+    val night: Boolean = dark ?: isNight(p)
 
     /** The wallpaper's main colour, if surfaces are to take it on. */
-    private val tint: Int? = if (p[P.wallpaperColors]) wallpaperTint(c) else null
+    private val tint: Int? = if (p[P.wallpaperColors]) wall ?: wallpaperTint(c) else null
 
     /** The setting that a surface has its colour from now: the one for the day, or the one for the night. */
     fun source(name: String): Pref<Int> = DAY.getValue(name).let { day ->
@@ -141,7 +133,7 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null) 
     }
 
     /** This colour as it is seen. If what lies [behind] it shows through, that counts too: unless told otherwise, the main colour of the wallpaper. */
-    fun seen(color: Int, behind: Int? = null): Int = if (!seeThrough(color)) color else ColorUtils.compositeColors(color, ColorUtils.setAlphaComponent(behind ?: Wall.main(c) ?: 0xFF3A4668.toInt(), 255))
+    fun seen(color: Int, behind: Int? = null): Int = if (!seeThrough(color)) color else ColorUtils.compositeColors(color, ColorUtils.setAlphaComponent(behind ?: wall ?: Wall.main(c) ?: 0xFF3A4668.toInt(), 255))
     /** What is written in all the colours that may be see-through. */
     fun inks(c: Context) = listOf(drawer, folder, popup, search, searchBar).map { textOn(seen(it)) } + drawerCell(c).color + folderCell(c).color + dock(c).color
 
@@ -154,6 +146,19 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null) 
     fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)
 
     companion object {
+        /** Whether dark mode is on. */
+        fun isNight(p: Prefs) = when (p[P.nightMode]) {
+            "ALWAYS" -> true
+            "SYSTEM" -> systemNight()
+            "TIME" -> Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }.let { now ->
+                val s = p[P.nightStart]; val e = p[P.nightEnd]
+                if (s <= e) now in s until e else now >= s || now < e
+            }
+            else -> false
+        }
+        /** Each surface that dark mode can change, with its setting for the day and the one for the night. */
+        val pairs: List<Pair<Pref<Int>, Pref<Int>>> get() = (P.nightOwn.keys + "SEARCH").map { DAY.getValue(it) to atNight(it) }
+
         private val DAY = mapOf("DOCK" to P.dockColor, "SEARCH_BAR" to P.searchBarColor, "DRAWER" to P.drawerColor, "DRAWER_CARD" to P.drawerCardColor, "DRAWER_SEARCH" to P.drawerSearchColor, "FOLDER_ICON" to P.folderIconColor, "FOLDER" to P.folderBackground, "POPUP" to P.popupColor, "SEARCH" to P.searchColor, "NIGHT" to P.nightColor)
         private val STEADY = setOf("DOCK", "FOLDER_ICON")
         private const val LINE = 0x40FFFFFF

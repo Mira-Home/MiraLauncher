@@ -198,7 +198,7 @@ object P {
     /** For apps that are not installed: a shape, or SAME. */
     val missingShape = pref("icon_shape_missing", "HEXAGON")
     val corners = listOf("top_left", "top_right", "bottom_right", "bottom_left").map { pref("icon_corner_$it", "ROUNDED") }
-    private fun dials(of: String) = Shapes.dials.mapValues { (name, d) -> pref("${of}_amount_${name.lowercase()}", d.usual) }
+    private fun dials(of: String) = Shapes.dials.mapValues { (name, d) -> pref("${of}_amount_${name.lowercase()}", d.usual, d.low..d.high) }
     /** How each adjustable shape is set, for icons and for folders. */
     val iconDials = dials("icon_shape")
     val folderDials = dials("folder_icon_shape")
@@ -354,9 +354,10 @@ enum class Gesture(@StringRes val label: Int, val default: String) {
     ROTATE_CCW(R.string.gesture_rotate_ccw, ""),
 }
 
-class Prefs(context: Context) {
+/** The settings of the user. With [over], they are as they would be if these were set as well, and null in there stands for one that is not set. Such ones are only for looking at. */
+class Prefs(context: Context, private val over: Map<String, Any?> = emptyMap()) {
     val sp: SharedPreferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-    init { catchUp() }
+    init { if (over.isEmpty()) catchUp() }
 
     private fun catchUp() {
         // Both menus used to be one. Whoever chose what is in that finds the same in both.
@@ -365,7 +366,14 @@ class Prefs(context: Context) {
         if (sp.contains(FAHRENHEIT)) { if (!sp.contains(P.weatherUnit.key) && sp.all[FAHRENHEIT] == true) this[P.weatherUnit] = "FAHRENHEIT"; sp.edit().remove(FAHRENHEIT).apply() }
     }
 
-    operator fun <T : Any> get(p: Pref<T>): T = read(sp, p)
+    @Suppress("UNCHECKED_CAST")
+    operator fun <T : Any> get(p: Pref<T>): T {
+        if (p.key !in over) return read(sp, p)
+        val v = over[p.key]?.takeIf { sameType(p.default, it) } ?: return p.default
+        return (if (v is Int) p.range?.let(v::coerceIn) ?: v else v) as T
+    }
+    /** Whether it has been set at all. */
+    fun has(p: Pref<*>) = if (p.key in over) over[p.key] != null else sp.contains(p.key)
 
     operator fun <T : Any> set(p: Pref<T>, value: T) {
         val e = sp.edit(); put(e, p.key, value); e.apply()

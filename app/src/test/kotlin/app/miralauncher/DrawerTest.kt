@@ -540,7 +540,7 @@ class DrawerTest {
             assertEquals("Internet", name.text.toString()); assertFalse("only once the name is gone", offer.isShown)
             name.setText(""); settle(); assertTrue(offer.isShown); card().picture("edit-empty-$night")
             find<android.view.View>(R.id.edit_icon).performClick(); settle()
-            assertEquals("the icon opens the picker", PickerActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
+            shadowOf(a).nextStartedActivity.let { assertEquals("the icon opens the picker", PickerActivity::class.java.name, it.component!!.className); assertNotNull("which knows the app", it.getStringExtra(PickerActivity.EXTRA_APP)) }
             offer.performClick(); settle(); assertEquals("Firefox", name.text.toString()); assertFalse(offer.isShown)
             card().all().filterIsInstance<android.widget.TextView>().first { it.text == a.getString(R.string.menu_folders_and_tabs) }.let { v -> generateSequence<android.view.View>(v) { it.parent as? android.view.View }.first { it.isClickable }.performClick() }; settle()
             card().picture("groups-$night"); assertEquals(true, dialogList().ticks()["Folder 2"])

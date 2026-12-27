@@ -1,0 +1,56 @@
+{
+  "help": "https://github.com/Mira-Home/MiraLauncher/blob/main/docs/THEME_FORMAT.md",
+  "format": 2,
+  "id": "mira.glass",
+  "name": "Glass",
+  "author": "Mira",
+  "version": "1",
+  "wallpaper": "mira:glass",
+  "palette": {
+    "card": "#2EFFFFFF"
+  },
+  "look": {
+    "home": {
+      "searchBarColor": "$card"
+    },
+    "dock": {
+      "color": "#24FFFFFF",
+      "radius": 28,
+      "corners": ["bottom-left", "bottom-right", "top-left", "top-right"]
+    },
+    "drawer": {
+      "color": "#C9EFF2F8",
+      "searchColor": "#59FFFFFF"
+    },
+    "folders": {
+      "shape": "squircle",
+      "iconColor": "$card",
+      "color": "#9EF4F6FA"
+    },
+    "icons": {
+      "style": "liquid",
+      "shape": "squircle"
+    },
+    "menus": {
+      "color": "#E0F4F6FA"
+    },
+    "search": {
+      "color": "#E0EFF2F8",
+      "darkColor": "#E614171E"
+    },
+    "dark": {
+      "black": false,
+      "dock": "#3D141820",
+      "searchBar": "#47141820",
+      "drawer": "#CC14171E",
+      "drawerSearch": "#33FFFFFF",
+      "folderIcon": "#3D141820",
+      "folders": "#991B1F28",
+      "menus": "#E61B1F28"
+    },
+    "all": {
+      "glass": true,
+      "wallpaperColors": false
+    }
+  }
+}

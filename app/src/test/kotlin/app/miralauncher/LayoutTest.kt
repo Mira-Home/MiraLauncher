@@ -97,7 +97,7 @@ class LayoutTest {
         TestPhone.install(*(1..8).map { "t.a$it" to "App $it" }.toTypedArray())
         val themes = Themes(app)
         for ((i, t) in themes.ready().withIndex()) {
-            themes.apply(t); val s = Shades.of(app)!!
+            themes.apply(t.first); val s = Shades.of(app)!!
             for (page in listOf<String?>(null) + Page.TITLES.keys.filter { i == 0 || '_' !in it }) open(page) { a ->
                 a.picture("shade-$i-${page ?: "main"}"); val bar = a.window.decorView.all().filterIsInstance<androidx.appcompat.widget.Toolbar>().firstOrNull()?.all().orEmpty().toSet()
                 fun inHole(v: View): Boolean = generateSequence<Any>(v) { (it as? View)?.parent }.any { it is Hole }
@@ -171,7 +171,7 @@ class LayoutTest {
             for (v in d.window!!.decorView.all().filterIsInstance<TextView>().filter { it.isShown && it.text.isNotBlank() }) assertTrue("${v.text}", ColorUtils.calculateContrast(v.currentTextColor or 0xFF000000.toInt(), bar.ground) >= 4.4)
         }
     }
-    private fun themesApply(i: Int) = Themes(app).run { apply(ready()[i]) }
+    private fun themesApply(i: Int) = Themes(app).run { apply(ready()[i].first) }
 
     @Test fun iconSizeAndNamesOfEachPlaceAreOnOnePage() {
         TestPhone.install("t.a" to "Aa")

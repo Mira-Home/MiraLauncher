@@ -25,6 +25,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.widget.doAfterTextChanged
 import app.miralauncher.App
 import app.miralauncher.R
+import app.miralauncher.settings.Beat
 import app.miralauncher.settings.colorOf
 import app.miralauncher.str
 import java.util.concurrent.Executors
@@ -32,8 +33,8 @@ import java.util.concurrent.Executors
 /** Something to choose. It is found by its [name] and by [words]. [deep] ones are too many to list and turn up only in a search. */
 class Choice(
     val name: String, val section: String = "", /** A drawing in one colour. */ val sign: Int = 0, val about: String? = null, val words: List<String> = emptyList(),
-    val chosen: Boolean = false, val opens: Boolean = false, val deep: Boolean = false, /** Read away from the main thread. */ val picture: (() -> Bitmap?)? = null, val act: () -> Unit = {},
-) { internal var seen: Bitmap? = null }
+    val chosen: Boolean = false, val opens: Boolean = false, val deep: Boolean = false, /** Tells what the picture shows now, for one that moves. */ val alive: (() -> Any)? = null, /** Read away from the main thread. */ val picture: (() -> Bitmap?)? = null, val act: () -> Unit = {},
+) { internal var seen: Bitmap? = null; internal var shown: Any? = null }
 
 /** The field above a list that can be searched. */
 fun searchField(c: Context, hint: String, changed: (String) -> Unit) = EditText(c).apply {
@@ -82,6 +83,9 @@ class ChoiceList(c: Context, private var all: List<Choice>, hint: String, privat
             if (ticked != null) { if (!ticked.remove(x)) ticked += x; lines.notifyDataSetChanged() } else x.act()
         }
     }
+
+    private val beat = Beat { (0 until list.childCount).map(list::getChildAt).forEach { (it as? Line)?.move() } }
+    override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); beat.go(v == VISIBLE) }
 
     /** More that took a while to find. */
     fun more(found: List<Choice>) { all = all + found; if (query.isNotEmpty() || found.any { !it.deep }) fill() }
@@ -150,8 +154,11 @@ class ChoiceList(c: Context, private var all: List<Choice>, hint: String, privat
             isSelected = x.chosen // read out
         }
 
+        fun move() { val x = of ?: return; val now = x.alive?.invoke() ?: return; if (now != x.shown) { x.seen = null; x.picture?.let { read(x, it) } } }
+
         private fun read(x: Choice, load: () -> Bitmap?) {
             x.seen?.let { return sign.setImageBitmap(it) }
+            x.shown = x.alive?.invoke()
             loader.execute { val b = try { load() } catch (_: RuntimeException) { null }; main.post { x.seen = b; if (of === x) sign.setImageBitmap(b) } }
         }
     }

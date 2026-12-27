@@ -61,7 +61,7 @@ class ThemeTest {
     private val coal = """{"formatVersion":1,"name":"Coal","mode":"dark","color":{"surfaces":{"drawer":{"bg":"#050505","fg":"#EEEEEE"},"popupMenu":{"bg":"#131313"},"searchWindow":{"bg":"#060606"}}},"icons":{"type":"glyph","tile":"#050505","glyph":"#EEEEEE"},"font":"serif","shape":"blob"}"""
 
     @Test fun aNovaThemeIsRead() {
-        val t = ThemeFile.read(app, nova(icy))
+        val t = ThemeFile.read(app, nova(icy)).first
         assertEquals("Icy", t.name); assertEquals("Tester", t.author); assertNotNull(t.wallpaper)
         assertEquals("what Mira does not have is listed", listOf("color.novaSettings"), t.unknown)
         Themes(app).apply(t)
@@ -74,7 +74,7 @@ class ThemeTest {
     }
 
     @Test fun aDarkThemeIsDarkInItsOwnColours() {
-        val t = ThemeFile.read(app, nova(coal, null)); assertNull(t.wallpaper); assertEquals(listOf("font", "shape: blob"), t.unknown.sorted())
+        val t = ThemeFile.read(app, nova(coal, null)).first; assertNull(t.wallpaper); assertEquals(listOf("font", "shape: blob"), t.unknown.sorted())
         Themes(app).apply(t)
         assertEquals("ALWAYS", p[P.nightMode]); assertEquals("GLYPH", p[P.iconStyle]); assertEquals(0xFFEEEEEE.toInt(), p[P.iconGlyph])
         Look(app, p).run { assertTrue(night); assertEquals(0xFF050505.toInt(), drawer); assertEquals(0xFF131313.toInt(), popup); assertEquals(0xFF060606.toInt(), search) }
@@ -84,15 +84,15 @@ class ThemeTest {
         assertFalse(ThemeFile.looksLike("no".toByteArray())); assertFalse(ThemeFile.looksLike(ByteArray(9) { if (it == 0) 'P'.code.toByte() else 'K'.code.toByte() }))
         for (bad in listOf("{", """{"color":{"seed":"blue-ish"}}""", """{"formatVersion":2}"""))
             try { ThemeFile.read(app, nova(bad)); fail(bad) } catch (_: BackupException) { }
-        assertEquals("a picture that is missing is no reason to fail", null, ThemeFile.read(app, nova(icy, null)).wallpaper)
+        assertEquals("a picture that is missing is no reason to fail", null, ThemeFile.read(app, nova(icy, null)).first.wallpaper)
     }
 
     @Test fun oneThemeAfterAnotherAndBack() {
         val themes = Themes(app); val own = p.snapshot()
         p[P.iconShape] = "CIRCLE"; p[P.dockRadius] = 7
-        themes.apply(ThemeFile.read(app, nova(icy))); assertEquals("Icy", themes.worn)
+        themes.apply(ThemeFile.read(app, nova(icy)).first); assertEquals("Icy", themes.worn)
         p[P.dockColor] = 0x11223344 // since chosen by the user
-        themes.apply(ThemeFile.read(app, nova(coal, null))); assertEquals("Coal", themes.worn)
+        themes.apply(ThemeFile.read(app, nova(coal, null)).first); assertEquals("Coal", themes.worn)
         assertEquals("the shape came from the theme before", "CIRCLE", p[P.iconShape]); assertFalse(p[P.glass]); assertEquals(0x11223344, p[P.dockColor])
         themes.undo(); assertNull(themes.worn); assertFalse(themes.canUndo)
         assertEquals(own + mapOf(P.iconShape.key to "CIRCLE", P.dockRadius.key to 7, P.dockColor.key to 0x11223344), p.snapshot() - P.packShape.key)
@@ -101,26 +101,25 @@ class ThemeTest {
     @Test fun aLookIsKeptAndShared() {
         p[P.drawerColor] = 0xFF102030.toInt(); p[P.dockCorners] = setOf("TOP_LEFT"); p[P.desktopRows] = 9; p[P.searchContacts] = true
         val themes = Themes(app); themes.keep(ThemeFile.current(app, "Mine")); themes.keep(ThemeFile.current(app, "Mine"))
-        val (file, t) = themes.all().entries.single()
+        val (file, set) = themes.all().entries.single(); val t = set.first; assertEquals("saved twice", "2", set.version)
         assertEquals("Mine", t.name); assertEquals(0xFF102030.toInt(), t.settings[P.drawerColor.key]); assertEquals(setOf("TOP_LEFT"), t.settings[P.dockCorners.key])
         assertFalse("the layout is no part of it", P.desktopRows.key in t.settings)
-        val shared = ThemeFile.read(app, ThemeFile.write(Theme("Mine", "", t.settings + mapOf(P.searchContacts.key to true, "made_up" to 1, P.iconPack.key to "not.installed"), png(Color.RED))))
-        assertFalse("a theme may only change the look", P.searchContacts.key in shared.settings); assertFalse(P.iconPack.key in shared.settings); assertEquals(3, shared.unknown.size); assertNotNull(shared.wallpaper)
+        val shared = ThemeFile.read(app, ThemeFile.write(ThemeFile.of(app, t.copy(wallpaper = png(Color.RED)), "x"))).first; assertEquals(t.settings.toSortedMap(), shared.settings.toSortedMap()); assertNotNull(shared.wallpaper)
         themes.drop(file); assertTrue(themes.all().isEmpty())
-        for (r in themes.ready()) { assertTrue(r.name, ThemeFile.keys.containsAll(r.settings.keys)); for ((k, v) in r.settings) assertEquals("$k in ${r.name}", P.byKey(k)!!.default is Set<*>, v is Set<*>) }
+        for (r in themes.ready().flatMap { it.looks }) { assertEquals(r.name, emptyList<String>(), r.unknown); assertTrue(r.name, ThemeFile.keys.containsAll(r.settings.keys)); for ((k, v) in r.settings) assertEquals("$k in ${r.name}", P.byKey(k)!!.default is Set<*>, v is Set<*>) }
     }
 
     /** Themes bring their own dark colours, which nobody would see under black. */
     @Test fun pureBlackIsPartOfALook() {
         val themes = Themes(app); val green = 0xFF103020.toInt(); fun seen() = Look(app, p).run { listOf(drawer, folder, popup, search) }
         val black = List(4) { Color.BLACK }
-        p[P.nightMode] = "ALWAYS"; val before = ThemeFile.write(ThemeFile.current(app, "Before").run { Theme(name, author, settings - P.nightBlack.key - P.blackExcept.key, null) }); val was = seen()
+        p[P.nightMode] = "ALWAYS"; val before = ThemeFile.of(app, ThemeFile.current(app, "Before").run { Theme(name, author, settings - P.nightBlack.key - P.blackExcept.key, null) }, "b"); val was = seen()
         p[P.nightBlack] = true; assertEquals(black, seen())
         p[P.folderBackground] = green; p[P.nightOwn.getValue("FOLDER")] = green; p[P.blackExcept] = setOf(P.nightOwn.getValue("FOLDER").key); val mixed = seen(); assertEquals(listOf(Color.BLACK, green, Color.BLACK, Color.BLACK), mixed)
-        val mine = ThemeFile.read(app, ThemeFile.write(ThemeFile.current(app, "Mine")))
-        themes.apply(ThemeFile.read(app, nova(coal, null))); assertEquals("Coal", 0xFF050505.toInt(), Look(app, p).drawer); themes.undo(); assertEquals("and back", mixed, seen())
-        themes.apply(themes.ready().first { it.settings[P.nightMode.key] == "ALWAYS" }); assertFalse(Color.BLACK == Look(app, p).folder); themes.undo(); assertEquals("and back", mixed, seen())
-        themes.apply(ThemeFile.read(app, before)); assertFalse(p[P.nightBlack]); assertEquals("one from before there was this", was, seen())
+        val mine = ThemeFile.read(app, ThemeFile.write(ThemeFile.of(app, ThemeFile.current(app, "Mine"), "m"))).first
+        themes.apply(ThemeFile.read(app, nova(coal, null)).first); assertEquals("Coal", 0xFF050505.toInt(), Look(app, p).drawer); themes.undo(); assertEquals("and back", mixed, seen())
+        themes.apply(themes.ready().map { it.first }.first { it.settings[P.nightMode.key] == "ALWAYS" }); assertFalse(Color.BLACK == Look(app, p).folder); themes.undo(); assertEquals("and back", mixed, seen())
+        themes.apply(ThemeFile.read(app, ThemeFile.write(before)).first); assertFalse(p[P.nightBlack]); assertEquals("one from before there was this", was, seen())
         themes.apply(mine); assertEquals(mixed, seen())
     }
 
@@ -290,7 +289,7 @@ class ThemeTest {
     }
 
     @Test fun ownShapesAndIconsCanStay() {
-        val themes = Themes(app); val glass = themes.ready().first()
+        val themes = Themes(app); val glass = themes.ready().first().first
         assertTrue("nothing of the user's to keep", themes.takes(glass).isEmpty())
         p[P.folderIconShape] = "HEXAGON"; assertEquals(listOf(P.folderIconShape), themes.takes(glass))
         themes.apply(themes.with(glass, listOf(P.folderIconShape)))
@@ -306,11 +305,16 @@ class ThemeTest {
             a.findViewById<CheckBox>(R.id.theme_save_first).isChecked = true
             a.window.decorView.all().first { (it as? TextView)?.text == a.getString(R.string.theme_apply) }.performClick(); settle()
         } }
-        assertEquals("the look from before is saved", "NORMAL", themes.all().values.single().settings[P.iconStyle.key])
+        assertEquals("the look from before is saved", "NORMAL", themes.all().values.single().first.settings[P.iconStyle.key])
         assertEquals("HEXAGON", p[P.folderIconShape]); assertEquals("LIQUID", p[P.iconStyle])
         app.icons.refresh(); val b = app.icons.of(item); assertEquals("as it was picked", Color.RED, b.getPixel(b.width / 2, b.height / 2))
         p[P.styleOwnIcons] = true; app.icons.refresh(); assertNotEquals(Color.RED, app.icons.of(item).let { it.getPixel(it.width * 3 / 20 + 12, it.height / 2) })
     }
+
+    /** What else can be done with a theme is in the menu at the top. */
+    private fun ImportActivity.menu(): List<Int> { val m = org.robolectric.fakes.RoboMenu(this); onCreateOptionsMenu(m); return (0 until m.size()).map { i -> WORDS.first { getString(it) == "${m.getItem(i).title}" } } }
+    private fun ImportActivity.menu(words: Int) { val m = org.robolectric.fakes.RoboMenu(this); onCreateOptionsMenu(m); (0 until m.size()).map(m::getItem).first { it.title == getString(words) }.let { (it as org.robolectric.fakes.RoboMenuItem).click() }; settle() }
+    private val WORDS = listOf(R.string.theme_details, R.string.variant_rename, R.string.variant_delete, R.string.theme_change_wallpaper, R.string.theme_add_wallpaper, R.string.theme_remove_wallpaper, R.string.theme_copy, R.string.share, R.string.theme_export, R.string.theme_delete)
 
     private fun middle(b: Bitmap, icon: Int) = b.getPixel(b.width * (145 + 236 * icon) / 1000, b.height * 405 / 1000)
 
@@ -349,18 +353,16 @@ class ThemeTest {
         } }
         ActivityScenario.launch<LauncherActivity>(go).use { s -> s.onActivity { a ->
             settle(); a.findViewById<android.view.View>(R.id.way_on).performClick(); settle()
-            assertEquals(ready.name, themes.worn); assertEquals("LIQUID", p[P.iconStyle]); assertEquals("the look from before the trial", 0xFF123456.toInt(), themes.all().values.single().settings[P.drawerColor.key])
+            assertEquals(ready.name, themes.worn); assertEquals("LIQUID", p[P.iconStyle]); assertEquals("the look from before the trial", 0xFF123456.toInt(), themes.all().values.single().first.settings[P.drawerColor.key])
         } }
         themes.undo(); assertEquals(0xFF123456.toInt(), p[P.drawerColor])
         // Ended in the middle of it: the next start puts everything back.
-        val now = p.snapshot(); themes.tryOn(Choice(ready, null, false)); assertNotEquals(now, p.snapshot()); Themes(app).endTrial(); assertEquals(now, p.snapshot())
+        val now = p.snapshot(); themes.tryOn(Choice(ready)); assertNotEquals(now, p.snapshot()); Themes(app).endTrial(); assertEquals(now, p.snapshot())
     }
 
     /** Opens the question that saves the look, and answers it. */
     private fun saveLook(name: String, check: (android.view.View) -> Unit) = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a ->
-        settle(); val f = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first()
-        fun every(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) every(it) else listOf(it) }
-        every(f.preferenceScreen).first { it.title == a.getString(R.string.save_look) }.performClick(); settle()
+        settle(); a.findViewById<android.view.View>(R.id.theme_add).performClick(); settle()
         val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
         d.findViewById<android.widget.EditText>(R.id.theme_name)!!.setText(name); check(d.window!!.decorView); d.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle()
     } }
@@ -371,13 +373,13 @@ class ThemeTest {
         // Another app has set it: the user is asked for its picture, and the theme is there even without.
         saveLook("Chosen") { v -> assertTrue(hint in texts(v)); assertTrue(v.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked) }
         assertEquals(Intent.ACTION_GET_CONTENT, org.robolectric.Shadows.shadowOf(app).nextStartedActivity.let { i -> generateSequence(i) { org.robolectric.Shadows.shadowOf(app).nextStartedActivity }.last().action })
-        assertNull(themes.all().values.single { it.name == "Chosen" }.wallpaper)
+        assertNull(themes.all().values.single { it.name == "Chosen" }.first.wallpaper)
         // Mira has set it, so it has the picture.
         assertTrue(themes.hang(Theme("x", "", emptyMap(), bytes)))
         org.junit.Assume.assumeTrue(android.app.WallpaperManager.getInstance(app).getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) > 0)
-        saveLook("Known") { v -> assertFalse(hint in texts(v)) }; assertArrayEquals(bytes, themes.all().values.single { it.name == "Known" }.wallpaper)
-        saveLook("Bare") { v -> v.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked = false }; assertNull(themes.all().values.single { it.name == "Bare" }.wallpaper)
-        themes.use(Choice(themes.ready()[0], null, false, saveFirst = true)); assertArrayEquals("the look from before too", bytes, themes.all().values.single { it.name !in listOf("Chosen", "Known", "Bare") }.wallpaper)
+        saveLook("Known") { v -> assertFalse(hint in texts(v)) }; assertArrayEquals(bytes, themes.all().values.single { it.name == "Known" }.first.wallpaper)
+        saveLook("Bare") { v -> v.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked = false }; assertNull(themes.all().values.single { it.name == "Bare" }.first.wallpaper)
+        themes.use(Choice(themes.ready()[0], saveFirst = true)); assertArrayEquals("the look from before too", bytes, themes.all().values.single { it.name !in listOf("Chosen", "Known", "Bare") }.first.wallpaper)
     }
 
     /** Some devices have no wallpaper at all. */
@@ -390,28 +392,27 @@ class ThemeTest {
     }
 
     @Test fun wallpapersOfThemes() {
-        for (t in Themes(app).ready()) { assertTrue(t.name, t.hasWallpaper); val b = Wallpapers.paint(t.painted!!, 270, 600)
+        for (t in Themes(app).ready().flatMap { it.looks }.distinctBy { it.painted }) { assertTrue(t.name, t.hasWallpaper); val b = Wallpapers.paint(t.painted!!, 270, 600)
             System.getenv("PICTURES")?.let { d -> File(d, "wallpaper-${t.painted}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             assertTrue("covers everything", listOf(0 to 0, 269 to 0, 0 to 599, 269 to 599, 135 to 300).all { (x, y) -> Color.alpha(b.getPixel(x, y)) == 255 }) }
         // One's own can be given a picture, and keeps it in a file.
         val themes = Themes(app); themes.keep(ThemeFile.current(app, "Mine")); val f = File(app.cacheDir, "w.png").apply { writeBytes(png(Color.GREEN)) }
         val bytes = Wallpapers.read(app.contentResolver, android.net.Uri.fromFile(f), 45)
-        themes.keep(themes.all().values.single().copy(wallpaper = bytes)); val t = themes.all().values.single()
-        assertArrayEquals(bytes, t.wallpaper); assertArrayEquals(bytes, ThemeFile.read(app, ThemeFile.write(t)).wallpaper)
+        themes.keep(ThemeFile.hang(app, themes.all().values.single(), 0, bytes)); val t = themes.all().values.single()
+        assertArrayEquals(bytes, t.first.wallpaper); assertArrayEquals(bytes, ThemeFile.read(app, ThemeFile.write(t)).first.wallpaper)
         val o = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size); assertEquals("no larger than needed", 45, o.height)
         ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_THEME, themes.all().keys.single())).use { s -> s.onActivity { a ->
-            settle(); a.window.decorView.all().first { (it as? TextView)?.text == a.getString(R.string.theme_remove_wallpaper) }.performClick(); settle()
-            assertNull(themes.all().values.single().wallpaper); assertTrue(a.window.decorView.all().any { (it as? TextView)?.text == a.getString(R.string.theme_add_wallpaper) })
+            settle(); a.menu(R.string.theme_remove_wallpaper); assertNull(themes.all().values.single().first.wallpaper); val menu = a.menu().map(a::getString); assertTrue("$menu", a.getString(R.string.theme_add_wallpaper) in menu && a.getString(R.string.theme_remove_wallpaper) !in menu)
         } }
     }
 
     /** In each of Mira's own themes, what is written can be read where it is written, and tiles stand out from what they lie on. */
     @Test fun everyThemeCanBeRead() {
         val faults = ArrayList<String>()
-        for (t in Themes(app).ready()) { val s = t.settings; fun <T : Any> get(p: Pref<T>): T { @Suppress("UNCHECKED_CAST") return (s[p.key] ?: p.default) as T }
+        for (t in Themes(app).ready().flatMap { it.looks }) { val s = t.settings; fun <T : Any> get(p: Pref<T>): T { @Suppress("UNCHECKED_CAST") return (s[p.key] ?: p.default) as T }
             if (get(P.glass)) continue // there a panel takes on what is behind it
             val night = get(P.nightMode) == "ALWAYS"; fun ground(p: Pref<Int>, own: String) = if (night) get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: get(P.nightColor) else get(p)
-            fun need(what: String, a: Int, b: Int, least: Double) { val c = androidx.core.graphics.ColorUtils.calculateContrast(a, b or Color.BLACK); if (c < least) faults += "${t.name}: $what, $c" }
+            fun need(what: String, a: Int, b: Int, least: Double) { val c = androidx.core.graphics.ColorUtils.calculateContrast(a, b or Color.BLACK); if (c < least) faults += "${t.name} ${t.variantName}: $what, $c" }
             val drawer = ground(P.drawerColor, "DRAWER"); val folder = ground(P.folderBackground, "FOLDER"); assertEquals("nothing shines through", 255, Color.alpha(drawer) and Color.alpha(folder) and Color.alpha(get(P.searchBarColor)))
             need("names in the drawer", get(P.drawerCell.labelColor), drawer, 6.0); need("names in folders", get(P.folderCell.labelColor), folder, 6.0)
             if (get(P.iconStyle) == "GLYPH" && !get(P.iconManyTiles)) { need("symbols", get(P.iconGlyph), get(P.iconTile), 3.0); need("tiles in the drawer", get(P.iconTile), drawer, 1.1); need("tiles in folders", get(P.iconTile), folder, 1.08); need("tiles in a folder's icon", get(P.iconTile), get(P.folderIconColor), 1.08) }
@@ -449,7 +450,7 @@ class ThemeTest {
     }
 
     /** The pictures of the themes come one after the other, and are there at once the next time. */
-    @Test fun themesAreShownOnceTheyAreDrawn() {
+    @Test @org.robolectric.annotation.Config(qualifiers = "w320dp-h3000dp") fun themesAreShownOnceTheyAreDrawn() {
         fun open(f: (List<ImageView>) -> Unit) = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a -> settle()
             f(a.window.decorView.all().filter { it.id == R.id.theme_card }.map { c -> c.all().filterIsInstance<ImageView>().first() }); TestPhone.run { a.picture("themes-page") } } }
         val n = Themes(app).ready().size; assertTrue(n > 3)

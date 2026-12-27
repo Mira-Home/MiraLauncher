@@ -228,7 +228,7 @@ class LauncherActivity : AppCompatActivity() {
     }
     private val onWallpaper = if (android.os.Build.VERSION.SDK_INT < 27) null else WallpaperManager.OnColorsChangedListener { now, which -> if (which and WallpaperManager.FLAG_SYSTEM != 0) wallpaperIs(now) }
     /** Once a minute, and only while the home screen is there to be seen. */
-    private val time = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context, i: Intent) = app.icons.tick() }
+    private val time = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context, i: Intent) { app.turn(); app.icons.tick() } }
     /** The window where a name and an icon are changed, while it is open. */
     private var editing: EditCard? = null
     private val onMoved: (Set<Bitmap>) -> Unit = { which ->
@@ -264,7 +264,7 @@ class LauncherActivity : AppCompatActivity() {
     override fun onAttachedToWindow() { super.onAttachedToWindow(); feed?.attach() }
     override fun onResume() {
         super.onResume()
-        inFront = true
+        inFront = true; app.turn()
         val night = look.night
         // Not before coming home: a slider passes through smaller grids on its way.
         val gathered = Themes.trying == null && (turnGrid() or app.store.gather(app.prefs))
@@ -890,7 +890,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         if (tried?.wallpaper == true) backdrop = android.widget.ImageView(this).apply {
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            val t = tried.theme; setImageBitmap(t.painted?.let { Wallpapers.paint(it, root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)) } ?: t.wallpaper?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) })
+            val t = tried.theme.run { half(tried.dark ?: Themes(app).isDark(this)) }; setImageBitmap(t.painted?.let { Wallpapers.paint(it, root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)) } ?: t.wallpaper?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) })
         }.also { root.addView(it, 0, FrameLayout.LayoutParams(MATCH, MATCH)) }
         root.addView(wayBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(12) })
     }
@@ -972,7 +972,8 @@ class LauncherActivity : AppCompatActivity() {
         look = { if (item.type == ItemType.FOLDER) pictureOf(item, ownIcon(item, icon.takeIf { own })) else app.icons.of(item.copy(icon = icon, customIcon = own)) },
         name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != now) { item.title = n; item.customTitle = true } }, icon = { b -> icon = b; own = b != null },
         groups = if (item.type == ItemType.FOLDER) ({ linkFolder(item) }) else (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
-        original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) }) {
+        original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) },
+        of = item.target.let { t -> when (t) { is Launchable.App -> t.component; is Launchable.Shortcut -> android.content.ComponentName(t.pkg, t.activity?.takeIf { it.isNotEmpty() } ?: PickerActivity.ANY); is Launchable.Launch -> t.intent.component ?: t.intent.`package`?.let { android.content.ComponentName(it, PickerActivity.ANY) }; else -> null } }) {
         item.icon = icon; item.customIcon = own; app.store.save(item); rebuild()
     } }
 
@@ -1060,15 +1061,15 @@ class LauncherActivity : AppCompatActivity() {
         val own = e?.original ?: app.store.nameOf(t.component.packageName)
         val wentOn = key !in app.prefs[P.fillNot]; var goesOn = wentOn
         val more: ((EditCard) -> Unit)? = if (e != null && app.icons.continues(e)) { c -> c.switch(str(R.string.fill), wentOn) { goesOn = it; c.show() } } else null
-        editor(e?.label ?: item.title, false, null, look = { app.icons.picked(item, t, icon, goesOn) }, name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own, more = more) {
+        editor(e?.label ?: item.title, false, null, look = { app.icons.picked(item, t, icon, goesOn) }, name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own, of = t.component, more = more) {
             if (goesOn != wentOn) app.prefs[P.fillNot] = app.prefs[P.fillNot].let { if (goesOn) it - key else it + key }
             app.store.setOverride(AppOverride(key, title, icon)); app.icons.forget(t.component.packageName); app.apps.reload(); rebuild()
         }
     }
 
-    private fun editor(title: String, isFolder: Boolean, item: Item?, look: () -> Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, inside: (() -> Unit)? = null, more: ((EditCard) -> Unit)? = null, save: () -> Unit) {
+    private fun editor(title: String, isFolder: Boolean, item: Item?, look: () -> Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, /** The app that it is about, or that it belongs to. */ of: android.content.ComponentName? = null, inside: (() -> Unit)? = null, more: ((EditCard) -> Unit)? = null, save: () -> Unit) {
         val card = Card(this); val e = EditCard(card); e.look = look
-        fun changeIcon() = startForResult(Intent(this, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)) { c, d ->
+        fun changeIcon() = startForResult(PickerActivity.icon(this, of)) { c, d ->
             // The weather may not be known yet. Once it is, the icon in the window changes along with the others.
             if (c == RESULT_OK) { icon(d?.getByteArrayExtra(PickerActivity.RESULT_ICON)); e.show(); app.icons.tick() }
         }

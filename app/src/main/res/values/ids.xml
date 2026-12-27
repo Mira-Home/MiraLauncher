@@ -15,7 +15,18 @@
     <item name="sample_dock" type="id" />
     <item name="sample_drawer" type="id" />
     <item name="sample_search" type="id" />
+    <item name="icons_made" type="id" />
     <item name="theme_card" type="id" />
+    <item name="theme_day" type="id" />
+    <item name="theme_night" type="id" />
+    <item name="theme_add" type="id" />
+    <item name="theme_worn" type="id" />
+    <item name="theme_variant" type="id" />
+    <item name="theme_author" type="id" />
+    <item name="theme_version" type="id" />
+    <item name="theme_own_pack" type="id" />
+    <item name="theme_pack_get" type="id" />
+    <item name="theme_keep" type="id" />
     <item name="fill_time" type="id" />
     <item name="way_back" type="id" />
     <item name="way_on" type="id" />

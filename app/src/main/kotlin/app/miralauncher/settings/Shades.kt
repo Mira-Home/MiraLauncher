@@ -71,16 +71,16 @@ data class Shades(val page: Ink, val bar: Ink) {
         /** Whether the wallpaper tells its colours here. */
         val wallpaper get() = Support.wallpaperColors
 
-        /** Null for Mira's own colours, which come from its style. */
-        fun of(c: Context): Shades? {
-            val app = App.of(c); val p = app.prefs; val look = Look(app, p)
+        /** Null for Mira's own colours, which come from its style. [p], [dark] and [wall] are for a look that is not in use: its settings, whether it is dark, and the main colour of its wallpaper. */
+        fun of(c: Context, p: Prefs = App.of(c).prefs, dark: Boolean? = null, wall: Int? = null): Shades? {
+            val app = App.of(c); val look = Look(app, p, dark, wall)
             return when (p[P.settingsColors]) {
                 "MIRA" -> null
-                "WALLPAPER" -> Look.wallpaperTint(app)?.let { t ->
-                    val dark = if (p[P.nightMode] == "OFF") Look.systemNight() else look.night; val end = if (dark) 0xFF0C0D10.toInt() else Color.WHITE
-                    val tint = ColorUtils.setAlphaComponent(t, 255); val text = if (dark) Color.WHITE else 0xFF17181C.toInt()
+                "WALLPAPER" -> (wall ?: Look.wallpaperTint(app))?.let { t ->
+                    val night = if (p[P.nightMode] == "OFF") Look.systemNight() else look.night; val end = if (night) 0xFF0C0D10.toInt() else Color.WHITE
+                    val tint = ColorUtils.setAlphaComponent(t, 255); val text = if (night) Color.WHITE else 0xFF17181C.toInt()
                     val text2 = ColorUtils.blendARGB(text, tint, .12f)
-                    Shades(Ink(ColorUtils.blendARGB(tint, end, if (dark) .86f else .92f), text2, tint), Ink(ColorUtils.blendARGB(tint, end, if (dark) .7f else .78f), text2, tint))
+                    Shades(Ink(ColorUtils.blendARGB(tint, end, if (night) .86f else .92f), text2, tint), Ink(ColorUtils.blendARGB(tint, end, if (night) .7f else .78f), text2, tint))
                 }
                 else -> if (touched(p, look)) mine(app, p, look) else null
             }
@@ -114,9 +114,12 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
     @RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
 
     var shades: Shades? = null; private set
+    private var brush: Brush? = null
+    /** Whose colours these are: the user's, unless the page is about something else. */
+    protected open fun colours(c: Context): Shades? = Shades.of(c)
 
     override fun attachBaseContext(base: Context) {
-        shades = Shades.of(base)
+        shades = colours(base)
         // What is not coloured here, such as a keyboard's field, then at least has the right one of Android's two looks.
         shades?.let { delegate.localNightMode = if (it.page.dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO }
         super.attachBaseContext(base)
@@ -126,9 +129,7 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
         super.onCreate(state)
         val s = shades
         if (s != null) {
-            window.setBackgroundDrawable(ColorDrawable(s.page.ground)); supportActionBar?.setBackgroundDrawable(ColorDrawable(s.bar.ground))
-            @Suppress("DEPRECATION") if (Build.VERSION.SDK_INT < 35) window.statusBarColor = if (supportActionBar == null) s.page.ground else s.bar.ground
-            window.shade(s.page, s.bar)
+            paint(s); brush = window.shade(s.page, s.bar)
             supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
                 override fun onFragmentStarted(m: FragmentManager, f: Fragment) { (f as? DialogFragment)?.dialog?.shade() }
             }, true)
@@ -136,6 +137,24 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
         window.decorView.viewTreeObserver.addOnPreDrawListener { inLine(window.decorView); true }
         App.of(this).prefs.sp.registerOnSharedPreferenceChangeListener(this)
     }
+
+    private fun paint(s: Shades) {
+        window.ground(s.page.ground); supportActionBar?.setBackgroundDrawable(ColorDrawable(s.bar.ground))
+        @Suppress("DEPRECATION") if (Build.VERSION.SDK_INT < 35) window.statusBarColor = if (supportActionBar == null) s.page.ground else s.bar.ground
+    }
+
+    /**
+     * Goes over to other colours, for what is put on the page from now on. False if the screen starts anew for them: what Android draws
+     * by itself, such as a menu, can only go from light to dark that way.
+     */
+    protected fun wear(s: Shades?): Boolean {
+        val was = shades; val b = brush; if (s == was) return true
+        if (s == null || was == null || b == null || s.page.dark != was.page.dark) { window.decorView.run { removeCallbacks(anew); post(anew) }; return false }
+        shades = s; paint(s); b.page = s.page; b.bar = s.bar; b.anew(window.decorView)
+        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = !s.bar.dark
+        return true
+    }
+    private val anew = Runnable { if (!isFinishing && !isDestroyed) recreate() }
 
     /** Android puts a text on the side where its own script begins. Among Arabic lines, an English name belongs with them, and the other way round. */
     private fun inLine(v: View) {
@@ -151,8 +170,8 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
 
     // Something set on this page or, before it came back, on another.
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) { window.decorView.run { removeCallbacks(check); post(check) } }
-    private val check = Runnable { if (!isFinishing && !isDestroyed && Shades.of(this) != shades) recreate() }
-    override fun onResume() { super.onResume(); window.decorView.post(check) }
+    private val check = Runnable { if (!isFinishing && !isDestroyed && colours(this) != shades) recreate() }
+    override fun onResume() { super.onResume(); App.of(this).turn(); window.decorView.post(check) }
 }
 
 internal val Context.screen: ShadedActivity? get() = generateSequence(this) { (it as? ContextWrapper)?.baseContext }.firstOrNull { it is ShadedActivity } as? ShadedActivity
@@ -198,15 +217,23 @@ private fun more(v: View, color: Int) {
  * Android can only take colours from a style, and styles cannot be made while an app runs. So whatever shows is recoloured just before it
  * is drawn, if it still has a colour of the style. That way it does not matter who made it or gives it new colours later.
  */
-private fun Window.shade(page: Ink, bar: Ink) {
+private fun Window.shade(page: Ink, bar: Ink): Brush {
     WindowInsetsControllerCompat(this, decorView).isAppearanceLightStatusBars = !bar.dark
     val brush = Brush(context, page, bar)
     decorView.viewTreeObserver.addOnPreDrawListener { brush.over(decorView, false); true }
+    return brush
 }
 
-private class Brush(c: Context, private val page: Ink, private val bar: Ink) {
+private class Brush(c: Context, var page: Ink, var bar: Ink) {
     private val from = listOf(android.R.attr.textColorPrimary, android.R.attr.textColorSecondary, android.R.attr.textColorTertiary).map { a -> c.obtainStyledAttributes(intArrayOf(a)).run { getColor(0, 0).also { recycle() } } }
     private val accents = listOf(androidx.appcompat.R.attr.colorAccent).map { a -> c.obtainStyledAttributes(intArrayOf(a)).run { getColor(0, 0).also { recycle() } } } + c.getColor(R.color.card_accent)
+
+    /** Has the bar at the top painted again, in other colours than before. */
+    fun anew(v: View, onBar: Boolean = false) {
+        val top = onBar || v is Toolbar
+        if (top) { v.setTag(R.id.shaded, null); if (v is ImageView) v.imageTintList = null }
+        if (v is ViewGroup) for (i in 0 until v.childCount) anew(v.getChildAt(i), top)
+    }
 
     fun over(v: View, onBar: Boolean) {
         if (v.visibility == View.GONE || v is Hole) return

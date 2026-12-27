@@ -86,7 +86,7 @@ class FitTest(private val language: String) {
     private fun buttons(name: String, roomy: Boolean = false) {
         RuntimeEnvironment.setQualifiers("+$language"); TestPhone.install("t.a" to "Aa"); val app = TestPhone.app; app.prefs[P.onboarded] = true
         for (page in listOf(LauncherActivity.PAPER, LauncherActivity.TRIAL)) try {
-            Paper.trying = Paper.Trial(android.graphics.Bitmap.createBitmap(90, 90, android.graphics.Bitmap.Config.ARGB_8888), true); Themes.trying = Choice(Themes(app).ready()[0], null, false)
+            Paper.trying = Paper.Trial(android.graphics.Bitmap.createBitmap(90, 90, android.graphics.Bitmap.Config.ARGB_8888), true); Themes.trying = Choice(Themes(app).ready()[0])
             ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, page)).use { s -> s.onActivity { a ->
                 settle(); val v = a.window.decorView; check(v, "$page-$name"); val both = listOf(R.id.way_back, R.id.way_on).map { v.findViewById<TextView>(it) }; val at = both.map { b -> IntArray(2).also(b::getLocationInWindow) }
                 val beside = at[0][1] == at[1][1]; if (roomy) assertEquals("$language: next to each other", true, beside)

@@ -1,0 +1,75 @@
+{
+  "help": "https://github.com/Mira-Home/MiraLauncher/blob/main/docs/THEME_FORMAT.md",
+  "format": 2,
+  "id": "mira.blossom",
+  "name": "Blossom",
+  "author": "Mira",
+  "version": "1",
+  "wallpaper": "mira:blossom",
+  "palette": {
+    "paper": "#FCE7EE",
+    "card": "#FFF8FA",
+    "ink": "#5E2A42"
+  },
+  "look": {
+    "home": {
+      "labelColor": "$ink",
+      "labelShadow": false,
+      "pageDotsColor": "$ink",
+      "searchBarColor": "$card"
+    },
+    "dock": {
+      "labelColor": "$ink",
+      "labelShadow": false,
+      "color": "#00000000"
+    },
+    "drawer": {
+      "labelColor": "$ink",
+      "color": "$paper",
+      "searchColor": "#F6CDDB"
+    },
+    "folders": {
+      "labelColor": "$ink",
+      "shape": "flower",
+      "iconColor": "#FFF2F6",
+      "color": "#FBDDE7"
+    },
+    "icons": {
+      "style": "glyph",
+      "tile": "#D8648F",
+      "glyph": "#FFFFFF",
+      "manyTiles": false,
+      "shape": "flower"
+    },
+    "menus": {
+      "color": "$card"
+    },
+    "search": {
+      "color": "$paper",
+      "darkColor": "$paper"
+    },
+    "badges": {
+      "color": "#D9577F",
+      "colorOfIcon": false,
+      "textColor": "auto",
+      "outlineColor": "auto"
+    },
+    "dark": {
+      "mode": "off",
+      "color": "$paper",
+      "black": false,
+      "dock": "auto",
+      "searchBar": "auto",
+      "drawer": "auto",
+      "drawerCard": "auto",
+      "drawerSearch": "auto",
+      "folderIcon": "auto",
+      "folders": "auto",
+      "menus": "auto"
+    },
+    "all": {
+      "glass": false,
+      "wallpaperColors": false
+    }
+  }
+}

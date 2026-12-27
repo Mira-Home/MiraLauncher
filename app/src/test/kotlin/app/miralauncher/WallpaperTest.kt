@@ -77,7 +77,7 @@ class WallpaperTest {
             val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().single(); val said = ArrayList<String>(); val names = ArrayList<String>()
             for (n in 0 until list.adapter!!.itemCount) { list.scrollToPosition(n); settle(); said += a.texts(); names += a.window.decorView.all().filter { it.id == R.id.theme_card }.map { c -> c.all().filterIsInstance<TextView>().first().text.toString() } }
             assertTrue("$said", a.getString(R.string.wallpaper_photo) in said)
-            assertEquals("one of the user's own, and each of Mira's once", (listOf("Mine") + Themes(app).ready().distinctBy { it.painted }.map { it.name }).sorted(), names.distinct().sorted())
+            assertEquals("one of the user's own, and each of Mira's once", (listOf("Mine") + Themes(app).ready().map { it.first }.distinctBy { it.painted }.map { it.name }).sorted(), names.distinct().sorted())
             assertTrue("Pictures" in said); assertTrue("Moving ones" in said); assertFalse("the app is there already", "Twice" in said); assertFalse("not for others", "Locked" in said)
             a.press("Moving ones"); val i = shadowOf(a).nextStartedActivity; assertEquals(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER, i.action); assertEquals("w.live", i.component!!.packageName)
         }

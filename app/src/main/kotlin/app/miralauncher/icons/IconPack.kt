@@ -90,8 +90,8 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
             ?: byPackage[pkg].orEmpty().groupBy(icons::get).values.minWithOrNull(compareBy({ -it.size }, { it.min() }))?.min()
     }
 
-    private fun id(name: String) = res.getIdentifier(name, "drawable", pkg).takeIf { it != 0 } ?: res.getIdentifier(name, "mipmap", pkg)
-    fun drawable(name: String): Drawable? {
+    internal open fun id(name: String) = res.getIdentifier(name, "drawable", pkg).takeIf { it != 0 } ?: res.getIdentifier(name, "mipmap", pkg)
+    open fun drawable(name: String): Drawable? {
         val id = id(name)
         if (id == 0) return null
         return try { ResourcesCompat.getDrawable(res, id, null) } catch (_: Resources.NotFoundException) { null }
@@ -106,7 +106,7 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
     open fun upon(): Drawable? = upon?.let(::drawable)
 
     /** Every icon offered for manual picking. */
-    fun names(): List<String> {
+    open fun names(): List<String> {
         val out = LinkedHashSet<String>()
         try {
             xml("drawable")?.let { p ->
@@ -120,13 +120,31 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
         return out.toList()
     }
 
+    /** Everything to choose from, in no order: by name, and how it moves if it does. */
+    fun every(): List<Pair<String, Moving?>> = names().map { n -> n to clocks[n]?.let { clock(n, it) } } + calendars.values.distinct().map { it to calendar(it) }
+
+    /** What it has for [c] alone: first the one that the app gets by itself, then others that were drawn for it. See [icon] for [alone]. */
+    fun made(c: ComponentName, alone: Boolean): List<Pair<String, Moving?>> {
+        val own = key(c, alone); val out = LinkedHashMap<String, Moving?>()
+        own?.let(calendars::get)?.let { out[it] = calendar(it) }
+        val mine = (listOf(own) + if (alone) byPackage[c.packageName].orEmpty().sorted() else emptyList()).mapNotNull(icons::get).distinct(); val users = users(); val days = calendars.values.toSet()
+        // Others go by the same name with a number or the like behind it. Nobody else gets them, or they would be somebody else's.
+        val roots = mine.map { OTHER.replace(it, "") }.filter { it.length > 2 }
+        val more = names().filter { n -> n !in users && days.none(n::startsWith) && (n in roots || OTHER.find(n)?.let { n.removeSuffix(it.value) in roots } == true) }
+        // A calendar is there once, not once for every day.
+        for (n in mine.filter { n -> days.none(n::startsWith) } + more.sorted()) if (n !in out && id(n) != 0) out[n] = clocks[n]?.let { clock(n, it) }
+        return out.toList()
+    }
+
     /** Which apps, by package, get each icon. */
-    fun users(): Map<String, Set<String>> = icons.entries.groupBy({ it.value }, { it.key.substringBefore('/') }).mapValues { it.value.toSet() }
+    fun users(): Map<String, Set<String>> = (icons.entries + calendars.entries).groupBy({ it.value }, { it.key.substringBefore('/') }).mapValues { it.value.toSet() }
 
     /** Some of the icons it has for apps, from all over the pack. */
     fun some(n: Int): List<Drawable> = icons.values.distinct().sorted().let { all -> all.filterIndexed { i, _ -> i % maxOf(1, all.size / n) == 0 }.take(n) }.mapNotNull(::drawable)
 
     companion object {
+        /** How packs tell apart several icons for one app. */
+        private val OTHER = Regex("(?:(?<=\\D)|_)(?:\\d{1,2}|v\\d{1,2})$|_(?:alt|old|new|classic|legacy|dark|light|black|white|mono|round|beta)\\w{0,3}$")
         private val ACTIONS = listOf("org.adw.launcher.THEMES", "com.novalauncher.THEME", "com.gau.go.launcherex.theme", "app.miralauncher.THEME")
 
         fun installed(c: Context): Map<String, String> = ACTIONS.flatMap { c.packageManager.queryIntentActivities(Intent(it), 0) }

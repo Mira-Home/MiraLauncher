@@ -17,7 +17,8 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import app.miralauncher.App
 import app.miralauncher.R
-import app.miralauncher.backup.Theme
+import app.miralauncher.backup.ThemeSet
+import app.miralauncher.count
 import app.miralauncher.str
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
@@ -29,7 +30,7 @@ import java.util.concurrent.Executors
 /** Themes or wallpapers side by side, each a small screen with its name below. */
 class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
     /** Those with the same [key] look the same. [about] is said below the name, and stands out if this is the one [inUse]. */
-    class Entry(val name: String, val key: Any, val about: String? = null, val inUse: Boolean = false, /** Not on the main thread. */ val draw: (Int, Int) -> Bitmap, val open: () -> Unit)
+    class Entry(val name: String, val key: Any, val about: String? = null, val inUse: Boolean = false, /** Said on the picture. */ val sign: String? = null, val kind: Int = R.id.theme_card, /** Not on the main thread. Null for a place where something can be added. */ val draw: ((Int, Int) -> Bitmap)?, val open: () -> Unit)
     init { layoutResource = R.layout.shelf; isSelectable = false }
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
@@ -39,36 +40,109 @@ class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
         val w = context.dp((room - gap * (n - 1)) / n.toFloat()); val tall = w * 16 / 9
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }; box.addView(column)
         for (row in all.chunked(n)) column.addView(LinearLayout(context).apply {
-            row.forEachIndexed { i, e -> addView(card(e, w, tall), LinearLayout.LayoutParams(w, -2).apply { if (i > 0) marginStart = context.dp(gap) }) }
+            row.forEachIndexed { i, e -> addView(card(context, e, w, tall), LinearLayout.LayoutParams(w, -2).apply { if (i > 0) marginStart = context.dp(gap) }) }
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = context.dp(14) })
     }
 
-    private fun card(e: Entry, w: Int, tall: Int) = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = R.id.theme_card
-        val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
-        addView(Hole(context).apply {
-            part = null; addView(ImageView(context).apply { show(e, w, tall) }, LinearLayout.LayoutParams(-1, -1))
-            foreground = GradientDrawable().apply { cornerRadius = radius; if (e.inUse) setStroke(context.dp(3), accent) else setStroke(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF) }
-        }, LinearLayout.LayoutParams(w, tall))
-        fun line(s: String, size: Float, color: Int, most: Int = 1) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = most; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
-        line(e.name, 14f, context.colorOf(android.R.attr.textColorPrimary), 2)
-        if (e.about != null) line(e.about, 12f, if (e.inUse) accent else context.colorOf(android.R.attr.textColorSecondary))
-        isClickable = true; setOnClickListener { e.open() }
-    }
-
-    /** One that was drawn before is there at once. The page does not wait for the others, as a wallpaper takes a moment to paint. */
-    private fun ImageView.show(e: Entry, w: Int, tall: Int) {
-        val key = listOf(w, tall, e.key); drawn[key]?.get()?.let { return setImageBitmap(it) }
-        val c = context.applicationContext
-        painter.execute { val b = drawn[key]?.get() ?: e.draw(w, tall).also { if (drawn.size > 60) drawn.clear(); drawn[key] = SoftReference(it) }
-            main.post { setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } }
-    }
-
     companion object {
-        fun theme(c: Context, t: Theme, worn: Boolean, open: () -> Unit) = Entry(t.name.ifEmpty { c.str(R.string.unnamed_theme) }, ThemePicture.sameness(c, t),
-            if (worn) c.str(R.string.theme_in_use) else if (t.author.isNotEmpty()) c.str(R.string.theme_by, t.author) else null, worn, { w, h -> ThemePicture.draw(c.applicationContext, t, w, h, clear = true) }, open)
+        /** One of them on its own, with a picture of [w] by [tall]. */
+        fun card(c: Context, e: Entry, w: Int, tall: Int) = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = e.kind; isSelected = e.inUse
+            val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
+            if (e.draw == null) addView(ImageView(context).apply {
+                setImageResource(R.drawable.ic_plus); scaleType = ImageView.ScaleType.CENTER; imageTintList = android.content.res.ColorStateList.valueOf(context.colorOf(android.R.attr.textColorSecondary))
+                background = GradientDrawable().apply { cornerRadius = context.dp(18).toFloat(); setStroke(context.dp(2), context.colorOf(android.R.attr.textColorSecondary) and 0x80FFFFFF.toInt(), context.dp(7).toFloat(), context.dp(5).toFloat()) }
+            }, LinearLayout.LayoutParams(w, tall)) else addView(Hole(context).apply {
+                part = null; addView(android.widget.FrameLayout(context).apply {
+                    addView(ImageView(context).apply { show(e, w, tall) }, android.widget.FrameLayout.LayoutParams(-1, -1))
+                    if (e.sign != null) addView(TextView(context).apply { text = e.sign; textSize = 11f; setTextColor(android.graphics.Color.WHITE); setPadding(context.dp(8), context.dp(3), context.dp(8), context.dp(3)); background = Look.rounded(0xC0101624.toInt(), context.dp(10).toFloat()) },
+                        android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = context.dp(8); marginEnd = context.dp(8); marginStart = context.dp(8) })
+                }, LinearLayout.LayoutParams(-1, -1))
+                foreground = GradientDrawable().apply { cornerRadius = radius; if (e.inUse) setStroke(context.dp(3), accent) else setStroke(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF) }
+            }, LinearLayout.LayoutParams(w, tall))
+            fun line(s: String, size: Float, color: Int, most: Int = 1) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = most; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
+            line(e.name, 14f, context.colorOf(android.R.attr.textColorPrimary), 2)
+            if (e.about != null) line(e.about, 12f, if (e.inUse) accent else context.colorOf(android.R.attr.textColorSecondary))
+            isClickable = true; setOnClickListener { e.open() }
+        }
+
+        /** One that was drawn before is there at once. The page does not wait for the others, as a wallpaper takes a moment to paint. */
+        fun ImageView.show(e: Entry, w: Int, tall: Int) {
+            val key = listOf(w, tall, e.key); drawn[key]?.get()?.let { return setImageBitmap(it) }
+            val c = context.applicationContext
+            painter.execute { val b = drawn[key]?.get() ?: e.draw!!(w, tall).also { if (drawn.size > 90) drawn.clear(); drawn[key] = SoftReference(it) }
+                main.post { setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } }
+        }
+
+        /** [worn]: which of its looks is in use, if one is. That is the one to be seen, too. */
+        fun theme(c: Context, s: ThemeSet, worn: Int?, open: () -> Unit) = s.looks[worn ?: 0].let { t -> Entry(t.name.ifEmpty { c.str(R.string.unnamed_theme) }, ThemePicture.sameness(c, t),
+            if (worn != null) c.str(R.string.theme_in_use) else if (t.author.isNotEmpty() && !s.own) c.str(R.string.theme_by, t.author) else null, worn != null, if (s.looks.size > 1) c.count(R.plurals.n_variants, s.looks.size) else null, draw = { w, h -> ThemePicture.draw(c.applicationContext, t, w, h, clear = true) }, open = open) }
+        /** One of the looks of a theme. */
+        fun variant(c: Context, s: ThemeSet, look: Int, chosen: Boolean, dark: Boolean?, open: () -> Unit) = s.looks[look].let { t -> Entry(name(c, s, look), ThemePicture.sameness(c, t, dark), inUse = chosen, kind = R.id.theme_variant, draw = { w, h -> ThemePicture.draw(c.applicationContext, t, w, h, clear = true, dark = dark) }, open = open) }
+        fun name(c: Context, s: ThemeSet, look: Int) = s.looks[look].variantName.ifEmpty { if (look == 0) c.str(R.string.variant_first) else c.str(R.string.unnamed_theme) }
         private val painter = Executors.newSingleThreadExecutor(); private val main = Handler(Looper.getMainLooper())
         private val drawn = ConcurrentHashMap<Any, SoftReference<Bitmap>>()
+    }
+}
+
+/** The theme in use, with its picture at the start and its variants next to that: a tap on one puts it on. */
+class WornRow(c: Context, private val set: ThemeSet, private val look: Int, private val picture: (Int, Int) -> Bitmap, private val open: () -> Unit, private val wear: (Int) -> Unit) : Preference(c) {
+    init { layoutResource = R.layout.shelf; isSelectable = false }
+
+    override fun onBindViewHolder(h: PreferenceViewHolder) {
+        super.onBindViewHolder(h)
+        val box = h.itemView as ViewGroup; box.removeAllViews(); val c = context
+        val primary = c.colorOf(android.R.attr.textColorPrimary); val dim = c.colorOf(android.R.attr.textColorSecondary); val accent = c.colorOf(androidx.appcompat.R.attr.colorAccent)
+        val t = set.looks[look]; val w = c.dp(104); val tall = w * 16 / 9
+        fun line(s: String, size: Float, color: Int) = TextView(c).apply { text = s; textSize = size; setTextColor(color) }
+        box.addView(LinearLayout(c).apply {
+            id = R.id.theme_worn; setPadding(c.dp(12), c.dp(12), c.dp(12), c.dp(12)); background = Look.rounded(primary and 0x14FFFFFF, c.dp(22).toFloat())
+            addView(Hole(c).apply {
+                part = null; addView(ImageView(c).apply { with(Shelf) { show(Shelf.Entry("", "worn" to ThemePicture.sameness(c, t), draw = picture) { }, w, tall) } }, LinearLayout.LayoutParams(-1, -1))
+                contentDescription = c.str(R.string.theme_preview); isClickable = true; setOnClickListener { open() }
+            }, LinearLayout.LayoutParams(w, tall))
+            addView(LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(LinearLayout(c).apply {
+                    orientation = LinearLayout.VERTICAL; background = Look.pressable(0, c.dp(12).toFloat()); setPadding(c.dp(4), 0, c.dp(4), c.dp(4)); isClickable = true; setOnClickListener { open() }
+                    addView(line(c.str(R.string.theme_in_use), 13f, accent)); addView(line(t.name.ifEmpty { c.str(R.string.unnamed_theme) }, 20f, primary))
+                    if (t.author.isNotEmpty()) addView(line(c.str(R.string.theme_by, t.author), 14f, dim))
+                }, LinearLayout.LayoutParams(-1, -2))
+                if (set.looks.size > 1) addView(Lines(c).apply {
+                    set.looks.indices.forEach { i ->
+                        val on = i == look
+                        addView(chip(c, R.id.theme_variant, Shelf.name(c, set, i), on) { wear(i) })
+                    }
+                }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(8) })
+            }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = c.dp(12) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(8); bottomMargin = c.dp(8) })
+    }
+}
+
+/** One of a few to choose from, side by side. Nothing happens on a tap on the one that is [on] already. */
+fun chip(c: Context, name: Int, words: String, on: Boolean, act: () -> Unit) = TextView(c).apply {
+    val primary = c.colorOf(android.R.attr.textColorPrimary); val accent = c.colorOf(androidx.appcompat.R.attr.colorAccent)
+    id = name; text = words; textSize = 14f; gravity = Gravity.CENTER; minHeight = c.dp(40); minWidth = c.dp(48); maxLines = 2; isSelected = on
+    setPadding(c.dp(14), c.dp(4), c.dp(14), c.dp(4)); setTextColor(if (on) Look.textOn(accent) else primary)
+    background = if (on) Look.rounded(accent, c.dp(20).toFloat()) else Look.pressable(0, c.dp(20).toFloat()).apply { (getDrawable(0) as GradientDrawable).setStroke(c.dp(1), primary and 0x60FFFFFF) }
+    setOnClickListener { if (!on) act() }
+}
+
+/** Views in lines, as many next to each other as there is room for. */
+class Lines(c: Context, /** Each line in the middle, rather than from the start. */ private val middle: Boolean = false) : ViewGroup(c) {
+    private val gap = dp(8); private val at = ArrayList<android.graphics.Point>()
+    override fun onMeasure(wide: Int, high: Int) {
+        val w = MeasureSpec.getSize(wide); var x = 0; var y = 0; var line = 0; at.clear()
+        fun center() { if (middle) at.filter { it.y == y }.let { l -> l.forEach { it.x += (w - (x - gap)) / 2 } } }
+        for (i in 0 until childCount) {
+            val v = getChildAt(i); val own = v.layoutParams.width; v.measure(MeasureSpec.makeMeasureSpec(if (own > 0) minOf(own, w) else w, if (own > 0) MeasureSpec.EXACTLY else MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            if (x > 0 && x + v.measuredWidth > w) { center(); x = 0; y += line + gap; line = 0 }
+            at += android.graphics.Point(x, y); x += v.measuredWidth + gap; line = maxOf(line, v.measuredHeight)
+        }
+        center(); setMeasuredDimension(w, y + line + paddingBottom)
+    }
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        for (i in 0 until childCount) { val v = getChildAt(i); val p = at[i]; val x = if (layoutDirection == LAYOUT_DIRECTION_RTL) width - p.x - v.measuredWidth else p.x; v.layout(x, p.y, x + v.measuredWidth, p.y + v.measuredHeight) }
     }
 }
 

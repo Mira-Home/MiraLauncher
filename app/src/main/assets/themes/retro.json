@@ -1,0 +1,81 @@
+{
+  "help": "https://github.com/Mira-Home/MiraLauncher/blob/main/docs/THEME_FORMAT.md",
+  "format": 2,
+  "id": "mira.retro",
+  "name": "Retro",
+  "author": "Mira",
+  "version": "1",
+  "wallpaper": "mira:retro",
+  "palette": {
+    "paper": "#F8ECD4",
+    "card": "#FFF8E8",
+    "ink": "#4A2419"
+  },
+  "look": {
+    "home": {
+      "labelColor": "$ink",
+      "labelShadow": false,
+      "pageDotsColor": "$ink",
+      "searchBarColor": "$card"
+    },
+    "dock": {
+      "labelColor": "$ink",
+      "labelShadow": false,
+      "color": "#00000000"
+    },
+    "drawer": {
+      "labelColor": "$ink",
+      "color": "$paper",
+      "searchColor": "#EFD9B0"
+    },
+    "folders": {
+      "labelColor": "$ink",
+      "shape": "rounded",
+      "iconColor": "#3E8E86",
+      "color": "#F3E0BC"
+    },
+    "icons": {
+      "style": "glyph",
+      "tile": "$card",
+      "glyph": "#FFF4DC",
+      "manyTiles": true,
+      "tile1": "#D9552F",
+      "tile2": "#E98A3C",
+      "tile3": "#F0B445",
+      "tile4": "#4E9A8E",
+      "tile5": "#2F6072",
+      "tile6": "#6A3B2A",
+      "shape": "rounded"
+    },
+    "menus": {
+      "color": "$card"
+    },
+    "search": {
+      "color": "$paper",
+      "darkColor": "$paper"
+    },
+    "badges": {
+      "color": "#D2552F",
+      "colorOfIcon": false,
+      "textColor": "auto",
+      "outlineColor": "auto"
+    },
+    "dark": {
+      "mode": "off",
+      "color": "$paper",
+      "black": false,
+      "dock": "auto",
+      "searchBar": "auto",
+      "drawer": "auto",
+      "drawerCard": "auto",
+      "drawerSearch": "auto",
+      "folderIcon": "auto",
+      "folders": "auto",
+      "menus": "auto"
+    },
+    "all": {
+      "glass": false,
+      "wallpaperColors": false
+    }
+  }
+}

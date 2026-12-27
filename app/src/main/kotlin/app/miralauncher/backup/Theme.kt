@@ -9,52 +9,85 @@ import app.miralauncher.backup.NovaReader.readLimited
 import app.miralauncher.icons.IconPack
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
+import app.miralauncher.model.Prefs
+import app.miralauncher.model.Support
 import app.miralauncher.str
 import app.miralauncher.settings.Paper
+import app.miralauncher.ui.Look
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** A look: settings for colours, shapes and icons, and perhaps a wallpaper. Apps, folders and their places are no part of it. */
 class Theme(val name: String, val author: String, val settings: Map<String, Any>, val wallpaper: ByteArray? = null, /** What the file asks for that Mira does not have. */ val unknown: List<String> = emptyList(),
-    /** One of [Wallpapers], for Mira's own themes. */ val painted: String? = null) {
-    val hasWallpaper get() = wallpaper != null || painted != null
-    fun copy(settings: Map<String, Any> = this.settings, wallpaper: ByteArray? = this.wallpaper) = Theme(name, author, settings, wallpaper, unknown, painted)
+    /** One of [Wallpapers], for Mira's own themes. */ val painted: String? = null,
+    /** Which of the looks of a theme this is, and what it is called there. */ val variant: String = "", val variantName: String = "", /** The icon pack it is made for, installed or not. */ val pack: Pack? = null,
+    /** What it is in the dark, with all of its settings, if that is more than what dark mode itself does. */ val dark: Theme? = null) {
+    val hasWallpaper: Boolean get() = wallpaper != null || painted != null || dark?.hasWallpaper == true
+    fun copy(settings: Map<String, Any> = this.settings, wallpaper: ByteArray? = this.wallpaper, dark: Theme? = this.dark, name: String = this.name) = Theme(name, author, settings, wallpaper, unknown, if (wallpaper === this.wallpaper) painted else null, variant, variantName, pack, dark)
+    /** What it is by day, or in the dark. */
+    fun half(night: Boolean) = if (night) dark ?: this else this
+}
+
+/** A theme as it is in its file: one look, or several that have most in common. [doc] is what is written there, and [pictures] are the wallpapers that lie next to it. */
+class ThemeSet(val doc: JSONObject, val pictures: Map<String, ByteArray>, /** The first is the one that the others differ from. */ val looks: List<Theme>, /** The name of the file it is kept in. */ val file: String? = null, val own: Boolean = false) {
+    val id: String get() = doc.optString("id").ifEmpty { "name:$name" }
+    val name get() = looks[0].name
+    val author get() = looks[0].author
+    /** What its author calls this state of it, such as 1.2. */
+    val version: String get() = doc.optString("version").ifEmpty { "1" }
+    val first get() = looks[0]
 }
 
 /** A theme together with what the user has ticked for it. */
-class Choice(val theme: Theme, /** The name of the file it is kept in. */ val file: String?, /** Off for Mira's own, which are always there. */ val keep: Boolean,
-    /** Settings of the user that stay. */ val mine: List<Pref<String>> = emptyList(), val restyle: Boolean? = null, val saveFirst: Boolean = false, val wallpaper: Boolean = false)
+class Choice(val set: ThemeSet, /** Which of its looks. */ val look: Int = 0, /** Off for Mira's own, which are always there. */ val keep: Boolean = !set.own,
+    /** Settings of the user that stay. */ val mine: List<Pref<String>> = emptyList(), val restyle: Boolean? = null, val saveFirst: Boolean = false, val wallpaper: Boolean = false, /** Which half is being looked at. Null: the one that would be on now. */ val dark: Boolean? = null) {
+    val theme get() = set.looks[look]
+}
 
-/** Reads Nova's `.novatheme` and Mira's own `.miratheme` files. Both are a zip with one JSON file and an optional picture. */
+/** Reads and writes theme files. Mira's own are explained in docs/THEME_FORMAT.md. They and Nova's are a zip with a JSON file and perhaps pictures. */
 object ThemeFile {
-    private const val NOVA = "theme.json"
-    private const val MIRA = "mira-theme.json"
-    private const val VERSION = 1
+    /** Nova's file has the same name as Mira's. */
+    private const val MAIN = "theme.json"
+    /** Where themes were up to Mira 0.4. That version finds a note in there now, which has it say that the theme is too new for it. */
+    private const val OLD = "mira-theme.json"
+    /** Goes up only if a Mira that does not know of it could not make sense of a theme. Whatever is merely added is skipped there, and the user told. */
+    const val FORMAT = 2
+    private const val HELP = "https://github.com/Mira-Home/MiraLauncher/blob/main/docs/THEME_FORMAT.md"
+    private const val PAINTED = "mira:"; private const val NONE = "none"; private const val LOOKS = 60
 
     /** The settings that make up a look. */
-    val keys: Set<String> = buildSet {
-        fun add(vararg x: Pref<*>) { x.forEach { add(it.key) } }
-        for (c in listOf(P.desktopCell, P.dockCell, P.drawerCell, P.folderCell)) add(c.iconScale, c.label, c.labelSize, c.labelColor, c.labelShadow, c.labelFont, c.singleLine, c.matchDesktop)
-        add(P.indicator, P.indicatorColor, P.searchBarColor, P.searchBarRadius, P.searchBarOutline, P.searchBarShadow, P.dockColor, P.dockRadius, P.dockCorners, P.dockShadow)
-        add(P.drawerColor, P.drawerCards, P.drawerCardEach, P.drawerCardColor, P.drawerSearchColor, P.drawerSearchRadius, P.drawerSearchOutline, P.drawerSearchShadow, P.drawerTabStyle)
-        add(P.folderPreview, P.folderIconShape, P.folderIconColor, P.folderMatch, P.folderIconOutline, P.folderBackground, P.folderRadius, P.folderShadow)
-        add(P.iconPack, P.iconShape, P.missingShape, P.iconShadow, P.roundLegacy, P.reshapeLegacy, P.maskUnthemed, P.iconFrames, P.fillSize, P.fillBorder, P.fillGrain, P.fillPaper, P.fillColor, P.normalizeIcons, P.monochrome, P.themeAll, P.iconStyle, P.iconTile, P.iconGlyph, P.iconManyTiles, P.glass, P.wallpaperColors, P.wallpaperExcept)
-        P.iconTiles.forEach { add(it) }; P.corners.forEach { add(it) }; P.iconDials.values.forEach { add(it) }; P.folderDials.values.forEach { add(it) }
-        add(P.popupRadius, P.popupColor, P.nightMode, P.nightColor, P.nightStart, P.nightEnd, P.nightTargets, P.nightBlack, P.blackExcept); P.nightOwn.values.forEach { add(it) }
-        add(P.searchColor, P.searchNightColor, P.searchRadius, P.badgeStyle, P.badgePosition, P.badgeSize, P.badgeRadius, P.badgeOutline, P.badgeColor, P.badgeAutoColor, P.badgeText, P.badgeLine)
-    }
+    val keys: Set<String> = ThemeWords.byKey.keys
 
     /** The look as it is now. */
-    fun current(app: App, name: String) = Theme(name, "", P.all.filter { it.key in keys }.associate { it.key to app.prefs[it] })
+    fun current(app: App, name: String) = Theme(name, "", P.all.filter { it.key in keys }.associate { it.key to app.prefs[it] }, pack = app.prefs[P.iconPack].let { Pack(it, IconPack.installed(app)[it] ?: it) })
 
-    fun looksLike(b: ByteArray) = NovaReader.isZip(b) && try { entries(b) { it == NOVA || it == MIRA }.isNotEmpty() } catch (_: IOException) { false } catch (_: IllegalArgumentException) { false }
+    fun looksLike(b: ByteArray) = if (NovaReader.isZip(b)) try { entries(b, want = ::main).isNotEmpty() } catch (_: IOException) { false } catch (_: IllegalArgumentException) { false } else bare(b)
+
+    /** Somebody may have written no more than the JSON file, which is all that a theme without pictures needs. */
+    private fun bare(b: ByteArray) = b.size < 1_000_000 && String(b).let { s -> s.trimStart('\uFEFF', ' ', '\n', '\r', '\t').startsWith("{") && LOOK.containsMatchIn(s) }
+    private val LOOK = Regex("\"(look|variants)\"\\s*:")
+
+    /** Whoever puts the parts together again by hand may well put the folder around them in, too. */
+    private fun main(name: String) = name.substringAfterLast('/').let { it == MAIN || it == OLD } && !name.startsWith("__MACOSX")
+
+    /** People write these by hand. A comma too many does no harm, and of any other slip they hear in which line it is. */
+    private fun json(context: Context, b: ByteArray): JSONObject {
+        val s = SPARE.replace(String(b).removePrefix("\uFEFF")) { it.groupValues[1] }
+        try { return JSONObject(s) } catch (e: JSONException) {
+            val at = Regex("at character (\\d+) of").find(e.message.orEmpty())?.groupValues?.get(1)?.toIntOrNull() ?: throw e
+            throw BackupException(context.str(R.string.error_theme_line, s.take(at).count { it == '\n' } + 1), e)
+        }
+    }
+    /** Texts, which stay, and commas with nothing after them. */
+    private val SPARE = Regex("(\"(?:\\\\.|[^\"\\\\])*\")|,(?=\\s*[}\\]])")
 
     private fun entries(b: ByteArray, context: Context? = null, want: (String) -> Boolean): Map<String, ByteArray> = ZipInputStream(b.inputStream()).use { zip ->
         val out = LinkedHashMap<String, ByteArray>()
@@ -62,41 +95,215 @@ object ThemeFile {
         out
     }
 
-    fun read(context: Context, b: ByteArray): Theme = try {
-        val text = entries(b, context) { it == NOVA || it == MIRA }
-        val o = JSONObject(String(text[MIRA] ?: text[NOVA] ?: throw BackupException(context.str(R.string.error_theme_damaged))))
-        val picture = (if (MIRA in text) o.optString("wallpaper") else o.optJSONObject("wallpaper")?.optString("file").orEmpty())
-            .takeIf { it.isNotEmpty() }?.let { n -> entries(b, context) { it == n }[n] }
-        if (MIRA in text) mira(context, o, picture) else Nova(o).read(context, picture)
+    fun read(context: Context, b: ByteArray, file: String? = null): ThemeSet = try {
+        val zip = NovaReader.isZip(b); val texts = if (zip) entries(b, context, ::main) else mapOf(MAIN to b)
+        val at = texts.keys.minWithOrNull(compareBy({ it.count { c -> c == '/' } }, { it.endsWith(OLD) })) ?: throw BackupException(context.str(R.string.error_theme_damaged))
+        val o = json(context, texts.getValue(at)); val folder = at.substringBeforeLast('/', "").let { if (it.isEmpty()) it else "$it/" }
+        fun picture(name: String?) = name?.takeIf { it.isNotEmpty() }?.let { n -> entries(b, context) { it == folder + n }[folder + n] }
+        if (at.endsWith(OLD)) {
+            if (o.getInt("version") > 1) throw BackupException(context.str(R.string.error_newer_theme))
+            old(context, o, picture(o.optString("wallpaper")), file)
+        } else if (o.has("formatVersion") || !o.has("look") && !o.has("variants")) of(context, Nova(o).read(context, picture(o.optJSONObject("wallpaper")?.optString("file"))), "nova:" + o.optString("id").ifEmpty { o.optString("name") }, file = file)
+        else {
+            if (o.optInt("format", FORMAT) > FORMAT) throw BackupException(context.str(R.string.error_newer_theme))
+            val names = pictures(o)
+            parse(context, o, if (zip) entries(b, context) { it.removePrefix(folder) in names }.mapKeys { it.key.removePrefix(folder) } else emptyMap(), file)
+        }
     } catch (e: BackupException) { throw e
     } catch (e: Exception) { if (e is JSONException || e is IOException || e is IllegalArgumentException) throw BackupException(context.str(R.string.error_theme_damaged), e) else throw e }
 
-    private fun mira(context: Context, o: JSONObject, picture: ByteArray?): Theme {
-        if (o.getInt("version") > VERSION) throw BackupException(context.str(R.string.error_newer))
+    /** The names of the pictures that are used somewhere in there. */
+    private fun pictures(o: JSONObject) = (listOf(o) + variants(o)).flatMap { listOfNotNull(it, it.optJSONObject(DARK)) }.map { it.optString("wallpaper") }.toSet()
+    private fun variants(o: JSONObject): List<JSONObject> = o.optJSONArray("variants")?.let { a -> (0 until minOf(a.length(), LOOKS)).mapNotNull(a::optJSONObject) }.orEmpty()
+
+    /** What [doc] says. Each variant has what the theme has, except for what it says itself. */
+    fun parse(context: Context, doc: JSONObject, pictures: Map<String, ByteArray>, file: String? = null, own: Boolean = false): ThemeSet {
+        val name = doc.optString("name"); val author = doc.optString("author")
+        fun colours(o: JSONObject) = o.optJSONObject("palette")?.let { p -> p.keys().asSequence().mapNotNull { k -> ThemeWords.color(p.optString(k))?.let { k to it } }.toMap() }.orEmpty()
+        val palette = colours(doc); val base = doc.optJSONObject("look") ?: JSONObject()
+        val rest = if (doc.optString("everythingElse") == "default") P.all.filter { it.key in keys }.associate { it.key to it.default } else emptyMap()
+        fun odd(o: JSONObject, known: Set<String>, where: String = "") = o.keys().asSequence().filter { it !in known }.map { where + ThemeWords.like(it, known) }.toList() +
+            o.optJSONObject("palette")?.let { p -> p.keys().asSequence().filter { ThemeWords.color(p.optString(it)) == null }.map { "${where}palette.$it: ${p.opt(it)}" }.toList() }.orEmpty()
+        val odd = odd(doc, KNOWN); val ids = hashSetOf("")
+        val looks = (listOf(doc) + variants(doc)).mapIndexed { i, o ->
+            val inks = if (i == 0) palette else palette + colours(o); val missed = ArrayList(odd); if (i > 0) missed += odd(o, OF_VARIANT, "variants[${o.optString("name")}]."); val more = if (i == 0) null else o.optJSONObject("look")
+            // A variant can do with another palette alone, so the theme's own look is read again with that.
+            val s = rest + ThemeWords.read(base, inks, missed) + (more?.let { ThemeWords.read(it, inks, missed) } ?: emptyMap())
+            val paper = if (i > 0 && !o.has("wallpaper")) doc.optString("wallpaper") else o.optString("wallpaper")
+            val pack = more?.optJSONObject("icons")?.opt(ThemeWords.PACK) ?: base.optJSONObject("icons")?.opt(ThemeWords.PACK)
+            val painted = if (paper.startsWith(PAINTED)) paper.removePrefix(PAINTED).uppercase(Locale.ROOT).takeIf { it in Wallpapers.names } else null
+            if (paper.isNotEmpty() && paper != NONE && painted == null && paper !in pictures) missed += "wallpaper: $paper"
+            // Dark mode does the same again, on top of that. A variant that has a part of its own about it has that instead of the theme's.
+            val dark = (if (i > 0 && o.has(DARK)) o else doc).optJSONObject(DARK)?.let { dim ->
+                missed += odd(dim, OF_DARK, "$DARK."); val tones = inks + colours(dim); val its = dim.optJSONObject("look")
+                val n = settled(listOfNotNull(base, more, its).fold(rest) { all, l -> all + ThemeWords.read(l, tones, missed) }); val day = settled(s)
+                if (its?.optJSONObject("dark")?.keys()?.asSequence()?.any { it in WHEN } == true) missed += "$DARK: dark.mode"
+                val from = if (dim.has("wallpaper")) dim.optString("wallpaper") else paper; val made = if (from.startsWith(PAINTED)) from.removePrefix(PAINTED).uppercase(Locale.ROOT).takeIf { it in Wallpapers.names } else null
+                if (from.isNotEmpty() && from != NONE && made == null && from !in pictures) missed += "$DARK.wallpaper: $from"
+                val seen = HashMap(n).apply {
+                    for (k in Themes.MODE) day[k]?.let { put(k, it) } ?: remove(k)
+                    // A surface whose colour is another one here is to be seen in that. Dark mode would have its own for it.
+                    val told = its?.let { ThemeWords.read(it, tones, ArrayList()).keys }.orEmpty()
+                    for ((p, own) in Look.pairs) if (n[p.key] != day[p.key] && n[own.key] == day[own.key] && own.key !in told) n[p.key]?.let { put(own.key, it) }
+                }
+                if (seen == day && from == paper) null else Theme(name, author, seen, pictures[from], painted = made, pack = ThemeWords.pack(its?.optJSONObject("icons")?.opt(ThemeWords.PACK) ?: pack)?.takeIf { it.pkg.isNotEmpty() })
+            }
+            // Each is known by its own name, so that the one in use can be told from the others.
+            var id = if (i == 0) "" else o.optString("id").ifEmpty { o.optString("name") }; if (i > 0) while (!ids.add(id)) id += "+"
+            Theme(name, author, settled(s), pictures[paper], missed.distinct(), painted, id, if (i == 0) o.optString("variant") else o.optString("name"), ThemeWords.pack(pack)?.takeIf { it.pkg.isNotEmpty() }, dark)
+        }
+        return ThemeSet(doc, pictures, looks, file, own)
+    }
+    private val KNOWN = setOf("help", "format", "id", "name", "author", "version", "about", "variant", "wallpaper", "palette", "everythingElse", "look", DARK, "variants")
+    private val OF_VARIANT = setOf("id", "name", "about", "wallpaper", "palette", "look", DARK, HERE)
+    /** What is different in the dark. */
+    private const val DARK = "inDark"
+    private val OF_DARK = setOf("wallpaper", "palette", "look")
+    /** When it is dark cannot depend on whether it is. */
+    private val WHEN = setOf("mode", "from", "to")
+
+    /** Settings that came later are off in a theme that has the ones they belong to but says nothing about them. */
+    private fun settled(s: Map<String, Any>): Map<String, Any> = HashMap(s).also { out ->
+        if (P.wallpaperColors.key in out) out.putIfAbsent(P.wallpaperExcept.key, emptySet<String>())
+        if (P.nightColor.key in out) { out.putIfAbsent(P.nightBlack.key, false); out.putIfAbsent(P.blackExcept.key, emptySet<String>()) }
+    }
+
+    /** The first format, which had Mira's own names for everything and one look only. */
+    private fun old(context: Context, o: JSONObject, picture: ByteArray?, file: String?): ThemeSet {
         val s = o.getJSONObject("settings"); val out = HashMap<String, Any>(); val unknown = ArrayList<String>()
         for (k in s.keys()) {
             val v = s.get(k).let { a -> if (a is JSONArray) (0 until a.length()).map { a.getString(it) }.toSet() else a }
             // Whatever is no part of a look has no business in a theme from someone else.
             if (k !in keys) unknown += k else if (v is Int || v is Boolean || v is String || v is Set<*>) out[k] = v
         }
-        // One from before there were these has none of it.
-        if (P.wallpaperColors.key in out) out.putIfAbsent(P.wallpaperExcept.key, emptySet<String>())
-        if (P.nightColor.key in out) { out.putIfAbsent(P.nightBlack.key, false); out.putIfAbsent(P.blackExcept.key, emptySet<String>()) }
-        (out[P.iconPack.key] as? String)?.let { if (it.isNotEmpty() && it !in IconPack.installed(context)) { out -= P.iconPack.key; unknown += context.str(R.string.icon_pack) + ": " + it } }
-        return Theme(o.optString("name"), o.optString("author"), out, picture, unknown)
+        val pack = (out[P.iconPack.key] as? String)?.takeIf { it.isNotEmpty() }
+        return of(context, Theme(o.optString("name"), o.optString("author"), settled(out), picture, unknown, pack = pack?.let { Pack(it, IconPack.installed(context)[it] ?: it) }), "old:" + o.optString("name"), file = file)
     }
 
-    fun write(t: Theme): ByteArray = ByteArrayOutputStream().also { out ->
+    /** A theme with this look alone. */
+    fun of(context: Context, t: Theme, id: String, version: String = "1", file: String? = null): ThemeSet {
+        val plain = P.all.filter { it.key in keys }
+        // A whole look is told by what is unlike Mira's own, which is far less to read. One saved by an older Mira lacks what came later.
+        val whole = plain.count { it.key in t.settings } > plain.size * 3 / 4; val said = if (whole) t.settings - plain.filter { t.settings[it.key] == it.default }.map { it.key }.toSet() else t.settings
+        val palette = ThemeWords.palette(said); val (paper, own) = hanging(t, "wallpaper", emptyMap()); val (dark, theirs) = dark(t, "wallpaper-dark", palette, own)
+        val doc = JSONObject().put("help", HELP).put("format", FORMAT).put("id", id).put("name", t.name).put("author", t.author).put("version", version)
+        if (paper != NONE) doc.put("wallpaper", paper)
+        if (palette.isNotEmpty()) doc.put("palette", JSONObject().apply { palette.forEach { (k, c) -> put(k, ThemeWords.hex(c)) } })
+        if (whole) doc.put("everythingElse", "default")
+        doc.put("look", ThemeWords.write(said, palette, t.pack)); dark?.let { doc.put(DARK, it) }
+        return ThemeSet(doc, own + theirs, listOf(t), file)
+    }
+    /** What [t] has for a wallpaper, as it is written, and the picture if there is none like it [there] yet. */
+    private fun hanging(t: Theme, name: String, there: Map<String, ByteArray>): Pair<String, Map<String, ByteArray>> = t.wallpaper?.let { b -> there.entries.firstOrNull { it.value.contentEquals(b) }?.let { it.key to emptyMap() } ?: fileName(b, name).let { it to mapOf(it to b) } }
+        ?: ((t.painted?.let { PAINTED + it.lowercase(Locale.ROOT) } ?: NONE) to emptyMap())
+    /** The part of a file about how [t] differs in the dark, with the pictures it needs. */
+    private fun dark(t: Theme, name: String, palette: Map<String, Int>, there: Map<String, ByteArray>): Pair<JSONObject?, Map<String, ByteArray>> {
+        val d = t.dark ?: return null to emptyMap(); val o = JSONObject()
+        val keys = d.settings.keys.filter { it !in Themes.MODE && d.settings[it] != t.settings[it] }.toSet()
+        // A surface that has another colour here is seen in that. What dark mode has for it is only said if it is not the same.
+        val (same, own) = Look.pairs.filter { (p, _) -> p.key in keys }.partition { (p, o) -> d.settings[o.key].let { it == null || it == d.settings[p.key] } }
+        val s = d.settings.filterKeys { k -> k in keys && same.none { it.second.key == k } || own.any { it.second.key == k } }
+        val more = if (d.painted == t.painted && d.wallpaper contentEquals t.wallpaper) emptyMap() else hanging(d, name, there).let { (n, p) -> o.put("wallpaper", n); p }
+        if (s.isNotEmpty()) o.put("look", ThemeWords.write(s, palette, d.pack))
+        return o.takeIf { it.length() > 0 } to more
+    }
+    private fun fileName(b: ByteArray, name: String) = name + when { b.size > 3 && b[0] == 0x89.toByte() -> ".png"; b.size > 12 && String(b, 8, 4, Charsets.ISO_8859_1) == "WEBP" -> ".webp"; else -> ".jpg" }
+
+    /** [doc] the way that people like to read it. */
+    fun text(doc: JSONObject): String = LIST.replace(doc.toString(2).replace("\\/", "/")) { m -> "[" + m.groupValues[1].trim().split(Regex(",\\s*\n\\s*")).joinToString() + "]" } + "\n"
+    /** A list of nothing but texts, which fits on a line. */
+    private val LIST = Regex("\\[\n((?:\\s*\"(?:\\\\.|[^\"\\\\\n])*\",?\n)+)\\s*]")
+
+    fun write(t: ThemeSet): ByteArray = ByteArrayOutputStream().also { out ->
         ZipOutputStream(out).use { zip ->
-            zip.putNextEntry(ZipEntry(MIRA))
-            zip.write(JSONObject().apply {
-                put("version", VERSION); put("name", t.name); if (t.author.isNotEmpty()) put("author", t.author); if (t.wallpaper != null) put("wallpaper", "wallpaper")
-                put("settings", JSONObject().apply { t.settings.toSortedMap().forEach { (k, v) -> put(k, if (v is Set<*>) JSONArray(v) else v) } })
-            }.toString(1).toByteArray())
-            zip.closeEntry()
-            t.wallpaper?.let { zip.putNextEntry(ZipEntry("wallpaper")); zip.write(it); zip.closeEntry() }
+            fun put(name: String, b: ByteArray) { zip.putNextEntry(ZipEntry(name)); zip.write(b); zip.closeEntry() }
+            put(MAIN, text(t.doc).toByteArray())
+            put(OLD, JSONObject().put("version", FORMAT).put("note", "The theme is in $MAIN. This file only tells Mira 0.4 that it is too old for it.").toString(2).toByteArray())
+            t.pictures.forEach(::put)
         }
     }.toByteArray()
+
+    // ---- Changes to a theme ---------------------------------------------------------------------------------------
+
+    /** Everything that is in the file stays as its author wrote it, except for what [f] changes. */
+    private fun edit(c: Context, t: ThemeSet, pictures: Map<String, ByteArray> = t.pictures, f: JSONObject.() -> Unit): ThemeSet {
+        val doc = JSONObject(t.doc.toString()).apply(f); val used = pictures(doc)
+        return parse(c, doc, pictures.filterKeys { it in used }, t.file)
+    }
+    /** The part of the file that is about this one of its looks. */
+    private fun JSONObject.part(look: Int) = if (look == 0) this else variants(this)[look - 1]
+
+    fun details(c: Context, t: ThemeSet, name: String, author: String, version: String) = edit(c, t) { put("name", name); put("author", author); put("version", version) }
+    fun call(c: Context, t: ThemeSet, look: Int, name: String) = edit(c, t) { part(look).apply { if (look > 0 && !has("id")) put("id", optString("name")) }.put(if (look == 0) "variant" else "name", name) }
+    /** Another theme that is the same so far. */
+    fun twin(c: Context, t: ThemeSet, name: String, id: String) = parse(c, JSONObject(t.doc.toString()).put("id", id).put("name", name), t.pictures)
+
+    /** The look [t] as one more of [set]: only what differs from its first is written. */
+    fun add(c: Context, set: ThemeSet, t: Theme, name: String): ThemeSet { val taken = set.looks.map { it.variant }; return add(c, set, t, name, generateSequence(1) { it + 1 }.map { "added-$it" }.first { it !in taken }, true) }
+    private fun add(c: Context, set: ThemeSet, t: Theme, name: String, id: String, here: Boolean): ThemeSet {
+        val was = set.first.settings
+        // What only this look sets is Mira's own in the first one, or else nobody knows.
+        val differs = t.settings.filter { (k, v) -> was[k] != v && (k in was || v != P.byKey(k)?.default) }
+        val palette = set.doc.optJSONObject("palette")?.let { p -> p.keys().asSequence().mapNotNull { k -> ThemeWords.color(p.optString(k))?.let { k to it } }.toMap() }.orEmpty()
+        val (paper, own) = hanging(t, "wallpaper-$id", set.pictures); val (dark, theirs) = dark(t, "wallpaper-$id-dark", palette, set.pictures + own)
+        return edit(c, set, set.pictures + own + theirs) {
+            val v = JSONObject().put("id", id).put("name", name).apply { if (here) put(HERE, true) }.put("wallpaper", paper).put("look", ThemeWords.write(differs, palette, t.pack))
+            // What the theme itself does in the dark is not for a look that has nothing of the kind.
+            if (dark != null) v.put(DARK, dark) else if (has(DARK)) v.put(DARK, NONE)
+            (optJSONArray("variants") ?: JSONArray().also { put("variants", it) }).put(v)
+        }
+    }
+    /** The look [t] as what [set] is in the dark: only what differs from its first is written. */
+    fun dim(c: Context, set: ThemeSet, t: Theme): ThemeSet {
+        val first = set.first; val eyes = Look(c, Prefs(c, t.settings))
+        // Whatever can be seen now is what it is to be, whether it comes from the settings for the day or from those for the night.
+        val s = first.settings + t.settings.filterKeys { it !in Themes.MODE } + P.nightOwn.keys.plus("SEARCH").associate { eyes.source(it).key to eyes.set(it) }.let { now -> Look.pairs.flatMap { (p, own) -> (now[own.key] ?: now[p.key] ?: t.settings[p.key])?.let { v -> listOf(p.key to v, own.key to v) }.orEmpty() } }
+        val palette = set.doc.optJSONObject("palette")?.let { p -> p.keys().asSequence().mapNotNull { k -> ThemeWords.color(p.optString(k))?.let { k to it } }.toMap() }.orEmpty()
+        val (dark, more) = dark(first.copy(dark = Theme(t.name, "", s, t.wallpaper ?: first.wallpaper, painted = if (t.wallpaper == null) first.painted else null, pack = t.pack)), "wallpaper-dark-" + Integer.toHexString(s.hashCode()), palette, set.pictures)
+        return edit(c, set, set.pictures + more) {
+            if (dark == null) remove(DARK) else put(DARK, dark)
+            // It would never be seen otherwise.
+            if (first.settings[P.nightMode.key].let { it == "OFF" || it == "ALWAYS" }) (optJSONObject("look") ?: JSONObject().also { put("look", it) }).let { l -> (l.optJSONObject("dark") ?: JSONObject().also { l.put("dark", it) }).put("mode", if (Support.systemNight) "system" else "time") }
+        }
+    }
+
+    /** One of the user's own that was added to somebody else's theme. It is not lost when that is updated. */
+    private const val HERE = "addedByMe"
+
+    /** Without this one of its looks. If it is the first, the next takes its place, and the others stay as they are. */
+    fun drop(c: Context, t: ThemeSet, look: Int): ThemeSet {
+        if (look > 0) return edit(c, t) { put("variants", JSONArray(variants(this).filterIndexed { i, _ -> i != look - 1 })) }
+        val next = t.looks[1]; val left = t.looks.drop(2); val here = variants(t.doc).filter { it.optBoolean(HERE) }.map { it.optString("id") }
+        val new = of(c, next, t.id, t.version).let { s -> edit(c, ThemeSet(s.doc, s.pictures, s.looks, t.file)) { put("variant", next.variantName); t.doc.opt("about")?.let { put("about", it) } } }
+        return left.fold(new) { s, l -> add(c, s, l, l.variantName, l.variant, l.variant in here) }
+    }
+
+    /** With another wallpaper for one of its looks, or without any. [dark]: only for what that is in the dark. */
+    fun hang(c: Context, t: ThemeSet, look: Int, picture: ByteArray?, dark: Boolean = false): ThemeSet {
+        val file = picture?.let { fileName(it, "wallpaper" + (if (look == 0) "" else "-$look") + (if (dark) "-dark" else "") + (if (t.pictures.keys.any { n -> n.startsWith("wallpaper") }) "-" + Integer.toHexString(it.contentHashCode()) else "")) }
+        return edit(c, t, t.pictures + (if (file != null) mapOf(file to picture) else emptyMap())) {
+            if (dark) { part(look).run { optJSONObject(DARK) ?: JSONObject().also { put(DARK, it) } }.put("wallpaper", file ?: NONE); return@edit }
+            // The others go on having what they had from the first.
+            if (look == 0) variants(this).filter { !it.has("wallpaper") }.forEach { v -> v.put("wallpaper", optString("wallpaper").ifEmpty { NONE }) }
+            if (file != null) part(look).put("wallpaper", file) else if (look == 0) remove("wallpaper") else part(look).put("wallpaper", NONE)
+        }
+    }
+
+    /** [new] in the place of [was], with the looks that the user has added to that. */
+    fun update(c: Context, was: ThemeSet, new: ThemeSet): ThemeSet {
+        val mine = variants(was.doc).filter { it.optBoolean(HERE) }; val there = new.looks.map { it.variant }
+        return if (mine.isEmpty()) new else edit(c, new, was.pictures + new.pictures) { val a = optJSONArray("variants") ?: JSONArray().also { put("variants", it) }; mine.filter { it.optString("id") !in there }.forEach(a::put) }
+    }
+
+    /** Whether version [a] is later than [b]. Numbers count as numbers: 1.10 comes after 1.9. */
+    fun later(a: String, b: String): Boolean {
+        fun parts(s: String) = Regex("\\d+").findAll(s).map { it.value.take(9).toInt() }.toList()
+        val x = parts(a); val y = parts(b)
+        for (i in 0 until maxOf(x.size, y.size)) { val d = (x.getOrNull(i) ?: 0) - (y.getOrNull(i) ?: 0); if (d != 0) return d > 0 }
+        return false
+    }
+    /** The version after this one: 1.2 becomes 1.3. */
+    fun next(version: String) = Regex("\\d+(?!.*\\d)").find(version)?.takeIf { it.value.length < 9 }?.let { version.replaceRange(it.range, "${it.value.toInt() + 1}") } ?: "$version 2"
 
     /** Nova's format, version 1, worked out from its own files. */
     private class Nova(private val o: JSONObject) {
@@ -164,26 +371,43 @@ class Themes(private val app: App) {
     fun kept() = dir.listFiles().orEmpty().map { it.name to it.lastModified() }.toSet()
 
     /** Kept themes by file name, in alphabetical order. */
-    fun all(): Map<String, Theme> = dir.listFiles().orEmpty().mapNotNull { f -> try { f.name to ThemeFile.read(app, f.readBytes()) } catch (_: IOException) { null } }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.second.name }).toMap()
+    fun all(): Map<String, ThemeSet> = dir.listFiles().orEmpty().mapNotNull { f -> try { f.name to ThemeFile.read(app, f.readBytes(), f.name) } catch (_: IOException) { null } }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.second.name }).toMap()
 
     /** The files themselves, for a backup. */
     fun files(): Map<String, ByteArray> = dir.listFiles().orEmpty().sortedBy { it.name }.mapNotNull { f -> try { f.name to f.readBytes() } catch (_: IOException) { null } }.toMap()
 
     /** Mira's own. */
-    fun ready(): List<Theme> = Ready.all(app)
+    fun ready(): List<ThemeSet> = Ready.all(app)
 
-    /** Tells the name of its file. */
-    fun keep(t: Theme): String {
+    /** Another state of one that is here already takes its place. Tells the name of its file. */
+    fun keep(t: ThemeSet): String {
         dir.mkdirs()
-        val same = all().entries.firstOrNull { it.value.name == t.name }?.key
-        return (same ?: fresh().name).also { File(dir, it).writeBytes(ThemeFile.write(t)) }
+        val file = t.file ?: all().entries.firstOrNull { it.value.id == t.id && t.id.isNotEmpty() }?.key ?: fresh().name
+        // Not half of it, should Mira be ended meanwhile.
+        val f = File(dir.parentFile, "theme.part"); f.writeBytes(ThemeFile.write(t)); if (!f.renameTo(File(dir, file))) throw IOException(file)
+        return file
     }
+    /** Keeps a look that the user has now under its name. One of theirs that has the same name is replaced by the next version of it. */
+    fun keep(t: Theme): String {
+        val same = named(t.name)
+        return keep(if (same == null) ThemeFile.of(app, t, newId()) else ThemeFile.of(app, Theme(t.name, t.author.ifEmpty { same.author }, t.settings, t.wallpaper, t.unknown, t.painted, pack = t.pack, dark = t.dark), same.id, ThemeFile.next(same.version), same.file))
+    }
+    /** The look as it is now, with [paper] as its wallpaper. If the theme in use has another half, that goes along. */
+    fun current(name: String, paper: ByteArray?): Theme {
+        val now = ThemeFile.current(app, name).copy(wallpaper = paper); val (dark, differs) = halves.other() ?: return now
+        val picture = if (paper == null) null to null else halves.paper(dark); val s = now.settings + differs.mapNotNull { (k, v) -> (v ?: P.byKey(k)?.default)?.let { k to it } }
+        val pack = (s[P.iconPack.key] as String).takeIf { it.isNotEmpty() }?.let { Pack(it, IconPack.installed(app)[it] ?: it) }
+        val other = Theme(name, "", s, picture.second ?: paper.takeIf { picture.first == null }, painted = picture.first, pack = pack)
+        return if (dark) now.copy(dark = other) else other.copy(dark = now)
+    }
+    fun named(name: String) = all().values.firstOrNull { it.name == name }
+    fun newId() = "my-" + java.util.UUID.randomUUID().toString().take(13)
     private fun fresh() = generateSequence(System.currentTimeMillis()) { it + 1 }.map { File(dir, "$it.miratheme") }.first { !it.exists() }
 
-    /** Adds themes from a backup, as they are: an icon pack may be installed later. One with the name of a theme that is here already is left out. */
+    /** Adds themes from a backup, as they are: an icon pack may be installed later. One that is here already is left out. */
     fun add(files: List<ByteArray>) {
-        val names = all().values.mapTo(HashSet()) { it.name }
-        for (f in files) { val t = try { ThemeFile.read(app, f) } catch (_: IOException) { continue }; if (names.add(t.name)) { dir.mkdirs(); fresh().writeBytes(f) } }
+        val there = all().values.mapTo(HashSet()) { it.id }
+        for (f in files) { val t = try { ThemeFile.read(app, f) } catch (_: IOException) { continue }; if (there.add(t.id)) { dir.mkdirs(); fresh().writeBytes(f) } }
     }
     fun drop(file: String) { File(dir, File(file).name).delete() }
 
@@ -193,14 +417,15 @@ class Themes(private val app: App) {
     fun use(c: Choice) {
         endTrial()
         val name = c.theme.name.ifEmpty { app.str(R.string.unnamed_theme) }
-        if (c.saveFirst) keep(ThemeFile.current(app, app.str(R.string.look_before, name, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))).copy(wallpaper = Paper.copy(app)))
-        if (c.keep && c.file == null) keep(c.theme)
+        if (c.saveFirst) keep(current(app.str(R.string.look_before, name, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))), Paper.copy(app)))
+        if (c.keep && c.set.file == null) keep(c.set)
         c.restyle?.let { app.prefs[P.styleOwnIcons] = it }
-        apply(with(c.theme, c.mine))
+        apply(with(c.theme, c.mine)) { put("id", c.set.id).put("variant", c.theme.variant).put("mine", JSONArray(c.mine.map { it.key })).put("hung", c.wallpaper) }
     }
 
-    /** Makes the theme's picture the wallpaper of the home screen. Not for the main thread. */
-    fun hang(t: Theme): Boolean {
+    /** Makes the theme's picture the wallpaper of the home screen: the one of the half that is on. Not for the main thread. */
+    fun hang(t: Theme): Boolean = put(t.half(isDark(t))).also { if (it) halves.hangs() }
+    private fun put(t: Theme): Boolean {
         if (t.wallpaper != null) return Paper.hang(app, t.wallpaper)
         return t.painted == null || Paper.hang(app, Wallpapers.forScreen(app, t.painted))
     }
@@ -211,55 +436,126 @@ class Themes(private val app: App) {
     /** Has the home screen look the way it would. What was there before is noted in a file, in case Mira is ended meanwhile. */
     fun tryOn(c: Choice) {
         endTrial()
-        val was = app.prefs.snapshot(); val then = earlier() + with(c.theme, c.mine).settings.filterKeys { it in ThemeFile.keys } + (c.restyle?.let { mapOf(P.styleOwnIcons.key to it) } ?: emptyMap())
+        val was = app.prefs.snapshot(); val t = with(c.theme, c.mine); val then = then(t, c.dark) + (c.restyle?.let { mapOf(P.styleOwnIcons.key to it) } ?: emptyMap()) +
+            // The other half than the one for now.
+            (c.dark?.takeIf { it != isDark(t) }?.let { mapOf(P.nightMode.key to if (it) "ALWAYS" else "OFF") } ?: emptyMap())
         trial.writeText(JSONObject().apply { then.keys.forEach { k -> put(k, JSONArray(listOf(json(was[k])))) } }.toString())
         app.prefs.restore(then); app.changed()
     }
     fun endTrial() {
         if (!trial.exists()) return
         try { val o = JSONObject(trial.readText()); app.prefs.restore(o.keys().asSequence().associateWith { value(o.getJSONArray(it).get(0)) }) } catch (_: JSONException) { }
-        trial.delete(); app.changed()
+        trial.delete(); app.changed(); turn()
     }
-    private fun json(v: Any?): Any = when (v) { null -> JSONObject.NULL; is Set<*> -> JSONArray(v); else -> v }
-    private fun value(v: Any): Any? = when (v) { JSONObject.NULL -> null; is JSONArray -> (0 until v.length()).map { v.getString(it) }.toSet(); else -> v }
+    /** Whether it would be dark if [t] were on now. */
+    fun isDark(t: Theme) = Look.isNight(Prefs(app, earlier() + t.settings))
+    /** Whether [t] is not always light or always dark. */
+    fun changes(t: Theme) = Prefs(app, earlier() + t.settings)[P.nightMode] in setOf("SYSTEM", "TIME")
+    /** The settings that would be others with [t], and what they would be. */
+    fun then(t: Theme, dark: Boolean? = null): Map<String, Any?> = earlier() + possible(t.half(dark ?: isDark(t))).filterKeys { it in ThemeFile.keys }
 
     /** Puts a theme on. What an earlier one changed is put back first, so that looks do not pile up, except where the user has since chosen something else. */
-    fun apply(t: Theme) {
+    fun apply(t: Theme, note: JSONObject.() -> Unit = {}) {
         undo()
-        val known = t.settings.filterKeys { it in ThemeFile.keys }
-        val was = app.prefs.snapshot()
-        before.writeText(JSONObject().apply { put("name", t.name); known.forEach { (k, v) -> put(k, JSONArray(listOf(json(was[k]), json(v)))) } }.toString())
+        val dark = isDark(t); val now = t.half(dark); val known = possible(now).filterKeys { it in ThemeFile.keys }
+        val was = app.prefs.snapshot(); halves.split(t, dark, was, ::lacks)
+        before.writeText(JSONObject().apply { put("name", t.name); note(); known.forEach { (k, v) -> put(k, JSONArray(listOf(json(was[k]), json(v)))) } }.toString())
+        if (P.iconPack.key in now.settings && P.iconPack.key !in known) await(now.settings[P.iconPack.key] as String)
         app.prefs.restore(known)
         app.changed()
+    }
+
+    // ---- Day and night -----------------------------------------------------------------------------------------------
+
+    private val halves = Halves(app)
+    /** To be called whenever dark mode may have begun or ended. */
+    fun turn() {
+        if (!halves.exist || trial.exists()) return
+        val dark = Look.isNight(app.prefs); val n = note; val next = try { halves.turn(dark, n, ::lacks) ?: return } catch (_: IOException) { return }
+        n?.let { before.writeText(it.toString()) }
+        app.prefs.restore(next)
+        halves.pack(dark)?.let { awaited.delete(); if (lacks(it)) await(it) }
+        app.changed()
+        // The user may have chosen another wallpaper since. Then it stays.
+        if (halves.hung) kotlin.concurrent.thread(name = "wallpaper") { val (painted, picture) = halves.paper(dark); if ((painted != null || picture != null) && put(Theme("", "", emptyMap(), picture, painted = painted))) halves.hangs() }
+    }
+    /** What there is to know about the theme in use, for a backup, and the same put back. Without anything, no theme is in use. */
+    fun state(): Map<String, ByteArray> = (if (canUndo) mapOf(before.name to before.readBytes()) else emptyMap()) + halves.keep()
+    fun restore(state: Map<String, ByteArray>) { awaited.delete(); before.delete(); state[before.name]?.let(before::writeBytes); halves.put(state); turn() }
+
+    // ---- Icon packs -----------------------------------------------------------------------------------------------
+
+    private fun await(pkg: String) = awaited.writeText(listOf(pkg, app.prefs[P.iconPack]).joinToString("\n"))
+    private fun lacks(pkg: Any?) = pkg is String && pkg.isNotEmpty() && pkg !in IconPack.installed(app)
+    /** The icon pack that [t] is made for, if it is not on this phone. */
+    fun missing(t: Theme): Pack? = (t.settings[P.iconPack.key] as? String)?.takeIf(::lacks)?.let { t.pack ?: Pack(it, it) } ?: t.dark?.let(::missing)
+    /** Icons stay as they are while there is no such pack. */
+    private fun possible(t: Theme) = if ((t.settings[P.iconPack.key] as? String)?.let(::lacks) == true) t.settings - P.iconPack.key else t.settings
+
+    /** The pack that the theme in use waits for, and which one there was. */
+    private val awaited = File(app.filesDir, "awaited-pack")
+    /** To be called when something was installed: that may be the icon pack of the theme in use. */
+    fun arrived() {
+        if (!awaited.exists()) return
+        val (pkg, was) = awaited.readText().split('\n').let { it[0] to it.getOrElse(1) { "" } }
+        if (app.prefs[P.iconPack] != was) { awaited.delete(); return } // the user has chosen another since
+        if (lacks(pkg)) return
+        awaited.delete(); val old = app.prefs.snapshot()[P.iconPack.key]
+        try { if (canUndo) before.writeText(JSONObject(before.readText()).put(P.iconPack.key, JSONArray(listOf(json(old), pkg))).toString()) } catch (_: JSONException) { }
+        app.prefs[P.iconPack] = pkg; app.changed()
     }
 
     /** The user's own choice for [p], whatever theme is on. Null if they have made none. */
     private fun <T : Any> own(p: Pref<T>): Any? = earlier().let { if (p.key in it) it[p.key] else app.prefs[p] }?.takeIf { it != p.default }
 
-    /** The shapes that [t] would take from the user. */
-    fun takes(t: Theme): List<Pref<String>> = listOf(P.iconShape, P.folderIconShape).filter { p -> val o = own(p); o != null && p.key in t.settings && t.settings[p.key] != o }
+    /** What [t] would take from the user: their shapes and their icon pack. */
+    fun takes(t: Theme): List<Pref<String>> = listOf(P.iconShape, P.folderIconShape, P.iconPack).filter { p -> val o = own(p); o != null && listOfNotNull(t, t.dark).any { p.key in it.settings && it.settings[p.key] != o } }
 
     /** [t], but with the user's own choice for these. */
-    fun with(t: Theme, mine: List<Pref<String>>) = Theme(t.name, t.author, t.settings + mine.mapNotNull { p -> own(p)?.let { p.key to it } }, t.wallpaper, t.unknown, t.painted)
+    fun with(t: Theme, mine: List<Pref<String>>) = if (mine.isEmpty()) t else mine.mapNotNull { p -> own(p)?.let { p.key to it } }.let { m -> t.copy(settings = t.settings + m, dark = t.dark?.run { copy(settings = settings + m) }) }
+
+    private val note: JSONObject? get() = try { if (canUndo) JSONObject(before.readText()) else null } catch (_: JSONException) { null }
 
     /** The name of the theme put on last, if any. */
-    val worn: String? get() = try { if (canUndo) JSONObject(before.readText()).optString("name") else null } catch (_: JSONException) { null }
+    val worn: String? get() = note?.optString("name")
+
+    /** Which of the looks of [set] is in use, or null if none is. */
+    fun wears(set: ThemeSet): Int? {
+        val o = note ?: return null
+        if (o.has("id")) return if (o.optString("id") == set.id) maxOf(0, set.looks.indexOfFirst { it.variant == o.optString("variant") }) else null
+        // One from before themes had an id is known by what it has set.
+        val now = P.all.mapNotNull { p -> o.optJSONArray(p.key)?.let { p.key to value(it.get(1)) } }.toMap()
+        return set.looks.indexOfFirst { l -> now.isNotEmpty() && l.settings.all { (k, v) -> now[k] == v } && now.keys.all { it in l.settings } }.takeIf { it >= 0 }
+    }
+
+    /** The one in use, but with another of its looks, and otherwise with what the user has ticked for it. */
+    fun again(set: ThemeSet, look: Int): Choice {
+        val o = note; val keys = o?.optJSONArray("mine")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(); val t = set.looks[look]; val now = wears(set)?.let { set.looks[it] }
+        // The user may have another wallpaper by now, so only one that is new counts.
+        fun differ(a: Theme?, b: Theme?) = a?.painted != b?.painted || !(a?.wallpaper contentEquals b?.wallpaper)
+        val other = now == null || differ(now, t) || differ(now.dark ?: now, t.dark ?: t) || halves.hung
+        return Choice(set, look, keep = false, mine = takes(t).filter { it.key in keys }, wallpaper = o?.optBoolean("hung") == true && other && t.hasWallpaper)
+    }
 
     /** What the settings that a theme has changed go back to. */
-    private fun earlier(): Map<String, Any?> = if (!canUndo) emptyMap() else try {
-            val o = JSONObject(before.readText())
-            val back = HashMap<String, Any?>()
-            for (p in P.all) { val a = o.optJSONArray(p.key) ?: continue; if (app.prefs[p] == value(a.get(1))) back[p.key] = value(a.get(0)) }
-            back
-        } catch (_: JSONException) { emptyMap() } // cannot be read, so there is nothing to go back to
+    private fun earlier(): Map<String, Any?> = note?.let { o ->
+        val back = HashMap<String, Any?>()
+        for (p in P.all) { val a = o.optJSONArray(p.key) ?: continue; if (app.prefs[p] == value(a.get(1))) back[p.key] = value(a.get(0)) }
+        back
+    } ?: emptyMap() // nothing to go back to, or it cannot be read
 
     fun undo() {
-        if (!canUndo) return
-        app.prefs.restore(earlier()); before.delete(); app.changed()
+        awaited.delete(); if (!canUndo) return halves.forget()
+        val back = earlier(); halves.forget(); app.prefs.restore(back); before.delete(); app.changed()
     }
 
     companion object {
         /** What is being tried on, for the page it came from to go on with. */
         var trying: Choice? = null
+
+        /** When it is dark, which is the same for both halves of a theme. */
+        val MODE = setOf(P.nightMode.key, P.nightStart.key, P.nightEnd.key)
+        internal fun json(v: Any?): Any = when (v) { null -> JSONObject.NULL; is Set<*> -> JSONArray(v); else -> v }
+        internal fun value(v: Any): Any? = when (v) { JSONObject.NULL -> null; is JSONArray -> (0 until v.length()).map { v.getString(it) }.toSet(); else -> v }
     }
 }

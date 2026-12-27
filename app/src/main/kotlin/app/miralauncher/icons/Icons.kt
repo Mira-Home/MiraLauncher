@@ -288,6 +288,9 @@ class Icons(private val app: App) {
     /** One of these in the look of the others. [style] is off for those that stay as the user picked them. */
     private fun picture(m: Moving, t: LocalDateTime, style: Boolean, cut: String = app.prefs.shape(P.iconShape)): Bitmap? = m.draw(t, seconds())?.let { d -> if (m.packed) draw { c -> d.fit(c, normalize(d)) }.let { if (style) styled(it) else it } else if (style) shape(d) else plain(d, cut) }
 
+    /** One of these as it is now, the way it looks if the user picks it. */
+    fun now(m: Moving): Bitmap? = try { picture(m, LocalDateTime.now(), false) } catch (_: RuntimeException) { null }
+
     /** Reads the chosen pack without holding anything up, and then goes over to it. Large ones take a while. */
     fun changePack(updated: Boolean = false) {
         val name = app.prefs[P.iconPack]

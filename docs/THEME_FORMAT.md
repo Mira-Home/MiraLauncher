@@ -1,0 +1,384 @@
+# Mira's theme format
+
+A Mira theme is a text file that you can read and change with any text editor, perhaps with a wallpaper or two beside it. This page explains
+what can be in there. You don't need to know any of it to use themes: you can also set everything up in Mira and save the look.
+
+- [Change a theme in three steps](#change-a-theme-in-three-steps)
+- [A small theme](#a-small-theme)
+- [What a theme file has](#what-a-theme-file-has)
+- [Colors and the palette](#colors-and-the-palette)
+- [Variants](#variants)
+- [Wallpapers](#wallpapers)
+- [Icon packs](#icon-packs)
+- [Versions of a theme](#versions-of-a-theme)
+- [Older and newer versions of Mira](#older-and-newer-versions-of-mira)
+- [All the names](#all-the-names)
+
+## Change a theme in three steps
+
+1. In Mira, go to Settings › Colors and themes and tap a theme, then the menu at the top right, then **Save to a file**. Any theme will do as a
+   start, including the ones that come with Mira. You can also save what you have now with **Save this look**.
+2. The file ends in `.miratheme` and is a zip archive. Unpack it (if your computer won't, change the ending to `.zip` first) and open
+   `theme.json` with a text editor.
+3. Change what you like, and open the result with **Import a theme** in Mira. If your theme has no wallpaper of its own, `theme.json` alone is
+   enough. Otherwise pack it and the pictures into a zip archive again.
+
+If Mira cannot read the file, it tells you the line with the mistake. If a name or a value in it is wrong, everything else still works, and the
+page of the theme lists what was left out and what you may have meant.
+
+You may write notes in the file, after `//` or between `/*` and `*/`. They're lost when Mira itself changes the theme, for example when you rename it there.
+
+## A small theme
+
+This is a complete theme:
+
+```json
+{
+  "format": 2,
+  "name": "Moss",
+  "author": "Your name",
+  "version": "1.0",
+  "palette": {
+    "paper": "#17211A",
+    "ink": "#DCE8D8"
+  },
+  "look": {
+    "home": { "labelColor": "$ink", "pageDotsColor": "$ink" },
+    "drawer": { "color": "$paper", "labelColor": "$ink" },
+    "folders": { "color": "$paper 90%", "labelColor": "$ink" },
+    "icons": { "style": "glyph", "tile": "$paper", "glyph": "$ink", "shape": "circle" },
+    "dark": { "mode": "always", "color": "$paper" }
+  }
+}
+```
+
+A theme changes only what it names. All else stays the way the user has it.
+
+## What a theme file has
+
+| Name | What it is |
+|---|---|
+| `format` | The version of this format: `2`. It has nothing to do with the version of your theme |
+| `id` | Tells your theme from all others, even if it gets another name. Anything will do, such as `"yourname.moss"`. Keep it the same in every version of the theme |
+| `name` | What the theme is called |
+| `author` | Who made it |
+| `version` | Which version of the theme this is, such as `"1.2"`: see [below](#versions-of-a-theme) |
+| `about` | A sentence or two for the page of the theme |
+| `variant` | What the look in this file is called if there are variants of it, such as `"Cyan"` |
+| `wallpaper` | See [Wallpapers](#wallpapers) |
+| `palette` | Colors with a name: see [below](#colors-and-the-palette) |
+| `look` | The look itself: see [All the names](#all-the-names) |
+| `everythingElse` | With `"default"`, whatever the theme doesn't name goes back to how Mira comes, instead of staying the way the user has it |
+| `variants` | See [Variants](#variants) |
+
+All of them can be left out, except that a theme needs a `look` or `variants`. `help` is only the address of this page.
+
+## Colors and the palette
+
+A color is written in one of these ways:
+
+| Written as | What it is |
+|---|---|
+| `"#1D0F3A"` | Red, green and blue |
+| `"#801D0F3A"` | The same, but see-through: the first two digits tell how solid it is, from `00` to `FF` |
+| `"$ink"` | The color of that name in the palette |
+| `"$ink 60%"` | The same, 60 percent solid |
+
+The palette is there so that you change a color in one place. You choose the names in it.
+
+## Variants
+
+A theme can have several looks that have most in common. A variant only says what is different, so one with other icon colors can be as short as this:
+
+```json
+{
+  "format": 2,
+  "name": "Neon",
+  "variant": "Cyan",
+  "palette": { "ink": "#F6E3FF", "glyph": "#3DEBFA" },
+  "look": {
+    "home": { "labelColor": "$ink" },
+    "icons": { "style": "glyph", "tile": "#371A70", "glyph": "$glyph" }
+  },
+  "variants": [
+    { "id": "yellow", "name": "Yellow", "palette": { "ink": "#7DF3FF", "glyph": "#FFE14A" } },
+    { "id": "round", "name": "Round", "look": { "icons": { "shape": "circle" } } }
+  ]
+}
+```
+
+Each variant can have a `palette`, a `look` and a `wallpaper` of its own, and all of them are optional. Its `id` tells it from the others, so keep it the same when
+you give the variant another name.
+
+## Wallpapers
+
+`"wallpaper": "forest.jpg"` is a picture of that name beside `theme.json`, in the same archive. JPEG, PNG and WebP work.
+
+`"wallpaper": "mira:neon"` is one of the wallpapers that Mira paints itself, in the size of each screen: `mira:glass`, `mira:ink`, `mira:chalk`, `mira:mira`, `mira:aurora`,
+`mira:dune`, `mira:forest`, `mira:blossom`, `mira:lagoon`, `mira:neon`, `mira:blueprint` or `mira:retro`.
+
+A variant that names no wallpaper has the one of the theme. With `"wallpaper": "none"` it has none.
+
+## Icon packs
+
+A theme can name an icon pack that it is made for, but never brings it along:
+
+```json
+"icons": { "pack": { "package": "com.example.iconpack", "name": "Example Icons" } }
+```
+
+`package` is the name of the pack in the app store: it's in the address of its page. Users who don't have the pack see its `name` and a button that leads to it.
+The theme works without it, and starts to use it as soon as it's installed. That's why it makes sense to choose a `style` that goes with the theme, too.
+
+With `"pack": "none"`, icons are shown without any pack. A theme that says nothing about packs leaves the user's alone.
+
+## Versions of a theme
+
+When you change a theme that others already use, give it a higher `version` and keep its `id`. Whoever opens the new file is told which version they
+have and which one this is, and can update theirs. Variants that they have added themselves stay.
+
+A version can be written however you like. What counts are the numbers in it, from left to right: `1.10` comes after `1.9`.
+
+## Older and newer versions of Mira
+
+- Names in this format are never changed or taken away, so a theme that works today also works in later versions of Mira.
+- Later versions of Mira may know more names. If a theme uses one that your Mira doesn't know, it leaves that out, tells you so, and uses the rest. It
+  stays in the file, even if you change the theme in Mira.
+- `format` goes up only if older versions could not make sense of a theme at all. They then say that they're too old for it.
+- Themes saved with Mira 0.4, which had a format of its own, still work. Mira turns them into this one when you change them. The other way round, Mira
+  0.4 can't use themes in this format, and says so. To let it know, Mira puts a second small file into the archive, `mira-theme.json`. You can leave that out.
+- Mira also reads `.novatheme` files.
+
+## All the names
+
+These go into `look`, in groups. The last column is how it is in Mira if nobody has changed it.
+
+### Shapes
+
+| Name | Shape |
+|---|---|
+| `default` | The shape that the phone gives icons |
+| `circle`, `square`, `pentagon`, `hexagon`, `heptagon`, `octagon` | What the name says |
+| `hexagon-tall` | A hexagon that stands on its tip |
+| `squircle` | Between a square and a circle |
+| `rounded` | A square with round corners |
+| `teardrop` | A circle with one corner |
+| `cylinder`, `flower`, `pebble`, `vessel` | Roughly what the name says |
+| `crop` | A square with its corners cut off |
+| `custom` | Each corner its own way: see `cornerTopLeft` and the others |
+| `pack` | The shape that the icon pack uses |
+
+### `home`
+
+The home screen.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `iconSize` | Size of the icons, in percent | 10 to 400 | `100` |
+| `iconSizeAsHome` | Has no effect here | `true`, `false` | `false` |
+| `labels` | Whether names are shown | `true`, `false` | `true` |
+| `labelSize` | Size of the names | 1 to 100 | `13` |
+| `labelColor` | Color of the names | a color | `#FFFFFF` |
+| `labelShadow` | Shadow behind the names | `true`, `false` | `true` |
+| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, or any other font that the phone has | `sans-serif-condensed` |
+| `labelOneLine` | Long names are cut off rather than wrapped | `true`, `false` | `true` |
+| `pageDots` | What tells the pages apart | `dots`, `circle`, `line`, `none` | `dots` |
+| `pageDotsColor` | Its color | a color | `#FFFFFF` |
+| `searchBarColor` | Color of the search bar | a color | `#F2FFFFFF` |
+| `searchBarRadius` | How round its corners are | 0 to 200 | `28` |
+| `searchBarOutline` | A thin line around it | `true`, `false` | `false` |
+| `searchBarShadow` | A shadow below it | `true`, `false` | `false` |
+
+### `dock`
+
+The dock.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `iconSize` | Size of the icons, in percent | 10 to 400 | `100` |
+| `iconSizeAsHome` | Icons are as large as on the home screen, whatever `iconSize` says | `true`, `false` | `false` |
+| `labels` | Whether names are shown | `true`, `false` | `false` |
+| `labelSize` | Size of the names | 1 to 100 | `13` |
+| `labelColor` | Color of the names | a color | `#FFFFFF` |
+| `labelShadow` | Shadow behind the names | `true`, `false` | `true` |
+| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, or any other font that the phone has | `sans-serif-condensed` |
+| `labelOneLine` | Long names are cut off rather than wrapped | `true`, `false` | `true` |
+| `color` | What lies behind the icons. `#00000000` is nothing | a color | `#00000000` |
+| `radius` | How round its corners are | 0 to 200 | `0` |
+| `corners` | Which of its corners are round | a list of `top-left`, `top-right`, `bottom-right`, `bottom-left` | all of them |
+| `shadow` | A shadow above it | `true`, `false` | `false` |
+
+### `drawer`
+
+The app drawer.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `iconSize` | Size of the icons, in percent | 10 to 400 | `100` |
+| `iconSizeAsHome` | Icons are as large as on the home screen, whatever `iconSize` says | `true`, `false` | `false` |
+| `labels` | Whether names are shown | `true`, `false` | `true` |
+| `labelSize` | Size of the names | 1 to 100 | `13` |
+| `labelColor` | Color of the names | a color | `#202124` |
+| `labelShadow` | Shadow behind the names | `true`, `false` | `false` |
+| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, or any other font that the phone has | `sans-serif-condensed` |
+| `labelOneLine` | Long names are cut off rather than wrapped | `true`, `false` | `true` |
+| `color` | What lies behind the apps | a color | `#F5FFFFFF` |
+| `card` | Apps lie on a card | `true`, `false` | `false` |
+| `cardForEach` | Each app has a card of its own | `true`, `false` | `false` |
+| `cardColor` | Color of the cards | a color | `#FFFFFF` |
+| `searchColor` | Color of the search bar | a color, `"auto"` | `auto` |
+| `searchRadius` | How round its corners are | 0 to 200 | `23` |
+| `searchOutline` | A thin line around it | `true`, `false` | `false` |
+| `searchShadow` | A shadow below it | `true`, `false` | `false` |
+| `tabs` | Style of the tabs | `plain`, `classic` | `plain` |
+
+### `folders`
+
+Folders.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `iconSize` | Size of the icons, in percent | 10 to 400 | `100` |
+| `iconSizeAsHome` | Icons are as large as on the home screen, whatever `iconSize` says | `true`, `false` | `false` |
+| `labels` | Whether names are shown | `true`, `false` | `true` |
+| `labelSize` | Size of the names | 1 to 100 | `13` |
+| `labelColor` | Color of the names | a color | `#202124` |
+| `labelShadow` | Shadow behind the names | `true`, `false` | `false` |
+| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, or any other font that the phone has | `sans-serif-condensed` |
+| `labelOneLine` | Long names are cut off rather than wrapped | `true`, `false` | `true` |
+| `preview` | What a folder's icon shows | `grid`, `grid-9`, `stack`, `fan`, `line`, `ring-5`, `ring-9`, `first`, `none` | `grid` |
+| `shape` | Shape of the icon: one of the [shapes](#shapes), or `none` | a shape, `none` | `circle` |
+| `shapeSquircle` | How round a squircle is | 0 to 100 | `44` |
+| `shapeRounded` | How round the corners of a rounded square are | 0 to 50 | `22` |
+| `shapeTeardrop` | How round the tip of a teardrop is | 0 to 50 | `12` |
+| `shapeCylinder` | How high the ends of a cylinder are | 5 to 50 | `20` |
+| `shapeHexagon` | How round the corners of a hexagon are | 0 to 50 | `0` |
+| `shapeOctagon` | The same for an octagon | 0 to 50 | `0` |
+| `shapePentagon` | The same for a pentagon | 0 to 50 | `0` |
+| `shapeHeptagon` | The same for a heptagon | 0 to 50 | `0` |
+| `shapeHexagonTall` | The same for a hexagon that stands on its tip | 0 to 50 | `0` |
+| `shapeFlower` | How deep the petals of a flower are | 2 to 18 | `10` |
+| `shapeCrop` | How much of the corners is cut off | 4 to 40 | `16` |
+| `shapeCustom` | How large the corners of the custom shape are | 10 to 100 | `44` |
+| `iconColor` | Color of the icon | a color | `#CCFFFFFF` |
+| `iconLikeWindow` | The icon has the color of the open folder | `true`, `false` | `false` |
+| `iconOutline` | A thin line around the icon | `true`, `false` | `false` |
+| `color` | Color of an open folder | a color | `#F5FFFFFF` |
+| `radius` | How round its corners are | 0 to 200 | `24` |
+| `shadow` | A shadow below it | `true`, `false` | `true` |
+
+### `icons`
+
+App icons.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `pack` | The icon pack: see [above](#icon-packs) | an icon pack, `"none"` | `none` |
+| `style` | `glyph` draws all icons in one color, `liquid`, `glass-color` and `glass` make them of glass | `normal`, `glyph`, `liquid`, `glass-color`, `glass` | `normal` |
+| `themed` | Android's own themed icons, on Android 13 and newer. Only with the style `normal` | `true`, `false` | `false` |
+| `themeEveryApp` | Apps that bring no themed icon get one as well | `true`, `false` | `true` |
+| `tile` | With the style `glyph`: what icons are drawn on | a color | `#F4F2EC` |
+| `glyph` | With the style `glyph`: what they are drawn in | a color | `#202124` |
+| `manyTiles` | Each icon gets the closest of the six colors below, instead of `tile` | `true`, `false` | `false` |
+| `tile1` | The first of them | a color | `#D9552F` |
+| `tile2` | The second | a color | `#E98A3C` |
+| `tile3` | The third | a color | `#F0B445` |
+| `tile4` | The fourth | a color | `#4E9A8E` |
+| `tile5` | The fifth | a color | `#2F6072` |
+| `tile6` | The sixth. It should be a quiet one: icons without a color get it | a color | `#6A3B2A` |
+| `shape` | One of the [shapes](#shapes) | a shape | `default` |
+| `shapeSquircle` | How round a squircle is | 0 to 100 | `44` |
+| `shapeRounded` | How round the corners of a rounded square are | 0 to 50 | `22` |
+| `shapeTeardrop` | How round the tip of a teardrop is | 0 to 50 | `12` |
+| `shapeCylinder` | How high the ends of a cylinder are | 5 to 50 | `20` |
+| `shapeHexagon` | How round the corners of a hexagon are | 0 to 50 | `0` |
+| `shapeOctagon` | The same for an octagon | 0 to 50 | `0` |
+| `shapePentagon` | The same for a pentagon | 0 to 50 | `0` |
+| `shapeHeptagon` | The same for a heptagon | 0 to 50 | `0` |
+| `shapeHexagonTall` | The same for a hexagon that stands on its tip | 0 to 50 | `0` |
+| `shapeFlower` | How deep the petals of a flower are | 2 to 18 | `10` |
+| `shapeCrop` | How much of the corners is cut off | 4 to 40 | `16` |
+| `shapeCustom` | How large the corners of the custom shape are | 10 to 100 | `44` |
+| `cornerTopLeft` | A corner of the custom shape | `circle`, `squircle`, `rounded`, `square`, `cut` | `rounded` |
+| `cornerTopRight` | Another | `circle`, `squircle`, `rounded`, `square`, `cut` | `rounded` |
+| `cornerBottomRight` | Another | `circle`, `squircle`, `rounded`, `square`, `cut` | `rounded` |
+| `cornerBottomLeft` | Another | `circle`, `squircle`, `rounded`, `square`, `cut` | `rounded` |
+| `missingShape` | For apps that are not installed: one of the [shapes](#shapes), or `same` as the others | a shape, `same` | `hexagon` |
+| `shadow` | A shadow below icons | `true`, `false` | `false` |
+| `preferRound` | Older apps show their round icon, if they have one | `true`, `false` | `false` |
+| `reshape` | Older icons are put into the shape, too | `true`, `false` | `true` |
+| `sameSize` | Icons that are drawn larger or smaller than others are evened out | `true`, `false` | `true` |
+| `maskOthers` | Apps that the icon pack does not cover are made to match it | `true`, `false` | `true` |
+| `frames` | How they are: `fill` enlarges them, `continue` paints what could lie beyond their edges, `match` puts a plain color behind them, `pack` uses the pack's own frame | `fill`, `continue`, `match`, `none`, `pack` | `fill` |
+| `fillSize` | With `continue`: size of the icon in its frame, in percent | 10 to 100 | `90` |
+| `fillBorder` | With `continue`: what becomes of a border that the icon has | `keep`, `remove`, `continue` | `keep` |
+| `fillGrain` | With `continue`: how much texture is added | `none`, `light`, `full` | `full` |
+| `fillBehind` | With `continue`: what lies behind an icon that has no background | `pale`, `pack`, `color` | `pale` |
+| `fillColor` | With `"fillBehind": "color"`: which color | a color | `#FFFFFF` |
+
+### `menus`
+
+Menus.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `color` | Color of the menus that open when an icon is held | a color | `#FFFFFF` |
+| `radius` | How round their corners are | 0 to 200 | `16` |
+
+### `search`
+
+The search page.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `color` | Behind the search results | a color | `#F6F6F8` |
+| `darkColor` | The same in dark mode | a color | `#16181D` |
+| `radius` | How round the cards with results are | 0 to 200 | `24` |
+
+### `badges`
+
+Notification badges.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `style` | `number` tells how many notifications there are, `icon` shows theirs | `off`, `number`, `dot`, `icon` | `off` |
+| `position` | In which corner of the icon | `top-left`, `top-right`, `bottom-right`, `bottom-left` | `top-right` |
+| `size` | Size, in percent | 10 to 400 | `100` |
+| `radius` | How round they are: 100 is a circle | 0 to 100 | `100` |
+| `outline` | A thin line around them | `true`, `false` | `false` |
+| `color` | Their color | a color | `#D93025` |
+| `colorOfIcon` | They have the color of the app's icon instead | `true`, `false` | `true` |
+| `textColor` | Color of the number | a color, `"auto"` | `auto` |
+| `outlineColor` | Color of the line | a color, `"auto"` | `auto` |
+
+### `dark`
+
+Dark mode.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `mode` | When it is dark. `time` is from one time of the day to another | `off`, `always`, `system`, `time` | `system`, or `off` before Android 10 |
+| `from` | With `time`: when it begins | a time, as in `"21:30"` | `20:00` |
+| `to` | With `time`: when it ends | a time, as in `"21:30"` | `07:00` |
+| `appliesTo` | What is dark then | a list of `search-bar`, `drawer`, `drawer-icon`, `folders`, `search`, `menus` | all of them |
+| `color` | Whatever has no color of its own below has this one | a color | `#121212` |
+| `black` | All of it is pure black, whatever its colors are | `true`, `false` | `false` |
+| `blackExcept` | Names of settings that keep their color, such as `["dark.dock"]` | a list of names | none |
+| `dock` | Color of the dock | a color, `"auto"` | `auto` |
+| `searchBar` | Color of the search bar on the home screen | a color, `"auto"` | `auto` |
+| `drawer` | Color of the app drawer | a color, `"auto"` | `auto` |
+| `drawerCard` | Color of the cards in it | a color, `"auto"` | `auto` |
+| `drawerSearch` | Color of its search bar | a color, `"auto"` | `auto` |
+| `folderIcon` | Color of a folder's icon | a color, `"auto"` | `auto` |
+| `folders` | Color of an open folder | a color, `"auto"` | `auto` |
+| `menus` | Color of the menus | a color, `"auto"` | `auto` |
+
+### `all`
+
+Everything at once.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `glass` | Panels look like glass | `true`, `false` | `false` |
+| `wallpaperColors` | Colors are taken from the wallpaper | `true`, `false` | `false` |
+| `wallpaperColorsExcept` | Names of settings that keep their color, such as `["home.labelColor"]` | a list of names | none |

@@ -79,7 +79,7 @@ class WholeBackupTest {
     private fun settings(layout: Boolean) = p.snapshot().filterKeys { (it in Store.LAYOUT_KEYS || it in Store.DRAWER_KEYS) == layout && it != P.onboarded.key }
         // One that was never touched, and one that is as it comes, are the same.
         .filter { (k, v) -> P.byKey(k)!!.default != v }
-    private fun looks() = themes.all().values.map { listOf(it.name, it.author, it.settings, bytes(it.wallpaper)) }
+    private fun looks() = themes.all().values.map { listOf(it.id, it.name, it.author, it.first.settings, bytes(it.first.wallpaper)) }
     private fun everything() = listOf(layout(), drawer(), settings(true), settings(false))
 
     private fun until(what: String, done: () -> Boolean) { for (i in 0 until 200) { settle(); if (done()) return; Thread.sleep(20) }; fail("waited for $what in vain") }

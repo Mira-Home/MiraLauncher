@@ -64,7 +64,7 @@ object Paper {
     fun settable(c: Context) = has(c) && WallpaperManager.getInstance(c).isSetWallpaperAllowed
 
     /** The number of the wallpaper, or null for one that moves or that cannot be told apart. */
-    private fun present(c: Context): Int? = WallpaperManager.getInstance(c).let { m -> if (!has(c) || m.wallpaperInfo != null) null else m.getWallpaperId(HOME).takeIf { it > 0 } }
+    fun present(c: Context): Int? = WallpaperManager.getInstance(c).let { m -> if (!has(c) || m.wallpaperInfo != null) null else m.getWallpaperId(HOME).takeIf { it > 0 } }
 
     /** Whether there is a wallpaper that is a picture. */
     fun still(c: Context) = has(c) && WallpaperManager.getInstance(c).wallpaperInfo == null

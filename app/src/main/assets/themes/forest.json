@@ -1,0 +1,77 @@
+{
+  "help": "https://github.com/Mira-Home/MiraLauncher/blob/main/docs/THEME_FORMAT.md",
+  "format": 2,
+  "id": "mira.forest",
+  "name": "Forest",
+  "author": "Mira",
+  "version": "1",
+  "wallpaper": "mira:forest",
+  "palette": {
+    "paper": "#10271F",
+    "card": "#1C3A30",
+    "field": "#2A4C40",
+    "ink": "#E4F0E2",
+    "homeInk": "#FFFFFF"
+  },
+  "look": {
+    "home": {
+      "labelColor": "$homeInk",
+      "labelShadow": true,
+      "pageDotsColor": "$homeInk",
+      "searchBarColor": "$card"
+    },
+    "dock": {
+      "labelColor": "$homeInk",
+      "labelShadow": true,
+      "color": "#00000000"
+    },
+    "drawer": {
+      "labelColor": "$ink",
+      "color": "$paper",
+      "searchColor": "$field"
+    },
+    "folders": {
+      "labelColor": "$ink",
+      "shape": "pebble",
+      "iconColor": "#8FB59F",
+      "color": "$card"
+    },
+    "icons": {
+      "style": "glyph",
+      "tile": "#DCEBDA",
+      "glyph": "#1F4436",
+      "manyTiles": false,
+      "shape": "pebble"
+    },
+    "menus": {
+      "color": "$card"
+    },
+    "search": {
+      "color": "$paper",
+      "darkColor": "$paper"
+    },
+    "badges": {
+      "color": "#E8A948",
+      "colorOfIcon": false,
+      "textColor": "auto",
+      "outlineColor": "auto"
+    },
+    "dark": {
+      "mode": "always",
+      "color": "$paper",
+      "black": false,
+      "dock": "auto",
+      "searchBar": "$card",
+      "drawer": "auto",
+      "drawerCard": "auto",
+      "drawerSearch": "$field",
+      "folderIcon": "auto",
+      "folders": "$card",
+      "menus": "$card"
+    },
+    "all": {
+      "glass": false,
+      "wallpaperColors": false
+    }
+  }
+}

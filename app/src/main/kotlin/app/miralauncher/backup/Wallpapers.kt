@@ -15,6 +15,8 @@ object Wallpapers {
     const val GLASS = "GLASS"; const val INK = "INK"; const val CHALK = "CHALK"; const val MIRA = "MIRA"; const val AURORA = "AURORA"; const val DUNE = "DUNE"; const val FOREST = "FOREST"
     const val BLOSSOM = "BLOSSOM"; const val LAGOON = "LAGOON"; const val NEON = "NEON"; const val BLUEPRINT = "BLUEPRINT"; const val RETRO = "RETRO"
 
+    val names = setOf(GLASS, INK, CHALK, MIRA, AURORA, DUNE, FOREST, BLOSSOM, LAGOON, NEON, BLUEPRINT, RETRO)
+
     fun paint(name: String, w: Int, h: Int): Bitmap = createBitmap(w, h).also { Scene(it).paint(name) }
 
     /** In the size of this phone's screen, held upright. */

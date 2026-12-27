@@ -175,7 +175,7 @@ class PickerActivity : ShadedActivity() {
     /** Calendars, clocks and the weather, for any app. */
     private fun moving(packs: List<Pair<String, String>>) {
         title = str(R.string.moving_icons)
-        fun choice(name: String, section: String, m: Moving) = Choice(name, section, picture = { m.bytes().let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) { finishIcon(m) }
+        fun choice(name: String, section: String, m: Moving) = Choice(name, section, alive = { m.moment(java.time.LocalDateTime.now(), app.icons.seconds()) }, picture = { m.bytes().let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) { finishIcon(m) }
         val own = Moving.OWN.map { (k, n) -> choice(str(n), "", Moving.own(k)) }; val list = list(own + WeatherIcons.OWN.map { (k, n) -> weather(str(n), "", k, null) })
         // Icon packs can be large.
         IconGrid.loader.execute {
@@ -199,8 +199,8 @@ class PickerActivity : ShadedActivity() {
         val here = app.apps.all.associate { it.component.packageName to it.original }
         // Large packs have thousands of icons.
         IconGrid.loader.execute {
-            val found = IconPack.load(this, pkg)?.let { choices(it, here) }.orEmpty()
-            IconGrid.main.post { if (!isDestroyed && title == name) grid(found, true) }
+            val p = IconPack.load(this, pkg); val found = p?.let { choices(it, here) }.orEmpty(); val first = p?.let(::made)
+            IconGrid.main.post { if (!isDestroyed && title == name) grid(found, true, first) }
         }
     }
 
@@ -211,18 +211,29 @@ class PickerActivity : ShadedActivity() {
 
     private var icons: IconGrid? = null
 
-    private fun grid(choices: List<IconChoice>, slow: Boolean) {
-        icons = IconGrid(this, choices, slow) { c -> c.moving?.invoke()?.let(::finishIcon) ?: c.load()?.let(::finishIcon) }
+    private fun grid(choices: List<IconChoice>, slow: Boolean, made: Made? = null) {
+        icons = IconGrid(this, choices, slow, made) { c -> c.moving?.invoke()?.let(::finishIcon) ?: c.load()?.let(::finishIcon) }
         shown = null; setContentView(icons); invalidateOptionsMenu()
     }
 
     /** Named after the app it is for, if that is here. Otherwise the picture's own name says more than the package. */
     private fun choices(pack: IconPack, here: Map<String, String>): List<IconChoice> {
         val users = pack.users()
-        return pack.names().map { n ->
+        return pack.every().map { (n, m) ->
             val pkgs = users[n].orEmpty(); val mine = pkgs.mapNotNull(here::get).distinct(); val own = Names.ofIcon(n)
-            IconChoice(mine.singleOrNull() ?: own ?: pkgs.firstOrNull()?.let(Names::guess) ?: n, mine + listOfNotNull(own, n)) { pack.drawable(n)?.let(::bitmap) }
+            icon(n, mine.singleOrNull() ?: own ?: pkgs.firstOrNull()?.let(Names::guess) ?: n.trim('_'), mine + listOfNotNull(own, n), m, pack)
         }
+    }
+    private fun icon(n: String, name: String, words: List<String>, m: Moving?, pack: IconPack) = IconChoice(name, words, m?.let { { it } }, m) { if (m != null) app.icons.now(m) else pack.drawable(n)?.let(::bitmap) }
+
+    /** The icons that [pack] has for the app that this is about. */
+    private fun made(pack: IconPack): Made? {
+        val c = intent.getStringExtra(EXTRA_APP)?.let(android.content.ComponentName::unflattenFromString) ?: return null
+        val same = app.apps.all.filter { it.component.packageName == c.packageName }; val e = same.firstOrNull { it.component == c } ?: same.singleOrNull()
+        val label = e?.label ?: app.store.nameOf(c.packageName)
+        // An app that a shortcut belongs to counts as a whole.
+        val all = pack.made(e?.component ?: c, e == null || app.apps.alone(e)).map { (n, m) -> icon(n, Names.ofIcon(n) ?: n.trim('_'), emptyList(), m, pack) }
+        return if (all.isEmpty()) null else Made(str(R.string.made_for, label), all)
     }
 
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
@@ -261,6 +272,11 @@ class PickerActivity : ShadedActivity() {
         const val EXTRA_MODE = "mode"; const val TARGET = "target"; const val ICON = "icon"; const val ACTION = "action"; const val SCREEN = "screen"; const val WIDGET = "widget"
         /** What the choice is for, and what is set now. */
         const val EXTRA_TITLE = "title"; const val EXTRA_NOW = "now"
+        /** The app that an icon is for, if it is for one. */
+        const val EXTRA_APP = "app"
+        /** In the place of an activity that nobody knows. */
+        const val ANY = "any"
+        fun icon(c: Context, of: android.content.ComponentName? = null): Intent = Intent(c, PickerActivity::class.java).putExtra(EXTRA_MODE, ICON).apply { if (of != null) putExtra(EXTRA_APP, of.flattenToString()) }
         fun target(c: Context, title: String, now: String?) = Intent(c, PickerActivity::class.java).putExtra(EXTRA_MODE, TARGET).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_NOW, now.orEmpty())
         private val PARTS = listOf(R.string.search, R.string.page_home, R.string.actions_phone)
         private fun part(a: Action) = when (a) {

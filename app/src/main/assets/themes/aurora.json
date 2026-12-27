@@ -1,0 +1,72 @@
+{
+  "help": "https://github.com/Mira-Home/MiraLauncher/blob/main/docs/THEME_FORMAT.md",
+  "format": 2,
+  "id": "mira.aurora",
+  "name": "Aurora",
+  "author": "Mira",
+  "version": "1",
+  "wallpaper": "mira:aurora",
+  "palette": {
+    "paper": "#D9071A22",
+    "card": "#590B2C38",
+    "window": "#F90C2833",
+    "field": "#33A8FFE0",
+    "ink": "#E6FFF6",
+    "folder": "#4D6CF0C0"
+  },
+  "look": {
+    "home": {
+      "searchBarColor": "$card"
+    },
+    "dock": {
+      "color": "$card",
+      "radius": 28,
+      "corners": ["bottom-left", "bottom-right", "top-left", "top-right"]
+    },
+    "drawer": {
+      "labelColor": "$ink",
+      "color": "$paper",
+      "searchColor": "$field"
+    },
+    "folders": {
+      "labelColor": "$ink",
+      "shape": "circle",
+      "iconColor": "$folder",
+      "color": "$window"
+    },
+    "icons": {
+      "style": "glyph",
+      "tile": "#C00F3643",
+      "glyph": "#A6FFD9",
+      "manyTiles": false,
+      "shape": "circle"
+    },
+    "menus": {
+      "color": "#FB102E39"
+    },
+    "search": {
+      "color": "#EB071A22",
+      "darkColor": "#EB071A22"
+    },
+    "badges": {
+      "color": "#3BE8A4",
+      "colorOfIcon": false
+    },
+    "dark": {
+      "mode": "always",
+      "color": "#071A22",
+      "black": false,
+      "dock": "$card",
+      "searchBar": "$card",
+      "drawer": "$paper",
+      "drawerSearch": "$field",
+      "folderIcon": "$folder",
+      "folders": "$window",
+      "menus": "#FB102E39"
+    },
+    "all": {
+      "glass": true,
+      "wallpaperColors": false
+    }
+  }
+}

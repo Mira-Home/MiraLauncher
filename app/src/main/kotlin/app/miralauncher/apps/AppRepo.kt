@@ -12,6 +12,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import app.miralauncher.App
 import app.miralauncher.Report
+import app.miralauncher.backup.Themes
 import app.miralauncher.model.GroupTree
 import app.miralauncher.model.GroupType
 import app.miralauncher.model.ItemType
@@ -52,7 +53,7 @@ class AppRepo(private val app: App) {
         reload()
         launcherApps.registerCallback(object : LauncherApps.Callback() {
             override fun onPackageRemoved(p: String, u: UserHandle) { if (profileOf(u) == -1L) dismiss(p, true); refresh(p, u) }
-            override fun onPackageAdded(p: String, u: UserHandle) { dismiss(p, false); refresh(p, u); all.filter { it.component.packageName == p && user(it.profile) == u }.forEach { a -> onInstalled?.invoke(a) } }
+            override fun onPackageAdded(p: String, u: UserHandle) { dismiss(p, false); refresh(p, u); Themes(this@AppRepo.app).arrived(); all.filter { it.component.packageName == p && user(it.profile) == u }.forEach { a -> onInstalled?.invoke(a) } }
             override fun onPackageChanged(p: String, u: UserHandle) = refreshIfSeen(listOf(p), u)
             override fun onPackagesAvailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refreshIfSeen(ps.toList(), u)
             override fun onPackagesUnavailable(ps: Array<out String>, u: UserHandle, r: Boolean) = refreshIfSeen(ps.toList(), u)

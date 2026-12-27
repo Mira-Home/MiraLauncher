@@ -15,6 +15,7 @@ import app.miralauncher.apps.Names
 import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Frame
 import app.miralauncher.icons.IconPack
+import app.miralauncher.settings.Made
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.icons.Icons
 import app.miralauncher.icons.Layers
@@ -329,6 +330,46 @@ class IconTest {
         g.filter("word-zeb"); settle(); assertEquals("by its other names", listOf("zebra"), shown()); list.getChildAt(0).performClick(); assertEquals("zebra", picked)
         g.filter("qqq"); settle(); assertTrue(g.all().any { it is TextView && it.isShown && it.text == a.getString(R.string.no_icons_found) })
         g.filter(""); settle(); assertEquals("#", top.text); opened.destroy()
+    }
+
+    /** A pack that has [all] of these pictures, each in a colour of its own. */
+    private fun drawn(items: String, vararg all: String) = object : IconPack(app.packageName, app.resources) {
+        override fun names() = all.toList()
+        override fun id(name: String) = all.indexOf(name) + 1
+        override fun drawable(name: String): Drawable? = if (name in all) android.graphics.drawable.ColorDrawable(name.hashCode() or 0xFF000000.toInt()) else null
+    }.apply { parse(XmlPullParserFactory.newInstance().newPullParser().apply { setInput("<resources>$items</resources>".reader()) }) }
+
+    @Test fun aPackTellsWhatItHasForAnApp() {
+        val days = (1..31).map { "cal_$it" }.toTypedArray()
+        val p = drawn(item("t.mail/t.mail.New", "mail") + item("t.mail/t.mail.Old", "envelope") + item("t.go/t.go.A", "mail_go") + item("t.two/t.two.A", "mail_3") + item("t.x/t.x.A", "missing") + item("t.watch/t.watch.A", "watch_1") + item("t.cal/t.cal.A", "cal_31") +
+            "<calendar component=\"ComponentInfo{t.cal/t.cal.A}\" prefix=\"cal_\"/><dynamic-clock drawable=\"watch_1\" hourLayerIndex=\"1\" minuteLayerIndex=\"2\" secondLayerIndex=\"3\"/>",
+            "mail_alt", "mail", "envelope", "mail_2", "mail_3", "mail_go", "mailbox", "email", "mail_100", "watch", "watch_1", "watch_12", "watch12", *days)
+        fun of(c: String, alone: Boolean = true) = p.made(android.content.ComponentName.unflattenFromString(c)!!, alone).map { (n, m) -> if (m != null) "$n moves" else n }
+        assertEquals("its own first, then others of that name, and none that are for another app", listOf("mail", "envelope", "mail_2", "mail_alt"), of("t.mail/.New"))
+        assertEquals("an app with two entries has two icons", listOf("envelope"), of("t.mail/.Old", alone = false)); assertEquals("a shortcut belongs to the app as a whole", listOf("envelope", "mail", "mail_2", "mail_alt"), of("t.mail/any").sorted())
+        assertEquals("clocks move", listOf("watch_1 moves", "watch", "watch12", "watch_12"), of("t.watch/.A")); assertEquals("a calendar is there once", listOf("cal_ moves"), of("t.cal/.A"))
+        assertEquals("a picture that the pack lacks", emptyList<String>(), of("t.x/.A")); assertEquals(emptyList<String>(), of("t.none/.A"))
+        val all = p.every(); assertEquals(setOf("watch_1", "cal_"), all.filter { it.second != null }.map { it.first }.toSet()); assertTrue(all.map { it.first }.containsAll(listOf("mail", "cal_7")))
+    }
+
+    /** What a pack has for the app comes first and is larger, and all of it is in its usual place as well. What moves does so while it is looked at. */
+    @Test @Config(qualifiers = "w360dp-h1000dp") fun iconsForTheAppComeFirst() {
+        val opened = org.robolectric.Robolectric.buildActivity(PickerActivity::class.java, PickerActivity.icon(app)).setup(); val a = opened.get(); app.prefs[P.clockSeconds] = true; var picked = ""
+        val clock = Moving("t", true, true, true) { t, s -> android.graphics.drawable.ColorDrawable(if (s) Color.rgb(t.second * 4, 90, 90) else Color.RED) }
+        fun still(n: String) = IconChoice(n) { Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888).apply { eraseColor(n.hashCode() or 0xFF000000.toInt()) } }
+        fun moving() = IconChoice("Watch", alive = clock) { app.icons.now(clock) }
+        val g = IconGrid(a, listOf(still("Alarm"), still("Bank"), still("Mail"), moving()), true, Made("Made for Watch", listOf(moving(), still("Watch 2")))) { picked = it.name }
+        a.setContentView(g); fun wait(f: () -> Boolean) { for (i in 0 until 100) { settle(); if (f()) return; Thread.sleep(20) }; fail("nothing came") }
+        fun icons() = g.all().filterIsInstance<android.widget.ImageView>().filter { it.tag is IconChoice }
+        fun all(name: String) = icons().filter { (it.tag as IconChoice).name == name }
+        wait { icons().size == 6 && icons().all { it.drawable != null } }; a.picture("icons-made")
+        val texts = g.all().filterIsInstance<TextView>().filter { it.isShown }.map { "${it.text}" }; assertEquals("Made for Watch", texts.first()); assertEquals(2, texts.count { it == "Watch" })
+        val (large, usual) = all("Watch"); assertTrue("${large.height} and ${usual.height}", large.height in usual.height * 5 / 4..usual.height * 3 / 2); assertTrue(IntArray(2).also(large::getLocationInWindow)[1] < IntArray(2).also(all("Alarm")[0]::getLocationInWindow)[1])
+        // Second by second, in both places.
+        fun colour(v: android.widget.ImageView) = (v.drawable as android.graphics.drawable.BitmapDrawable).bitmap.let { it.getPixel(it.width / 2, it.height / 2) }
+        val before = listOf(large, usual).map(::colour); val mail = colour(all("Mail")[0]); wait { colour(large) != before[0] && colour(usual) != before[1] }; assertEquals("the others stay", mail, colour(all("Mail")[0]))
+        (large.parent as android.view.View).performClick(); assertEquals("Watch", picked)
+        g.filter("mai"); settle(); assertEquals("a search finds each once", listOf("Mail"), icons().filter { it.isShown }.map { (it.tag as IconChoice).name }); g.filter(""); settle(); assertEquals(2, all("Watch").size); opened.destroy()
     }
 
     @Test fun picturesHaveReadableNames() {

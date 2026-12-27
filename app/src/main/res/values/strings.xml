@@ -128,6 +128,8 @@
     <string name="widget_missing">%1$s\nWidget not installed</string>
     <!-- Shown above the list of widgets -->
     <string name="search_icons">Search icons</string>
+    <!-- Above the icons that an icon pack has for one app. %1$s is the app -->
+    <string name="made_for">Made for %1$s</string>
     <string name="no_icons_found">No icons found</string>
     <string name="search_widgets">Search widgets</string>
     <string name="widgets_about">Tap an app to see its widgets. Tap a widget to add it, or hold and drag it into place.</string>
@@ -781,6 +783,45 @@
     <string name="theme_wallpaper_about">Undo cannot bring your present wallpaper back. The lock screen keeps its own.</string>
     <string name="theme_own_icon_shape">Keep my icon shape</string>
     <string name="theme_own_folder_shape">Keep my folder shape</string>
+    <string name="theme_own_pack">Keep my icon pack</string>
+    <!-- %1$s is an icon pack -->
+    <string name="theme_pack_missing">Made for the icon pack %1$s, which is not installed. The theme works without it, and starts to use it as soon as you install it.</string>
+    <string name="theme_pack_get">Get the icon pack</string>
+    <!-- A theme can have several variants, such as one with yellow icons and one with pink ones -->
+    <plurals name="n_variants">
+        <item quantity="one">%d variant</item>
+        <item quantity="other">%d variants</item>
+    </plurals>
+    <!-- Name of the variant that was there before others were added -->
+    <string name="variant_first">Original</string>
+    <string name="variant_rename">Rename this variant</string>
+    <string name="variant_delete">Delete this variant</string>
+    <!-- Below a picture with a plus sign. Saves how the home screen looks now as a theme -->
+    <string name="save_this_look">Save this look</string>
+    <string name="save_as_new">A new theme</string>
+    <!-- %1$s is a theme -->
+    <string name="save_as_variant">A variant of %1$s</string>
+    <!-- Below the field for the name of a theme that is being saved -->
+    <!-- %1$s is a theme that the user has. The look there is now becomes what that theme looks like in dark mode -->
+    <string name="save_as_dark">The dark mode of %1$s</string>
+    <!-- That theme looks different in dark mode already -->
+    <string name="save_replaces_dark">It replaces how this theme looks in dark mode now.</string>
+    <!-- Next to “Dark mode”: shows how a theme looks when dark mode is off -->
+    <string name="light_mode">Light mode</string>
+    <string name="save_replaces">You have a theme with this name. This replaces it.</string>
+    <string name="theme_version">Version %1$s</string>
+    <!-- Both are versions, such as 1.2 -->
+    <string name="theme_have">You already have version %1$s of this theme. This is version %2$s.</string>
+    <string name="theme_replace">Replace mine</string>
+    <!-- A button. The theme that the user has is older than the one they are looking at -->
+    <string name="theme_update">Update mine</string>
+    <string name="theme_replaced">Theme replaced</string>
+    <string name="theme_details">Name, author and version</string>
+    <string name="theme_author">Author</string>
+    <string name="theme_version_name">Version</string>
+    <string name="theme_copy">Make a copy</string>
+    <!-- Name of the copy of a theme. %1$s is the theme -->
+    <string name="theme_copy_name">%1$s, copy</string>
     <!-- A button in the settings that shows the real home screen or app drawer -->
     <string name="full_preview">Preview</string>
     <string name="back_to_settings">Back to settings</string>
@@ -803,7 +844,7 @@
     <string name="wallpaper_lock">Lock screen</string>
     <string name="wallpaper_both">Home screen and lock screen</string>
     <string name="wallpaper_done">The wallpaper has been set.</string>
-    <string name="theme_unknown">Not carried over, because Mira has nothing like it yet:</string>
+    <string name="theme_unknown">Left out, because Mira does not know what it means:</string>
     <string name="theme_apply">Use this theme</string>
     <string name="theme_applied">Theme in use</string>
     <string name="theme_keep">Keep it for later</string>
@@ -811,6 +852,9 @@
     <string name="theme_saved">Theme saved</string>
     <string name="theme_delete">Delete</string>
     <string name="error_theme_damaged">This theme is damaged.</string>
+    <!-- %1$d is the number of a line in a file that people can write by hand -->
+    <string name="error_theme_line">This theme cannot be read: there is a mistake in line %1$d of its file.</string>
+    <string name="error_newer_theme">This theme needs a newer version of Mira.</string>
     <string name="error_newer_nova_theme">This theme was made by a newer version of Nova than Mira knows.</string>
     <!-- Names of the themes that come with Mira -->
     <string name="theme_glass">Glass</string>
@@ -823,7 +867,11 @@
     <string name="theme_blossom">Blossom</string>
     <string name="theme_lagoon">Lagoon</string>
     <string name="theme_neon">Neon</string>
-    <string name="theme_neon_yellow">Yellow neon</string>
+    <!-- Variants of the theme Neon, by the colour of its icons -->
+    <string name="variant_cyan">Cyan</string>
+    <string name="variant_yellow">Yellow</string>
+    <string name="variant_pink">Pink</string>
+    <string name="variant_green">Green</string>
     <string name="theme_blueprint">Blueprint</string>
     <string name="theme_retro">Retro</string>
     <string name="missing_shape">Missing app shape</string>

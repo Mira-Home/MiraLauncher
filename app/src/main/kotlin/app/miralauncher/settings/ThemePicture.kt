@@ -2,14 +2,19 @@ package app.miralauncher.settings
 
 import android.content.Context
 import android.graphics.*
+import android.os.Build
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
+import app.miralauncher.App
 import app.miralauncher.backup.Theme
+import app.miralauncher.backup.Themes
+import app.miralauncher.backup.Wallpapers
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Icons
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
+import app.miralauncher.model.Prefs
 import app.miralauncher.model.Support
 import app.miralauncher.ui.Look
 
@@ -18,27 +23,29 @@ object ThemePicture {
     private val APPS = intArrayOf(0xFFE4572E.toInt(), 0xFF2E86AB.toInt(), 0xFFF2B134.toInt(), 0xFF4CB963.toInt(), 0xFF8E5BD0.toInt(), 0xFFFFFFFF.toInt(), 0xFF22577A.toInt())
 
     /** Two that have this in common look the same, for a theme and the settings that it leaves to the user. */
-    fun sameness(c: Context, t: Theme): Any {
-        val now = app.miralauncher.App.of(c).prefs; val uses = listOf(P.iconShape, P.folderIconShape, P.nightMode, P.glass, P.iconStyle, P.monochrome, P.iconTile, P.iconGlyph, P.iconManyTiles, P.searchBarColor, P.searchBarRadius, P.folderIconColor, P.drawerColor, P.dockColor, P.dockRadius, P.nightColor, P.nightTargets, P.nightBlack, P.blackExcept) + P.nightOwn.values + P.iconTiles
-        return listOf(t.painted, t.wallpaper?.contentHashCode(), Look.systemNight()) + uses.map { t.settings[it.key] ?: now[it] }
+    fun sameness(c: Context, t: Theme, dark: Boolean? = null): Any {
+        val app = App.of(c); val all = Themes(app); val n = dark ?: all.isDark(t); val h = t.half(n); val now = Prefs(c, all.then(t, n)); val uses = listOf(P.iconShape, P.folderIconShape, P.nightMode, P.glass, P.iconStyle, P.monochrome, P.iconTile, P.iconGlyph, P.iconManyTiles, P.searchBarColor, P.searchBarRadius, P.folderIconColor, P.drawerColor, P.dockColor, P.dockRadius, P.nightColor, P.nightTargets, P.nightBlack, P.blackExcept) + P.nightOwn.values + P.iconTiles
+        return listOf(h.painted, h.wallpaper?.contentHashCode(), n) + uses.map { now[it] }
     }
 
-    @Suppress("UNCHECKED_CAST")
+    /** The wallpaper of this look at this size, if it has one. */
+    fun paper(t: Theme, w: Int, h: Int): Bitmap? = t.painted?.let { Wallpapers.paint(it, w, h) } ?: t.wallpaper?.let { b ->
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(b, 0, b.size, o)
+        o.inSampleSize = maxOf(1, o.outHeight / (h * 2)); o.inJustDecodeBounds = false; BitmapFactory.decodeByteArray(b, 0, b.size, o)
+    }
+    /** Its main colour, as Android would tell it. */
+    fun main(t: Theme): Int? = if (Build.VERSION.SDK_INT < 27) null else paper(t, 108, 192)?.let { android.app.WallpaperColors.fromBitmap(it).primaryColor.toArgb() }
+
     fun draw(c: Context, t: Theme, w: Int, h: Int, /** Without a wallpaper of its own, leaves the background open. */ clear: Boolean = false,
-        /** Off if the user does not want the theme's wallpaper. */ hang: Boolean = true, /** Icons that the user has chosen, which come first. */ own: List<ByteArray> = emptyList(), restyle: Boolean = false): Bitmap {
-        val now = app.miralauncher.App.of(c).prefs
-        fun <T : Any> get(p: Pref<T>): T = (t.settings[p.key] ?: now[p]) as T
+        /** Off if the user does not want the theme's wallpaper. */ hang: Boolean = true, /** Icons that the user has chosen, which come first. */ own: List<ByteArray> = emptyList(), restyle: Boolean = false, /** As it is in the dark, or by day. Null: as it would be now. */ dark: Boolean? = null): Bitmap {
+        val app = App.of(c); val all = Themes(app); val night = dark ?: all.isDark(t); val now = Prefs(c, all.then(t, night))
+        fun <T : Any> get(p: Pref<T>): T = now[p]
         fun shape(p: Pref<String>): String = get(p).let { if (it == "PACK" || it == "CUSTOM") "DEFAULT" else it }
-        val system = app.miralauncher.ui.Look.systemNight()
-        val night = get(P.nightMode).let { it == "ALWAYS" || it == "SYSTEM" && system }
-        fun color(p: Pref<Int>, own: String) = if (!night) get(p) else if (get(P.nightBlack) && Look.blackens(own, ::get) && P.nightOwn.getValue(own).key !in get(P.blackExcept)) Color.BLACK else get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: app.miralauncher.ui.Look.atNight(own, ::get)
+        fun color(p: Pref<Int>, own: String) = if (!night) get(p) else if (get(P.nightBlack) && Look.blackens(own, ::get) && P.nightOwn.getValue(own).key !in get(P.blackExcept)) Color.BLACK else get(P.nightOwn.getValue(own)).takeIf { it != 0 } ?: Look.atNight(own, ::get)
         val glass = get(P.glass); val style = get(P.iconStyle)
-        val tones = if (style == "NORMAL" && get(P.monochrome) && Support.themedIcons) app.miralauncher.App.of(c).icons.tones(night) else null
+        val tones = if (style == "NORMAL" && get(P.monochrome) && Support.themedIcons) app.icons.tones(night) else null
         val out = createBitmap(w, h); val v = Canvas(out); val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); val u = w / 100f
-        val picture = if (!hang) null else t.painted?.let { app.miralauncher.backup.Wallpapers.paint(it, w, h) } ?: t.wallpaper?.let { b ->
-            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(b, 0, b.size, o)
-            o.inSampleSize = maxOf(1, o.outHeight / (h * 2)); o.inJustDecodeBounds = false; BitmapFactory.decodeByteArray(b, 0, b.size, o)
-        }
+        val picture = if (hang) paper(t.half(night), w, h) else null
         if (picture != null) {
             val s = maxOf(w / picture.width.toFloat(), h / picture.height.toFloat()); val pw = picture.width * s; val ph = picture.height * s
             v.drawBitmap(picture, null, RectF((w - pw) / 2, (h - ph) / 2, (w + pw) / 2, (h + ph) / 2), paint)
@@ -50,7 +57,7 @@ object ThemePicture {
             if (glass && Color.alpha(color) > 0) IconStyle.edge(v, Path().apply { addRoundRect(r, radius, radius, Path.Direction.CW) }, r, 17 * u)
         }
         val size = (17 * u).toInt().coerceAtLeast(8)
-        val chosen = own.mapNotNull { app.miralauncher.App.of(c).icons.unstyled(it, shape(P.iconShape)) }
+        val chosen = own.mapNotNull { app.icons.unstyled(it, shape(P.iconShape)) }
         fun icon(i: Int, x: Float, y: Float, s: Int = size, theirs: Bitmap? = null) {
             val b = createBitmap(s, s); val m = s * Icons.MARGIN; val path = IconShapes.path(shape(P.iconShape), s - 2 * m).apply { offset(m, m) }
             val tile = APPS[i % APPS.size]

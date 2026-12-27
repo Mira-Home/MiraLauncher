@@ -1,0 +1,76 @@
+{
+  "help": "https://github.com/Mira-Home/MiraLauncher/blob/main/docs/THEME_FORMAT.md",
+  "format": 2,
+  "id": "mira.dune",
+  "name": "Dune",
+  "author": "Mira",
+  "version": "1",
+  "wallpaper": "mira:dune",
+  "palette": {
+    "paper": "#F4DFC0",
+    "card": "#FFF6E8",
+    "ink": "#57261A",
+    "homeInk": "#FFF4E2"
+  },
+  "look": {
+    "home": {
+      "labelColor": "$homeInk",
+      "labelShadow": true,
+      "pageDotsColor": "$homeInk",
+      "searchBarColor": "$card"
+    },
+    "dock": {
+      "labelColor": "$homeInk",
+      "labelShadow": true,
+      "color": "#00000000"
+    },
+    "drawer": {
+      "labelColor": "$ink",
+      "color": "$paper",
+      "searchColor": "#E8C99E"
+    },
+    "folders": {
+      "labelColor": "$ink",
+      "shape": "cylinder",
+      "iconColor": "#F3C38E",
+      "color": "#F1D8B4"
+    },
+    "icons": {
+      "style": "glyph",
+      "tile": "$card",
+      "glyph": "#A3452A",
+      "manyTiles": false,
+      "shape": "cylinder"
+    },
+    "menus": {
+      "color": "$card"
+    },
+    "search": {
+      "color": "$paper",
+      "darkColor": "$paper"
+    },
+    "badges": {
+      "color": "#7F3226",
+      "colorOfIcon": false,
+      "textColor": "auto",
+      "outlineColor": "auto"
+    },
+    "dark": {
+      "mode": "off",
+      "color": "$paper",
+      "black": false,
+      "dock": "auto",
+      "searchBar": "auto",
+      "drawer": "auto",
+      "drawerCard": "auto",
+      "drawerSearch": "auto",
+      "folderIcon": "auto",
+      "folders": "auto",
+      "menus": "auto"
+    },
+    "all": {
+      "glass": false,
+      "wallpaperColors": false
+    }
+  }
+}
