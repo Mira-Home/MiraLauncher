@@ -736,6 +736,7 @@
     <string name="glass_paper_about">Тоді скло зможе заломлювати їх біля своїх країв. Android не дає Mira побачити шпалери, установлені в іншому місці.</string>
     <string name="search_field">Колір поля пошуку</string>
     <string name="color_automatic">Автоматично</string>
+    <string name="color_unreadable">Погано читається на цих шпалерах, тому Mira використовує чорний або білий</string>
     <string name="night_colors">Окремі кольори темного режиму</string>
     <string name="night_colors_about">Де колір не задано, використовується колір фону, указаний вище. Повна прозорість означає автоматичний вибір</string>
     <string name="drawer_search_field">Поле пошуку в меню додатків</string>

@@ -14,6 +14,9 @@ import app.miralauncher.TestPhone.install
 import app.miralauncher.TestPhone.launcher
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
+import app.miralauncher.backup.Themes
+import app.miralauncher.model.Action
+import app.miralauncher.model.Launchable
 import app.miralauncher.model.Box
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
@@ -23,11 +26,13 @@ import app.miralauncher.TestPhone.key
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.model.Group
 import app.miralauncher.model.GroupType
+import app.miralauncher.settings.ThemePicture
 import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.BarWithButtons
 import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.Look
 import app.miralauncher.ui.MenuRow
 import app.miralauncher.ui.PopupMenu
 import app.miralauncher.ui.SearchBar
@@ -102,6 +107,36 @@ class ShadeTest {
         }
         app.prefs[P.searchBarColor] = Color.WHITE
         launcher { a -> a.wallpaperIs(paper(0xFF101018.toInt())); settle(); for (v in words(a)) { assertEquals("a solid bar hides the wallpaper", 0xFF202124.toInt(), v.currentTextColor); assertEquals(0f, v.shadowRadius) } }
+    }
+
+    /** Names, the dots and widgets right on the wallpaper as well: a theme has its colours for its own wallpaper, and people keep theirs. */
+    @Test fun namesOnAWallpaperTheyWereNotMadeFor() {
+        val night = 0xFF101018.toInt(); val day = 0xFFE4E8F2.toInt(); val brown = 0xFF4A2419.toInt(); val dark = 0xFF202124.toInt(); val p = app.prefs
+        fun paper(c: Int) = WallpaperColors(Color.valueOf(c), null, null)
+        p[P.dockCell.label] = true
+        app.store.save(Item(title = "Aa", customTitle = true, target = Launchable.Do(Action.DEFAULT_PAGE), x = 0f, y = 2f)); app.store.save(Item(title = "Bb", customTitle = true, target = Launchable.Do(Action.DEFAULT_PAGE), container = Box.DOCK, x = 1f, y = 0f))
+        for (c in listOf(P.desktopCell, P.dockCell)) { p[c.labelColor] = brown; p[c.labelShadow] = false }; p[P.indicatorColor] = brown; p[P.dockColor] = 0
+        launcher { a ->
+            fun names() = a.window.decorView.all().filterIsInstance<IconView>().filter { it.isShown && it.label in listOf("Aa", "Bb") }.map { it.style }.toList()
+            for ((ground, ink) in listOf(day to brown, night to Color.WHITE, 0xFF7A8090.toInt() to brown, day to brown)) {
+                a.wallpaperIs(paper(ground)); settle(); val what = Integer.toHexString(ground); a.picture("names-$what"); assertEquals(2, names().size)
+                for (s in names()) { assertEquals("names on $what", ink, s.color); assertEquals("a glow only for what Mira has chosen", ink != brown, s.glow) }
+                val l = Look(a, p); assertEquals("dots on $what", ink, l.dots); assertEquals(ink, l.desktop(a).color)
+            }
+            // White ones have a shadow by themselves, which is enough unless it is nearly white behind them as well.
+            for (c in listOf(P.desktopCell, P.dockCell)) { p[c.labelColor] = Color.WHITE; p[c.labelShadow] = true }; p[P.indicatorColor] = Color.WHITE
+            for ((ground, ink) in listOf(night to Color.WHITE, 0xFFB4B8BC.toInt() to Color.WHITE, day to dark)) { a.wallpaperIs(paper(ground)); val l = Look(a, p); assertEquals(ink, l.desktop(a).color); assertEquals(ink, l.dock(a).color); assertEquals(ink, l.dots) }
+            // A dock that is as good as solid has its own rule. One that lets something through counts with that.
+            p[P.dockColor] = 0x90101018.toInt(); a.wallpaperIs(paper(day)); assertEquals("dark enough", Color.WHITE, Look(a, p).dock(a).color)
+            // If nothing is known of the wallpaper, everything stays as it was chosen.
+            a.wallpaperIs(null); p[P.desktopCell.labelColor] = brown; assertEquals(brown, Look(a, p).desktop(a).color); assertEquals(Color.WHITE, Look(a, p).dots)
+        }
+    }
+
+    /** Mira's own themes have their colours for the wallpaper they come with, so nothing about them changes on that. */
+    @Test fun themesKeepTheirColoursOnTheirOwnWallpaper() {
+        for (t in Themes(app).ready().flatMap { it.looks }.flatMap { listOfNotNull(it, it.dark) }) { val main = ThemePicture.main(t) ?: continue; fun <T : Any> get(p: Pref<T>): T { @Suppress("UNCHECKED_CAST") return (t.settings[p.key] ?: p.default) as T }
+            for ((what, ink, soft) in listOf(Triple("names", get(P.desktopCell.labelColor), get(P.desktopCell.labelShadow)), Triple("dots", get(P.indicatorColor), true))) assertEquals("${t.name}: $what", ink, Look.readable(ink, main, soft)) }
     }
 
     /** The same goes for everything else that lets the wallpaper through, unless it lies on something that does not. */

@@ -735,6 +735,7 @@
     <string name="glass_paper_about">Así el cristal puede curvarlo en sus bordes. Android no deja que Mira vea un fondo de pantalla aplicado en otro lugar.</string>
     <string name="search_field">Color del campo de búsqueda</string>
     <string name="color_automatic">Automático</string>
+    <string name="color_unreadable">Cuesta leerlo sobre este fondo, así que Mira usa negro o blanco</string>
     <string name="night_colors">Colores individuales del modo oscuro</string>
     <string name="night_colors_about">Lo que no tenga uno usa el color de fondo de arriba. Totalmente transparente significa automático</string>
     <string name="drawer_search_field">Campo de búsqueda del cajón</string>

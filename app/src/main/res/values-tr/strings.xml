@@ -734,6 +734,7 @@
     <string name="glass_paper_about">Cam o zaman onu kenarlarında bükebilir. Android, Mira’nın başka yerde ayarlanan bir duvar kağıdını görmesine izin vermiyor.</string>
     <string name="search_field">Arama kutusu rengi</string>
     <string name="color_automatic">Otomatik</string>
+    <string name="color_unreadable">Bu duvar kâğıdında okunması zor, bu yüzden Mira siyah veya beyaz kullanır</string>
     <string name="night_colors">Koyu moda özel renkler</string>
     <string name="night_colors_about">Renk ayarlanmayan yerlerde yukarıdaki arka plan rengi kullanılır. Tamamen saydam, otomatik demektir</string>
     <string name="drawer_search_field">Çekmecedeki arama kutusu</string>

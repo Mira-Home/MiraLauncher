@@ -31,6 +31,7 @@ import app.miralauncher.settings.Paper
 import app.miralauncher.ui.Dress
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
+import app.miralauncher.ui.Wall
 import app.miralauncher.ui.Widgets
 import org.junit.After
 import org.junit.Assert.*
@@ -86,6 +87,8 @@ class DressPhoneTest {
         for (theme in listOf("mira", "chalk", "glass")) {
             if (theme == "glass") onMain { Paper.hang(app, Wallpapers.forScreen(app, "GLASS")) }
             use(theme); show(theme); device.waitForIdle(); Thread.sleep(1500); screen("test-$theme")
+            // Right on the wallpaper, whatever that is: with Chalk it is not the one that the theme was made for.
+            onMain { val h = home(); val l = Look(h, app.prefs); Wall.main(h)?.let { w -> for (c in listOf(widget(plain).findViewById<TextView>(T.id.test_title).currentTextColor, l.desktop(h).color, l.dots)) ColorUtils.calculateContrast(c or Color.BLACK, w or Color.BLACK).let { r -> assertTrue("$theme: ${Integer.toHexString(c)} on ${Integer.toHexString(w)} is $r", r >= 1.8) } } }
             onMain {
                 val on = Look(app, app.prefs).run { seen(thick(folder)) }; fun reads(c: Int) = ColorUtils.calculateContrast(ColorUtils.compositeColors(c, on or Color.BLACK), on or Color.BLACK)
                 for (id in listOf(new, old)) { val v = widget(id); v.findViewById<TextView>(T.id.test_title).let { t -> assertEquals(theme, "${t.text}"); assertTrue("$theme, $id: ${Integer.toHexString(t.currentTextColor)} on ${Integer.toHexString(on)}", reads(t.currentTextColor) >= 4.5) } }

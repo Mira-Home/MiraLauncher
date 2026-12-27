@@ -734,6 +734,7 @@
     <string name="glass_paper_about">Tiam vitro povas fleksi ĝin ĉe siaj randoj. Android ne lasas Mira vidi ekranfonon, kiu estis aplikita aliloke.</string>
     <string name="search_field">Koloro de la serĉokampo</string>
     <string name="color_automatic">Aŭtomate</string>
+    <string name="color_unreadable">Malfacile legebla sur ĉi tiu fonbildo, do Mira uzas nigron aŭ blankon</string>
     <string name="night_colors">Apartaj koloroj por la malhela reĝimo</string>
     <string name="night_colors_about">Kie neniu koloro estas elektita, uziĝas la supra fonkoloro. Plena travidebleco signifas aŭtomatan elekton</string>
     <string name="drawer_search_field">Serĉokampo de la aplikaĵujo</string>

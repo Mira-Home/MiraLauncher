@@ -735,6 +735,7 @@
     <string name="glass_paper_about">Staklo je tada može savijati na rubovima. Android ne dopušta Miri da vidi pozadinsku sliku postavljenu drugdje.</string>
     <string name="search_field">Boja polja za pretraživanje</string>
     <string name="color_automatic">Automatski</string>
+    <string name="color_unreadable">Teško čitljivo na ovoj pozadini pa Mira koristi crnu ili bijelu</string>
     <string name="night_colors">Pojedinačne boje tamnog načina</string>
     <string name="night_colors_about">Što nema svoju, upotrebljava gornju boju pozadine. Potpuno prozirno znači automatski</string>
     <string name="drawer_search_field">Polje za pretraživanje u ladici</string>

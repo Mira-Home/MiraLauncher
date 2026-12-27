@@ -733,6 +733,7 @@
     <string name="glass_paper_about">그러면 유리 가장자리에서 배경화면이 굴절됩니다. Android에서는 다른 곳에서 설정한 배경화면을 Mira가 볼 수 없습니다.</string>
     <string name="search_field">검색 상자 색상</string>
     <string name="color_automatic">자동</string>
+    <string name="color_unreadable">이 배경화면에서는 읽기 어려워 Mira가 검은색이나 흰색을 사용합니다</string>
     <string name="night_colors">다크 모드 전용 색상</string>
     <string name="night_colors_about">색상을 정하지 않은 곳에는 위의 배경 색상을 사용합니다. 완전히 투명하면 자동입니다</string>
     <string name="drawer_search_field">앱 서랍의 검색 상자</string>

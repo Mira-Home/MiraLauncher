@@ -391,8 +391,9 @@ class Page : PreferenceFragmentCompat() {
     }
 
     /** [auto] is what a colour is as long as it is not set, for one that need not be. */
-    private fun color(x: Pref<Int>, name: String, f: (() -> Unit)? = null, auto: (() -> Int)? = null) = Preference(ctx).add(name).apply {
-        fun show() { val c = p[x]; val by = if (c == 0) auto?.invoke() else null; summary = if (by != null) str(R.string.color_automatic) else "#%08X".format(c); icon = Pickers.swatch(ctx, by ?: c) }
+    /** [changed]: whether another colour is used in its place, as this one cannot be read on the wallpaper. */
+    private fun color(x: Pref<Int>, name: String, f: (() -> Unit)? = null, auto: (() -> Int)? = null, changed: () -> Boolean = { false }) = Preference(ctx).add(name).apply {
+        fun show() { val c = p[x]; val by = if (c == 0) auto?.invoke() else null; summary = if (by != null) str(R.string.color_automatic) else "#%08X".format(c) + if (changed()) " · " + str(R.string.color_unreadable) else ""; icon = Pickers.swatch(ctx, by ?: c) }
         show(); isIconSpaceReserved = true
         setOnPreferenceClickListener { Pickers.color(ctx, name, p[x], auto?.invoke()) { c -> p[x] = c; show(); f?.invoke() }; true }
     }
@@ -591,7 +592,7 @@ class Page : PreferenceFragmentCompat() {
     }
     private fun cell(c: P.Cell) { sample(c); size(c); switch(c.label, str(R.string.show_labels)) { again() }; only(p[c.label], str(R.string.show_labels)) { names(c) } }
     private fun names(c: P.Cell) {
-        slider(c.labelSize, str(R.string.label_size), 8, 24, "sp"); color(c.labelColor, str(R.string.label_color))
+        slider(c.labelSize, str(R.string.label_size), 8, 24, "sp"); color(c.labelColor, str(R.string.label_color)) { val l = Look(ctx, p); (if (c === P.desktopCell) l.desktop(ctx) else if (c === P.dockCell) l.dock(ctx) else null)?.glow == true }
         switch(c.labelShadow, str(R.string.label_shadow)); switch(c.singleLine, str(R.string.label_one_line))
         choice(c.labelFont, str(R.string.label_font), mapOf("sans-serif-condensed" to str(R.string.font_condensed), "sans-serif" to str(R.string.font_normal), "sans-serif-light" to str(R.string.font_light), "sans-serif-medium" to str(R.string.font_medium), "sans-serif-black" to str(R.string.font_black), "serif" to str(R.string.font_serif), "monospace" to str(R.string.font_monospace), "casual" to str(R.string.font_casual))).apply {
             // Each is written in the font it stands for.
@@ -638,7 +639,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse)))
             if (Zoomer.works) switch(P.wallpaperZoom, str(R.string.wallpaper_zoom), str(R.string.wallpaper_zoom_about)) }
         "indicator" -> { choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none)), pictures = { l -> l.map { Turning(ctx, it, p[P.indicatorColor]) } }) { reload() }
-            only(p[P.indicator] != "NONE", str(R.string.page_indicator)) { color(P.indicatorColor, str(R.string.indicator_color)) } }
+            only(p[P.indicator] != "NONE", str(R.string.page_indicator)) { color(P.indicatorColor, str(R.string.indicator_color)) { Look(ctx, p).dots != p[P.indicatorColor] } } }
         "feed" -> { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(ctx)) { reload() }
             only(p[P.feed].isNotEmpty(), str(R.string.feed_from)) { switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)) }
             val own = p[P.feed] == OwnFeed.ID

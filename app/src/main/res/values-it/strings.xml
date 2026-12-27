@@ -735,6 +735,7 @@
     <string name="glass_paper_about">Così il vetro può piegarlo lungo i bordi. Android non permette a Mira di vedere uno sfondo impostato altrove.</string>
     <string name="search_field">Colore del campo di ricerca</string>
     <string name="color_automatic">Automatico</string>
+    <string name="color_unreadable">Difficile da leggere su questo sfondo, quindi Mira usa il nero o il bianco</string>
     <string name="night_colors">Colori singoli della modalità scura</string>
     <string name="night_colors_about">Ciò che non ne ha uno usa il colore di sfondo qui sopra. Completamente trasparente significa automatico</string>
     <string name="drawer_search_field">Campo di ricerca del drawer</string>

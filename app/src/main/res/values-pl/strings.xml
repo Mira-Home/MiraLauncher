@@ -736,6 +736,7 @@
     <string name="glass_paper_about">Szkło może ją wtedy zaginać na krawędziach. Android nie pozwala Mirze zobaczyć tapety ustawionej gdzie indziej.</string>
     <string name="search_field">Kolor pola wyszukiwania</string>
     <string name="color_automatic">Automatycznie</string>
+    <string name="color_unreadable">Trudno odczytać na tej tapecie, więc Mira używa czerni lub bieli</string>
     <string name="night_colors">Osobne kolory dla trybu ciemnego</string>
     <string name="night_colors_about">Elementy bez własnego koloru używają koloru tła podanego wyżej. Pełna przezroczystość oznacza automatyczny</string>
     <string name="drawer_search_field">Pole wyszukiwania w szufladzie</string>

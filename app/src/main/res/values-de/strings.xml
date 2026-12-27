@@ -734,6 +734,7 @@
     <string name="glass_paper_about">Dann kann Glas es an seinen Rändern brechen. Ein Hintergrundbild, das anderswo festgelegt wurde, lässt Android Mira nicht sehen.</string>
     <string name="search_field">Farbe des Suchfelds</string>
     <string name="color_automatic">Automatisch</string>
+    <string name="color_unreadable">Auf diesem Hintergrundbild schwer zu lesen, daher nimmt Mira Schwarz oder Weiß</string>
     <string name="night_colors">Einzelne Farben im dunklen Modus</string>
     <string name="night_colors_about">Was keine hat, nutzt die Hintergrundfarbe oben. Ganz durchsichtig bedeutet automatisch</string>
     <string name="drawer_search_field">Suchfeld im Drawer</string>

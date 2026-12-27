@@ -733,6 +733,7 @@
     <string name="glass_paper_about">這樣玻璃就能在邊緣折射桌布。Android 不允許 Mira 查看在其他地方設定的桌布。</string>
     <string name="search_field">搜尋框顏色</string>
     <string name="color_automatic">自動</string>
+    <string name="color_unreadable">在這張桌布上不易閱讀，因此 Mira 改用黑色或白色</string>
     <string name="night_colors">深色模式專用顏色</string>
     <string name="night_colors_about">未設定顏色的地方會使用上方的背景顏色。完全透明表示自動</string>
     <string name="drawer_search_field">應用程式抽屜搜尋框</string>

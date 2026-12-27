@@ -733,6 +733,7 @@
     <string name="glass_paper_about">そうすると、ガラスの縁で壁紙が屈折します。ほかの場所で設定された壁紙は、AndroidによりMiraからは見えません。</string>
     <string name="search_field">検索ボックスの色</string>
     <string name="color_automatic">自動</string>
+    <string name="color_unreadable">この壁紙では読みにくいため、Mira は黒または白を使います</string>
     <string name="night_colors">ダークモード専用の色</string>
     <string name="night_colors_about">色を指定していない場所には、上の背景色を使います。完全に透明にすると自動になります</string>
     <string name="drawer_search_field">ドロワーの検索ボックス</string>

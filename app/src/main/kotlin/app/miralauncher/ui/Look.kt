@@ -26,7 +26,8 @@ fun View.dp(v: Number): Int = context.dp(v)
 val View.rtl: Boolean get() = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
 
 /** Resolved label and icon settings for one surface. */
-class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null, /** For one that stands out from the rest, and always has its name. */ big: Boolean = false, /** Whether the background is the one the user set, not one for the night or from the wallpaper. */ asSet: Boolean = false) {
+class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null, /** For one that stands out from the rest, and always has its name. */ big: Boolean = false, /** Whether the background is the one the user set, not one for the night or from the wallpaper. */ asSet: Boolean = false,
+                /** The colour behind it if that is the wallpaper, of which no more is known than its main colour. Null if not even that is. */ paper: Int? = null) {
     val iconSize = context.dp((if (big) 60 else 48) * p[if (p[c.matchDesktop]) P.desktopCell.iconScale else c.iconScale] / 100f)
     val label = big || p[c.label]
     /** How fast things move, in percent. 0 is not at all. */
@@ -41,11 +42,14 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
      * As long as nobody has chosen one for the names, they get what reads best.
      */
     val color = p[c.labelColor].let { chosen ->
-        val bg = ColorUtils.setAlphaComponent(onBackground ?: return@let chosen, 255); val other = Look.textOn(bg)
+        val bg = ColorUtils.setAlphaComponent(onBackground ?: return@let if (paper == null) chosen else Look.readable(chosen, paper, shadow), 255); val other = Look.textOn(bg)
         fun reads(ink: Int) = ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(ink, 255), bg)
         val needs = if (!p.has(c.labelColor)) reads(other) else if (asSet) 1.3 else 3.0
         if (reads(chosen) < needs) other else chosen
     }
+
+    /** Whether Mira has chosen the colour because the user's cannot be read on this wallpaper. That may be light in one place and dark in another, so names have a glow then. */
+    val glow = onBackground == null && color != p[c.labelColor]
 
     /** A folder icon's background, nudged if it would otherwise vanish into the surface behind it. */
     fun folderColor(chosen: Int): Int {
@@ -148,10 +152,14 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     /** This colour as it is seen. If what lies [behind] it shows through, that counts too: unless told otherwise, the main colour of the wallpaper. */
     fun seen(color: Int, behind: Int? = null): Int = if (!seeThrough(color)) color else ColorUtils.compositeColors(color, ColorUtils.setAlphaComponent(behind ?: wall ?: Wall.main(c) ?: 0xFF3A4668.toInt(), 255))
     /** What is written in all the colours that may be see-through. */
-    fun inks(c: Context) = listOf(drawer, thick(folder), thick(popup), search, searchBar).map { textOn(seen(it)) } + drawerCell(c).color + folderCell(c).color + dock(c).color
+    fun inks(c: Context) = listOf(drawer, thick(folder), thick(popup), search, searchBar).map { textOn(seen(it)) } + drawerCell(c).color + folderCell(c).color + dock(c).color + desktop(c).color + dots
 
-    fun desktop(c: Context) = CellStyle(c, p, P.desktopCell)
-    fun dock(c: Context) = CellStyle(c, p, P.dockCell, if (seeThrough(dock)) null else dock, asSet = dock == p[P.dockColor])
+    /** The main colour of the wallpaper, if that is known. */
+    private val paper get() = wall ?: Wall.main(c)
+    fun desktop(c: Context) = CellStyle(c, p, P.desktopCell, paper = paper)
+    fun dock(c: Context) = CellStyle(c, p, P.dockCell, if (seeThrough(dock)) null else dock, asSet = dock == p[P.dockColor], paper = paper?.let { seen(dock) })
+    /** The dots that tell the pages. */
+    val dots get() = p[P.indicatorColor].let { ink -> paper?.let { readable(ink, it, true) } ?: ink }
     fun drawerCell(c: Context, onCard: Boolean = p[P.drawerCards]) = CellStyle(c, p, P.drawerCell, seen(drawer).let { if (onCard) seen(drawerCard, it) else it }, asSet = if (onCard) drawerCard == p[P.drawerCardColor] else drawer == p[P.drawerColor] && !p[P.drawerCards])
     fun folderCell(c: Context, behind: Int? = null) = thick(folder, behind).let { CellStyle(c, p, P.folderCell, seen(it, behind), asSet = it == p[P.folderBackground]) }
 
@@ -208,6 +216,16 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
         }
 
         fun textOn(bg: Int): Int = if (ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(bg, 255)) > .35) 0xFF202124.toInt() else Color.WHITE
+
+        /**
+         * [ink], or black or white if that cannot be read on a wallpaper of the colour [paper]. Themes and people choose colours for one wallpaper and then
+         * have another. As that is not everywhere the same, only what would as good as vanish is changed. Light words that have a [shadow] stand out by that.
+         */
+        fun readable(ink: Int, paper: Int, shadow: Boolean): Int {
+            fun reads(x: Int) = ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(x, 255), ColorUtils.setAlphaComponent(paper, 255))
+            val other = textOn(paper)
+            return if (reads(ink) < (if (shadow && textOn(ink) != Color.WHITE) 1.8 else 2.5) && reads(other) > reads(ink) + .5) other else ink
+        }
 
         /** Red for what cannot be undone, on [ground]. If red cannot be read there, it stays [ink]. */
         fun warning(ink: Int, ground: Int): Int = (if (ink == Color.WHITE) listOf(0xFFFF6961, 0xFFFF9A94, 0xFFFFC2BD) else listOf(0xFFD70015, 0xFFA8000F, 0xFF7A0008)).map { it.toInt() }.firstOrNull { ColorUtils.calculateContrast(it, ground or Color.BLACK) >= 4.5 } ?: ink

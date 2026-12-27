@@ -115,7 +115,8 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).also {
         it.textSize = style.textPx; it.color = style.color; it.typeface = style.font
-        if (style.shadow) it.setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), 0xB0000000.toInt())
+        if (style.glow) it.setShadowLayer(dp(3).toFloat(), 0f, 0f, ColorUtils.setAlphaComponent(Look.textOn(style.color), 200))
+        else if (style.shadow) it.setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), 0xB0000000.toInt())
     }
     private var text: StaticLayout? = null
     /** Whether its name takes two lines, if it may. */

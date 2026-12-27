@@ -733,6 +733,7 @@
     <string name="glass_paper_about">这样玻璃就能在边缘处折射壁纸。Android 不允许 Mira 查看在其他地方设置的壁纸。</string>
     <string name="search_field">搜索框颜色</string>
     <string name="color_automatic">自动</string>
+    <string name="color_unreadable">在此壁纸上难以看清，因此 Mira 使用黑色或白色</string>
     <string name="night_colors">深色模式专用颜色</string>
     <string name="night_colors_about">未设置颜色的地方会使用上面的背景颜色。完全透明表示自动</string>
     <string name="drawer_search_field">应用抽屉搜索框</string>

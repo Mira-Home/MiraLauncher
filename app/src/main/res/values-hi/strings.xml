@@ -734,6 +734,7 @@
     <string name="glass_paper_about">तब कांच अपने किनारों पर इसे मोड़ सकता है। Android, Mira को कहीं और से सेट किया गया वॉलपेपर देखने नहीं देता।</string>
     <string name="search_field">खोज बॉक्स का रंग</string>
     <string name="color_automatic">अपने-आप</string>
+    <string name="color_unreadable">इस वॉलपेपर पर पढ़ना मुश्किल है, इसलिए Mira काला या सफ़ेद रंग इस्तेमाल करता है</string>
     <string name="night_colors">गहरे रंग वाले मोड के अलग रंग</string>
     <string name="night_colors_about">जहां रंग सेट नहीं है वहां ऊपर दिया गया बैकग्राउंड का रंग इस्तेमाल होता है। पूरी तरह पारदर्शी का मतलब है अपने-आप</string>
     <string name="drawer_search_field">ऐप ड्रॉअर का खोज बॉक्स</string>

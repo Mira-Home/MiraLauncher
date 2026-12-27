@@ -733,6 +733,7 @@
     <string name="glass_paper_about">Khi đó kính có thể bẻ cong hình nền ở các cạnh. Android không cho Mira xem hình nền được đặt ở nơi khác.</string>
     <string name="search_field">Màu ô tìm kiếm</string>
     <string name="color_automatic">Tự động</string>
+    <string name="color_unreadable">Khó đọc trên hình nền này nên Mira dùng màu đen hoặc trắng</string>
     <string name="night_colors">Màu riêng cho chế độ tối</string>
     <string name="night_colors_about">Nơi nào chưa đặt màu sẽ dùng màu nền ở trên. Trong suốt hoàn toàn nghĩa là tự động</string>
     <string name="drawer_search_field">Ô tìm kiếm trong ngăn ứng dụng</string>

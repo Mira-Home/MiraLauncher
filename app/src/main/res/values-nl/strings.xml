@@ -734,6 +734,7 @@
     <string name="glass_paper_about">Glas kan die dan aan de randen buigen. Android laat Mira geen achtergrondfoto zien die ergens anders is ingesteld.</string>
     <string name="search_field">Kleur van het zoekveld</string>
     <string name="color_automatic">Automatisch</string>
+    <string name="color_unreadable">Moeilijk te lezen op deze achtergrond, dus gebruikt Mira zwart of wit</string>
     <string name="night_colors">Afzonderlijke kleuren voor de donkere modus</string>
     <string name="night_colors_about">Wat er geen heeft, gebruikt de achtergrondkleur hierboven. Volledig doorzichtig betekent automatisch</string>
     <string name="drawer_search_field">Zoekveld in de app-lade</string>

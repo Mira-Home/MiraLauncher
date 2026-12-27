@@ -738,6 +738,7 @@
     <string name="glass_paper_about">يمكن للزجاج عندئذٍ أن يثنيها عند حوافه. لا يسمح Android لتطبيق Mira برؤية خلفية تم ضبطها في مكان آخر.</string>
     <string name="search_field">لون مربّع البحث</string>
     <string name="color_automatic">تلقائي</string>
+    <string name="color_unreadable">تصعب قراءته على هذه الخلفية، لذا يستخدم Mira الأسود أو الأبيض</string>
     <string name="night_colors">ألوان مستقلة للوضع الداكن</string>
     <string name="night_colors_about">حيث لا يتم ضبط لون، يُستخدَم لون الخلفية أعلاه. الشفافية الكاملة تعني الاختيار التلقائي</string>
     <string name="drawer_search_field">مربّع البحث في درج التطبيقات</string>

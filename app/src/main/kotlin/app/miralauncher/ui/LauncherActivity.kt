@@ -396,7 +396,7 @@ class LauncherActivity : AppCompatActivity() {
             setPadding(dp(p[P.desktopPadW]), dp(p[P.desktopPadH]), dp(p[P.desktopPadW]), dp(p[P.desktopPadH]))
             app.store.inBox(Box.DESKTOP, s).forEach { put(viewFor(it), it.x, it.y, it.w, it.h, it) }
         })
-        indicator = PageIndicator(this, p[P.indicator], p[P.indicatorColor], workspace)
+        indicator = PageIndicator(this, p[P.indicator], look.dots, workspace)
         workspace.onScroll = { indicator.invalidate(); scrollWallpaper(it) }
 
         dock = PagedView(this).apply { infinite = p[P.dockInfinite]; durationMs = scroll }

@@ -87,6 +87,9 @@ lines that were added since the one before it, and a release lists all of its se
 - A wallpaper that moves along with the pages is at the right place as soon as the home screen starts. Until the first swipe, it could be where
   it was for another page, and glass bent the wrong part of it.
 - While a menu of glass was open, the blur of the buttons that are there when you look at a setting or try a theme ended at a hard edge.
+- With a theme on another wallpaper than its own, such as Chalk on a dark one, names on the home screen could be dark on dark. When a color for
+  the names, the page dots or widgets without a background can't be read on your wallpaper, Mira now uses black or white, and the setting says
+  so (Android 8.1 and newer).
 - Mira's settings stayed dark if they were open while your phone went from dark mode back to light.
 - Icons drawn in a few flat colors, such as a sudoku, had soft shadows along their lines when icons are in one color.
 - In the list of an icon pack, the heading that stays at the top had a color of its own and ended short of the sides, and an icon made for the

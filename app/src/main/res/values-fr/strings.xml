@@ -735,6 +735,7 @@
     <string name="glass_paper_about">Le verre peut alors le déformer sur ses bords. Android ne laisse pas Mira voir un fond d’écran appliqué ailleurs.</string>
     <string name="search_field">Couleur du champ de recherche</string>
     <string name="color_automatic">Automatique</string>
+    <string name="color_unreadable">Difficile à lire sur ce fond d\'écran, Mira utilise donc le noir ou le blanc</string>
     <string name="night_colors">Couleurs individuelles du mode sombre</string>
     <string name="night_colors_about">Ce qui n’en a pas utilise la couleur d’arrière-plan ci-dessus. Entièrement transparent signifie automatique</string>
     <string name="drawer_search_field">Champ de recherche du tiroir</string>

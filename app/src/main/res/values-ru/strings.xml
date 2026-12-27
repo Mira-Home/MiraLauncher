@@ -736,6 +736,7 @@
     <string name="glass_paper_about">Тогда стекло сможет преломлять их у своих краёв. Обои, установленные в другом месте, Android не даёт Mira увидеть.</string>
     <string name="search_field">Цвет поля поиска</string>
     <string name="color_automatic">Автоматически</string>
+    <string name="color_unreadable">Плохо читается на этих обоях, поэтому Mira использует чёрный или белый</string>
     <string name="night_colors">Отдельные цвета тёмного режима</string>
     <string name="night_colors_about">Где цвет не задан, используется цвет фона, указанный выше. Полная прозрачность означает автоматический выбор</string>
     <string name="drawer_search_field">Поле поиска в меню приложений</string>

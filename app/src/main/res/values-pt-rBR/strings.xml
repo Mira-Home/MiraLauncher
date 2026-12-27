@@ -735,6 +735,7 @@
     <string name="glass_paper_about">Assim o vidro pode curvá-lo nas bordas. O Android não deixa o Mira ver um plano de fundo definido em outro lugar.</string>
     <string name="search_field">Cor do campo de pesquisa</string>
     <string name="color_automatic">Automática</string>
+    <string name="color_unreadable">Difícil de ler neste papel de parede, então o Mira usa preto ou branco</string>
     <string name="night_colors">Cores individuais do modo escuro</string>
     <string name="night_colors_about">O que não tiver uma usa a cor de fundo acima. Totalmente transparente significa automática</string>
     <string name="drawer_search_field">Campo de pesquisa da gaveta</string>

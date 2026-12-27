@@ -733,6 +733,7 @@
     <string name="glass_paper_about">Kaca lalu bisa membengkokkannya di tepinya. Android tidak mengizinkan Mira melihat wallpaper yang dipasang di tempat lain.</string>
     <string name="search_field">Warna kolom penelusuran</string>
     <string name="color_automatic">Otomatis</string>
+    <string name="color_unreadable">Sulit dibaca di wallpaper ini, jadi Mira memakai hitam atau putih</string>
     <string name="night_colors">Warna khusus mode gelap</string>
     <string name="night_colors_about">Jika tidak ada warna yang ditetapkan, warna latar belakang di atas digunakan. Transparan sepenuhnya berarti otomatis</string>
     <string name="drawer_search_field">Kolom penelusuran laci</string>

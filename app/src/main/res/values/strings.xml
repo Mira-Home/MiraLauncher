@@ -895,6 +895,7 @@
     <string name="glass_paper_about">Glass can then bend it at its edges. Android does not let Mira see a wallpaper that was set elsewhere.</string>
     <string name="search_field">Search field colour</string>
     <string name="color_automatic">Automatic</string>
+    <string name="color_unreadable">Hard to read on this wallpaper, so Mira uses black or white</string>
     <string name="night_colors">Individual dark mode colours</string>
     <string name="night_colors_about">Whatever has none uses the background colour above. Fully see-through means automatic</string>
     <string name="drawer_search_field">Drawer search field</string>
