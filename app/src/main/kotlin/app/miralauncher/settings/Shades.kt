@@ -86,6 +86,10 @@ data class Shades(val page: Ink, val bar: Ink) {
             }
         }
 
+        /** The colour that stands for what is chosen on the home screen, or null for Mira's own: that of the settings, unless those keep Mira's in any theme. */
+        fun accent(c: Context): Int? { val app = App.of(c); val p = app.prefs; val look = Look(app, p)
+            return (if (p[P.settingsColors] != "MIRA") of(c) else if (touched(p, look)) mine(app, p, look) else null)?.page?.accent }
+
         /** Whether anything that the settings take their colours from is different from how Mira comes. */
         private fun touched(p: Prefs, look: Look) = look.drawer != P.drawerColor.default || listOf(P.drawerCell.labelColor, P.folderBackground).any { p[it] != it.default }
 

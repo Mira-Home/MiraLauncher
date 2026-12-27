@@ -32,6 +32,7 @@ import app.miralauncher.settings.Paper
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.Look
+import app.miralauncher.ui.SearchOverlay
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -536,4 +537,15 @@ class ThemeTest {
         }
     }
     private operator fun <T> List<T>.component6() = this[5]
+
+    /** The line under a tab and the cursor were orange in every theme. */
+    @Test fun searchHasTheAccentOfTheTheme() {
+        p[P.onboarded] = true
+        fun accent(name: String): Int { var c = 0; ActivityScenario.launch(LauncherActivity::class.java).use { it.onActivity { a -> a.openSearch(); settle(); a.picture("search-accent-$name")
+            val o = a.window.decorView.all().filterIsInstance<SearchOverlay>().last(); c = o.accent; if (android.os.Build.VERSION.SDK_INT >= 29) assertNotNull(o.field.textCursorDrawable) } }; return c }
+        val own = accent("mira"); assertEquals("the orange of Mira itself", 0xFFE08A3C.toInt(), own)
+        val seen = listOf("Aurora", "Neon", "Lagoon").map { n -> Themes(app).apply(Themes(app).ready().first { t -> t.name == n }.first); accent(n) }
+        assertEquals("$seen", 4, (seen + own).toSet().size)
+        p[P.settingsColors] = "MIRA"; assertEquals("only the settings keep Mira's own colours", seen.last(), accent("settings"))
+    }
 }

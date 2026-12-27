@@ -17,6 +17,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import app.miralauncher.service.Shown
 import app.miralauncher.model.P
 import app.miralauncher.ui.LauncherActivity
 import org.junit.Assert.assertEquals
@@ -31,6 +32,8 @@ import java.util.concurrent.TimeUnit
 /** The simulated phone has no apps of its own, so tests put made-up ones on it. */
 object TestPhone {
     val app get() = App.of(ApplicationProvider.getApplicationContext())
+    /** After a change of language Mira ends itself, and here that would end the tests. */
+    init { Shown.end = { } }
 
     fun key(pkg: String) = "$pkg/$pkg.Main#-1"
 

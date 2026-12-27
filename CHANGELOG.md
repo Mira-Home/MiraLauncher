@@ -63,6 +63,7 @@ lines that were added since the one before it, and a release lists all of its se
 - The theme Glass has a new wallpaper, with folds of light for its glass to bend.
 - The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
 - Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.
+- In search, the cursor and the line under the open tab have the color of your theme instead of orange.
 - The page with the themes opens at once, and their pictures follow. The one you use is at the top, then come yours and the built-in ones.
 - The page of a theme has the colors that the settings will have with it.
 - The list of label fonts shows each name in its own font.
@@ -92,6 +93,7 @@ lines that were added since the one before it, and a release lists all of its se
   so (Android 8.1 and newer).
 - Mira's settings stayed dark if they were open while your phone went from dark mode back to light.
 - If you changed Mira's language while it wasn't running or was just starting, the home screen could stay in the old one (Android 13 and newer).
+- If you had changed Mira's language once, changing it again could do nothing until Mira was restarted (Android 13 and newer).
 - Icons of liquid and smoky glass keep light and dark in what is drawn on them. A camera was a white disc, and a burger a white cloud. Icons that
   are full pictures have more contrast.
 - Icons drawn in a few flat colors, such as a sudoku, had soft shadows along their lines when icons are in one color.

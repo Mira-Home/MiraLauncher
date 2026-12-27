@@ -25,6 +25,8 @@ import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
+import app.miralauncher.settings.Ink
+import app.miralauncher.settings.Shades
 import app.miralauncher.str
 
 /**
@@ -43,6 +45,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private val ground = l.look.seen(bg, l.ground())
     private val fg = Look.textOn(ground)
     private val tone = Look.tone(ground)
+    /** The line under the tab that is open, and what stands where the next letter goes. */
+    internal val accent = Shades.accent(l)?.let { Ink(ground or 0xFF000000.toInt(), fg, it).accent } ?: ACCENT
     /** What is found ends well before the round corners of the window. */
     private val results = LinearLayout(l).apply { orientation = VERTICAL; setPadding(0, 0, 0, dp(14)) }
     private var tab = prefs[P.searchTab]
@@ -65,6 +69,8 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         }
     }.apply {
         hint = str(R.string.search); setSingleLine(); textSize = 18f; setTextColor(fg); setHintTextColor(fg and 0x80FFFFFF.toInt())
+        if (android.os.Build.VERSION.SDK_INT >= 29) { textCursorDrawable = textCursorDrawable?.mutate()?.apply { setTint(accent) }; for (h in listOfNotNull(textSelectHandle, textSelectHandleLeft, textSelectHandleRight)) h.mutate().setTint(accent) }
+        highlightColor = accent and 0x66FFFFFF
         background = if (prefs[P.searchWindow]) null else l.look.patch(bg, tone and 0x14FFFFFF, dp(26).toFloat()); setPaddingRelative(dp(20), 0, dp(56), 0)
         imeOptions = EditorInfo.IME_ACTION_SEARCH or searchKeyboard(prefs)
     }
@@ -284,7 +290,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         results.addView(LinearLayout(l).apply {
             for ((k, name) in tabs) addView(TextView(l).apply {
                 text = name; textSize = 14f; gravity = Gravity.CENTER; setTextColor(fg); alpha = if (k == tab) 1f else .55f; paint.isFakeBoldText = k == tab
-                background = if (k == tab) android.graphics.drawable.LayerDrawable(arrayOf(clear(), Look.rounded(ACCENT, 0f))).apply { setLayerGravity(1, Gravity.BOTTOM or Gravity.FILL_HORIZONTAL); setLayerHeight(1, dp(3)) } else clear()
+                background = if (k == tab) android.graphics.drawable.LayerDrawable(arrayOf(clear(), Look.rounded(accent, 0f))).apply { setLayerGravity(1, Gravity.BOTTOM or Gravity.FILL_HORIZONTAL); setLayerHeight(1, dp(3)) } else clear()
                 isSelected = k == tab; setOnClickListener { tab = k; show("") }
             }, LayoutParams(0, dp(44), 1f))
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(SIDE), 0, dp(SIDE), dp(8)) })

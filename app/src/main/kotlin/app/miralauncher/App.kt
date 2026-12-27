@@ -53,7 +53,7 @@ class App : Application() {
     override fun onConfigurationChanged(c: android.content.res.Configuration) {
         super.onConfigurationChanged(c); turn()
         // Apps can have another name in another language, and names another order.
-        if (languages != c.locales.toLanguageTags()) { languages = c.locales.toLanguageTags(); if (repo.isInitialized()) { apps.reload(); changed() } }
+        if (languages != c.locales.toLanguageTags()) { languages = c.locales.toLanguageTags(); app.miralauncher.service.Shown.renew(); if (repo.isInitialized()) { apps.reload(); changed() } }
     }
 
     // Every window is made with one of these.

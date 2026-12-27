@@ -162,6 +162,7 @@ object Report {
             ApplicationExitInfo.REASON_LOW_MEMORY -> "Android needed the memory"
             ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "used too much"
             ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "closed by hand or updated"
+            ApplicationExitInfo.REASON_EXIT_SELF -> "started anew for another language"
             UPDATED -> "updated"
             else -> "other reason ${it.reason}"
         }
