@@ -73,7 +73,7 @@ object ThemeFile {
 
     /** Somebody may have written no more than the JSON file, which is all that a theme without pictures needs. */
     private fun bare(b: ByteArray) = b.size < 1_000_000 && String(b).let { s -> s.trimStart('\uFEFF', ' ', '\n', '\r', '\t').startsWith("{") && LOOK.containsMatchIn(s) }
-    private val LOOK = Regex("\"(look|variants)\"\\s*:")
+    private val LOOK = Regex("\"(look|variants|inDark)\"\\s*:")
 
     /** Whoever puts the parts together again by hand may well put the folder around them in, too. */
     private fun main(name: String) = name.substringAfterLast('/').let { it == MAIN || it == OLD } && !name.startsWith("__MACOSX")
@@ -103,7 +103,7 @@ object ThemeFile {
         if (at.endsWith(OLD)) {
             if (o.getInt("version") > 1) throw BackupException(context.str(R.string.error_newer_theme))
             old(context, o, picture(o.optString("wallpaper")), file)
-        } else if (o.has("formatVersion") || !o.has("look") && !o.has("variants")) of(context, Nova(o).read(context, picture(o.optJSONObject("wallpaper")?.optString("file"))), "nova:" + o.optString("id").ifEmpty { o.optString("name") }, file = file)
+        } else if (o.has("formatVersion") || listOf("format", "look", "variants", DARK).none(o::has)) of(context, Nova(o).read(context, picture(o.optJSONObject("wallpaper")?.optString("file"))), "nova:" + o.optString("id").ifEmpty { o.optString("name") }, file = file)
         else {
             if (o.optInt("format", FORMAT) > FORMAT) throw BackupException(context.str(R.string.error_newer_theme))
             val names = pictures(o)

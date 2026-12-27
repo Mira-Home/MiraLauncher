@@ -159,6 +159,13 @@ class ThemeFormatTest {
         assertEquals("only one that is built in another way altogether is refused", app.getString(R.string.error_newer_theme), refused { read(o.put("format", ThemeFile.FORMAT + 1).toString()) })
     }
 
+    /** A theme may be no more than a wallpaper, or say only what is different in the dark. */
+    @Test fun aLookIsNotNeeded() {
+        val sea = png(Color.BLUE); val t = ThemeFile.read(app, zip("theme.json" to """{"format":2,"name":"Sea","wallpaper":"sea.png"}""".toByteArray(), "sea.png" to sea))
+        assertEquals("Sea", t.name); assertArrayEquals(sea, t.first.wallpaper); assertEquals(emptyList<String>(), t.first.unknown); assertEquals(emptyMap<String, Any>(), t.first.settings)
+        val d = """{"name":"Dim","inDark":{"look":{"dock":{"radius":7}}}}"""; assertTrue(ThemeFile.looksLike(d.toByteArray())); read(d).first.let { assertEquals(emptyList<String>(), it.unknown); assertEquals(7, it.dark!!.settings[P.dockRadius.key]) }
+    }
+
     @Test fun variantsComeAndGo() {
         val red = png(Color.RED); val blue = png(Color.BLUE)
         fun radius(t: ThemeSet) = t.looks.map { it.settings[P.dockRadius.key] }
