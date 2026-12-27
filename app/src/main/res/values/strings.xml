@@ -780,6 +780,7 @@
     <!-- An app icon that is the picture of a weather icon pack, with no ground behind it and no temperature -->
     <string name="weather_icon_alone">Weather, picture only</string>
     <string name="access_home">Default home app</string>
+    <string name="theme_widgets">Restyle widgets to match</string>
     <string name="theme_wallpaper">Set the wallpaper too</string>
     <string name="theme_wallpaper_about">Undo cannot bring your present wallpaper back. The lock screen keeps its own.</string>
     <string name="theme_own_icon_shape">Keep my icon shape</string>
@@ -1066,6 +1067,13 @@
     <string name="sideways_about">Swiping left or right needs infinite scroll to be off. The feed, if there is one, takes the place of swiping right.</string>
     <string name="match_home_size">Match home screen icon size</string>
     <string name="widget_radius">Widget corner radius</string>
+    <string name="widget_style">Look of other apps\' widgets</string>
+    <string name="widget_style_about">Backgrounds, writing and symbols take on the colours of your folders. Pictures stay as they are, and so do widgets that are drawn as one picture. To choose for one widget alone, hold it.</string>
+    <string name="widget_style_own">As the app made it</string>
+    <string name="widget_style_theme">Match the theme</string>
+    <string name="widget_style_glass">Glass</string>
+    <string name="widget_style_same">Like all widgets</string>
+    <string name="menu_widget_style">Look</string>
     <string name="drop_targets">Targets while dragging</string>
     <string name="drop_targets_about">Remove, App info and Uninstall appear at the top while you drag an icon</string>
     <string name="undo_bar">Offer to undo</string>

@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">मौसम, गहरे रंग का</string>
     <string name="weather_icon_alone">मौसम, सिर्फ़ तस्वीर</string>
     <string name="access_home">डिफ़ॉल्ट होम ऐप</string>
+    <string name="theme_widgets">विजेट को थीम के अनुरूप बनाएँ</string>
     <string name="theme_wallpaper">वॉलपेपर भी सेट करें</string>
     <string name="theme_wallpaper_about">पहले जैसा करने पर आपका मौजूदा वॉलपेपर वापस नहीं आ सकता। लॉक स्क्रीन का अपना वॉलपेपर बना रहता है।</string>
     <string name="theme_own_icon_shape">मेरे आइकॉन का आकार रहने दें</string>
@@ -882,6 +883,13 @@
     <string name="sideways_about">बाईं या दाईं ओर स्वाइप करने के लिए, “कभी न खत्म होने वाला स्क्रोल” बंद होना चाहिए। अगर फ़ीड है, तो वह दाईं ओर स्वाइप करने की जगह ले लेता है।</string>
     <string name="match_home_size">होम स्क्रीन के आइकॉन के साइज़ से मिलाएं</string>
     <string name="widget_radius">विजेट के कोनों की गोलाई</string>
+    <string name="widget_style">दूसरे ऐप्स के विजेट का रूप</string>
+    <string name="widget_style_about">बैकग्राउंड, लिखावट और चिह्न आपके फ़ोल्डरों के रंग ले लेते हैं। तस्वीरें वैसी ही रहती हैं, और वे विजेट भी जो एक ही तस्वीर के रूप में बने हैं। सिर्फ़ एक विजेट के लिए चुनने को उसे दबाकर रखें।</string>
+    <string name="widget_style_own">जैसा ऐप ने बनाया</string>
+    <string name="widget_style_theme">थीम के अनुरूप</string>
+    <string name="widget_style_glass">काँच</string>
+    <string name="widget_style_same">सभी विजेट जैसा</string>
+    <string name="menu_widget_style">रूप</string>
     <string name="drop_targets">खींचते समय लक्ष्य</string>
     <string name="drop_targets_about">आइकॉन खींचते समय सबसे ऊपर हटाएं, ऐप की जानकारी और अनइंस्टॉल करें दिखते हैं</string>
     <string name="undo_bar">पहले जैसा करने का विकल्प दें</string>

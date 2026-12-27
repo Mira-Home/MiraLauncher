@@ -55,6 +55,8 @@ data class Item(
      * 0 is this item itself, a positive value the id of another home folder, a negative value drawer group -link.
      */
     var link: Long = 0,
+    /** For widgets: what this one looks like, as [P.widgetStyle] has it for all. Null for the same as those. */
+    var look: String? = null,
     /** Its place on the page while the phone is held the other way, if landscape has a grid of its own. */
     var side: Seat? = null,
 ) {

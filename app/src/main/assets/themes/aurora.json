@@ -41,6 +41,9 @@
       "manyTiles": false,
       "shape": "circle"
     },
+    "widgets": {
+      "radius": 24
+    },
     "menus": {
       "color": "#FB102E39",
       "radius": 24

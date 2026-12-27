@@ -4,7 +4,7 @@
   "id": "mira.retro",
   "name": "Retro",
   "author": "Mira",
-  "version": "1",
+  "version": "2",
   "wallpaper": "mira:retro",
   "palette": {
     "paper": "#F8ECD4",
@@ -46,6 +46,9 @@
       "tile5": "#2F6072",
       "tile6": "#6A3B2A",
       "shape": "rounded"
+    },
+    "widgets": {
+      "radius": 6
     },
     "menus": {
       "color": "$card"

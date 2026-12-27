@@ -31,6 +31,9 @@
       "style": "liquid",
       "shape": "squircle"
     },
+    "widgets": {
+      "radius": 24
+    },
     "menus": {
       "color": "#E0F4F6FA",
       "radius": 26

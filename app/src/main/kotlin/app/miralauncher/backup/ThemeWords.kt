@@ -57,6 +57,8 @@ object ThemeWords {
         "shape" to P.iconShape; dials(P.iconDials); listOf("TopLeft", "TopRight", "BottomRight", "BottomLeft").forEachIndexed { i, n -> "corner$n" to P.corners[i] }; "missingShape" to P.missingShape
         "shadow" to P.iconShadow; "preferRound" to P.roundLegacy; "reshape" to P.reshapeLegacy; "sameSize" to P.normalizeIcons
         "maskOthers" to P.maskUnthemed; "frames" to P.iconFrames; "fillSize" to P.fillSize; "fillBorder" to P.fillBorder; "fillGrain" to P.fillGrain; "fillBehind" to P.fillPaper; color("fillColor", P.fillColor)
+    } + group("widgets") {
+        "style" to P.widgetStyle; "radius" to P.widgetRadius
     } + group("menus") {
         color("color", P.popupColor); "radius" to P.popupRadius
     } + group("search") {
@@ -80,7 +82,7 @@ object ThemeWords {
         P.folderPreview to listOf("GRID", "GRID_9", "STACK", "FAN", "LINE", "RADIAL_5", "RADIAL_9", "FIRST", "NONE"), P.folderIconShape to Shapes.names + "NONE",
         P.iconStyle to listOf("NORMAL", "GLYPH", "LIQUID", "GLASS_COLOR", "GLASS"), P.iconShape to Shapes.names, P.missingShape to Shapes.names + "SAME",
         P.iconFrames to listOf("FILL", "CONTINUE", "MATCH", "NONE", "PACK"), P.fillBorder to listOf("KEEP", "REMOVE", "CONTINUE"), P.fillGrain to listOf("NONE", "LIGHT", "FULL"), P.fillPaper to listOf("PALE", "PACK", "COLOR"),
-        P.badgeStyle to listOf("OFF", "COUNT", "DOT", "DYNAMIC"), P.badgePosition to spots,
+        P.widgetStyle to listOf("OWN", "THEME", "GLASS"), P.badgeStyle to listOf("OFF", "COUNT", "DOT", "DYNAMIC"), P.badgePosition to spots,
         P.nightMode to listOf("OFF", "ALWAYS", "SYSTEM", "TIME"), P.nightTargets to listOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"),
     ) + P.corners.map { it to Shapes.corners }
     /** The same as they are written in a theme. */

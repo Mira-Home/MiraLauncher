@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">天気(ダーク)</string>
     <string name="weather_icon_alone">天気(絵のみ)</string>
     <string name="access_home">デフォルトのホームアプリ</string>
+    <string name="theme_widgets">ウィジェットもテーマに合わせる</string>
     <string name="theme_wallpaper">壁紙も設定する</string>
     <string name="theme_wallpaper_about">元に戻しても、現在の壁紙は戻りません。ロック画面の壁紙は変わりません。</string>
     <string name="theme_own_icon_shape">アイコンの形を変えない</string>
@@ -864,6 +865,13 @@
     <string name="sideways_about">左右のスワイプを使うには、「無限スクロール」をOFFにする必要があります。フィードがある場合は、右スワイプの代わりにフィードが開きます。</string>
     <string name="match_home_size">ホーム画面のアイコン サイズに合わせる</string>
     <string name="widget_radius">ウィジェットの角の丸み</string>
+    <string name="widget_style">ほかのアプリのウィジェットの外観</string>
+    <string name="widget_style_about">背景、文字、記号がフォルダの色に合わせて変わります。画像と、全体が一枚の画像として描かれているウィジェットはそのままです。一つのウィジェットだけ変えるには、それを長押しします。</string>
+    <string name="widget_style_own">アプリの作ったまま</string>
+    <string name="widget_style_theme">テーマに合わせる</string>
+    <string name="widget_style_glass">ガラス</string>
+    <string name="widget_style_same">すべてのウィジェットと同じ</string>
+    <string name="menu_widget_style">外観</string>
     <string name="drop_targets">ドラッグ中の移動先</string>
     <string name="drop_targets_about">アイコンをドラッグしている間、上部に「取り除く」「アプリ情報」「アンインストール」を表示します</string>
     <string name="undo_bar">元に戻すボタンを表示</string>

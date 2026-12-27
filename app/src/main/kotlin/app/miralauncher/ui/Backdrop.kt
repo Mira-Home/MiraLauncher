@@ -40,7 +40,8 @@ import kotlin.math.roundToInt
  * of these is missing, glass is simply clear.
  */
 class Backdrop(private val app: App) {
-    private class Seen(val id: Int, val sharp: Bitmap, val soft: Bitmap)
+    /** The wallpaper, and the same out of focus: a little, and so far that nothing in it draws the eye away from words. */
+    private class Seen(val id: Int, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap)
     private var seen: Seen? = null; private var working = 0
 
     /** How far the wallpaper has moved along with the pages, from 0 at its left to 1 at its right. */
@@ -70,7 +71,7 @@ class Backdrop(private val app: App) {
     fun stand(p: Bitmap?) {
         if (Build.VERSION.SDK_INT < 33 || p == null && instead == null) return
         instead = null; asked = p; all(); if (p == null) return
-        val main = Handler(app.mainLooper); thread(name = "glass") { val s = try { soften(p) } catch (_: OutOfMemoryError) { null }; main.post { if (asked === p && s != null) { instead = Seen(-1, p, s); all() } } }
+        val main = Handler(app.mainLooper); thread(name = "glass") { val s = seen(-1, p); main.post { if (asked === p && s != null) { instead = s; all() } } }
     }
     private var instead: Seen? = null; private var asked: Bitmap? = null
 
@@ -87,15 +88,17 @@ class Backdrop(private val app: App) {
             val now = Paper.now; val p = now?.picture
             if (p == null) { if (seen != null) { seen = null; all() } } else if (seen?.id != now.id && working != now.id) {
                 working = now.id; val main = Handler(app.mainLooper)
-                thread(name = "glass") { val s = try { soften(p) } catch (_: OutOfMemoryError) { null }; main.post { if (working == now.id) { working = 0; seen = s?.let { Seen(now.id, p, it) }; all() } } }
+                thread(name = "glass") { val s = seen(now.id, p); main.post { if (working == now.id) { working = 0; seen = s; all() } } }
             }
         }
     }
 
-    /** The picture out of focus: a quarter as large, each point the mean of those around it. */
-    private fun soften(p: Bitmap): Bitmap {
-        val w = max(1, p.width / SMALLER); val h = max(1, p.height / SMALLER); val px = IntArray(w * h); p.scale(w, h).copy(Bitmap.Config.ARGB_8888, false).getPixels(px, 0, w, 0, 0, w, h)
-        val r = max(1, (app.resources.displayMetrics.density * SOFT / SMALLER * p.width / app.resources.displayMetrics.widthPixels).toInt()); val out = IntArray(w * h)
+    private fun seen(id: Int, p: Bitmap) = try { soften(p, SMALLER, SOFT).let { Seen(id, p, it, soften(it, 2, FAR)) } } catch (_: OutOfMemoryError) { null }
+
+    /** The picture out of focus by [much], in dp, and [less] times as small: each point is the mean of those around it. */
+    private fun soften(p: Bitmap, less: Int, much: Float): Bitmap {
+        val w = max(1, p.width / less); val h = max(1, p.height / less); val px = IntArray(w * h); p.scale(w, h).copy(Bitmap.Config.ARGB_8888, false).getPixels(px, 0, w, 0, 0, w, h)
+        val r = max(1, (app.resources.displayMetrics.density * much / less * p.width / app.resources.displayMetrics.widthPixels).toInt()); val out = IntArray(w * h)
         // Three times in a row comes close to what a lens does.
         repeat(3) { mean(px, out, w, h, r); mean(out, px, h, w, r) }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
@@ -160,10 +163,17 @@ class Backdrop(private val app: App) {
     /** And through one that lies above other parts of the home screen. What is written on it in [ink] stands out from all of it by at least [reads]. */
     fun parts(l: LauncherActivity, ink: Int, reads: Float): Through = { c, v, b, round, shape -> over(c, v, b, round, shape, l.root, ink, reads) }
 
+    /**
+     * And through one that lies on the wallpaper and has a lot written on it, such as a widget. It is like the one above, but as nothing else is behind
+     * it, it can use the pictures there are. This way it costs next to nothing, however many there are.
+     */
+    fun words(ink: Int, reads: Float): Through = { c, v, b, round, _ -> under(c, v, b, round, bound(ink, reads)) }
+
     /** Draws what is seen through a panel that is part of [v], at [b] there, with these corners as [Glass.Frame] takes them. Whether it could. */
-    fun under(c: Canvas, v: View, b: RectF, round: FloatArray): Boolean {
-        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept) return false
-        return programs!!.panel.draw(c, s, tone(s), at, v.dp(16).toFloat(), v.dp(30).toFloat()) { p ->
+    fun under(c: Canvas, v: View, b: RectF, round: FloatArray, words: Pair<Boolean, Float>? = null): Boolean {
+        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept && words == null) return false
+        return (if (words == null) programs!!.panel else programs!!.words).draw(c, s, tone(s), at, v.dp(if (words == null) 16 else 22).toFloat(), v.dp(if (words == null) 30 else 48).toFloat()) { p ->
+            if (words != null) { setFloatUniform("dark", if (words.first) 1f else 0f); setFloatUniform("bound", words.second); setFloatUniform("only", 0f) }
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setFloatUniform("corners", round); val r = round.max()
             if (round.all { it == r }) c.drawRoundRect(b, r, r, p) else c.drawPath(Path().apply { addRoundRect(b, FloatArray(8) { round[it / 2] }, Path.Direction.CW) }, p)
         }
@@ -217,16 +227,17 @@ class Backdrop(private val app: App) {
         return s to floatArrayOf(p[0] * now[2], now[0] * p[0] + p[1], now[1] * p[0] + p[2])
     }
 
-    /** The programs for the graphics chip: for panels on the wallpaper, for small things of any shape, and for panels above other things. */
-    @RequiresApi(33) private class Programs { val panel = Lens(BOX); val small = Lens(SHAPE); val thick = RuntimeShader(CONTENT + BEND + THICK + BOX.replace("seen(", "thick(")) }
+    /** The programs for the graphics chip: for panels on the wallpaper, for small things of any shape, for panels with a lot written on them, and for those above other things. */
+    @RequiresApi(33) private class Programs { val panel = Lens(BOX); val small = Lens(SHAPE); val words = Lens(THICK + BOX.replace("seen(", "thick("), far = true); val thick = RuntimeShader(CONTENT + BEND + THICK + BOX.replace("seen(", "thick(")) }
     private val programs by lazy { if (Build.VERSION.SDK_INT >= 33) Programs() else null }
 
-    @RequiresApi(33) private class Lens(code: String) {
+    @RequiresApi(33) private class Lens(code: String, private val far: Boolean = false) {
         private val program = RuntimeShader(PAPER + BEND + code); private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private var of: Seen? = null
         fun draw(c: Canvas, s: Seen, tone: ColorFilter?, at: FloatArray, rim: Float, depth: Float, how: RuntimeShader.(Paint) -> Unit): Boolean {
             if (of !== s) {
                 fun input(b: Bitmap) = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
-                program.setInputShader("sharp", input(s.sharp)); program.setInputShader("soft", input(s.soft)); program.setFloatUniform("smaller", s.soft.width / s.sharp.width.toFloat(), s.soft.height / s.sharp.height.toFloat()); of = s
+                val soft = if (far) s.far else s.soft
+                program.setInputShader("sharp", input(s.sharp)); program.setInputShader("soft", input(soft)); program.setFloatUniform("smaller", soft.width / s.sharp.width.toFloat(), soft.height / s.sharp.height.toFloat()); of = s
             }
             program.setFloatUniform("place", at); program.setFloatUniform("rim", rim); program.setFloatUniform("depth", depth)
             paint.shader = program; paint.colorFilter = tone; program.how(paint); return true
@@ -244,7 +255,7 @@ class Backdrop(private val app: App) {
     companion object {
         /** Whether enough of what is behind glass of this [color] is seen for it to matter how. */
         fun shows(color: Int) = Color.alpha(color) in 1..0xB0
-        private const val SMALLER = 4; /** How far out of focus, in dp. */ private const val SOFT = 2.5f
+        private const val SMALLER = 4; /** How far out of focus, in dp. */ private const val SOFT = 2.5f; private const val FAR = 11f
         private const val FIELD = 96; private const val DEEP = .4f; private const val EDGE = .04f
         /** How much larger than the screen Android has the wallpaper at rest. Phones may have a number of their own. */
         private val LARGEST by lazy { number("config_wallpaperMaxScale", 1f) }

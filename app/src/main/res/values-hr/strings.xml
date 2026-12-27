@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Vrijeme, tamno</string>
     <string name="weather_icon_alone">Vrijeme, samo slika</string>
     <string name="access_home">Zadana aplikacija početnog zaslona</string>
+    <string name="theme_widgets">Uskladi widgete s temom</string>
     <string name="theme_wallpaper">Postavi i pozadinsku sliku</string>
     <string name="theme_wallpaper_about">Poništavanje ne može vratiti sadašnju pozadinsku sliku. Zaključani zaslon zadržava svoju.</string>
     <string name="theme_own_icon_shape">Zadrži moj oblik ikona</string>
@@ -900,6 +901,13 @@
     <string name="sideways_about">Za povlačenje ulijevo ili udesno „Beskonačno pomicanje” mora biti isključeno. Ako postoji feed, on zamjenjuje povlačenje udesno.</string>
     <string name="match_home_size">Ista veličina ikona kao na početnom zaslonu</string>
     <string name="widget_radius">Polumjer kutova widgeta</string>
+    <string name="widget_style">Izgled widgeta drugih aplikacija</string>
+    <string name="widget_style_about">Pozadine, tekst i simboli preuzimaju boje vaših mapa. Slike ostaju kakve jesu, kao i widgeti nacrtani kao jedna slika. Za odabir samo za jedan widget, držite ga pritisnutim.</string>
+    <string name="widget_style_own">Kako ga je aplikacija napravila</string>
+    <string name="widget_style_theme">Usklađeno s temom</string>
+    <string name="widget_style_glass">Staklo</string>
+    <string name="widget_style_same">Kao svi widgeti</string>
+    <string name="menu_widget_style">Izgled</string>
     <string name="drop_targets">Odredišta tijekom povlačenja</string>
     <string name="drop_targets_about">Ukloni, Podaci o aplikaciji i Deinstaliraj pojavljuju se na vrhu dok povlačiš ikonu</string>
     <string name="undo_bar">Ponudi poništavanje</string>

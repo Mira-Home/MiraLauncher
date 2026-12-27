@@ -14,6 +14,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Page before the first (feed) | Tested with a stand-in app; Google Discover itself: only if Mira is part of the system |
 | Page previews and page editing | Previews tested; reorder, add, delete: Built |
 | Widgets: connect, resize | Tested; overlap: Built |
+| Widgets of other apps in the look of the theme or as glass, for all of them or for single ones | Unit tests, and emulators with real widgets |
 | Widget list by app, with previews | Tested; live previews (Android 12+): Built |
 | Icons move aside while dragging, on pages and in folders | Tested |
 | Widgets that other apps ask to pin | Tested |

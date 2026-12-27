@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Weer, donker</string>
     <string name="weather_icon_alone">Weer, alleen het plaatje</string>
     <string name="access_home">Standaard startscherm-app</string>
+    <string name="theme_widgets">Widgets laten passen bij het thema</string>
     <string name="theme_wallpaper">Ook de achtergrondfoto instellen</string>
     <string name="theme_wallpaper_about">Ongedaan maken kan je huidige achtergrondfoto niet terugbrengen. Het vergrendelscherm houdt zijn eigen foto.</string>
     <string name="theme_own_icon_shape">Mijn icoonvorm behouden</string>
@@ -882,6 +883,13 @@
     <string name="sideways_about">Om naar links of rechts te vegen moet “Oneindig scrollen” uit staan. Als er een feed is, komt die in de plaats van naar rechts vegen.</string>
     <string name="match_home_size">Zelfde icoongrootte als het startscherm</string>
     <string name="widget_radius">Hoekradius van widgets</string>
+    <string name="widget_style">Uiterlijk van widgets van andere apps</string>
+    <string name="widget_style_about">Achtergronden, tekst en symbolen nemen de kleuren van je mappen over. Afbeeldingen blijven zoals ze zijn, net als widgets die als één afbeelding zijn getekend. Houd een widget ingedrukt om alleen daarvoor te kiezen.</string>
+    <string name="widget_style_own">Zoals de app het maakte</string>
+    <string name="widget_style_theme">Passend bij het thema</string>
+    <string name="widget_style_glass">Glas</string>
+    <string name="widget_style_same">Zoals alle widgets</string>
+    <string name="menu_widget_style">Uiterlijk</string>
     <string name="drop_targets">Doelen tijdens het slepen</string>
     <string name="drop_targets_about">Verwijderen, App-info en Deïnstalleren verschijnen bovenaan terwijl je een pictogram sleept</string>
     <string name="undo_bar">Ongedaan maken aanbieden</string>

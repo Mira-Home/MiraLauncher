@@ -19,11 +19,32 @@ import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.str
 import app.miralauncher.ui.CellStyle
+import app.miralauncher.ui.Dress
 import app.miralauncher.ui.FolderLook
 import app.miralauncher.ui.FolderShape
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
+
+/** A widget as many apps make them, in this [style], on the wallpaper. */
+@android.annotation.SuppressLint("SetTextI18n")
+internal fun widgetTile(c: Context, style: String): View {
+    fun say(words: String, size: Float, color: Long) = android.widget.TextView(c).apply { text = words; textSize = size; setTextColor(color.toInt()); includeFontPadding = false; maxLines = 1 }
+    val now = java.time.LocalTime.of(10, 9).format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
+    val made = LinearLayout(c).apply {
+        id = android.R.id.background; orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; background = Look.rounded(0xFFF3F5FA.toInt(), c.dp(14).toFloat()); setPadding(c.dp(12), c.dp(8), c.dp(12), c.dp(8))
+        addView(LinearLayout(c).apply {
+            gravity = Gravity.CENTER_VERTICAL; addView(say(now, 18f, 0xFF1D2433), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(android.widget.ImageView(c).apply { setImageResource(R.drawable.ic_bell); setColorFilter(0xFF1D2433.toInt()) }, LinearLayout.LayoutParams(c.dp(16), c.dp(16)))
+        })
+        addView(say(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM")), 11f, 0xFF6A7285), LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(2) })
+        addView(View(c).apply { background = Look.rounded(0xFF3B7DE0.toInt(), c.dp(4).toFloat()) }, LinearLayout.LayoutParams(c.dp(56), c.dp(8)).apply { topMargin = c.dp(8) })
+    }
+    val app = App.of(c); val dress = Dress.of(c, Look(c, app.prefs), style, true)
+    val host = object : android.widget.FrameLayout(c) { override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(changed, l, t, r, b); dress?.over(this) } }
+    host.addView(made, android.widget.FrameLayout.LayoutParams(-1, -1))
+    return Hole(c).apply { calm = true; radius = c.dp(12).toFloat(); minimumWidth = c.dp(140); minimumHeight = c.dp(96); setPadding(c.dp(8), c.dp(8), c.dp(8), c.dp(8)); addView(host, LinearLayout.LayoutParams(-1, -1)) }
+}
 
 /** What samples show: apps that are used often, and others. */
 internal fun App.sampleApps() = (apps.frequent(4) + apps.visible()).distinctBy { it.key }.take(9)

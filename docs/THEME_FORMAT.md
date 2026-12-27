@@ -373,6 +373,16 @@ App icons.
 | `fillBehind` | With `continue`: what lies behind an icon that has no background | `pale`, `pack`, `color` | `pale` |
 | `fillColor` | With `"fillBehind": "color"`: which color | a color | `#FFFFFF` |
 
+### `widgets`
+
+What widgets of other apps look like. Mira replaces their background and has their text and symbols take on the color of the names in folders
+(`folders.labelColor`). Whoever applies the theme can turn this off. Pictures, and widgets that are drawn as one picture, stay as they are.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `style` | Whether widgets go with the theme. A theme that does not say gets `theme` | `own` (as their apps made them), `theme`, `glass` | `theme` |
+| `radius` | How round their corners are | 0 to 200 | `16` |
+
 ### `menus`
 
 Menus.

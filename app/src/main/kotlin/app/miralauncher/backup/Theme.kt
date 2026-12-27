@@ -513,8 +513,15 @@ class Themes(private val app: App) {
     /** What [t] would take from the user: their shapes and their icon pack. */
     fun takes(t: Theme): List<Pref<String>> = listOf(P.iconShape, P.folderIconShape, P.iconPack).filter { p -> val o = own(p); o != null && listOfNotNull(t, t.dark).any { p.key in it.settings && it.settings[p.key] != o } }
 
+    /** Whether [t] has the widgets of other apps go with it, which is so unless it says otherwise. */
+    fun dresses(t: Theme) = listOfNotNull(t, t.dark).any { (it.settings[P.widgetStyle.key] ?: "THEME") != "OWN" }
+
     /** [t], but with the user's own choice for these. */
-    fun with(t: Theme, mine: List<Pref<String>>) = if (mine.isEmpty()) t else mine.mapNotNull { p -> own(p)?.let { p.key to it } }.let { m -> t.copy(settings = t.settings + m, dark = t.dark?.run { copy(settings = settings + m) }) }
+    fun with(t: Theme, mine: List<Pref<String>>): Theme {
+        val m = (mine - P.widgetStyle).mapNotNull { p -> own(p)?.let { p.key to it } }
+        fun mix(s: Map<String, Any>) = (if (P.widgetStyle in mine) s - listOf(P.widgetStyle.key, P.widgetRadius.key) else mapOf(P.widgetStyle.key to "THEME") + s) + m
+        return t.copy(settings = mix(t.settings), dark = t.dark?.run { copy(settings = mix(settings)) })
+    }
 
     private val note: JSONObject? get() = try { if (canUndo) JSONObject(before.readText()) else null } catch (_: JSONException) { null }
 
@@ -536,7 +543,7 @@ class Themes(private val app: App) {
         // The user may have another wallpaper by now, so only one that is new counts.
         fun differ(a: Theme?, b: Theme?) = a?.painted != b?.painted || !(a?.wallpaper contentEquals b?.wallpaper)
         val other = now == null || differ(now, t) || differ(now.dark ?: now, t.dark ?: t) || halves.hung
-        return Choice(set, look, keep = false, mine = takes(t).filter { it.key in keys }, wallpaper = o?.optBoolean("hung") == true && other && t.hasWallpaper)
+        return Choice(set, look, keep = false, mine = (takes(t) + P.widgetStyle).filter { it.key in keys }, wallpaper = o?.optBoolean("hung") == true && other && t.hasWallpaper)
     }
 
     /** What the settings that a theme has changed go back to. */

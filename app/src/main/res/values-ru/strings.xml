@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Погода, тёмная</string>
     <string name="weather_icon_alone">Погода, только рисунок</string>
     <string name="access_home">Главное приложение по умолчанию</string>
+    <string name="theme_widgets">Оформить виджеты под тему</string>
     <string name="theme_wallpaper">Установить и обои</string>
     <string name="theme_wallpaper_about">Отмена не вернёт нынешние обои. На заблокированном экране остаются свои.</string>
     <string name="theme_own_icon_shape">Оставить мою форму значков</string>
@@ -918,6 +919,13 @@
     <string name="sideways_about">Чтобы проводить влево или вправо, «Бесконечная прокрутка» должна быть выключена. Если есть лента, она занимает место проведения вправо.</string>
     <string name="match_home_size">Размер значков как на главном экране</string>
     <string name="widget_radius">Радиус углов виджетов</string>
+    <string name="widget_style">Вид виджетов других приложений</string>
+    <string name="widget_style_about">Фон, текст и символы принимают цвета ваших папок. Изображения остаются как есть, как и виджеты, нарисованные одной картинкой. Чтобы выбрать только для одного виджета, удерживайте его.</string>
+    <string name="widget_style_own">Как сделало приложение</string>
+    <string name="widget_style_theme">В стиле темы</string>
+    <string name="widget_style_glass">Стекло</string>
+    <string name="widget_style_same">Как у всех виджетов</string>
+    <string name="menu_widget_style">Вид</string>
     <string name="drop_targets">Цели при перетаскивании</string>
     <string name="drop_targets_about">«Убрать», «О приложении» и «Удалить» появляются вверху, пока вы перетаскиваете значок</string>
     <string name="undo_bar">Предлагать отмену</string>

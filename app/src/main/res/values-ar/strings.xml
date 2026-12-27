@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">الطقس، داكن</string>
     <string name="weather_icon_alone">الطقس، الصورة فقط</string>
     <string name="access_home">تطبيق الشاشة الرئيسية التلقائي</string>
+    <string name="theme_widgets">مواءمة التطبيقات المصغّرة مع السمة</string>
     <string name="theme_wallpaper">ضبط خلفية الشاشة أيضًا</string>
     <string name="theme_wallpaper_about">لا يمكن للتراجع استعادة خلفيتك الحالية. تحتفظ شاشة القفل بخلفيتها الخاصة.</string>
     <string name="theme_own_icon_shape">الاحتفاظ بشكل الرموز لديّ</string>
@@ -954,6 +955,13 @@
     <string name="sideways_about">يجب إيقاف “تمرير لا نهائي” ليعمل التمرير السريع لليسار أو اليمين. وإذا كانت هناك خلاصة، تحلّ محل التمرير السريع لليمين.</string>
     <string name="match_home_size">مطابقة حجم رموز الشاشة الرئيسية</string>
     <string name="widget_radius">نصف قطر زوايا التطبيقات المصغّرة</string>
+    <string name="widget_style">مظهر المصغّرات من التطبيقات الأخرى</string>
+    <string name="widget_style_about">تأخذ الخلفيات والنصوص والرموز ألوان مجلداتك. تبقى الصور كما هي، وكذلك التطبيقات المصغّرة المرسومة كصورة واحدة. للاختيار لواحد منها فقط، اضغط عليه مطولًا.</string>
+    <string name="widget_style_own">كما صممها التطبيق</string>
+    <string name="widget_style_theme">مطابقة السمة</string>
+    <string name="widget_style_glass">زجاج</string>
+    <string name="widget_style_same">مثل كل التطبيقات المصغّرة</string>
+    <string name="menu_widget_style">المظهر</string>
     <string name="drop_targets">أهداف أثناء السحب</string>
     <string name="drop_targets_about">تظهر «إزالة» و«معلومات عن التطبيق» و«إلغاء التثبيت» في الأعلى أثناء سحب رمز</string>
     <string name="undo_bar">عرض خيار التراجع</string>

@@ -73,7 +73,12 @@ class Widgets(private val l: LauncherActivity) {
     fun viewFor(item: Item): View {
         val info = if (item.widgetId >= 0) manager.getAppWidgetInfo(item.widgetId) else null
         if (info == null) return placeholder(item)
+        // On a card of Mira's page it goes with that. The user may have a look for this one alone.
+        val dress = if (item.container == 0L) null else Dress.of(l, l.look, item.look ?: l.app.prefs[P.widgetStyle], item.look != null) { ink -> l.app.backdrop.words(ink, Dress.READS) }
+        // It is easier to get one anew than to take off everything that another look has changed.
+        if (views[item.widgetId]?.let { it.dress?.key != dress?.key } == true) views.remove(item.widgetId)
         val v = views.getOrPut(item.widgetId) { host.createView(l.applicationContext, item.widgetId, info) as HostView }
+        v.dress = dress
         (v.parent as? ViewGroup)?.removeView(v)
         val r = l.dp(l.app.prefs[P.widgetRadius]).toFloat()
         v.clipToOutline = r > 0
@@ -194,6 +199,15 @@ class Widgets(private val l: LauncherActivity) {
         private val slop = ViewConfiguration.get(c).scaledTouchSlop
         private var x0 = 0f
         private var y0 = 0f
+        /** What makes it go with the theme, if anything does. */
+        var dress: Dress? = null; set(d) { if (field?.key == d?.key) return; field = d; stale = true; if (android.os.Build.VERSION.SDK_INT >= 31) d?.palette?.let(::setColorResources) }
+        private var stale = true
+        /** The app may have changed anything since. */
+        private val before = android.view.ViewTreeObserver.OnPreDrawListener { if (stale) { dress?.over(this); stale = false }; true }
+        override fun onAttachedToWindow() { super.onAttachedToWindow(); viewTreeObserver.addOnPreDrawListener(before) }
+        override fun onDetachedFromWindow() { viewTreeObserver.removeOnPreDrawListener(before); super.onDetachedFromWindow() }
+        override fun onDescendantInvalidated(child: View, target: View) { stale = true; super.onDescendantInvalidated(child, target) }
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) { stale = true; super.onLayout(changed, l, t, r, b) }
         private val timer = Runnable { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onLong?.invoke() }
 
         override fun dispatchTouchEvent(e: MotionEvent): Boolean {

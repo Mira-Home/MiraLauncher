@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Vetero, malhela</string>
     <string name="weather_icon_alone">Vetero, nur la bildo</string>
     <string name="access_home">Apriora hejmaplikaĵo</string>
+    <string name="theme_widgets">Adapti fenestraĵojn al la etoso</string>
     <string name="theme_wallpaper">Apliki ankaŭ la ekranfonon</string>
     <string name="theme_wallpaper_about">Malfaro ne povas revenigi vian nunan ekranfonon. La ŝlosekrano konservas sian propran.</string>
     <string name="theme_own_icon_shape">Konservi mian formon de piktogramoj</string>
@@ -882,6 +883,13 @@
     <string name="sideways_about">Por ŝovi maldekstren aŭ dekstren, “Senfina rulumado” devas esti malŝaltita. La fluo, se ĝi ekzistas, anstataŭas la dekstren-ŝovon.</string>
     <string name="match_home_size">Sama grando kiel sur la hejmekrano</string>
     <string name="widget_radius">Radiuso de anguloj de fenestraĵoj</string>
+    <string name="widget_style">Aspekto de fenestraĵoj de aliaj aplikaĵoj</string>
+    <string name="widget_style_about">Fonoj, skribaĵoj kaj simboloj transprenas la kolorojn de viaj dosierujoj. Bildoj restas kiaj ili estas, kaj ankaŭ fenestraĵoj desegnitaj kiel unu bildo. Por elekti nur por unu fenestraĵo, tenu ĝin.</string>
+    <string name="widget_style_own">Kiel la aplikaĵo faris ĝin</string>
+    <string name="widget_style_theme">Laŭ la etoso</string>
+    <string name="widget_style_glass">Vitro</string>
+    <string name="widget_style_same">Kiel ĉiuj fenestraĵoj</string>
+    <string name="menu_widget_style">Aspekto</string>
     <string name="drop_targets">Celoj dum ŝovado</string>
     <string name="drop_targets_about">Forigi, Informoj pri la aplikaĵo kaj Malinstali aperas supre, dum vi ŝovas piktogramon</string>
     <string name="undo_bar">Proponi malfaron</string>

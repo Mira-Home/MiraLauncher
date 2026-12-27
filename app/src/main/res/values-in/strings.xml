@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Cuaca, gelap</string>
     <string name="weather_icon_alone">Cuaca, gambar saja</string>
     <string name="access_home">Aplikasi layar utama default</string>
+    <string name="theme_widgets">Sesuaikan widget dengan tema</string>
     <string name="theme_wallpaper">Pasang juga wallpaper</string>
     <string name="theme_wallpaper_about">Mengurungkan tidak dapat mengembalikan wallpaper Anda saat ini. Layar kunci mempertahankan wallpapernya sendiri.</string>
     <string name="theme_own_icon_shape">Pertahankan bentuk ikon saya</string>
@@ -864,6 +865,13 @@
     <string name="sideways_about">“Scroll tanpa batas” harus nonaktif agar geser ke kiri atau ke kanan dapat digunakan. Feed, jika ada, menggantikan geser ke kanan.</string>
     <string name="match_home_size">Samakan dengan ukuran ikon layar utama</string>
     <string name="widget_radius">Radius sudut widget</string>
+    <string name="widget_style">Tampilan widget aplikasi lain</string>
+    <string name="widget_style_about">Latar, tulisan, dan simbol mengikuti warna folder Anda. Gambar tetap apa adanya, begitu juga widget yang digambar sebagai satu gambar. Untuk memilih bagi satu widget saja, tekan lama widget itu.</string>
+    <string name="widget_style_own">Sesuai buatan aplikasi</string>
+    <string name="widget_style_theme">Sesuai tema</string>
+    <string name="widget_style_glass">Kaca</string>
+    <string name="widget_style_same">Seperti semua widget</string>
+    <string name="menu_widget_style">Tampilan</string>
     <string name="drop_targets">Tujuan saat menarik</string>
     <string name="drop_targets_about">Singkirkan, Info aplikasi, dan Uninstal muncul di atas saat Anda menarik ikon</string>
     <string name="undo_bar">Tawarkan urungkan</string>

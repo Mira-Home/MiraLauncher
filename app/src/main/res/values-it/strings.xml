@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Meteo, scuro</string>
     <string name="weather_icon_alone">Meteo, solo l\'immagine</string>
     <string name="access_home">App Home predefinita</string>
+    <string name="theme_widgets">Adatta i widget al tema</string>
     <string name="theme_wallpaper">Imposta anche lo sfondo</string>
     <string name="theme_wallpaper_about">Annullando non si può ripristinare lo sfondo attuale. La schermata di blocco mantiene il suo.</string>
     <string name="theme_own_icon_shape">Mantieni la forma delle mie icone</string>
@@ -900,6 +901,13 @@
     <string name="sideways_about">Per scorrere verso sinistra o destra, “Scorrimento infinito” deve essere disattivato. Il feed, se c\'è, prende il posto dello scorrimento verso destra.</string>
     <string name="match_home_size">Stesse dimensioni delle icone della schermata Home</string>
     <string name="widget_radius">Raggio degli angoli dei widget</string>
+    <string name="widget_style">Aspetto dei widget di altre app</string>
+    <string name="widget_style_about">Sfondi, testi e simboli prendono i colori delle tue cartelle. Le immagini restano come sono, e così i widget disegnati come un’unica immagine. Per scegliere solo per un widget, tienilo premuto.</string>
+    <string name="widget_style_own">Come l’ha creato l’app</string>
+    <string name="widget_style_theme">In linea con il tema</string>
+    <string name="widget_style_glass">Vetro</string>
+    <string name="widget_style_same">Come tutti i widget</string>
+    <string name="menu_widget_style">Aspetto</string>
     <string name="drop_targets">Destinazioni durante il trascinamento</string>
     <string name="drop_targets_about">Rimuovi, Informazioni app e Disinstalla compaiono in alto mentre trascini un\'icona</string>
     <string name="undo_bar">Proponi di annullare</string>

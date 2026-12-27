@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Clima, escuro</string>
     <string name="weather_icon_alone">Clima, só a imagem</string>
     <string name="access_home">App de início padrão</string>
+    <string name="theme_widgets">Combinar os widgets com o tema</string>
     <string name="theme_wallpaper">Definir também o plano de fundo</string>
     <string name="theme_wallpaper_about">Desfazer não traz de volta seu plano de fundo atual. A tela de bloqueio mantém o dela.</string>
     <string name="theme_own_icon_shape">Manter a forma dos meus ícones</string>
@@ -900,6 +901,13 @@
     <string name="sideways_about">Para deslizar para a esquerda ou direita, a “Rolagem infinita” precisa estar desativada. Se houver um feed, ele toma o lugar do deslize para a direita.</string>
     <string name="match_home_size">Igualar o tamanho dos ícones da tela inicial</string>
     <string name="widget_radius">Raio dos cantos dos widgets</string>
+    <string name="widget_style">Aparência dos widgets de outros apps</string>
+    <string name="widget_style_about">Fundos, textos e símbolos assumem as cores das suas pastas. As imagens ficam como estão, assim como os widgets desenhados como uma única imagem. Para escolher só para um widget, mantenha-o pressionado.</string>
+    <string name="widget_style_own">Como o app o fez</string>
+    <string name="widget_style_theme">Combinar com o tema</string>
+    <string name="widget_style_glass">Vidro</string>
+    <string name="widget_style_same">Como todos os widgets</string>
+    <string name="menu_widget_style">Aparência</string>
     <string name="drop_targets">Alvos ao arrastar</string>
     <string name="drop_targets_about">Remover, Informações do app e Desinstalar aparecem no topo enquanto você arrasta um ícone</string>
     <string name="undo_bar">Oferecer desfazer</string>

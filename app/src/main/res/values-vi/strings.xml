@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Thời tiết, tối</string>
     <string name="weather_icon_alone">Thời tiết, chỉ có hình</string>
     <string name="access_home">Ứng dụng màn hình chính mặc định</string>
+    <string name="theme_widgets">Đổi tiện ích cho hợp chủ đề</string>
     <string name="theme_wallpaper">Đặt cả hình nền</string>
     <string name="theme_wallpaper_about">Hoàn tác không thể khôi phục hình nền hiện tại của bạn. Màn hình khóa giữ nguyên hình nền riêng.</string>
     <string name="theme_own_icon_shape">Giữ hình dạng biểu tượng của tôi</string>
@@ -864,6 +865,13 @@
     <string name="sideways_about">“Cuộn vô tận” phải tắt thì mới dùng được thao tác vuốt sang trái hoặc phải. Nếu có bảng tin, bảng tin sẽ thay cho thao tác vuốt sang phải.</string>
     <string name="match_home_size">Theo kích thước biểu tượng trên màn hình chính</string>
     <string name="widget_radius">Bán kính góc của tiện ích</string>
+    <string name="widget_style">Giao diện tiện ích của ứng dụng khác</string>
+    <string name="widget_style_about">Nền, chữ và biểu tượng dùng màu thư mục của bạn. Hình ảnh giữ nguyên, và những tiện ích được vẽ thành một hình duy nhất cũng vậy. Để chọn cho riêng một tiện ích, hãy nhấn giữ tiện ích đó.</string>
+    <string name="widget_style_own">Như ứng dụng đã làm</string>
+    <string name="widget_style_theme">Hợp với chủ đề</string>
+    <string name="widget_style_glass">Kính</string>
+    <string name="widget_style_same">Như mọi tiện ích</string>
+    <string name="menu_widget_style">Giao diện</string>
     <string name="drop_targets">Đích khi kéo</string>
     <string name="drop_targets_about">Gỡ bỏ, Thông tin ứng dụng và Gỡ cài đặt hiện ở trên cùng khi bạn kéo một biểu tượng</string>
     <string name="undo_bar">Cho phép hoàn tác</string>

@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Météo, sombre</string>
     <string name="weather_icon_alone">Météo, image seule</string>
     <string name="access_home">Appli d’accueil par défaut</string>
+    <string name="theme_widgets">Assortir les widgets au thème</string>
     <string name="theme_wallpaper">Appliquer aussi le fond d’écran</string>
     <string name="theme_wallpaper_about">L’annulation ne peut pas rétablir votre fond d’écran actuel. L’écran de verrouillage garde le sien.</string>
     <string name="theme_own_icon_shape">Garder ma forme d’icônes</string>
@@ -900,6 +901,13 @@
     <string name="sideways_about">Pour balayer vers la gauche ou la droite, l’option « Défilement infini » doit être désactivée. S’il y a un flux, il remplace le balayage vers la droite.</string>
     <string name="match_home_size">Même taille d’icônes que l’écran d’accueil</string>
     <string name="widget_radius">Rayon des coins des widgets</string>
+    <string name="widget_style">Apparence des widgets des autres applis</string>
+    <string name="widget_style_about">Les fonds, les textes et les symboles prennent les couleurs de vos dossiers. Les images restent telles quelles, tout comme les widgets dessinés d’une seule image. Pour choisir pour un seul widget, appuyez dessus longuement.</string>
+    <string name="widget_style_own">Tel que l’appli l’a conçu</string>
+    <string name="widget_style_theme">Assorti au thème</string>
+    <string name="widget_style_glass">Verre</string>
+    <string name="widget_style_same">Comme tous les widgets</string>
+    <string name="menu_widget_style">Apparence</string>
     <string name="drop_targets">Cibles pendant le déplacement</string>
     <string name="drop_targets_about">Retirer, Infos sur l’appli et Désinstaller apparaissent en haut pendant que vous déplacez une icône</string>
     <string name="undo_bar">Proposer d’annuler</string>

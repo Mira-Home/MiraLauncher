@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">天气，深色</string>
     <string name="weather_icon_alone">天气，仅图案</string>
     <string name="access_home">默认主屏幕应用</string>
+    <string name="theme_widgets">让微件与主题一致</string>
     <string name="theme_wallpaper">同时设置壁纸</string>
     <string name="theme_wallpaper_about">撤消操作无法恢复当前壁纸。锁定屏幕会保留自己的壁纸。</string>
     <string name="theme_own_icon_shape">保留我的图标形状</string>
@@ -864,6 +865,13 @@
     <string name="sideways_about">如需使用向左或向右滑动，必须关闭“无限滚动”。如果有信息流，它会取代向右滑动。</string>
     <string name="match_home_size">与主屏幕图标大小一致</string>
     <string name="widget_radius">微件圆角半径</string>
+    <string name="widget_style">其他应用微件的外观</string>
+    <string name="widget_style_about">背景、文字和符号会采用您的文件夹的颜色。图片保持不变，整个画成一张图片的微件也一样。要只为某个微件选择，请长按它。</string>
+    <string name="widget_style_own">保持应用原样</string>
+    <string name="widget_style_theme">与主题一致</string>
+    <string name="widget_style_glass">玻璃</string>
+    <string name="widget_style_same">与所有微件相同</string>
+    <string name="menu_widget_style">外观</string>
     <string name="drop_targets">拖动时的目标</string>
     <string name="drop_targets_about">拖动图标时，顶部会显示“移除”、“应用信息”和“卸载”</string>
     <string name="undo_bar">提供撤消选项</string>

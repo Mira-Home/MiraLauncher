@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Wetter, dunkel</string>
     <string name="weather_icon_alone">Wetter, nur das Bild</string>
     <string name="access_home">Standard-Launcher</string>
+    <string name="theme_widgets">Widgets passend gestalten</string>
     <string name="theme_wallpaper">Auch das Hintergrundbild festlegen</string>
     <string name="theme_wallpaper_about">Dein jetziges Hintergrundbild lässt sich mit „Rückgängig“ nicht zurückholen. Der Sperrbildschirm behält sein eigenes.</string>
     <string name="theme_own_icon_shape">Meine Symbolform behalten</string>
@@ -882,6 +883,13 @@
     <string name="sideways_about">Für das Wischen nach links oder rechts muss „Endlos scrollen“ aus sein. Gibt es einen Feed, ersetzt er das Wischen nach rechts.</string>
     <string name="match_home_size">Symbolgröße des Startbildschirms übernehmen</string>
     <string name="widget_radius">Eckenradius der Widgets</string>
+    <string name="widget_style">Aussehen der Widgets anderer Apps</string>
+    <string name="widget_style_about">Hintergründe, Schrift und Symbole übernehmen die Farben deiner Ordner. Bilder bleiben, wie sie sind, ebenso Widgets, die als ein einziges Bild gezeichnet sind. Um nur für ein Widget zu wählen, halte es gedrückt.</string>
+    <string name="widget_style_own">Wie von der App vorgesehen</string>
+    <string name="widget_style_theme">Passend zum Design</string>
+    <string name="widget_style_glass">Glas</string>
+    <string name="widget_style_same">Wie alle Widgets</string>
+    <string name="menu_widget_style">Aussehen</string>
     <string name="drop_targets">Ziele beim Ziehen</string>
     <string name="drop_targets_about">Entfernen, App-Info und Deinstallieren erscheinen oben, während du ein Symbol ziehst</string>
     <string name="undo_bar">Rückgängig anbieten</string>

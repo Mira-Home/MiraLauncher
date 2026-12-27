@@ -168,10 +168,11 @@ class ImportActivity : ShadedActivity() {
         }
         val picked = (app.store.items.filter { it.customIcon }.mapNotNull { it.icon } + app.store.overrides.filter { '/' in it.key }.mapNotNull { it.value.icon }).distinctBy { it.contentHashCode() }
         val restyle = if (picked.isEmpty() || (t.settings[P.iconStyle.key] ?: "NORMAL") == "NORMAL" && !(Support.themedIcons && t.settings[P.monochrome.key] == true)) null else tick(R.id.theme_own_icons, R.string.style_own_icons, was?.restyle ?: app.prefs[P.styleOwnIcons])
+        val widgets = if (!themes.dresses(t)) null else tick(R.id.theme_widgets, R.string.theme_widgets, was == null || P.widgetStyle !in was.mine)
         val wall = if (!t.hasWallpaper || !Paper.settable(this)) null else tick(R.id.theme_wallpaper, R.string.theme_wallpaper, was?.wallpaper ?: true)
         if (wall != null) text(str(R.string.theme_wallpaper_about), 13f)
         val saveFirst = tick(R.id.theme_save_first, R.string.save_look_first, was?.saveFirst == true)
-        choice = { Choice(set, look, keep && other == null, stays.filterValues { it.isChecked }.keys.toList(), restyle?.isChecked, saveFirst.isChecked, wall?.isChecked == true, dark) }
+        choice = { Choice(set, look, keep && other == null, stays.filterValues { it.isChecked }.keys.toList() + listOfNotNull(P.widgetStyle.takeIf { widgets?.isChecked == false }), restyle?.isChecked, saveFirst.isChecked, wall?.isChecked == true, dark) }
         page = Shown(set, look, dark, { choice() }, colours)
         fun draw() = choice().let { c -> picture.setImageBitmap(ThemePicture.draw(this, themes.with(t, c.mine), dp(200), dp(360), clear = true, hang = c.wallpaper, own = picked.take(3), restyle = c.restyle == true, dark = dark)) }
         (stays.values + listOfNotNull(restyle, wall)).forEach { it.setOnCheckedChangeListener { _, _ -> draw() } }; draw()

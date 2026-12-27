@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">El tiempo, oscuro</string>
     <string name="weather_icon_alone">El tiempo, solo la imagen</string>
     <string name="access_home">Aplicación de inicio predeterminada</string>
+    <string name="theme_widgets">Adaptar los widgets al tema</string>
     <string name="theme_wallpaper">Aplicar también el fondo de pantalla</string>
     <string name="theme_wallpaper_about">Deshacer no puede recuperar tu fondo de pantalla actual. La pantalla de bloqueo conserva el suyo.</string>
     <string name="theme_own_icon_shape">Conservar la forma de mis iconos</string>
@@ -900,6 +901,13 @@
     <string name="sideways_about">Para deslizar a la izquierda o a la derecha, «Desplazamiento infinito» debe estar desactivado. Si hay un feed, ocupa el lugar de deslizar a la derecha.</string>
     <string name="match_home_size">Igualar el tamaño de los iconos de la pantalla de inicio</string>
     <string name="widget_radius">Radio de las esquinas de los widgets</string>
+    <string name="widget_style">Aspecto de los widgets de otras apps</string>
+    <string name="widget_style_about">Los fondos, los textos y los símbolos toman los colores de tus carpetas. Las imágenes se quedan como están, igual que los widgets dibujados como una sola imagen. Para elegir solo para un widget, mantenlo pulsado.</string>
+    <string name="widget_style_own">Como lo hizo la app</string>
+    <string name="widget_style_theme">A juego con el tema</string>
+    <string name="widget_style_glass">Cristal</string>
+    <string name="widget_style_same">Como todos los widgets</string>
+    <string name="menu_widget_style">Aspecto</string>
     <string name="drop_targets">Destinos al arrastrar</string>
     <string name="drop_targets_about">Quitar, Información de la aplicación y Desinstalar aparecen arriba mientras arrastras un icono</string>
     <string name="undo_bar">Ofrecer deshacer</string>

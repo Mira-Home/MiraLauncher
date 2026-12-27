@@ -222,7 +222,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     /** Glass needs to know the wallpaper that is behind it. */
-    private fun bend() = app.backdrop.refresh(look.glass || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR"))
+    private fun bend() = app.backdrop.refresh(look.glass || app.prefs[P.widgetStyle] == Dress.GLASS || app.store.items.any { it.look == Dress.GLASS } || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR"))
     /** Everything that is written on a see-through colour may have to change along with the wallpaper. */
     internal fun wallpaperIs(now: android.app.WallpaperColors?) {
         val before = look.inks(this); Wall.are(now); if (inFront) applyBars(); bend()
@@ -836,6 +836,10 @@ class LauncherActivity : AppCompatActivity() {
         if (!locked && !fromDrawer && (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR)) rows += MenuRow(str(R.string.menu_resize), symbol = R.drawable.ic_resize) {
             closeResize()
             (v.parent as? CellLayout)?.let { c -> resize = ResizeFrame(this, item, c, v).also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) } }
+        }
+        if (!locked && !fromDrawer && item.type == ItemType.WIDGET && item.widgetId >= 0) rows += MenuRow(str(R.string.menu_widget_style), symbol = R.drawable.ic_page_themes) {
+            val all = listOf(null to R.string.widget_style_same, Dress.OWN to R.string.widget_style_own, Dress.THEME to R.string.widget_style_theme, Dress.GLASS to R.string.widget_style_glass)
+            menu(all.map { (s, name) -> MenuRow(str(name), symbol = if (item.look == s) R.drawable.ic_tick else R.drawable.ic_blank, line = true) { item.look = s; app.store.save(item); rebuild() } }, b.centerX(), b.top, b.bottom, v)
         }
         if (!locked && !fromDrawer && "REMOVE" in show) offer(MenuEntry.REMOVE) { removeItem(item); rebuild() }
         if (fromDrawer && "HIDE" in show && t is Launchable.App) offer(MenuEntry.HIDE) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }

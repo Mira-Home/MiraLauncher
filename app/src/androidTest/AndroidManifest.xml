@@ -17,5 +17,6 @@
         <activity android:name="app.miralauncher.test.NovaCalendar" android:exported="false">
             <meta-data android:name="com.teslacoilsw.launcher.calendarIconArray" android:resource="@array/test_days" />
         </activity>
+        <receiver android:name="app.miralauncher.TestWidget" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/test_widget" /></receiver>
     </application>
 </manifest>

@@ -61,6 +61,8 @@ object P {
     val indicatorColor = pref("page_indicator_color", Color.WHITE)
     val desktopLock = pref("desktop_lock", false)
     val overlapWidgets = pref("widget_overlap", false)
+    /** What widgets of other apps look like: OWN is as their apps made them, THEME goes with everything else. */
+    val widgetStyle = pref("widget_style", "OWN")
     val autoAddApps = pref("auto_add_apps", false)
     val widgetRadius = pref("widget_corner_radius", 16, SPACE)
     val edgeShadow = pref("desktop_edge_shadow", false)

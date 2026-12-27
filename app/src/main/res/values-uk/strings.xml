@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Погода, темна</string>
     <string name="weather_icon_alone">Погода, лише малюнок</string>
     <string name="access_home">Головний додаток за умовчанням</string>
+    <string name="theme_widgets">Оформити віджети під тему</string>
     <string name="theme_wallpaper">Установити й шпалери</string>
     <string name="theme_wallpaper_about">Скасування не поверне теперішні шпалери. На заблокованому екрані залишаються свої.</string>
     <string name="theme_own_icon_shape">Залишити мою форму значків</string>
@@ -918,6 +919,13 @@
     <string name="sideways_about">Щоб проводити вліво чи вправо, «Нескінченне прокручування» має бути вимкнено. Якщо є стрічка, вона займає місце проведення вправо.</string>
     <string name="match_home_size">Розмір значків як на головному екрані</string>
     <string name="widget_radius">Радіус кутів віджетів</string>
+    <string name="widget_style">Вигляд віджетів інших застосунків</string>
+    <string name="widget_style_about">Тло, текст і символи набувають кольорів ваших тек. Зображення лишаються як є, так само як і віджети, намальовані одним зображенням. Щоб вибрати лише для одного віджета, утримуйте його.</string>
+    <string name="widget_style_own">Як зробив застосунок</string>
+    <string name="widget_style_theme">У стилі теми</string>
+    <string name="widget_style_glass">Скло</string>
+    <string name="widget_style_same">Як усі віджети</string>
+    <string name="menu_widget_style">Вигляд</string>
     <string name="drop_targets">Цілі під час перетягування</string>
     <string name="drop_targets_about">«Прибрати», «Про додаток» і «Видалити» з’являються вгорі, поки ви перетягуєте значок</string>
     <string name="undo_bar">Пропонувати скасування</string>

@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Hava durumu, koyu renk</string>
     <string name="weather_icon_alone">Hava durumu, yalnızca resim</string>
     <string name="access_home">Varsayılan ana ekran uygulaması</string>
+    <string name="theme_widgets">Widget’ları temaya uydur</string>
     <string name="theme_wallpaper">Duvar kağıdını da ayarla</string>
     <string name="theme_wallpaper_about">Geri almak, geçerli duvar kağıdınızı geri getiremez. Kilit ekranı kendi duvar kağıdını korur.</string>
     <string name="theme_own_icon_shape">Simge şeklim kalsın</string>
@@ -882,6 +883,13 @@
     <string name="sideways_about">Sola veya sağa kaydırabilmek için “Sonsuz kaydırma” kapalı olmalıdır. Akış varsa sağa kaydırmanın yerini alır.</string>
     <string name="match_home_size">Ana ekrandaki simge boyutuna uydur</string>
     <string name="widget_radius">Widget köşe yarıçapı</string>
+    <string name="widget_style">Diğer uygulamaların widget görünümü</string>
+    <string name="widget_style_about">Arka planlar, yazılar ve simgeler klasörlerinizin renklerini alır. Resimler olduğu gibi kalır; tek bir resim olarak çizilmiş widget’lar da öyle. Yalnızca bir widget için seçmek üzere ona basılı tutun.</string>
+    <string name="widget_style_own">Uygulamanın yaptığı gibi</string>
+    <string name="widget_style_theme">Temaya uygun</string>
+    <string name="widget_style_glass">Cam</string>
+    <string name="widget_style_same">Tüm widget’lar gibi</string>
+    <string name="menu_widget_style">Görünüm</string>
     <string name="drop_targets">Sürüklerken hedefler</string>
     <string name="drop_targets_about">Bir simgeyi sürüklerken üstte Kaldır, Uygulama bilgileri ve Yüklemeyi kaldır görünür</string>
     <string name="undo_bar">Geri alma seçeneği sun</string>

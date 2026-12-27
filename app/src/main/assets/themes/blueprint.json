@@ -4,7 +4,7 @@
   "id": "mira.blueprint",
   "name": "Blueprint",
   "author": "Mira",
-  "version": "1",
+  "version": "2",
   "wallpaper": "mira:blueprint",
   "palette": {
     "paper": "#123A76",
@@ -54,6 +54,9 @@
       "glyph": "#FFFFFF",
       "manyTiles": false,
       "shape": "square"
+    },
+    "widgets": {
+      "radius": 4
     },
     "menus": {
       "color": "$card",

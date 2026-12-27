@@ -11,6 +11,7 @@
     <item name="theme_own_icon_shape" type="id" />
     <item name="theme_own_folder_shape" type="id" />
     <item name="theme_own_icons" type="id" />
+    <item name="theme_widgets" type="id" />
     <item name="theme_save_first" type="id" />
     <item name="sample_dock" type="id" />
     <item name="sample_drawer" type="id" />

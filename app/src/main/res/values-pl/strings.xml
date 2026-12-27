@@ -639,6 +639,7 @@
     <string name="weather_icon_dark">Pogoda, ciemna</string>
     <string name="weather_icon_alone">Pogoda, sam obrazek</string>
     <string name="access_home">Domyślna aplikacja ekranu głównego</string>
+    <string name="theme_widgets">Dopasuj widżety do motywu</string>
     <string name="theme_wallpaper">Ustaw też tapetę</string>
     <string name="theme_wallpaper_about">Cofnięcie nie przywróci obecnej tapety. Ekran blokady zachowuje własną.</string>
     <string name="theme_own_icon_shape">Zachowaj mój kształt ikon</string>
@@ -918,6 +919,13 @@
     <string name="sideways_about">Aby działały przesunięcia w lewo lub w prawo, „Przewijanie bez końca” musi być wyłączone. Jeśli jest kanał, zastępuje on przesunięcie w prawo.</string>
     <string name="match_home_size">Rozmiar ikon jak na ekranie głównym</string>
     <string name="widget_radius">Promień rogów widżetów</string>
+    <string name="widget_style">Wygląd widżetów innych aplikacji</string>
+    <string name="widget_style_about">Tła, tekst i symbole przejmują kolory twoich folderów. Obrazy pozostają bez zmian, podobnie jak widżety narysowane jako jeden obraz. Aby wybrać tylko dla jednego widżetu, przytrzymaj go.</string>
+    <string name="widget_style_own">Tak jak zrobiła je aplikacja</string>
+    <string name="widget_style_theme">Dopasowane do motywu</string>
+    <string name="widget_style_glass">Szkło</string>
+    <string name="widget_style_same">Jak wszystkie widżety</string>
+    <string name="menu_widget_style">Wygląd</string>
     <string name="drop_targets">Cele podczas przeciągania</string>
     <string name="drop_targets_about">Usuń, O aplikacji i Odinstaluj pojawiają się u góry podczas przeciągania ikony</string>
     <string name="undo_bar">Proponuj cofnięcie</string>

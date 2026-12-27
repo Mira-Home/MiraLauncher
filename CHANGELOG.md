@@ -20,6 +20,9 @@ lines that were added since the one before it, and a release lists all of its se
   and starts to use it once it is installed. You can also keep your own icon pack.
 - When you choose an icon from an icon pack, the ones made for that app come first and are larger, then come some with
   similar names. Icons that move do so in the list, too.
+- Widgets of other apps can go with your theme, or be made of glass: Settings › Home screen › Widgets. Their backgrounds, text and symbols
+  change, while photos and anything colorful stay as they are. A theme does this by itself unless you turn off "Restyle widgets to match"
+  before you apply it. To choose for a single widget, hold it and tap "Look". A widget that is drawn as one picture can't be changed.
 - With the apps in the drawer on a card, each app can have a card of its own: Settings › App drawer › Background and cards.
 - The weather can come from another app instead of the internet. In that case Mira itself doesn't go online for it. Settings › Cards ›
   Weather has the choice:
