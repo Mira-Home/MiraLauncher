@@ -170,7 +170,7 @@ def glass():
             b = box(n); k = (b[0] // (W // 5), b[1] // (H // 8))
             if k in done: continue
             done.add(k); home(.5); d.long_click(*mid(b), .9); record(f'{tag} hold {label(n)} {k}', 1.1); d.press('back'); time.sleep(.4)
-        home(.5); f = seen('Things'); tap(f) if f is not None else None; record(tag + ' folder', 1.4); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and label(n) != 'Inside'][:6]
+        home(.5); H = {(label(n), box(n)) for n in mine(tree())}; f = seen('Things'); tap(f) if f is not None else None; record(tag + ' folder', 1.4); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and label(n) != 'Inside' and (label(n), box(n)) not in H][:6]
         for n in (L[:1] + L[-1:]): d.long_click(*mid(box(n)), .9); record(f'{tag} folder, hold {label(n)}', 1.1); d.press('back'); time.sleep(.6)
         n = seen('Inside'); tap(n) if n is not None else None; record(tag + ' folder in a folder', 1.4); d.press('back'); d.press('back')
         home(.5); up(); L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and box(n)[1] > H * .15]; record(tag + ' drawer')
@@ -226,7 +226,7 @@ def update():
     before = {}
     def set_up():
         reset({'night_mode': 'OFF', 'desktop_label_color': 0xFFFFE9A8 - 2**32, 'icon_shape': 'HEXAGON', 'badge_style': 'COUNT', 'drawer_cards': True, 'search_bar_placement': 'TOP', 'gesture_swipe_down': 'action:EXPAND_NOTIFICATIONS', 'popup_radius': 24, 'folder_icon_shape': 'SQUIRCLE'}); page('themes', 2); record('themes in 0.4.0')
-        a = press(w('save_look') + '|' + w('save_this_look')); record('save it in 0.4.0'); fill('From before'); b = press(w('save'), 0); time.sleep(1); record('kept in 0.4.0'); note('a theme kept in 0.4.0', a and b); before.update(prefs()); scenes('0.4.0')
+        a = press(w('save_look') + '|' + w('save_this_look')); record('save it in 0.4.0'); fill('From before'); time.sleep(2); record('named in 0.4.0'); b = press(w('save'), 0); time.sleep(1.5); record('kept in 0.4.0'); note('a theme kept in 0.4.0', a and b and '.miratheme' in sh(f'ls -R {DATA}/files'), sh(f'ls -R {DATA}/files | head -20')); before.update(prefs()); scenes('0.4.0')
         page('backup'); record('backup in 0.4.0'); press(w('back_up')); record('where', 2); press(w('save'), 0); time.sleep(2); record('where to'); press('save', 0, None); time.sleep(3); record('saved'); say(sh('ls -la /sdcard/Download'))
     guard('0.4.0', set_up); n1 = sh(f'ls -laR {DATA}/files {DATA}/databases'); say(adb('install', '-r', 'new.apk', t=180)); time.sleep(5); d.press('home'); time.sleep(5); say(sh(f'dumpsys package {N} | grep versionName')); now = prefs(); lost = {k: (v, now.get(k)) for k, v in before.items() if now.get(k) != v}
     note('every setting is still there', not lost, lost); scenes('0.5.0'); page('themes', 2); record('themes in 0.5.0, below'); page('themes'); record('themes in 0.5.0'); note('its theme is still there', seen('From before.*') is not None); press('From before.*', 4); record('the theme from before'); a = press(w('theme_apply')); note('and can be used', a); press(w('go_home')); time.sleep(3); scenes('its own theme', ('home', 'drawer')); say(n1)
@@ -316,6 +316,20 @@ def speech():
         for l, m in (('de', 'it'), ('fr', 'es')):
             home(1); phone(1); to(l, f'{q} one of two'); to(m, f'{q} two of two'); home(2); a, t = shows(0); note(f'{q} two of two: {m} is shown', a == m, t); phone(6)
     say(sh(f'dumpsys activity exit-info {N} | grep -E "reason|timestamp" | head -60'))
+
+def waking():
+    """What Android and Mira say to each other when Mira starts with another language than its home screen had."""
+    WORDS = dict(de='Suche', it='Ricerca', fr='Recherche', es='Búsqueda', en='Search')
+    def shows(): t = [label(n) for n in mine(tree())]; return next((l for l, x in WORDS.items() if x in t), None)
+    say(sh(f'dumpsys package {N} | grep versionName'))
+    for q in range(2):
+        for l in ('de', 'it', 'fr'):
+            home(1); sh('am start -W -a android.settings.SETTINGS'); time.sleep(2.5); was = sh(f'pidof {N}').strip(); sh(f'kill -9 {was}'); time.sleep(1); o = sh(f'cmd locale set-app-locales {N} --user 0 --locales {l} 2>&1').strip(); time.sleep(1); between = sh(f'pidof {N}').strip()
+            sh('logcat -G 16M; logcat -c'); t0 = time.time(); d.press('home'); S = []
+            for w_ in (1, 1, 2, 4): time.sleep(w_); S.append((round(time.time() - t0, 1), shows()))
+            note(f'{q} {l}', S[-1][1] == l, (o[:200], was, between, sh(f'pidof {N}').strip(), S))
+            say(sh(f"logcat -d -v time -b main,system,crash,events | grep -E 'Mira|locale|Locale|LauncherActivity|LocaleManager|app.miralauncher|onfigurationC' | grep -v 'avc:\\|SQLiteLog' | cut -c1-330 | head -60"))
+            say(sh(f"dumpsys activity processes | grep -A60 'ProcessRecord.*app.miralauncher' | grep -i -E 'config|locale' | cut -c1-300 | head -12"))
 
 def owner():
     """Whether it is the label of its files alone that keeps Mira from opening its database: taken away, given back, taken away again."""
