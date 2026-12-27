@@ -34,6 +34,7 @@ import app.miralauncher.ui.MenuRow
 import app.miralauncher.ui.PopupMenu
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
+import kotlin.math.abs
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -130,7 +131,6 @@ class GlassTest {
             assertEquals("it is drawn above the rest", 0f, held.transitionAlpha, 0f); assertEquals("the others are where they were", 1f, icon("Mail").transitionAlpha, 0f)
             words(m).let { t -> assertTrue(t.size >= 4); assertEquals("side by side", 1, t.map { v -> IntArray(2).also(v::getLocationInWindow)[1] }.distinct().size)
                 assertTrue("all of each name", t.all { v -> v.layout.getEllipsisCount(0) == 0 }) }
-            val at = l.boundsInRoot(held).left + held.iconBounds().left; assertEquals("they start at the same place", at, m.x, 2f)
             l.closePopup(); wait(); assertTrue(menus().isEmpty()); assertEquals(1f, held.transitionAlpha, 0f)
             // One opened while the other is still on its way out.
             icon("Phone").performLongClick(); wait(); l.closePopup(); icon("Mail").performLongClick(); wait(); assertEquals(1, menus().size); assertEquals(1f, icon("Phone").transitionAlpha, 0f); assertEquals(0f, icon("Mail").transitionAlpha, 0f)
@@ -179,6 +179,31 @@ class GlassTest {
                 assertEquals("$lang", names, all.map { "${it.text}" }); assertTrue("$lang: all of each name", all.all { it.layout.getEllipsisCount(0) == 0 }); assertTrue("$lang: on the screen", m.x >= 0 && m.x + m.width <= l.root.width)
                 val lines = at.groupBy({ it.second }, { it.first }).values.toList(); assertTrue("$lang: $lines", lines.size <= 2); if (lines.size == 2 && lines[0].size == lines[1].size) lines[0].zip(lines[1]).forEach { (x, y) -> assertEquals("$lang: $lines", x.toFloat(), y.toFloat(), 2f) }
                 if (lang.language == "de" && set.size > 5) { settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS); chip(l.root, b).save("row-de") }; l.closePopup(now = true); settle()
+            }
+        }
+    }
+
+    /** The arrow is one piece with the menu: it points at the middle of what is held, light runs around it, and there is no line between the two. */
+    @Test fun theArrowOfAMenuIsOnePieceWithIt() {
+        furnish(); app.prefs[P.nightMode] = "ALWAYS"
+        launcher { l ->
+            fun wait() { settle(); org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS); settle() }
+            for (paper in listOf(Wallpapers.GLASS, Wallpapers.RETRO)) {
+                app.prefs[P.nightMode] = if (paper == Wallpapers.RETRO) "NEVER" else "ALWAYS"; app.changed(); wait()
+                val b = Wallpapers.paint(paper, l.root.width, l.root.height); l.wallpaperIs(android.app.WallpaperColors.fromBitmap(b)); app.backdrop.stand(b); wait(); Thread.sleep(200); wait()
+                val v = l.root.all().filterIsInstance<IconView>().first { it.isShown && it.label == "Phone" }; val r = l.boundsInRoot(v); val i = v.iconBounds()
+                val rows = MenuEntry.entries.filter { it.name in setOf("EDIT", "REMOVE", "INFO", "UNINSTALL") }.map { e -> MenuRow(app.getString(e.label), symbol = e.symbol) {} }; val x = r.left + i.centerX().toInt()
+                for (below in listOf(false, true)) {
+                    val y = r.top + i.top.toInt(); l.menu(rows, x, if (below) l.dp(20) else y, if (below) l.dp(80) else y + i.height().toInt(), v); wait(); chip(l.root, b); wait(); val p = chip(l.root, b); p.save("arrow-${paper.lowercase()}-$below")
+                    val m = l.root.all().filterIsInstance<PopupMenu>().single(); assertEquals("above the middle of it", x.toFloat(), m.x + m.width / 2f, 2f)
+                    val beak = l.dp(8); val side = (m.y + if (below) beak else m.height - beak).toInt(); val out = if (below) -1 else 1
+                    fun light(x: Int, y: Int) = p.getPixel(x, y).let { Color.red(it) + Color.green(it) + Color.blue(it) } / 3f
+                    fun line(x: Int, y: Int) = (-3..3).maxOf { light(x, y + it) } - light(x, y - out * l.dp(4))
+                    assertTrue("light on the rim beside it", line(x + l.dp(40), side) > 25); assertTrue("and on its tip", line(x, side + out * l.dp(6)) > 15)
+                    assertTrue("none in between: ${line(x, side)}", line(x, side) < 10)
+                    // Over several rows, as what is out of focus has some grain.
+                    val across = (x - l.dp(3)..x + l.dp(3)).map { i -> (-l.dp(2)..l.dp(2)).map { light(i, side + it) }.average() }; val step = across.zipWithNext { a, b -> abs(a - b) }.max(); assertTrue("no crease: $step", step < 2); l.closePopup(now = true); wait()
+                }
             }
         }
     }

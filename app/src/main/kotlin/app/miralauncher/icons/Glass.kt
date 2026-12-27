@@ -78,22 +78,41 @@ object Glass {
         return Field(w, h, depth, ox, oy)
     }
 
+    /** The deeper inside a point is, the more of the rim around it counts for which way is out there. */
+    private fun soften(f: Field, u: Float) {
+        val r = max(1, (2 * u).toInt()); val inside = FloatArray(f.w * f.h) { if (f.depth[it] < -1) 0f else 1f }
+        fun spread(a: FloatArray): FloatArray {
+            var from = a; repeat(2) { for ((step, along, across) in listOf(Triple(1, f.w, f.h), Triple(f.w, f.h, f.w))) {
+                val to = FloatArray(a.size); val next = if (step == 1) f.w else 1
+                for (l in 0 until across) for (i in 0 until along) { var sum = 0f; for (k in max(0, i - r)..min(along - 1, i + r)) sum += from[l * next + k * step]; to[l * next + i * step] = sum }
+                from = to
+            } }
+            return from
+        }
+        val much = spread(inside); val x = spread(FloatArray(inside.size) { f.outX[it] * inside[it] }); val y = spread(FloatArray(inside.size) { f.outY[it] * inside[it] })
+        for (i in inside.indices) if (much[i] > 0) { val k = (f.depth[i] / (3 * u)).coerceIn(0f, 1f); f.outX[i] += (x[i] / much[i] - f.outX[i]) * k; f.outY[i] += (y[i] / much[i] - f.outY[i]) * k }
+    }
+
     private val shapes = object : LruCache<List<Any>, Bitmap>(1_500_000) { override fun sizeOf(key: List<Any>, value: Bitmap) = value.byteCount }
     /** What tells one path from another: some of its points. */
     private fun sign(p: Path): List<Any> { val m = PathMeasure(p, true); val at = FloatArray(2); return (0 until 24).flatMap { m.getPosTan(m.length * it / 24, at, null); listOf((at[0] * 4).toInt(), (at[1] * 4).toInt()) } }
 
-    /** The light on glass in this [shape], which lies within [b]. [size] is that of an icon with a rim as thick as wanted. */
-    fun edge(c: Canvas, shape: Path, b: RectF, size: Float) {
+    /** The light on glass in this [shape], which lies within [b], or on the part of a larger one that does. [size] is that of an icon with a rim as thick as wanted.
+     * [narrow]: two sides are close to each other somewhere. There, light from one goes over into that from the other instead of ending in the middle. */
+    fun edge(c: Canvas, shape: Path, b: RectF, size: Float, alpha: Int = 255, narrow: Boolean = false) {
         val w = ceil(b.width()).toInt(); val h = ceil(b.height()).toInt(); if (w <= 0 || h <= 0) return
         val own = Path(shape).apply { offset(-b.left, -b.top) }
-        val key = listOf<Any>(w, h, size) + sign(own)
+        // Of a larger one, only what is near enough to matter.
+        val all = RectF().also { own.computeBounds(it, true) }; val far = 3f * reach(size / 54); val near = RectF(-far, -far, w + far, h + far)
+        if (!near.contains(all)) own.op(Path().apply { addRect(near, Path.Direction.CW) }, Path.Op.INTERSECT)
+        val key = listOf<Any>(w, h, size, narrow) + sign(own)
         val lit = shapes.get(key) ?: field(own, w, h).let { f ->
-            val u = size / 54f; val px = IntArray(w * h) { i -> if (f.depth[i] < -1f) 0 else light(max(f.depth[i], 0f), f.outX[i], f.outY[i], u) }
+            val u = size / 54f; if (narrow) soften(f, u); val px = IntArray(w * h) { i -> if (f.depth[i] < -1f) 0 else light(max(f.depth[i], 0f), f.outX[i], f.outY[i], u) }
             // Cut to the shape by drawing it, which has a smooth edge.
             val raw = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
             createBitmap(w, h).also { o -> Canvas(o).drawPath(own, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.BitmapShader(raw, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP) }) }
         }.also { shapes.put(key, it) }
-        c.drawBitmap(lit, b.left, b.top, Paint(Paint.FILTER_BITMAP_FLAG))
+        c.drawBitmap(lit, b.left, b.top, Paint(Paint.FILTER_BITMAP_FLAG).apply { this.alpha = alpha })
     }
 
     // ---- Bars and panels --------------------------------------------------------------------------------------------

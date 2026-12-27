@@ -167,7 +167,9 @@ class Backdrop(private val app: App) {
     /** What is seen through a panel that lies right on the wallpaper. */
     val wallpaper: Through = { c, v, b, round, _ -> under(c, v, b, round) }
     /** And through one that lies above other parts of the home screen. What is written on it in [ink] stands out from all of it by at least [reads]. */
-    fun parts(l: LauncherActivity, ink: Int, reads: Float): Through = { c, v, b, round, shape -> over(c, v, b, round, shape, l.root, ink, reads) }
+    fun parts(l: LauncherActivity, ink: Int, reads: Float, arrow: Arrow? = null): Through = { c, v, b, round, shape -> over(c, v, b, round, shape, l.root, ink, reads, arrow) }
+    /** An arrow with its tip at ([x], [y]), which is [tall] and as wide on either side. It points down, or else up. */
+    class Arrow(val x: Float, val y: Float, val tall: Float, val down: Boolean)
 
     /**
      * And through one that lies on the wallpaper and has a lot written on it, such as a widget. It is like the one above, but as nothing else is behind
@@ -201,7 +203,7 @@ class Backdrop(private val app: App) {
      * Paint laid on top would make everything pale. So this makes it only as bright, or as dark, as the words in [ink] need, and all colours stay what
      * they are. Towards the rim, where there are no words, the glass gets clearer and bends more.
      */
-    private fun over(c: Canvas, v: View, b: RectF, round: FloatArray, shape: Path, root: LauncherActivity.DragRoot, ink: Int, reads: Float): Boolean {
+    private fun over(c: Canvas, v: View, b: RectF, round: FloatArray, shape: Path, root: LauncherActivity.DragRoot, ink: Int, reads: Float, arrow: Arrow?): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33) return false
         val m = v.dp(24); val w = v.width + 2 * m; val h = v.height + 2 * m; val me = spot(v); val its = IntArray(2).also(root::getLocationOnScreen)
         val own = layers.getOrPut(v) { Layers() } as Layers; val layer = own.all; layer.setPosition(0, 0, w, h); val to = layer.beginRecording(w, h)
@@ -211,6 +213,7 @@ class Backdrop(private val app: App) {
             to.scale(1 / me[2], 1 / me[2]); to.translate(its[0] - me[0], its[1] - me[1]); root.behind(v, to)
         } finally { layer.endRecording() }
         val thick = programs!!.thick; thick.setFloatUniform("box", b.left + m, b.top + m, b.right + m, b.bottom + m); thick.setFloatUniform("corners", round); thick.setFloatUniform("rim", v.dp(22).toFloat()); thick.setFloatUniform("depth", v.dp(48).toFloat())
+        thick.setFloatUniform("arrow", (arrow?.x ?: 0f) + m, (arrow?.y ?: 0f) + m, arrow?.tall ?: 0f, if (arrow?.down == true) 1f else -1f)
         bound(ink, reads).let { (dark, bound) -> thick.setFloatUniform("dark", if (dark) 1f else 0f); thick.setFloatUniform("bound", bound) }
         c.save(); c.clipPath(shape); c.translate(-m.toFloat(), -m.toFloat())
         for ((node, blur, rim) in listOf(Triple(own.middle, 13f, 0f), Triple(own.rim, 8f, 1f))) {
@@ -234,7 +237,7 @@ class Backdrop(private val app: App) {
     }
 
     /** The programs for the graphics chip: for panels on the wallpaper, for small things of any shape, for panels with a lot written on them, and for those above other things. */
-    @RequiresApi(33) private class Programs { val panel = Lens(BOX); val small = Lens(SHAPE); val words = Lens(THICK + BOX.replace("seen(", "thick("), far = true); val thick = RuntimeShader(CONTENT + BEND + THICK + BOX.replace("seen(", "thick(")) }
+    @RequiresApi(33) private class Programs { val panel = Lens(BOX); val small = Lens(SHAPE); val words = Lens(THICK + BOX.replace("seen(", "thick("), far = true); val thick = RuntimeShader(CONTENT + BEND + THICK + BOX.replace("seen(", "pointed(").let { POINTED + it }) }
     private val programs by lazy { if (Build.VERSION.SDK_INT >= 33) Programs() else null }
 
     @RequiresApi(33) private class Lens(code: String, private val far: Boolean = false) {
@@ -289,6 +292,16 @@ class Backdrop(private val app: App) {
                 // Rounder than the outline itself, so that there is no crease where two sides meet.
                 float2 b = max(abs(q) - h + min(max(r, rim * 1.2), least), 0.); float l = length(b);
                 return seen(p, l > .001 ? b / l * sign(q) : float2(0.), d);
+            }
+        """
+        /** The same with an arrow on one side, which is one piece with the rest: there is no rim between them. */
+        private const val POINTED = """
+            uniform float4 arrow;
+            half4 pointed(float2 p, float2 way, float d) {
+                if (arrow.z <= 0.) return thick(p, way, d);
+                float2 t = float2(p.x - arrow.x, (arrow.y - p.y) * arrow.w); float e = min((t.y - abs(t.x)) * .7071, arrow.z * 2.25 - t.y); float k = arrow.z * .5;
+                float much = clamp(.5 + .5 * (e - d) / k, 0., 1.); float2 side = normalize(float2(clamp(t.x / max(t.y * .6, 1.), -1., 1.), arrow.w));
+                return thick(p, mix(way, side, much), mix(d, e, much) + k * much * (1. - much));
             }
         """
         private const val SHAPE = """

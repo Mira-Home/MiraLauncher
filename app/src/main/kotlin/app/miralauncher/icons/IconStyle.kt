@@ -416,13 +416,17 @@ object IconStyle {
             val b = RectF(bounds); val body = if (part != null) RectF(part) else b; val seen = through != null && whole && on()?.let { through(c, it, body, round, path) } == true
             if (seen != solid) { solid = seen; on()?.let { it.post(it::invalidateOutline) } }
             fill.alpha = (Color.alpha(color) * if (seen) thin else 1f).toInt().let { if (whole) it else it * light.alpha / 255 }
-            c.drawPath(path, fill); c.drawPath(path, sheen); light.draw(c, body)
+            c.drawPath(path, fill); c.drawPath(path, sheen); val a = arrow ?: return light.draw(c, body)
+            // The light goes around the arrow, and not between that and the rest.
+            c.save(); c.clipOutRect(a); light.draw(c, body); c.restore(); Glass.edge(c, path, a, size, light.alpha, narrow = true)
         }
         private val whole get() = light.alpha == 255
         /** Whether nothing that is under it is seen as it is, not even its own shadow. */
         private var solid = false
         /** The part of it that has corners, if the [shape] has more, and the view it is drawn for if that has not taken it as its background. */
         var part: RectF? = null; var view: android.view.View? = null
+        /** Where the [shape] has an arrow, with some of what is next to it. */
+        var arrow: RectF? = null
         /** The view that this is the background of, or a part of that. */
         private fun on(): android.view.View? { var x: Any? = callback; while (x is android.graphics.drawable.Drawable) x = x.callback; return view ?: x as? android.view.View }
         /** Lets the panel cast a shadow in its own shape. */

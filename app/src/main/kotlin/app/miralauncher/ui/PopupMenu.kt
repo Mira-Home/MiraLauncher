@@ -72,7 +72,7 @@ enum class MenuEntry(@StringRes val label: Int, @DrawableRes val symbol: Int, @S
  * what it belongs to. It lives in the launcher window so a drag can continue underneath it.
  * [ground] is the colour of what it lies on, and [room] how wide it may get at most.
  *
- * One of glass is a thick piece of it that grows out of what was held, without an arrow or a line around it.
+ * One of glass is a thick piece of it that grows out of what was held, without a line around it.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility", "RtlHardcoded")
 class PopupMenu(c: Context, private val look: Look, private val ground: Int?, rows: List<MenuRow>, room: Int, private val close: () -> Unit) : FrameLayout(c) {
@@ -91,6 +91,8 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
     private val beak = dp(8)
     private var below = false
     private var beakX = 0f
+    /** How far the sides of the arrow of a piece of glass reach out where they join the rest: such a piece has no sharp corners. */
+    private val flare = if (glassy) dp(3).toFloat() else 0f
     private val radius = dp(App.of(c).prefs[P.popupRadius])
     private val round = radius.toFloat()
     /** The menu and its arrow, in one piece: with one background, one line around it and one shadow. */
@@ -162,23 +164,24 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
     /** Whether there was no room for it beside what it belongs to, and it lies on that. */
     var covers = false; private set
 
-    /** Above the icon if it fits there, otherwise below it. The icon has its middle at [x0], is twice as wide as [half], and goes from [top] to [bottom]. */
-    fun show(root: ViewGroup, insets: Rect, x0: Int, top: Int, bottom: Int, half: Int = 0) {
+    /** Above the icon if it fits there, otherwise below it. The icon has its middle at [x0], and goes from [top] to [bottom]. */
+    fun show(root: ViewGroup, insets: Rect, x0: Int, top: Int, bottom: Int) {
         card.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
         val w = card.measuredWidth
         val room = root.height - insets.top - insets.bottom - dp(16) - beak
         val h = minOf(card.measuredHeight, room)
-        // Without an arrow, it starts or ends where the icon does.
-        val left = (if (!glassy || half == 0) x0 - w / 2 else if (x0 <= root.width / 2) x0 - half else x0 + half - w).coerceIn(insets.left + dp(8), maxOf(insets.left + dp(8), root.width - insets.right - w - dp(8)))
-        val above = top - h - beak - dp(2) >= insets.top + dp(8)
-        below = !above && bottom + dp(2) + beak + h <= root.height - insets.bottom - dp(8)
-        val corner = radius + beak
-        beakX = if (glassy) -1f else (x0 - left).toFloat().coerceIn(minOf(corner, w / 2).toFloat(), maxOf(w - corner, w / 2).toFloat())
+        // What is held for one of glass gets a little larger.
+        val gap = dp(if (glassy) 4 else 2)
+        val left = (x0 - w / 2).coerceIn(insets.left + dp(8), maxOf(insets.left + dp(8), root.width - insets.right - w - dp(8)))
+        val above = top - h - beak - gap >= insets.top + dp(8)
+        below = !above && bottom + gap + beak + h <= root.height - insets.bottom - dp(8)
+        val corner = radius + beak + flare.toInt()
+        beakX = (x0 - left).toFloat().coerceIn(minOf(corner, w / 2).toFloat(), maxOf(w - corner, w / 2).toFloat())
         hold(w, h)
         // Placed from the left, whichever way the language runs: x counts from there.
         root.addView(this, LayoutParams(w, h + 2 * beak, Gravity.TOP or Gravity.LEFT))
         x = left.toFloat()
-        y = (when { above -> top - h - 2 * beak - dp(2); below -> bottom + dp(2); else -> { beakX = -1f; covers = true; insets.top + dp(8) } }).toFloat()
+        y = (when { above -> top - h - 2 * beak - gap; below -> bottom + gap; else -> { beakX = -1f; covers = true; insets.top + dp(8) } }).toFloat()
         draft(w, h)
         if (glassy) {
             // Out of the middle of what was held, wherever that is from here.
@@ -211,7 +214,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
     /** Only to look at, above the middle of an icon. */
     fun still() = apply {
         card.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED); val w = card.measuredWidth; val h = card.measuredHeight
-        beakX = if (glassy) -1f else w / 2f; layoutParams = LayoutParams(w, h + 2 * beak); hold(w, h); draft(w, h)
+        beakX = w / 2f; layoutParams = LayoutParams(w, h + 2 * beak); hold(w, h); draft(w, h)
     }
 
     private fun hold(w: Int, h: Int) = addView(card, LayoutParams(w, h).apply { topMargin = beak; bottomMargin = beak })
@@ -224,14 +227,21 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
             p.reset(); p.addRoundRect(RectF(body).apply { inset(d, d) }, r, r, Path.Direction.CW)
             if (beakX >= 0) p.op(arrow(h, d), Path.Op.UNION)
         }
-        glass = if (glassy) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape, (context as? LauncherActivity)?.let { it.app.backdrop.parts(it, ink, READS) }, THIN).apply {
-            part = body; view = this@PopupMenu; setBounds(0, 0, w, h + 2 * beak) } else null
+        // Up to where the light of the edge reaches, and as far to the sides as the arrow makes a difference.
+        val arrow = if (glassy && beakX >= 0) (beak + flare + dp(3)).let { x -> (if (below) 0f to b + dp(12) else h + b - dp(12) to h + 2 * b).let { (y0, y1) -> RectF((beakX - x).toInt().toFloat(), y0, (beakX + x).toInt().toFloat(), y1) } } else null
+        glass = if (glassy) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape, (context as? LauncherActivity)?.let { it.app.backdrop.parts(it, ink, READS, arrow?.let { Backdrop.Arrow(beakX, if (below) 0f else h + 2 * b, b, !below) }) }, THIN).apply {
+            part = body; this.arrow = arrow; view = this@PopupMenu; setBounds(0, 0, w, h + 2 * beak) } else null
     }
 
     /** The arrow, with a slightly rounded tip. It reaches a little into the menu, so that the two join without a seam. */
     private fun arrow(h: Int, inset: Float) = Path().apply {
-        val b = beak.toFloat(); val out = if (below) 1 else -1; val tip = (if (below) 0f else h + 2 * b) + out * inset * 1.414f; val base = tip + out * (b + 2); val r = b * .3f
-        moveTo(beakX - b - 2, base); lineTo(beakX - r, tip + out * r); quadTo(beakX, tip - out * r * .4f, beakX + r, tip + out * r); lineTo(beakX + b + 2, base); close()
+        val b = beak.toFloat(); val out = if (below) 1 else -1; val tip = (if (below) 0f else h + 2 * b) + out * inset * 1.414f; val base = tip + out * (b + 2); val r = b * if (glassy) .4f else .3f
+        fun tip() { lineTo(beakX - r, tip + out * r); quadTo(beakX, tip - out * r * .4f, beakX + r, tip + out * r) }
+        if (flare == 0f) { moveTo(beakX - b - 2, base); tip(); lineTo(beakX + b + 2, base) } else {
+            val side = tip + out * b; val on = side - out * flare * .7f; val x = b - flare * .7f
+            moveTo(beakX - b - flare, base); lineTo(beakX - b - flare, side); quadTo(beakX - b, side, beakX - x, on); tip(); lineTo(beakX + x, on); quadTo(beakX + b, side, beakX + b + flare, side); lineTo(beakX + b + flare, base)
+        }
+        close()
     }
 
     override fun onDraw(c: Canvas) {
