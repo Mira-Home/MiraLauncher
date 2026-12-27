@@ -803,6 +803,7 @@
     <string name="error_db_damaged">Bu yedekteki düzen veritabanı bozuk.</string>
     <string name="error_settings_damaged">Bu yedekteki ayar dosyası bozuk.</string>
     <string name="error_too_large">Yedek çok büyük.</string>
+    <string name="error_not_stored">Android ayarları kaydedemedi. Telefonun depolama alanı dolu olabilir.</string>
     <string name="error_mira_damaged">Bu Mira yedeği bozuk.</string>
     <string name="error_newer">Bu yedek, Mira’nın daha yeni bir sürümüyle oluşturulmuş.</string>
     <plurals name="n_apps">

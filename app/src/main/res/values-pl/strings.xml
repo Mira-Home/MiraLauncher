@@ -805,6 +805,7 @@
     <string name="error_db_damaged">Baza danych układu w tej kopii zapasowej jest uszkodzona.</string>
     <string name="error_settings_damaged">Plik ustawień w tej kopii zapasowej jest uszkodzony.</string>
     <string name="error_too_large">Kopia zapasowa jest za duża.</string>
+    <string name="error_not_stored">Android nie mógł zapisać ustawień. Być może pamięć telefonu jest pełna.</string>
     <string name="error_mira_damaged">Ta kopia zapasowa Miry jest uszkodzona.</string>
     <string name="error_newer">Tę kopię zapasową utworzono w nowszej wersji Miry.</string>
     <plurals name="n_apps">

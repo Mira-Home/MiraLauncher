@@ -802,6 +802,7 @@
     <string name="error_db_damaged">Database tata letak dalam cadangan ini rusak.</string>
     <string name="error_settings_damaged">File setelan dalam cadangan ini rusak.</string>
     <string name="error_too_large">Cadangan terlalu besar.</string>
+    <string name="error_not_stored">Android tidak dapat menyimpan setelan. Penyimpanan ponsel mungkin penuh.</string>
     <string name="error_mira_damaged">Cadangan Mira ini rusak.</string>
     <string name="error_newer">Cadangan ini dibuat dengan versi Mira yang lebih baru.</string>
     <plurals name="n_apps">

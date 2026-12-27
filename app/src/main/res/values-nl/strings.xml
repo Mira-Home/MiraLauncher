@@ -803,6 +803,7 @@
     <string name="error_db_damaged">De database met de indeling in deze back-up is beschadigd.</string>
     <string name="error_settings_damaged">Het instellingenbestand in deze back-up is beschadigd.</string>
     <string name="error_too_large">De back-up is te groot.</string>
+    <string name="error_not_stored">Android kon de instellingen niet opslaan. Misschien is de opslag van je telefoon vol.</string>
     <string name="error_mira_damaged">Deze Mira-back-up is beschadigd.</string>
     <string name="error_newer">Deze back-up is gemaakt met een nieuwere versie van Mira.</string>
     <plurals name="n_apps">

@@ -804,6 +804,7 @@
     <string name="error_db_damaged">Baza podataka rasporeda u ovoj sigurnosnoj kopiji je oštećena.</string>
     <string name="error_settings_damaged">Datoteka postavki u ovoj sigurnosnoj kopiji je oštećena.</string>
     <string name="error_too_large">Sigurnosna kopija je prevelika.</string>
+    <string name="error_not_stored">Android nije mogao spremiti postavke. Pohrana telefona možda je puna.</string>
     <string name="error_mira_damaged">Ova sigurnosna kopija aplikacije Mira je oštećena.</string>
     <string name="error_newer">Ova je sigurnosna kopija izrađena u novijoj verziji aplikacije Mira.</string>
     <plurals name="n_apps">

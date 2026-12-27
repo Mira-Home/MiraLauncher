@@ -6,10 +6,13 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import app.miralauncher.R
+import app.miralauncher.str
+import java.io.IOException
 import kotlin.math.ceil
 
 /** In-memory launcher state, written through to SQLite. Main thread only. */
-class Store(context: Context, name: String? = "mira.db") {
+class Store(private val context: Context, name: String? = "mira.db") {
     private val helper = object : SQLiteOpenHelper(context, name, null, 4) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
@@ -348,8 +351,16 @@ class Store(context: Context, name: String? = "mira.db") {
     fun snapshot(prefs: Prefs) =
         Snapshot(items.map { i -> i.copy().apply { if (turned && container == Box.DESKTOP) side?.let { up -> side = seat; seat = up } } }, groups.map { it.copy() }, hidden.toSet(), overrides.values.toList(), prefs.snapshot())
 
-    /** Replaces the chosen parts atomically: a failure leaves the previous layout intact. */
+    /** Replaces the chosen parts, or none of them if any cannot be stored: then there is an [IOException] or an [android.database.SQLException]. */
     fun apply(s: Snapshot, prefs: Prefs, layout: Boolean, drawer: Boolean, settings: Boolean) {
+        val was = snapshot(prefs)
+        if (replace(s, prefs, layout, drawer, settings)) { prefs[P.onboarded] = true; return }
+        // Mira would go on with the new settings, and have the old ones again after a restart.
+        replace(was, prefs, layout = true, drawer = true, settings = true)
+        throw IOException(context.str(R.string.error_not_stored))
+    }
+    /** Returns whether the settings could be stored. */
+    private fun replace(s: Snapshot, prefs: Prefs, layout: Boolean, drawer: Boolean, settings: Boolean): Boolean {
         val d = db
         // Numbers of drawer folders say nothing between two phones: a link to one that is another folder there would show the wrong apps.
         val mine = groups.associateBy { it.id }; val theirs = s.groups.associateBy { it.id }
@@ -381,11 +392,12 @@ class Store(context: Context, name: String? = "mira.db") {
         // Settings that come without a layout leave the grid of the one that stays.
         val grid = if (settings && !layout) prefs.snapshot().filterKeys { it in LAYOUT_KEYS } else emptyMap()
         // Which folders the main list shows is about the folders, and means nothing to others that happen to have the same numbers.
-        val from = if (drawer) s.prefs else prefs.snapshot()
+        val now = prefs.snapshot(); val from = if (drawer) s.prefs else now
         val places = DRAWER_KEYS.associateWith { from[it] ?: emptySet<String>() }
-        prefs.putAll(grid + chosen + places, clearFirst = settings)
-        prefs[P.onboarded] = true
+        val new = grid + chosen + places
+        val stored = !settings && new.all { (k, v) -> v == (now[k] ?: emptySet<String>()) } || prefs.putAll(new, clearFirst = settings)
         onEdit()
+        return stored
     }
 
     fun close() = helper.close()

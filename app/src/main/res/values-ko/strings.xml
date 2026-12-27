@@ -802,6 +802,7 @@
     <string name="error_db_damaged">이 백업의 레이아웃 데이터베이스가 손상되었습니다.</string>
     <string name="error_settings_damaged">이 백업의 설정 파일이 손상되었습니다.</string>
     <string name="error_too_large">백업이 너무 큽니다.</string>
+    <string name="error_not_stored">Android에서 설정을 저장하지 못했습니다. 휴대전화의 저장공간이 가득 찼을 수 있습니다.</string>
     <string name="error_mira_damaged">이 Mira 백업은 손상되었습니다.</string>
     <string name="error_newer">이 백업은 더 최신 버전의 Mira에서 만들어졌습니다.</string>
     <plurals name="n_apps">

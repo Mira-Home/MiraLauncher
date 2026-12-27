@@ -135,6 +135,34 @@ class WholeBackupTest {
         restore(); assertEquals("and once more", was, everything())
     }
 
+    /** While [f] runs, Android cannot write Mira's settings, as when the phone is full. */
+    private fun unwritable(f: () -> Unit) {
+        assertTrue(p.sp.edit().commit()); val xml = File(app.dataDir, "shared_prefs/${Prefs.FILE}.xml"); val was = xml.readText(); val both = listOf(xml, File(xml.path + ".bak"))
+        both.forEach { it.delete(); File(it, "in the way").mkdirs() }
+        try { f() } finally { both.forEach { it.deleteRecursively() }; xml.writeText(was) }
+    }
+
+    @Test fun whatCannotBeStoredChangesNothing() {
+        furnish(); val was = everything(); backUp(); wipe(); icon("New"); p[P.scrollEffect] = "FLIP"; val fresh = everything()
+        val why = app.getString(R.string.error_not_stored)
+        unwritable {
+            open(file) { a -> a.press(R.string.import_button); settle(); assertTrue("${a.texts()}", a.getString(R.string.import_failed, why) in a.texts()); assertFalse(a.getString(R.string.import_done) in a.texts()) }
+            assertEquals("it is as it was, also on the screen", fresh, everything())
+        }
+        assertEquals(fresh, everything()); restore(); assertEquals("with room again", was, everything())
+        ActivityScenario.launch<ImportActivity>(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_UNDO, true)).use { s -> unwritable {
+            s.onActivity { a -> settle(); a.press(R.string.undo_button); until("the undoing") { a.getString(R.string.undo_failed, why) in a.texts() } }
+            assertEquals(was, everything())
+        } }
+        undo(); assertEquals(fresh, everything())
+    }
+
+    /** Taking back what was removed is not about settings, and must work all the same. */
+    @Test fun aLayoutAloneNeedsNoSettings() {
+        furnish(); val was = everything(); val before = s.snapshot(p).items; s.items.first { it.title == "One" }.let(s::delete)
+        unwritable { s.apply(Snapshot(before, s.groups.toList(), emptySet(), emptyList(), emptyMap()), p, layout = true, drawer = false, settings = false); assertEquals(was, everything()) }
+    }
+
     @Test fun theHomeScreenShowsWhatWasRestored() {
         furnish(); backUp(); wipe(); restore()
         TestPhone.launcher { a ->
@@ -290,10 +318,14 @@ class WholeBackupTest {
 
     @Test fun resettingLeavesNoClockHidden() {
         p[P.clockHidden] = true; furnish(); val was = everything()
+        unwritable { reset(); assertEquals(app.getString(R.string.error_not_stored), ShadowToast.getTextOfLatestToast()); assertEquals("all or nothing", was, everything()) }
+        reset(); assertEquals(app.getString(R.string.settings_reset), ShadowToast.getTextOfLatestToast())
+        assertEquals("the layout stays", was.take(3), everything().take(3)); assertTrue(settings(false).isEmpty()); assertTrue("so that it is put back", p[P.clockHidden])
+    }
+    private fun reset() {
         ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "backup")).use { it.onActivity { a ->
             settle(); ((a.supportFragmentManager.fragments.last() as PreferenceFragmentCompat).preferenceScreen).let { g -> (0 until g.preferenceCount).map(g::getPreference).first { it.title == a.getString(R.string.reset_settings) }.performClick() }; settle()
             (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick(); settle()
         } }
-        assertEquals("the layout stays", was.take(3), everything().take(3)); assertTrue(settings(false).isEmpty()); assertTrue("so that it is put back", p[P.clockHidden])
     }
 }

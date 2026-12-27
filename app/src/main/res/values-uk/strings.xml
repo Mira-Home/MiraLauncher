@@ -805,6 +805,7 @@
     <string name="error_db_damaged">Базу даних макета в цій резервній копії пошкоджено.</string>
     <string name="error_settings_damaged">Файл налаштувань у цій резервній копії пошкоджено.</string>
     <string name="error_too_large">Резервна копія завелика.</string>
+    <string name="error_not_stored">Android не вдалося зберегти налаштування. Можливо, пам’ять телефону заповнена.</string>
     <string name="error_mira_damaged">Цю резервну копію Mira пошкоджено.</string>
     <string name="error_newer">Цю резервну копію створено в новішій версії Mira.</string>
     <plurals name="n_apps">

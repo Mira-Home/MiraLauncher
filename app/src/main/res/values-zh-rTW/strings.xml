@@ -802,6 +802,7 @@
     <string name="error_db_damaged">這個備份中的版面配置資料庫已損毀。</string>
     <string name="error_settings_damaged">這個備份中的設定檔案已損毀。</string>
     <string name="error_too_large">備份過大。</string>
+    <string name="error_not_stored">Android 無法儲存設定。手機的儲存空間可能已滿。</string>
     <string name="error_mira_damaged">這個 Mira 備份已損毀。</string>
     <string name="error_newer">這個備份是由較新版本的 Mira 所建立。</string>
     <plurals name="n_apps">

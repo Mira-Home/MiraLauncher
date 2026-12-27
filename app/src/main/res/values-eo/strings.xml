@@ -803,6 +803,7 @@
     <string name="error_db_damaged">La datenbazo de la aranĝo en ĉi tiu sekurkopio estas difektita.</string>
     <string name="error_settings_damaged">La agordodosiero en ĉi tiu sekurkopio estas difektita.</string>
     <string name="error_too_large">La sekurkopio estas tro granda.</string>
+    <string name="error_not_stored">Android ne povis konservi la agordojn. Eble la memoro de la telefono estas plena.</string>
     <string name="error_mira_damaged">Ĉi tiu sekurkopio de Mira estas difektita.</string>
     <string name="error_newer">Ĉi tiu sekurkopio venas el pli nova versio de Mira.</string>
     <plurals name="n_apps">

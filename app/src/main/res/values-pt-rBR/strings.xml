@@ -804,6 +804,7 @@
     <string name="error_db_damaged">O banco de dados do layout neste backup está danificado.</string>
     <string name="error_settings_damaged">O arquivo de configurações neste backup está danificado.</string>
     <string name="error_too_large">O backup é grande demais.</string>
+    <string name="error_not_stored">O Android não conseguiu salvar as configurações. O armazenamento do telefone pode estar cheio.</string>
     <string name="error_mira_damaged">Este backup do Mira está danificado.</string>
     <string name="error_newer">Este backup foi feito por uma versão mais recente do Mira.</string>
     <plurals name="n_apps">

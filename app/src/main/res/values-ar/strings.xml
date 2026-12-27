@@ -807,6 +807,7 @@
     <string name="error_db_damaged">قاعدة بيانات التنسيق في هذه النسخة الاحتياطية تالفة.</string>
     <string name="error_settings_damaged">ملف الإعدادات في هذه النسخة الاحتياطية تالف.</string>
     <string name="error_too_large">النسخة الاحتياطية كبيرة جدًا.</string>
+    <string name="error_not_stored">تعذّر على أندرويد حفظ الإعدادات. قد تكون مساحة تخزين الهاتف ممتلئة.</string>
     <string name="error_mira_damaged">هذه النسخة الاحتياطية من Mira تالفة.</string>
     <string name="error_newer">تم إنشاء هذه النسخة الاحتياطية باستخدام إصدار أحدث من Mira.</string>
     <plurals name="n_apps">

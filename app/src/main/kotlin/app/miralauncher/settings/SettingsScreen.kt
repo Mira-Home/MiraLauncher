@@ -1450,7 +1450,11 @@ class Page : PreferenceFragmentCompat() {
             }.setPositiveButton(android.R.string.ok, null).show() }
         link(str(R.string.reset_settings), str(R.string.reset_settings_about)) {
             Question(ctx).setMessage(str(R.string.reset_question))
-                .setPositiveButton(str(R.string.reset)) { _, _ -> val keep = p.snapshot().filterKeys { it in Store.LAYOUT_KEYS || it in Store.DRAWER_KEYS }; p.putAll(keep + (P.onboarded.key to true), clearFirst = true); Themes(app).restore(emptyMap()); toast(str(R.string.settings_reset)) }
+                .setPositiveButton(str(R.string.reset)) { _, _ ->
+                    val was = p.snapshot(); val keep = was.filterKeys { it in Store.LAYOUT_KEYS || it in Store.DRAWER_KEYS }
+                    if (p.putAll(keep + (P.onboarded.key to true), clearFirst = true)) { Themes(app).restore(emptyMap()); toast(str(R.string.settings_reset)) }
+                    else { p.putAll(was, clearFirst = true); toast(str(R.string.error_not_stored)) }
+                }
                 .setNegativeButton(android.R.string.cancel, null).show()
         }
     }

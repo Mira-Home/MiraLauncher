@@ -804,6 +804,7 @@
     <string name="error_db_damaged">La base de données de disposition de cette sauvegarde est endommagée.</string>
     <string name="error_settings_damaged">Le fichier de paramètres de cette sauvegarde est endommagé.</string>
     <string name="error_too_large">La sauvegarde est trop volumineuse.</string>
+    <string name="error_not_stored">Android n’a pas pu enregistrer les paramètres. Le stockage du téléphone est peut-être plein.</string>
     <string name="error_mira_damaged">Cette sauvegarde Mira est endommagée.</string>
     <string name="error_newer">Cette sauvegarde a été créée par une version plus récente de Mira.</string>
     <plurals name="n_apps">

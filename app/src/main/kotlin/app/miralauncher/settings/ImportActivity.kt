@@ -294,6 +294,7 @@ class ImportActivity : ShadedActivity() {
                 // A theme that was in use has gone along with the settings, unless the backup brings one.
                 if (settings.isChecked) try { Themes(app).add(r.themes); if (!r.partial) Themes(app).restore(r.worn) } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
             } catch (e: android.database.SQLException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
+            catch (e: IOException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
             READS.filter { (k, v) -> app.prefs[k] && checkSelfPermission(v) != PackageManager.PERMISSION_GRANTED }.values.let { if (it.isNotEmpty()) reads.launch(it.toTypedArray()) }
             done(str(R.string.import_done))
         }

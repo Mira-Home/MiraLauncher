@@ -803,6 +803,7 @@
     <string name="error_db_damaged">इस बैकअप में लेआउट का डेटाबेस खराब है।</string>
     <string name="error_settings_damaged">इस बैकअप में सेटिंग की फ़ाइल खराब है।</string>
     <string name="error_too_large">बैकअप बहुत बड़ा है।</string>
+    <string name="error_not_stored">Android सेटिंग सेव नहीं कर सका। हो सकता है कि फ़ोन का स्टोरेज भर गया हो।</string>
     <string name="error_mira_damaged">Mira का यह बैकअप खराब है।</string>
     <string name="error_newer">यह बैकअप Mira के नए वर्शन से बनाया गया है।</string>
     <plurals name="n_apps">

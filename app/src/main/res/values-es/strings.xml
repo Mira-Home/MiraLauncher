@@ -804,6 +804,7 @@
     <string name="error_db_damaged">La base de datos del diseño de esta copia de seguridad está dañada.</string>
     <string name="error_settings_damaged">El archivo de ajustes de esta copia de seguridad está dañado.</string>
     <string name="error_too_large">La copia de seguridad es demasiado grande.</string>
+    <string name="error_not_stored">Android no ha podido guardar los ajustes. Puede que el almacenamiento del teléfono esté lleno.</string>
     <string name="error_mira_damaged">Esta copia de seguridad de Mira está dañada.</string>
     <string name="error_newer">Esta copia de seguridad se creó con una versión más reciente de Mira.</string>
     <plurals name="n_apps">

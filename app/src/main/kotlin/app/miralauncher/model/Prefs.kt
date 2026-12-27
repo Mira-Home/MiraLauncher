@@ -390,20 +390,17 @@ class Prefs(context: Context, private val over: Map<String, Any?> = emptyMap()) 
         return if (dial == null || this[dial] == dial.default) full else "$full:${this[dial]}"
     }
 
-    /** Only known keys whose type matches are accepted; returns how many were stored. */
-    fun putAll(values: Map<String, Any>, clearFirst: Boolean): Int {
+    /** Only known keys whose type matches are accepted. Returns whether Android could store that. If not, all of it counts only until Mira is started again. */
+    fun putAll(values: Map<String, Any>, clearFirst: Boolean): Boolean {
         val e = sp.edit()
         // What Mira has done to the status bar of this phone is no setting. Without that note, the clock would stay away for good.
         if (clearFirst) { val hidden = this[P.clockHidden]; e.clear(); put(e, P.clockHidden.key, hidden) }
-        var n = 0
         for ((k, v) in values) {
             val p = P.byKey(k)?.takeIf { it !== P.clockHidden } ?: continue
-            if (!sameType(p.default, v)) continue
-            put(e, k, v); n++
+            if (sameType(p.default, v)) put(e, k, v)
         }
-        if (values[FAHRENHEIT] == true && P.weatherUnit.key !in values) { put(e, FAHRENHEIT, true); e.remove(P.weatherUnit.key); n++ }
-        e.commit(); catchUp()
-        return n
+        if (values[FAHRENHEIT] == true && P.weatherUnit.key !in values) { put(e, FAHRENHEIT, true); e.remove(P.weatherUnit.key) }
+        return e.commit().also { catchUp() }
     }
 
     /** Sets these as they are, and takes back to the default those that are null. */

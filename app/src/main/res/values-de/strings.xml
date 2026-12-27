@@ -803,6 +803,7 @@
     <string name="error_db_damaged">Die Layout-Datenbank in dieser Sicherung ist beschädigt.</string>
     <string name="error_settings_damaged">Die Einstellungsdatei in dieser Sicherung ist beschädigt.</string>
     <string name="error_too_large">Die Sicherung ist zu groß.</string>
+    <string name="error_not_stored">Android konnte die Einstellungen nicht speichern. Vielleicht ist der Speicher des Handys voll.</string>
     <string name="error_mira_damaged">Diese Mira-Sicherung ist beschädigt.</string>
     <string name="error_newer">Diese Sicherung wurde mit einer neueren Version von Mira erstellt.</string>
     <plurals name="n_apps">

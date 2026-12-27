@@ -103,6 +103,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Icons of liquid and smoky glass keep light and dark in what is drawn on them. A camera was a white disc, and a burger a white cloud. Icons that
   are full pictures have more contrast.
 - Icons drawn in a few flat colors, such as a sudoku, had soft shadows along their lines when icons are in one color.
+- If Android couldn't save the settings, such as on a full phone, an import said that it was complete, and the old settings were back after the
+  next start. Now nothing is changed then, and Mira says why.
 - A theme file or backup that is damaged in an unusual way, or made to do harm, could stop Mira. Now it says that it can't read the file.
 - A theme with a very large photo as its wallpaper could stop Mira when you tried it on.
 - While you tried on a theme or looked at a wallpaper, app names and page dots could be hard to read. Their color was chosen for the wallpaper

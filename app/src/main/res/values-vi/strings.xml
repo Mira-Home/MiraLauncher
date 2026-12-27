@@ -802,6 +802,7 @@
     <string name="error_db_damaged">Cơ sở dữ liệu bố cục trong bản sao lưu này bị hỏng.</string>
     <string name="error_settings_damaged">Tệp cài đặt trong bản sao lưu này bị hỏng.</string>
     <string name="error_too_large">Bản sao lưu quá lớn.</string>
+    <string name="error_not_stored">Android không thể lưu cài đặt. Bộ nhớ của điện thoại có thể đã đầy.</string>
     <string name="error_mira_damaged">Bản sao lưu Mira này bị hỏng.</string>
     <string name="error_newer">Bản sao lưu này được tạo bằng phiên bản Mira mới hơn.</string>
     <plurals name="n_apps">
