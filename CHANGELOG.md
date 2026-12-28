@@ -3,6 +3,8 @@
 What changes in Mira for the people who use it. New lines go under "Unreleased", in the group they fit. Each pre-release lists the
 lines that were added since the one before it, and a release lists all of its section.
 
+## Unreleased
+
 ## 0.5.0: Theming update
 
 Mira now comes with twelve themes, nine of them new. You can also save your own look as a theme, give it a dark version, and send the file to
