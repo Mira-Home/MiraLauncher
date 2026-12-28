@@ -90,6 +90,11 @@ data class Shades(val page: Ink, val bar: Ink) {
         fun accent(c: Context): Int? { val app = App.of(c); val p = app.prefs; val look = Look(app, p)
             return (if (p[P.settingsColors] != "MIRA") of(c) else if (touched(p, look)) mine(app, p, look) else null)?.page?.accent }
 
+        /** The same where it can be told from [ground]. */
+        fun accent(c: Context, ground: Int): Int = accent(c)?.let { Ink(ground or 0xFF000000.toInt(), Look.textOn(ground), it).accent } ?: ORANGE
+        /** Mira's own. */
+        const val ORANGE = 0xFFE08A3C.toInt()
+
         /** Whether anything that the settings take their colours from is different from how Mira comes. */
         private fun touched(p: Prefs, look: Look) = look.drawer != P.drawerColor.default || listOf(P.drawerCell.labelColor, P.folderBackground).any { p[it] != it.default }
 
@@ -108,7 +113,7 @@ data class Shades(val page: Ink, val bar: Ink) {
                 p[P.iconStyle] == "GLYPH" -> p[P.iconGlyph].takeIf { stands(it, ground) >= 3 } ?: listOf(p[P.iconGlyph], p[if (p[P.iconManyTiles]) P.iconTiles.first() else P.iconTile]).maxBy { stands(it, ground) }
                 p[P.badgeColor] != P.badgeColor.default -> p[P.badgeColor]
                 look.glass -> 0xFF3C6FB0.toInt()
-                else -> 0xFFE08A3C.toInt()
+                else -> ORANGE
             }
             return Shades(Ink(ground, label, accent), Ink(bar, label, accent))
         }

@@ -27,7 +27,6 @@ import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
-import app.miralauncher.settings.Ink
 import app.miralauncher.settings.Shades
 import app.miralauncher.str
 
@@ -48,7 +47,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private val fg = Look.textOn(ground)
     private val tone = Look.tone(ground)
     /** The line under the tab that is open, and what stands where the next letter goes. */
-    internal val accent = Shades.accent(l)?.let { Ink(ground or 0xFF000000.toInt(), fg, it).accent } ?: ACCENT
+    internal val accent = Shades.accent(l, ground)
     /** What is found ends well before the round corners of the window. */
     private val results = LinearLayout(l).apply { orientation = VERTICAL; setPadding(0, 0, 0, dp(14)) }
     private var tab = prefs[P.searchTab]
@@ -390,7 +389,6 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
 
     private companion object {
         val warm: java.util.concurrent.Executor = java.util.concurrent.Executors.newSingleThreadExecutor()
-        const val ACCENT = 0xFFE08A3C.toInt()
         /** Room at the sides of the tabs and icons. */
         const val SIDE = 12
         const val ICON = 46

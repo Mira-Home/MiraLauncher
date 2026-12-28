@@ -83,7 +83,7 @@ class IconGrid(context: Context, choices: List<IconChoice>, private val slow: Bo
         list.setPaddingRelative(dp(12), 0, side, dp(24)); list.clipToPadding = false; list.itemAnimator = null
         list.adapter = Icons()
         // An icon goes below the letter that stays on top. A letter takes its place.
-        list.addItemDecoration(FastScroller(list, fore, 2, { i -> if (rows[i] is String) 0 else high }, { if (rows.firstOrNull() is String) high else 0 }) { i -> section(i)?.takeIf { s -> made.none { it.title == s } }.orEmpty() })
+        list.addItemDecoration(FastScroller(list, page?.accent ?: context.colorOf(androidx.appcompat.R.attr.colorAccent), 2, { i -> if (rows[i] is String) 0 else high }, { if (rows.firstOrNull() is String) high else 0 }) { i -> section(i)?.takeIf { s -> made.none { it.title == s } }.orEmpty() })
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() { override fun onScrolled(r: RecyclerView, x: Int, y: Int) = follow() })
         addView(list, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 

@@ -64,7 +64,8 @@ lines that were added since the one before it, and a release lists all of its se
 - The theme Glass has a new wallpaper, with folds of light for its glass to bend.
 - The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
 - Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.
-- In search, the cursor and the line under the open tab have the color of your theme instead of orange.
+- The line under the open tab, in the app drawer and in search, has the color of your theme instead of orange. So have the cursor in search, the frame
+  around a widget that you resize, and the grabber for scrolling fast with its letter, which was only ever black or white.
 - The small icons on a folder are larger the fewer there are, two are side by side, and none is cut off at the edge. If there are more apps than fit,
   you see the top left corner of the open folder, as in Nova.
 - Widgets are dark whenever Mira is, even if the rest of the phone is not. This needs Android 16 or newer.

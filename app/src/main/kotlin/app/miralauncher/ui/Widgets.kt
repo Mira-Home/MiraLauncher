@@ -324,8 +324,9 @@ class Widgets(private val l: LauncherActivity) {
 /** Frame with four handles around a widget. */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class ResizeFrame(private val l: LauncherActivity, private val item: Item, private val cell: CellLayout, private val view: View) : View(l) {
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE08A3C.toInt(); style = Paint.Style.STROKE; strokeWidth = dp(2).toFloat() }
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE08A3C.toInt() }
+    private val accent = app.miralauncher.settings.Shades.accent(l, l.look.seen(Color.TRANSPARENT))
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; style = Paint.Style.STROKE; strokeWidth = dp(2).toFloat() }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
     private val r = RectF(l.boundsInRoot(view))
     private var edge = -1
 

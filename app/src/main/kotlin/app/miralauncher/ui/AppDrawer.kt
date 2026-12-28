@@ -41,6 +41,7 @@ import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
 import app.miralauncher.model.shownGroups
 import app.miralauncher.settings.GroupsActivity
+import app.miralauncher.settings.Shades
 import app.miralauncher.str
 
 /** Whether the screen is wider than high. */
@@ -177,7 +178,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         column.removeAllViews()
         val bg = l.look.seen(l.look.drawer)
         setBackgroundColor(l.look.drawer)
-        val tabs = tabs(); tabsNow = tabs
+        val tabs = tabs(); tabsNow = tabs; accent = Shades.accent(l, bg)
         val cols = prefs.drawerColumns(l); val rows = prefs[if (l.wide) P.drawerRowsLand else P.drawerRows]
         val style = l.look.drawerCell(l)
         val pad = dp(prefs[P.drawerPadW])
@@ -274,12 +275,14 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     /** Whether the main list is in view, not some other tab. */
     val inMain get() = tabsNow.getOrNull(firstPageOfTab.indexOfLast { it <= pager.page })?.let { t -> !t.widgets && if (t.group != null) t.group.type == GroupType.ALL_APPS else t.title == str(R.string.apps) } ?: false
 
+    /** The line under the tab in view. */
+    private var accent = Shades.ORANGE
     private fun highlight() {
         val strip = tabStrip ?: return
         val now = firstPageOfTab.indexOfLast { it <= pager.page }
         for (i in 0 until strip.childCount) (strip.getChildAt(i) as TextView).run {
             alpha = if (i == now) 1f else .55f; paint.isFakeBoldText = i == now; isSelected = i == now
-            foreground = if (classic && i == now) android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(0xFFE08A3C.toInt()))).apply { setLayerGravity(0, Gravity.BOTTOM); setLayerHeight(0, dp(3)) } else null
+            foreground = if (classic && i == now) android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(accent))).apply { setLayerGravity(0, Gravity.BOTTOM); setLayerHeight(0, dp(3)) } else null
             invalidate()
         }
         // With more tabs than fit, keep the current one in sight.
@@ -360,7 +363,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                     h.box.addView(view(data[i], style, list).apply { if (searching) (data[i] as? Entry.A)?.let { label = it.app.inSearch(prefs) } }, LayoutParams(if (single) (this@apply.width - 2 * pad) / n - 2 * m else LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(m, m, m, m) })
                 }
             }
-            if (prefs[P.drawerFastScroll] && prefs[P.drawerSort] == "NAME") addItemDecoration(FastScroller(this, Look.textOn(ground)) { i -> name(data[i]) })
+            if (prefs[P.drawerFastScroll] && prefs[P.drawerSort] == "NAME") addItemDecoration(FastScroller(this, Shades.accent(l, ground)) { i -> name(data[i]) })
         }
     }
 

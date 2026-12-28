@@ -21,9 +21,13 @@ import app.miralauncher.backup.Theme
 import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
+import app.miralauncher.ui.FastScroller
 import app.miralauncher.ui.LauncherActivity
+import androidx.core.graphics.createBitmap
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.icons.IconStyle
+import app.miralauncher.model.Group
+import app.miralauncher.model.GroupType
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
@@ -537,6 +541,24 @@ class ThemeTest {
         }
     }
     private operator fun <T> List<T>.component6() = this[5]
+
+    /** So was the line in the drawer, and the grabber with its letter was only ever black or white. */
+    @Test fun theDrawerHasTheAccentOfTheTheme() {
+        p[P.onboarded] = true; p[P.drawerTabs] = true; p[P.drawerTabStyle] = "CLASSIC"; p[P.drawerStyle] = "VERTICAL"; repeat(60) { TestPhone.install("t.n$it" to "${'A' + it % 26} app $it") }
+        app.store.save(Group(0, "Games", GroupType.TAB, 2, apps = listOf("t.n1/t.n1.Main#0")))
+        fun accent(name: String): Int { var c = 0; ActivityScenario.launch(LauncherActivity::class.java).use { it.onActivity { a -> a.openDrawer(); settle()
+            val rv = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first { v -> v.isShown && v.itemDecorationCount > 0 }; val s = rv.getItemDecorationAt(0) as FastScroller; c = s.color
+            fun touch(what: Int, y: Float) = android.view.MotionEvent.obtain(0, 0, what, rv.width - 4f, y, 0)
+            s.onInterceptTouchEvent(rv, touch(android.view.MotionEvent.ACTION_DOWN, rv.height / 3f)); settle(); a.picture("drawer-accent-$name"); val root = a.window.decorView; val b = createBitmap(root.width, root.height).also { root.draw(android.graphics.Canvas(it)) }; val k = rv.resources.displayMetrics.density
+            val at = IntArray(2).also(rv::getLocationInWindow); val x = at[0] + rv.width - (76 * k).toInt(); val y = at[1] + rv.height / 3
+            assertTrue("$name: the letter lies on it, ${Integer.toHexString(b.getPixel(x, y))} for ${Integer.toHexString(c)}", (0..16 step 8).all { i -> kotlin.math.abs((b.getPixel(x, y) shr i and 255) - (c shr i and 255)) < 40 })
+            s.onTouchEvent(rv, touch(android.view.MotionEvent.ACTION_UP, rv.height / 3f))
+            assertEquals("$name: the line under the tab", c, a.window.decorView.all().mapNotNull { v -> (v.foreground as? android.graphics.drawable.LayerDrawable)?.getDrawable(0) as? android.graphics.drawable.ColorDrawable }.single().color)
+        } }; return c }
+        val own = accent("mira"); assertEquals("the orange of Mira itself", 0xFFE08A3C.toInt(), own)
+        val seen = listOf("Glass", "Aurora", "Neon", "Lagoon").map { n -> Themes(app).apply(Themes(app).ready().first { t -> t.name == n }.first); p[P.drawerTabs] = true; p[P.drawerTabStyle] = "CLASSIC"; p[P.drawerStyle] = "VERTICAL"; accent(n) }
+        assertEquals("$seen", 5, (seen + own).toSet().size)
+    }
 
     /** The line under a tab and the cursor were orange in every theme. */
     @Test fun searchHasTheAccentOfTheTheme() {

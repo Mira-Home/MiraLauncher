@@ -7,7 +7,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 /** Draggable scrollbar with a letter bubble, [thick] times as wide as usual. [offsetAt] is how far from the top a row belongs. */
-class FastScroller(private val rv: RecyclerView, private val color: Int, private val thick: Int = 1, private val offsetAt: (Int) -> Int = { 0 }, /** How much at the top is covered by something else. */ private val head: () -> Int = { 0 }, private val nameAt: (Int) -> String) : RecyclerView.ItemDecoration(), RecyclerView.OnItemTouchListener {
+class FastScroller(private val rv: RecyclerView, internal val color: Int, private val thick: Int = 1, private val offsetAt: (Int) -> Int = { 0 }, /** How much at the top is covered by something else. */ private val head: () -> Int = { 0 }, private val nameAt: (Int) -> String) : RecyclerView.ItemDecoration(), RecyclerView.OnItemTouchListener {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var active = false
     private var y = 0f
@@ -21,7 +21,7 @@ class FastScroller(private val rv: RecyclerView, private val color: Int, private
         if (range <= extent || h <= thumb) return
         val w = p.dp(if (active) 6 else 3).toFloat() * thick
         val from = head().toFloat(); val top = if (active) (y - thumb / 2).coerceIn(from, maxOf(from, h - thumb)) else from + (h - from - thumb) * p.computeVerticalScrollOffset() / (range - extent)
-        paint.color = color; paint.alpha = if (active) 230 else 90
+        paint.color = color; paint.alpha = if (active) 230 else 140
         val left = if (p.rtl) p.dp(3).toFloat() else p.width - w - p.dp(3)
         c.drawRoundRect(left, top, left + w, top + thumb, w, w, paint)
         if (active && letter.isNotEmpty()) {
