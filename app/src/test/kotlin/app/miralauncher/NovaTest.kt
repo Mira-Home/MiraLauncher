@@ -6,6 +6,7 @@ import app.miralauncher.backup.*
 import app.miralauncher.model.*
 import app.miralauncher.online.Online
 import app.miralauncher.online.Place
+import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.OwnFeed
 import org.json.JSONObject
@@ -171,5 +172,20 @@ class NovaTest {
         val off = file("preference_version" to 90800, "gesture_swipe_up" to go("APP_DRAWER"))
         off.has(P.gestures.getValue(Gesture.SWIPE_UP), Launchable.Do(Action.APP_DRAWER).serialize()); for (g in listOf(Gesture.SWIPE_DOWN, Gesture.TWO_FINGER_UP, Gesture.TWO_FINGER_DOWN, Gesture.PINCH_IN)) off.has(P.gestures.getValue(g), "")
         assertNull("not known for much older versions", file("gesture_swipe_up" to go("APP_DRAWER")).snapshot.prefs[P.gestures.getValue(Gesture.SWIPE_DOWN).key])
+    }
+
+    /** With each icon at home Nova keeps the name its app had once. It only shows that if it is marked as chosen, and otherwise what the drawer or the app says now. */
+    @Test fun anOldCopyOfANameIsNotAChosenOne() {
+        TestPhone.install("t.a" to "Echo", "t.b" to "Radio", "t.c" to "Song")
+        fun icon(id: Int, pkg: String, name: String, vararg more: Pair<String, Any?>) = Row(mapOf<String, Any?>("_id" to id, "title" to name, "intent" to "#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;component=$pkg/.Main;end", "container" to -100, "itemtype" to 0, "cellx" to id, "celly" to 0) + more)
+        val inDrawer = listOf(Row(mapOf("componentname" to "t.b/.Main", "profileid" to -1, "title" to "Tunes", "flags" to 0)), Row(mapOf("componentname" to "t.c/.Main", "profileid" to -1, "title" to null, "flags" to 0)))
+        val flags = { n: Int -> arrayOf<Pair<String, Any?>>("novaflags" to n) }
+        val r = NovaMapper.map(app, NovaRaw(mapOf("favorites" to listOf(icon(1, "t.a", "Old name", *flags(0)), icon(2, "t.b", "Old name too", *flags(0)), icon(3, "t.c", "Mine", *flags(2))), "allapps" to inDrawer), emptyMap()))
+        assertEquals(listOf(false, false, true), r.snapshot.items.sortedBy { it.id }.map { it.customTitle })
+        app.store.apply(r.snapshot, app.prefs, layout = true, drawer = true, settings = false); app.prefs[P.onboarded] = true; app.apps.reload() // as after every import
+        TestPhone.launcher { a -> TestPhone.settle(); val seen = a.window.decorView.let { v -> TestPhone.run { v.all() } }.filterIsInstance<IconView>().map { it.label.toString() }; assertTrue("$seen", seen.containsAll(listOf("Echo", "Tunes", "Mine")) && seen.none { "Old" in it }) }
+        // Files that know no marks leave only the comparison with what the app calls itself.
+        val before = NovaMapper.map(app, NovaRaw(mapOf("favorites" to listOf(icon(1, "t.a", "Mood"), icon(2, "t.b", "Radio"))), emptyMap()))
+        assertEquals(listOf(true, false), before.snapshot.items.sortedBy { it.id }.map { it.customTitle })
     }
 }

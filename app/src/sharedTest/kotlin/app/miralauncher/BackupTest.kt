@@ -214,20 +214,22 @@ class BackupTest {
         assertEquals(blue, b.getPixel(b.width * 19 / 72, b.height / 2)); assertEquals(white, b.getPixel(b.width * 25 / 72, b.height / 2))
     }
 
-    @Test fun renamedAppsKeepTheirNamesEvenIfNovaDidNotMarkThem() {
+    /** A name at home that Nova did not mark is an old copy. What the drawer has instead of the app's own name was chosen. */
+    @Test fun renamedAppsKeepTheirNamesAndOldCopiesAreNotKept() {
         // The simulated phone has no apps; real ones do. Others can go at any time: Android's keyboard switches its setup screen off soon after the first start.
         val app = App.of(ctx).apps.all.also { assertTrue(it.isEmpty() || it.any { a -> a.component.packageName == ctx.packageName }) }.firstOrNull { it.component.packageName == ctx.packageName } ?: return
         val c = app.component.flattenToString(); val real = app.info.label.toString()
-        fun names(home: String, drawer: String): Pair<Boolean, String?> {
+        fun names(home: String, drawer: String, mark: Int = 0): Pair<Boolean, String?> {
             val r = import(zip("nova.db" to db { d ->
                 d.execSQL("INSERT INTO allapps VALUES (60,?,-1,?,NULL,0,NULL)", arrayOf(c, drawer))
-                d.execSQL("INSERT INTO favorites (_id,title,intent,container,screen,cellX,cellY,spanX,spanY,itemType,profileId) VALUES (60,?,?,-100,7,3,0,1,1,0,-1)", arrayOf(home, app(c)))
+                d.execSQL("INSERT INTO favorites (_id,title,intent,container,screen,cellX,cellY,spanX,spanY,itemType,profileId,novaFlags) VALUES (60,?,?,-100,7,3,0,1,1,0,-1,?)", arrayOf<Any>(home, app(c), mark))
             }))
             return r.item(60).customTitle to r.snapshot.overrides.firstOrNull { it.key == app.key }?.title
         }
         assertEquals("not renamed", false to null, names(real, real))
         assertEquals("renamed in the drawer, which home follows", false to "Mine", names("Mine", "Mine"))
-        assertEquals("renamed on the home screen alone", true to null, names("Mine", real))
+        assertEquals("an old copy", false to null, names("Mine", real))
+        assertEquals("renamed on the home screen alone", true to null, names("Mine", real, 2))
     }
 
     @Test fun aFolderKeepsItsAppsInTheListWhateverItIsIn() {

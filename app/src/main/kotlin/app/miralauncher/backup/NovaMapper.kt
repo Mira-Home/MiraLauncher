@@ -190,9 +190,12 @@ object NovaMapper {
             val title = r.str("title").takeIf { (r.int("flags") ?: 0) and FLAG_CUSTOM_TITLE != 0 || onlyChosen || renamed(Launchable.App(ComponentName.unflattenFromString(key.substringBefore('#'))!!, key.substringAfter('#').toLong()), it) }
             if (icon == null && title == null) null else AppOverride(key, title, icon)
         }.distinctBy { it.key }
-        // Nova does not mark every renamed icon as such. One that shares its name with the drawer follows that instead.
-        val names = overrides.associate { it.key to it.title }
-        for (i in items) (i.target as? Launchable.App)?.let { t -> if (!i.customTitle && renamed(t, i.title) && names[appKey(t)] != i.title) i.customTitle = true }
+        // Nova marks a name chosen for one icon. Without a mark it is a copy from some time ago, and what counts is the name in the drawer or the app's own.
+        // Files that know no marks leave only the comparison.
+        if (raw.rows("favorites").none { it.has("novaFlags") }) {
+            val names = overrides.associate { it.key to it.title }
+            for (i in items) (i.target as? Launchable.App)?.let { t -> if (!i.customTitle && renamed(t, i.title) && names[appKey(t)] != i.title) i.customTitle = true }
+        }
 
         // Folders keep a copy of each app's name and icon, which is all there is to go by for apps this phone does not have.
         val remembered = (groupItems.values.flatten() + items).filter { it.target is Launchable.App && it.title.isNotBlank() }

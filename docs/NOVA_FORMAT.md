@@ -41,6 +41,8 @@ Seen in a backup from 9.0.8:
 - `appgroups` lists the members, `favorites` the same ones in order. Group -100 is not understood and ignored.
 - `drawer_groups.flags & 128`: a folder Nova filled by app category, shown only when `drawer_smart_folders` is on.
 - `allapps.title` is only filled in for renamed apps, whatever the flags say.
+- `favorites.title` is the name an app had when Nova last wrote it. Nova shows it only if `novaFlags & 2` is set, and otherwise the
+  name in `allapps` or the app's own.
 - Colours that follow the theme are small numbers, such as `#40302` or `262914`. The real ones are in the colour schemes, see below.
 - `adaptive_icon_shape` is `{SHAPE:{4:SQUIRCLE}:…}`, once per corner. `theme_icon_pack` is `name:GO:package:…`.
 - `drawer_background_color` holds its own transparency; `drawer_transparency` is left over from before.
@@ -92,8 +94,8 @@ Corrections from anyone with a real backup are welcome.
 
 - `drawer_transparency`: 255 is taken as fully transparent.
 - Cell spec fields 5 (shadow) and 7 (single line).
-- `allapps.flags & 2` and `novaFlags & 2`: custom title. Real backups have renamed apps without it, so a stored name that
-  differs from what the app calls itself also counts, unless `allapps_locale` is another language.
+- `allapps.flags & 2`: custom title. Real backups have renamed apps without it, so a stored name that differs from what the app
+  calls itself also counts, unless `allapps_locale` is another language.
 - Action names other than `APP_DRAWER`, `APP_SEARCH`, `TEXT_SEARCH`, `EXPAND_STATUS_BAR`, `SHOW_RECENT_APPS`, `SHOW_PREVIEWS`,
   `GOTO_SCREEN` and `GOTO_DEFAULT_SCREEN`, which are the only ones that Nova has been seen to write. `GOTO_SCREEN` has the page in
   `PAGE_NUMBER`, counted from 0.
