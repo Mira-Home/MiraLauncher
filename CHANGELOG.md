@@ -11,8 +11,9 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
-- A badge could stay on an app or folder after its notifications were gone. Mira relied on Android to tell of every change. Now it also counts them
-  anew whenever you come home or open the app drawer.
+- A badge could stay on a folder after its notifications were gone, while the apps inside had none. Only one home screen hears of notifications, and if
+  Android had started a second one, that was not the one you saw. The one in front now always hears of them, and of new apps.
+- Mira relied on Android to tell of every notification that goes. Now it also counts them anew whenever you come home or open the app drawer.
 - Notifications that Android hides because their app is paused, such as at bedtime, no longer count.
 - An empty notification that an app left behind for a group of others counted, although there was nothing to see.
 

@@ -285,7 +285,8 @@ class LauncherActivity : AppCompatActivity() {
         // Once is enough for each: starting anew is no use if that does not help.
         languages(this).let { l -> if (l != null && l != toldOf) { toldOf = l; recreate() } else if (l == null) toldOf = null }
         inFront = true; app.turn()
-        // Another home screen, there for a moment, may have taken this one's place.
+        // Only one home screen hears of new apps and of badges. Another one, there for a moment, may have taken this one's place.
+        app.apps.onInstalled = added
         if (BadgeService.onChange !== heard) { BadgeService.onChange = heard; bindBadges() }
         BadgeService.look(this)
         val night = look.night

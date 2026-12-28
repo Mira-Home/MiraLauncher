@@ -91,6 +91,6 @@ class NoticesTest {
     /** One home screen comes and goes while another stays. */
     @Test fun aHomeScreenHearsOfThemAgain() {
         install("t.a" to "Aa"); app.store.save(Item(target = app.apps.all.first { it.label == "Aa" }.target)); fun home() = Robolectric.buildActivity(LauncherActivity::class.java).setup().also { settle() }
-        val home = home(); home.pause(); home().pause().stop().destroy(); post(1, "One"); s.onNotificationPosted(null); count(); home.resume(); settle(); assertEquals(1, home.get().badge()); home.pause().stop().destroy()
+        val home = home(); home.pause(); home().pause().stop().destroy(); post(1, "One"); s.onNotificationPosted(null); count(); home.resume(); settle(); assertEquals(1, home.get().badge()); assertNotNull("nor does it miss new apps", app.apps.onInstalled); home.pause().stop().destroy()
     }
 }
