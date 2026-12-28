@@ -23,6 +23,7 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.*
 import app.miralauncher.TestPhone.all
+import app.miralauncher.ui.FolderShape
 import app.miralauncher.ui.CellStyle
 import app.miralauncher.ui.Dress
 import app.miralauncher.ui.AppDrawer
@@ -369,7 +370,8 @@ class GlassTest {
         }
         /** The white circle, and the glass beside it. */
         fun stands(b: Bitmap, folder: Boolean): Double {
-            val size = app.dp(48).toFloat(); val x = 150 - (if (folder) size * .17f else 0f); val y = 149 - (if (folder) size * .17f else 0f); val far = (if (folder) size * .29f else size) * .31f
+            val size = app.dp(48).toFloat(); val at = if (folder) FolderShape.spots("GRID", 1, true).single() else FolderShape.Spot(.5f, .5f, 1f)
+            val x = 150 + size * (at.x - .5f); val y = 149 + size * (at.y - .5f); val far = size * at.size * .31f
             return ColorUtils.calculateContrast(b[x.toInt(), y.toInt()] or Color.BLACK, b[(x + far).toInt(), y.toInt()] or Color.BLACK)
         }
         val was = p[P.drawerCell.label]; p[P.drawerCell.label] = false
