@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: "native 1", api: 36 }, { part: "leaks 1/1 search edit", api: 36 }, { part: "leaks 1/1 search edit", api: 33 }]
+        include: [{ part: "native 1", api: 36 }, { part: "native 1", api: 33 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:

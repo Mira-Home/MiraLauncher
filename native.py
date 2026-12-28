@@ -2,7 +2,7 @@
 from common import *
 import common, memory_layout, sys
 common.layout = memory_layout.layout
-sh('setenforce 0'); sh("""setprop wrap.app.miralauncher '"LIBC_DEBUG_MALLOC_OPTIONS=backtrace=24 logwrapper"'"""); sh(f'am force-stop {N}'); say('wrap', sh('getprop wrap.app.miralauncher'))
+sh('setenforce 0'); sh("""setprop wrap.app.miralauncher '"LIBC_DEBUG_MALLOC_OPTIONS=backtrace_enable_on_signal=24 logwrapper"'"""); sh(f'am force-stop {N}'); say('wrap', sh('getprop wrap.app.miralauncher'))
 begin(); home(3)
 PAGES = json.loads(re.search(r"'all': (\[.*?\])", open('walk.py').read(), re.S)[1].replace("'", '"'))
 def pid(): return next((l.split()[0] for l in sh('ps -A -o PID,NAME').splitlines() if l.split()[1:] == [N]), '')
@@ -17,7 +17,7 @@ def dump(name):
         was = n
     sh(f'gzip -1 {f}', t=120); os.makedirs('out/native', exist_ok=True); adb('pull', f + '.gz', f'out/native/{name}.txt.gz', t=180); say('dump', name, was, 'alloc', alloc())
 def page(p): sh(f'am start -W --activity-clear-task -n {N}/.settings.SettingsActivity --es app.miralauncher.PAGE {p}'); time.sleep(1.1); d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), .1); time.sleep(.5); d.press('back'); time.sleep(.6); d.press('home'); time.sleep(.6)
-say('pid', pid()); dump('home'); was = alloc()
+say('pid', pid(), sh(f'kill -45 {pid()}; echo recording')); time.sleep(2); page('icons'); dump('home'); was = alloc()
 for p in PAGES:
     page(p); tidy(); now = alloc(); say('PAGE', p, now, now - was); was = now
 dump('once')
