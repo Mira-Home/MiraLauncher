@@ -63,7 +63,7 @@ class BadgeService : NotificationListenerService() {
     private fun heads(n: StatusBarNotification) = n.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
 
     private fun recount() {
-        val app = App.of(this); val told = told.getAndSet(false)
+        val app = App.of(this); val told = told.getAndSet(false); val asked = asked.getAndSet(false)
         val ongoing = app.prefs[P.badgeOngoing]
         // Without access to them, what was there before says nothing any more.
         val active = try { activeNotifications } catch (_: SecurityException) { null } ?: run { main.post { if (instance === this) forget() }; return }
@@ -88,7 +88,7 @@ class BadgeService : NotificationListenerService() {
         main.post {
             if (instance !== this) return@post
             about = state; notices = texts
-            if (counts != badges) { if (!told) missed++; publish(counts) }
+            if (counts != badges) { if (!told) missed++; publish(counts) } else if (asked) { again = true; onChange?.invoke(); again = false }
         }
     }
 
@@ -107,14 +107,19 @@ class BadgeService : NotificationListenerService() {
         private var about = "none known"
         /** How often the badges had to change although Android had said nothing. */
         private var missed = 0
+        private val asked = AtomicBoolean()
+        /** Nothing has changed, and icons only make sure that they show what they should. */
+        var again = false; private set
+        /** How many icons did not, and how often another home screen had been the one to hear of changes. */
+        var wrong = 0; var deaf = 0
         /** For a report: nothing in it says what the notifications are, or from which app. */
-        fun report() = listOf("Android has ${if (instance == null) "not " else ""}started Mira's part for them", about, "Changes that Android did not tell of: $missed")
+        fun report() = listOf("Android has ${if (instance == null) "not " else ""}started Mira's part for them", about, "Changes that Android did not tell of: $missed", "Icons that had an old number: $wrong", "Another home screen heard of changes instead: $deaf")
 
         /**
          * Counts them anew. Phones that save power can hold up a home screen that nobody sees, and what happens to notifications meanwhile may never be
-         * heard of. So this is for whenever badges come into view.
+         * heard of. So this is for whenever badges come into view. Every icon then takes its number anew, even if nothing has changed.
          */
-        fun look(c: Context) { instance?.soon() ?: if (enabled(c)) requestRebind(ComponentName(c, BadgeService::class.java)) else Unit }
+        fun look(c: Context) { asked.set(true); instance?.soon() ?: if (enabled(c)) requestRebind(ComponentName(c, BadgeService::class.java)) else Unit }
 
         /** A notification from Mira itself, to see what a badge looks like. It goes by itself after ten minutes. */
         fun test(c: Context) {

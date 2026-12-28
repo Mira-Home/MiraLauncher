@@ -63,6 +63,16 @@ class NoticesTest {
         assertTrue(Report.write(app), Regex("Changes that Android did not tell of: [2-9]").containsMatchIn(Report.write(app))); home.pause().stop().destroy()
     }
 
+    /** Whatever made an icon miss a change, it does not stay so. */
+    @Test fun anIconWithAnOldNumberIsPutRight() {
+        install("t.a" to "Aa"); val key = app.apps.all.first { it.label == "Aa" }.key; app.store.groups += Group(id = 1, title = "Social", type = GroupType.FOLDER, order = 1, hideFromAll = true, apps = listOf(key)); app.changed()
+        val home = Robolectric.buildActivity(LauncherActivity::class.java).setup(); val a = home.get(); a.openDrawer(); settle(); count()
+        fun folder() = a.window.decorView.all().filterIsInstance<IconView>().first { it.label == "Social" }
+        assertEquals(0, folder().badge); folder().badge = 10; a.closeDrawer(); settle(); a.openDrawer(); count(); settle(); assertEquals("in the drawer", 0, folder().badge)
+        folder().badge = 10; home.pause().stop(); settle(); home.start().resume(); count(); settle(); assertEquals("home again", 0, folder().badge)
+        assertTrue(Report.write(app), Regex("Icons that had an old number: [2-9]").containsMatchIn(Report.write(app))); home.pause().stop().destroy()
+    }
+
     @Test fun thoseOfAPausedAppDoNotCount() {
         val key = post(1, "One"); s.onNotificationPosted(null); count(); assertEquals(1, badge()); assertEquals(1, BadgeService.notices.size)
         HidingRanking.hidden += key; s.onNotificationRankingUpdate(null); count(); assertEquals(0, badge()); assertEquals("nor are they in menus", 0, BadgeService.notices.size)

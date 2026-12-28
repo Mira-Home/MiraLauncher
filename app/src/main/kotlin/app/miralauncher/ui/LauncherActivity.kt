@@ -287,7 +287,7 @@ class LauncherActivity : AppCompatActivity() {
         inFront = true; app.turn()
         // Only one home screen hears of new apps and of badges. Another one, there for a moment, may have taken this one's place.
         app.apps.onInstalled = added
-        if (BadgeService.onChange !== heard) { BadgeService.onChange = heard; bindBadges() }
+        if (BadgeService.onChange !== heard) { BadgeService.onChange = heard; BadgeService.deaf++; bindBadges() }
         BadgeService.look(this)
         val night = look.night
         // Not before coming home: a slider passes through smaller grids on its way.
@@ -575,7 +575,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun bindBadges() {
-        if (app.prefs[P.badgeStyle] != "OFF") iconViews.forEach { (v, i) -> badge(i, v); v.invalidate() }
+        if (app.prefs[P.badgeStyle] != "OFF") iconViews.forEach { (v, i) -> val was = v.badge; badge(i, v); if (BadgeService.again && v.badge != was) BadgeService.wrong++; v.invalidate() }
     }
 
     private fun badge(item: Item, v: IconView) {
