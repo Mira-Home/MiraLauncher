@@ -94,6 +94,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 - Mira took more and more memory: up to 2 MB each time you scrolled through the app drawer, and less for each folder and search you opened. It was
   only freed when a notification came or Mira started anew. After long use, Mira now needs less than half as much as before.
+- The pictures of themes and wallpapers in the settings stayed in memory after you left, up to 16 MB of them. Now they go with the settings.
 - After an import from Nova, an icon on the home screen could show a name that its app no longer has. Mira now goes by the names that Nova itself shows.
 - Folders in the app drawer keep the order they have in Nova after an import: by name, rather than by when they were made.
 - Search was slow with many apps, most of all at the first letter. It asked Android something for every single app at each letter, and waited until

@@ -68,9 +68,9 @@ class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
 
         /** One that was drawn before is there at once. The page does not wait for the others, as a wallpaper takes a moment to paint. */
         fun ImageView.show(e: Entry, w: Int, tall: Int) {
-            val key = listOf(w, tall, e.key); drawn[key]?.get()?.let { return setImageBitmap(it) }
+            val key = listOf(w, tall, e.key); keep = true; drawn[key]?.get()?.let { return setImageBitmap(it) }
             val c = context.applicationContext
-            painter.execute { val b = drawn[key]?.get() ?: e.draw!!(w, tall).also { if (drawn.size > 90) drawn.clear(); drawn[key] = SoftReference(it) }
+            painter.execute { val b = drawn[key]?.get() ?: e.draw!!(w, tall).also { if (drawn.size > 90) drawn.clear(); if (keep) drawn[key] = SoftReference(it) }
                 main.post { setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } }
         }
 
@@ -82,6 +82,11 @@ class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
         fun name(c: Context, s: ThemeSet, look: Int) = s.looks[look].variantName.ifEmpty { if (look == 0) c.str(R.string.variant_first) else c.str(R.string.unnamed_theme) }
         private val painter = Executors.newSingleThreadExecutor(); private val main = Handler(Looper.getMainLooper())
         private val drawn = ConcurrentHashMap<Any, SoftReference<Bitmap>>()
+        /** Whether anyone may still look at them. */
+        @Volatile private var keep = false
+        internal val kept get() = drawn.size
+        /** Android itself only lets go of them once memory is short, and together they take as much as a quarter of all that Mira needs. */
+        fun forget() { keep = false; drawn.clear() }
     }
 }
 

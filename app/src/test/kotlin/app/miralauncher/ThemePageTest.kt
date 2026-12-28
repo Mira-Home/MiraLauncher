@@ -22,6 +22,7 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.model.P
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SettingsScreen
+import app.miralauncher.settings.Shelf
 import app.miralauncher.settings.Shades
 import app.miralauncher.ui.Look
 import org.junit.Assert.*
@@ -71,6 +72,18 @@ class ThemePageTest {
     private fun ImportActivity.menu(words: Int) { val m = RoboMenu(this); onCreateOptionsMenu(m); (0 until m.size()).map(m::getItem).first { "${it.title}" == s(words) }.let { (it as RoboMenuItem).click() }; settle() }
     private fun answer(vararg fields: Pair<Int, String>) { val d = ShadowDialog.getLatestDialog() as AlertDialog; for ((id, t) in fields) d.findViewById<EditText>(id)!!.setText(t); d.window!!.decorView.picture("theme-ask-${fields.size}"); d.getButton(DialogInterface.BUTTON_POSITIVE).performClick(); settle() }
     private fun shot(a: Activity) = (a.findViewById<ImageView>(R.id.theme_picture).drawable as android.graphics.drawable.BitmapDrawable).bitmap.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList() }
+
+    @Test fun thePicturesAreLetGoOfWithTheSettings() {
+        list {
+            drawn(now); val some = Shelf.kept; assertTrue("$some", some > 3)
+            // From one page to the next there is always one of them open.
+            one(ready("mira.neon")) { of.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); assertTrue(Shelf.kept >= some) }
+            assertTrue("back on the list, they are still there", Shelf.kept >= some)
+            of.recreate(); assertTrue("the same page anew", Shelf.kept >= some)
+        }
+        assertEquals("nobody looks at them any more", 0, Shelf.kept)
+        list { drawn(now); assertTrue("and they are drawn again", Shelf.kept > 3) }
+    }
 
     @Test fun variantsAreSwitchedOnThePage() {
         list { drawn(now); now.picture("themes-none"); assertTrue(now.named(R.id.theme_worn).isEmpty()); assertEquals(1, now.named(R.id.theme_add).size)
