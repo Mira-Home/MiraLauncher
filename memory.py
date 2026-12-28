@@ -36,7 +36,7 @@ def connect():
             if n is None: break
             what = label(n).split(chr(10))[0]; d.click(*mid(box(n))); time.sleep(3.5); f = focus() or ''
             if '.ui.LauncherActivity' not in f:
-                r = tree(); save(shot(), 'asks ' + what); b = next((x for x in r.iter('node') if re.fullmatch('done|save|ok|add|add widget|apply', (x.get('text') or x.get('content-desc') or ''), re.I)), None); say(what, 'asks', f, [x.get('text') for x in r.iter('node') if x.get('text')][:12])
+                r = tree(); save(shot(), 'asks ' + what); b = next((x for x in r.iter('node') if re.fullmatch('done|save|ok|add|add widget|apply|solid', (x.get('text') or x.get('content-desc') or ''), re.I)), None); say(what, 'asks', f, [x.get('text') for x in r.iter('node') if x.get('text')][:12])
                 if b is not None: d.click(*mid(box(b)))
                 else: d.press('back')
                 time.sleep(2.5)
