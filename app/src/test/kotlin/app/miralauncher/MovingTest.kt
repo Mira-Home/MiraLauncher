@@ -258,6 +258,21 @@ class MovingTest {
         assertNull("nothing to be seen", Hand.find(bare, bare, bare))
     }
 
+    /** What is behind a folder of glass is out of focus. There a clock rests, and the one in the folder goes on. */
+    @Test @org.robolectric.annotation.Config(minSdk = 31) fun outOfFocusItRests() {
+        TestPhone.install("t.a" to "Clock", "t.b" to "Two"); app.prefs[P.onboarded] = true; app.prefs[P.glass] = true; val a = app.apps.all.first { it.label == "Clock" }; val b = app.apps.all.first { it.label == "Two" }
+        for (e in listOf(a, b)) app.store.setOverride(AppOverride(e.key, null, Moving.own("clock-light").bytes())); app.icons.forgetAll()
+        app.store.save(Item(title = "Clock", target = a.target)); val f = Item(type = ItemType.FOLDER, title = "Folder", x = 1f).also(app.store::save); app.store.save(Item(title = "Two", target = b.target, container = f.id))
+        ActivityScenario.launch(LauncherActivity::class.java).use { s -> s.onActivity { l ->
+            settle(); val hands = app.icons.turning; until("both have a hand") { listOf(a, b).all { hands[app.icons.of(it)] != null } }; var ms = 10_000L; hands.clock = { ms }
+            // Some are in the drawer as well, which is closed.
+            fun icon(name: String) = l.window.decorView.all().filterIsInstance<IconView>().last { it.label == name && it.isShown }
+            val out = icon("Clock"); shot(out); l.openFolder(f, icon("Folder")); settle(); val inside = icon("Two"); shot(inside); shot(out); assertFalse(out.isDirty)
+            ms = 11_000; hands.look(); assertTrue("in the folder it goes on", inside.isDirty || hands.shownOn(inside) == 11); assertFalse("behind it, it rests", out.isDirty || hands.shownOn(out) == 11)
+            l.closeFolder(); settle(); hands.look(); assertTrue("and then it is right at once", out.isDirty || hands.shownOn(out) == 11)
+        } }
+    }
+
     /** To save power, all of that rests, and the clock looks like one without a hand for the seconds. */
     @Test fun batterySaverHidesIt() {
         TestPhone.install("t.a" to "Clock"); val a = app.apps.all.first { it.label == "Clock" }; app.prefs[P.clockSeconds] = true; app.store.setOverride(AppOverride(a.key, null, Moving.own("clock-light").bytes())); app.icons.refresh(); app.icons.forgetAll(); app.icons.tick(); settle()

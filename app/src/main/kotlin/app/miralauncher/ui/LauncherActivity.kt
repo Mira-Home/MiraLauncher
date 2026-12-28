@@ -717,7 +717,7 @@ class LauncherActivity : AppCompatActivity() {
      * frame, and it may be seen in several places. Drawn small right away, its shadows would come out too large, as Android knows only one size for them.
      */
     private fun layer(v: View) {
-        val how = if (v in greyed) 2 else if ((blurred[v] ?: 0f) > 0) 1 else 0
+        val how = if (v in greyed) 2 else if ((blurred[v] ?: 0f) > 0) 1 else 0; v.setTag(R.id.out_of_focus, (blurred[v] ?: 0f) > 0)
         if (how != (layers.put(v, how) ?: 0)) v.setLayerType(if (how > 0) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE,
             if (how == 2) Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(.12f) }) } else null)
     }

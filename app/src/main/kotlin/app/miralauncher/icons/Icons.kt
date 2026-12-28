@@ -221,9 +221,9 @@ class Icons(private val app: App) {
 
     /** [sign]: what is laid on it in the end. */
     @androidx.annotation.VisibleForTesting internal fun follow(key: String, m: Moving, sign: (() -> Bitmap)? = null, make: (Moving, LocalDateTime) -> Bitmap): Bitmap {
-        val t = LocalDateTime.now(); val calm = if (m.ticks) m.calm(true) else m
+        val t = LocalDateTime.now(); val calm = if (m.ticks) m.calm(true) else m; val on = m.ticks && seconds()
         val a = Alive(calm, calm.moment(t), make, whole = m.takeIf { it.ticks }); alive[key] = a
-        return make(calm, t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }.also { if (m.ticks) { signs[it] = sign ?: { null }; if (seconds()) seek(key, it, a) } }
+        return make(calm, t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }.also { if (m.ticks) { signs[it] = sign ?: { null }; if (on) seek(key, it, a) } }
     }
 
     /** The hands for the seconds. */
@@ -248,7 +248,7 @@ class Icons(private val app: App) {
     }
 
     /** Whether clocks have a hand for the seconds. It moves only while it can be seen, but still takes some power. */
-    fun seconds(): Boolean = (app.prefs[P.clockSeconds] && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode).also { if (turning.shown != it) { turning.shown = it; main.post(::turned) } }
+    fun seconds(): Boolean = (app.prefs[P.clockSeconds] && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode).also { if (turning.shown != it) { turning.shown = it; if (alive.values.any { a -> a.whole != null }) main.post(::turned) } }
     /** The clocks that have to be drawn anew once a second. All others have a hand that is turned: see [turning]. */
     fun ticking(): Set<Bitmap> = if (!seconds()) emptySet() else alive.entries.mapNotNullTo(HashSet()) { (k, a) -> if (a.moving.ticks) cache[k] else null }
 

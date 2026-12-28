@@ -123,9 +123,10 @@ class Seconds(private val on: () -> Boolean) {
     private fun go() { if (!going) { going = true; main.postDelayed(beat, 1000 - clock() % 1000) } }
 
     private val r = Rect()
+    /** Out of focus, no hand could be made out, and all that is behind a folder of glass would have to be put out of focus anew for it. */
     private fun seen(v: View): Boolean {
         if (!v.isShown) return false
-        var p: Any? = v; while (p is View) { if (p.alpha == 0f) return false; p = p.parent }
+        var p: Any? = v; while (p is View) { if (p.alpha == 0f || p.getTag(app.miralauncher.R.id.out_of_focus) == true) return false; p = p.parent }
         return v.getGlobalVisibleRect(r)
     }
 
