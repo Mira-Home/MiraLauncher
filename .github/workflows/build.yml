@@ -244,5 +244,5 @@ jobs:
             if [ -n "$before" ]; then link=(--generate-notes --notes-start-tag "$before")
             else link=(); printf '\n\n**Everything up to here**: %s/%s/commits/v%s' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$VERSION" >> "$RUNNER_TEMP/notes.md"; fi
           fi
-          gh release create "v$VERSION" apk/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" \
+          gh release create "v$VERSION" apk/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$(python3 .github/notes.py --title "$VERSION" || echo "v$VERSION")" \
             --notes "$(cat "$RUNNER_TEMP/notes.md")"$'\n\n' "${link[@]}" $kind
