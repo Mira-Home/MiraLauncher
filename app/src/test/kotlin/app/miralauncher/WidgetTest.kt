@@ -67,7 +67,7 @@ class WidgetTest {
         return dark
     }
     @Config(qualifiers = "notnight") @Test fun widgetsAreDarkWhenMiraIs() = assertEquals(listOf(true, false, false), listOf("ALWAYS", "OFF", "SYSTEM").map(::darkWidget))
-    @Config(qualifiers = "night") @Test fun widgetsAreDarkWhenThePhoneIs() = assertEquals(listOf(true, true), listOf("ALWAYS", "SYSTEM").map(::darkWidget))
+    @Config(qualifiers = "night") @Test fun widgetsAreDarkWhenThePhoneIs() = assertEquals(listOf(true, true, false), listOf("ALWAYS", "SYSTEM", "OFF").map(::darkWidget))
 
     @Config(shadows = [Overflowing::class])
     @Test fun widgetsAreFetchedAnewWhenTheirChangesWereLost() {

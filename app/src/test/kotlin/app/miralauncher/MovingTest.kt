@@ -168,4 +168,22 @@ class MovingTest {
             app.prefs[P.clockSeconds] = false; app.icons.refresh(); settle(); assertEquals(emptySet<Bitmap>(), app.icons.ticking())
         } }
     }
+
+    @Test fun onlyFoldersThatShowAClockAreDrawnWithIt() {
+        TestPhone.install("t.a" to "Clock", "t.b" to "Two"); app.prefs[P.onboarded] = true; app.prefs[P.clockSeconds] = false
+        val a = app.apps.all.first { it.label == "Clock" }; val b = app.apps.all.first { it.label == "Two" }
+        app.store.setOverride(AppOverride(a.key, null, Moving.own("clock-light").bytes())); app.icons.forgetAll()
+        fun put(i: Item) = i.also(app.store::save)
+        val with = put(Item(type = ItemType.FOLDER, title = "With")); val without = put(Item(type = ItemType.FOLDER, title = "Without", x = 1f)); val around = put(Item(type = ItemType.FOLDER, title = "Around", x = 2f))
+        val inner = put(Item(type = ItemType.FOLDER, title = "Inner", container = around.id))
+        put(Item(title = "Clock", target = a.target, container = with.id)); put(Item(title = "Two", target = b.target, container = without.id)); put(Item(title = "Clock", target = a.target, container = inner.id))
+        ActivityScenario.launch(LauncherActivity::class.java).use { s -> s.onActivity { l ->
+            settle(); fun folder(name: String) = l.window.decorView.all().filterIsInstance<IconView>().first { it.label == name }
+            val all = listOf("With", "Without", "Around").map(::folder); fun looks() = all.map { v -> look(Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }) }
+            tick(now.withHour(1).withMinute(10).plusDays(1)); val before = looks(); val shown = all.map { it.folder }; var drawn = 0; val was = all[1].refill!!; all[1].refill = { drawn++; was() }
+            tick(now.withHour(7).withMinute(40).plusDays(1)); val after = looks()
+            assertNotEquals("it shows the time", before[0], after[0]); assertNotEquals("so does one that is around it", before[2], after[2]); assertEquals(before[1], after[1])
+            assertEquals("there is no clock in this one", 0, drawn); assertSame(shown[1], all[1].folder); assertSame("nor is there need to gather everything anew", shown[0], all[0].folder)
+        } }
+    }
 }

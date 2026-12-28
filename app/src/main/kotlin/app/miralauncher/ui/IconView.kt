@@ -72,8 +72,14 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     var folder: List<Bitmap>? = null; set(v) { field = v; art = null; invalidate() }
     /** Fetches [folder] anew, as folders inside of it are drawn once for all. */
     var refill: (() -> List<Bitmap>)? = null
-    /** Some pictures show something else now, such as a later time. */
-    fun moved(which: Set<Bitmap>) { if (icon in which) invalidate() else if (icon == null) refill?.let { folder = it() } }
+    /** All that can be seen on those folders inside. */
+    var inside: Set<Bitmap> = emptySet()
+    /** Some pictures show something else now, such as a later time. That may be once a second, so nothing is done where they cannot be seen. */
+    fun moved(which: Set<Bitmap>) {
+        if (icon != null) { if (icon in which) invalidate() }
+        else if (which.any { it in inside }) refill?.let { folder = it() }
+        else if (folder.orEmpty().any { it in which }) { art = null; invalidate() }
+    }
     /** Which of [all] can be seen on it. */
     fun shown(all: Set<Bitmap>): Set<Bitmap> = icon?.let { if (it in all) setOf(it) else emptySet() } ?: folder.orEmpty().filterTo(HashSet()) { it in all }
     var folderLook: FolderLook? = null; set(v) { field = v; art = null; invalidate() }

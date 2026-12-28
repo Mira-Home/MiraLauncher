@@ -91,10 +91,10 @@ class Widgets(private val l: LauncherActivity) {
     private val host = object : AppWidgetHost(l.applicationContext, HOST_ID) {
         override fun onCreateView(c: Context, id: Int, info: AppWidgetProviderInfo?): AppWidgetHostView = HostView(context, dark)
     }
-    /** Whether Mira is dark while the rest of the phone is not. */
-    private val dark get() = l.look.night && !Look.systemNight()
-    /** Widgets are dark when Mira is. Android 16 is the first to go by the launcher here. Before, they only follow the phone. */
-    private val context: Context get() = l.applicationContext.let { c -> if (!dark) c else c.createConfigurationContext(Configuration().apply { uiMode = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or Configuration.UI_MODE_NIGHT_YES }) }
+    /** Whether Mira is dark, if the rest of the phone is the other way round. */
+    private val dark get() = l.look.night.takeIf { it != Look.systemNight() }
+    /** Widgets are dark when Mira is, and light when it is not. Android 16 is the first to go by the launcher here. Before, they only follow the phone. */
+    private val context: Context get() = l.applicationContext.let { c -> val night = dark; if (night == null) c else c.createConfigurationContext(Configuration().apply { uiMode = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO }) }
     private val views = HashMap<Int, HostView>()
     private var fresh: Item? = null
 
@@ -233,7 +233,7 @@ class Widgets(private val l: LauncherActivity) {
     }
 
     /** Tells the widget how large it is, so that it can choose a suitable layout. */
-    private inner class HostView(c: Context, val dark: Boolean) : WidgetView(c) {
+    private inner class HostView(c: Context, val dark: Boolean?) : WidgetView(c) {
         var onLong: (() -> Unit)? = null
         private val slop = ViewConfiguration.get(c).scaledTouchSlop
         private var x0 = 0f

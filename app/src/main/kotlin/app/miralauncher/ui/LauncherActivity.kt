@@ -538,7 +538,7 @@ class LauncherActivity : AppCompatActivity() {
         if (item.type == ItemType.FOLDER) {
             if (v.label.isEmpty()) v.contentDescription = str(R.string.folder_with, contentsOf(item).joinToString { nameOf(it).ifEmpty { str(R.string.folder_word) } })
             val folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), look.folderLine, p[P.glass])
-            v.folderLook = folderLook; v.refill = { preview(item, folderLook, style, 3) }; v.folder = v.refill!!()
+            v.folderLook = folderLook; v.refill = { val inside = HashSet<Bitmap>(); preview(item, folderLook, style, 3, inside).also { v.inside = inside } }; v.folder = v.refill!!()
             v.icon = ownIcon(item)
             v.setOnClickListener {
                 val first = contentsOf(item).firstOrNull { it.type == ItemType.ITEM }
@@ -677,12 +677,12 @@ class LauncherActivity : AppCompatActivity() {
     /** Folder previews show apps first, then folders, then what is not installed. */
     private fun previewRank(item: Item) = if (item.type == ItemType.FOLDER) 1 else if (offered(item)) 2 else 0
 
-    /** Small pictures of the first things in a folder that looks like this. One in it looks the same and shows its own contents, down to [depth] levels. */
-    private fun preview(folder: Item, look: FolderLook, style: CellStyle, depth: Int): List<Bitmap> = if (depth == 0) emptyList() else
+    /** Small pictures of the first things in a folder that looks like this. One in it looks the same and shows its own contents, down to [depth] levels. All of that is added to [inside]. */
+    private fun preview(folder: Item, look: FolderLook, style: CellStyle, depth: Int, inside: MutableSet<Bitmap>): List<Bitmap> = if (depth == 0) emptyList() else
         contentsOf(folder).let { all -> FolderShape.pick(all, FolderShape.room(look.preview), app.prefs[P.folderCols].let { if (app.prefs[P.folderStyle] == "IMMERSIVE") it else FolderShape.columns(all.size, it) }, ::previewRank) }.map { x ->
             if (x.type != ItemType.FOLDER) app.icons.of(app.store.owner(x))
             else ownIcon(x) ?: createBitmap(app.icons.size, app.icons.size).also { b ->
-                IconView(this, style).run { alone = true; this.folder = preview(x, look.inner, style, depth - 1); folderLook = look.inner; layout(0, 0, b.width, b.height); draw(Canvas(b)) }
+                IconView(this, style).run { alone = true; this.folder = preview(x, look.inner, style, depth - 1, inside).also { inside += it }; folderLook = look.inner; layout(0, 0, b.width, b.height); draw(Canvas(b)) }
             }
         }
 
