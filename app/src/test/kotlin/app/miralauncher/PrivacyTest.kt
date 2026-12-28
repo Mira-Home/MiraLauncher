@@ -54,7 +54,7 @@ class PrivacyTest {
     /** Nothing in Mira is a form to fill in. Android would otherwise hand all that is on the screen to the app that keeps the passwords, each time a search opens. */
     @Test fun nothingOnTheScreenIsHandedOutToBeFilledIn() {
         val p = app.prefs; p[P.onboarded] = true; TestPhone.install("t.a" to "A")
-        fun fields(v: android.view.View, where: String) = v.all().filterIsInstance<android.widget.EditText>().toList().also { f -> assertTrue("a field in $where", f.isNotEmpty()); for (x in f) assertEquals(where, false, x.isImportantForAutofill) }
+        fun fields(v: android.view.View, where: String) = v.all().filterIsInstance<android.widget.EditText>().toList().also { f -> assertTrue("a field in $where", f.isNotEmpty()); for (x in f) { assertEquals(where, false, x.isImportantForAutofill); if (!where.startsWith("Theme")) assertEquals("newer versions only heed this", android.view.View.AUTOFILL_TYPE_NONE, x.autofillType) } }
         TestPhone.launcher { a ->
             a.openSearch("a"); settle(); fields(a.window.decorView, "search"); a.closeSearch(false); settle()
             a.openDrawer(); settle(); fields(a.window.decorView, "the drawer"); a.closeDrawer(); settle()
@@ -64,6 +64,12 @@ class PrivacyTest {
             var x: android.content.Context = android.view.ContextThemeWrapper(c, page); if (over != 0) x = android.view.ContextThemeWrapper(x, over)
             fields(android.widget.FrameLayout(x).apply { addView(android.widget.EditText(x)) }, c.resources.getResourceEntryName(page) + " " + over)
         }
+    }
+
+    /** A text field of any other kind would be handed out, see [app.miralauncher.ui.TextField]. Only the search in the icon picker comes from a library, and on that page there is nothing but icons. */
+    @Test fun allTextFieldsAreOfTheSameKind() {
+        val odd = up("app/src/main/kotlin").walk().filter { it.extension == "kt" && it.name != "TextField.kt" }.filter { Regex("""(?<!import android\.widget\.)\b(EditText|AutoCompleteTextView|TextInputEditText)\(""").containsMatchIn(it.readText()) }.map { it.name }.toList()
+        assertEquals(emptyList<String>(), odd)
     }
 
     /** The table in the README and the servers that Mira may speak to are the same. */

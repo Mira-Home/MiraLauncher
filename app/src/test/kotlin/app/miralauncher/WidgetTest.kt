@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
@@ -52,6 +53,21 @@ class WidgetTest {
         @Implementation public override fun startListening() { if (full) throw RuntimeException("system server dead?", android.os.TransactionTooLargeException()) }
         companion object { var full = false }
     }
+
+    /** The app that a widget comes from looks at the context it is shown in to find out whether to be dark. */
+    private fun darkWidget(mode: String): Boolean {
+        val app = App.of(ApplicationProvider.getApplicationContext()); app.prefs[P.onboarded] = true; app.prefs[P.nightMode] = mode
+        val info = AppWidgetProviderInfo().apply { provider = ComponentName("a.b", "a.b.Clock") }; var dark = false
+        shadowOf(AppWidgetManager.getInstance(app)).addBoundWidget(7, info); app.store.items.toList().forEach(app.store::delete)
+        app.store.save(Item(type = ItemType.WIDGET, provider = info.provider, widgetId = 7, w = 2f, h = 2f))
+        TestPhone.launcher { a ->
+            val c = a.window.decorView.let { v -> TestPhone.run { v.all() } }.filterIsInstance<WidgetView>().single().context; dark = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            assertEquals("nothing else changes", app.resources.configuration.run { listOf(orientation, densityDpi, locales, fontScale) }, c.resources.configuration.run { listOf(orientation, densityDpi, locales, fontScale) }); assertEquals(app.packageName, c.packageName)
+        }
+        return dark
+    }
+    @Config(qualifiers = "notnight") @Test fun widgetsAreDarkWhenMiraIs() = assertEquals(listOf(true, false, false), listOf("ALWAYS", "OFF", "SYSTEM").map(::darkWidget))
+    @Config(qualifiers = "night") @Test fun widgetsAreDarkWhenThePhoneIs() = assertEquals(listOf(true, true), listOf("ALWAYS", "SYSTEM").map(::darkWidget))
 
     @Config(shadows = [Overflowing::class])
     @Test fun widgetsAreFetchedAnewWhenTheirChangesWereLost() {

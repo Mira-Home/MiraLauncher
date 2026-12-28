@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.View
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -13,6 +12,7 @@ import app.miralauncher.R
 import app.miralauncher.str
 import app.miralauncher.ui.Choice
 import app.miralauncher.ui.ChoiceList
+import app.miralauncher.ui.TextField
 import app.miralauncher.ui.dp
 
 object Pickers {
@@ -23,7 +23,7 @@ object Pickers {
         val start = if (set == 0 && auto != null) auto else set
         var color = start
         val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(24), c.dp(12), c.dp(24), 0) }
-        val show = View(c); val hex = EditText(c).apply { setSingleLine() }
+        val show = View(c); val hex = TextField(c).apply { setSingleLine() }
         var busy = false
         val bars = listOf(c.str(R.string.opacity) to 24, c.str(R.string.red) to 16, c.str(R.string.green) to 8, c.str(R.string.blue) to 0).map { (n, shift) ->
             box.addView(TextView(c).apply { text = n })

@@ -8,7 +8,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -48,7 +47,7 @@ class FolderWindow(
         val fits = maxOf(1, minOf(h * 3 / 4, h - dp(100)) / cellH)
         // On its side, a phone has room beside rather than below.
         val most = if (w > h && items.size > cols * fits) minOf((items.size + fits - 1) / fits, (w - dp(56)) / cellW).coerceAtLeast(cols) else cols
-        val shownCols = if (immersive) most else minOf(most, maxOf(FolderShape.side(items.size), if (most > cols) most else 2))
+        val shownCols = if (immersive || most > cols) most else FolderShape.columns(items.size, cols)
         val rows = maxOf(prefs[P.folderRows], minOf((items.size + shownCols - 1) / shownCols, fits))
         val pages = maxOf(1, (items.size + shownCols * rows - 1) / (shownCols * rows))
         val horizontal = prefs[P.folderScroll] == "HORIZONTAL" && pages > 1
@@ -74,7 +73,7 @@ class FolderWindow(
         if (immersive) setBackgroundColor(color) else { panel.background = look.panel(color, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l, ink, 5f), .15f); if (look.glassy(color)) panel.elevation = dp(20).toFloat() else if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
         var heading: View? = null; var headingSize: LinearLayout.LayoutParams? = null
         if (prefs[P.folderTitle]) {
-        val name = EditText(l).apply {
+        val name = TextField(l).apply {
             setText(title); hint = str(R.string.unnamed_folder); setSingleLine(); gravity = Gravity.CENTER; background = null; textSize = 17f
             setTextColor(ink); setHintTextColor(ink and 0x80FFFFFF.toInt())
             isEnabled = onRename != null; imeOptions = EditorInfo.IME_ACTION_DONE

@@ -232,6 +232,15 @@ class BackupTest {
         assertEquals("renamed on the home screen alone", true to null, names("Mine", real, 2))
     }
 
+    /** Nova shows folders by name and after the tabs, whatever numbers they have. */
+    @Test fun drawerFoldersComeInNovasOrder() {
+        val r = import(zip("nova.db" to db { d ->
+            d.execSQL("INSERT INTO drawer_groups VALUES (20,'Travel','FOLDER_APP_GROUP',4,0),(21,'bank','FOLDER_APP_GROUP',9,0),(22,'Old ones','FOLDER_APP_GROUP',3,0),(23,'Reading','TAB_APP_GROUP',7,0)")
+        }))
+        val all = r.snapshot.groups.sortedBy { it.order }.map { it.title }
+        assertEquals(listOf("bank", "Old ones", "Travel"), all.filter { it in setOf("bank", "Old ones", "Travel") }); assertTrue("$all", all.indexOf("Reading") < all.indexOf("bank") && all.indexOf("Apps") < all.indexOf("Reading"))
+    }
+
     @Test fun aFolderKeepsItsAppsInTheListWhateverItIsIn() {
         val t = GroupTree(listOf(
             Group(1, "Money", GroupType.FOLDER, hideFromAll = true, apps = listOf("a/a.A#-1", Group.ref(2))),

@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import app.miralauncher.ui.TextField
 import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -234,7 +235,7 @@ class ImportActivity : ShadedActivity() {
 
     /** Asks for a line of text for each of [fields]: the name of the view, what it is for, and what is in there now. */
     private fun ask(title: Int, fields: List<Triple<Int, Int, String>>, done: (List<String>) -> Unit) {
-        val views = fields.map { (name, _, now) -> android.widget.EditText(this).apply { id = name; setSingleLine(); setText(now) } }
+        val views = fields.map { (name, _, now) -> TextField(this).apply { id = name; setSingleLine(); setText(now) } }
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), 0)
             views.forEachIndexed { i, v -> if (views.size > 1) addView(TextView(context).apply { text = str(fields[i].second); textSize = 13f; labelFor = v.id; setPaddingRelative(dp(4), dp(8), 0, 0) }) else v.hint = str(fields[i].second); addView(v) }

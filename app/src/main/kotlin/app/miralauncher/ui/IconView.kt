@@ -24,10 +24,7 @@ import app.miralauncher.icons.IconShapes
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 
 class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int, /** 1 is a circle, 0 a square. */ val round: Float = 1f, val outline: Boolean = false, /** For numbers and plain icons. */ val text: Int = Look.textOn(color), val line: Int = text) {
     companion object {
@@ -255,18 +252,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
             icons.getOrNull(i)?.let { shade(it, c, r, shade); c.drawBitmap(it, null, r, paint) }
         }
         when (look.preview) {
-            "GRID" -> for (i in 0 until 4) put(i, if (i % 2 == 0) .33f else .67f, if (i < 2) .33f else .67f, .29f)
-            "GRID_9" -> for (i in 0 until 9) put(i, .27f + .23f * (i % 3), .27f + .23f * (i / 3), .2f)
-            "RADIAL_5", "RADIAL_9" -> {
-                val n = minOf(icons.size, if (look.preview == "RADIAL_5") 5 else 9)
-                // The icons keep the places they have in the open folder, bent into a ring: clockwise from the top left.
-                // From seven on, the middle one stays in the middle, which leaves room for larger icons.
-                val order = FolderShape.ring(n)
-                val ring = order.size
-                val far = if (n > 6) .33f else .29f; val size = if (n > 6) .25f else .28f
-                for (i in 0 until ring) { val a = -PI / 2 + (if (n > 4) i - 1 else i) * 2 * PI / ring; put(order[i], .5f + far * cos(a).toFloat(), .5f + far * sin(a).toFloat(), size) }
-                if (n > ring) put(4, .5f, .5f, size)
-            }
+            "GRID", "GRID_9", "RADIAL_5", "RADIAL_9" -> FolderShape.spots(look.preview, minOf(icons.size, FolderShape.room(look.preview)), icons.any(::square)).forEachIndexed { i, p -> put(i, p.x, p.y, p.size) }
             "LINE" -> for (i in 0 until 3) put(i, .24f + .26f * i, .5f, .23f)
             "STACK" -> for (i in minOf(icons.size, 3) - 1 downTo 0) put(i, .5f, .6f - .1f * i, .62f - .1f * i)
             "FAN" -> for (i in minOf(icons.size, 3) - 1 downTo 0) {
@@ -275,6 +261,9 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
             "FIRST" -> put(0, .5f, .5f, if (look.shape == "NONE") 1f else .7f)
         }
     }
+
+    /** True for an icon that reaches further into its corners than a round one does. */
+    private fun square(b: Bitmap) = (minOf(b.width, b.height) * .153f).toInt().let { b.width > 0 && Color.alpha(b.getPixel(it, it)) > 128 }
 
     /** How far in from the corner of its square an icon begins there, as a part of its size, and what that was found out for. */
     private var gap = 0f

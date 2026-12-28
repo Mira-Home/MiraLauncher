@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SearchView
+import app.miralauncher.ui.TextField
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import app.miralauncher.App
@@ -137,7 +138,7 @@ class PickerActivity : ShadedActivity() {
     }
 
     private fun pageNumber() {
-        val f = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; hint = str(R.string.page_number) }
+        val f = TextField(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; hint = str(R.string.page_number) }
         Question(this).setView(f).setPositiveButton(android.R.string.ok) { _, _ -> done(Launchable.Do(Action.GO_TO_PAGE, f.text.toString().toIntOrNull() ?: 0)) }.show()
     }
 

@@ -321,7 +321,7 @@ object NovaMapper {
 
         // Nova also keeps folders it filled by itself, one per app category. They are only shown if that option is on.
         val automatic = raw.prefs["drawer_smart_folders"] == true
-        return raw.rows("drawer_groups").filter { automatic || (it.int("flags") ?: 0) and FLAG_AUTOMATIC == 0 }.mapNotNull { r ->
+        val all = raw.rows("drawer_groups").filter { automatic || (it.int("flags") ?: 0) and FLAG_AUTOMATIC == 0 }.mapNotNull { r ->
             val id = r.long("_id") ?: return@mapNotNull null
             val kind = r.str("groupType").orEmpty().uppercase()
             val type = when {
@@ -334,6 +334,10 @@ object NovaMapper {
             val placed = groupItems[id].orEmpty().sortedBy { it.rank }.mapNotNull(::entry)
             Group(id, r.str("title") ?: c.str(R.string.apps), type, r.int("tabOrder") ?: 0, r.bool("hideApps"), (placed + members[id].orEmpty().mapNotNull { member(it, r.str("title").orEmpty()) }).distinct(), if (type == GroupType.FOLDER) icon(r) else null)
         } + nested
+        // Nova keeps an order for tabs only. Folders go by their names, whatever number they have.
+        val names = java.text.Collator.getInstance(); val last = all.maxOfOrNull { it.order } ?: 0
+        all.filter { it.type == GroupType.FOLDER }.sortedWith { a, b -> names.compare(a.title, b.title) }.forEachIndexed { i, g -> g.order = last + 1 + i }
+        return all
     }
 
     /** Nova keeps some icons as a background and a foreground, like Android's own: 108 units wide, of which the middle 72 are seen. */

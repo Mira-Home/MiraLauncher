@@ -379,8 +379,28 @@ class SettingsTest {
 
     @Test fun previewsPreferAppsToFolders() {
         val shape = app.miralauncher.ui.FolderShape
-        fun pick(s: String, n: Int) = shape.pick(s.toList(), n) { if (it.isUpperCase()) 1 else 0 }.joinToString("")
+        fun pick(s: String, n: Int) = shape.pick(s.toList(), n, shape.columns(s.length, 4)) { if (it.isUpperCase()) 1 else 0 }.joinToString("")
         assertEquals("abcd", pick("XaYbcd", 4)); assertEquals("folders fill what is left, in their places", "Xabc", pick("XaYbcZ", 4)); assertEquals("XaY", pick("XaY", 9))
+        assertEquals("the top left corner of an open folder that has four columns", "abcefgijk", pick("abcdefghijklm", 9)); assertEquals("abef", pick("abcdefghijklm", 4)); assertEquals("abcef", pick("abcdefghijklm", 5))
+        assertEquals("and of one with three", "abde", pick("abcdefg", 4)); assertEquals("a free place is not left empty", "abcefgijd", pick("abcdefghij", 9)); assertEquals("abc", pick("abcdefghij", 3))
+    }
+
+    /** With few apps in a folder there is room for larger ones. None may touch another or be cut off at the edge, whether they are round or square. */
+    @Test fun iconsInPreviewsAreAsLargeAsTheyCanBe() {
+        val shape = app.miralauncher.ui.FolderShape; val within = .5 - app.miralauncher.icons.Icons.MARGIN
+        for (preview in listOf("GRID", "GRID_9", "RADIAL_5", "RADIAL_9")) for (square in listOf(false, true)) {
+            val all = (1..shape.room(preview)).map { shape.spots(preview, it, square) }
+            for (l in all) for ((i, a) in l.withIndex()) {
+                val what = "$preview ${l.size} $square $i"; val half = a.size * within; val x = Math.abs(a.x - .5); val y = Math.abs(a.y - .5)
+                assertTrue("$what stays inside", if (square && preview.startsWith("GRID") && l.size > 3) Math.hypot(x + half * .85, y + half * .85) < within else Math.hypot(x, y) + half < within)
+                for (b in l.take(i)) assertTrue("$what touches none", if (square) maxOf(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) > 2 * half else Math.hypot(a.x - b.x + 0.0, a.y - b.y + 0.0) > 2 * half)
+            }
+            val sizes = all.map { it[0].size }; println("$preview $square $sizes")
+            for ((a, b) in sizes.zipWithNext()) assertTrue("$preview $square gets smaller: $sizes", b < a + .01f); assertTrue("$preview $square $sizes", sizes.last() > .21f && sizes[1] > 1.1f * sizes.last())
+        }
+        for (preview in listOf("GRID", "RADIAL_5", "RADIAL_9")) shape.spots(preview, 2, false).let { (a, b) -> assertTrue("side by side", a.x < .4f && b.x > .6f && Math.abs(a.y - b.y) < .01f) }
+        shape.spots("GRID", 3, false).let { (a, b, c) -> assertTrue("a triangle", a.y < .3f && b.x > .6f && c.x < .4f && b.y > .55f && Math.abs(b.y - c.y) < .01f) }
+        shape.spots("GRID_9", 5, false).let { l -> assertTrue("three in a row, two below", Math.abs(l[2].y - l[0].y) < .01f && l[3].y > l[0].y + .2f && Math.abs(l[3].x - l[0].x) < .01f) }
     }
 
     @Test fun squareIconsFillTheShapeAndOthersGetABackground() {

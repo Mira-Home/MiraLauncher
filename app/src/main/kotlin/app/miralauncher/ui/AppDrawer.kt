@@ -295,7 +295,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         addView(field, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)); addButtons()
     } }
 
-    private fun searchField(bg: Int) = EditText(l).apply {
+    private fun searchField(bg: Int) = TextField(l).apply {
         textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         hint = str(R.string.search_apps); setSingleLine(); textSize = 15f; setPadding(dp(18), 0, dp(18), 0)
         val fg = searchInk(bg); setTextColor(fg); setHintTextColor(fg and 0x99FFFFFF.toInt())

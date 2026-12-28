@@ -66,7 +66,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private var events = emptyList<Event>()
     /** What Enter would open, if its name goes on where the typing stopped. Shown faintly behind the text. */
     private var rest = ""
-    val field: EditText = @SuppressLint("AppCompatCustomView") object : EditText(l) {
+    val field: EditText = @SuppressLint("AppCompatCustomView") object : TextField(l) {
         init { textAlignment = View.TEXT_ALIGNMENT_VIEW_START }
         private val faint = android.graphics.Paint()
         override fun onDraw(c: android.graphics.Canvas) {

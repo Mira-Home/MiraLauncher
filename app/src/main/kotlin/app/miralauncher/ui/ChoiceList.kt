@@ -15,7 +15,6 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.BaseAdapter
 import android.widget.CheckBox
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -37,7 +36,7 @@ class Choice(
 ) { internal var seen: Bitmap? = null; internal var shown: Any? = null }
 
 /** The field above a list that can be searched. */
-fun searchField(c: Context, hint: String, changed: (String) -> Unit) = EditText(c).apply {
+fun searchField(c: Context, hint: String, changed: (String) -> Unit) = TextField(c).apply {
     textAlignment = View.TEXT_ALIGNMENT_VIEW_START
     id = R.id.choice_search; this.hint = hint; textSize = 16f; isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
     imeOptions = EditorInfo.IME_ACTION_SEARCH or searchKeyboard(App.of(c).prefs)

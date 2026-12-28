@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.preference.*
+import app.miralauncher.ui.TextField
 import java.io.IOException
 import java.time.LocalDate
 import app.miralauncher.App
@@ -218,7 +219,7 @@ private class Slider(c: android.content.Context, private val unit: String) : See
 
     /** An exact value, typed. */
     private fun type() {
-        val field = android.widget.EditText(context).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText(value.toString()); selectAll(); gravity = android.view.Gravity.CENTER }
+        val field = TextField(context).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText(value.toString()); selectAll(); gravity = android.view.Gravity.CENTER }
         val box = android.widget.FrameLayout(context).apply { setPadding(context.dp(24), context.dp(8), context.dp(24), 0); addView(field) }
         val d = Question(context).setTitle(context.str(R.string.value_between, title.toString(), min, max)).setView(box)
             .setPositiveButton(android.R.string.ok) { _, _ -> field.text.toString().toIntOrNull()?.let { value = it.coerceIn(min, max) } }.setNegativeButton(android.R.string.cancel, null).create()
@@ -498,7 +499,7 @@ class Page : PreferenceFragmentCompat() {
         }
         return android.widget.LinearLayout(c).apply {
             orientation = android.widget.LinearLayout.VERTICAL; isFocusableInTouchMode = true // so that the keyboard stays away until it is wanted
-            addView(android.widget.EditText(c).apply {
+            addView(TextField(c).apply {
                 id = R.id.settings_search; hint = str(R.string.search_settings); setSingleLine(); textSize = 16f; setPadding(c.dp(16), 0, c.dp(16), 0); compoundDrawablePadding = c.dp(12)
                 setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_page_search, 0, 0, 0)
                 background = Look.rounded(currentTextColor and 0x14FFFFFF, c.dp(24).toFloat()); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or searchKeyboard(p)
@@ -960,7 +961,7 @@ class Page : PreferenceFragmentCompat() {
     /** Asks what the look that the user has now is to be called, and whether it is a theme of its own or a variant of one that they have. */
     private fun saveLook() {
         val c = ctx; val all = Themes(app); val mine = all.all().values.toList()
-        val field = android.widget.EditText(c).apply { id = R.id.theme_name; setSingleLine(); hint = str(R.string.theme_name) }
+        val field = TextField(c).apply { id = R.id.theme_name; setSingleLine(); hint = str(R.string.theme_name) }
         val paper = Paper.copy(c); val still = Paper.still(c)
         val wall = android.widget.CheckBox(c).apply { id = R.id.theme_wallpaper; text = str(R.string.save_wallpaper); isChecked = true }
         val warn = android.widget.TextView(c).apply { text = str(R.string.save_replaces); textSize = 13f; visibility = View.GONE; setPadding(c.dp(4), 0, c.dp(4), c.dp(6)) }
@@ -1109,9 +1110,9 @@ class Page : PreferenceFragmentCompat() {
     private var pendingIcon: ((ByteArray?) -> Unit)? = null
     private fun editEngine(old: Engine?) {
         val c = ctx; var icon = old?.icon
-        val name = android.widget.EditText(c).apply { id = R.id.engine_name; hint = str(R.string.name_hint); setSingleLine(); setText(old?.name.orEmpty()) }
-        val url = android.widget.EditText(c).apply { id = R.id.engine_url; setText(old?.url ?: "https://"); setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI }
-        val more = android.widget.EditText(c).apply { id = R.id.engine_suggest; hint = str(R.string.suggest_address); setText(old?.suggest.orEmpty()); setSingleLine(); inputType = url.inputType }
+        val name = TextField(c).apply { id = R.id.engine_name; hint = str(R.string.name_hint); setSingleLine(); setText(old?.name.orEmpty()) }
+        val url = TextField(c).apply { id = R.id.engine_url; setText(old?.url ?: "https://"); setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI }
+        val more = TextField(c).apply { id = R.id.engine_suggest; hint = str(R.string.suggest_address); setText(old?.suggest.orEmpty()); setSingleLine(); inputType = url.inputType }
         val picture = android.widget.ImageView(c).apply { id = R.id.engine_icon; contentDescription = str(R.string.change_icon); setPadding(c.dp(6), c.dp(6), c.dp(6), c.dp(6)); setBackgroundResource(android.util.TypedValue().also { c.theme.resolveAttribute(androidx.appcompat.R.attr.selectableItemBackgroundBorderless, it, true) }.resourceId) }
         fun show() { icon?.let(app.icons::picked).let { b -> if (b != null) { picture.setImageBitmap(b); picture.imageTintList = null } else { picture.setImageResource(R.drawable.ic_globe); picture.imageTintList = name.textColors } } }
         show()
@@ -1276,7 +1277,7 @@ class Page : PreferenceFragmentCompat() {
         val all = Card.read(p[P.cards]); val card = all.getOrNull(i) ?: return; val c = ctx
         fun choose(slot: Int) { pendingCard = intArrayOf(i, slot); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) }
         link(str(R.string.card_title), card.title.ifEmpty { str(R.string.none) }) {
-            val field = android.widget.EditText(c).apply { setText(card.title); setSingleLine() }
+            val field = TextField(c).apply { setText(card.title); setSingleLine() }
             Question(c).setTitle(str(R.string.card_title)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok) { _, _ -> save(all, i, card.copy(title = field.text.toString().trim())); (activity as? SettingsScreen)?.retitle() }.show()
         }

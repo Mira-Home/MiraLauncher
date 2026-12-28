@@ -679,7 +679,7 @@ class LauncherActivity : AppCompatActivity() {
 
     /** Small pictures of the first things in a folder that looks like this. One in it looks the same and shows its own contents, down to [depth] levels. */
     private fun preview(folder: Item, look: FolderLook, style: CellStyle, depth: Int): List<Bitmap> = if (depth == 0) emptyList() else
-        FolderShape.pick(contentsOf(folder), FolderShape.room(look.preview), ::previewRank).map { x ->
+        contentsOf(folder).let { all -> FolderShape.pick(all, FolderShape.room(look.preview), app.prefs[P.folderCols].let { if (app.prefs[P.folderStyle] == "IMMERSIVE") it else FolderShape.columns(all.size, it) }, ::previewRank) }.map { x ->
             if (x.type != ItemType.FOLDER) app.icons.of(app.store.owner(x))
             else ownIcon(x) ?: createBitmap(app.icons.size, app.icons.size).also { b ->
                 IconView(this, style).run { alone = true; this.folder = preview(x, look.inner, style, depth - 1); folderLook = look.inner; layout(0, 0, b.width, b.height); draw(Canvas(b)) }

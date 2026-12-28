@@ -5,7 +5,6 @@ import app.miralauncher.LongScreenshots
 import android.os.Bundle
 import android.view.View
 import android.widget.CheckBox
-import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
@@ -24,6 +23,7 @@ import app.miralauncher.model.inMain
 import app.miralauncher.model.putInMain
 import app.miralauncher.str
 import app.miralauncher.ui.GroupPicker
+import app.miralauncher.ui.TextField
 import app.miralauncher.ui.dp
 
 /** Editor for drawer tabs and drawer folders. */
@@ -74,7 +74,7 @@ class GroupList : PreferenceFragmentCompat() {
 
     private fun edit(g: Group) {
         val c = ctx
-        val name = EditText(c).apply { setText(g.title); hint = str(R.string.name_hint); setSingleLine() }
+        val name = TextField(c).apply { setText(g.title); hint = str(R.string.name_hint); setSingleLine() }
         val hide = CheckBox(c).apply { text = str(R.string.hide_from_main); isChecked = g.hideFromAll }
         val main = CheckBox(c).apply { id = R.id.in_main; text = str(R.string.show_in_main); isChecked = g.id == 0L || App.of(c).inMain(g) }; val was = main.isChecked
         var apps = g.apps

@@ -13,6 +13,7 @@ import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.ui.CellStyle
+import app.miralauncher.ui.FolderShape
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
@@ -60,8 +61,9 @@ class InnerFolderTest {
         for (color in listOf(0xFF303540, 0xCCFFFFFF, 0xFFFFFFFF, 0xFF000000, 0x80202020)) for ((outline, glass) in listOf(false to false, true to false, false to true)) {
             p[P.folderIconColor] = color.toInt(); p[P.folderIconOutline] = outline; p[P.glass] = glass; app.changed(); settle()
             val b = a.iconFor(out, s).drawn(256); val c = createBitmap(256, 256).also { x -> Canvas(x).run { drawColor(0xFF6B7488.toInt()); drawBitmap(b, 0f, 0f, null) } }
-            // The one inside is at the top, and the app below it. To its left there is only the folder around it.
-            val at = RectF(256 * .5f - 32, 256 * .21f - 32, 256 * .5f + 32, 256 * .21f + 32); val around = c.getPixel(70, 128); var seen = 0
+            // The one inside is on the left, and the app on the right. Above them there is only the folder around them.
+            val spot = FolderShape.spots("RADIAL_9", 2, false)[0]; val half = spot.size / 2
+            val at = RectF(256 * (spot.x - half), 256 * (spot.y - half), 256 * (spot.x + half), 256 * (spot.y + half)); val around = c.getPixel(128, 48); var seen = 0
             for (y in at.top.toInt()..at.centerY().toInt()) for (x in at.left.toInt()..at.right.toInt()) { val q = c.getPixel(x, y); val d = maxOf(abs(Color.red(q) - Color.red(around)), abs(Color.green(q) - Color.green(around)), abs(Color.blue(q) - Color.blue(around))); if (d in 6..90) seen++ }
             assertTrue("%08X, outline %s, glass %s: %d".format(color, outline, glass, seen), seen > 60)
         }

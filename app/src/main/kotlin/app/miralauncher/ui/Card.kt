@@ -49,7 +49,7 @@ class EditCard(card: Card) {
 
     /** The icon, which can be tapped, next to the name. While that is empty, [original] is offered. */
     fun head(name: String, original: String?, change: () -> Unit): EditText {
-        val field = EditText(c).apply {
+        val field = TextField(c).apply {
             id = R.id.edit_name; background = Look.rounded(tile, c.dp(14).toFloat()); setPadding(c.dp(14), c.dp(12), c.dp(14), c.dp(12)); textSize = 17f; setTextColor(ink); setHintTextColor(faint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; hint = c.str(R.string.label_hint); setText(name)
         }

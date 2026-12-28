@@ -65,6 +65,9 @@ lines that were added since the one before it, and a release lists all of its se
 - The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
 - Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.
 - In search, the cursor and the line under the open tab have the color of your theme instead of orange.
+- The small icons on a folder are larger the fewer there are, two are side by side, and none is cut off at the edge. If there are more apps than fit,
+  you see the top left corner of the open folder, as in Nova.
+- Widgets are dark whenever Mira is, even if the rest of the phone is not. This needs Android 16 or newer.
 - Search and other text fields no longer involve the app that fills in your passwords. Until now, Android gave it a copy of all that was on the screen
   each time you opened search, although Mira has nothing to fill in.
 - Of the apps and shortcuts that fit what you type, search shows the ones you open most first. Until now they were always in the same order.
@@ -92,6 +95,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Mira took more and more memory: up to 2 MB each time you scrolled through the app drawer, and less for each folder and search you opened. It was
   only freed when a notification came or Mira started anew. After long use, Mira now needs less than half as much as before.
 - After an import from Nova, an icon on the home screen could show a name that its app no longer has. Mira now goes by the names that Nova itself shows.
+- Folders in the app drawer keep the order they have in Nova after an import: by name, rather than by when they were made.
 - Search was slow with many apps, most of all at the first letter. It asked Android something for every single app at each letter, and waited until
   the shortcuts of all apps had been read.
 - With liquid glass icons, you could hardly see what an icon shows in a light app drawer or folder.

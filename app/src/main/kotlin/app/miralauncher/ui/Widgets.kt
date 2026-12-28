@@ -11,6 +11,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Outline
@@ -88,8 +89,12 @@ class WidgetChoice(
 class Widgets(private val l: LauncherActivity) {
     private val manager: AppWidgetManager = AppWidgetManager.getInstance(l)
     private val host = object : AppWidgetHost(l.applicationContext, HOST_ID) {
-        override fun onCreateView(c: Context, id: Int, info: AppWidgetProviderInfo?): AppWidgetHostView = HostView(l.applicationContext)
+        override fun onCreateView(c: Context, id: Int, info: AppWidgetProviderInfo?): AppWidgetHostView = HostView(context, dark)
     }
+    /** Whether Mira is dark while the rest of the phone is not. */
+    private val dark get() = l.look.night && !Look.systemNight()
+    /** Widgets are dark when Mira is. Android 16 is the first to go by the launcher here. Before, they only follow the phone. */
+    private val context: Context get() = l.applicationContext.let { c -> if (!dark) c else c.createConfigurationContext(Configuration().apply { uiMode = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or Configuration.UI_MODE_NIGHT_YES }) }
     private val views = HashMap<Int, HostView>()
     private var fresh: Item? = null
 
@@ -107,8 +112,8 @@ class Widgets(private val l: LauncherActivity) {
         // On a card of Mira's page it goes with that. The user may have a look for this one alone.
         val dress = if (item.container == 0L) null else Dress.of(l, l.look, item.look ?: l.app.prefs[P.widgetStyle]) { ink -> l.app.backdrop.words(ink, Dress.READS) }
         // It is easier to get one anew than to take off everything that another look has changed.
-        if (views[item.widgetId]?.let { it.dress?.key != dress?.key } == true) views.remove(item.widgetId)
-        val v = views.getOrPut(item.widgetId) { host.createView(l.applicationContext, item.widgetId, info) as HostView }
+        if (views[item.widgetId]?.let { it.dress?.key != dress?.key || it.dark != dark } == true) views.remove(item.widgetId)
+        val v = views.getOrPut(item.widgetId) { host.createView(context, item.widgetId, info) as HostView }
         v.dress = dress
         (v.parent as? ViewGroup)?.removeView(v)
         val r = l.dp(l.app.prefs[P.widgetRadius]).toFloat()
@@ -228,7 +233,7 @@ class Widgets(private val l: LauncherActivity) {
     }
 
     /** Tells the widget how large it is, so that it can choose a suitable layout. */
-    private inner class HostView(c: Context) : WidgetView(c) {
+    private inner class HostView(c: Context, val dark: Boolean) : WidgetView(c) {
         var onLong: (() -> Unit)? = null
         private val slop = ViewConfiguration.get(c).scaledTouchSlop
         private var x0 = 0f

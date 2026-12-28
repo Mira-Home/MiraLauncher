@@ -18,6 +18,7 @@ A `.novabackup` file is a zip holding `nova.db` (SQLite) and `nova.xml` (Android
 
 - `workspaceScreens`: page order (`_id`, `screenRank`). Absent in Nova 8.
 - `drawer_groups`: `groupType` is `TAB_APPS`, `TAB_APP_GROUP` or `FOLDER_APP_GROUP`.
+  `tabOrder` counts for tabs only: folders are shown by name.
 - `appgroups`: members as `package/.Class#profile`. Group -1 is the hidden apps.
 - `allapps`, `customIcons`: stored icons, linked as `…/customIcons/<id>`. When `adaptivefg` is present, `icon` holds only the
   background and `adaptivefg` the foreground.
@@ -31,6 +32,7 @@ A `.novabackup` file is a zip holding `nova.db` (SQLite) and `nova.xml` (Android
 - Cell specs are `scale:label:size:color:shadow:font:singleLine:…`.
 - `folder_window_config` is `style:alpha:color:radius:cards:title:rows:cols:scroll:shadow`, with two more at the end.
 - `folder_icon_config` is `shape:preview:clip:color:alpha:outline:first`.
+  With more apps than the preview has room for, it is the top left corner of the open folder: three by three places, or two by two for `GRID`.
 
 ## Nova 9
 
