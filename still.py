@@ -30,10 +30,12 @@ def measure(name, n=40):
     for t, v in b.items(): by[t[1]] = by.get(t[1], 0) + v - a.get(t, 0)
     R[name] = r = dict(ms_a_minute=round(sum(by.values()) * 60 / n), frames=g, by={k: v for k, v in sorted(by.items(), key=lambda x: -x[1]) if v > 9}); say('STILL', name, r); json.dump(R, open('out/still.json', 'w'), indent=1)
 def still(look, what, apk):
+    sh('logcat -c')
     o = subprocess.run(['adb', 'install', '-r', '-d', apk], capture_output=True, text=True); assert 'Success' in o.stdout, o
     d.press('home'); time.sleep(8); [d.swipe(int(W * a), H // 2, int(W * (1 - a)), H // 2, .12) or time.sleep(1) for a in (.9, .1)]
     subprocess.run(['adb', 'shell', f'cmd package compile -m speed-profile -f {N}'], timeout=400); sh(f'am force-stop {N}'); time.sleep(2); d.press('home'); time.sleep(25)
     save(shot(), f'{look} {what}'); measure(f'{look} | {what} | on a folder')
+    say('HANDS', look, what, [l.split('Mira')[-1] for l in sh('logcat -d -s Mira').splitlines() if 'drawn anew' in l])
     d.swipe(int(W * .9), H // 2, int(W * .1), H // 2, .12); time.sleep(3); save(shot(), f'{look} {what} page 2'); time.sleep(5.5); save(shot(), f'{look} {what} page 2 later'); measure(f'{look} | {what} | on the page'); home(2)
 order = [('before', 'earlier.apk'), ('now', 'mira.apk')]; order = order if sys.argv[1].split()[1] == '1' else order[::-1]
 for k, f in order: still('plain', k, f)
