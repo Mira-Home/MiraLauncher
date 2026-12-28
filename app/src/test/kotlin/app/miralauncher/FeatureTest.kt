@@ -21,6 +21,7 @@ import app.miralauncher.TestPhone.press
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
+import app.miralauncher.TestPhone.until
 import app.miralauncher.apps.SmartFolders
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.model.*
@@ -280,7 +281,7 @@ class FeatureTest {
         phone(); install("t.a1" to "One"); val la = shadowOf(app.getSystemService(android.content.pm.LauncherApps::class.java)); la.setHasShortcutHostPermission(true)
         la.addDynamicShortcut(android.content.pm.ShortcutInfo.Builder(app.createPackageContext("t.a1", 0), "chat").setShortLabel("Family chat").setIntent(Intent(Intent.ACTION_VIEW)).build())
         launcher { a ->
-            a.openSearch("family"); settle(); a.picture("search-shortcut"); assertTrue("${a.texts()}", "Family chat" in a.texts())
+            a.openSearch("family"); a.until("Family chat"); a.picture("search-shortcut")
             val icon = a.shown().filterIsInstance<android.widget.ImageView>().first { i -> (i.parent as View).all().any { (it as? android.widget.TextView)?.text?.toString() == "Family chat" } }
             assertTrue(icon.width >= 46 * a.resources.displayMetrics.density - 1)
         }

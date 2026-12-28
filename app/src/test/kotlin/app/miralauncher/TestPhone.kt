@@ -108,6 +108,8 @@ object TestPhone {
     fun Activity.texts() = shown().mapNotNull { (it as? TextView)?.text?.toString()?.takeIf(String::isNotBlank) }
 
     /** Taps whatever carries these words. */
+    /** Waits for something that is fetched in the background. */
+    fun Activity.until(words: String) { for (i in 1..200) { settle(); if (words in texts()) return; Thread.sleep(20) }; throw AssertionError("no $words in ${texts()}") }
     fun Activity.press(words: Int) = press(getString(words))
     fun Activity.press(words: String) {
         val v = shown().last { it.contentDescription == words || (it as? TextView)?.text?.toString() == words }

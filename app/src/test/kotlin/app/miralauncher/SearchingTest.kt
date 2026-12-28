@@ -12,6 +12,7 @@ import app.miralauncher.TestPhone.key
 import app.miralauncher.TestPhone.launcher
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.texts
+import app.miralauncher.TestPhone.until
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.ui.IconView
@@ -91,12 +92,11 @@ class SearchingTest {
     @Test fun theNextSearchKnowsTheShortcutsAlready() {
         install("t.chat" to "Family chat"); shortcut("t.chat", "ann", "Family group")
         launcher { a ->
-            a.openSearch("fam"); until("Family group", a); a.closeSearch(false); settle()
+            a.openSearch("fam"); a.until("Family group"); a.closeSearch(false); settle()
             shortcut("t.chat", "trip", "Family trip"); val hold = CountDownLatch(1); SlowShortcuts.hold = hold
-            a.openSearch("fam"); assertTrue("${a.texts()}", "Family group" in a.texts()); assertFalse("Family trip" in a.texts()); hold.countDown(); until("Family trip", a)
+            a.openSearch("fam"); assertTrue("${a.texts()}", "Family group" in a.texts()); assertFalse("Family trip" in a.texts()); hold.countDown(); a.until("Family trip")
         }
     }
-    private fun until(t: String, a: LauncherActivity) { for (i in 1..100) { settle(); if (t in a.texts()) return; Thread.sleep(20) }; throw AssertionError("no $t in ${a.texts()}") }
 
     @Test fun aLetterAsksAndroidLittleHoweverManyAppsThereAre() {
         install(*(1..300).map { "t.a$it" to "App $it" }.toTypedArray())
@@ -112,7 +112,7 @@ class SearchingTest {
         launcher { a ->
             val began = System.nanoTime(); a.openSearch("fam"); val ms = (System.nanoTime() - began) / 1_000_000
             assertTrue("waited $ms ms", ms < 10_000); assertTrue("Family chat" in a.names()); assertFalse("Family group" in a.texts())
-            hold.countDown(); until("Family group", a)
+            hold.countDown(); a.until("Family group")
         }
     }
 }
