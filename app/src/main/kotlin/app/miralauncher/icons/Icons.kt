@@ -231,9 +231,10 @@ class Icons(private val app: App) {
     private val signs: MutableMap<Bitmap, () -> Bitmap?> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
     /** Finds the hand of the clock [b]. If that is not something that can be turned, all of the clock has to be drawn once a second. */
     private fun seek(key: String, b: Bitmap, a: Alive) = workers.execute {
-        val six = LocalDate.of(2026, 1, 1).atTime(6, 0); val whole = a.whole!!
+        val six = LocalDate.of(2026, 1, 1).atTime(6, 0); val whole = a.whole!!; val first = IconStyle.Findings()
+        fun make(m: Moving, second: Int) = IconStyle.alike(first) { a.make(m, six.withSecond(second)) }
         try {
-            val hand = Hand.find(a.make(a.moving, six), a.make(whole, six.withSecond(Hand.AT)), a.make(whole, six.withSecond(Hand.AGAIN)), signs[b]?.invoke()) ?: return@execute
+            val hand = Hand.find(make(a.moving, 0), make(whole, Hand.AT), make(whole, Hand.AGAIN), make(whole, Hand.ASKEW), signs[b]?.invoke()) ?: return@execute
             main.post { turning[b] = hand; movers.toList().forEach { it(setOf(b)) } }
         } catch (x: IllegalArgumentException) {
             android.util.Log.i("Mira", "The clock of $key is drawn anew each second: ${x.message}")
@@ -621,7 +622,7 @@ class Icons(private val app: App) {
         if (style == "NORMAL" || style == THEMED && glyph == null && !p[P.themeAll]) return b
         val inset = size * MARGIN
         val path = at ?: IconShapes.path(name, size - 2 * inset).apply { offset(inset, inset) }
-        val colors = when (style) { THEMED -> tones(); "GLYPH" -> IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]); else -> null }
+        val colors = when (style) { THEMED -> tones(); "GLYPH" -> IconStyle.same("colours") { IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]) }; else -> null }
         return once(b, layers, glyph, path, "$style $colors") {
             if (colors != null) IconStyle.glyph(b, layers, glyph, path, colors.first, colors.second, SHADED, flat = style == "GLYPH") else IconStyle.glass(b, layers, glyph, path, style)
         }.also { if (colors == null) panes[it] = Pane(name, path, style == "LIQUID") }

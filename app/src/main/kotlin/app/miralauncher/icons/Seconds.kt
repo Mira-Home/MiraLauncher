@@ -17,7 +17,9 @@ import androidx.core.graphics.createBitmap
 import java.util.Collections
 import java.util.WeakHashMap
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /**
  * The hand for the seconds of a clock, as a picture of its own. The rest of a clock looks the same for a minute, so once a second only this has to be
@@ -36,40 +38,52 @@ class Hand private constructor(private val picture: Bitmap, private val x: Float
     companion object {
         /** The seconds at which the hand is looked at. It lies level then, which leaves its edges clean, and far from the hour and the minute hand at six o'clock. */
         const val AT = 45; const val AGAIN = 15
-        /** How much a point has to differ to count, of 255. */ private const val SEEN = 10
+        /** What slides from side to side goes just as far from the middle at those two. At this one, only a hand is askew. */ const val ASKEW = 55
+        /** How much a point has to differ to count, of 255. */ private const val SEEN = 4
         /** How much of what the hand changes may be different from what the turned picture makes of it. Light on its edges does not turn with it. */ private const val OFF = .5f
         /** A hand is thin. If more than this part of an icon changes, something else does. */ private const val MOST = .2f
 
         /**
-         * The hand of a clock that looks like [bare] without it, and like [one] and [two] with it at [AT] and [AGAIN]. It is null if there is none to be
-         * seen. If what changes is not something that turns, this is no hand, and [IllegalArgumentException] says so.
+         * The hand of a clock that looks like [bare] without it, and with it like [one] at [AT], [two] at [AGAIN] and [three] when [ASKEW]. It is null if
+         * there is none to be seen. If what changes is not something that turns, this is no hand, and [IllegalArgumentException] says so.
          */
-        fun find(bare: Bitmap, one: Bitmap, two: Bitmap, over: Bitmap? = null): Hand? {
-            val n = bare.width; val o = premultiplied(bare); val a = premultiplied(one); val b = premultiplied(two); val da = apart(o, a); val db = apart(o, b); val ab = apart(a, b)
-            // Some styles shade all of a clock a little differently because of the hand. Only what is in another place the next time is the hand, and what is under both around the middle.
-            val ha = IntArray(da.size) { if (ab[it] > 0 && da[it] > db[it]) da[it] else 0 }; val hb = IntArray(db.size) { if (ab[it] > 0 && db[it] > da[it]) db[it] else 0 }
+        fun find(bare: Bitmap, one: Bitmap, two: Bitmap, three: Bitmap, over: Bitmap? = null): Hand? {
+            val n = bare.width; val o = premultiplied(bare); val a = premultiplied(one); val b = premultiplied(two)
+            val ha = apart(o, a); val hb = apart(o, b); for (h in listOf(ha, hb)) tidy(h, n)
             val ca = middle(ha, n); val cb = middle(hb, n); if (ca == null && cb == null) return null; require(ca != null && cb != null) { "only there at times" }
-            require(maxOf(ca[2], cb[2], da.indices.count { da[it] > 0 && ha[it] == 0 }.toFloat()) < MOST * n * n) { "too much changes" }
+            require(maxOf(ca[2], cb[2]) < MOST * n * n) { "too much changes" }
             // Half a turn lies between the two, so what they turn around is halfway. Mostly it is the middle of the icon.
             var mx = (ca[0] + cb[0]) / 2; var my = (ca[1] + cb[1]) / 2; if (hypot(mx - n / 2f, my - n / 2f) < n * .02f) { mx = n / 2f; my = n / 2f }
-            val k = n / 20; for (i in together((-k..k).flatMap { y -> (-k..k).map { x -> (my.toInt() + y).coerceIn(0, n - 1) * n + (mx.toInt() + x).coerceIn(0, n - 1) } }, n, BooleanArray(n * n)) { da[it] > 0 && db[it] > 0 && ab[it] == 0 }) { ha[i] = da[i]; hb[i] = db[i] }
-            for (h in listOf(ha, hb)) tidy(h, n)
+            val c = premultiplied(three); val hc = apart(o, c); tidy(hc, n); val cc = requireNotNull(middle(hc, n)) { "only there at times" }
+            // How long it is may differ, as some of it can be beyond the edge. Which way it points may not, unless it is as long on its other side.
+            val turn = Math.toRadians((ASKEW - AT) * 6.0); val dx = ca[0] - mx; val dy = ca[1] - my; val x = dx * cos(turn) - dy * sin(turn); val y = dx * sin(turn) + dy * cos(turn); val long = hypot(x, y); val u = cc[0] - mx; val v = cc[1] - my; val away = hypot(u, v)
+            require(if (long < n * .02f) away < n * .05f else u * x + v * y > 0 && abs(u * y - v * x) / long < .3f * away + n * .01f) { "it goes elsewhere" }
             val r = Rect(n, n, 0, 0); for (i in ha.indices) if (ha[i] > 0) r.union(i % n, i / n, i % n + 1, i / n + 1)
-            val px = IntArray(r.width() * r.height())
-            fun best(x: Int, y: Int, near: Int): Int { var best = y * n + x; for (v in maxOf(y - near, 0)..minOf(y + near, n - 1)) for (u in maxOf(x - near, 0)..minOf(x + near, n - 1)) if (ha[v * n + u] > ha[best]) best = v * n + u; return best }
+            // Where the edge of a hand goes over into something else, a point can look like neither. So one by itself says nothing.
+            val firm = BooleanArray(n * n) { i -> ha[i] > 0 && (-1..1).sumOf { v -> (-1..1).count { u -> ha.getOrElse(i + v * n + u) { 0 } > ha[i] * .7f } } > 2 }
+            fun near(x: Int, y: Int, by: Int, f: (Int) -> Unit) { for (v in maxOf(y - by, r.top)..minOf(y + by, r.bottom - 1)) for (u in maxOf(x - by, r.left)..minOf(x + by, r.right - 1)) if (ha[v * n + u] > 0) f(v * n + u) }
+            fun best(x: Int, y: Int): Int { val at = y * n + x; var best = -1; near(x, y, maxOf(2, n / 60)) { if (firm[it] && (best < 0 || ha[it] > ha[best])) best = it }; return if (best < 0) at else best }
+            val color = DoubleArray(4); val change = DoubleArray(4); val points = ArrayList<IntArray>()
             for (y in r.top until r.bottom) for (x in r.left until r.right) { val at = y * n + x; if (ha[at] == 0) continue
                 // What goes the other way than the hand beside it, darker where that is bright, is its shadow. Light does not turn, so that is left out.
                 // A hand that covers what it is on is of the same colour here and there, and one that lets that through does the same to it here and there.
-                val beside = 4 * best(x, y, n / 16); fun alike(base: Int) = (1..3).sumOf { c -> (seen(a, 4 * at, c) - seen(o, 4 * at, c)) * (seen(a, beside, c) - seen(o, base, c)) } > 0
-                if (!alike(4 * at) && !alike(beside)) continue
+                color.fill(0.0); change.fill(0.0); near(x, y, n / 16) { i -> val much = ha[i].toDouble() * ha[i]; color[0] += much; for (c in 1..3) { color[c] += much * seen(a, 4 * i, c); change[c] += much * (seen(a, 4 * i, c) - seen(o, 4 * i, c)) } }
+                fun here(c: Int) = seen(a, 4 * at, c) - seen(o, 4 * at, c)
+                if ((1..3).sumOf { here(it) * (color[it] / color[0] - seen(o, 4 * at, it)) } <= 0 && (1..3).sumOf { here(it) * change[it] } <= 0) continue
                 // Where it is seen best near here, all of it is hand. That tells how much of it is at a point of its edge.
-                px[(y - r.top) * r.width() + x - r.left] = part(o, a, 4 * at, 4 * best(x, y, maxOf(2, n / 60)))
+                points += intArrayOf((y - r.top) * r.width() + x - r.left, 4 * at, 4 * best(x, y))
             }
-            val hand = Hand(Bitmap.createBitmap(px, r.width(), r.height(), Bitmap.Config.ARGB_8888).apply { setHasMipMap(true) }, r.left.toFloat(), r.top.toFloat(), mx, my, n, over)
-            val turned = bare.copy(Bitmap.Config.ARGB_8888, true); Hand(hand.picture, hand.x, hand.y, mx, my, n, null).draw(Canvas(turned), RectF(0f, 0f, n.toFloat(), n.toFloat()), AGAIN, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-            val t = premultiplied(turned); val on = apart(o, t); fun looks(x: IntArray, i: Int) = (1..3).maxOf { c -> abs(seen(x, 4 * i, c) - seen(b, 4 * i, c)) }
-            val off = hb.indices.sumOf { if (hb[it] > 0 || on[it] > 0) looks(t, it).toLong() else 0 } / hb.indices.sumOf { if (hb[it] > 0) looks(o, it).toLong() else 0 }.coerceAtLeast(1).toFloat(); require(off < OFF) { "it does not turn: $off" }
-            return hand
+            fun hand(much: Float, over: Bitmap?): Hand {
+                val px = IntArray(r.width() * r.height()); for ((to, at, best) in points) px[to] = part(o, a, at, best, much)
+                return Hand(Bitmap.createBitmap(px, r.width(), r.height(), Bitmap.Config.ARGB_8888).apply { setHasMipMap(true) }, r.left.toFloat(), r.top.toFloat(), mx, my, n, over)
+            }
+            val turned = bare.copy(Bitmap.Config.ARGB_8888, true); hand(1f, null).draw(Canvas(turned), RectF(0f, 0f, n.toFloat(), n.toFloat()), AGAIN, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+            val t = premultiplied(turned); val on = apart(o, t); fun looks(x: IntArray, i: Int, b: IntArray) = (1..3).maxOf { c -> abs(seen(x, 4 * i, c) - seen(b, 4 * i, c)) }
+            val off = hb.indices.sumOf { if (hb[it] > 0 || on[it] > 0) looks(t, it, b).toLong() else 0 } / hb.indices.sumOf { if (hb[it] > 0) looks(o, it, b).toLong() else 0 }.coerceAtLeast(1).toFloat(); require(off < OFF) { "it does not turn: $off" }
+            // In one colour, one that is about as bright as its dial can hardly be seen on one side of it and well on another. Turned, it is the same all around: as strong as it is on the whole.
+            fun strong(h: IntArray, x: IntArray) = h.indices.sumOf { if (h[it] > 0) looks(o, it, x).toLong() else 0 }.toFloat()
+            val more = (strong(ha, a) + strong(hb, b) + strong(hc, c)) / 3 / strong(ha, a).coerceAtLeast(1f)
+            return hand(if (more > 1.25f) more.coerceAtMost(3f) else 1f, over)
         }
 
         /** All points that [fit] and hang together with these. */
@@ -87,14 +101,14 @@ class Hand private constructor(private val picture: Bitmap, private val x: Float
         /** How bright a point is in front of something that is neither light nor dark. */
         private fun seen(p: IntArray, at: Int, c: Int) = p[at + c] + (255 - p[at]) / 2
 
-        /** What was laid on [at] to make it look so, where it is made of what is on [best]. */
-        private fun part(o: IntArray, a: IntArray, at: Int, best: Int): Int {
+        /** What was laid on [at] to make it look so, where it is made of what is on [best]. [more]: how much stronger it is to be than that. */
+        private fun part(o: IntArray, a: IntArray, at: Int, best: Int, more: Float): Int {
             var up = 0f; var down = 0f; for (c in 0..3) { val d = (a[best + c] - o[at + c]).toFloat(); up += (a[at + c] - o[at + c]) * d; down += d * d }
             if (down == 0f) return 0; val much = (up / down).coerceIn(0f, 1f); val whole = o[best]
             // On something that lets light through, only a part of what is there now is the hand itself.
             // On glass a hand can be darker without being less transparent, or even more so. Then it is as opaque as it takes to look like that.
             fun was(c: Int) = seen(o, best, c).toFloat()
-            fun now(c: Int) = seen(a, best, c).toFloat()
+            fun now(c: Int) = (was(c) + more * (seen(a, best, c) - was(c))).coerceIn(0f, 255f)
             val alpha = if (whole >= 250) 1f else maxOf((a[best] - whole) / (255f - whole), (1..3).maxOf { c -> maxOf(1 - now(c) / was(c).coerceAtLeast(1f), (now(c) - was(c)) / (255 - was(c)).coerceAtLeast(1f)) }).coerceIn(0f, 1f); if (alpha <= 0f) return 0
             fun color(c: Int) = ((now(c) - (1 - alpha) * was(c)) / alpha).toInt().coerceIn(0, 255)
             return Color.argb((255 * much * alpha).toInt(), color(1), color(2), color(3))

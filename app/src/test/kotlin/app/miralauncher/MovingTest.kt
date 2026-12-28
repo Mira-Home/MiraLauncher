@@ -10,6 +10,7 @@ import androidx.test.core.app.ActivityScenario
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
+import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Hand
 import app.miralauncher.icons.Hands
 import app.miralauncher.icons.Icons
@@ -215,6 +216,38 @@ class MovingTest {
         p.color = 0x40FFFFFF; drawRect(0f, 0f, 108f, 40f, p); p.color = 0xB05020A0.toInt(); drawRect(0f, 80f, 108f, 108f, p)
     } }) }
 
+    /** The square middle of a clock in the round frame of a pack, which shows above and below it. Its hand is [red] with an end on the other side, or thin and dark. */
+    private fun cut(red: Boolean) = Moving("cut $red", true, true, true) { t, s -> android.graphics.drawable.BitmapDrawable(app.resources, Bitmap.createBitmap(216, 216, Bitmap.Config.ARGB_8888).also { b -> android.graphics.Canvas(b).run {
+        scale(2f, 2f); clipPath(android.graphics.Path().apply { addCircle(54f, 54f, 50f, android.graphics.Path.Direction.CW) }); val p = android.graphics.Paint(1)
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, 108f, 0xFF4A80F2.toInt(), 0xFF3E2499.toInt(), android.graphics.Shader.TileMode.CLAMP); drawRect(0f, 0f, 108f, 108f, p); p.shader = null
+        translate(54f, 54f); scale(.96f, .96f); translate(-54f, -54f); clipRect(16f, 16f, 92f, 88f); p.color = -1; drawCircle(54f, 54f, 50f, p); p.color = 0xFF4285F4.toInt(); drawCircle(54f, 54f, 44f, p); p.strokeCap = android.graphics.Paint.Cap.ROUND
+        fun ray(turn: Double, from: Float, to: Float, wide: Float, color: Int) { val a = (turn - .25) * 2 * Math.PI; val x = Math.cos(a).toFloat(); val y = Math.sin(a).toFloat(); p.color = color; p.strokeWidth = wide; drawLine(54 + from * x, 54 + from * y, 54 + to * x, 54 + to * y, p) }
+        ray((t.hour % 12 + t.minute / 60.0) / 12, 0f, 24f, 4f, -1); ray(t.minute / 60.0, 0f, 36f, 4f, -1); p.color = -1; drawCircle(54f, 54f, 5f, p); if (s == Tick.DRAWN) { if (red) ray(t.second / 60.0, -14f, 46f, 1.6f, 0xFFD02020.toInt()) else ray(t.second / 60.0, 0f, 32f, 1.2f, 0x99203050.toInt()) }
+    } }) }
+
+    /** What a style makes of a clock goes by its dial. If the hand had a say in that, all of the icon would change with it. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "xxhdpi") fun aHandDoesNotChangeTheDial() = steady()
+    @Test @org.robolectric.annotation.Config(qualifiers = "w359dp-h802dp-560dpi") fun norWithSmallerPoints() = steady()
+    private fun steady() {
+        val six = LocalDateTime.of(2026, 1, 1, 6, 0); val bad = ArrayList<String>()
+        for (style in listOf("NORMAL", "GLYPH", "LIQUID", "GLASS", "GLASS_COLOR")) for (red in listOf(true, false)) {
+            app.prefs[P.iconStyle] = style; app.icons.refresh(); val m = cut(red); val first = IconStyle.Findings()
+            fun at(s: Int, x: Moving = m) = IconStyle.alike(first) { app.icons.picture(x, six.withSecond(s), true)!! }
+            val bare = at(0, m.calm(true)); val n = bare.width
+            for (s in listOf(Hand.AT, Hand.AGAIN, Hand.ASKEW)) { val a = (s / 60.0 - .25) * 2 * Math.PI
+                val far = each(bare, at(s)).withIndex().count { (i, d) -> d > 0 && Math.abs((i / n - n / 2) * Math.cos(a) - (i % n - n / 2) * Math.sin(a)) > n * .06 }; if (far > 0) bad += "$style $red $s: $far points far from the hand" }
+            val hand = runCatching { Hand.find(bare, at(Hand.AT), at(Hand.AGAIN), at(Hand.ASKEW)) }; if (hand.getOrNull() == null) { bad += "$style $red: $hand"; continue }
+            // What can be seen of it when it is drawn is there when it is turned, from beside the middle to its end. In one colour, not every hand stands out from its dial.
+            val turned = bare.copy(Bitmap.Config.ARGB_8888, true).also { hand.getOrNull()!!.draw(android.graphics.Canvas(it), android.graphics.RectF(0f, 0f, n.toFloat(), n.toFloat()), 38, android.graphics.Paint(3)) }
+            fun grey(b: Bitmap) = look(b).map { p -> val alpha = p ushr 24; IntArray(3) { (p shr 8 * it and 255) * alpha / 255 + (255 - alpha) / 2 } }
+            val plain = grey(bare)
+            fun along(b: Bitmap, s: Int): Set<Int> { val on = grey(b).zip(plain) { x, y -> (0..2).maxOf { Math.abs(x[it] - y[it]) } }; val a = (s / 60.0 - .25) * 2 * Math.PI; return (9..28).filter { l -> val x = ((54 + l * Math.cos(a)) / 108 * n).toInt(); val y = ((54 + l * Math.sin(a)) / 108 * n).toInt(); (-1..1).any { v -> (-1..1).any { u -> on[(y + v) * n + x + u] > 3 } } }.toSet() }
+            val drawn = along(at(Hand.AT), Hand.AT); if (red || style == "NORMAL" || style == "GLASS_COLOR") assertEquals("$style $red is seen", 20, drawn.size); (drawn - along(turned, 38)).let { if (it.isNotEmpty()) bad += "$style $red: gaps at $it" }
+            save(turned, "dial-$n-$style-$red")
+        }
+        assertEquals(emptyList<String>(), bad)
+    }
+
     /** Only the hand for the seconds is turned. That looks as if all of the clock were drawn anew, in any style. */
     @Test @org.robolectric.annotation.Config(qualifiers = "xxhdpi") fun aTurnedHandLooksLikeADrawnOne() {
         val t = LocalDateTime.of(2026, 5, 4, 10, 8); val bad = ArrayList<String>(); val where = HashMap<String, List<List<Boolean>>>(); val core = HashMap<String, List<List<Int>>>()
@@ -259,7 +292,11 @@ class MovingTest {
     /** Something that changes each second but does not turn is drawn as a whole, as before. */
     @Test fun whatDoesNotTurnIsDrawnAnew() {
         app.prefs[P.clockSeconds] = true; app.icons.seconds(); settle()
-        val ring = Moving("ring", true, true, true) { t, x -> Moving.Sketch { c, p -> p.color = -1; c.drawCircle(54f, 54f, 50f, p); p.color = 0xFFCC0000.toInt(); if (x == Tick.DRAWN) c.drawArc(24f, 24f, 84f, 84f, -90f, t.second * 6f, true, p) } }
+        fun clock(name: String, draw: (android.graphics.Canvas, android.graphics.Paint, Int) -> Unit) = Moving(name, true, true, true) { t, x -> Moving.Sketch { c, p -> p.color = -1; c.drawCircle(54f, 54f, 50f, p); p.color = 0xFFCC0000.toInt(); if (x == Tick.DRAWN) draw(c, p, t.second) } }
+        fun hand(m: Moving) { fun at(s: Int, x: Moving = m) = app.icons.picture(x, LocalDateTime.of(2026, 1, 1, 6, 0, s), false)!!
+            val bare = at(0, m.calm(true)); val it = runCatching { Hand.find(bare, at(Hand.AT), at(Hand.AGAIN), at(Hand.ASKEW)) }; assertTrue("${m.name}: $it", it.exceptionOrNull() is IllegalArgumentException) }
+        hand(clock("dot that slides") { c, p, s -> c.drawCircle(24f + s, 70f, 5f, p) }); hand(clock("number") { c, p, s -> p.textSize = 22f; c.drawText("$s", 40f, 80f, p) }); hand(clock("disc that grows") { c, p, s -> c.drawCircle(54f, 54f, s / 2f, p) })
+        val ring = clock("ring") { c, p, s -> c.drawArc(24f, 24f, 84f, 84f, -90f, s * 6f, true, p) }
         val b = app.icons.follow("ring", ring) { m, t -> app.icons.picture(m, t, false)!! }; @Suppress("UNCHECKED_CAST") val cache = Icons::class.java.getDeclaredField("cache").apply { isAccessible = true }.get(app.icons) as MutableMap<String, Bitmap>; cache["ring"] = b
         until("it is among those") { b in app.icons.ticking() }; assertNull(app.icons.turning[b]); val t = now.withSecond(10).plusDays(1); val looks = (0..2).map { tick(t.plusSeconds(it * 9L)); look(b) }; assertEquals(3, looks.toSet().size)
     }
@@ -270,12 +307,12 @@ class MovingTest {
         fun at(s: Int, x: Moving = m) = app.icons.picture(x, LocalDateTime.of(2026, 1, 1, 6, 0, s), false)!!
         val bare = at(0, m.calm(true)); val n = bare.width; val r = android.graphics.RectF(0f, 0f, n.toFloat(), n.toFloat()); val paint = android.graphics.Paint(3); val much = apart(bare, at(22)).toFloat()
         fun with(h: Hand, s: Int) = bare.copy(Bitmap.Config.ARGB_8888, true).also { h.draw(android.graphics.Canvas(it), r, s, paint) }
-        val hand = Hand.find(bare, at(Hand.AT), at(Hand.AGAIN))!!; for (s in 0..55 step 11) assertTrue("$s", apart(with(hand, s), at(s)) < .15f * much)
+        val hand = Hand.find(bare, at(Hand.AT), at(Hand.AGAIN), at(Hand.ASKEW))!!; for (s in 0..55 step 11) assertTrue("$s", apart(with(hand, s), at(s)) < .15f * much)
         val sign = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).drawRect(n * .5f, n * .5f, n.toFloat(), n.toFloat(), android.graphics.Paint()) }
-        val under = with(Hand.find(bare, at(Hand.AT), at(Hand.AGAIN), sign)!!, 24); val without = with(hand, 24); val p = (n * .55f).toInt()
+        val under = with(Hand.find(bare, at(Hand.AT), at(Hand.AGAIN), at(Hand.ASKEW), sign)!!, 24); val without = with(hand, 24); val p = (n * .55f).toInt()
         fun lower(b: Bitmap) = look(Bitmap.createBitmap(b, p, p, n - p, n - p))
         assertEquals("hidden", lower(bare), lower(under)); assertNotEquals("it would be there", lower(bare), lower(without)); assertNotEquals("the rest is not", look(bare), look(under))
-        assertNull("nothing to be seen", Hand.find(bare, bare, bare))
+        assertNull("nothing to be seen", Hand.find(bare, bare, bare, bare))
     }
 
     /** What is behind a folder of glass is out of focus. There a clock rests, and the one in the folder goes on. */
