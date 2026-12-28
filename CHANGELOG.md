@@ -86,6 +86,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Mira took up to 2 MB more memory each time you opened the app drawer and scrolled through it, until a notification came or it started anew.
 - Search was slow with many apps, most of all at the first letter. It asked Android something for every single app at each letter, and waited until
   the shortcuts of all apps had been read.
 - With liquid glass icons, you could hardly see what an icon shows in a light app drawer or folder.

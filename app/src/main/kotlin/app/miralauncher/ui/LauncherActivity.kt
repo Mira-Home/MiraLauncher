@@ -94,6 +94,7 @@ class LauncherActivity : AppCompatActivity() {
     private var dirty = false
     private var inFront = false
     private var madeAt = 0L
+    /** All icons on the screen, for their badges and moving pictures. */
     private val iconViews = LinkedHashMap<IconView, Item>()
     private val heard: () -> Unit = { runOnUiThread { bindBadges() } }
     private val added: (AppEntry) -> Unit = ::newApp
@@ -402,7 +403,6 @@ class LauncherActivity : AppCompatActivity() {
         val out = dockOut
         if (::dock.isInitialized) (dock.parent as? ViewGroup)?.removeView(dock)
         strip?.let(home::removeView); strip = null; val at = dockAt; val stands = at.stands
-        iconViews.clear()
         column.removeAllViews()
 
         val scroll = look.ms(320, p[P.scrollSpeed])
@@ -561,21 +561,18 @@ class LauncherActivity : AppCompatActivity() {
         owner.swipeDown?.let { s -> v.onSwipeDown = { actions.open(s, v) } }
         v.setOnLongClickListener { beginPress(item, v, item.container == 0L); true }
         v.bounces = p[P.iconBounce]
-        iconViews[v] = item; if (p[P.badgeStyle] != "OFF") badge(item, v)
-        // A list keeps icons that have just left the screen, and brings them back as they are. Notifications may have come or gone meanwhile.
+        // Only for as long as it is on the screen. A list throws icons away that have scrolled off, or brings them back as they were, and
+        // notifications may have come or gone meanwhile.
         v.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(x: View) { if (iconViews.put(v, item) == null && app.prefs[P.badgeStyle] != "OFF") badge(item, v) }
-            override fun onViewDetachedFromWindow(x: View) = Unit
+            override fun onViewAttachedToWindow(x: View) { iconViews[v] = item; if (app.prefs[P.badgeStyle] != "OFF") badge(item, v) }
+            override fun onViewDetachedFromWindow(x: View) { iconViews -= v }
         })
         return v
     }
 
     private fun bindBadges() {
-        iconViews.keys.retainAll { it.isAttachedToWindow || !inFront }
         if (app.prefs[P.badgeStyle] != "OFF") iconViews.forEach { (v, i) -> badge(i, v); v.invalidate() }
     }
-    /** A list needs this icon no longer. */
-    fun unbind(v: IconView) { iconViews -= v }
 
     private fun badge(item: Item, v: IconView) {
         val p = app.prefs

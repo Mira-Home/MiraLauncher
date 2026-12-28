@@ -702,7 +702,6 @@ class DrawerTest {
         BadgeService.onChange?.invoke(); settle()
     }
 
-    /** An icon that is scrolled away for a moment is kept as it is, and hears nothing of notifications meanwhile. */
     /** Small icons of notifications are white, which cannot be seen on a pale badge. */
     @Test fun theIconOnABadgeStandsOut() {
         install("t.a" to "Aa"); app.prefs[P.badgeStyle] = "DYNAMIC"; app.prefs[P.badgeAutoColor] = false; app.prefs[P.badgeColor] = Color.WHITE
@@ -716,6 +715,7 @@ class DrawerTest {
         }
     }
 
+    /** An icon that is scrolled away for a moment is kept as it is, and hears nothing of notifications meanwhile. */
     @Test fun noBadgeStaysBehind() {
         install(*(0 until 60).map { "t.a$it" to "App %02d".format(it) }.toTypedArray()); app.prefs[P.badgeStyle] = "COUNT"
         launcher { a ->
@@ -728,6 +728,21 @@ class DrawerTest {
             assertFalse(before.any { it.isAttachedToWindow }); notified(); while (list.canScrollVertically(-1)) { list.scrollBy(0, -20); settle() }
             assertTrue("some were kept", row().any { it in before }); assertEquals("which are gone", List(5) { 0 }, row().map { it.badge })
             notified(*all); assertEquals("hear of the next ones", List(5) { 1 }, row().map { it.badge }); notified(); assertEquals(List(5) { 0 }, row().map { it.badge })
+        }
+    }
+
+    /** A list makes new icons while it scrolls, and lets go of those it has no use for. If something else held on to them, each look through the drawer would take more memory. */
+    @Test fun scrolledIconsAreLetGo() {
+        install(*(0 until 200).map { "t.a$it" to "App %03d".format(it) }.toTypedArray())
+        launcher { a ->
+            val made = ArrayList<java.lang.ref.WeakReference<IconView>>(); fun look() = a.window.decorView.all().filterIsInstance<IconView>().forEach { v -> if (made.none { it.get() === v }) made += java.lang.ref.WeakReference(v) }
+            a.openDrawer(); settle(); look()
+            fun list() = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first { it.isShown && it.childCount > 0 }
+            // It starts at the top each time it is opened, so all icons further down go at once.
+            repeat(30) { list().scrollToPosition(150); settle(); look(); a.closeDrawer(); settle(); a.openDrawer(); settle(); look() }
+            val here = a.window.decorView.all().count { it is IconView }; var left = 0
+            for (i in 0 until 20) { System.gc(); System.runFinalization(); left = made.count { it.get() != null }; if (left < here + 100) break; Thread.sleep(50) }
+            assertTrue("${made.size} were made", made.size > here + 400); assertTrue("$left of ${made.size} are still there, with $here on the screen", left < here + 100)
         }
     }
 

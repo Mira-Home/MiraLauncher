@@ -355,7 +355,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                 override fun getItemCount() = data.size
                 override fun onCreateViewHolder(p: ViewGroup, t: Int) = Holder(AppList.Row(this@apply).apply { layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT) })
                 override fun onBindViewHolder(h: Holder, i: Int) {
-                    (h.box.getChildAt(0) as? IconView)?.let(l::unbind); h.box.removeAllViews()
+                    h.box.removeAllViews()
                     val single = !list && i in ends
                     h.box.addView(view(data[i], style, list).apply { if (searching) (data[i] as? Entry.A)?.let { label = it.app.inSearch(prefs) } }, LayoutParams(if (single) (this@apply.width - 2 * pad) / n - 2 * m else LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(m, m, m, m) })
                 }
