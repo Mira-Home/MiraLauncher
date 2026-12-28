@@ -1,5 +1,5 @@
 """What a home screen app costs while it is used as people use one: memory, processor time and how smooth it is. The same steps for each app."""
-import re, time, json, os
+import re, time, json, os, subprocess
 def run(N, d, say, sh, home, find, box, mid, W, H, name, searches=False, rounds=40, far=1):
     out = dict(name=name); UP = [(.7, .3, .12)]; up = lambda: (d.swipe(W // 2, int(H * UP[0][0]), W // 2, int(H * UP[0][1]), UP[0][2]), time.sleep(1.1))
     def pids(): return [l.split()[0] for l in sh('ps -A -o PID,NAME').splitlines() if len(l.split()) == 2 and (l.split()[1] == N or l.split()[1].startswith(N + ':'))]
@@ -15,6 +15,7 @@ def run(N, d, say, sh, home, find, box, mid, W, H, name, searches=False, rounds=
             s = sh(f'dumpsys meminfo {p}')
             for k, q in (('total', r'TOTAL PSS:\s+(\d+)'), ('java', r'Java Heap:\s+(\d+)'), ('native', r'Native Heap:\s+(\d+)'), ('code', r'\sCode:\s+(\d+)'), ('graphics', r'Graphics:\s+(\d+)'), ('other', r'Private Other:\s+(\d+)'), ('system', r'System:\s+(\d+)'), ('rss', r'TOTAL RSS:\s+(\d+)')):
                 x = re.search(q, s); m[k] = m.get(k, 0) + (int(x[1]) if x else 0)
+            x = re.search(r'\n\s+TOTAL\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)', s); m['own'] = m.get('own', 0) + (int(x[2]) + int(x[4]) if x else 0)
             for k, q in (('views', r' Views:\s+(\d+)'), ('activities', r'Activities:\s+(\d+)')): x = re.search(q, s); m[k] = m.get(k, 0) + (int(x[1]) if x else 0)
         return {k: round(v / 1024, 1) if k not in ('views', 'activities') else v for k, v in m.items()}
     def frames():
@@ -44,7 +45,11 @@ def run(N, d, say, sh, home, find, box, mid, W, H, name, searches=False, rounds=
         shot('_drawer'); say('names at home', there, 'in the drawer', now, 'by', UP[0]); d.press('home'); time.sleep(1.5); back = names(); say('back home', back, 'OK' if abs(back - there) < 5 else 'NOT AT HOME')
         if SPOT: d.click(*SPOT['Everything']); time.sleep(1.2); shot('_folder'); say('in the folder', names()); d.press('back'); time.sleep(1); say('back home', names())
     for k in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'): sh(f'settings put global {k} 1')
-    sh(f'cmd package compile -m speed -f {N}', ); home(); n = find('Everything'); SPOT = {'Everything': mid(box(n))} if n is not None else {}; say('folder at', SPOT)
+    home(); n = find('Everything'); SPOT = {'Everything': mid(box(n))} if n is not None else {}; say('folder at', SPOT)
+    # A phone compiles at night what an app was seen to use by day, and reads the rest when needed. So it is used first, and compiled then.
+    sure(); [(drawer(i), pages(0), pages(far), folder(i) if SPOT else None) for i in range(8)]; home(); [(sh('kill -10 ' + ' '.join(pids())), time.sleep(3)) for _ in range(2)]
+    try: say('compiled', subprocess.run(['adb', 'shell', f'cmd package compile -m speed-profile -f {N}'], capture_output=True, timeout=400).stdout.decode().strip(), re.findall(r'\[%s\][\s\S]{0,400}?(status=\S+)' % re.escape(N), subprocess.run(['adb', 'shell', 'dumpsys package dexopt'], capture_output=True, timeout=60).stdout.decode())[:1])
+    except Exception as e: say('NOT COMPILED', e)
     # From nothing: what it takes until all icons are there.
     
     for k in ('first start', 'start'): sh(f'am force-stop {N}'); time.sleep(2); d.press('home'); time.sleep(50); home(); note(k, dict(cpu_ms=cpu()))
