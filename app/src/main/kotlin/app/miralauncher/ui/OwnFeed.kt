@@ -85,7 +85,7 @@ class OwnFeed(private val l: LauncherActivity, private val onProgress: (Float) -
             heading(str(R.string.notifications))
             for ((app, n) in notices.take(12)) column.addView(TextView(l).apply {
                 text = n.text; textSize = 15f; setTextColor(fg); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(52); setPadding(dp(24), dp(6), dp(24), dp(6)); compoundDrawablePadding = dp(14)
-                l.app.apps.all.firstOrNull { "${it.component.packageName}#${it.profile}" == app }?.let { e -> setCompoundDrawablesRelative(android.graphics.drawable.BitmapDrawable(resources, l.app.icons.of(e)).apply { setBounds(0, 0, dp(30), dp(30)) }, null, null, null) }
+                l.app.apps.all.firstOrNull { "${it.component.packageName}#${it.profile}" == app }?.let { e -> setCompoundDrawablesRelative(l.app.icons.image(l.app.icons.of(e)).apply { setBounds(0, 0, dp(30), dp(30)) }, null, null, null) }
                 background = Look.pressable(android.graphics.Color.TRANSPARENT, 0f); setOnClickListener { l.actions.openNotice(n) }
             })
         }

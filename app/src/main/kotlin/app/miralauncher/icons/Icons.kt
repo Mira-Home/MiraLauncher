@@ -208,7 +208,7 @@ class Icons(private val app: App) {
     // ---- Icons that show the date or the time ----
 
     /** [at]: the time it is being drawn for. [shown]: the one that can be seen on it, which is the same once that is done. */
-    private class Alive(val moving: Moving, val at: Any, val make: (Moving, LocalDateTime) -> Bitmap, var shown: Any = at) {
+    private class Alive(val moving: Moving, val at: Any, val make: (Moving, LocalDateTime) -> Bitmap, var shown: Any = at, /** The same with its hand for the seconds, which is drawn apart from it. */ val whole: Moving? = null) {
         /** What it will look like, for as long as it does not yet. */
         @Volatile var drawn: Bitmap? = null
         fun draw(t: LocalDateTime) { drawn = try { make(moving, t) } catch (_: RuntimeException) { null } } // Whatever is wrong with another app's files.
@@ -219,25 +219,37 @@ class Icons(private val app: App) {
     val movers = LinkedHashSet<(Set<Bitmap>) -> Unit>()
     private var day = LocalDate.now()
 
-    private fun follow(key: String, m: Moving, make: (Moving, LocalDateTime) -> Bitmap): Bitmap {
-        val t = LocalDateTime.now(); alive[key] = Alive(m, m.moment(t, seconds()), make)
-        return make(m, t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }
+    /** [sign]: what is laid on it in the end. */
+    @androidx.annotation.VisibleForTesting internal fun follow(key: String, m: Moving, sign: (() -> Bitmap)? = null, make: (Moving, LocalDateTime) -> Bitmap): Bitmap {
+        val t = LocalDateTime.now(); val calm = if (m.ticks) m.calm(true) else m
+        val a = Alive(calm, calm.moment(t), make, whole = m.takeIf { it.ticks }); alive[key] = a
+        return make(calm, t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }.also { if (m.ticks) { signs[it] = sign ?: { null }; if (seconds()) seek(key, it, a) } }
     }
 
-    /**
-     * An icon as it is on a folder. There, a hand for the seconds is too small to be read, and to draw a clock anew once a second takes power, more
-     * so in the frame of an icon pack or of glass. So it does without, and moves on once a minute.
-     */
-    fun calm(b: Bitmap): Bitmap {
-        val (k, a) = alive.entries.firstOrNull { (k, a) -> a.moving.ticks && cache[k] === b } ?: return b
-        return cache.getOrPut("$k/calm") { try { follow("$k/calm", a.moving.calm(), a.make) } catch (_: RuntimeException) { return b } }
+    /** The hands for the seconds. */
+    val turning: Seconds = Seconds(::seconds)
+    private val signs: MutableMap<Bitmap, () -> Bitmap?> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
+    /** Finds the hand of the clock [b]. If that is not something that can be turned, all of the clock has to be drawn once a second. */
+    private fun seek(key: String, b: Bitmap, a: Alive) = workers.execute {
+        val six = LocalDate.of(2026, 1, 1).atTime(6, 0); val whole = a.whole!!
+        try {
+            val hand = Hand.find(a.make(a.moving, six), a.make(whole, six.withSecond(Hand.AT)), a.make(whole, six.withSecond(Hand.AGAIN)), signs[b]?.invoke()) ?: return@execute
+            main.post { turning[b] = hand; movers.toList().forEach { it(setOf(b)) } }
+        } catch (x: IllegalArgumentException) {
+            android.util.Log.i("Mira", "The clock of $key is drawn anew each second: ${x.message}")
+            main.post { alive.computeIfPresent(key) { _, x -> if (x.make === a.make && x.whole != null) Alive(whole, x.at, x.make, x.shown) else x } }
+        } catch (_: RuntimeException) { } catch (_: OutOfMemoryError) { } // Whatever is wrong with another app's files, it is a clock without that hand.
+    }
+    /** Clocks get that hand now, or lose it. */
+    private fun turned() {
+        // The rest of a clock may look different with it, such as the hand for the minutes.
+        for ((k, a) in alive) if (a.whole != null) cache[k]?.let { alive[k] = Alive(a.moving, LocalDateTime.MIN, a.make, a.shown, a.whole); if (turning.shown && turning[it] == null) seek(k, it, a) }
+        tick(); val all = alive.keys.mapNotNullTo(HashSet()) { cache[it] }; movers.toList().forEach { it(all) }
     }
 
     /** Whether clocks have a hand for the seconds. It moves only while it can be seen, but still takes some power. */
-    fun seconds() = (app.prefs[P.clockSeconds] && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode).also { hadSeconds = it }
-    /** What that was when last asked. Asking takes too long for every frame. */
-    @Volatile private var hadSeconds = false
-    /** The clocks that have such a hand. */
+    fun seconds(): Boolean = (app.prefs[P.clockSeconds] && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode).also { if (turning.shown != it) { turning.shown = it; main.post(::turned) } }
+    /** The clocks that have to be drawn anew once a second. All others have a hand that is turned: see [turning]. */
     fun ticking(): Set<Bitmap> = if (!seconds()) emptySet() else alive.entries.mapNotNullTo(HashSet()) { (k, a) -> if (a.moving.ticks) cache[k] else null }
 
     private val onWeather: () -> Unit = { tick() }
@@ -248,7 +260,7 @@ class Icons(private val app: App) {
         for ((k, a) in alive) if (late(a, now)) cache[k]?.let { b -> (all ?: HashSet<Bitmap>().also { all = it }) += b }
         return all.orEmpty()
     }
-    private fun late(a: Alive, now: LocalDateTime) = !a.moving.ofWeather && before(a.shown, a.moving.moment(now, hadSeconds))
+    private fun late(a: Alive, now: LocalDateTime) = !a.moving.ofWeather && before(a.shown, a.moving.moment(now, turning.shown))
     private fun before(a: Any, b: Any) = if (b is LocalDateTime) (a as LocalDateTime) < b else (a as LocalDate) < b as LocalDate
 
     /** Has clocks and calendars show what they should [now]. Nothing else is touched, and drawing is done elsewhere. [only]: just these. */
@@ -258,7 +270,7 @@ class Icons(private val app: App) {
         if (day != now.toLocalDate()) { day = now.toLocalDate(); cache.keys.removeAll { "/missing#" in it } }
         val s = seconds(); val into = cache; val due = alive.filter { (k, a) -> into[k].let { it != null && (only == null || it in only) } && a.at != a.moving.moment(now, s) }
         if (due.isEmpty()) return
-        val next = due.mapValues { (_, a) -> Alive(a.moving, a.moving.moment(now, s), a.make, a.shown) }; alive += next
+        val next = due.mapValues { (_, a) -> Alive(a.moving, a.moving.moment(now, s), a.make, a.shown, a.whole) }; alive += next
         workers.execute {
             next.values.forEach { it.draw(now) }
             main.post {
@@ -275,8 +287,8 @@ class Icons(private val app: App) {
     fun catchUp(seen: Set<Bitmap>, now: LocalDateTime = LocalDateTime.now()) {
         val a = now.minusSeconds(1); val due = alive.filter { (k, x) -> cache[k] in seen && late(x, a) }
         if (due.isNotEmpty()) show(due.mapValues { (k, x) ->
-            if (x.drawn != null && !before(x.at, x.moving.moment(a, hadSeconds))) x
-            else Alive(x.moving, x.moving.moment(now, hadSeconds), x.make, x.shown).also { it.draw(now); alive[k] = it }
+            if (x.drawn != null && !before(x.at, x.moving.moment(a, turning.shown))) x
+            else Alive(x.moving, x.moving.moment(now, turning.shown), x.make, x.shown, x.whole).also { it.draw(now); alive[k] = it }
         })
         tick(now, seen)
     }
@@ -292,7 +304,10 @@ class Icons(private val app: App) {
     }
 
     /** One of these in the look of the others. [style] is off for those that stay as the user picked them. */
-    private fun picture(m: Moving, t: LocalDateTime, style: Boolean, cut: String = app.prefs.shape(P.iconShape)): Bitmap? = m.draw(t, seconds())?.let { d -> if (m.packed) draw { c -> d.fit(c, normalize(d)) }.let { if (style) styled(it) else it } else if (style) shape(d) else plain(d, cut) }
+    @androidx.annotation.VisibleForTesting internal fun picture(m: Moving, t: LocalDateTime, style: Boolean, cut: String = app.prefs.shape(P.iconShape)): Bitmap? = m.draw(t, seconds())?.let { d -> if (m.packed) draw { c -> d.fit(c, normalize(d)) }.let { if (style) styled(it) else it } else if (style) shape(d) else plain(d, cut) }
+
+    /** An icon for where a plain picture is shown, such as in a list. If it is a clock, its hand for the seconds moves there too. */
+    fun image(b: Bitmap): Drawable = turning.Picture(app.resources, b)
 
     /** One of these as it is now, the way it looks if the user picks it. */
     fun now(m: Moving): Bitmap? = try { picture(m, LocalDateTime.now(), false) } catch (_: RuntimeException) { null }
@@ -398,20 +413,22 @@ class Icons(private val app: App) {
     private fun make(e: AppEntry): Bitmap {
         val own = app.store.overrides[e.key]?.icon
         val chosen = own?.let { Moving.read(app, it) }
-        if (chosen != null) return follow(e.key, chosen) { x, t -> finish(e, picture(x, t, app.prefs[P.styleOwnIcons]) ?: render(e)) }
+        if (chosen != null) return follow(e.key, chosen, sign(e)) { x, t -> finish(e, picture(x, t, app.prefs[P.styleOwnIcons]) ?: render(e)) }
         own?.let(::stored)?.let { return finish(e, it) }
         val m = moving(e, pack) ?: return finish(e, try { lasting.set(true); render(e) } finally { lasting.remove() })
-        return follow(e.key, m) { x, t -> finish(e, render(e, m = x, t = t)) }
+        return follow(e.key, m, sign(e)) { x, t -> finish(e, render(e, m = x, t = t)) }
     }
 
     private fun moving(e: AppEntry, pack: IconPack?): Moving? = if (OwnIcon.chosen(e.component)) null else app.apps.alone(e).let { alone -> pack?.moving(e.component, alone) ?: if (pack?.has(e.component, alone) == true) null else Moving.ofApp(app, e.component) }
 
+    /** What tells work apps apart, alone. */
+    private fun sign(e: AppEntry): (() -> Bitmap)? = if (e.profile <= 0) null else { { marked(e, createBitmap(size, size)) } }
+    private fun marked(e: AppEntry, b: Bitmap) = draw { c -> app.packageManager.getUserBadgedIcon(android.graphics.drawable.BitmapDrawable(app.resources, b), e.info.user).run { setBounds(0, 0, size, size); draw(c) } }
+
     private fun finish(e: AppEntry, icon: Bitmap): Bitmap {
         val base = shaded(icon); val pane = panes[icon]
         // Work-profile marking is the system's job, so it looks the same as everywhere else on the device.
-        return (if (e.profile <= 0) base else draw { c ->
-            app.packageManager.getUserBadgedIcon(android.graphics.drawable.BitmapDrawable(app.resources, base), e.info.user).run { setBounds(0, 0, size, size); draw(c) }
-        }).also { if (pane != null) panes[it] = pane }
+        return (if (e.profile <= 0) base else marked(e, base)).also { if (pane != null) panes[it] = pane }
     }
 
     /** The icon over a soft shadow of itself, if wanted. */
@@ -441,7 +458,7 @@ class Icons(private val app: App) {
         main.post { done(all) }
     }
 
-    private fun render(e: AppEntry, pack: IconPack? = this.pack, m: Moving? = moving(e, pack), t: LocalDateTime = LocalDateTime.now(), fill: Boolean = e.key !in app.prefs[P.fillNot]): Bitmap {
+    private fun render(e: AppEntry, pack: IconPack? = this.pack, /** Without the hand for the seconds, as that would stand still on something that is drawn once. */ m: Moving? = moving(e, pack)?.calm(), t: LocalDateTime = LocalDateTime.now(), fill: Boolean = e.key !in app.prefs[P.fillNot]): Bitmap {
         // Somebody picked this one for Mira, so it is not replaced by one from the pack.
         if (OwnIcon.chosen(e.component)) layers.icon(e)?.let { d -> return if (app.prefs[P.styleOwnIcons]) shape(d) else plain(d) }
         if (m?.packed == true) picture(m, t, true)?.let { return it }

@@ -278,7 +278,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
                     contentDescription = str(R.string.menu_app_info); setOnClickListener { l.actions.appInfo(e.target) }
                 }, LayoutParams(dp(48), dp(48)))
             })
-            if (chips.isNotEmpty()) addView(side(chips.map { it.target.let { t -> Triple(t.label, l.app.icons.of(t)?.let { b -> BitmapDrawable(resources, b) }) { l.actions.open(t) } } }, 4))
+            if (chips.isNotEmpty()) addView(side(chips.map { it.target.let { t -> Triple(t.label, l.app.icons.of(t)?.let(l.app.icons::image)) { l.actions.open(t) } } }, 4))
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(8)) })
     }
 
@@ -356,7 +356,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (icon != null) 64 else if (sub.isEmpty()) 46 else 54); setPaddingRelative(dp(if (cards) 12 else 20), dp(if (ends.isEmpty()) 6 else 3), dp(if (ends.isEmpty()) 20 else 12), dp(if (ends.isEmpty()) 6 else 3))
         background = clear(); setOnClickListener { act() }
         fun picture(b: Bitmap?, s: Int) = android.widget.ImageView(l).apply {
-            if (b != null) setImageBitmap(b) else { setImageDrawable(drawn(s)); scaleType = android.widget.ImageView.ScaleType.CENTER }
+            if (b != null) setImageDrawable(l.app.icons.image(b)) else { setImageDrawable(drawn(s)); scaleType = android.widget.ImageView.ScaleType.CENTER }
         }
         // An icon is as large as an app, so that both are as easy to make out and to hit. A sign or a logo is small.
         if (icon != null) large = true

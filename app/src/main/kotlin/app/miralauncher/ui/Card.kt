@@ -19,6 +19,7 @@ import android.widget.Switch
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.widget.doAfterTextChanged
+import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.str
 
@@ -45,7 +46,7 @@ class EditCard(card: Card) {
     private var picture: ImageView? = null
     /** The icon as it is going to look with everything that has been chosen here so far. */
     var look: () -> Bitmap? = { null }
-    fun show() { picture?.setImageBitmap(look() ?: return) }
+    fun show() { picture?.setImageDrawable(App.of(c).icons.image(look() ?: return)) }
 
     /** The icon, which can be tapped, next to the name. While that is empty, [original] is offered. */
     fun head(name: String, original: String?, change: () -> Unit): EditText {
@@ -64,7 +65,7 @@ class EditCard(card: Card) {
             gravity = Gravity.CENTER_VERTICAL
             look()?.let { icon -> addView(FrameLayout(c).apply {
                 id = R.id.edit_icon; contentDescription = c.str(R.string.change_icon); foreground = Look.pressable(0, c.dp(18).toFloat()); setOnClickListener { change() }
-                picture = ImageView(c).apply { setImageBitmap(icon) }.also { addView(it, FrameLayout.LayoutParams(c.dp(68), c.dp(68), Gravity.CENTER)) }
+                picture = ImageView(c).apply { setImageDrawable(App.of(c).icons.image(icon)) }.also { addView(it, FrameLayout.LayoutParams(c.dp(68), c.dp(68), Gravity.CENTER)) }
                 // The pencil tells that it can be tapped.
                 addView(ImageView(c).apply { setImageResource(R.drawable.ic_edit); imageTintList = ColorStateList.valueOf(Look.textOn(accent)); setPadding(c.dp(5), c.dp(5), c.dp(5), c.dp(5))
                     background = Look.rounded(accent, c.dp(12).toFloat()) }, FrameLayout.LayoutParams(c.dp(24), c.dp(24), Gravity.BOTTOM or Gravity.END))

@@ -10,9 +10,12 @@ import androidx.test.core.app.ActivityScenario
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
+import app.miralauncher.icons.Hand
 import app.miralauncher.icons.Hands
+import app.miralauncher.icons.Icons
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.Moving
+import app.miralauncher.icons.Tick
 import app.miralauncher.model.AppOverride
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
@@ -120,7 +123,7 @@ class MovingTest {
             fun watch() = l.window.decorView.viewTreeObserver.addOnPreDrawListener { eye?.let { b -> if (b in l.clocksSeen(setOf(b))) { drawn++; if (look(b) == then) wrong += "$what, frame $drawn" } }; true }
             // A phone draws an animation frame by frame. The simulated one does not, so it is told to.
             fun frames() = repeat(50) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(16)); l.window.decorView.viewTreeObserver.dispatchOnPreDraw() }
-            fun late(b: Bitmap) { app.icons.tick(LocalDateTime.now().minusDays(1).minusSeconds(20)); Thread.sleep(300); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); then = look(b) }
+            fun late(b: Bitmap) { app.icons.tick(LocalDateTime.now().minusDays(1).minusMinutes(20)); Thread.sleep(300); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); then = look(b) }
             fun check(name: String, b: Bitmap, go: () -> Unit) {
                 eye = null; settle(); late(b); assertTrue("$name: it stands still while nobody sees it", b in app.icons.behind())
                 what = name; eye = b; drawn = 0; go(); frames(); assertTrue("$name: it was seen", drawn > 0); assertEquals(name, emptyList<String>(), wrong)
@@ -146,12 +149,13 @@ class MovingTest {
         TestPhone.install("t.a" to "One"); val a = app.apps.all.single { it.label == "One" }; app.store.setOverride(AppOverride(a.key, null, Moving.own("clock-light").bytes())); app.icons.forgetAll()
         val b = app.icons.of(a); val main = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()); val all = setOf(b)
         fun at(t: LocalDateTime) { app.icons.tick(t, all); Thread.sleep(300); main.idle() }
-        val t = now.truncatedTo(java.time.temporal.ChronoUnit.MINUTES).plusDays(1); at(t.plusSeconds(9)); val nine = look(b); at(t.plusSeconds(8)); val eight = look(b); at(t); val old = look(b); assertEquals(3, setOf(old, eight, nine).size)
-        assertEquals(all, app.icons.behind(t.plusSeconds(8))); app.icons.tick(t.plusSeconds(8), all); Thread.sleep(300)
-        assertEquals("drawn, but not yet shown", old, look(b)); assertEquals(all, app.icons.behind(t.plusSeconds(8)))
-        app.icons.catchUp(all, t.plusSeconds(9)); assertEquals("one second old is good enough", eight, look(b)); Thread.sleep(300); main.idle(); assertEquals("and it goes on from there", nine, look(b))
-        at(t); app.icons.catchUp(all, t.plusSeconds(8)); assertEquals("nothing was there yet", eight, look(b))
-        app.icons.tick(t.plusSeconds(9), all); main.idle(); app.icons.catchUp(all, t.plusSeconds(9)); Thread.sleep(300); main.idle(); assertEquals("a step behind, it moves on as always", nine, look(b)); assertEquals(emptySet<Bitmap>(), app.icons.behind(t.plusSeconds(9)))
+        repeat(3) { main.idle(); Thread.sleep(100) } // Its hand is found first.
+        val t = now.truncatedTo(java.time.temporal.ChronoUnit.MINUTES).plusDays(1); at(t.plusMinutes(9)); val nine = look(b); at(t.plusMinutes(8)); val eight = look(b); at(t); val old = look(b); assertEquals(3, setOf(old, eight, nine).size)
+        assertEquals(all, app.icons.behind(t.plusMinutes(8))); app.icons.tick(t.plusMinutes(8), all); Thread.sleep(300)
+        assertEquals("drawn, but not yet shown", old, look(b)); assertEquals(all, app.icons.behind(t.plusMinutes(8)))
+        app.icons.catchUp(all, t.plusMinutes(9)); assertEquals("one second old is good enough", eight, look(b)); Thread.sleep(300); main.idle(); assertEquals("and it goes on from there", nine, look(b))
+        at(t); app.icons.catchUp(all, t.plusMinutes(8)); assertEquals("nothing was there yet", eight, look(b))
+        app.icons.tick(t.plusMinutes(9), all); main.idle(); app.icons.catchUp(all, t.plusMinutes(9)); Thread.sleep(300); main.idle(); assertEquals("a step behind, it moves on as always", nine, look(b)); assertEquals(emptySet<Bitmap>(), app.icons.behind(t.plusMinutes(9)))
     }
 
     @Test fun secondsMoveOnlyWhereTheyAreSeen() {
@@ -160,12 +164,17 @@ class MovingTest {
         app.store.setOverride(AppOverride(a.key, null, Moving.own("clock-light").bytes())); app.store.setOverride(AppOverride(b.key, null, Moving.own("clock-dark").bytes())); app.icons.forgetAll()
         app.prefs[P.pageCount] = 2; app.store.save(Item(title = "One", target = a.target)); app.store.save(Item(title = "Two", target = b.target, screen = 1))
         ActivityScenario.launch(LauncherActivity::class.java).use { s -> s.onActivity { l ->
-            settle(); val one = app.icons.of(a); val two = app.icons.of(b)
-            assertEquals("both have the hand", setOf(one, two), app.icons.ticking()); assertEquals("only the one on this page", setOf(one), l.clocksSeen(app.icons.ticking()))
-            val w = look(two); val looks = HashSet<List<Int>>()
-            repeat(25) { Thread.sleep(100); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); looks += look(one) }
-            assertTrue("it moves by itself: ${looks.size}", looks.size in 2..4); assertEquals("unseen, it rests", w, look(two)); l.picture("moving-seconds")
-            app.prefs[P.clockSeconds] = false; app.icons.refresh(); settle(); assertEquals(emptySet<Bitmap>(), app.icons.ticking())
+            val hands = app.icons.turning; val one = app.icons.of(a); val two = app.icons.of(b); until("both have the hand") { hands[one] != null && hands[two] != null }; assertEquals("nothing has to be drawn anew for it", emptySet<Bitmap>(), app.icons.ticking())
+            fun icon(name: String) = l.window.decorView.all().filterIsInstance<IconView>().first { it.label == name }
+            val v = icon("One"); val w = icon("Two"); var ms = 1000L * 60 * 50 + 10_000; hands.clock = { ms }; hands.look(); val ten = shot(v); shot(w); val rest = look(one); assertEquals(10, hands.shownOn(v)); assertEquals(10, hands.shownOn(w))
+            fun next() { ms += 1000; org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1000)) }
+            // Whether it is going to be drawn, or has been.
+            fun moves(x: IconView, s: Int) = x.isDirty || hands.shownOn(x) == s
+            next(); assertTrue("it moves by itself", moves(v, 11)); assertFalse("unseen, it rests", moves(w, 11)); shot(v); next(); assertTrue("and goes on", moves(v, 12)); assertFalse(moves(w, 12)); assertEquals("only the hand", rest, look(one))
+            ms += 15_000; assertNotEquals(ten, shot(v)); l.picture("moving-seconds")
+            l.workspace.goTo(1); repeat(50) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(16)); l.window.decorView.viewTreeObserver.dispatchOnPreDraw() }
+            assertTrue("right as soon as it is seen", moves(w, 27)); shot(v); shot(w); next(); assertTrue(moves(w, 28)); assertFalse("and now the other one rests", moves(v, 28))
+            app.prefs[P.clockSeconds] = false; app.icons.refresh(); settle(); assertFalse(hands.shown); val now = icon("Two"); val still = shot(now); ms += 7000; assertEquals("without it", still, shot(now))
         } }
     }
 
@@ -187,23 +196,73 @@ class MovingTest {
         } }
     }
 
-    /** On a folder the hand for the seconds could not be read, and nothing should be drawn once a second for it. */
-    @Test fun onAFolderThereAreNoSeconds() {
-        TestPhone.install("t.a" to "Clock", "t.b" to "Two"); app.prefs[P.onboarded] = true
-        val a = app.apps.all.first { it.label == "Clock" }; val b = app.apps.all.first { it.label == "Two" }
-        for (style in listOf("NORMAL", "LIQUID")) { app.prefs[P.iconStyle] = style; app.prefs[P.styleOwnIcons] = true
-            app.store.setOverride(AppOverride(a.key, null, Moving.own("clock-light").bytes())); app.icons.refresh(); app.icons.forgetAll()
-            if (app.store.items.isEmpty()) { val f = Item(type = ItemType.FOLDER, title = "Folder").also(app.store::save); app.store.save(Item(title = "Clock", target = a.target, container = f.id)); app.store.save(Item(title = "Two", target = b.target, container = f.id)) }
+    private fun canvas(b: Bitmap, s: Int? = null) = b.copy(Bitmap.Config.ARGB_8888, true).also { o -> if (s != null) app.icons.turning[b]!!.draw(android.graphics.Canvas(o), android.graphics.RectF(0f, 0f, b.width.toFloat(), b.height.toFloat()), s, android.graphics.Paint(3)) }
+    private fun save(b: Bitmap, name: String) = System.getenv("PICTURES")?.let { f -> java.io.File(f, "$name.png").outputStream().use { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o) } }
+    /** Waits for what is worked out elsewhere. */
+    private fun until(what: String, f: () -> Boolean) { repeat(200) { if (f()) return; Thread.sleep(20); settle() }; fail(what) }
+    /** How far two pictures are from each other, all in all. */
+    private fun apart(a: Bitmap, b: Bitmap) = look(a).zip(look(b)).sumOf { (x, y) -> (0..24 step 8).maxOf { kotlin.math.abs((x ushr it and 255) * (if (it == 24) 255 else x ushr 24) / 255 - (y ushr it and 255) * (if (it == 24) 255 else y ushr 24) / 255) }.let { if (it < 10) 0 else it } }
+
+    /** Only the hand for the seconds is turned. That looks as if all of the clock were drawn anew, in any style. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "xxhdpi") fun aTurnedHandLooksLikeADrawnOne() {
+        val t = LocalDateTime.of(2026, 5, 4, 10, 8); val bad = ArrayList<String>()
+        for (style in listOf("NORMAL", "GLYPH", "LIQUID", "GLASS", "GLASS_COLOR", "THEMED")) for (kind in listOf("clock-light", "clock-dark", "clock-blue").filter { it in Moving.OWN }) {
+            app.prefs[P.iconStyle] = if (style == "THEMED") "NORMAL" else style; app.prefs[P.monochrome] = style == "THEMED"; app.icons.refresh(); app.icons.seconds(); settle()
+            val m = Moving.own(kind); val b = app.icons.follow("test $style $kind", m) { x, at -> app.icons.picture(x, if (at.toLocalDate() == java.time.LocalDate.of(2026, 1, 1)) at else t, true)!! }
+            until("$style $kind has a hand") { app.icons.turning[b] != null }
+            val at = listOf(0, 8, 22, 30, 37, 50, 59); val drawn = at.map { s -> app.icons.picture(m, t.plusSeconds(s.toLong()), true)!! }; val much = drawn.maxOf { apart(b, it) }.toFloat()
+            val all = at.zip(drawn).map { (s, now) -> val turned = canvas(b, s); val off = apart(turned, now) / much; if (off > .4f) bad += "$style $kind $s: $off"; save(now, "hand-$style-$kind-$s-a"); save(turned, "hand-$style-$kind-$s-b"); off }
+            println("HAND $style $kind $all")
+        }
+        assertEquals(emptyList<String>(), bad)
+    }
+    /** What a view looks like. */
+    private fun shot(v: android.view.View, how: (android.graphics.Canvas) -> Unit = v::draw) = look(Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { how(android.graphics.Canvas(it)) })
+
+    /** The hand goes round on the small picture of a clock too, and nothing else is drawn for it. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "xxhdpi") fun itMovesOnAFolderToo() {
+        TestPhone.install("t.a" to "Clock", "t.b" to "Two"); app.prefs[P.onboarded] = true; val a = app.apps.all.first { it.label == "Clock" }; val b = app.apps.all.first { it.label == "Two" }
+        app.store.setOverride(AppOverride(a.key, null, Moving.own("clock-light").bytes())); app.icons.forgetAll()
+        val with = Item(type = ItemType.FOLDER, title = "With").also(app.store::save); val around = Item(type = ItemType.FOLDER, title = "Around", x = 1f).also(app.store::save); val inner = Item(type = ItemType.FOLDER, title = "Inner", container = around.id).also(app.store::save)
+        for (f in listOf(with, inner)) { app.store.save(Item(title = "Clock", target = a.target, container = f.id)); app.store.save(Item(title = "Two", target = b.target, container = f.id)) }
+        for ((preview, shape) in listOf("GRID" to "CIRCLE", "LINE" to "SQUARE", "FAN" to "CIRCLE", "STACK" to "CIRCLE", "FIRST" to "CIRCLE", "GRID" to "NONE")) { app.prefs[P.folderPreview] = preview; app.prefs[P.folderIconShape] = shape
             ActivityScenario.launch(LauncherActivity::class.java).use { s -> s.onActivity { l ->
-                settle(); val v = l.window.decorView.all().filterIsInstance<IconView>().first { it.label == "Folder" }; val main = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
-                fun at(t: LocalDateTime) { app.icons.tick(t); Thread.sleep(300); main.idle() }
-                val (small, two) = v.folder!!; val large = app.icons.of(a); assertSame("nothing else is kept twice", app.icons.of(b), two); assertNotSame(large, small); assertEquals(setOf(large), app.icons.ticking())
-                assertEquals("nothing to do each second", emptySet<Bitmap>(), l.clocksSeen(app.icons.ticking())); assertEquals("but each minute", setOf(small), l.clocksSeen(setOf(small)))
-                val t = now.withHour(3).withMinute(20).withSecond(10).plusDays(1); at(t); val then = look(small); val with = look(large)
-                assertTrue("only that hand is missing: $style", then.indices.count { then[it] != with[it] }.let { it in 1..then.size / 8 })
-                at(t.plusSeconds(7)); assertEquals(then, look(small)); assertNotEquals(with, look(large)); at(t.plusMinutes(1)); assertNotEquals("a minute later", then, look(small)); assertSame(small, v.folder!![0]); v.picture("folder-clock-$style")
-                l.openFolder(app.store.items.first { it.type == ItemType.FOLDER }, v); settle(); assertEquals("in the open folder it has one", setOf(large), l.clocksSeen(app.icons.ticking()))
+                settle(); val hands = app.icons.turning; val clock = app.icons.of(a); until("it has a hand") { hands[clock] != null }; var ms = 10_000L; hands.clock = { ms }
+                fun folder(n: String) = l.window.decorView.all().filterIsInstance<IconView>().first { it.label == n }
+                val v = folder("With"); val o = folder("Around"); assertSame("nothing is kept twice", clock, v.folder!![0])
+                val one = shot(v); val far = shot(o); val rest = shot(v) { v.drawAtRest(it) }; val c = look(clock); ms = 25_000; assertNotEquals("$preview $shape", one, shot(v)); assertEquals(25, hands.shownOn(v)); assertEquals(c, look(clock))
+                assertEquals("a folder in a folder is a picture that stays for longer", far, shot(o)); assertEquals("and so is what is dragged", rest, shot(v) { v.drawAtRest(it) }); v.picture("folder-hand-$preview-$shape")
             } }
         }
+    }
+
+    /** Something that changes each second but does not turn is drawn as a whole, as before. */
+    @Test fun whatDoesNotTurnIsDrawnAnew() {
+        app.prefs[P.clockSeconds] = true; app.icons.seconds(); settle()
+        val ring = Moving("ring", true, true, true) { t, x -> Moving.Sketch { c, p -> p.color = -1; c.drawCircle(54f, 54f, 50f, p); p.color = 0xFFCC0000.toInt(); if (x == Tick.DRAWN) c.drawArc(24f, 24f, 84f, 84f, -90f, t.second * 6f, true, p) } }
+        val b = app.icons.follow("ring", ring) { m, t -> app.icons.picture(m, t, false)!! }; @Suppress("UNCHECKED_CAST") val cache = Icons::class.java.getDeclaredField("cache").apply { isAccessible = true }.get(app.icons) as MutableMap<String, Bitmap>; cache["ring"] = b
+        until("it is among those") { b in app.icons.ticking() }; assertNull(app.icons.turning[b]); val t = now.withSecond(10).plusDays(1); val looks = (0..2).map { tick(t.plusSeconds(it * 9L)); look(b) }; assertEquals(3, looks.toSet().size)
+    }
+
+    /** Wherever a pack has the middle of its clock. What is laid on top, such as the sign of a work app, hides the hand. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "xxhdpi") fun aHandTurnsAroundItsOwnMiddle() {
+        val m = Moving("off", true, true, true) { t, x -> Moving.Sketch { c, p -> p.color = -1; c.drawCircle(54f, 54f, 52f, p); if (x == Tick.DRAWN) { p.color = 0xFF0044CC.toInt(); p.strokeWidth = 3f; c.rotate(t.second * 6f, 60f, 46f); c.drawLine(60f, 52f, 60f, 22f, p) } } }
+        fun at(s: Int, x: Moving = m) = app.icons.picture(x, LocalDateTime.of(2026, 1, 1, 6, 0, s), false)!!
+        val bare = at(0, m.calm(true)); val n = bare.width; val r = android.graphics.RectF(0f, 0f, n.toFloat(), n.toFloat()); val paint = android.graphics.Paint(3); val much = apart(bare, at(22)).toFloat()
+        fun with(h: Hand, s: Int) = bare.copy(Bitmap.Config.ARGB_8888, true).also { h.draw(android.graphics.Canvas(it), r, s, paint) }
+        val hand = Hand.find(bare, at(Hand.AT), at(Hand.AGAIN))!!; for (s in 0..55 step 11) assertTrue("$s", apart(with(hand, s), at(s)) < .15f * much)
+        val sign = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).drawRect(n * .5f, n * .5f, n.toFloat(), n.toFloat(), android.graphics.Paint()) }
+        val under = with(Hand.find(bare, at(Hand.AT), at(Hand.AGAIN), sign)!!, 24); val without = with(hand, 24); val p = (n * .55f).toInt()
+        fun lower(b: Bitmap) = look(Bitmap.createBitmap(b, p, p, n - p, n - p))
+        assertEquals("hidden", lower(bare), lower(under)); assertNotEquals("it would be there", lower(bare), lower(without)); assertNotEquals("the rest is not", look(bare), look(under))
+        assertNull("nothing to be seen", Hand.find(bare, bare, bare))
+    }
+
+    /** To save power, all of that rests, and the clock looks like one without a hand for the seconds. */
+    @Test fun batterySaverHidesIt() {
+        TestPhone.install("t.a" to "Clock"); val a = app.apps.all.first { it.label == "Clock" }; app.prefs[P.clockSeconds] = true; app.store.setOverride(AppOverride(a.key, null, Moving.own("clock-light").bytes())); app.icons.refresh(); app.icons.forgetAll(); app.icons.tick(); settle()
+        val b = app.icons.of(a); val hands = app.icons.turning; until("it has a hand") { hands[b] != null }; assertTrue(hands.shown); val t = now.plusDays(1).withMinute(20); tick(t); val with = look(b)
+        val power = org.robolectric.Shadows.shadowOf(app.getSystemService(android.os.PowerManager::class.java)); power.setIsPowerSaveMode(true); tick(t); tick(t); assertFalse(hands.shown); assertNotEquals("the hand for the minutes has its colour now", with, look(b))
+        power.setIsPowerSaveMode(false); tick(t); tick(t); assertTrue(hands.shown); assertEquals(with, look(b))
     }
 }

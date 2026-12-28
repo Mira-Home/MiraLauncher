@@ -111,9 +111,13 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     }
     private var target = 1f
 
-    /** Draws it as it is when nothing touches it, even if it still springs back from a finger. Without its name, which would cover other names. */
-    fun drawAtRest(c: Canvas) { val p = press; val n = nudge; press = 1f; nudge = 0f; unnamed = true; draw(c); press = p; nudge = n; unnamed = false }
+    /** Draws it as it is when nothing touches it, even if it still springs back from a finger. Without its name, which would cover other names. [on]: what shows it for now, or null if that is a picture, on which a clock's hand for the seconds would stand still. */
+    fun drawAtRest(c: Canvas, on: View? = null) { val p = press; val n = nudge; press = 1f; nudge = 0f; unnamed = true; host = on; draw(c); press = p; nudge = n; unnamed = false; host = this }
     private var unnamed = false
+    private var host: View? = this
+    /** The hand for the seconds of a clock, which goes on by itself. */
+    private fun hand(i: Bitmap, c: Canvas, b: RectF) { host?.let { App.of(context).icons.turning.draw(it, i, c, b, paint) } }
+    override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) App.of(context).icons.turning.look() }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).also {
@@ -193,7 +197,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         c.save(); c.scale(press, press, b.centerX(), b.centerY())
         paint.alpha = if (faded) 110 else 255
         val f = folder
-        if (f != null) drawFolder(c, b, f) else icon?.let { i -> if (!faded) clear?.let { under(it, i, c, b) }; shade(i, c, b, style.shade); c.drawBitmap(i, null, b, paint) }
+        if (f != null) drawFolder(c, b, f) else icon?.let { i -> if (!faded) clear?.let { under(it, i, c, b) }; shade(i, c, b, style.shade); c.drawBitmap(i, null, b, paint); hand(i, c, b) }
         c.restore()
         drawBadge(c, b); c.restore()
         if (named() && label.isNotEmpty() && !unnamed) {
@@ -223,10 +227,11 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     private val darker = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     private fun drawFolder(c: Canvas, b: RectF, icons: List<Bitmap>) {
-        icon?.let { c.drawBitmap(it, null, b, paint); return }
+        icon?.let { c.drawBitmap(it, null, b, paint); return hand(it, c, b) }
         val look = folderLook ?: return
         val s = b.width()
-        if (look.shape == "NONE") return drawPreview(c, b, icons, look)
+        val clocks = App.of(context).icons.turning.let { t -> icons.any { t[it] != null } }
+        if (look.shape == "NONE") { drawPreview(c, b, icons, look); if (clocks) drawPreview(c, b, icons, look, hands = true); return }
         run {
             paint.color = look.color
             // The same small margin that app icons have, so that folders are no larger than apps.
@@ -241,7 +246,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
             val art = art?.takeIf { it.width == n } ?: createBitmap(n, n).also { drawPreview(Canvas(it), RectF(0f, 0f, n.toFloat(), n.toFloat()), icons, look); art = it }
             paint.color = Color.BLACK
             paint.shader = android.graphics.BitmapShader(art, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP).apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(b.left, b.top) }) }
-            c.drawPath(path, paint); paint.shader = null
+            c.drawPath(path, paint); paint.shader = null; if (clocks) drawPreview(c, b, icons, look, hands = true)
             if (look.glass) app.miralauncher.icons.Glass.edge(c, path, b, s)
             if (look.outline) {
                 paint.style = Paint.Style.STROKE; paint.strokeWidth = look.line(context); paint.color = FolderLook.OUTLINE
@@ -251,17 +256,19 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         }
     }
 
-    private fun drawPreview(c: Canvas, b: RectF, icons: List<Bitmap>, look: FolderLook) {
+    /** [hands]: only those for the seconds, on what is there already. */
+    private fun drawPreview(c: Canvas, b: RectF, icons: List<Bitmap>, look: FolderLook, hands: Boolean = false) {
         val s = b.width(); val shade = if (look.shape != "NONE" && Color.alpha(look.color) > 127) Look.shade(look.color) else style.shade
         fun put(i: Int, cx: Float, cy: Float, size: Float) {
             val r = RectF(b.left + s * (cx - size / 2), b.top + s * (cy - size / 2), b.left + s * (cx + size / 2), b.top + s * (cy + size / 2))
-            icons.getOrNull(i)?.let { shade(it, c, r, shade); c.drawBitmap(it, null, r, paint) }
+            icons.getOrNull(i)?.let { if (hands) return hand(it, c, r); shade(it, c, r, shade); c.drawBitmap(it, null, r, paint) }
         }
         when (look.preview) {
             "GRID", "GRID_9", "RADIAL_5", "RADIAL_9" -> FolderShape.spots(look.preview, minOf(icons.size, FolderShape.room(look.preview)), icons.any(::square)).forEachIndexed { i, p -> put(i, p.x, p.y, p.size) }
             "LINE" -> for (i in 0 until 3) put(i, .24f + .26f * i, .5f, .23f)
-            "STACK" -> for (i in minOf(icons.size, 3) - 1 downTo 0) put(i, .5f, .6f - .1f * i, .62f - .1f * i)
-            "FAN" -> for (i in minOf(icons.size, 3) - 1 downTo 0) {
+            // Here one lies on the other, so only the first is seen in full.
+            "STACK" -> for (i in (if (hands) 0 else minOf(icons.size, 3) - 1) downTo 0) put(i, .5f, .6f - .1f * i, .62f - .1f * i)
+            "FAN" -> for (i in (if (hands) 0 else minOf(icons.size, 3) - 1) downTo 0) {
                 c.save(); c.rotate((i - 1) * 24f, b.centerX(), b.bottom); put(i, .5f, .48f, .46f); c.restore()
             }
             "FIRST" -> put(0, .5f, .5f, if (look.shape == "NONE") 1f else .7f)

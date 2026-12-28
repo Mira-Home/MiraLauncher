@@ -76,7 +76,7 @@ open class IconPack internal constructor(val pkg: String, private val res: Resou
     /** The icon for an app, if it is one that shows the date or the time. */
     fun moving(c: ComponentName, alone: Boolean): Moving? = key(c, alone)?.let { k -> calendars[k]?.let(::calendar) ?: icons[k]?.let { d -> clocks[d]?.let { clock(d, it) } } }
     internal fun calendar(prefix: String) = Moving("pack|$pkg|calendar|$prefix", false, true, false) { t, _ -> drawable(prefix + t.dayOfMonth) }
-    internal fun clock(name: String, hands: Hands) = Moving("pack|$pkg|clock|$name|$hands", true, true, hands.second >= 0) { t, seconds -> drawable(name)?.let { hands.set(it, t, seconds) } }
+    internal fun clock(name: String, hands: Hands) = Moving("pack|$pkg|clock|$name|$hands", true, true, hands.second >= 0) { t, seconds -> drawable(name)?.let { hands.set(it, t, seconds == Tick.DRAWN) } }
     fun has(c: ComponentName, alone: Boolean) = key(c, alone)?.let(icons::get)?.let(::id) ?: 0 != 0
     /** All of those that it has, by the names of their pictures. */
     fun allMoving(): List<Pair<String, Moving>> = calendars.values.distinct().sorted().map { it to calendar(it) } + clocks.entries.sortedBy { it.key }.map { (n, h) -> n to clock(n, h) }

@@ -144,7 +144,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
           col.addView(LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(if (glassy) 12 else 14), 0, dp(if (row.drag != null) 6 else 14), 0)
             background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), if (glassy) maxOf(round - dp(INSET), dp(8).toFloat()) else 0f)
-            val icon = ImageView(c).apply { setImageBitmap(row.icon) }
+            val icon = ImageView(c).apply { setImageDrawable(row.icon?.let(App.of(c).icons::image)) }
             if (row.symbol != 0) { icon.setImageResource(row.symbol); icon.imageTintList = ColorStateList.valueOf(ink); if (glassy) icon.setPadding(dp(2), dp(2), dp(2), dp(2)); addView(icon, LinearLayout.LayoutParams(dp(if (glassy) 26 else 24), dp(if (glassy) 26 else 24)).apply { marginEnd = dp(if (glassy) 12 else 16) }) }
             else if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(if (glassy) 26 else 28), dp(if (glassy) 26 else 28)).apply { marginEnd = dp(12) })
             addView(TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = row.label; textSize = if (glassy) 16f else 15f; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))

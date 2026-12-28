@@ -253,7 +253,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         look(root); editing?.show()
     }
-    /** Once a second, for the clocks that are on the screen right now. Those on a folder have no hand for that: see [app.miralauncher.icons.Icons.calm]. */
+    /** Once a second, for clocks on the screen right now that have to be drawn anew for it. Most only have a hand turned, which goes on by itself. */
     private val second: Runnable = object : Runnable {
         override fun run() {
             val all = app.icons.ticking()
@@ -262,7 +262,7 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
     /** A clock that nobody sees stands still. Whatever brings it back, such as the drawer, a folder, another page or coming home: it is right from the first frame on. */
-    private fun upToDate() { val all = app.icons.behind(); if (all.isNotEmpty()) clocksSeen(all).let { if (it.isNotEmpty()) app.icons.catchUp(it) } }
+    private fun upToDate() { app.icons.turning.look(); val all = app.icons.behind(); if (all.isNotEmpty()) clocksSeen(all).let { if (it.isNotEmpty()) app.icons.catchUp(it) } }
     /** Which of [all] are on the screen. */
     internal fun clocksSeen(all: Set<Bitmap>): Set<Bitmap> {
         val seen = HashSet<Bitmap>(); val r = Rect()
@@ -680,7 +680,7 @@ class LauncherActivity : AppCompatActivity() {
     /** Small pictures of the first things in a folder that looks like this. One in it looks the same and shows its own contents, down to [depth] levels. All of that is added to [inside]. */
     private fun preview(folder: Item, look: FolderLook, style: CellStyle, depth: Int, inside: MutableSet<Bitmap>): List<Bitmap> = if (depth == 0) emptyList() else
         contentsOf(folder).let { all -> FolderShape.pick(all, FolderShape.room(look.preview), app.prefs[P.folderCols].let { if (app.prefs[P.folderStyle] == "IMMERSIVE") it else FolderShape.columns(all.size, it) }, ::previewRank) }.map { x ->
-            if (x.type != ItemType.FOLDER) app.icons.calm(app.icons.of(app.store.owner(x)))
+            if (x.type != ItemType.FOLDER) app.icons.of(app.store.owner(x))
             else ownIcon(x) ?: createBitmap(app.icons.size, app.icons.size).also { b ->
                 IconView(this, style).run { alone = true; this.folder = preview(x, look.inner, style, depth - 1, inside).also { inside += it }; folderLook = look.inner; layout(0, 0, b.width, b.height); draw(Canvas(b)) }
             }
@@ -777,7 +777,7 @@ class LauncherActivity : AppCompatActivity() {
         override fun onDraw(c: Canvas) {
             c.drawColor((0x24 * focus).toInt() shl 24); if (!out) return
             c.save(); c.translate(at.left.toFloat(), at.top.toFloat())
-            if (v is IconView) { val b = v.iconBounds(); val k = 1 + .06f * focus; c.scale(k, k, b.centerX(), b.centerY()); v.drawAtRest(c) } else v.draw(c)
+            if (v is IconView) { val b = v.iconBounds(); val k = 1 + .06f * focus; c.scale(k, k, b.centerX(), b.centerY()); v.drawAtRest(c, this) } else v.draw(c)
             c.restore()
         }
     }

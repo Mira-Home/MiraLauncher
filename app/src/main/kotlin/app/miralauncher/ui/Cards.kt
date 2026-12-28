@@ -190,7 +190,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         c.main?.let { t -> setOnClickListener { l.actions.open(t) } }
         if (name.isNotEmpty() || c.main != null) addView(LinearLayout(l).apply {
             gravity = Gravity.CENTER_VERTICAL
-            c.main?.let { addView(ImageView(l).apply { setImageBitmap(l.app.icons.of(it)) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) }) }
+            c.main?.let { addView(ImageView(l).apply { setImageDrawable(l.app.icons.of(it)?.let(l.app.icons::image)) }, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) }) }
             addView(words(name, 16f), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         })
         if (c.widget.isNotEmpty()) widget(c, i)
@@ -199,7 +199,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
             for (t in c.buttons) addView(LinearLayout(l).apply {
                 orientation = VERTICAL; gravity = Gravity.CENTER; val says = PickerActivity.describe(l, t); contentDescription = says
                 background = Look.pressable(Color.TRANSPARENT, dp(12).toFloat()); setOnClickListener { l.actions.open(t) }; setPadding(0, dp(4), 0, dp(4))
-                addView(ImageView(l).apply { setImageBitmap(l.app.icons.of(t)) }, LayoutParams(dp(36), dp(36))); addView(words(says, 11f, true).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER })
+                addView(ImageView(l).apply { setImageDrawable(l.app.icons.of(t)?.let(l.app.icons::image)) }, LayoutParams(dp(36), dp(36))); addView(words(says, 11f, true).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER })
             }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         })
     }

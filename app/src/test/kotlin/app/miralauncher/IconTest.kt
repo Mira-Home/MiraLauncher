@@ -21,6 +21,7 @@ import app.miralauncher.icons.Icons
 import app.miralauncher.icons.Kept
 import app.miralauncher.icons.Layers
 import app.miralauncher.icons.Moving
+import app.miralauncher.icons.Tick
 import app.miralauncher.icons.Pictures
 import app.miralauncher.model.AppOverride
 import app.miralauncher.model.P
@@ -365,7 +366,7 @@ class IconTest {
     /** What a pack has for the app comes first and is larger, and all of it is in its usual place as well. What moves does so while it is looked at. */
     @Test @Config(qualifiers = "w360dp-h1000dp") fun iconsForTheAppComeFirst() {
         val opened = org.robolectric.Robolectric.buildActivity(PickerActivity::class.java, PickerActivity.icon(app)).setup(); val a = opened.get(); app.prefs[P.clockSeconds] = true; var picked = ""
-        val clock = Moving("t", true, true, true) { t, s -> android.graphics.drawable.ColorDrawable(if (s) Color.rgb(t.second * 4, 90, 90) else Color.RED) }
+        val clock = Moving("t", true, true, true) { t, s -> android.graphics.drawable.ColorDrawable(if (s == Tick.DRAWN) Color.rgb(t.second * 4, 90, 90) else Color.RED) }
         fun still(n: String) = IconChoice(n) { Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888).apply { eraseColor(n.hashCode() or 0xFF000000.toInt()) } }
         fun moving() = IconChoice("Watch", alive = clock) { app.icons.now(clock) }
         val g = IconGrid(a, listOf(still("Alarm"), still("Bank"), still("Mail"), moving()), true, listOf(Made("Made for Watch", listOf(moving(), still("Watch 2"))))) { picked = it.name }

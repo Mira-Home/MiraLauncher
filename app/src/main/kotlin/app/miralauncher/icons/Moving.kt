@@ -51,12 +51,15 @@ class Hands(val hour: Int, val minute: Int, val second: Int, val atHour: Int, va
     }
 }
 
+/** What becomes of the hand for the seconds: a clock has none, or it has one that is drawn [APART] from it, or it is part of the picture. */
+enum class Tick { NONE, APART, DRAWN }
+
 /** An icon that shows the date, the time or the weather. Every kind has a [name], which stands in place of a picture where the user has chosen it for something. */
-class Moving(val name: String, private val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, /** Whether it has a hand for the seconds. */ val ticks: Boolean, /** For one that shows the weather: what it is now. */ private val weather: (() -> Any)? = null, private val make: (LocalDateTime, Boolean) -> Drawable?) {
+class Moving(val name: String, private val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, /** Whether it has a hand for the seconds. */ val ticks: Boolean, /** For one that shows the weather: what it is now. */ private val weather: (() -> Any)? = null, private val apart: Boolean = false, private val make: (LocalDateTime, Tick) -> Drawable?) {
     /** [seconds]: with the hand for them, if it has one. */
-    fun draw(t: LocalDateTime, seconds: Boolean = false) = make(t, seconds && ticks)
-    /** The same one, but without a hand for the seconds. */
-    fun calm() = Moving(name, clock, packed, false, weather, make)
+    fun draw(t: LocalDateTime, seconds: Boolean = false) = make(t, if (seconds && ticks) Tick.DRAWN else if (seconds && apart) Tick.APART else Tick.NONE)
+    /** The same one without its hand for the seconds. [apart]: as that is drawn on it. */
+    fun calm(apart: Boolean = false) = Moving(name, clock, packed, false, weather, apart, make)
     /** The same for as long as the icon looks the same. */
     fun moment(t: LocalDateTime, seconds: Boolean = false): Any = weather?.invoke() ?: if (clock) t.truncatedTo(if (seconds && ticks) ChronoUnit.SECONDS else ChronoUnit.MINUTES) else t.toLocalDate()
     val ofWeather get() = weather != null
@@ -96,7 +99,7 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
             val ink = if (kind.endsWith("light")) 0xFF23262E.toInt() else 0xFFFFFFFF.toInt()
             val clock = kind.startsWith("clock"); val accent = if (dark) 0xFFFF7A63.toInt() else 0xFFE5533D.toInt()
             return Moving("own|$kind", clock, false, clock) { t, seconds ->
-                fun front(ink: Int, accent: Int) = Sketch { c, p -> if (clock) face(c, p, t, ink, accent, seconds) else sheet(c, p, t.toLocalDate(), ink, accent) }
+                fun front(ink: Int, accent: Int) = Sketch { c, p -> if (clock) face(c, p, t, ink, accent, seconds != Tick.NONE, seconds == Tick.DRAWN) else sheet(c, p, t.toLocalDate(), ink, accent) }
                 layered(if (dark) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, DARK) else ColorDrawable(back), front(ink, if (!clock && kind.endsWith("blue")) ink else accent), front(-1, -1))
             }
         }
@@ -111,7 +114,7 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
             p.color = accent; p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); line(d.dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, l).uppercase(l), 14f, 40f, 42f)
             p.color = ink; line(String.format(l, "%d", d.dayOfMonth), 40f, 50f, 76f)
         }
-        private fun face(c: Canvas, p: Paint, t: LocalDateTime, ink: Int, accent: Int, seconds: Boolean) {
+        private fun face(c: Canvas, p: Paint, t: LocalDateTime, ink: Int, accent: Int, seconds: Boolean, drawn: Boolean) {
             p.strokeCap = Paint.Cap.ROUND
             fun ray(turn: Float, from: Float, to: Float, wide: Float, color: Int) {
                 val a = turn * 2 * PI - PI / 2; p.strokeWidth = wide; p.color = color
@@ -121,7 +124,7 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
             ray((t.hour % 12 + t.minute / 60f) / 12, 0f, 14f, 4.4f, ink); ray(t.minute / 60f, 0f, 22f, 3f, if (seconds) ink else accent)
             p.color = ink; c.drawCircle(54f, 54f, 3f, p)
             // Starts a little behind the middle, as on a real clock.
-            if (seconds) { ray(t.second / 60f, -6f, 25f, 1.5f, accent); p.color = accent; c.drawCircle(54f, 54f, 1.8f, p) }
+            if (drawn) { ray(t.second / 60f, -6f, 25f, 1.5f, accent); p.color = accent; c.drawCircle(54f, 54f, 1.8f, p) }
         }
 
         /** The app's own icon, if it says that it has one that moves, in the way that Android's own launcher understands. */
@@ -142,7 +145,7 @@ class Moving(val name: String, private val clock: Boolean, /** Drawn like any ic
             val clock = whole?.getInt("${CLOCK}LEVEL_PER_TICK_ICON_ROUND", 0) ?: 0
             if (clock == 0) return null
             val hands = whole!!.run { Hands(getInt("${CLOCK}HOUR_LAYER_INDEX", -1), getInt("${CLOCK}MINUTE_LAYER_INDEX", -1), getInt("${CLOCK}SECOND_LAYER_INDEX", -1), getInt("${CLOCK}DEFAULT_HOUR", 0), getInt("${CLOCK}DEFAULT_MINUTE", 0), getInt("${CLOCK}DEFAULT_SECOND", 0)) }
-            return Moving(name, true, false, hands.second >= 0) { t, seconds -> (picture(clock) as? AdaptiveIconDrawable ?: Layers.read(res, clock))?.let { hands.set(it, t, seconds) } }
+            return Moving(name, true, false, hands.second >= 0) { t, seconds -> (picture(clock) as? AdaptiveIconDrawable ?: Layers.read(res, clock))?.let { hands.set(it, t, seconds == Tick.DRAWN) } }
         }
     }
 
