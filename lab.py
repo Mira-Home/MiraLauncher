@@ -36,7 +36,7 @@ def round_(what, bits):
     fresh(bits); a = threads(); start = sum(a.values()); icons = sum(v for t, v in a.items() if t[1] == 'icons')
     fresh(bits); a = threads(); start = sum(a.values()); icons = sum(v for t, v in a.items() if t[1] == 'icons'); R.setdefault('start', {})[what] = dict(all=start, icons=icons, draw=sum(v for t, v in a.items() if t[1] == 'RenderThread')); say('LAB', what, 'start', R['start'][what])
     timed(what, 'pages', 12, pages); timed(what, 'folder', 6, folder); timed(what, 'menu', 6, menu); timed(what, 'drawer', 4, drawer); look(what)
-n = find('Everything'); at = mid(box(n)); [f(i) for f in (pages, drawer, folder) for i in (0, 1)]
+home(3); n = find('Everything'); at = mid(box(n)); [f(i) for f in (pages, drawer, folder) for i in (0, 1)]
 subprocess.run(['adb', 'shell', f'cmd package compile -m speed-profile -f {N}'], timeout=400)
 round_('without glass', 0)
 S = json.load(open('strings.json')); sh(f'am start -W -n {N}/.settings.ImportActivity --es ready_theme 0'); time.sleep(3)
