@@ -1,6 +1,6 @@
 """What a home screen app costs while it is used as people use one: memory, processor time and how smooth it is. The same steps for each app."""
 import re, time, json, os
-def run(N, d, say, sh, home, find, box, mid, W, H, name, searches=False, rounds=40):
+def run(N, d, say, sh, home, find, box, mid, W, H, name, searches=False, rounds=40, far=1):
     out = dict(name=name); UP = [(.7, .3, .12)]; up = lambda: (d.swipe(W // 2, int(H * UP[0][0]), W // 2, int(H * UP[0][1]), UP[0][2]), time.sleep(1.1))
     def pids(): return [l.split()[0] for l in sh('ps -A -o PID,NAME').splitlines() if len(l.split()) == 2 and (l.split()[1] == N or l.split()[1].startswith(N + ':'))]
     def cpu():
@@ -29,7 +29,7 @@ def run(N, d, say, sh, home, find, box, mid, W, H, name, searches=False, rounds=
         up()
         for _ in range(3): d.swipe(W // 2, int(H * .8), W // 2, int(H * .3), .1); time.sleep(.5)
         d.press('home'); time.sleep(1.2)
-    def pages(i): a, b = (.9, .1) if i % 2 == 0 else (.1, .9); d.swipe(int(W * a), int(H * .5), int(W * b), int(H * .5), .12); time.sleep(.9)
+    def pages(i): a, b = (.9, .1) if i % (2 * far) < far else (.1, .9); d.swipe(int(W * a), int(H * .5), int(W * b), int(H * .5), .12); time.sleep(.9)
     def folder(i): n = SPOT['Everything']; d.click(*n); time.sleep(1.1); d.press('back'); time.sleep(.9)
     def names(): return len(set(re.findall(r'(?:text|content-desc)="([^"]+)"', d.dump_hierarchy(compressed=False).replace('&#10;', ' '))))
     def shot(k): d.screenshot().convert('RGB').resize((W // 3, H // 3)).save(f'out/bench_{re.sub("[^A-Za-z0-9]+", "_", name)}{k}.jpg', quality=75)
@@ -62,7 +62,7 @@ def run(N, d, say, sh, home, find, box, mid, W, H, name, searches=False, rounds=
     home(); time.sleep(5); note('memory used', mem())
     sh('am start -n com.android.settings/.Settings'); time.sleep(45); a = cpu(); time.sleep(60); note('a minute behind another app', dict(cpu_ms=cpu() - a)); note('memory behind another app', mem(False)); d.press('home'); time.sleep(3); home()
     def lots(n):
-        for i in range(n): drawer(i); pages(0); pages(1); folder(i) if SPOT else None
+        for i in range(n): drawer(i); [pages(j) for j in range(2 * far)]; folder(i) if SPOT else None
         home(); time.sleep(4)
     for q in (1, 2, 3): lots(rounds // 2); note(f'memory after {q * (rounds // 2)} more rounds', mem())
     note('same process all along', len(pids()) == 1); return out

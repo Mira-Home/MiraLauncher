@@ -183,7 +183,7 @@ def page(name, at=0):
     if 'Error' in o or 'SettingsActivity' not in focus(): say('page', name, 'did not open', o, focus())
 
 def begin():
-    names = layout(); adb('push', 'walk.mirabackup', '/data/local/tmp/walk.mirabackup')
+    names = layout(); given = os.environ.get('BACKUP') or 'walk.mirabackup'; adb('push', given, '/data/local/tmp/walk.mirabackup') # Mira knows a backup by what is in it, not by its name
     sh(f'mkdir -p {DATA}/files; cp /data/local/tmp/walk.mirabackup {DATA}/files/; chown $(stat -c %u:%g {DATA}) {DATA}/files {DATA}/files/walk.mirabackup; restorecon -R {DATA}/files')
     d.press('home'); time.sleep(4); save(shot(), '00 first start')
     sh(f'am start -W -n {N}/.settings.ImportActivity -a android.intent.action.VIEW -d file://{DATA}/files/walk.mirabackup -t application/octet-stream'); time.sleep(3)
