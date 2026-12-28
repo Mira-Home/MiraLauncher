@@ -34,7 +34,7 @@ def still(look, what, apk):
     d.press('home'); time.sleep(8); [d.swipe(int(W * a), H // 2, int(W * (1 - a)), H // 2, .12) or time.sleep(1) for a in (.9, .1)]
     subprocess.run(['adb', 'shell', f'cmd package compile -m speed-profile -f {N}'], timeout=400); sh(f'am force-stop {N}'); time.sleep(2); d.press('home'); time.sleep(25)
     save(shot(), f'{look} {what}'); measure(f'{look} | {what} | on a folder')
-    d.swipe(int(W * .9), H // 2, int(W * .1), H // 2, .12); time.sleep(3); save(shot(), f'{look} {what} page 2'); measure(f'{look} | {what} | on the page'); home(2)
+    d.swipe(int(W * .9), H // 2, int(W * .1), H // 2, .12); time.sleep(3); save(shot(), f'{look} {what} page 2'); time.sleep(5.5); save(shot(), f'{look} {what} page 2 later'); measure(f'{look} | {what} | on the page'); home(2)
 order = [('before', 'earlier.apk'), ('now', 'mira.apk')]; order = order if sys.argv[1].split()[1] == '1' else order[::-1]
 for k, f in order: still('plain', k, f)
 stop(); inject({'icon_pack': 'loaded.pack'}); d.press('home'); time.sleep(15); say('pack now?', prefs().get('icon_pack'))
