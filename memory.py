@@ -26,7 +26,7 @@ def put(change):
         swap(f'cat /data/local/tmp/n.xml > {X}'); now = sh(f'cat {X}')
         if all(f'name="{k}"' in now for k in change): break
     d.press('home'); time.sleep(5); now = sh(f'cat {X}'); say('stored', {k: (re.search(r'name="%s"[^\n]*' % re.escape(k), now) or [''])[0] for k in change})
-DOCKSCREEN = False
+DOCKSCREEN = True
 def fill():
     apps = {}
     for l in sh('cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER').splitlines():
@@ -45,6 +45,10 @@ def fill():
     adb_push('\n'.join(q), '/data/local/tmp/q.sql'); say(swap(f'sqlite3 {DB} < /data/local/tmp/q.sql')); d.press('home'); time.sleep(6)
     say('after', sh(f"sqlite3 {DB} 'select _id,title,container,screen,cellX,cellY,itemType from favorites'"))
 put({'screen_orientation': 'UNSPECIFIED'}); fill()
-if len([n for n in mine(tree()) if box(n)[1] > H * .7 and n.get('long-clickable') == 'true']) < 5: say('dock not full, trying places as screens'); DOCKSCREEN = True; fill()
+if len([n for n in mine(tree()) if box(n)[1] > H * .7 and n.get('long-clickable') == 'true']) < 5: say('dock not full, trying without places as screens'); DOCKSCREEN = False; fill()
 home(); record('Nova filled')
-bench.run(N, d, say, sh, home, find, box, mid, W, H, sys.argv[1] + ' on 36'); say('done in', int(time.time() - T0))
+bench.run(N, d, say, sh, home, find, box, mid, W, H, 'Nova on 36', rounds=24); say('done in', int(time.time() - T0))
+# Then Mira on the same emulator, without and with glass, as one machine is faster than another.
+sh(f'am force-stop {N}'); common.log.flush()
+for kind in ('plain', 'glass'):
+    subprocess.run([sys.executable, 'memory.py', f'memory {kind} beside'], cwd='mira', env=dict(os.environ, ROUNDS='24')); subprocess.run(f'mkdir -p out/{kind}; cp -r mira/out/. out/{kind}/; rm -rf mira/out', shell=True)

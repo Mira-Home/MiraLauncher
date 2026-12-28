@@ -1,6 +1,6 @@
 name: Nova walkthrough
 on: { push: { branches: [claude/nova-walkthrough] } }
-permissions: { contents: write } # only so that it can see the draft release that holds Nova 9; nothing here writes
+permissions: { contents: write, actions: read } # only so that it can see the draft release that holds Nova 9; nothing here writes
 concurrency: { group: more, cancel-in-progress: true }
 jobs:
   walk:
@@ -9,9 +9,9 @@ jobs:
       max-parallel: 13
       matrix:
         nova: [9]
-        part: ["memory 1", "memory 2"]
+        part: ["memory 1", "memory 2", "memory 3"]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
       - env: { GH_TOKEN: "${{ github.token }}", PART: "${{ matrix.part }}", NOVA: "${{ matrix.nova }}", PRIME_1: "${{ secrets.NOVA_PRIME_1 }}", PRIME_2: "${{ secrets.NOVA_PRIME_2 }}" }
@@ -33,6 +33,10 @@ jobs:
           fi
           pip install -q uiautomator2 pillow
           case "$PART" in memory*) mkdir packs; while read -r sum file; do curl -fsSL --retry 3 -o "packs/$file" "https://f-droid.org/repo/$file"; echo "$sum  packs/$file" | sha256sum -c; done < bench_packs.txt; python3 many.py;; esac
+          # Mira as its own walkthrough built it last, to run beside Nova.
+          case "$PART" in memory*) git clone -q --depth 1 -b claude/mira-walkthrough-2 "https://github.com/$GITHUB_REPOSITORY" mira
+            run=52204220754; echo "Mira from $run"
+            for i in $(seq 40); do gh run download "$run" -R "$GITHUB_REPOSITORY" -n app -D mira && break; sleep 30; done; ls mira/*.apk; mkdir -p mira/packs;; esac
           if [ "$PART" = packs ]; then
             mkdir packs; while read -r sum file; do curl -fsSL --retry 3 -o "packs/$file" "https://f-droid.org/repo/$file"; echo "$sum  packs/$file" | sha256sum -c; done < packs.txt
             for f in packs/*.apk; do $tools/aapt2 dump badging "$f" 2>/dev/null | python3 -c "import sys,re;s=sys.stdin.read();print(re.search(r\"package: name='([^']*)\",s)[1]+'\t'+re.search(r\"application-label:'([^']*)\",s)[1])"; done | tee names.tsv

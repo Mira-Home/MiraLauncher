@@ -1,7 +1,7 @@
 """What a home screen app costs while it is used as people use one: memory, processor time and how smooth it is. The same steps for each app."""
 import re, time, json, os
 def run(N, d, say, sh, home, find, box, mid, W, H, name, searches=False, rounds=40):
-    out = dict(name=name); up = lambda: (d.swipe(W // 2, int(H * .7), W // 2, int(H * .3), .12), time.sleep(1.1))
+    out = dict(name=name); UP = [(.7, .3, .12)]; up = lambda: (d.swipe(W // 2, int(H * UP[0][0]), W // 2, int(H * UP[0][1]), UP[0][2]), time.sleep(1.1))
     def pids(): return [l.split()[0] for l in sh('ps -A -o PID,NAME').splitlines() if len(l.split()) == 2 and (l.split()[1] == N or l.split()[1].startswith(N + ':'))]
     def cpu():
         """Milliseconds of processor time so far."""
@@ -31,12 +31,26 @@ def run(N, d, say, sh, home, find, box, mid, W, H, name, searches=False, rounds=
         d.press('home'); time.sleep(1.2)
     def pages(i): a, b = (.9, .1) if i % 2 == 0 else (.1, .9); d.swipe(int(W * a), int(H * .5), int(W * b), int(H * .5), .12); time.sleep(.9)
     def folder(i): n = SPOT['Everything']; d.click(*n); time.sleep(1.1); d.press('back'); time.sleep(.9)
+    def names(): return len(set(re.findall(r'(?:text|content-desc)="([^"]+)"', d.dump_hierarchy(compressed=False).replace('&#10;', ' '))))
+    def shot(k): d.screenshot().convert('RGB').resize((W // 3, H // 3)).save(f'out/bench_{re.sub("[^A-Za-z0-9]+", "_", name)}{k}.jpg', quality=75)
+    def sure():
+        """Nothing counts unless the drawer, the pages and the folder really open."""
+        home(); time.sleep(1); there = names()
+        for way in ((.7, .3, .12), (.72, .25, .15), (.62, .15, .12), (.72, .2, .3), (.6, .1, .2)):
+            UP[0] = way; up(); time.sleep(.6); now = names()
+            if now >= there + 15: break
+            home(); time.sleep(1)
+        else: say('THE DRAWER DOES NOT OPEN')
+        shot('_drawer'); say('names at home', there, 'in the drawer', now, 'by', UP[0]); d.press('home'); time.sleep(1.5); back = names(); say('back home', back, 'OK' if abs(back - there) < 5 else 'NOT AT HOME')
+        if SPOT: d.click(*SPOT['Everything']); time.sleep(1.2); shot('_folder'); say('in the folder', names()); d.press('back'); time.sleep(1); say('back home', names())
     for k in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'): sh(f'settings put global {k} 1')
     sh(f'cmd package compile -m speed -f {N}', ); home(); n = find('Everything'); SPOT = {'Everything': mid(box(n))} if n is not None else {}; say('folder at', SPOT)
     # From nothing: what it takes until all icons are there.
-    sh(f'am force-stop {N}'); d.press('home'); time.sleep(50); home(); note('start', dict(cpu_ms=cpu())); note('memory fresh', mem()); d.screenshot().convert('RGB').resize((W // 3, H // 3)).save(f'out/bench_{re.sub("[^A-Za-z0-9]+", "_", name)}.jpg', quality=75)
+    
+    for k in ('first start', 'start'): sh(f'am force-stop {N}'); time.sleep(2); d.press('home'); time.sleep(50); home(); note(k, dict(cpu_ms=cpu()))
+    note('memory fresh', mem()); shot('')
     a = cpu(); time.sleep(60); note('a minute of nothing', dict(cpu_ms=cpu() - a))
-    timed('drawer', 12, drawer); up(); time.sleep(.5); d.screenshot().convert('RGB').resize((W // 3, H // 3)).save(f'out/bench_{re.sub("[^A-Za-z0-9]+", "_", name)}_drawer.jpg', quality=75); d.press('home'); time.sleep(1)
+    sure(); timed('drawer', 12, drawer); say('after the drawer', names())
     timed('pages', 24, pages); home()
     if SPOT: timed('folder', 12, folder)
     if searches:
