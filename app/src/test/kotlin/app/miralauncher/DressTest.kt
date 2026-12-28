@@ -403,12 +403,12 @@ class DressTest {
     }
 
     @Test fun theSettingsShowEachLook() {
-        use("chalk"); val a = org.robolectric.Robolectric.buildActivity(SettingsScreen::class.java).setup().get()
+        use("chalk"); val opened = org.robolectric.Robolectric.buildActivity(SettingsScreen::class.java).setup(); val a = opened.get()
         val row = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; Dress.all.chunked(2).forEach { two -> addView(LinearLayout(a).apply { two.forEach { addView(widgetTile(a, it), LinearLayout.LayoutParams(a.dp(150), a.dp(110))) } }) } }; a.setContentView(row); settle()
         val seen = row.all().filterIsInstance<TextView>().filter { it.textSize > a.dp(16) }.map { it.currentTextColor }.toList(); assertEquals(4, seen.size); assertEquals(0xFF1D2433.toInt(), seen[0]); assertEquals("in the theme's ink", app.prefs[P.folderCell.labelColor], seen[1])
         val faint = row.all().filterIsInstance<TextView>().filter { it.textSize < a.dp(16) }.map { it.currentTextColor }.toList(); assertEquals("a grey is one even if it is a little blue", app.prefs[P.folderCell.labelColor] and 0xFFFFFF, faint[1] and 0xFFFFFF)
         val skies = row.all().filterIsInstance<ImageView>().toList(); assertEquals(listOf(false, false, true, true), skies.map { it.drawable is Dress.Piece }); assertTrue("one in its own colours, one clear", skies[3].seen().chroma() > skies[2].seen().chroma() + 10)
-        createBitmap(row.width, a.dp(220)).also { row.draw(Canvas(it)) }.save("dress-tiles")
+        createBitmap(row.width, a.dp(220)).also { row.draw(Canvas(it)) }.save("dress-tiles"); opened.close()
     }
 
     /** From before there was such a choice. */
