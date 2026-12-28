@@ -163,6 +163,8 @@ lines that were added since the one before it, and a release lists all of its se
 - A shortcut of an app that you took off the home screen stayed in the search and in the app's popup for good, even once the app no longer offered
   it. So the same chat could be there twice, with one of them leading nowhere.
 - A shortcut that you put on the home screen, in a folder or on a gesture stays when its app later offers others in its place.
+- Some icons were nothing but a white tile in glass and in one color. Their app brings an empty or completely filled picture for themed icons.
+  Mira now makes its own from the icon then.
 
 ## 0.4.0
 

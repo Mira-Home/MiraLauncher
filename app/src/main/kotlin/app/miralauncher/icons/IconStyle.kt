@@ -233,6 +233,21 @@ object IconStyle {
         return n / px.size.toFloat()
     }
 
+    /**
+     * The one-colour picture that an app brings, unless it says nothing: some are empty, and others a filled square, or all of the icon with its tile.
+     * What is drawn on such an icon would be gone.
+     */
+    private fun brought(mono: Bitmap, px: IntArray, w: Int): FloatArray? {
+        val all = pixels(mono).let { p -> FloatArray(p.size) { Color.alpha(p[it]) / 255f } }
+        return all.takeIf {
+            same("brought") {
+                val seen = FloatArray(px.size) { if (Color.alpha(px[it]) > 200) all[it] else 0f }; val most = seen.max(); val solid = px.count { Color.alpha(it) > 200 }
+                if (most > 0) for (i in seen.indices) seen[i] /= most
+                seen.sum() > .01f * solid && (seen.count { it >= FULL } < .6f * solid || lost(px, seen, w) < LOST)
+            }
+        }
+    }
+
     /** The picture without holes. What has the colour of the tile in the middle of it, such as a reflection or teeth, belongs to it. */
     private fun whole(px: IntArray, part: FloatArray, w: Int): FloatArray {
         val out = part.copyOf(); val inside = inside(px, w)
@@ -300,8 +315,9 @@ object IconStyle {
     fun glyph(icon: Bitmap, layers: Layers?, mono: Bitmap?, shape: Path, tile: Int, ink: Int, shaded: Float = 0f, flat: Boolean = false): Bitmap {
         val w = icon.width
         var found: Parts? = null
-        val amount = if (mono != null) pixels(mono).let { p -> FloatArray(p.size) { Color.alpha(p[it]) / 255f } } else {
-            val px = pixels(icon); val x = parts(px, layers, w); found = x; val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5
+        val px = pixels(icon); val brought = mono?.let { brought(it, px, w) }
+        val amount = brought ?: run {
+            val x = parts(px, layers, w); found = x; val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5
             // A photo keeps its light and dark, but there is more of the tile than of the other colour.
             if (x.photo) lean(natural(px, x.part, pale), x.part, w) else tones(px, x, w, pale, shaded, flat)
         }
@@ -393,8 +409,8 @@ object IconStyle {
     fun glass(icon: Bitmap, layers: Layers?, mono: Bitmap?, shape: Path, kind: String): Bitmap {
         val w = icon.width; val h = icon.height; val px = pixels(icon)
         val colored = kind == "GLASS_COLOR"; val smoky = kind == "GLASS"
-        val brought = if (colored) null else mono?.let(::pixels)
-        val x = if (brought != null) Parts(FloatArray(px.size) { Color.alpha(brought[it]) / 255f }, 0, false) else parts(px, layers, w)
+        val brought = if (colored) null else mono?.let { brought(it, px, w) }
+        val x = if (brought != null) Parts(brought, 0, false) else parts(px, layers, w)
         // White alone would leave nothing but the outline of a camera, so light stays light in there and dark stays dark.
         val much = when {
             colored || brought != null -> x.part

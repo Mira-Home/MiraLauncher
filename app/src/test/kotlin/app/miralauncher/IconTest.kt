@@ -17,6 +17,7 @@ import app.miralauncher.icons.Glass
 import app.miralauncher.icons.IconPack
 import app.miralauncher.settings.Made
 import app.miralauncher.icons.IconShapes
+import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Icons
 import app.miralauncher.icons.Kept
 import app.miralauncher.icons.Layers
@@ -353,6 +354,25 @@ class IconTest {
         val p = pack("<iconback img1=\"gone\" img2=\"ic_lock\" img3=\"gone_too\"/>")
         for (seed in -4..4) assertNotNull("$seed", p.back(seed))
         assertNull(pack("<iconback img1=\"gone\"/>").back(1))
+    }
+
+    /** Some apps bring a filled square for themed icons, or nothing at all. The icon itself has more to say then. */
+    @Test fun aPictureInOneColourThatSaysNothingIsLeftOut() {
+        val n = 200; val shape = IconShapes.path("SQUARE", n.toFloat()); fun made(f: (Canvas) -> Unit) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { f(Canvas(it)) }
+        fun bar(c: Canvas, color: Int, how: android.graphics.PorterDuff.Mode? = null) = c.drawRect(40f, 85f, 160f, 115f, Paint().apply { this.color = color; how?.let { xfermode = android.graphics.PorterDuffXfermode(it) } })
+        val icon = made { it.drawColor(0xFF30A020.toInt()); bar(it, Color.WHITE) }; val layers = IconStyle.Layers(made { it.drawColor(0xFF30A020.toInt()) }, made { bar(it, Color.WHITE) })
+        val full = made { it.drawColor(Color.BLACK) }; val inset = made { it.drawRect(12f, 12f, 188f, 188f, Paint()) }; val half = made { it.drawColor(0x80000000.toInt()) }; val none = made { }
+        val cut = made { it.drawColor(Color.BLACK); bar(it, 0, android.graphics.PorterDuff.Mode.CLEAR) }; val dot = made { it.drawCircle(100f, 50f, 20f, Paint()) }
+        for (style in listOf("LIQUID", "GLASS", "GLYPH")) {
+            /** Whether the ink is on the bar, beside it, and where the dot is. */
+            fun ink(mono: Bitmap?): List<Boolean> {
+                val b = if (style == "GLYPH") IconStyle.glyph(icon, layers, mono, shape, Color.BLACK, Color.WHITE) else made { it.drawColor(Color.BLACK); it.drawBitmap(IconStyle.glass(icon, layers, mono, shape, style), 0f, 0f, null) }
+                return listOf(100 to 100, 100 to 150, 100 to 50).map { (x, y) -> Color.green(b.getPixel(x, y)) > 190 }
+            }
+            assertEquals("$style, without one", listOf(true, false, false), ink(null))
+            for ((what, mono) in listOf("a filled one" to full, "a smaller square" to inset, "half see-through" to half, "an empty one" to none)) assertEquals("$style, $what", listOf(true, false, false), ink(mono))
+            assertEquals("$style, with the bar cut out", listOf(false, true, true), ink(cut)); assertEquals("$style, with a symbol of its own", listOf(false, false, true), ink(dot))
+        }
     }
 
     @Test fun iconsAreChosenByLetter() {
