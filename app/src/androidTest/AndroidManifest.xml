@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Stands in for an app with icons that show the date and the time, and for an icon pack for the weather. It has no entry in the app drawer. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
         <meta-data android:name="org.breezyweather.DRAWABLE_FILTER" android:resource="@xml/test_weather" />
         <activity android:name="app.miralauncher.test.Weather" android:exported="true"><intent-filter><action android:name="org.breezyweather.ICON_PROVIDER" /></intent-filter></activity>
@@ -17,6 +18,7 @@
         <activity android:name="app.miralauncher.test.NovaCalendar" android:exported="false">
             <meta-data android:name="com.teslacoilsw.launcher.calendarIconArray" android:resource="@array/test_days" />
         </activity>
+        <receiver android:name="app.miralauncher.TestNotifier" android:exported="true" />
         <receiver android:name="app.miralauncher.TestWidget" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/test_widget" /></receiver>
     </application>
 </manifest>

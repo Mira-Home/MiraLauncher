@@ -386,9 +386,9 @@ class LauncherTest {
         } finally { mine.removeAllDynamicShortcuts(); app.apps.launcherApps.pinShortcuts(pkg, emptyList(), me); layout(); device.pressHome() }
     }
 
-    /** With notifications of the shell's, which is an app like any other here. While it is paused, Android hides them, but does not take them away. */
+    /** With notifications of the tests' own app. While it is paused, Android hides them, but does not take them away. */
     @Test fun badgesGoWithTheirNotifications() {
-        assumeTrue(android.os.Build.VERSION.SDK_INT >= 30); val shell = "com.android.shell"; val me = android.content.ComponentName(ins.targetContext, BadgeService::class.java).flattenToString()
+        assumeTrue(android.os.Build.VERSION.SDK_INT >= 28); val other = ins.context.packageName; val me = android.content.ComponentName(ins.targetContext, BadgeService::class.java).flattenToString()
         fun home() = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<LauncherActivity>().firstOrNull()
         fun all(v: android.view.View): List<android.view.View> = listOf(v) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } }.orEmpty())
         fun badge() = onMain { home()?.window?.decorView?.let(::all)?.filterIsInstance<IconView>()?.firstOrNull { it.label == "Zebra" }?.badge }
@@ -396,11 +396,12 @@ class LauncherTest {
         fun wait(what: String, n: Int) { val end = System.currentTimeMillis() + LONG; while (badge() != n && System.currentTimeMillis() < end) Thread.sleep(100); assertEquals("$what$said", n, badge()); device.waitForIdle(); device.takeScreenshot(java.io.File(java.io.File(ins.targetContext.filesDir, "pictures").apply { mkdirs() }, "badge-${what.replace(' ', '-')}.png")) }
         try {
             sh("cmd notification allow_listener $me"); onMain { app.prefs[P.badgeStyle] = "COUNT" }
-            layout(folder(50, "Zebra", 1, 1), Item(title = "Shell", customTitle = true, target = Launchable.App(android.content.ComponentName(shell, "x")), container = 50)); wait("before", 0)
-            sh("cmd notification post -t One one first"); sh("cmd notification post -t Two two second"); wait("two", 2)
-            sh("pm suspend $shell"); wait("paused", 0); sh("pm unsuspend $shell"); wait("going on", 2)
-            onMain { BadgeService.instance!!.run { activeNotifications.filter { it.packageName == shell }.forEach { cancelNotification(it.key) } } }; wait("gone", 0)
-        } finally { sh("pm unsuspend $shell"); sh("cmd notification disallow_listener $me"); layout() }
+            layout(folder(50, "Zebra", 1, 1), Item(title = "Other", customTitle = true, target = Launchable.App(android.content.ComponentName(other, "x")), container = 50)); wait("before", 0)
+            if (android.os.Build.VERSION.SDK_INT >= 33) sh("pm grant $other android.permission.POST_NOTIFICATIONS")
+            sh("am broadcast -n $other/app.miralauncher.TestNotifier --ei count 2"); wait("two", 2)
+            sh("pm suspend $other"); assertTrue("Android pauses it$said", said.endsWith("state: true")); wait("paused", 0); sh("pm unsuspend $other"); wait("going on", 2)
+            onMain { BadgeService.instance!!.run { activeNotifications.filter { it.packageName == other }.forEach { cancelNotification(it.key) } } }; wait("gone", 0)
+        } finally { sh("pm unsuspend $other"); sh("cmd notification disallow_listener $me"); layout() }
     }
 
     @Test fun searchFindsFolders() {
