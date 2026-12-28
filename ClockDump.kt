@@ -22,9 +22,18 @@ class ClockDump {
         val clocks = c.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }.mapNotNull { a -> Moving.ofApp(c, a)?.takeIf { it.ticks } }
         fun save(d: Drawable?, name: String) { d ?: return; val b = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888); d.setBounds(0, 0, 432, 432); d.draw(Canvas(b)); File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         File(dir, "clocks.txt").writeText(clocks.joinToString("\n") { it.name } + "\ndensity ${c.resources.displayMetrics.densityDpi} size ${App.of(c).icons.size}")
-        for ((n, m) in clocks.withIndex()) for ((time, at) in listOf("six" to LocalDateTime.of(2026, 1, 1, 6, 0), "ten" to LocalDateTime.of(2026, 1, 1, 10, 8))) for (s in listOf(-1, 0, 8, 15, 22, 30, 38, 45, 55)) {
-            val d = (if (s < 0) m.calm(true).draw(at, true) else m.draw(at.withSecond(s), true)) as? AdaptiveIconDrawable ?: continue; val name = "clock$n-$time-$s"
-            save(d.background, "$name-back"); save(d.foreground, "$name-front"); if (android.os.Build.VERSION.SDK_INT >= 33) save(d.monochrome, "$name-mono")
+        val all = StringBuilder()
+        fun tell(d: Drawable?, name: String, depth: Int = 0) {
+            all.append("  ".repeat(depth) + name + " " + (d?.javaClass?.simpleName ?: "none"))
+            if (d is android.graphics.drawable.RotateDrawable) all.append(" from ${d.fromDegrees} to ${d.toDegrees} pivot ${d.pivotX} ${d.pivotY}")
+            if (d != null) all.append(" level ${d.level} size ${d.intrinsicWidth}x${d.intrinsicHeight}"); all.append("\n")
+            if (d is android.graphics.drawable.LayerDrawable) for (i in 0 until d.numberOfLayers) { tell(d.getDrawable(i), "$name.$i id ${d.getId(i).let { id -> if (id > 0) runCatching { now!!.getResourceEntryName(id) }.getOrDefault("?") else "-" }}", depth + 1); if (depth == 0) save(d.getDrawable(i), name + "-$i") }
+            else if (d is android.graphics.drawable.DrawableWrapper) tell(d.drawable, "in", depth + 1)
         }
+        for (m in clocks) { val pkg = m.name.substringAfter('|').substringBefore('/'); val a = c.packageManager.getApplicationInfo(pkg, android.content.pm.PackageManager.GET_META_DATA); val r = c.packageManager.getResourcesForApplication(a); now = r
+            all.append(m.name + " " + c.packageManager.getPackageInfo(pkg, 0).versionName + "\n"); for (k in a.metaData.keySet()) all.append("  $k = ${@Suppress("DEPRECATION") a.metaData.get(k)}\n")
+            val d = r.getDrawable(a.metaData.getInt("com.android.launcher3.LEVEL_PER_TICK_ICON_ROUND"), null) as AdaptiveIconDrawable; tell(d.background, "back"); tell(d.foreground, "front"); if (android.os.Build.VERSION.SDK_INT >= 33) tell(d.monochrome, "mono") }
+        File(dir, "layers.txt").writeText(all.toString())
     }
+    private var now: android.content.res.Resources? = null
 }
