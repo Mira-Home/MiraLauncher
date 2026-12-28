@@ -66,7 +66,7 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
   - Accessibility: lock the screen, open recent apps, notifications, quick settings and the power menu, and take screenshots. It cannot see
     what is on your screen.
   - Notification access: badges, notifications in menus and on Mira's feed page, and media controls.
-  - Contacts: finding people in search.
+  - Contacts: finding people in search, with their photos.
   - Calendar: finding your upcoming events in search. Mira reads them when you open the search, forgets them when you close it,
     and never changes your calendar.
   - Phone: calling someone straight from a shortcut on the home screen.

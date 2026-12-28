@@ -373,18 +373,26 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     }
 
     private var people = emptyList<Person>()
+    /** Their photos, for as long as this search is open. */
+    private val photos = android.util.LruCache<android.net.Uri, Bitmap>(16)
+    private val blank by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
     /** They are looked up while the rest is already there, and have a place kept for them that takes no room until somebody is found. */
     private fun contacts(q: String) {
         if (q.length < 2 || !Person.allowed(l, prefs)) return
         val box = sheet()
         fun fill() {
             box.removeAllViews(); box.visibility = if (people.isEmpty()) GONE else VISIBLE
-            for (p in people) box.addView(line(Match.bold(p.name, q), str(R.string.contact), null, R.drawable.ic_person) { l.actions.open(Launchable.Launch(p.open(), "")) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            for (p in people) {
+                val photo = p.picture?.let { photos[it] ?: blank }
+                box.addView(line(Match.bold(p.name, q), str(R.string.contact), photo, R.drawable.ic_person) { l.actions.open(Launchable.Launch(p.open(), "")) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+                // The name is there at once. The photo comes into the place kept for it.
+                if (photo === blank) (firsts.last() as android.widget.ImageView).let { v -> Person.photo(l, q, p.picture!!, photos) { b -> if (b != null) v.setImageDrawable(l.app.icons.image(b)) else { v.setImageDrawable(drawn(R.drawable.ic_person)); v.scaleType = android.widget.ImageView.ScaleType.CENTER } } }
+            }
             align()
         }
         // As with suggestions: who still fits stays while the others are looked up.
-        people = people.filter { Match.score(it.name, q) >= FITS }; fill()
-        Person.find(l, q) { r -> if (box.isAttachedToWindow) { people = r; fill() } }
+        people = people.filter { Match.score(it.name, q) >= FITS }
+        Person.find(l, q) { r -> if (box.isAttachedToWindow) { people = r; fill() } }; fill()
     }
 
     private companion object {

@@ -338,6 +338,34 @@ class LauncherTest {
         } finally { device.executeShellCommand("content delete --uri $calendars") }
     }
 
+    /** With people in the phone's own contacts. Android keeps a small photo in another place than a large one. Before Android 10, a test cannot put one there. */
+    @Test fun searchShowsPhotosOfPeople() {
+        assumeTrue(android.os.Build.VERSION.SDK_INT >= 29); val raw = android.provider.ContactsContract.RawContacts.CONTENT_URI; val data = android.provider.ContactsContract.Data.CONTENT_URI
+        fun <T> asShell(f: (android.content.ContentResolver) -> T): T { ins.uiAutomation.adoptShellPermissionIdentity(); try { return f(app.contentResolver) } finally { ins.uiAutomation.dropShellPermissionIdentity() } }
+        fun values(vararg all: Pair<String, Any?>) = android.content.ContentValues().apply { for ((k, v) in all) when (v) { is ByteArray -> put(k, v); is Long -> put(k, v); else -> put(k, v as String?) } }
+        fun person(name: String, size: Int, color: Int): Long = asShell { c ->
+            val id = android.content.ContentUris.parseId(c.insert(raw, values("account_type" to null, "account_name" to null))!!)
+            c.insert(data, values("raw_contact_id" to id, "mimetype" to "vnd.android.cursor.item/name", "data1" to name))
+            val photo = java.io.ByteArrayOutputStream().also { android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            c.insert(data, values("raw_contact_id" to id, "mimetype" to "vnd.android.cursor.item/photo", "data15" to photo)); id
+        }
+        val people = ArrayList<Long>(); val red = 0xFFC02020.toInt(); val blue = 0xFF2040C0.toInt()
+        try {
+            people += person("Zebulon Large", 600, red); people += person("Zebulon Small", 64, blue)
+            device.executeShellCommand("pm grant ${ins.targetContext.packageName} android.permission.READ_CONTACTS")
+            onMain { app.prefs[P.searchContacts] = true }
+            layout(Item(type = ItemType.SEARCH_BAR, w = 4f)); tap(By.text(text(R.string.search)))
+            on(By.clazz("android.widget.EditText")) { it.text = "zebulon" }
+            val dp = ins.targetContext.resources.displayMetrics.density
+            for ((name, color) in listOf("Zebulon Large" to red, "Zebulon Small" to blue)) {
+                val r = on(By.text(name)) { it.visibleBounds }; fun seen() = ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false).getPixel(r.left - (34 * dp).toInt(), r.bottom)
+                val end = System.currentTimeMillis() + LONG; var c = seen(); while (ColorUtils.calculateContrast(c or (0xFF shl 24), color) > 1.25 && System.currentTimeMillis() < end) { Thread.sleep(200); c = seen() }
+                assertTrue("$name: ${Integer.toHexString(c)}\n${screen()}", listOf(16, 8, 0).all { kotlin.math.abs((c shr it and 255) - (color shr it and 255)) < 40 })
+            }
+            device.takeScreenshot(java.io.File(java.io.File(ins.targetContext.filesDir, "pictures").apply { mkdirs() }, "people.png"))
+        } finally { asShell { c -> for (id in people) c.delete(android.content.ContentUris.withAppendedId(raw, id).buildUpon().appendQueryParameter("caller_is_syncadapter", "true").build(), null, null) } }
+    }
+
     @Test fun searchFindsFolders() {
         layout(Item(type = ItemType.SEARCH_BAR, w = 4f), folder(50, "Zebra", 0, 2), icon("One", 0, 0, 50), icon("Two", 0, 0, 50)) // the bar gets the first free id
         tap(By.text(text(R.string.search)))

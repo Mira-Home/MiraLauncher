@@ -519,7 +519,7 @@ class Icons(private val app: App) {
         is Launchable.Shortcut -> cache.getOrPut("${t.pkg}/${t.id}#s${t.profile}") {
             val s = app.apps.shortcuts(t.pkg, t.profile, listOf(t.id)).firstOrNull()
             val d = s?.let { app.apps.launcherApps.getShortcutIconDrawable(it, 0) }
-            if (d != null) shaded(shape(d)) else return app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.let(::of)
+            if (d != null) shaded(shape(d, whole = true)) else return app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.let(::of)
         }
         is Launchable.Do -> if (t.action == Action.APP_DRAWER) cache.getOrPut("action#drawer") { shape(ContextCompat.getDrawable(app, if (night()) R.drawable.ic_drawer_night else R.drawable.ic_drawer)!!) } else signed(t.action.sign)
         is Launchable.Launch -> t.intent.resolveActivityInfo(app.packageManager, 0)?.let { i -> cache.getOrPut("${i.packageName}/${i.name}#opens") { of(i) } }
@@ -527,6 +527,8 @@ class Icons(private val app: App) {
     }
 
     fun of(d: Drawable?): Bitmap = shape(d ?: app.packageManager.defaultActivityIcon)
+    /** A photo of somebody, like the ones that apps have on their shortcuts. */
+    fun photo(b: Bitmap): Bitmap = minOf(b.width, b.height).let { n -> Bitmap.createBitmap(b, (b.width - n) / 2, (b.height - n) / 2, n, n) }.let { shaded(shape(AdaptiveIconDrawable(null, android.graphics.drawable.InsetDrawable(android.graphics.drawable.BitmapDrawable(app.resources, it), .165f)))) }
     fun of(i: android.content.pm.ActivityInfo): Bitmap = of(if (apart()) layers.icon(i) else i.loadIcon(app.packageManager))
 
     /** One of Mira's drawings as an icon, in the colours that the icon of the app drawer has. */
@@ -664,9 +666,10 @@ class Icons(private val app: App) {
         covers[key] ?: createBitmap(w, h, Bitmap.Config.ALPHA_8).also { Canvas(it).drawPath(pane.shape, Paint(Paint.ANTI_ALIAS_FLAG)); it.setHasMipMap(true); covers.put(key, it) }
     }
 
-    private fun shape(d: Drawable, cut: String = app.prefs.shape(P.iconShape)): Bitmap {
+    /** [whole]: see [plain]. */
+    private fun shape(d: Drawable, cut: String = app.prefs.shape(P.iconShape), whole: Boolean = false): Bitmap {
         val style = style()
-        if (style == "NORMAL" || d !is AdaptiveIconDrawable) return styled(plain(d, cut))
+        if (style == "NORMAL" || d !is AdaptiveIconDrawable) return styled(plain(d, cut, whole))
         val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset; val bleed = inner / 4
         // Layers are 108 units wide of which the middle 72 are visible.
         fun layer(x: Drawable) = draw { c -> x.setBounds(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed); x.draw(c) }
@@ -674,9 +677,8 @@ class Icons(private val app: App) {
         return styled(plain(d, cut), d.background?.let { IconStyle.Layers(layer(it), d.foreground?.let(::layer)) }, glyph, IconShapes.path(cut, size - 2 * size * MARGIN).apply { offset(size * MARGIN, size * MARGIN) }, cut)
     }
 
-    /** Cut to the shape, as the app has it. */
-    /** In the shape alone, without a style. */
-    internal fun plain(d: Drawable, cut: String = app.prefs.shape(P.iconShape)): Bitmap {
+    /** In the shape alone, without a style. [whole]: a round picture fills all of it as well, rather than being framed. Many apps cut the photos on their shortcuts to a circle. */
+    internal fun plain(d: Drawable, cut: String = app.prefs.shape(P.iconShape), whole: Boolean = false): Bitmap {
         val p = app.prefs
         val inset = (size * MARGIN).toInt()
         val inner = size - 2 * inset
@@ -693,6 +695,13 @@ class Icons(private val app: App) {
         val flat = draw { c -> d.fit(c) }
         // One that is a filled square already takes on the whole shape, rather than being framed.
         filled(flat)?.let { from -> return clip(path) { c -> c.spread(flat, from, android.graphics.Rect(inset, inset, inset + inner, inset + inner)) } }
+        val tile = android.graphics.Rect(inset, inset, inset + inner, inset + inner)
+        if (whole) round(flat)?.let { from ->
+            // On one colour, that goes on past the edge. A photo is enlarged until it reaches the corners.
+            val far = if (even(flat, from)) 1f else path.approximate(.5f).let { p -> (0 until p.size / 3).maxOf { kotlin.math.hypot(p[3 * it + 1] - size / 2f, p[3 * it + 2] - size / 2f) } } / (inner / 2f)
+            val s = inner * far.coerceAtLeast(1f) / from.width()
+            return clip(path) { c -> c.spread(tile) { x -> x.translate(inner / 2f, inner / 2f); x.scale(s, s); x.translate(-from.centerX(), -from.centerY()); d.fit(x) } }
+        }
         return clip(path) { c ->
             c.drawColor(backgroundFor(flat))
             d.fit(c, .68f * normalize(d))
@@ -709,9 +718,10 @@ class Icons(private val app: App) {
     }
 
     /** Draws the part [from] of a picture all over [to]. Its corners, if they are open, take on the colours next to them. Any other colour would show as a rim. */
-    private fun Canvas.spread(b: Bitmap, from: android.graphics.Rect, to: android.graphics.Rect) {
+    private fun Canvas.spread(b: Bitmap, from: android.graphics.Rect, to: android.graphics.Rect) = spread(to) { it.drawBitmap(b, from, android.graphics.Rect(0, 0, to.width(), to.height()), Paint(Paint.FILTER_BITMAP_FLAG)) }
+    private fun Canvas.spread(to: android.graphics.Rect, content: (Canvas) -> Unit) {
         val w = to.width(); val h = to.height()
-        val whole = createBitmap(w, h).also { Canvas(it).drawBitmap(b, from, android.graphics.Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG)) }
+        val whole = createBitmap(w, h).also { content(Canvas(it)) }
         val px = IntArray(w * h).also { whole.getPixels(it, 0, w, 0, 0, w, h) }
         if (px.any { Color.alpha(it) < 250 }) whole.setPixels(continued(px, w, h), 0, w, 0, 0, w, h)
         drawBitmap(whole, to.left.toFloat(), to.top.toFloat(), null)
@@ -740,6 +750,23 @@ class Icons(private val app: App) {
         if (n == 0 || r.width() < size / 2 || minOf(r.width(), r.height()) < .94f * maxOf(r.width(), r.height())) return null
         // A circle covers 79 % of its square, and would leave the corners of most shapes empty. The very round squares of Samsung cover 86 %.
         return r.takeIf { n >= .83f * r.width() * r.height() }
+    }
+
+    /** Where the picture is, if it is a full circle and nothing else. */
+    private fun round(b: Bitmap): android.graphics.RectF? {
+        val px = IntArray(size * size).also { b.getPixels(it, 0, size, 0, 0, size, size) }; val r = android.graphics.Rect(size, size, 0, 0)
+        for (y in 0 until size) for (x in 0 until size) if (Color.alpha(px[y * size + x]) > 128) r.union(x, y, x + 1, y + 1)
+        if (r.width() < size / 3 || minOf(r.width(), r.height()) < .97f * maxOf(r.width(), r.height())) return null
+        val f = android.graphics.RectF(r); val half = (r.width() + r.height()) / 4f; val rim = maxOf(1.5f, half * .02f); var wrong = 0
+        for (y in r.top until r.bottom) for (x in r.left until r.right) { val far = kotlin.math.hypot(x + .5f - f.centerX(), y + .5f - f.centerY()) - half; if (kotlin.math.abs(far) > rim && (Color.alpha(px[y * size + x]) > 200) != (far < 0)) wrong++ }
+        return f.takeIf { wrong < .005f * r.width() * r.height() }
+    }
+
+    /** Whether the circle at [r] is of one colour all around. */
+    private fun even(b: Bitmap, r: android.graphics.RectF): Boolean {
+        val all = listOf(.86f, .94f).flatMap { far -> (0 until 60).map { i -> val a = i * 2 * Math.PI / 60; b.getPixel((r.centerX() + far * r.width() / 2 * kotlin.math.cos(a)).toInt(), (r.centerY() + far * r.height() / 2 * kotlin.math.sin(a)).toInt()) } }
+        val usual = listOf(16, 8, 0).map { c -> all.map { it ushr c and 255 }.sorted()[all.size / 2] }
+        return all.count { p -> listOf(16, 8, 0).withIndex().all { (i, c) -> kotlin.math.abs((p ushr c and 255) - usual[i]) < 20 } } >= .95f * all.size
     }
 
     /** Pale tint of the icon's average colour, so a reshaped legacy icon still reads clearly. */

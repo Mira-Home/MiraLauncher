@@ -152,8 +152,11 @@ lines that were added since the one before it, and a release lists all of its se
 - For an app that is not installed, an icon chosen in the app drawer did not show on the home screen if the backup had one for it.
 - After you tried a theme on and left with the home button, icons that no longer fit a smaller grid stayed out of sight until Mira started anew.
 - "Tabs and folders" in the settings lists folders by name. Until now they were in the order in which you had made or imported them.
-- The seconds hand of a clock icon takes far less power. Once a second, the whole icon was drawn anew for it, in the frame of the icon pack and as glass if that
-  is what you use, and all folders with it. Now only the hand is turned, wherever a clock can be seen, also on a folder.
+- The seconds hand of a clock icon takes far less power. Once a second, the whole icon was drawn anew for it, in the frame of the icon pack and
+  as glass if that is what you use, and all folders with it. Now only the hand is turned, wherever a clock can be seen, also on a folder.
+- Contacts in the search are shown with their photos, in the shape of your icons.
+- Round photos and signs that apps have on their shortcuts, such as the people in a messenger or phone app, fill the icon shape. They were
+  small circles on a pale tile.
 
 ## 0.4.0
 

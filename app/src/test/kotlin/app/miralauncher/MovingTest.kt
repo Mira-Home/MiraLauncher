@@ -204,20 +204,34 @@ class MovingTest {
     private fun apart(a: Bitmap, b: Bitmap) = each(a, b).sum()
     private fun each(a: Bitmap, b: Bitmap) = look(a).zip(look(b)).map { (x, y) -> (0..24 step 8).maxOf { kotlin.math.abs((x ushr it and 255) * (if (it == 24) 255 else x ushr 24) / 255 - (y ushr it and 255) * (if (it == 24) 255 else y ushr 24) / 255) }.let { if (it < 10) 0 else it } }
 
+    /** White hands on blue, and a thin dark one for the seconds that lets the blue through, as on the clock of many phones. */
+    private fun blue(c: android.graphics.Canvas, p: android.graphics.Paint, t: LocalDateTime, second: Boolean) {
+        p.strokeCap = android.graphics.Paint.Cap.ROUND; fun ray(turn: Double, to: Float, wide: Float, color: Int) { val a = (turn - .25) * 2 * Math.PI; p.color = color; p.strokeWidth = wide; c.drawLine(54f, 54f, 54 + (to * Math.cos(a)).toFloat(), 54 + (to * Math.sin(a)).toFloat(), p) }
+        ray((t.hour % 12 + t.minute / 60.0) / 12, 18f, 3.6f, -1); ray(t.minute / 60.0, 26f, 3.6f, -1); p.color = -1; c.drawCircle(54f, 54f, 3.4f, p); if (second) ray(t.second / 60.0, 31f, 1f, 0x99203050.toInt())
+    }
+    private fun disc(one: Boolean) = Moving("disc $one", true, false, true) { t, s -> Moving.layered(android.graphics.drawable.ColorDrawable(-1), Moving.Sketch { c, p -> p.color = 0xFF4285F4.toInt(); c.drawCircle(54f, 54f, 33f, p); blue(c, p, t, s == Tick.DRAWN) }, if (one) Moving.Sketch { c, p -> blue(c, p, t, false) } else null) }
+    private val framed = Moving("framed", true, true, true) { t, s -> android.graphics.drawable.BitmapDrawable(app.resources, Bitmap.createBitmap(216, 216, Bitmap.Config.ARGB_8888).also { b -> android.graphics.Canvas(b).run {
+        scale(2f, 2f); clipPath(android.graphics.Path().apply { addCircle(54f, 54f, 52f, android.graphics.Path.Direction.CW) }); drawColor(-1); val p = android.graphics.Paint(1); p.color = 0xFF4285F4.toInt(); drawCircle(54f, 60f, 48f, p); blue(this, p, t, s == Tick.DRAWN)
+        p.color = 0x40FFFFFF; drawRect(0f, 0f, 108f, 40f, p); p.color = 0xB05020A0.toInt(); drawRect(0f, 80f, 108f, 108f, p)
+    } }) }
+
     /** Only the hand for the seconds is turned. That looks as if all of the clock were drawn anew, in any style. */
     @Test @org.robolectric.annotation.Config(qualifiers = "xxhdpi") fun aTurnedHandLooksLikeADrawnOne() {
-        val t = LocalDateTime.of(2026, 5, 4, 10, 8); val bad = ArrayList<String>(); val where = HashMap<String, List<List<Boolean>>>()
-        for (style in listOf("NORMAL", "GLYPH", "LIQUID", "GLASS", "GLASS_COLOR", "THEMED")) for (kind in listOf("clock-light", "clock-dark", "clock-blue").filter { it in Moving.OWN }) {
+        val t = LocalDateTime.of(2026, 5, 4, 10, 8); val bad = ArrayList<String>(); val where = HashMap<String, List<List<Boolean>>>(); val core = HashMap<String, List<List<Int>>>()
+        for (style in listOf("NORMAL", "GLYPH", "LIQUID", "GLASS", "GLASS_COLOR", "THEMED")) for (kind in listOf("clock-light", "clock-dark", "disc", "framed")) {
             app.prefs[P.iconStyle] = if (style == "THEMED") "NORMAL" else style; app.prefs[P.monochrome] = style == "THEMED"; app.icons.refresh(); app.icons.seconds(); settle()
-            val m = Moving.own(kind); val b = app.icons.follow("test $style $kind", m) { x, at -> app.icons.picture(x, if (at.toLocalDate() == java.time.LocalDate.of(2026, 1, 1)) at else t, true)!! }
+            val m = when (kind) { "disc" -> disc(false); "framed" -> framed; else -> Moving.own(kind) }; val b = app.icons.follow("test $style $kind", m) { x, at -> app.icons.picture(x, if (at.toLocalDate() == java.time.LocalDate.of(2026, 1, 1)) at else t, true)!! }
             until("$style $kind has a hand") { app.icons.turning[b] != null }
             val at = listOf(0, 8, 22, 30, 37, 50, 59); val drawn = at.map { s -> app.icons.picture(m, t.plusSeconds(s.toLong()), true)!! }
             // Without any style, only the hand is different. So this is where it is, in every style, and there it looks like the drawn one. Everywhere else, all is as it is without a hand.
             val here = where.getOrPut(kind) { drawn.map { now -> val on = each(b, now); val w = b.width; List(on.size) { i -> (-1..1).any { y -> (-1..1).any { x -> on.getOrElse(i + y * w + x) { 0 } > 0 } } } } }
+            val line = core.getOrPut(kind) { drawn.map { now -> each(b, now).let { on -> val least = .3f * on.max(); on.indices.filter { on[it] > least } } } }
             fun part(a: Bitmap, b: Bitmap, n: Int, on: Boolean) = each(a, b).filterIndexed { i, _ -> here[n][i] == on }.sum()
             val much = drawn.indices.maxOf { part(b, drawn[it], it, true) }.toFloat()
             val all = at.indices.map { n -> val turned = canvas(b, at[n]); val off = part(turned, drawn[n], n, true) / much; val stray = part(turned, b, n, false) / much
-                if (off > .2f || stray > .01f) bad += "$style $kind ${at[n]}: $off $stray"; save(drawn[n], "hand-$style-$kind-${at[n]}-a"); save(turned, "hand-$style-$kind-${at[n]}-b"); "%.3f %.3f".format(off, stray) }
+                // A thin hand that lets the blue through is nothing that some styles keep, and what they make of it when it is drawn is different each second. Where it is kept, all of it is there.
+                val there = each(turned, b).let { d -> line[n].count { d[it] > 0 } } / line[n].size.toFloat(); val kept = kind == "framed" || style == "NORMAL" || style == "GLASS_COLOR"
+                if (stray > .01f || (if (kind.startsWith("clock")) off > .2f else kept && there < .9f)) bad += "$style $kind ${at[n]}: $off $stray $there"; save(drawn[n], "hand-$style-$kind-${at[n]}-a"); save(turned, "hand-$style-$kind-${at[n]}-b"); "%.3f %.3f %.2f".format(off, stray, there) }
             println("HAND $style $kind $all")
         }
         assertEquals(emptyList<String>(), bad)

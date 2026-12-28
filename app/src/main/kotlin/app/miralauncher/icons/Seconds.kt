@@ -59,13 +59,16 @@ class Hand private constructor(private val picture: Bitmap, private val x: Float
             fun best(x: Int, y: Int, near: Int): Int { var best = y * n + x; for (v in maxOf(y - near, 0)..minOf(y + near, n - 1)) for (u in maxOf(x - near, 0)..minOf(x + near, n - 1)) if (ha[v * n + u] > ha[best]) best = v * n + u; return best }
             for (y in r.top until r.bottom) for (x in r.left until r.right) { val at = y * n + x; if (ha[at] == 0) continue
                 // What goes the other way than the hand beside it, darker where that is bright, is its shadow. Light does not turn, so that is left out.
-                val beside = 4 * best(x, y, n / 16); if ((1..3).sumOf { c -> val was = seen(o, 4 * at, c); (seen(a, 4 * at, c) - was) * (seen(a, beside, c) - was) } <= 0) continue
+                // A hand that covers what it is on is of the same colour here and there, and one that lets that through does the same to it here and there.
+                val beside = 4 * best(x, y, n / 16); fun alike(base: Int) = (1..3).sumOf { c -> (seen(a, 4 * at, c) - seen(o, 4 * at, c)) * (seen(a, beside, c) - seen(o, base, c)) } > 0
+                if (!alike(4 * at) && !alike(beside)) continue
                 // Where it is seen best near here, all of it is hand. That tells how much of it is at a point of its edge.
                 px[(y - r.top) * r.width() + x - r.left] = part(o, a, 4 * at, 4 * best(x, y, maxOf(2, n / 60)))
             }
             val hand = Hand(Bitmap.createBitmap(px, r.width(), r.height(), Bitmap.Config.ARGB_8888).apply { setHasMipMap(true) }, r.left.toFloat(), r.top.toFloat(), mx, my, n, over)
             val turned = bare.copy(Bitmap.Config.ARGB_8888, true); Hand(hand.picture, hand.x, hand.y, mx, my, n, null).draw(Canvas(turned), RectF(0f, 0f, n.toFloat(), n.toFloat()), AGAIN, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-            val t = premultiplied(turned); val on = apart(o, t); val wrong = apart(t, b); val off = wrong.indices.sumOf { if (hb[it] > 0 || on[it] > 0) wrong[it].toLong() else 0 } / hb.sumOf { it.toLong() }.toFloat(); require(off < OFF) { "it does not turn: $off" }
+            val t = premultiplied(turned); val on = apart(o, t); fun looks(x: IntArray, i: Int) = (1..3).maxOf { c -> abs(seen(x, 4 * i, c) - seen(b, 4 * i, c)) }
+            val off = hb.indices.sumOf { if (hb[it] > 0 || on[it] > 0) looks(t, it).toLong() else 0 } / hb.indices.sumOf { if (hb[it] > 0) looks(o, it).toLong() else 0 }.coerceAtLeast(1).toFloat(); require(off < OFF) { "it does not turn: $off" }
             return hand
         }
 
@@ -89,8 +92,11 @@ class Hand private constructor(private val picture: Bitmap, private val x: Float
             var up = 0f; var down = 0f; for (c in 0..3) { val d = (a[best + c] - o[at + c]).toFloat(); up += (a[at + c] - o[at + c]) * d; down += d * d }
             if (down == 0f) return 0; val much = (up / down).coerceIn(0f, 1f); val whole = o[best]
             // On something that lets light through, only a part of what is there now is the hand itself.
-            val alpha = if (whole >= 250) 1f else ((a[best] - whole) / (255f - whole)).coerceIn(0f, 1f); if (alpha <= 0f) return 0
-            fun color(c: Int) = ((a[best + c] - (1 - alpha) * o[best + c]) / alpha).toInt().coerceIn(0, 255)
+            // On glass a hand can be darker without being less transparent, or even more so. Then it is as opaque as it takes to look like that.
+            fun was(c: Int) = seen(o, best, c).toFloat()
+            fun now(c: Int) = seen(a, best, c).toFloat()
+            val alpha = if (whole >= 250) 1f else maxOf((a[best] - whole) / (255f - whole), (1..3).maxOf { c -> maxOf(1 - now(c) / was(c).coerceAtLeast(1f), (now(c) - was(c)) / (255 - was(c)).coerceAtLeast(1f)) }).coerceIn(0f, 1f); if (alpha <= 0f) return 0
+            fun color(c: Int) = ((now(c) - (1 - alpha) * was(c)) / alpha).toInt().coerceIn(0, 255)
             return Color.argb((255 * much * alpha).toInt(), color(1), color(2), color(3))
         }
 
