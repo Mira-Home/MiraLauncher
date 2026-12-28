@@ -34,15 +34,15 @@ def look(tag):
     d.swipe(W // 2, int(H * .7), W // 2, int(H * .3), .12); time.sleep(1.6); shot().save(f'out/full/{tag}_drawer.png'); home(1)
     d.click(*at); time.sleep(1.5); shot().save(f'out/full/{tag}_folder.png'); d.press('back'); home(1)
     d.long_click(*at, .7); time.sleep(1.3); shot().save(f'out/full/{tag}_menu.png'); d.press('back'); home(1)
-def round_(what, bits):
-    fresh(bits); d.press('home'); time.sleep(3)
-    if bits in (0, 15): fresh(bits)
+def round_(what, apk):
+    o = subprocess.run(['adb', 'install', '-r', '-d', apk], capture_output=True, text=True); say(what, apk, (o.stdout + o.stderr).strip()[-200:], sh(f'dumpsys package {N} | grep -m1 versionName')); assert 'Success' in o.stdout; home(6); global at; at = mid(box(find('Everything'))); [f(i) for f in (pages, drawer, folder, menu) for i in (0, 1)]
+    subprocess.run(['adb', 'shell', f'cmd package compile -m speed-profile -f {N}'], timeout=400); fresh(0); fresh(0)
     a = threads(); start = sum(a.values()); icons = sum(v for t, v in a.items() if t[1] == 'icons'); R.setdefault('start', {})[what] = dict(all=start, icons=icons, draw=sum(v for t, v in a.items() if t[1] == 'RenderThread')); say('LAB', what, 'start', R['start'][what])
     timed(what, 'pages', 12, pages); timed(what, 'folder', 6, folder); timed(what, 'menu', 6, menu); timed(what, 'drawer', 4, drawer); timed(what, 'scroll', 15, scroll, lambda: (d.swipe(W // 2, int(H * .7), W // 2, int(H * .3), .12), time.sleep(1.2))); look(what)
 home(3); n = find('Everything'); at = mid(box(n)); [f(i) for f in (pages, drawer, folder) for i in (0, 1)]
 subprocess.run(['adb', 'shell', f'cmd package compile -m speed-profile -f {N}'], timeout=400)
 
-if sys.argv[1].endswith('1'): round_('without glass', 0)
+round_('without glass', 'mira.apk')
 S = json.load(open('strings.json')); sh(f'am start -W -n {N}/.settings.ImportActivity --es ready_theme 0'); time.sleep(3)
 for k in ('theme_apply', 'go_home'):
     for _ in range(10):
