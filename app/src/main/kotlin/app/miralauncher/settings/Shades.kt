@@ -180,9 +180,9 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
 
     override fun onDestroy() { App.of(this).prefs.sp.unregisterOnSharedPreferenceChangeListener(this); super.onDestroy() }
 
-    override fun onStart() { super.onStart(); open++ }
+    override fun onStart() { super.onStart(); open++; Shelf.entered() }
     /** One page starts before the other stops, so there is none left only when the user has gone elsewhere. */
-    override fun onStop() { super.onStop(); if (--open == 0 && !isChangingConfigurations) Shelf.forget() }
+    override fun onStop() { super.onStop(); if (--open == 0 && !isChangingConfigurations) Shelf.left() }
     private companion object { var open = 0 }
 
     // Something set on this page or, before it came back, on another.

@@ -85,8 +85,14 @@ class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
         /** Whether anyone may still look at them. */
         @Volatile private var keep = false
         internal val kept get() = drawn.size
-        /** Android itself only lets go of them once memory is short, and together they take as much as a quarter of all that Mira needs. */
-        fun forget() { keep = false; drawn.clear() }
+        /**
+         * Android itself only lets go of them once memory is short, and together they take as much as a quarter of all that Mira needs. So they are gone a while
+         * after the user has left. Someone who only has a look at the home screen finds them there at once.
+         */
+        fun left() { main.removeCallbacks(gone); main.postDelayed(gone, STAY) }
+        fun entered() = main.removeCallbacks(gone)
+        private val gone = Runnable { keep = false; drawn.clear() }
+        internal const val STAY = 60_000L
     }
 }
 

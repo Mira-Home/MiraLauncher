@@ -81,7 +81,10 @@ class ThemePageTest {
             assertTrue("back on the list, they are still there", Shelf.kept >= some)
             of.recreate(); assertTrue("the same page anew", Shelf.kept >= some)
         }
-        assertEquals("nobody looks at them any more", 0, Shelf.kept)
+        fun wait(ms: Long) = org.robolectric.shadows.ShadowLooper.idleMainLooper(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
+        wait(Shelf.STAY / 2); assertTrue("back after a look at the home screen", Shelf.kept > 3)
+        list { wait(Shelf.STAY); assertTrue("not while someone looks at them", Shelf.kept > 3) }
+        wait(Shelf.STAY + 1); assertEquals("nobody looks at them any more", 0, Shelf.kept)
         list { drawn(now); assertTrue("and they are drawn again", Shelf.kept > 3) }
     }
 
