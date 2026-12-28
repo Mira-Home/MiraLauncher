@@ -283,6 +283,26 @@ class DrawerTest {
         }
     }
 
+    /** The list in the settings goes by name. What order the drawer has its folders in is another matter. */
+    @Test fun foldersAreListedByName() {
+        install("t.a" to "Aa", "t.m" to "Mm"); val all = listOf("Zoo", "Food", "art")
+        for ((i, n) in all.withIndex()) app.store.save(Group(i + 1L, n, GroupType.FOLDER, i + 1, apps = listOf(key("t.a"))))
+        app.store.save(Group(4, "Zz", GroupType.TAB, 4)); app.store.save(Group(5, "Aaa", GroupType.TAB, 5))
+        fun page(id: Long = -1, then: (Boolean, android.widget.Button) -> Unit = { _, _ -> }): List<String> { lateinit var names: List<String>
+            androidx.test.core.app.ActivityScenario.launch<GroupsActivity>(Intent(app, GroupsActivity::class.java).putExtra(GroupsActivity.EXTRA_GROUP, id)).use { s -> s.onActivity { a -> settle()
+                if (id >= 0) (ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog).getButton(android.app.AlertDialog.BUTTON_NEUTRAL).let { then(it.isShown, it) }
+                settle(); names = a.texts().filter { it in all || it in setOf("Zz", "Aaa") }; a.picture("folders-by-name") } }
+            return names
+        }
+        fun drawer(): List<String> { lateinit var names: List<String>; launcher { a -> a.openDrawer(); settle(); names = a.labels().filter { it in all || it == "Mm" } }; return names }
+        val listed = listOf("Zz", "Aaa", "art", "Food", "Zoo")
+        assertEquals("tabs as they are in the drawer, folders by name", listed, page()); assertEquals(listOf("Zoo", "Food", "art", "Mm"), drawer())
+        assertEquals(listed, page(3) { on, b -> assertTrue(on); b.performClick() }); assertEquals("in the drawer it has moved", listOf("Zoo", "art", "Food", "Mm"), drawer())
+        assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().endsWith("art, Food"))
+        page(1) { on, _ -> assertFalse("nothing is before the first", on) }
+        app.prefs[P.drawerFoldersFirst] = false; page(3) { on, _ -> assertFalse("among the apps it goes by name", on) }; assertEquals(listOf("art", "Food", "Mm", "Zoo"), drawer())
+    }
+
     @Test fun aFolderCanBeHiddenAndShownAgain() {
         install("t.a" to "Aa", "t.b" to "Bb")
         app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.a")))); app.store.save(Group(2, "Shops", GroupType.FOLDER, 2, apps = listOf(key("t.b"), Group.ref(1))))

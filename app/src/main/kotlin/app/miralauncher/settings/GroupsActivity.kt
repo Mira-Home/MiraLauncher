@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.preference.Preference
@@ -61,8 +62,9 @@ class GroupList : PreferenceFragmentCompat() {
         fun row(to: androidx.preference.PreferenceGroup, name: String, about: String?, picture: Int, f: () -> Unit) = to.addPreference(Preference(c).apply { title = name; summary = about; setIcon(picture); isIconSpaceReserved = true; setOnPreferenceClickListener { if (this@GroupList.isAdded) f(); true } })
         for ((type, name) in listOf(GroupType.TAB to str(R.string.tabs), GroupType.FOLDER to str(R.string.folders))) {
             val cat = PreferenceCategory(c).apply { title = name; isIconSpaceReserved = false }; s.addPreference(cat)
-            store.groups.filter { it.type == type || type == GroupType.TAB && it.type == GroupType.ALL_APPS }.forEach { g ->
-                val inside = store.groups.filter { it.type == GroupType.FOLDER && g.ref in it.apps }.joinToString { it.title }
+            val all = GroupPicker.sorted(store.groups)
+            all.filter { (it.type == GroupType.FOLDER) == (type == GroupType.FOLDER) }.forEach { g ->
+                val inside = all.filter { it.type == GroupType.FOLDER && g.ref in it.apps }.joinToString { it.title }
                 val n = g.subfolders.size
                 row(cat, g.title, if (g.type == GroupType.ALL_APPS) str(R.string.all_apps) else listOfNotNull(count(R.plurals.n_apps, g.apps.size - n), if (n > 0) count(R.plurals.n_folders, n) else null, if (inside.isEmpty()) null else str(R.string.inside_folders, inside), if (g.type == GroupType.FOLDER && g.ref in App.of(c).prefs[P.drawerHide]) str(R.string.not_in_main) else null).joinToString(" · "), GroupPicker.icon(g)) { edit(g) }
             }
@@ -99,12 +101,14 @@ class GroupList : PreferenceFragmentCompat() {
                 } })
             box.addView(hide); if (g.type == GroupType.FOLDER) box.addView(main)
         }
+        // As the drawer has them, which is not how folders are listed here.
+        val same = store.groups.filter { (it.type == GroupType.FOLDER) == (g.type == GroupType.FOLDER) }
         fun swap(d: Int) {
-            val same = store.groups.filter { (it.type == GroupType.FOLDER) == (g.type == GroupType.FOLDER) }
             val o = same.getOrNull(same.indexOf(g) + d) ?: return
             // Imported groups can share an order value, so renumber before swapping.
             store.groups.toList().forEachIndexed { i, x -> x.order = i }
             val t = g.order; g.order = o.order; o.order = t; store.groups.toList().forEach(store::save); reload()
+            if (g.type == GroupType.FOLDER) Toast.makeText(c, "${str(R.string.action_app_drawer)}: ${g.title}, ${o.title}", Toast.LENGTH_SHORT).show()
         }
         val b = Question(c).setTitle(if (g.id == 0L) str(R.string.new_group) else g.title).setView(box).setPositiveButton(str(R.string.save)) { _, _ ->
             g.title = name.text.toString().trim().ifEmpty { str(R.string.unnamed) }; g.apps = apps; g.hideFromAll = hide.isChecked && g.type != GroupType.ALL_APPS; val new = g.id == 0L; store.save(g)
@@ -113,7 +117,9 @@ class GroupList : PreferenceFragmentCompat() {
             reload()
         }
         if (g.id != 0L) {
-            b.setNeutralButton(str(R.string.move_earlier)) { _, _ -> swap(-1) }
+            // Folders among the apps go by name.
+            val apart = App.of(c).prefs.let { p -> p[P.drawerFoldersFirst] || p[P.drawerSort] != "NAME" }
+            if (same.first() !== g && (apart || g.type != GroupType.FOLDER)) b.setNeutralButton(str(R.string.move_earlier)) { _, _ -> swap(-1) }
             if (g.type != GroupType.ALL_APPS) b.setNegativeButton(str(R.string.delete)) { _, _ -> App.of(c).forgetPlace(g); store.delete(g); reload() }
         }
         b.show()
