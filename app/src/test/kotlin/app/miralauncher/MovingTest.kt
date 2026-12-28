@@ -175,7 +175,7 @@ class MovingTest {
             ms += 15_000; assertNotEquals(ten, shot(v)); l.picture("moving-seconds")
             l.workspace.goTo(1); repeat(50) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(16)); l.window.decorView.viewTreeObserver.dispatchOnPreDraw() }
             assertTrue("right as soon as it is seen", moves(w, 27)); shot(v); shot(w); next(); assertTrue(moves(w, 28)); assertFalse("and now the other one rests", moves(v, 28))
-            app.prefs[P.clockSeconds] = false; app.icons.refresh(); settle(); assertFalse(hands.shown); val now = icon("Two"); val still = shot(now); ms += 7000; assertEquals("without it", still, shot(now))
+            app.prefs[P.clockSeconds] = false; assertFalse("off at once", hands.shown); app.icons.refresh(); settle(); assertFalse(hands.shown); val now = icon("Two"); val still = shot(now); ms += 7000; assertEquals("without it", still, shot(now))
         } }
     }
 

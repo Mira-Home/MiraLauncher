@@ -101,6 +101,7 @@ class Icons(private val app: App) {
             night())
         if (now == stamp) return
         stamp = now
+        seconds() // Otherwise the hands would learn of it only from the first clock that is ready again.
         forgetAll()
         watchers.toList().forEach { it() }
     }
