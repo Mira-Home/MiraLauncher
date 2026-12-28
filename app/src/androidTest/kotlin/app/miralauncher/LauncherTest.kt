@@ -399,7 +399,8 @@ class LauncherTest {
             layout(folder(50, "Zebra", 1, 1), Item(title = "Other", customTitle = true, target = Launchable.App(android.content.ComponentName(other, "x")), container = 50)); wait("before", 0)
             if (android.os.Build.VERSION.SDK_INT >= 33) sh("pm grant $other android.permission.POST_NOTIFICATIONS")
             sh("am broadcast -n $other/app.miralauncher.TestNotifier --ei count 2"); wait("two", 2)
-            sh("pm suspend $other"); assertTrue("Android pauses it$said", said.endsWith("state: true")); wait("paused", 0); sh("pm unsuspend $other"); wait("going on", 2)
+            // Before Android 10, the shell may not pause any app.
+            if (android.os.Build.VERSION.SDK_INT >= 29) { sh("pm suspend $other"); assertTrue("Android pauses it$said", said.endsWith("state: true")); wait("paused", 0); sh("pm unsuspend $other"); wait("going on", 2) }
             onMain { BadgeService.instance!!.run { activeNotifications.filter { it.packageName == other }.forEach { cancelNotification(it.key) } } }; wait("gone", 0)
         } finally { sh("pm unsuspend $other"); sh("cmd notification disallow_listener $me"); layout() }
     }
