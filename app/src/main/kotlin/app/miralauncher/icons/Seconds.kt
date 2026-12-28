@@ -45,23 +45,44 @@ class Hand private constructor(private val picture: Bitmap, private val x: Float
          * seen. If what changes is not something that turns, this is no hand, and [IllegalArgumentException] says so.
          */
         fun find(bare: Bitmap, one: Bitmap, two: Bitmap, over: Bitmap? = null): Hand? {
-            val n = bare.width; val o = premultiplied(bare); val a = premultiplied(one); val b = premultiplied(two); val da = apart(o, a); val db = apart(o, b)
-            val ca = middle(da, n); val cb = middle(db, n); if (ca == null && cb == null) return null; require(ca != null && cb != null) { "only there at times" }
-            require(maxOf(ca[2], cb[2]) < MOST * n * n) { "too much changes" }
+            val n = bare.width; val o = premultiplied(bare); val a = premultiplied(one); val b = premultiplied(two); val da = apart(o, a); val db = apart(o, b); val ab = apart(a, b)
+            // Some styles shade all of a clock a little differently because of the hand. Only what is in another place the next time is the hand, and what is under both around the middle.
+            val ha = IntArray(da.size) { if (ab[it] > 0 && da[it] > db[it]) da[it] else 0 }; val hb = IntArray(db.size) { if (ab[it] > 0 && db[it] > da[it]) db[it] else 0 }
+            val ca = middle(ha, n); val cb = middle(hb, n); if (ca == null && cb == null) return null; require(ca != null && cb != null) { "only there at times" }
+            require(maxOf(ca[2], cb[2], da.indices.count { da[it] > 0 && ha[it] == 0 }.toFloat()) < MOST * n * n) { "too much changes" }
             // Half a turn lies between the two, so what they turn around is halfway. Mostly it is the middle of the icon.
             var mx = (ca[0] + cb[0]) / 2; var my = (ca[1] + cb[1]) / 2; if (hypot(mx - n / 2f, my - n / 2f) < n * .02f) { mx = n / 2f; my = n / 2f }
-            val r = Rect(n, n, 0, 0); for (i in da.indices) if (da[i] > 0) r.union(i % n, i / n, i % n + 1, i / n + 1)
-            val near = maxOf(2, n / 60); val px = IntArray(r.width() * r.height())
-            for (y in r.top until r.bottom) for (x in r.left until r.right) if (da[y * n + x] > 0) {
+            val k = n / 20; for (i in together((-k..k).flatMap { y -> (-k..k).map { x -> (my.toInt() + y).coerceIn(0, n - 1) * n + (mx.toInt() + x).coerceIn(0, n - 1) } }, n, BooleanArray(n * n)) { da[it] > 0 && db[it] > 0 && ab[it] == 0 }) { ha[i] = da[i]; hb[i] = db[i] }
+            for (h in listOf(ha, hb)) tidy(h, n)
+            val r = Rect(n, n, 0, 0); for (i in ha.indices) if (ha[i] > 0) r.union(i % n, i / n, i % n + 1, i / n + 1)
+            val px = IntArray(r.width() * r.height())
+            fun best(x: Int, y: Int, near: Int): Int { var best = y * n + x; for (v in maxOf(y - near, 0)..minOf(y + near, n - 1)) for (u in maxOf(x - near, 0)..minOf(x + near, n - 1)) if (ha[v * n + u] > ha[best]) best = v * n + u; return best }
+            for (y in r.top until r.bottom) for (x in r.left until r.right) { val at = y * n + x; if (ha[at] == 0) continue
+                // What goes the other way than the hand beside it, darker where that is bright, is its shadow. Light does not turn, so that is left out.
+                val beside = 4 * best(x, y, n / 16); if ((1..3).sumOf { c -> val was = seen(o, 4 * at, c); (seen(a, 4 * at, c) - was) * (seen(a, beside, c) - was) } <= 0) continue
                 // Where it is seen best near here, all of it is hand. That tells how much of it is at a point of its edge.
-                var best = y * n + x; for (v in maxOf(y - near, 0)..minOf(y + near, n - 1)) for (u in maxOf(x - near, 0)..minOf(x + near, n - 1)) if (da[v * n + u] > da[best]) best = v * n + u
-                px[(y - r.top) * r.width() + x - r.left] = part(o, a, 4 * (y * n + x), 4 * best)
+                px[(y - r.top) * r.width() + x - r.left] = part(o, a, 4 * at, 4 * best(x, y, maxOf(2, n / 60)))
             }
             val hand = Hand(Bitmap.createBitmap(px, r.width(), r.height(), Bitmap.Config.ARGB_8888).apply { setHasMipMap(true) }, r.left.toFloat(), r.top.toFloat(), mx, my, n, over)
             val turned = bare.copy(Bitmap.Config.ARGB_8888, true); Hand(hand.picture, hand.x, hand.y, mx, my, n, null).draw(Canvas(turned), RectF(0f, 0f, n.toFloat(), n.toFloat()), AGAIN, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-            val off = apart(premultiplied(turned), b).sumOf { it.toLong() } / db.sumOf { it.toLong() }.toFloat(); require(off < OFF) { "it does not turn: $off" }
+            val t = premultiplied(turned); val on = apart(o, t); val wrong = apart(t, b); val off = wrong.indices.sumOf { if (hb[it] > 0 || on[it] > 0) wrong[it].toLong() else 0 } / hb.sumOf { it.toLong() }.toFloat(); require(off < OFF) { "it does not turn: $off" }
             return hand
         }
+
+        /** All points that [fit] and hang together with these. */
+        private fun together(those: List<Int>, n: Int, known: BooleanArray, fit: (Int) -> Boolean): List<Int> {
+            val all = ArrayList<Int>(); fun add(i: Int) { if (!known[i] && fit(i)) { known[i] = true; all += i } }
+            those.forEach(::add); var i = 0
+            while (i < all.size) { val x = all[i] % n; val y = all[i++] / n; for (v in maxOf(y - 1, 0)..minOf(y + 1, n - 1)) for (u in maxOf(x - 1, 0)..minOf(x + 1, n - 1)) add(v * n + u) }
+            return all
+        }
+        /** Takes away specks. They come from edges that are shaded a little differently, and are no part of a hand. */
+        private fun tidy(h: IntArray, n: Int) {
+            val known = BooleanArray(h.size); val all = h.indices.mapNotNull { i -> if (h[i] > 0 && !known[i]) together(listOf(i), n, known) { h[it] > 0 } else null }
+            val most = all.maxOfOrNull { it.size } ?: return; for (l in all) if (l.size < most / 20) for (i in l) h[i] = 0
+        }
+        /** How bright a point is in front of something that is neither light nor dark. */
+        private fun seen(p: IntArray, at: Int, c: Int) = p[at + c] + (255 - p[at]) / 2
 
         /** What was laid on [at] to make it look so, where it is made of what is on [best]. */
         private fun part(o: IntArray, a: IntArray, at: Int, best: Int): Int {
