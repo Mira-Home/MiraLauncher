@@ -55,6 +55,8 @@ class Hands(val hour: Int, val minute: Int, val second: Int, val atHour: Int, va
 class Moving(val name: String, private val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, /** Whether it has a hand for the seconds. */ val ticks: Boolean, /** For one that shows the weather: what it is now. */ private val weather: (() -> Any)? = null, private val make: (LocalDateTime, Boolean) -> Drawable?) {
     /** [seconds]: with the hand for them, if it has one. */
     fun draw(t: LocalDateTime, seconds: Boolean = false) = make(t, seconds && ticks)
+    /** The same one, but without a hand for the seconds. */
+    fun calm() = Moving(name, clock, packed, false, weather, make)
     /** The same for as long as the icon looks the same. */
     fun moment(t: LocalDateTime, seconds: Boolean = false): Any = weather?.invoke() ?: if (clock) t.truncatedTo(if (seconds && ticks) ChronoUnit.SECONDS else ChronoUnit.MINUTES) else t.toLocalDate()
     val ofWeather get() = weather != null

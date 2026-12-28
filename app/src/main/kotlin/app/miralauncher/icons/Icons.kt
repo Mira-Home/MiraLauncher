@@ -208,10 +208,10 @@ class Icons(private val app: App) {
     // ---- Icons that show the date or the time ----
 
     /** [at]: the time it is being drawn for. [shown]: the one that can be seen on it, which is the same once that is done. */
-    private class Alive(val moving: Moving, val at: Any, val make: (LocalDateTime) -> Bitmap, var shown: Any = at) {
+    private class Alive(val moving: Moving, val at: Any, val make: (Moving, LocalDateTime) -> Bitmap, var shown: Any = at) {
         /** What it will look like, for as long as it does not yet. */
         @Volatile var drawn: Bitmap? = null
-        fun draw(t: LocalDateTime) { drawn = try { make(t) } catch (_: RuntimeException) { null } } // Whatever is wrong with another app's files.
+        fun draw(t: LocalDateTime) { drawn = try { make(moving, t) } catch (_: RuntimeException) { null } } // Whatever is wrong with another app's files.
     }
     /** By the name that each has in the cache. */
     private val alive = ConcurrentHashMap<String, Alive>()
@@ -219,9 +219,18 @@ class Icons(private val app: App) {
     val movers = LinkedHashSet<(Set<Bitmap>) -> Unit>()
     private var day = LocalDate.now()
 
-    private fun follow(key: String, m: Moving, make: (LocalDateTime) -> Bitmap): Bitmap {
+    private fun follow(key: String, m: Moving, make: (Moving, LocalDateTime) -> Bitmap): Bitmap {
         val t = LocalDateTime.now(); alive[key] = Alive(m, m.moment(t, seconds()), make)
-        return make(t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }
+        return make(m, t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }
+    }
+
+    /**
+     * An icon as it is on a folder. There, a hand for the seconds is too small to be read, and to draw a clock anew once a second takes power, more
+     * so in the frame of an icon pack or of glass. So it does without, and moves on once a minute.
+     */
+    fun calm(b: Bitmap): Bitmap {
+        val (k, a) = alive.entries.firstOrNull { (k, a) -> a.moving.ticks && cache[k] === b } ?: return b
+        return cache.getOrPut("$k/calm") { try { follow("$k/calm", a.moving.calm(), a.make) } catch (_: RuntimeException) { return b } }
     }
 
     /** Whether clocks have a hand for the seconds. It moves only while it can be seen, but still takes some power. */
@@ -389,10 +398,10 @@ class Icons(private val app: App) {
     private fun make(e: AppEntry): Bitmap {
         val own = app.store.overrides[e.key]?.icon
         val chosen = own?.let { Moving.read(app, it) }
-        if (chosen != null) return follow(e.key, chosen) { t -> finish(e, picture(chosen, t, app.prefs[P.styleOwnIcons]) ?: render(e)) }
+        if (chosen != null) return follow(e.key, chosen) { x, t -> finish(e, picture(x, t, app.prefs[P.styleOwnIcons]) ?: render(e)) }
         own?.let(::stored)?.let { return finish(e, it) }
         val m = moving(e, pack) ?: return finish(e, try { lasting.set(true); render(e) } finally { lasting.remove() })
-        return follow(e.key, m) { t -> finish(e, render(e, m = m, t = t)) }
+        return follow(e.key, m) { x, t -> finish(e, render(e, m = x, t = t)) }
     }
 
     private fun moving(e: AppEntry, pack: IconPack?): Moving? = if (OwnIcon.chosen(e.component)) null else app.apps.alone(e).let { alone -> pack?.moving(e.component, alone) ?: if (pack?.has(e.component, alone) == true) null else Moving.ofApp(app, e.component) }
@@ -516,7 +525,7 @@ class Icons(private val app: App) {
 
     private fun stand(b: ByteArray): Bitmap? = Moving.read(app, b)?.let { m ->
         if (picture(m, LocalDateTime.now(), false) == null) return null
-        follow("stored#${b.contentHashCode()}", m) { t -> picture(m, t, app.prefs[P.styleOwnIcons]) ?: throw IllegalStateException(m.name) }
+        follow("stored#${b.contentHashCode()}", m) { x, t -> picture(x, t, app.prefs[P.styleOwnIcons]) ?: throw IllegalStateException(m.name) }
     }
 
     /** The same in any shape, before it takes on a style. */

@@ -74,7 +74,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     var refill: (() -> List<Bitmap>)? = null
     /** All that can be seen on those folders inside. */
     var inside: Set<Bitmap> = emptySet()
-    /** Some pictures show something else now, such as a later time. That may be once a second, so nothing is done where they cannot be seen. */
+    /** Some pictures show something else now, such as a later time. Nothing is done where they cannot be seen. */
     fun moved(which: Set<Bitmap>) {
         if (icon != null) { if (icon in which) invalidate() }
         else if (which.any { it in inside }) refill?.let { folder = it() }

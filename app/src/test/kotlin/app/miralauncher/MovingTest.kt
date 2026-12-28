@@ -186,4 +186,24 @@ class MovingTest {
             assertEquals("there is no clock in this one", 0, drawn); assertSame(shown[1], all[1].folder); assertSame("nor is there need to gather everything anew", shown[0], all[0].folder)
         } }
     }
+
+    /** On a folder the hand for the seconds could not be read, and nothing should be drawn once a second for it. */
+    @Test fun onAFolderThereAreNoSeconds() {
+        TestPhone.install("t.a" to "Clock", "t.b" to "Two"); app.prefs[P.onboarded] = true
+        val a = app.apps.all.first { it.label == "Clock" }; val b = app.apps.all.first { it.label == "Two" }
+        for (style in listOf("NORMAL", "LIQUID")) { app.prefs[P.iconStyle] = style; app.prefs[P.styleOwnIcons] = true
+            app.store.setOverride(AppOverride(a.key, null, Moving.own("clock-light").bytes())); app.icons.refresh(); app.icons.forgetAll()
+            if (app.store.items.isEmpty()) { val f = Item(type = ItemType.FOLDER, title = "Folder").also(app.store::save); app.store.save(Item(title = "Clock", target = a.target, container = f.id)); app.store.save(Item(title = "Two", target = b.target, container = f.id)) }
+            ActivityScenario.launch(LauncherActivity::class.java).use { s -> s.onActivity { l ->
+                settle(); val v = l.window.decorView.all().filterIsInstance<IconView>().first { it.label == "Folder" }; val main = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                fun at(t: LocalDateTime) { app.icons.tick(t); Thread.sleep(300); main.idle() }
+                val (small, two) = v.folder!!; val large = app.icons.of(a); assertSame("nothing else is kept twice", app.icons.of(b), two); assertNotSame(large, small); assertEquals(setOf(large), app.icons.ticking())
+                assertEquals("nothing to do each second", emptySet<Bitmap>(), l.clocksSeen(app.icons.ticking())); assertEquals("but each minute", setOf(small), l.clocksSeen(setOf(small)))
+                val t = now.withHour(3).withMinute(20).withSecond(10).plusDays(1); at(t); val then = look(small); val with = look(large)
+                assertTrue("only that hand is missing: $style", then.indices.count { then[it] != with[it] }.let { it in 1..then.size / 8 })
+                at(t.plusSeconds(7)); assertEquals(then, look(small)); assertNotEquals(with, look(large)); at(t.plusMinutes(1)); assertNotEquals("a minute later", then, look(small)); assertSame(small, v.folder!![0]); v.picture("folder-clock-$style")
+                l.openFolder(app.store.items.first { it.type == ItemType.FOLDER }, v); settle(); assertEquals("in the open folder it has one", setOf(large), l.clocksSeen(app.icons.ticking()))
+            } }
+        }
+    }
 }

@@ -253,7 +253,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         look(root); editing?.show()
     }
-    /** Once a second, for the clocks that are on the screen right now. Those in folders are redrawn with their folder. */
+    /** Once a second, for the clocks that are on the screen right now. Those on a folder have no hand for that: see [app.miralauncher.icons.Icons.calm]. */
     private val second: Runnable = object : Runnable {
         override fun run() {
             val all = app.icons.ticking()
@@ -680,7 +680,7 @@ class LauncherActivity : AppCompatActivity() {
     /** Small pictures of the first things in a folder that looks like this. One in it looks the same and shows its own contents, down to [depth] levels. All of that is added to [inside]. */
     private fun preview(folder: Item, look: FolderLook, style: CellStyle, depth: Int, inside: MutableSet<Bitmap>): List<Bitmap> = if (depth == 0) emptyList() else
         contentsOf(folder).let { all -> FolderShape.pick(all, FolderShape.room(look.preview), app.prefs[P.folderCols].let { if (app.prefs[P.folderStyle] == "IMMERSIVE") it else FolderShape.columns(all.size, it) }, ::previewRank) }.map { x ->
-            if (x.type != ItemType.FOLDER) app.icons.of(app.store.owner(x))
+            if (x.type != ItemType.FOLDER) app.icons.calm(app.icons.of(app.store.owner(x)))
             else ownIcon(x) ?: createBitmap(app.icons.size, app.icons.size).also { b ->
                 IconView(this, style).run { alone = true; this.folder = preview(x, look.inner, style, depth - 1, inside).also { inside += it }; folderLook = look.inner; layout(0, 0, b.width, b.height); draw(Canvas(b)) }
             }

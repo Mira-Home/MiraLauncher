@@ -152,8 +152,9 @@ lines that were added since the one before it, and a release lists all of its se
 - For an app that is not installed, an icon chosen in the app drawer did not show on the home screen if the backup had one for it.
 - After you tried a theme on and left with the home button, icons that no longer fit a smaller grid stayed out of sight until Mira started anew.
 - "Tabs and folders" in the settings lists folders by name. Until now they were in the order in which you had made or imported them.
-- With a clock icon that has a hand for the seconds, every folder on all pages and in the app drawer was drawn anew once a second. That used up battery
-  while the home screen was open, most of all with glass. Now only a folder that shows the clock is drawn again.
+- The small picture of a clock on a folder was drawn anew once a second for its thinnest hand, and all other folders with it. That used up battery while
+  the home screen was open, most of all with an icon pack or with glass. There, a clock now does without that hand and moves on once a minute.
+  On the home screen, in the app drawer and in an open folder, it still has one.
 
 ## 0.4.0
 
