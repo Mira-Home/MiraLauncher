@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import app.miralauncher.model.*
+import app.miralauncher.service.BadgeService
 import app.miralauncher.settings.Access
 import java.io.File
 import java.time.LocalDateTime
@@ -115,6 +116,7 @@ object Report {
             "Language ${r.configuration.locales[0].toLanguageTag()}", "Default launcher: ${if (home) "yes" else "no"}", "In the background: ${background(app)}") + device(app))
         part("Permissions", Access.entries.map { "${it.name.lowercase()}: ${if (it.allowed(app)) "yes" else "no"}" })
 
+        part("Notifications", BadgeService.report())
         val folders = s.items.filter { it.type == ItemType.FOLDER }
         part("Layout", listOf(
             "Pages: ${p[P.pageCount]}", "On the pages: ${s.items.count { it.container == Box.DESKTOP }}", "In the dock: ${s.items.count { it.container == Box.DOCK }}", "Widgets: ${s.items.count { it.type == ItemType.WIDGET }}",

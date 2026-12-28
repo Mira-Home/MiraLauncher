@@ -5,6 +5,17 @@ lines that were added since the one before it, and a release lists all of its se
 
 ## Unreleased
 
+### Changed
+
+- "Report a problem" says how many notifications Mira knows of and counts, though not what they are or which app they are from.
+
+### Fixed
+
+- A badge could stay on an app or folder after its notifications were gone. Mira relied on Android to tell of every change. Now it also counts them
+  anew whenever you come home or open the app drawer.
+- Notifications that Android hides because their app is paused, such as at bedtime, no longer count.
+- An empty notification that an app left behind for a group of others counted, although there was nothing to see.
+
 ## 0.5.0: Theming update
 
 Mira now comes with twelve themes, nine of them new. You can also save your own look as a theme, give it a dark version, and send the file to

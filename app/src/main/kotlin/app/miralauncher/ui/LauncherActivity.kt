@@ -285,6 +285,9 @@ class LauncherActivity : AppCompatActivity() {
         // Once is enough for each: starting anew is no use if that does not help.
         languages(this).let { l -> if (l != null && l != toldOf) { toldOf = l; recreate() } else if (l == null) toldOf = null }
         inFront = true; app.turn()
+        // Another home screen, there for a moment, may have taken this one's place.
+        if (BadgeService.onChange !== heard) { BadgeService.onChange = heard; bindBadges() }
+        BadgeService.look(this)
         val night = look.night
         // Not before coming home: a slider passes through smaller grids on its way.
         val gathered = !Themes(app).onTrial && (turnGrid() or app.store.gather(app.prefs))
@@ -590,7 +593,7 @@ class LauncherActivity : AppCompatActivity() {
     fun openDrawer(anchor: View? = null) {
         if (drawer.isOpen) return
         closeFolders(); closePopup()
-        inset(drawer); drawer.open(anchor); fadeHome(false)
+        inset(drawer); drawer.open(anchor); fadeHome(false); BadgeService.look(this)
     }
 
     /** The home screen is hidden behind an open drawer or search, so a translucent background shows only the wallpaper. */
