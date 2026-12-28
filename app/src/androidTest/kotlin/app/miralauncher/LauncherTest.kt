@@ -366,6 +366,24 @@ class LauncherTest {
         } finally { asShell { c -> for (id in people) c.delete(android.content.ContentUris.withAppendedId(raw, id).buildUpon().appendQueryParameter("caller_is_syncadapter", "true").build(), null, null) } }
     }
 
+    /** With shortcuts of Mira's own. Android keeps those that a launcher has pinned, even if their app has taken them back. */
+    @Test fun shortcutsThatAreUsedStayAndLeftoversDoNot() {
+        val c = ins.targetContext; val pkg = c.packageName; val mine = c.getSystemService(android.content.pm.ShortcutManager::class.java); val me = android.os.Process.myUserHandle()
+        fun made(id: String, name: String) = android.content.pm.ShortcutInfo.Builder(c, id).setShortLabel(name).setIntent(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://example.org"))).build()
+        fun pinned() = mine.pinnedShortcuts.map { it.id }.toSet()
+        fun found() = app.apps.readQuicks().filter { it.pkg == pkg }.map { it.label }.toSet()
+        fun wait(what: String, f: () -> Boolean) { val end = System.currentTimeMillis() + LONG; while (!f() && System.currentTimeMillis() < end) Thread.sleep(100); assertTrue("$what: pinned ${pinned()}, found ${found()}", f()) }
+        try {
+            assertTrue(app.apps.launcherApps.hasShortcutHostPermission()); assertTrue(mine.setDynamicShortcuts(listOf(made("kept", "Zebra kept"), made("left", "Zebra left"), made("again", "Zebra again"))))
+            fun item(id: String, x: Int) = Item(title = id, target = Launchable.Shortcut(pkg, id, -1, id), x = x.toFloat(), y = 0f)
+            layout(item("kept", 0), item("left", 1), item("again", 2)); wait("all are used") { pinned() == setOf("kept", "left", "again") }
+            layout(item("kept", 0)); mine.removeAllDynamicShortcuts(); assertTrue(mine.setDynamicShortcuts(listOf(made("newer", "Zebra again"))))
+            assertEquals("Android still has them", setOf("kept", "left", "again"), pinned())
+            wait("what is used, and what is offered") { found() == setOf("Zebra kept", "Zebra again") }
+            onMain { app.apps.launcherApps.startShortcut(pkg, "kept", null, null, me) } // It would be an error if it was gone.
+        } finally { mine.removeAllDynamicShortcuts(); app.apps.launcherApps.pinShortcuts(pkg, emptyList(), me); layout(); device.pressHome() }
+    }
+
     @Test fun searchFindsFolders() {
         layout(Item(type = ItemType.SEARCH_BAR, w = 4f), folder(50, "Zebra", 0, 2), icon("One", 0, 0, 50), icon("Two", 0, 0, 50)) // the bar gets the first free id
         tap(By.text(text(R.string.search)))

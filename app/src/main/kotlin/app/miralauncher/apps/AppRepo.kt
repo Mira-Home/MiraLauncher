@@ -174,6 +174,8 @@ class AppRepo(private val app: App) {
     }
 
     companion object {
+        /** A shortcut that is kept in a setting, alone or among others. */
+        private val SHORTCUT = Regex("shortcut:[^\"\\\\]+")
         /** Which start screens of an app went where, of those that something is [kept] for. Left alone if that is not certain. */
         fun moved(kept: Set<String>, before: Set<String>, now: Set<String>): Map<String, String> {
             val lost = kept - now
@@ -230,9 +232,42 @@ class AppRepo(private val app: App) {
     /** The shortcuts of all apps, as they were when they were last read. Those of other profiles are not kept, as such a profile may be locked by now. */
     @Volatile var quicks = emptyList<Quick>(); private set
     /** Reads the shortcuts of all apps. There can be hundreds, and Android may take its time, so this is not for the main thread. */
-    fun readQuicks(): List<Quick> = launcherApps.profiles.flatMap { u -> profileOf(u).let { p -> shortcuts(null, p).map { Quick(it, p) } } }.also { all -> quicks = all.filter { it.profile == -1L } }
+    fun readQuicks(): List<Quick> = hold().run { launcherApps.profiles.flatMap { u -> profileOf(u).let { p -> shortcuts(null, p).map { Quick(it, p) } } }.also { all -> quicks = all.filter { it.profile == -1L } } }
 
+    /** The shortcuts that the user has put somewhere in Mira: on the home screen, in a folder or on a gesture. Null until that has been looked up. */
+    @Volatile private var used: Set<Triple<String, String, Long>>? = null
+    private val main = Handler(Looper.getMainLooper())
+    private val look = Runnable {
+        val all = app.store.items.flatMap { listOf(it.target, it.swipeUp, it.swipeDown) } + P.all.flatMap { p -> (app.prefs[p] as? String)?.let { SHORTCUT.findAll(it) }.orEmpty().map { Launchable.parse(it.value) } }
+        all.filterIsInstance<Launchable.Shortcut>().mapTo(HashSet()) { Triple(it.pkg, it.id, it.profile) }.let { if (it != used) { used = it; if (it.isNotEmpty()) pins.execute(::hold) } }
+    }
+    private val pins = java.util.concurrent.Executors.newSingleThreadExecutor()
+    /** The layout or a setting has changed. That comes in bursts. */
+    private val edited: () -> Unit = { main.removeCallbacks(look); main.postDelayed(look, 500) }
+    init { app.editListeners += edited; edited() }
+
+    /** Has Android keep the shortcuts that the user has put somewhere. Otherwise, they are gone as soon as their app offers others. Not for the main thread. */
+    private fun hold() {
+        for ((where, mine) in used.orEmpty().groupBy { it.first to it.third }) {
+            val there = ask(where.first, where.second, null); val (kept, others) = there.partition { it.isPinned }
+            val more = mine.map { it.second }.filter { id -> others.any { it.id == id } }.ifEmpty { continue }
+            try { launcherApps.pinShortcuts(where.first, kept.map { it.id } + more, user(where.second)) } catch (_: IllegalStateException) { } catch (_: SecurityException) { } // The profile is locked, or Mira is not the home app any more.
+        }
+    }
+
+    /**
+     * The shortcuts of [pkg], or of all apps. Android also keeps those that were on the home screen once, whether or not they still lead anywhere. If their
+     * app does not offer them any more, only those that the user still has somewhere are among these, and none that the app offers under the same name again.
+     */
     fun shortcuts(pkg: String?, profile: Long, ids: List<String>? = null): List<ShortcutInfo> {
+        val all = ask(pkg, profile, ids); if (ids != null) return all
+        val (old, now) = all.partition { it.isPinned && !it.isDynamic && !it.isDeclaredInManifest }; if (old.isEmpty()) return all
+        fun name(s: ShortcutInfo) = s.`package` to s.shortLabel?.toString()
+        val names = now.mapTo(HashSet(), ::name); val out = old.filterTo(HashSet()) { name(it) in names || used?.contains(Triple(it.`package`, it.id, profile)) == false }
+        return all.filter { it !in out }
+    }
+
+    private fun ask(pkg: String?, profile: Long, ids: List<String>?): List<ShortcutInfo> {
         if (!launcherApps.hasShortcutHostPermission()) return emptyList()
         val q = LauncherApps.ShortcutQuery().setQueryFlags(
             LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED

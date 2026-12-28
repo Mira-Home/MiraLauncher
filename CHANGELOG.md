@@ -160,6 +160,9 @@ lines that were added since the one before it, and a release lists all of its se
 - In the frame of an icon pack that goes over from one color into another, icons were squashed into a stripe of it, with hard edges and specks.
   They fill all of it now, up to its border. Nor are they squashed in a frame that is not as wide as it is high.
 - On Android 13 and 14, Google's clock could show the wrong time in glass and in one color: its minute hand went around once a minute.
+- A shortcut of an app that you took off the home screen stayed in the search and in the app's popup for good, even once the app no longer offered
+  it. So the same chat could be there twice, with one of them leading nowhere.
+- A shortcut that you put on the home screen, in a folder or on a gesture stays when its app later offers others in its place.
 
 ## 0.4.0
 
