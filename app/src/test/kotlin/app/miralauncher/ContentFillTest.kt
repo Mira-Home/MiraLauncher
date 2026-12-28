@@ -128,7 +128,7 @@ class ContentFillTest {
         assertTrue("no older icons", a.texts().any { it == a.getString(R.string.fill_no_icons) } || run { Thread.sleep(500); settle(); a.getString(R.string.fill_no_icons) in a.texts() })
         app.prefs[P.fillSize] = 80; app.prefs[P.fillGrain] = "NONE"
         a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first().let { it.scrollToPosition(it.adapter!!.itemCount - 1) }; settle()
-        a.press(R.string.reset_defaults); assertEquals(90, app.prefs[P.fillSize]); assertEquals("FULL", app.prefs[P.fillGrain]); c.destroy()
+        a.press(R.string.reset_defaults); assertEquals(90, app.prefs[P.fillSize]); assertEquals("FULL", app.prefs[P.fillGrain]); c.close()
     }
 
     @Test fun oneAppCanBeLeftOut() {
@@ -139,7 +139,7 @@ class ContentFillTest {
         assertTrue(app.icons.continues(e))
         val c = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra(SettingsScreen.EXTRA_PAGE, "fill")).setup(); val a = c.get()
         val end = System.currentTimeMillis() + 20_000; while (a.texts().none { it.startsWith("About") }) { assertTrue("in time: ${a.texts()}", System.currentTimeMillis() < end); Thread.sleep(50); settle() }
-        a.picture("fill-page"); c.destroy()
+        a.picture("fill-page"); c.close()
         TestPhone.launcher { l ->
             ReflectionHelpers.setField(app.icons, "pack", pack())
             fun edit() { l.openDrawer(); settle(); l.shown().filterIsInstance<app.miralauncher.ui.IconView>().first { it.label == "Aa" }.performLongClick(); settle(); l.press(R.string.edit) }
@@ -165,7 +165,7 @@ class ContentFillTest {
         change("size") { app.prefs[P.fillSize] = 76 }; change("border") { app.prefs[P.fillBorder] = "REMOVE" }; change("grain") { app.prefs[P.fillGrain] = "NONE" }
         // Changed further down the page, while the preview is out of sight.
         change("size, from below") { list.scrollToPosition(list.adapter!!.itemCount - 1); settle(); app.prefs[P.fillSize] = 98; settle(); repeat(3) { list.adapter!!.notifyItemChanged(0) }; list.scrollToPosition(0); settle() }
-        c.destroy()
+        c.close()
     }
 
     @Test fun lookAndFeelShowsIconsThePackDoesNotCover() {
@@ -177,7 +177,7 @@ class ContentFillTest {
         fun wait(what: String, ok: () -> Boolean) { val end = System.currentTimeMillis() + 15_000; while (!ok()) { assertTrue("$what: ${sample().map { it.label }}", System.currentTimeMillis() < end); Thread.sleep(30); settle() } }
         wait("an older icon is shown") { sample().any { it.label == old } }; assertEquals(4, sample().size)
         val before = sample().first { it.label == old }.icon!!.px(); app.prefs[P.iconFrames] = "CONTINUE"
-        wait("it follows") { !sample().first { it.label == old }.icon!!.px().contentEquals(before) }; c.destroy()
+        wait("it follows") { !sample().first { it.label == old }.icon!!.px().contentEquals(before) }; c.close()
     }
 
     @Test fun iconsInLayersStandInForOlderOnes() {
@@ -186,7 +186,7 @@ class ContentFillTest {
         val c = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra(SettingsScreen.EXTRA_PAGE, "fill")).setup(); val a = c.get()
         fun now() = a.shown().filterIsInstance<app.miralauncher.ui.IconView>().firstOrNull { it.icon != null }?.icon?.px()
         fun wait(what: String, ok: () -> Boolean) { val end = System.currentTimeMillis() + 15_000; while (!ok()) { assertTrue(what, System.currentTimeMillis() < end); Thread.sleep(30); settle() } }
-        wait("something is shown") { now() != null }; val first = now()!!; app.prefs[P.fillSize] = 75; wait("it follows") { now()?.contentEquals(first) == false }; wait("and says why") { a.getString(R.string.fill_no_icons) in a.texts() }; c.destroy()
+        wait("something is shown") { now() != null }; val first = now()!!; app.prefs[P.fillSize] = 75; wait("it follows") { now()?.contentEquals(first) == false }; wait("and says why") { a.getString(R.string.fill_no_icons) in a.texts() }; c.close()
     }
 
     @Test fun aPackWithoutFramesUsesTheIconShape() {

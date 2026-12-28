@@ -339,7 +339,7 @@ class IconTest {
         g.filter("alp"); settle(); assertEquals(listOf("Älpha"), shown()); assertFalse(top.isShown)
         g.filter("word-zeb"); settle(); assertEquals("by its other names", listOf("zebra"), shown()); list.getChildAt(0).performClick(); assertEquals("zebra", picked)
         g.filter("qqq"); settle(); assertTrue(g.all().any { it is TextView && it.isShown && it.text == a.getString(R.string.no_icons_found) })
-        g.filter(""); settle(); assertEquals("#", top.text); opened.destroy()
+        g.filter(""); settle(); assertEquals("#", top.text); opened.close()
     }
 
     /** A pack that has [all] of these pictures, each in a colour of its own. */
@@ -379,7 +379,7 @@ class IconTest {
         fun colour(v: android.widget.ImageView) = (v.drawable as android.graphics.drawable.BitmapDrawable).bitmap.let { it.getPixel(it.width / 2, it.height / 2) }
         val before = listOf(large, usual).map(::colour); val mail = colour(all("Mail")[0]); wait { colour(large) != before[0] && colour(usual) != before[1] }; assertEquals("the others stay", mail, colour(all("Mail")[0]))
         (large.parent as android.view.View).performClick(); assertEquals("Watch", picked)
-        g.filter("mai"); settle(); assertEquals("a search finds each once", listOf("Mail"), icons().filter { it.isShown }.map { (it.tag as IconChoice).name }); g.filter(""); settle(); assertEquals(2, all("Watch").size); opened.destroy()
+        g.filter("mai"); settle(); assertEquals("a search finds each once", listOf("Mail"), icons().filter { it.isShown }.map { (it.tag as IconChoice).name }); g.filter(""); settle(); assertEquals(2, all("Watch").size); opened.close()
     }
 
     /** At the top, an icon is called what it is in the list below. What the pack has for the app itself is before those for apps with similar names. */
@@ -396,7 +396,7 @@ class IconTest {
         val shown = g.all().filterIsInstance<TextView>().filter { it.isShown && it.id != R.id.icon_letter }.map { "${it.text}" }
         assertEquals(listOf("Made for Weather", "Weather", "Weather", "Similar names", "Today Weather", "Breezy weather"), shown.take(6))
         fun icon(n: String) = g.all().filterIsInstance<android.widget.ImageView>().first { (it.tag as? IconChoice)?.name == n }
-        assertTrue("larger", icon("Weather").height > icon("Today Weather").height * 5 / 4); (icon("Today Weather").parent as android.view.View).performClick(); assertEquals("Today Weather", picked); opened.destroy()
+        assertTrue("larger", icon("Weather").height > icon("Today Weather").height * 5 / 4); (icon("Today Weather").parent as android.view.View).performClick(); assertEquals("Today Weather", picked); opened.close()
     }
 
     @Test fun namesAreSimilarWordByWord() {
