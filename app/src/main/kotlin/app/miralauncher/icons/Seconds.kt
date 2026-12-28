@@ -20,6 +20,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * The hand for the seconds of a clock, as a picture of its own. The rest of a clock looks the same for a minute, so once a second only this has to be
@@ -40,7 +41,7 @@ class Hand private constructor(private val picture: Bitmap, private val x: Float
         const val AT = 45; const val AGAIN = 15
         /** What slides from side to side goes just as far from the middle at those two. At this one, only a hand is askew. */ const val ASKEW = 55
         /** How much a point has to differ to count, of 255. */ private const val SEEN = 4
-        /** How much of what the hand changes may be different from what the turned picture makes of it. Light on its edges does not turn with it. */ private const val OFF = .5f
+        /** How well the hand has to fit where it is half a turn later: 1 is just as it is there, 0 is somewhere else. */ private const val LIKE = .65
         /** A hand is thin. If more than this part of an icon changes, something else does. */ private const val MOST = .2f
 
         /**
@@ -64,7 +65,10 @@ class Hand private constructor(private val picture: Bitmap, private val x: Float
             fun near(x: Int, y: Int, by: Int, f: (Int) -> Unit) { for (v in maxOf(y - by, r.top)..minOf(y + by, r.bottom - 1)) for (u in maxOf(x - by, r.left)..minOf(x + by, r.right - 1)) if (ha[v * n + u] > 0) f(v * n + u) }
             fun best(x: Int, y: Int): Int { val at = y * n + x; var best = -1; near(x, y, maxOf(2, n / 60)) { if (firm[it] && (best < 0 || ha[it] > ha[best])) best = it }; return if (best < 0) at else best }
             val color = DoubleArray(4); val change = DoubleArray(4); val points = ArrayList<IntArray>()
-            for (y in r.top until r.bottom) for (x in r.left until r.right) { val at = y * n + x; if (ha[at] == 0) continue
+            // The hand lies level, so in each column it is what stands out the most, with what is right beside that. Fainter traces around it, or where the middle hides it, are none of it.
+            val most = IntArray(n) { x -> (r.top until r.bottom).maxOfOrNull { ha[it * n + x] } ?: 0 }; val usual = (r.left until r.right).map { most[it] }.sorted()[r.width() / 2]
+            for (y in r.top until r.bottom) for (x in r.left until r.right) { val at = y * n + x; if (ha[at] == 0 || most[x] < usual * .2f) continue
+                val beside = maxOf(2, n / 90); if ((maxOf(y - beside, r.top)..minOf(y + beside, r.bottom - 1)).none { ha[it * n + x] > most[x] * .5f }) continue
                 // What goes the other way than the hand beside it, darker where that is bright, is its shadow. Light does not turn, so that is left out.
                 // A hand that covers what it is on is of the same colour here and there, and one that lets that through does the same to it here and there.
                 color.fill(0.0); change.fill(0.0); near(x, y, n / 16) { i -> val much = ha[i].toDouble() * ha[i]; color[0] += much; for (c in 1..3) { color[c] += much * seen(a, 4 * i, c); change[c] += much * (seen(a, 4 * i, c) - seen(o, 4 * i, c)) } }
@@ -79,7 +83,10 @@ class Hand private constructor(private val picture: Bitmap, private val x: Float
             }
             val turned = bare.copy(Bitmap.Config.ARGB_8888, true); hand(1f, null).draw(Canvas(turned), RectF(0f, 0f, n.toFloat(), n.toFloat()), AGAIN, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
             val t = premultiplied(turned); val on = apart(o, t); fun looks(x: IntArray, i: Int, b: IntArray) = (1..3).maxOf { c -> abs(seen(x, 4 * i, c) - seen(b, 4 * i, c)) }
-            val off = hb.indices.sumOf { if (hb[it] > 0 || on[it] > 0) looks(t, it, b).toLong() else 0 } / hb.indices.sumOf { if (hb[it] > 0) looks(o, it, b).toLong() else 0 }.coerceAtLeast(1).toFloat(); require(off < OFF) { "it does not turn: $off" }
+            // Whether it is in the same places, however well it is seen there: light falls on glass from one side.
+            var both = 0.0; var mine = 0.0; var real = 0.0
+            for (i in hb.indices) if (hb[i] > 0 || on[i] > 0) for (c in 1..3) { val p = (seen(t, 4 * i, c) - seen(o, 4 * i, c)).toDouble(); val q = (seen(b, 4 * i, c) - seen(o, 4 * i, c)).toDouble(); both += p * q; mine += p * p; real += q * q }
+            val like = both / sqrt(mine * real).coerceAtLeast(1.0); require(like > LIKE) { "it does not turn: $like" }
             // In one colour, one that is about as bright as its dial can hardly be seen on one side of it and well on another. Turned, it is the same all around: as strong as it is on the whole.
             fun strong(h: IntArray, x: IntArray) = h.indices.sumOf { if (h[it] > 0) looks(o, it, x).toLong() else 0 }.toFloat()
             val more = (strong(ha, a) + strong(hb, b) + strong(hc, c)) / 3 / strong(ha, a).coerceAtLeast(1f)

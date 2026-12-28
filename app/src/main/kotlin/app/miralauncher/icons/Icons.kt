@@ -815,11 +815,16 @@ class Icons(private val app: App) {
         if (frame != null && more != null) c.drawBitmap(picture(frame.fill(more)), 0f, 0f, null)
         else if (frame != null && flat != null && whole != null) {
             // An older icon that is a full square is enlarged until it covers the frame, which then cuts its corners.
+            val r = frame.inside; val k = minOf(whole.width() / r.width().toFloat(), whole.height() / r.height().toFloat()); val w = (whole.width() - r.width() * k).toInt() / 2; val h = (whole.height() - r.height() * k).toInt() / 2; whole.inset(w, h)
             c.drawBitmap(picture(frame.fill(pixels(draw { x -> under(x); x.spread(flat, whole, frame.inside) }))), 0f, 0f, null)
         } else if (frame != null && ground != null && fill) {
             // An icon in layers is larger than what is seen of it, so it can fill the frame to its border.
-            val r = frame.inside; val part = (if (go == null) .25f else (1.5f * app.prefs[P.fillSize] / 100 - 1) / 2).coerceAtLeast(0f); val w = (r.width() * part).toInt(); val h = (r.height() * part).toInt()
-            fun layer(d: Drawable) = draw { x -> d.setBounds(r.left - w, r.top - h, r.right + w, r.bottom + h); d.draw(x) }
+            val r = frame.inside; val part = (if (go == null) .25f else (1.5f * app.prefs[P.fillSize] / 100 - 1) / 2).coerceAtLeast(0f); val w = r.width(); val h = r.height()
+            // Never squashed: in a frame that is not as wide as high it covers the longer side, unless that would cut too much of it away on the other.
+            val whole = minOf(maxOf(w, h).toFloat(), minOf(w, h) / .7f).coerceAtLeast(maxOf(w, h) / (1 + 2 * part)); val wide = whole * (1 + 2 * part)
+            // Its middle stays that of the frame, even where this lies between two points.
+            val x = ((r.left + r.right - wide) / 2).toInt(); val y = ((r.top + r.bottom - wide) / 2).toInt()
+            fun layer(d: Drawable) = draw { c -> d.setBounds(x, y, r.left + r.right - x, r.top + r.bottom - y); d.draw(c) }
             c.drawBitmap(picture(frame.fill(pixels(draw { x -> under(x); x.drawBitmap(layer(ground), 0f, 0f, null) }))), 0f, 0f, null)
             raw.foreground?.let { f ->
                 val px = pixels(layer(f))

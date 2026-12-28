@@ -64,20 +64,55 @@ object Frame {
         val main = tone(count.indices.maxBy { count[it] })
         // Between the main colour and the next one, at a border, lie mixtures of both. They change by as much as they have of the main one.
         val reach = count.indices.filter { count[it] > solid / 100 }.sortedByDescending { count[it] }.map { far(tone(it), main) }.firstOrNull { it > 60 } ?: 200f
-        return Filled(px, size, main, reach)
+        val flat = Filled(px, size, main, { reach }) { main }
+        val sheet = sheet(px, size); val held = sheet.indices.count { sheet[it] }
+        // Where one colour is all that such a frame has, a shade on it or a gloss is left for the icon that fills it.
+        return if (held < .2f * solid || sheet.indices.count { sheet[it] && far(px[it], main) < reach / 2 } > .9f * held) flat else gradient(px, size, sheet)
     }
 
-    class Filled(private val px: IntArray, private val size: Int, private val main: Int, private val reach: Float) {
-        /** How much of its main colour is in each pixel. */
-        private val share = FloatArray(px.size) { if (Color.alpha(px[it]) == 0) 0f else (1 - far(px[it], main) / reach).coerceAtLeast(0f) }
+    /** All that hangs together with the middle without a hard edge, even if it goes over from one colour into another. */
+    private fun sheet(px: IntArray, size: Int): BooleanArray {
+        val most = 2000f / size + 4 // How much the colour may change over four points. At an edge that is smooth it is more than that at least one way.
+        fun calm(i: Int): Boolean {
+            val x = i % size; val y = i / size; if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2) return false
+            val l = px[i - 2]; val r = px[i + 2]; val t = px[i - 2 * size]; val b = px[i + 2 * size]
+            return minOf(Color.alpha(px[i]), minOf(Color.alpha(l), Color.alpha(r)), minOf(Color.alpha(t), Color.alpha(b))) > 200 && far(l, r) < most && far(t, b) < most
+        }
+        val on = BooleanArray(px.size); val todo = IntArray(px.size); var n = 0; var at = 0
+        fun go(i: Int) { if (!on[i] && calm(i)) { on[i] = true; todo[n++] = i } }
+        go(size / 2 * size + size / 2)
+        while (at < n) { val i = todo[at++]; go(i - 1); go(i + 1); go(i - size); go(i + size) }
+        return on
+    }
+
+    /** A frame that has another colour at each point of its [sheet]. Beside that, it has the one of the nearest. */
+    private fun gradient(px: IntArray, size: Int, sheet: BooleanArray): Filled {
+        val from = IntArray(px.size) { if (sheet[it]) it else -1 }; val todo = IntArray(px.size); var n = 0; var at = 0
+        for (i in px.indices) if (sheet[i]) todo[n++] = i
+        fun go(i: Int, of: Int) { if (from[i] < 0) { from[i] = of; todo[n++] = i } }
+        while (at < n) { val i = todo[at++]; val x = i % size; if (x > 0) go(i - 1, from[i]); if (x < size - 1) go(i + 1, from[i]); if (i >= size) go(i - size, from[i]); if (i < px.size - size) go(i + size, from[i]) }
+        val other = px.indices.filter { !sheet[it] && Color.alpha(px[it]) > 200 && far(px[it], px[from[it]]) > 60 }.map { px[it] }
+        val border = if (other.size > n / 100) other.groupBy { it and 0xF0F0F0 }.values.maxBy { it.size }.let(::mean) else null
+        val main = mean(px.indices.filter { sheet[it] }.map { px[it] }); val away = FloatArray(px.size) { if (border == null) 200f else far(border, px[from[it]]).coerceAtLeast(20f) }
+        return Filled(px, size, main, away::get) { px[from[it]] }
+    }
+
+    /** [main]: its colour on the whole. [own]: the one that it has at a point, which is another there if it goes over from one into another. */
+    class Filled internal constructor(private val px: IntArray, private val size: Int, private val main: Int, /** How far from that its border is. */ private val reach: (Int) -> Float, private val own: (Int) -> Int) {
+        /** How much of its own colour is in each pixel. */
+        private val share = FloatArray(px.size) { if (Color.alpha(px[it]) == 0) 0f else (1 - far(px[it], own(it)) / reach(it)).coerceAtLeast(0f) }
 
         /** Gives its main colour to [to]. The border, shading and the like stay. */
         fun recolour(to: Int) = IntArray(px.size) { if (share[it] > 0) mixed(it, to) else px[it] }
 
         private fun mixed(i: Int, to: Int): Int {
-            fun part(get: (Int) -> Int) = (get(px[i]) + share[i] * (get(to) - get(main))).toInt().coerceIn(0, 255)
+            val own = own(i); val shade = shade(own)
+            fun part(get: (Int) -> Int) = (get(px[i]) + share[i] * (get(to) + shade - get(own))).toInt().coerceIn(0, 255)
             return Color.argb(Color.alpha(px[i]), part(Color::red), part(Color::green), part(Color::blue))
         }
+
+        /** How much lighter or darker than the frame on the whole something becomes where that has this [colour]. */
+        private fun shade(colour: Int) = ((light(colour) - light(main)) / 2).coerceIn(-30, 30)
 
         /** Where the frame ends and what it holds begins. */
         val inside: Rect
@@ -106,7 +141,7 @@ object Frame {
                 Color.alpha(ground[i]) < 255 || cover[i] == 0f -> px[i]
                 cover[i] < 1f -> mixed(i, ground[i])
                 else -> {
-                    val shade = ((light(px[i]) - light(main)) / 2).coerceIn(-30, 30); val g = ground[i]
+                    val shade = shade(px[i]); val g = ground[i]
                     Color.argb(Color.alpha(px[i]), (Color.red(g) + shade).coerceIn(0, 255), (Color.green(g) + shade).coerceIn(0, 255), (Color.blue(g) + shade).coerceIn(0, 255))
                 }
             }

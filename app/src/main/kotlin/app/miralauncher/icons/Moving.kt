@@ -15,6 +15,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RotateDrawable
 import android.os.Build
 import android.os.Bundle
 import androidx.core.content.res.ResourcesCompat
@@ -25,6 +26,7 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -38,15 +40,21 @@ class Hands(val hour: Int, val minute: Int, val second: Int, val atHour: Int, va
 
     private fun layers(d: Drawable?, t: LocalDateTime, seconds: Boolean) {
         d as? LayerDrawable ?: return
-        fun level(i: Int, to: Int) { if (i in 0 until d.numberOfLayers) d.getDrawable(i)?.level = to }
-        level(hour, (t.hour + 12 - atHour) % 12 * 60 + t.minute)
-        level(minute, t.hour % 12 * 60 + (t.minute + 60 - atMinute) % 60)
-        // Ten levels for each second, as in Android's own launcher.
-        if (seconds) level(second, (t.second + 60 - atSecond) % 60 * 10) else if (second in 0 until d.numberOfLayers) d.setDrawable(second, null)
+        // How far each of them turns with one level, which tells what hand it is. In the icon of one colour, some clocks have theirs in another order than they say.
+        val turns = List(d.numberOfLayers) { i -> (d.getDrawable(i) as? RotateDrawable)?.let { abs(it.toDegrees - it.fromDegrees) / 10000 } }
+        fun like(i: Int, by: Float) = turns.getOrNull(i)?.let { abs(it - by) < by * .05f } == true
+        fun find(i: Int, by: Float) = if (like(i, by)) i else turns.indices.firstOrNull { like(it, by) } ?: if (HANDS.any { like(i, it) }) -1 else i
+        fun level(i: Int, to: Int) { if (i in turns.indices) d.getDrawable(i)?.level = to }
+        val (h, m, s) = HANDS.zip(listOf(hour, minute, second)) { by, i -> find(i, by) }
+        level(h, (t.hour + 12 - atHour) % 12 * 60 + t.minute)
+        level(m, t.hour % 12 * 60 + (t.minute + 60 - atMinute) % 60)
+        if (seconds) level(s, (t.second + 60 - atSecond) % 60 * 10) else if (s in turns.indices) d.setDrawable(s, null)
     }
 
     override fun toString() = "$hour,$minute,$second,$atHour,$atMinute" + if (atSecond == 0) "" else ",$atSecond"
     companion object {
+        /** By how many degrees the hands for the hour, the minute and the second turn with each level, of which there are 60 to the hour for the first two, and ten to the second, as in Android's own launcher. */
+        private val HANDS = listOf(.5f, 6f, .6f)
         fun read(s: String): Hands? = s.split(',').mapNotNull(String::toIntOrNull).takeIf { it.size in 5..6 }?.let { Hands(it[0], it[1], it[2], it[3], it[4], it.getOrElse(5) { 0 }) }
     }
 }

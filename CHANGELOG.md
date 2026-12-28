@@ -157,6 +157,9 @@ lines that were added since the one before it, and a release lists all of its se
 - Contacts in the search are shown with their photos, in the shape of your icons.
 - Round photos and signs that apps have on their shortcuts, such as the people in a messenger or phone app, fill the icon shape. They were
   small circles on a pale tile.
+- In the frame of an icon pack that goes over from one color into another, icons were squashed into a stripe of it, with hard edges and specks.
+  They fill all of it now, up to its border. Nor are they squashed in a frame that is not as wide as it is high.
+- On Android 13 and 14, Google's clock could show the wrong time in glass and in one color: its minute hand went around once a minute.
 
 ## 0.4.0
 

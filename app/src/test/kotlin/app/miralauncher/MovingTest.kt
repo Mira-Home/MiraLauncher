@@ -301,6 +301,26 @@ class MovingTest {
         until("it is among those") { b in app.icons.ticking() }; assertNull(app.icons.turning[b]); val t = now.withSecond(10).plusDays(1); val looks = (0..2).map { tick(t.plusSeconds(it * 9L)); look(b) }; assertEquals(3, looks.toSet().size)
     }
 
+    /** Google's clock 7.4 has the hand for the minutes in its icon of one colour where it says that the one for the seconds is. That one then went around once a minute. */
+    @Test @org.robolectric.annotation.Config(minSdk = 33) fun handsAreKnownByHowTheyTurn() {
+        fun turning(from: Float, to: Float) = android.graphics.drawable.RotateDrawable().apply { drawable = android.graphics.drawable.ColorDrawable(-1); fromDegrees = from; toDegrees = to }
+        fun hour() = turning(300f, 5300f)
+        fun minute() = turning(60f, 60060f)
+        fun second() = turning(180f, 6180f)
+        fun nothing() = android.graphics.drawable.ColorDrawable(0)
+        fun layers(vararg d: android.graphics.drawable.Drawable) = android.graphics.drawable.LayerDrawable(d)
+        fun set(one: android.graphics.drawable.LayerDrawable, hands: Hands, seconds: Boolean = true) = (hands.set(android.graphics.drawable.AdaptiveIconDrawable(nothing(), layers(hour(), minute(), second()), one), LocalDateTime.of(2026, 1, 1, 15, 25, 40), seconds) as android.graphics.drawable.AdaptiveIconDrawable)
+        fun android.graphics.drawable.Drawable?.levels() = (this as android.graphics.drawable.LayerDrawable).let { l -> List(l.numberOfLayers) { l.getDrawable(it)?.level } }
+        val h = (3 + 12 - 10) * 60 + 25; val m = 3 * 60 + 15; val s = 100; val said = Hands(0, 1, 2, 10, 10, 30)
+        for (seconds in listOf(true, false)) {
+            val it = set(layers(hour(), nothing(), minute()), said, seconds)
+            assertEquals("in one colour", listOf(h, 0, m), it.monochrome.levels()); assertEquals("in colour", listOf(h, m, if (seconds) s else null), it.foreground.levels())
+        }
+        assertEquals("in the order it says", listOf(h, m, s), set(layers(hour(), minute(), second()), said).monochrome.levels())
+        assertEquals("without one for the seconds", listOf(h, m), set(layers(hour(), minute()), said).monochrome.levels())
+        val own = set(layers(turning(0f, 360f), turning(0f, 180f), turning(0f, 90f)), said).monochrome.levels(); assertEquals("ones that turn in a way of their own are taken at their word", listOf(h, m, s), own)
+    }
+
     /** Wherever a pack has the middle of its clock. What is laid on top, such as the sign of a work app, hides the hand. */
     @Test @org.robolectric.annotation.Config(qualifiers = "xxhdpi") fun aHandTurnsAroundItsOwnMiddle() {
         val m = Moving("off", true, true, true) { t, x -> Moving.Sketch { c, p -> p.color = -1; c.drawCircle(54f, 54f, 52f, p); if (x == Tick.DRAWN) { p.color = 0xFF0044CC.toInt(); p.strokeWidth = 3f; c.rotate(t.second * 6f, 60f, 46f); c.drawLine(60f, 52f, 60f, 22f, p) } } }

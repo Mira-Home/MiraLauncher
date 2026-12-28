@@ -309,6 +309,46 @@ class IconTest {
         assertNull("open", closed { c, p -> c.drawArc(12f, 12f, 132f, 132f, 0f, 340f, false, p) }); assertNull("nothing at all", closed { _, _ -> }); assertNull("small", closed { c, p -> c.drawCircle(72f, 72f, 20f, p) })
     }
 
+    /** Only the stripe of its most common colour was taken for the inside of such a frame, and the icon was squashed into that. */
+    @Test fun aFrameWithAGradientIsFilledToItsBorder() {
+        val n = 189; val grey = 0xFF3E4444.toInt(); val navy = 0xFF1C2340.toInt(); val blue = 0xFF4A80F2.toInt(); val purple = 0xFF3E2499.toInt()
+        // What fills a frame is as much as 30 lighter or darker where that is.
+        fun near(a: Int, b: Int) = listOf<(Int) -> Int>(Color::red, Color::green, Color::blue).all { kotlin.math.abs(it(a) - it(b)) < 33 }
+        val ways = mapOf("down" to android.graphics.LinearGradient(0f, 0f, 0f, 189f, blue, purple, android.graphics.Shader.TileMode.CLAMP),
+            "askew" to android.graphics.LinearGradient(20f, 20f, 170f, 170f, intArrayOf(0xFFFFC040.toInt(), 0xFFE03050.toInt(), 0xFF8030C0.toInt()), null, android.graphics.Shader.TileMode.CLAMP),
+            "round" to android.graphics.RadialGradient(94f, 94f, 95f, 0xFF80E0FF.toInt(), 0xFF1060A0.toInt(), android.graphics.Shader.TileMode.CLAMP))
+        for ((name, way) in ways) for (border in listOf(0f, 9f)) {
+            val what = "$name, border $border"; val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            paint.color = grey; Canvas(b).drawCircle(94.5f, 94.5f, 88f, paint); paint.color = Color.WHITE; paint.shader = way; Canvas(b).drawCircle(94.5f, 94.5f, 88f - border, paint)
+            val px = IntArray(n * n).also { b.getPixels(it, 0, n, 0, 0, n, n) }; val f = Frame.read(px, n)!!; val edge = (94.5f - 88 + border).toInt()
+            assertTrue("$what: ${f.inside}", f.inside.let { it.left in edge - 1..edge + 3 && it.top in edge - 1..edge + 3 && it.right in n - edge - 3..n - edge + 1 && it.bottom in n - edge - 3..n - edge + 1 })
+            for ((how, done) in mapOf("filled" to f.fill(IntArray(n * n) { navy }), "in its colour" to f.recolour(navy))) {
+                fun far(i: Int) = kotlin.math.hypot(i % n - 94f, i / n - 94f)
+                val left = done.indices.count { far(it) < 85 - border && !near(done[it], navy) }; assertTrue("$what, $how: $left points of the gradient are left", left == 0)
+                if (border > 0) assertTrue("$what, $how: the border stays", done.indices.none { far(it) in 82f..85f && !near(done[it], grey) })
+                assertEquals("$what, $how: nothing outside", 0, done[0])
+            }
+            if (name == "down") f.fill(IntArray(n * n) { 0xFF808080.toInt() }).let { assertTrue("$what: still lighter at the top", Color.red(it[30 * n + 94]) > Color.red(it[158 * n + 94]) + 8) }
+        }
+    }
+
+    @Test fun noFrameSquashesAnIcon() {
+        TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!; val red = 0xFFE02020.toInt()
+        fun disc(d: Float, under: Int?) = object : Drawable() {
+            override fun draw(c: Canvas) { val b = bounds; under?.let(c::drawColor); c.drawOval(b.exactCenterX() - b.width() * d, b.exactCenterY() - b.height() * d, b.exactCenterX() + b.width() * d, b.exactCenterY() + b.height() * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = red }) }
+            override fun setAlpha(a: Int) = Unit; override fun setColorFilter(f: android.graphics.ColorFilter?) = Unit; @Deprecated("Deprecated in Java") override fun getOpacity() = -3
+        }
+        val old = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).run { drawColor(Color.WHITE); drawCircle(96f, 96f, 48f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = red }) } }
+        for ((name, icon) in mapOf("in layers" to android.graphics.drawable.AdaptiveIconDrawable(android.graphics.drawable.ColorDrawable(Color.WHITE), disc(.17f, null)), "a picture" to BitmapDrawable(app.resources, old))) for ((w, h) in listOf(132f to 132f, 132f to 100f, 90f to 132f)) {
+            val back = BitmapDrawable(app.resources, Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888).also { Canvas(it).drawRoundRect(72 - w / 2, 72 - h / 2, 72 + w / 2, 72 + h / 2, 12f, 12f, Paint().apply { color = 0xFF41BFFF.toInt() }) })
+            val p = object : IconPack(app.packageName, app.resources) { override val hasMask get() = true; override fun back(seed: Int): Drawable = back }; app.prefs[P.iconFrames] = "FILL"
+            val b = app.icons.framed(p, icon, e); val n = b.width; val px = IntArray(n * n).also { b.getPixels(it, 0, n, 0, 0, n, n) }; val at = px.indices.filter { Color.alpha(px[it]) > 200 && Color.red(px[it]) > 180 && Color.green(px[it]) < 90 }
+            val wide = at.maxOf { it % n } - at.minOf { it % n }; val high = at.maxOf { it / n } - at.minOf { it / n }
+            assertTrue("$name, $w by $h: a disc of $wide by $high", kotlin.math.abs(wide - high) <= 2 && wide > n * .25f)
+            assertEquals("$name, $w by $h: all of it is filled", 0, px.count { Color.alpha(it) > 200 && Color.blue(it) > 200 && Color.red(it) < 120 })
+        }
+    }
+
     @Test fun framesThatThePackDoesNotHaveAreLeftOut() {
         val p = pack("<iconback img1=\"gone\" img2=\"ic_lock\" img3=\"gone_too\"/>")
         for (seed in -4..4) assertNotNull("$seed", p.back(seed))
