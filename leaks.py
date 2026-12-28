@@ -9,9 +9,10 @@ begin(); home(3)
 def pid(): p = sh(f'pidof {N}').split(); return p[0] if p else ''
 def measure():
     d.press('home'); time.sleep(2.5); p = pid()
-    for _ in range(3): sh(f'kill -10 {p}'); time.sleep(1.2)
+    # Android's own processes hold on to things of Mira's until they tidy up themselves.
+    for _ in range(3): sh(f'kill -10 {p} $(pidof system_server com.android.systemui)'); time.sleep(1.5)
     s = sh(f'dumpsys meminfo {p}'); g = lambda q: (lambda x: int(x[1]) if x else None)(re.search(q, s))
-    return dict(pid=p, total=g(r'TOTAL PSS:\s+(\d+)'), java=g(r'Java Heap:\s+(\d+)'), native=g(r'Native Heap:\s+(\d+)'), graphics=g(r'Graphics:\s+(\d+)'), views=g(r' Views:\s+(\d+)'), roots=g(r'ViewRootImpl:\s+(\d+)'), contexts=g(r'AppContexts:\s+(\d+)'), activities=g(r'Activities:\s+(\d+)'),
+    return dict(pid=p, alloc=(lambda x: int(x[1]) if x else None)(re.search(r'Native Heap(?:\s+\d+)+\s+(\d+)\s+\d+\s*\n', s)), total=g(r'TOTAL PSS:\s+(\d+)'), java=g(r'Java Heap:\s+(\d+)'), native=g(r'Native Heap:\s+(\d+)'), graphics=g(r'Graphics:\s+(\d+)'), views=g(r' Views:\s+(\d+)'), roots=g(r'ViewRootImpl:\s+(\d+)'), contexts=g(r'AppContexts:\s+(\d+)'), activities=g(r'Activities:\s+(\d+)'),
         local=g(r'Local Binders:\s+(\d+)'), proxies=g(r'Proxy Binders:\s+(\d+)'), deaths=g(r'Death Recipients:\s+(\d+)'), assets=g(r'AssetManagers:\s+(\d+)'), files=int(sh(f'ls /proc/{p}/fd | wc -l') or 0), threads=int(sh(f'ls /proc/{p}/task | wc -l') or 0))
 def dump(name):
     p = pid(); f = '/data/local/tmp/heap.hprof'; sh(f'rm -f {f}*; am dumpheap -g {p} {f}', t=120); was = -1
@@ -63,7 +64,7 @@ def wallpapers(i): sh(f'am start -W --activity-clear-task -n {N}/.settings.Setti
 # What it is, how often between two measurements, and what has to be set for it.
 ALL = [(drawer, 25, {}), (folder, 20, {}), (popup, 20, {}), (app_popup, 20, {}), (search, 15, {}), (settings, 57, {}), (same_page, 15, {}), (question, 12, {}), (moving, 12, {}), (shapes, 10, {}), (groups, 15, {}), (look, 12, {}), (away, 25, {}),
        (tried, 12, {}), (applied, 6, {}), (editor, 12, {}), (previews, 12, {}), (edit, 12, {}), (edit_app, 12, {}), (turned, 14, {'orientation': 'SENSOR'}), (turned_settings, 12, {}), (night, 14, {'night_mode': 'SYSTEM'}), (larger, 12, {}), (updated, 10, {}), (told, 20, {'badge_style': 'COUNT'}), (wallpapers, 12, {})]
-if M == 1: ALL = [x for x in ALL if x[0].__name__ in sys.argv[1].split()[2:]]
+if M == 1: ALL = [(f, n * 3, more) for f, n, more in ALL if f.__name__ in sys.argv[1].split()[2:]]
 for k, (f, n, more) in enumerate(ALL):
     if k % M != K - 1: continue
     name = f.__name__
@@ -78,7 +79,7 @@ for k, (f, n, more) in enumerate(ALL):
         # What grows both times by more than a little for each time it was opened.
         bad = {x: v for x, v in grown.items() if min(v) > (n * 12 if x in ('total', 'java', 'native', 'graphics') else max(1, n // 4) if x != 'views' else n)}
         OUT[name] = dict(times=n, worked=sum(fine), of=len(fine), first=a, last=c, grown=grown, bad=bad, same=len({x['pid'] for x in L}) == 1); json.dump(OUT, open('out/leaks.json', 'w'), indent=1)
-        say('LEAK' if bad else 'fine', name, f'x{n}', f'worked {sum(fine)} of {len(fine)}', 'total', a['total'], b['total'], c['total'], 'grown', {x: v for x, v in grown.items() if x in ('java', 'native', 'graphics', 'views', 'activities', 'contexts', 'files', 'threads', 'local', 'proxies')}, '' if OUT[name]['same'] else 'ANOTHER PROCESS', 'BAD ' + str(bad) if bad else '')
+        say('LEAK' if bad else 'fine', name, f'x{n}', f'worked {sum(fine)} of {len(fine)}', 'total', a['total'], b['total'], c['total'], 'grown', {x: v for x, v in grown.items() if x in ('java', 'native', 'alloc', 'views', 'activities', 'contexts', 'files', 'threads', 'local', 'proxies')}, '' if OUT[name]['same'] else 'ANOTHER PROCESS', 'BAD ' + str(bad) if bad else '')
         save(shot(), 'after ' + name)
         if bad or c['activities'] and c['activities'] > 1: dump(name)
     except Exception: say('FAILED', name, traceback.format_exc()[-900:]); save(shot(), 'failed ' + name); sh('settings put system font_scale 1.0; cmd uimode night no')
