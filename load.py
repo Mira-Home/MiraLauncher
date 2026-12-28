@@ -35,7 +35,7 @@ NAMES = {}
 def intent(c): return f"#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;package={c.split('/')[0]};component={c};end"
 def fill(restored):
     say('columns', sh(f"sqlite3 {DB} 'select componentName,flags from allapps limit 4; select _id,groupType,tabOrder from drawer_groups; select count(*) from allapps'"))
-    q = ['delete from favorites;', 'delete from drawer_groups where _id>=500;', 'delete from appgroups where groupId>=500;', 'delete from customIcons;']; n = [1000]; R = random.Random(1); pool = many[:]; R.shuffle(pool); at = [0]
+    q = ['delete from favorites;', 'delete from drawer_groups where _id>1;', 'delete from appgroups where groupId>1;', 'delete from customIcons;']; n = [1000]; R = random.Random(1); pool = many[:]; R.shuffle(pool); at = [0]
     def next_app(): at[0] += 1; return pool[at[0] % len(pool)] if at[0] % 5 else phone[at[0] // 5 % len(phone)]
     def row(title, container, x, y, kind=0, c=None, rank=0, screen=0, w=1, h=1, provider=None):
         n[0] += 1; q.append(f"insert into favorites(_id,title,intent,container,screen,cellX,cellY,spanX,spanY,itemType,rank,appWidgetId,appWidgetProvider,restored) values({n[0]},'{title}',{repr(intent(c)) if c else 'null'},{container},{screen},{x},{y},{w},{h},{kind},{rank},-1,{repr(provider) if provider else 'null'},{restored if provider else 0});"); return n[0]
@@ -100,9 +100,15 @@ if TRY:
     for a in ('CIRCLE:RADIAL_9:true:#40302:255:false:false', 'CIRCLE:RADIAL_9:true:#40302:120:true:false', 'CIRCLE:RADIAL_5:true:#40302:255:true:false', 'CIRCLE:GRID_9:true:#40302:255:true:false', 'CIRCLE:GRID:true:#40302:255:true:false', 'CIRCLE:LINE:true:#40302:255:true:false', 'CIRCLE:RADIAL_9:true:#40302:255:true:false'): put({'folder_icon_config': a}); big(a.replace(':', '_'))
 home(); say(sh(f"sqlite3 {DB} 'select count(*) from customIcons; select count(*) from allapps where customIconSource is not null; select _id,groupType,title,tabOrder from drawer_groups; select _id,appWidgetId,restored,appWidgetProvider from favorites where itemType=4'"))
 if not TRY: bench.run(N, d, say, sh, home, find, box, mid, W, H, 'Nova loaded on 36', rounds=ROUNDS, far=3)
+if not TRY and sys.argv[1].endswith('1'):
+    # Do widgets follow the phone or Nova when only the phone is dark?
+    sh('cmd uimode night yes'); put({'night_mode': 'NEVER'}); home(); time.sleep(4)
+    for i in range(2): record(f'Only the phone is dark, page {i + 1}', wait=2); d.swipe(int(W * .9), int(H * .72), int(W * .1), int(H * .72), .12); time.sleep(1.5)
+    sh('cmd uimode night no'); put({'night_mode': 'ALWAYS'}); home(); time.sleep(4)
 # What Nova would put into a backup. It stays on this machine and is not among the results.
 swap(f"sqlite3 {DB} 'pragma wal_checkpoint(truncate)'"); [subprocess.run(['adb', 'pull', a, b], capture_output=True) for a, b in ((DB, 'nova.db'), (X, 'nova.xml'))]
 with zipfile.ZipFile('mira/loaded.novabackup', 'w', zipfile.ZIP_DEFLATED) as z: z.write('nova.xml'); z.write('nova.db')
 sh(f'am force-stop {N}'); say('Nova is done after', int(time.time() - T0)); common.log.flush()
 for kind in ('loaded', 'loadedglass'):
+    sh('pm clear app.miralauncher') # nothing is left of the run before, such as its widgets
     subprocess.run([sys.executable, 'memory.py', f'memory {kind} beside'], cwd='mira', env=dict(os.environ, ROUNDS=str(ROUNDS), BACKUP='loaded.novabackup', TRY='1' if TRY else '')); subprocess.run(f'mkdir -p out/{kind}; cp -r mira/out/. out/{kind}/; rm -rf mira/out', shell=True)

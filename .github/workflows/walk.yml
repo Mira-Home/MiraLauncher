@@ -9,7 +9,7 @@ jobs:
       max-parallel: 13
       matrix:
         nova: [9]
-        part: ["load try"]
+        part: ["load 1", "load 2"]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -38,7 +38,7 @@ jobs:
             run=52204220754; echo "Mira from $run"
             for i in $(seq 40); do gh run download "$run" -R "$GITHUB_REPOSITORY" -n app -D mira && break; sleep 30; done; ls mira/*.apk; mkdir -p mira/packs;; esac
           # The very build that is to be released, from the run that tests it.
-          case "$PART" in load*) git clone -q --depth 1 -b claude/mira-walkthrough-2 "https://github.com/$GITHUB_REPOSITORY" mira; gh run download 52211234492 -R "$GITHUB_REPOSITORY" -n mira-launcher-apk -D mira/got; find mira/got; cp $(find mira/got -name '*.apk' | head -1) mira/mira.apk; mkdir -p mira/packs;; esac
+          case "$PART" in load*) git clone -q --depth 1 -b claude/mira-walkthrough-2 "https://github.com/$GITHUB_REPOSITORY" mira; for i in $(seq 40); do gh run download 52231721975 -R "$GITHUB_REPOSITORY" -n app -D mira/got && break; sleep 30; done; find mira/got; cp mira/got/mira.apk mira/mira.apk; mkdir -p mira/packs;; esac
           if [ "$PART" = packs ]; then
             mkdir packs; while read -r sum file; do curl -fsSL --retry 3 -o "packs/$file" "https://f-droid.org/repo/$file"; echo "$sum  packs/$file" | sha256sum -c; done < packs.txt
             for f in packs/*.apk; do $tools/aapt2 dump badging "$f" 2>/dev/null | python3 -c "import sys,re;s=sys.stdin.read();print(re.search(r\"package: name='([^']*)\",s)[1]+'\t'+re.search(r\"application-label:'([^']*)\",s)[1])"; done | tee names.tsv
