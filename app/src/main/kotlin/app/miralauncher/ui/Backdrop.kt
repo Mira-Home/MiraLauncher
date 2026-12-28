@@ -31,6 +31,7 @@ import app.miralauncher.icons.Through
 import app.miralauncher.settings.Paper
 import java.util.WeakHashMap
 import kotlin.concurrent.thread
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -219,20 +220,24 @@ class Backdrop(private val app: App) {
      */
     private fun over(c: Canvas, v: View, b: RectF, round: FloatArray, shape: Path, root: LauncherActivity.DragRoot, ink: Int, reads: Float, arrow: Arrow?): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33) return false
-        val m = v.dp(24); val w = v.width + 2 * m; val h = v.height + 2 * m; val me = spot(v); val its = IntArray(2).also(root::getLocationOnScreen)
+        val k = fewer(RIM * v.resources.displayMetrics.density); val m = v.dp(24); val w = ceil((v.width + 2 * m) * k).toInt(); val h = ceil((v.height + 2 * m) * k).toInt(); val me = spot(v); val its = IntArray(2).also(root::getLocationOnScreen)
         val own = layers.getOrPut(v) { Layers() } as Layers; val layer = own.all; layer.setPosition(0, 0, w, h); val to = layer.beginRecording(w, h)
         try {
-            to.translate(m.toFloat(), m.toFloat())
-            to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = tone(s); shader = BitmapShader(s.sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply { setTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
+            to.scale(k, k); to.translate(m.toFloat(), m.toFloat())
+            to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = tone(s); shader = BitmapShader(s.soft, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply {
+                setScale(s.sharp.width / s.soft.width.toFloat(), s.sharp.height / s.soft.height.toFloat()); postTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
             to.scale(1 / me[2], 1 / me[2]); to.translate(its[0] - me[0], its[1] - me[1]); root.behind(v, to)
         } finally { layer.endRecording() }
-        val thick = programs!!.thick; thick.setFloatUniform("box", b.left + m, b.top + m, b.right + m, b.bottom + m); thick.setFloatUniform("corners", round); thick.setFloatUniform("rim", v.dp(22).toFloat()); thick.setFloatUniform("depth", v.dp(48).toFloat())
-        thick.setFloatUniform("arrow", (arrow?.x ?: 0f) + m, (arrow?.y ?: 0f) + m, arrow?.tall ?: 0f, if (arrow?.down == true) 1f else -1f)
-        bound(ink, reads).let { (dark, bound) -> thick.setFloatUniform("dark", if (dark) 1f else 0f); thick.setFloatUniform("bound", bound) }
+        val thick = programs!!.thick; bound(ink, reads).let { (dark, bound) -> thick.setFloatUniform("dark", if (dark) 1f else 0f); thick.setFloatUniform("bound", bound) }
         c.save(); c.clipPath(shape); c.translate(-m.toFloat(), -m.toFloat())
-        for ((node, blur, rim) in listOf(Triple(own.middle, 13f, 0f), Triple(own.rim, 8f, 1f))) {
-            node.setPosition(0, 0, w, h); node.beginRecording(w, h).drawRenderNode(layer); node.endRecording(); val r = blur * v.resources.displayMetrics.density; thick.setFloatUniform("only", rim)
-            node.setRenderEffect(RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(thick, "content"), RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP))); c.drawRenderNode(node)
+        // At the rim, light is bent within a few points of the screen, so that is drawn twice as finely.
+        for ((node, blur, rim) in listOf(Triple(own.middle, 13f, 0f), Triple(own.rim, RIM, 1f))) {
+            val f = if (rim > 0) minOf(2 * k, 1f) else k; val nw = ceil(w * f / k).toInt(); val nh = ceil(h * f / k).toInt()
+            node.setPosition(0, 0, nw, nh); node.beginRecording(nw, nh).run { scale(f / k, f / k); drawRenderNode(layer) }; node.endRecording(); val r = blur * f * v.resources.displayMetrics.density
+            thick.setFloatUniform("only", rim); thick.setFloatUniform("box", (b.left + m) * f, (b.top + m) * f, (b.right + m) * f, (b.bottom + m) * f); thick.setFloatUniform("corners", FloatArray(4) { round[it] * f }); thick.setFloatUniform("rim", v.dp(22) * f); thick.setFloatUniform("depth", v.dp(48) * f)
+            thick.setFloatUniform("arrow", ((arrow?.x ?: 0f) + m) * f, ((arrow?.y ?: 0f) + m) * f, (arrow?.tall ?: 0f) * f, if (arrow?.down == true) 1f else -1f)
+            node.setRenderEffect(RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(thick, "content"), RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP)))
+            c.save(); c.scale(1 / f, 1 / f); c.drawRenderNode(node); c.restore()
         }
         c.restore(); return true
     }
@@ -279,6 +284,9 @@ class Backdrop(private val app: App) {
     companion object {
         /** Whether enough of what is behind glass of this [color] is seen for it to matter how. */
         fun shows(color: Int) = Color.alpha(color) in 1..0xB0
+        /** How far out of focus the rim of a panel is, in dp. */ private const val RIM = 8f
+        /** How large something has to be worked out that is [r] points of the screen out of focus. All of them would show nothing more, and take many times as long. */
+        fun fewer(r: Float) = if (r >= 20) .25f else if (r >= 10) .5f else 1f
         private const val SMALLER = 4; /** How far out of focus, in dp. */ private const val SOFT = 2.5f; private const val FAR = 11f
         private const val FIELD = Cast.FIELD; private const val DEEP = Cast.DEEP; private const val EDGE = Cast.EDGE
         /** How much larger than the screen Android has the wallpaper at rest. Phones may have a number of their own. */

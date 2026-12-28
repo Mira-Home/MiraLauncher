@@ -691,6 +691,7 @@ class LauncherActivity : AppCompatActivity() {
     /** Only the innermost folder shows. Going back brings the one it is in into view again. */
     private fun showInnermost() { folders.forEachIndexed { i, f -> f.visibility = if (i == folders.lastIndex) View.VISIBLE else View.INVISIBLE }; greyBehind(); blurBehind() }
 
+    /** How far each view is out of focus. [DragRoot] draws it so. */
     private val blurred = java.util.WeakHashMap<View, Float>()
     /** Behind glass, things are out of focus. Android has offered this since version 12. */
     private fun blurBehind() {
@@ -698,9 +699,7 @@ class LauncherActivity : AppCompatActivity() {
         val on = look.glass && folders.isNotEmpty(); val back = if (held != null) focus else 0f
         for (i in 0 until root.childCount) root.getChildAt(i).let { v ->
             val r = dp(14) * maxOf(if (on && (v === home || v === drawer)) 1f else 0f, if (v is PopupMenu || v is Held) 0f else back)
-            // What is smaller than the screen has edges to be seen, and is out of focus beyond them. The others would only get darker toward theirs.
-            val edge = if (v.width < root.width || v.height < root.height) android.graphics.Shader.TileMode.DECAL else android.graphics.Shader.TileMode.CLAMP
-            if ((blurred[v] ?: 0f) != r) { blurred[v] = r; v.setRenderEffect(if (r > .5f) android.graphics.RenderEffect.createBlurEffect(r, r, edge) else null) }
+            if ((blurred[v] ?: 0f) != r) { blurred[v] = r; root.invalidate() }
         }
         window.setBackgroundBlurRadius((dp(28) * if (on || look.glass && (drawer.isOpen || search != null)) 1f else back).toInt())
     }
@@ -1312,7 +1311,29 @@ class LauncherActivity : AppCompatActivity() {
         /** Draws what lies behind [v] the way it is seen now, which may be grey, out of focus or fading. */
         fun behind(v: View, c: Canvas) {
             val top = generateSequence(v) { it.parent as? View }.firstOrNull { it.parent === this } ?: return
-            for (i in 0 until indexOfChild(top)) getChildAt(i).let { if (it.visibility == VISIBLE && it.alpha > 0) drawChild(c, it, drawingTime) }
+            again = true; try { for (i in 0 until indexOfChild(top)) getChildAt(i).let { if (it.visibility == VISIBLE && it.alpha > 0) drawChild(c, it, drawingTime) } } finally { again = false }
+        }
+        /** While it draws what is seen through glass, rather than the screen itself. */
+        private var again = false
+
+        override fun drawChild(c: Canvas, v: View, time: Long): Boolean = (if (android.os.Build.VERSION.SDK_INT >= 31 && c.isHardwareAccelerated) soft(v, c, time) else null) ?: super.drawChild(c, v, time)
+
+        /** A view out of focus, on the screen and as seen through glass: how far it is, and how large it is drawn. */
+        @androidx.annotation.RequiresApi(31) private inner class Soft { val node = android.graphics.RenderNode("soft"); var r = 0f; var k = 0f }
+        private val softs = java.util.WeakHashMap<View, Array<Any?>>()
+        /**
+         * Draws [v] out of focus, or gives null if it is not. The further it is, the fewer points of the screen are needed for that, so it is worked out small
+         * and drawn large. As an effect of the view itself, Android would work out all points, and once more for each piece of glass it is behind, at every frame.
+         */
+        @androidx.annotation.RequiresApi(31) private fun soft(v: View, c: Canvas, time: Long): Boolean? {
+            val r = blurred[v] ?: 0f; if (r <= .5f) return null
+            val k = Backdrop.fewer(r); val at = if (again) 1 else 0
+            val s = softs.getOrPut(v) { arrayOfNulls(2) }.let { a -> a[at] ?: Soft().also { a[at] = it } } as Soft; val w = kotlin.math.ceil(width * k).toInt(); val h = kotlin.math.ceil(height * k).toInt()
+            s.node.setPosition(0, 0, w, h); val to = s.node.beginRecording(w, h)
+            val more = try { to.scale(k, k); to.enableZ(); super.drawChild(to, v, time).also { to.disableZ() } } finally { s.node.endRecording() }
+            // With the same effect as before, Android does not work it out again if nothing else has changed.
+            if (s.r != r || s.k != k) { s.r = r; s.k = k; s.node.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(r * k, r * k, android.graphics.Shader.TileMode.CLAMP)) }
+            c.save(); c.scale(1 / k, 1 / k); c.drawRenderNode(s.node); c.restore(); return more
         }
 
         var lastX = 0f; private set
