@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk mira.apk && curl -fsSL -o app/src/androidTest/kotlin/app/miralauncher/ClockDump.kt "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/ClockDump.kt" && ./gradlew :app:assembleDebugAndroidTest -q && cp app/build/outputs/apk/androidTest/debug/*.apk tests.apk && git rev-parse HEAD > built.txt && cat built.txt && rm app/src/androidTest/kotlin/app/miralauncher/ClockDump.kt && git checkout -q caef30e && ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk earlier.apk
+      - run: ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk mira.apk && ./gradlew :app:assembleDebugAndroidTest -q && cp app/build/outputs/apk/androidTest/debug/*.apk tests.apk && git rev-parse HEAD > built.txt && cat built.txt && git checkout -q caef30e && ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk earlier.apk
       - uses: actions/upload-artifact@v7
         with: { name: app, path: "*.apk", retention-days: 3 }
   walk:
@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: "people", api: 31 }, { part: "people", api: 33 }, { part: "people", api: 34 }, { part: "people", api: 35 }, { part: "people", api: 36 }]
+        include: [{ part: "still 1", api: 36 }, { part: "still 2", api: 36 }, { part: "still 1", api: 33 }, { part: "still 2", api: 33 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
