@@ -65,6 +65,8 @@ lines that were added since the one before it, and a release lists all of its se
 - The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
 - Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.
 - In search, the cursor and the line under the open tab have the color of your theme instead of orange.
+- Search and other text fields no longer involve the app that fills in your passwords. Until now, Android gave it a copy of all that was on the screen
+  each time you opened search, although Mira has nothing to fill in.
 - Of the apps and shortcuts that fit what you type, search shows the ones you open most first. Until now they were always in the same order.
 - The page with the themes opens at once, and their pictures follow. The one you use is at the top, then come yours and the built-in ones.
 - The page of a theme has the colors that the settings will have with it.

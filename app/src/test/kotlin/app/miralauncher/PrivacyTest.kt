@@ -9,6 +9,8 @@ import app.miralauncher.TestPhone.press
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.all
 import app.miralauncher.online.Online
+import app.miralauncher.model.P
+
 import app.miralauncher.settings.Access
 import app.miralauncher.settings.SettingsScreen
 import org.junit.Assert.assertEquals
@@ -47,6 +49,21 @@ class PrivacyTest {
         val asked = c.packageManager.getPackageInfo(c.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
         assertEquals(setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"), asked.filter { p -> listOf("INTERNET", "NETWORK", "LOCATION", "AD_ID", "RECORD_AUDIO").any { it in p } }.toSet())
         assertEquals("nothing unencrypted", 0, c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC)
+    }
+
+    /** Nothing in Mira is a form to fill in. Android would otherwise hand all that is on the screen to the app that keeps the passwords, each time a search opens. */
+    @Test fun nothingOnTheScreenIsHandedOutToBeFilledIn() {
+        val p = app.prefs; p[P.onboarded] = true; TestPhone.install("t.a" to "A")
+        fun fields(v: android.view.View, where: String) = v.all().filterIsInstance<android.widget.EditText>().toList().also { f -> assertTrue("a field in $where", f.isNotEmpty()); for (x in f) assertEquals(where, false, x.isImportantForAutofill) }
+        TestPhone.launcher { a ->
+            a.openSearch("a"); settle(); fields(a.window.decorView, "search"); a.closeSearch(false); settle()
+            a.openDrawer(); settle(); fields(a.window.decorView, "the drawer"); a.closeDrawer(); settle()
+        }
+        val c = RuntimeEnvironment.getApplication()
+        for (page in listOf(R.style.Theme_Mira, R.style.Theme_Mira_Home, R.style.Theme_Mira_Dialog)) for (over in listOf(0, R.style.Theme_Mira_Alert, R.style.Theme_Mira_Card, R.style.Theme_Mira_Card_Night)) {
+            var x: android.content.Context = android.view.ContextThemeWrapper(c, page); if (over != 0) x = android.view.ContextThemeWrapper(x, over)
+            fields(android.widget.FrameLayout(x).apply { addView(android.widget.EditText(x)) }, c.resources.getResourceEntryName(page) + " " + over)
+        }
     }
 
     /** The table in the README and the servers that Mira may speak to are the same. */

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Mira" parent="Theme.AppCompat.DayNight.DarkActionBar">
+        <!-- Nothing in Mira is a form to fill in. Otherwise Android hands the whole screen to the app that fills in passwords each time one types. -->
+        <item name="android:importantForAutofill">noExcludeDescendants</item>
         <item name="colorPrimary">#33406B</item>
         <item name="colorPrimaryDark">#232D4D</item>
         <item name="colorAccent">#E08A3C</item>
@@ -30,6 +32,7 @@
         <item name="android:textSize">15sp</item>
     </style>
     <style name="Theme.Mira.Home" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:importantForAutofill">noExcludeDescendants</item>
         <item name="colorAccent">#E08A3C</item>
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -39,6 +42,7 @@
         <item name="android:windowNoTitle">true</item>
     </style>
     <style name="Theme.Mira.Dialog" parent="Theme.AppCompat.DayNight.Dialog">
+        <item name="android:importantForAutofill">noExcludeDescendants</item>
         <item name="colorAccent">#E08A3C</item>
         <item name="windowNoTitle">true</item>
     </style>
