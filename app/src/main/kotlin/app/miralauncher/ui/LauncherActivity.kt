@@ -1308,13 +1308,13 @@ class LauncherActivity : AppCompatActivity() {
     /** Topmost view. Once a drag is armed it takes over the touch from the views below. */
     @SuppressLint("ViewConstructor")
     inner class DragRoot : FrameLayout(this@LauncherActivity) {
-        /** Draws what lies behind [v] the way it is seen now, which may be grey, out of focus or fading. */
-        fun behind(v: View, c: Canvas) {
+        /** Draws what lies behind [v] the way it is seen now, which may be grey, out of focus or fading. [size]: how large that is worked out. */
+        fun behind(v: View, c: Canvas, size: Float) {
             val top = generateSequence(v) { it.parent as? View }.firstOrNull { it.parent === this } ?: return
-            again = true; try { for (i in 0 until indexOfChild(top)) getChildAt(i).let { if (it.visibility == VISIBLE && it.alpha > 0) drawChild(c, it, drawingTime) } } finally { again = false }
+            again = size; try { for (i in 0 until indexOfChild(top)) getChildAt(i).let { if (it.visibility == VISIBLE && it.alpha > 0) drawChild(c, it, drawingTime) } } finally { again = 0f }
         }
-        /** While it draws what is seen through glass, rather than the screen itself. */
-        private var again = false
+        /** While it draws what is seen through glass, rather than the screen itself: how large. Otherwise 0. */
+        private var again = 0f
 
         override fun drawChild(c: Canvas, v: View, time: Long): Boolean = (if (android.os.Build.VERSION.SDK_INT >= 31 && c.isHardwareAccelerated) soft(v, c, time) else null) ?: super.drawChild(c, v, time)
 
@@ -1327,7 +1327,7 @@ class LauncherActivity : AppCompatActivity() {
          */
         @androidx.annotation.RequiresApi(31) private fun soft(v: View, c: Canvas, time: Long): Boolean? {
             val r = blurred[v] ?: 0f; if (r <= .5f) return null
-            val k = Backdrop.fewer(r); val at = if (again) 1 else 0
+            val k = Backdrop.fewer(r).let { if (again > 0) minOf(it, again) else it }; val at = if (again > 0) 1 else 0
             val s = softs.getOrPut(v) { arrayOfNulls(2) }.let { a -> a[at] ?: Soft().also { a[at] = it } } as Soft; val w = kotlin.math.ceil(width * k).toInt(); val h = kotlin.math.ceil(height * k).toInt()
             s.node.setPosition(0, 0, w, h); val to = s.node.beginRecording(w, h)
             val more = try { to.scale(k, k); to.enableZ(); super.drawChild(to, v, time).also { to.disableZ() } } finally { s.node.endRecording() }

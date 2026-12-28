@@ -629,6 +629,15 @@ class Icons(private val app: App) {
     private val panes: MutableMap<Bitmap, Pane> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
     fun pane(b: Bitmap): Pane? = panes[b]
 
+    private val covers = android.util.LruCache<String, Bitmap>(4)
+    /**
+     * The shape of [pane] as a picture to be drawn in any colour, for an icon of [w] by [h]. All icons in that shape share it. Android would work out the edge
+     * of a shape anew for each icon and each frame, which took longer than everything else in the app drawer together.
+     */
+    fun cover(pane: Pane, w: Int, h: Int): Bitmap = "${pane.name} $w $h".let { key ->
+        covers[key] ?: createBitmap(w, h, Bitmap.Config.ALPHA_8).also { Canvas(it).drawPath(pane.shape, Paint(Paint.ANTI_ALIAS_FLAG)); it.setHasMipMap(true); covers.put(key, it) }
+    }
+
     private fun shape(d: Drawable, cut: String = app.prefs.shape(P.iconShape)): Bitmap {
         val style = style()
         if (style == "NORMAL" || d !is AdaptiveIconDrawable) return styled(plain(d, cut))

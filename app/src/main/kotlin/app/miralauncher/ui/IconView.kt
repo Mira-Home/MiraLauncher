@@ -212,9 +212,9 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     private fun shade(i: Bitmap, c: Canvas, b: RectF, color: Int) {
         if (color == Color.TRANSPARENT) return
         val pane = App.of(context).icons.pane(i)?.takeIf { it.clear } ?: return
-        darker.color = color; darker.alpha = Color.alpha(color) * paint.alpha / 255; c.drawPath(at(pane, i, b), darker)
+        darker.color = color; darker.alpha = Color.alpha(color) * paint.alpha / 255; c.drawBitmap(App.of(context).icons.cover(pane, i.width, i.height), null, b, darker)
     }
-    private val darker = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val darker = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     private fun drawFolder(c: Canvas, b: RectF, icons: List<Bitmap>) {
         icon?.let { c.drawBitmap(it, null, b, paint); return }

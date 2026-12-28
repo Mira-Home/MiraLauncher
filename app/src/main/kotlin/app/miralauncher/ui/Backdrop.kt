@@ -226,7 +226,7 @@ class Backdrop(private val app: App) {
             to.scale(k, k); to.translate(m.toFloat(), m.toFloat())
             to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = tone(s); shader = BitmapShader(s.soft, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply {
                 setScale(s.sharp.width / s.soft.width.toFloat(), s.sharp.height / s.soft.height.toFloat()); postTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
-            to.scale(1 / me[2], 1 / me[2]); to.translate(its[0] - me[0], its[1] - me[1]); root.behind(v, to)
+            to.scale(1 / me[2], 1 / me[2]); to.translate(its[0] - me[0], its[1] - me[1]); root.behind(v, to, k)
         } finally { layer.endRecording() }
         val thick = programs!!.thick; bound(ink, reads).let { (dark, bound) -> thick.setFloatUniform("dark", if (dark) 1f else 0f); thick.setFloatUniform("bound", bound) }
         c.save(); c.clipPath(shape); c.translate(-m.toFloat(), -m.toFloat())
@@ -286,7 +286,7 @@ class Backdrop(private val app: App) {
         fun shows(color: Int) = Color.alpha(color) in 1..0xB0
         /** How far out of focus the rim of a panel is, in dp. */ private const val RIM = 8f
         /** How large something has to be worked out that is [r] points of the screen out of focus. All of them would show nothing more, and take many times as long. */
-        fun fewer(r: Float) = if (r >= 20) .25f else if (r >= 10) .5f else 1f
+        fun fewer(r: Float) = if (r >= 14) .25f else if (r >= 5) .5f else 1f
         private const val SMALLER = 4; /** How far out of focus, in dp. */ private const val SOFT = 2.5f; private const val FAR = 11f
         private const val FIELD = Cast.FIELD; private const val DEEP = Cast.DEEP; private const val EDGE = Cast.EDGE
         /** How much larger than the screen Android has the wallpaper at rest. Phones may have a number of their own. */
