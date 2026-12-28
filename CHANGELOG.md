@@ -3,7 +3,32 @@
 What changes in Mira for the people who use it. New lines go under "Unreleased", in the group they fit. Each pre-release lists the
 lines that were added since the one before it, and a release lists all of its section.
 
-## Unreleased
+## 0.5.0: Theming update
+
+Mira now comes with twelve themes, nine of them new. You can also save your own look as a theme, give it a dark version, and send the file to
+anyone who wants it. If your phone has an OLED screen, try pure black.
+
+We've reworked glass, too. It picks up the colors behind it, and on Android 13 and newer it bends your wallpaper. Your theme can now cover
+widgets from other apps as well, so they match the rest of your home screen.
+
+### What else is new
+
+- Preview a wallpaper behind your own icons before you set it.
+- Get the weather from your weather app, as long as it has a widget. There's also an experimental option for Breezy Weather.
+- Choose where the dock goes in landscape: left, right or bottom.
+- Give Mira a different icon. There are ten new ones, or you can use your own.
+- Find things faster in search, with the apps you open most at the top.
+- Mira used to take up more memory the longer it ran. That's fixed.
+
+### Updating
+
+Install it over 0.4.0. Your home screen and settings will stay the same.
+
+If you want glass to bend your wallpaper, hold an empty spot on the home screen, tap "Wallpaper" and choose it there.
+
+[Full changelog](https://github.com/Mira-Home/MiraLauncher/blob/main/CHANGELOG.md#all-changes-in-050)
+
+## All changes in 0.5.0
 
 ### Added
 
