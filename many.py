@@ -1,0 +1,19 @@
+"""Makes one app with 340 entries in the list of apps, each with an icon of its own, so that a phone looks as full as a real one."""
+import os, subprocess, glob, colorsys, random
+from PIL import Image, ImageDraw
+A = os.environ['ANDROID_HOME']; T = sorted(glob.glob(A + '/build-tools/*'))[-1]; J = sorted(glob.glob(A + '/platforms/android-*/android.jar'))[-1]; r = random.Random(5); n = 432; O = 'o/many'
+WORDS = 'Audio Book Bank Bird Bolt Bridge Bus Cab Camp Card Chart Chess City Cloud Coin Cook Dash Desk Dice Doc Drum Echo Fare Farm File Film Fit Flight Food Fuel Game Garden Gift Golf Guide Habit Health Home Ink Jazz Job Key Kite Lamp Learn Letter Link List Lunch Mail Map Market Math Meal Meter Mind Movie Music News Night Note Ocean Page Paint Park Pay Pen Pet Photo Piano Pixel Plan Plant Podcast Post Puzzle Quiz Radio Rain Read Ride River Road Run Sail Scan School Score Ship Shop Sky Sleep Smart Song Space Sport Star Step Stock Story Study Sun Swim Talk Task Tax Taxi Team Tea Time Tool Trade Train Travel Tube Type Video Voice Walk Watch Water Wave Weather Wiki Wind Word Work World Yoga Zoo'.split()
+names = sorted({(a if r.random() < .3 else f'{a} {r.choice(WORDS)}') for a in WORDS for _ in range(4)}); r.shuffle(names); names = names[:340]
+os.makedirs(O + '/res/drawable-xxxhdpi', exist_ok=True); os.makedirs(O + '/res/mipmap-anydpi-v26', exist_ok=True); os.makedirs(O + '/res/values', exist_ok=True); colours = []; acts = []
+for i, name in enumerate(names):
+    h = r.random(); im = Image.new('RGBA', (n, n)); d = ImageDraw.Draw(im); a, b = r.randint(120, 180), r.randint(260, 310); w = tuple(int(255 * x) for x in colorsys.hsv_to_rgb((h + .5) % 1, .5, 1))
+    [d.ellipse, d.rectangle, lambda q, fill: d.rounded_rectangle(q, 40, fill=fill), lambda q, fill: d.polygon([(216, q[1]), (q[2], q[3]), (q[0], q[3])], fill=fill)][i % 4]((a, a, b, b), fill='white')
+    d.ellipse((216, 216, 216 + r.randint(20, 90), 216 + r.randint(20, 90)), fill=w); d.line((a, b, b, r.randint(a, b)), fill=w, width=r.randint(6, 26)); im.save(f'{O}/res/drawable-xxxhdpi/f{i}.png')
+    colours.append('<color name="c%d">#%02x%02x%02x</color>' % (i, *(int(255 * x) for x in colorsys.hsv_to_rgb(h, .75, .8))))
+    open(f'{O}/res/mipmap-anydpi-v26/i{i}.xml', 'w').write(f'<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/c{i}"/><foreground android:drawable="@drawable/f{i}"/></adaptive-icon>')
+    acts.append(f'<activity-alias android:name="many.apps.A{i}" android:targetActivity="android.app.Activity" android:exported="true" android:label="{name}" android:icon="@mipmap/i{i}"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>')
+open(O + '/res/values/c.xml', 'w').write('<resources>' + ''.join(colours) + '</resources>')
+open(O + '/AndroidManifest.xml', 'w').write('<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="many.apps" android:versionCode="1"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/><application android:hasCode="false" android:label="Many"><activity android:name="android.app.Activity" android:exported="true"/>' + ''.join(acts) + '</application></manifest>')
+if not os.path.exists('k.jks'): subprocess.run(['keytool', '-genkeypair', '-keystore', 'k.jks', '-storepass', 'walking', '-keypass', 'walking', '-alias', 'k', '-keyalg', 'RSA', '-validity', '99', '-dname', 'CN=walk'], check=True)
+os.makedirs('packs', exist_ok=True)
+for c in (f'{T}/aapt2 compile --dir {O}/res -o {O}/r.zip', f'{T}/aapt2 link -I {J} --manifest {O}/AndroidManifest.xml {O}/r.zip -o {O}/u.apk', f'{T}/zipalign -f 4 {O}/u.apk {O}/a.apk', f'{T}/apksigner sign --ks k.jks --ks-pass pass:walking --out packs/many.apk {O}/a.apk'): subprocess.run(c.split(), check=True)
