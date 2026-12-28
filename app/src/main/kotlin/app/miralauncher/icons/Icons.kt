@@ -55,7 +55,7 @@ class Icons(private val app: App) {
         private const val RIM = .035f
         /** How long to look for an example among the apps, in milliseconds. */
         private const val LOOK = 150
-        /** So many filled pictures are kept. */
+        /** So many pictures of each kind are kept. */
         private const val KEPT = 600
         private val WORKERS = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(1, 3)
         private val workers = Executors.newFixedThreadPool(WORKERS) { r -> Thread({ android.os.Process.setThreadPriority(5); r.run() }, "icons").apply { isDaemon = true } }
@@ -112,25 +112,20 @@ class Icons(private val app: App) {
     private val trier by lazy(::one)
     /** The pictures still to be worked out, and which apps wait for each. */
     private val waiting = HashMap<String, MutableSet<String>>()
-    private val folder by lazy { java.io.File(app.cacheDir, "fill").apply { mkdirs() } }
+    private val filled by lazy { Kept(java.io.File(app.cacheDir, "fill"), size, KEPT) }
     /** Pictures that became others while the home screen was not in front. */
     val late = HashSet<Bitmap>()
 
     private fun options() = app.prefs.let { p -> ContentFill.Options(p[P.fillSize] / 100f, p[P.fillBorder], when (p[P.fillGrain]) { "NONE" -> 0f; "LIGHT" -> .5f; else -> 1f }, if (p[P.fillPaper] == "COLOR") p[P.fillColor] else null) }
 
-    /** What a filled picture depends on, as the name of its file. */
+    /** What a filled picture depends on, as its name. */
     private fun nameOf(px: IntArray, hole: ContentFill.Hole, o: ContentFill.Options): String {
         val all = java.nio.ByteBuffer.allocate(8 * px.size); all.asIntBuffer().put(px); all.position(4 * px.size); all.asFloatBuffer().put(hole.cover)
-        return java.security.MessageDigest.getInstance("SHA-256").apply { update(all.array()); update("${ContentFill.VERSION} $o ${hole.at}".toByteArray()) }.digest().joinToString("") { "%02x".format(it) }
+        return Kept.name { update(all.array()); update("${ContentFill.VERSION} $o ${hole.at}".toByteArray()) }
     }
 
-    private fun kept(name: String): IntArray? = java.io.File(folder, name).takeIf { it.exists() }?.let { f -> BitmapFactory.decodeFile(f.path)?.takeIf { it.width == size && it.height == size }?.also { f.setLastModified(System.currentTimeMillis()) } }?.let { b -> IntArray(size * size).also { b.getPixels(it, 0, size, 0, 0, size, size) } }
-
-    private fun keep(name: String, px: IntArray) = try {
-        // What nobody has looked at for the longest goes first.
-        folder.listFiles()?.takeIf { it.size > KEPT }?.sortedBy { it.lastModified() }?.take(KEPT / 5)?.forEach { it.delete() }
-        val f = java.io.File(folder, "$name.new"); f.outputStream().use { createBitmap(size, size).apply { setPixels(px, 0, size, 0, 0, size, size) }.compress(Bitmap.CompressFormat.PNG, 100, it) }; f.renameTo(java.io.File(folder, name))
-    } catch (_: java.io.IOException) { false } // With no room left, it is worked out again next time.
+    private fun kept(name: String): IntArray? = filled[name]?.let { b -> IntArray(size * size).also { b.getPixels(it, 0, size, 0, 0, size, size) } }
+    private fun keep(name: String, px: IntArray) { filled[name] = createBitmap(size, size).apply { setPixels(px, 0, size, 0, 0, size, size) } }
 
     /** The inside of a frame with [raw] continued in it, or null if that has yet to be worked out. Then [key] is drawn again once it is. */
     private fun continued(raw: Drawable, flat: Bitmap, frame: Frame.Filled, key: String, now: ((Long) -> Unit)?): IntArray? {
@@ -394,7 +389,7 @@ class Icons(private val app: App) {
         val chosen = own?.let { Moving.read(app, it) }
         if (chosen != null) return follow(e.key, chosen) { t -> finish(e, picture(chosen, t, app.prefs[P.styleOwnIcons]) ?: render(e)) }
         own?.let(::stored)?.let { return finish(e, it) }
-        val m = moving(e, pack) ?: return finish(e, render(e))
+        val m = moving(e, pack) ?: return finish(e, try { lasting.set(true); render(e) } finally { lasting.remove() })
         return follow(e.key, m) { t -> finish(e, render(e, m = m, t = t)) }
     }
 
@@ -596,11 +591,23 @@ class Icons(private val app: App) {
         if (style == "NORMAL" || style == THEMED && glyph == null && !p[P.themeAll]) return b
         val inset = size * MARGIN
         val path = at ?: IconShapes.path(name, size - 2 * inset).apply { offset(inset, inset) }
-        return when (style) {
-            THEMED -> tones().let { (tile, ink) -> IconStyle.glyph(b, layers, glyph, path, tile, ink, SHADED) }
-            "GLYPH" -> IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]).let { (tile, ink) -> IconStyle.glyph(b, layers, glyph, path, tile, ink, SHADED, flat = true) }
-            else -> IconStyle.glass(b, layers, glyph, path, style).also { panes[it] = Pane(name, path, style == "LIQUID") }
-        }
+        val colors = when (style) { THEMED -> tones(); "GLYPH" -> IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]); else -> null }
+        return once(b, layers, glyph, path, "$style $colors") {
+            if (colors != null) IconStyle.glyph(b, layers, glyph, path, colors.first, colors.second, SHADED, flat = style == "GLYPH") else IconStyle.glass(b, layers, glyph, path, style)
+        }.also { if (colors == null) panes[it] = Pane(name, path, style == "LIQUID") }
+    }
+
+    private val styles by lazy { Kept(java.io.File(app.cacheDir, "styles"), size, KEPT) }
+    /** Set while the icon of an app is drawn that stays as it is, unlike a clock. */
+    private val lasting = ThreadLocal<Boolean>()
+    /** Whatever Mira draws may look different after an update. */
+    private val updated by lazy { app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime }
+
+    /** What [make] makes of all this, or what it did before. Finding out what is the picture on an icon and what its tile takes much longer than reading it. */
+    private fun once(b: Bitmap, layers: IconStyle.Layers?, glyph: Bitmap?, shape: android.graphics.Path, how: String, make: () -> Bitmap): Bitmap {
+        if (lasting.get() != true) return make()
+        val name = with(Kept) { name { update("$updated $how".toByteArray()); add(shape.approximate(.5f)); for (x in listOf(b, layers?.back, layers?.front, glyph)) add(x) } }
+        return styles[name] ?: make().also { styles[name] = it }
     }
 
     /** The piece of glass that an icon is on. [name] is the same for all in the same shape. [clear]: with white on it, and nothing but what is behind it for that to stand out from. */

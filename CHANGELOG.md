@@ -49,6 +49,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- Icons of glass or in one color are worked out once and then kept, instead of anew for all apps each time Mira starts.
 - Glass is closer to real glass. Light runs along its edge from where it falls, instead of an even line all around. On Android 13 and newer,
   icons, folders, the dock and the search bar of glass bend the wallpaper at their edges, and open folders and the long-press menu bend and blur
   the icons behind them too. For that, Mira has to know the wallpaper: choose it on Mira's wallpaper page.

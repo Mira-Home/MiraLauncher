@@ -18,6 +18,7 @@ import app.miralauncher.icons.IconPack
 import app.miralauncher.settings.Made
 import app.miralauncher.icons.IconShapes
 import app.miralauncher.icons.Icons
+import app.miralauncher.icons.Kept
 import app.miralauncher.icons.Layers
 import app.miralauncher.icons.Moving
 import app.miralauncher.icons.Pictures
@@ -441,6 +442,38 @@ class IconTest {
         assertNull("no two alike", IconShapes.shared(listOf("CIRCLE", "SQUARE", "PENTAGON", "CYLINDER", "TEARDROP", "HEXAGON").mapIndexed { i, s -> icon(s, i) }))
         app.prefs[P.iconShape] = "PACK"; assertEquals("without a pack", "DEFAULT", app.prefs.shape(P.iconShape))
         app.prefs[P.packShape] = "some.pack 1\nOUTLINE=1.000"; assertEquals("OUTLINE=1.000", app.prefs.shape(P.iconShape))
+    }
+
+    /** Working out what is the picture on an icon takes long, so it is done once, and not each time Mira starts. */
+    @Test fun aStyledIconIsKeptForTheNextStart() {
+        TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!; val dir = File(app.cacheDir, "styles"); val p = app.prefs; p[P.iconShadow] = false
+        fun files() = dir.listFiles().orEmpty().toList()
+        fun started() = Icons(app).apply { refresh() }.let { i -> i.of(e).let { b -> b to i.pane(b) } }
+        p[P.iconStyle] = "NORMAL"; started(); assertEquals("nothing to work out", 0, files().size)
+        p[P.iconStyle] = "LIQUID"; val (first, pane) = started(); val f = files().single(); assertNotNull(pane)
+        fun marked(b: Bitmap) = b.getPixel(b.width / 2, b.height / 2) == Color.MAGENTA
+        fun mark(f: File) = f.outputStream().use { Bitmap.createBitmap(first.width, first.height, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.MAGENTA) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // As it was, but for what is lost when a see-through colour is written down.
+        val (again, pane2) = started(); assertEquals(pane!!.name to true, pane2!!.name to pane2.clear); assertTrue(again.isMutable)
+        for (ground in listOf(Color.BLACK, Color.WHITE)) { fun on(b: Bitmap) = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also { o -> Canvas(o).run { drawColor(ground); drawBitmap(b, 0f, 0f, null) } }
+            val x = on(first); val y = on(again); for (i in 0 until x.width * x.height) { val c = x.getPixel(i % x.width, i / x.width); val d = y.getPixel(i % x.width, i / x.width); assertTrue(maxOf(kotlin.math.abs(Color.red(c) - Color.red(d)), kotlin.math.abs(Color.green(c) - Color.green(d)), kotlin.math.abs(Color.blue(c) - Color.blue(d))) <= 2) } }
+        mark(f); assertTrue("read rather than worked out", marked(started().first)); assertEquals(1, files().size)
+        // Whatever changes what it looks like leads to another one.
+        val ways = listOf<() -> Unit>({ p[P.iconShape] = "CIRCLE" }, { p[P.iconStyle] = "GLASS" }, { p[P.iconStyle] = "GLYPH" }, { p[P.iconGlyph] = Color.RED }, { p[P.iconTile] = Color.YELLOW })
+        for ((i, way) in ways.withIndex()) { way(); assertFalse("change $i", marked(started().first)); files().forEach(::mark); assertTrue("change $i is kept too", marked(started().first)) }
+        // A broken file is as good as none.
+        p[P.iconStyle] = "LIQUID"; val one = started().first; files().forEach { it.writeText("no picture") }; val new = started().first; assertTrue(marked(one)); assertFalse(marked(new)); assertTrue(files().any { it.length() > 100 })
+        // A clock changes all the time.
+        app.store.setOverride(AppOverride(e.key, null, Moving.own("clock-light").bytes())); p[P.styleOwnIcons] = true; val before = files().toSet(); started(); assertEquals(before, files().toSet())
+    }
+
+    /** They must not fill the phone. */
+    @Test fun onlySoManyPicturesAreKept() {
+        val dir = File(app.cacheDir, "some"); val kept = Kept(dir, 4, 10); val b = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888); val now = System.currentTimeMillis()
+        for (i in 0 until 10) { kept["$i"] = b; File(dir, "$i").setLastModified(now - 100_000 + i * 1000) }
+        assertNotNull("in use again", kept["0"]); kept["new"] = b
+        assertEquals("the ones not looked at for the longest are gone", (listOf("0", "new") + (3..9).map { "$it" }).toSet(), dir.list()!!.toSet()); assertNull(kept["1"])
+        kept["0"] = Bitmap.createBitmap(5, 5, Bitmap.Config.ARGB_8888); assertNull("of another size", kept["0"])
     }
 
     /** An icon that is a dark rounded square already must stay dark up to its edge, whatever its shape becomes. */
