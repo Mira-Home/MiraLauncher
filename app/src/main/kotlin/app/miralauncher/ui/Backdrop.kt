@@ -230,9 +230,9 @@ class Backdrop(private val app: App) {
         } finally { layer.endRecording() }
         val thick = programs!!.thick; bound(ink, reads).let { (dark, bound) -> thick.setFloatUniform("dark", if (dark) 1f else 0f); thick.setFloatUniform("bound", bound) }
         c.save(); c.clipPath(shape); c.translate(-m.toFloat(), -m.toFloat())
-        // At the rim, light is bent within a few points of the screen, so that is drawn twice as finely.
+        // At an arrow, the rim turns within a few points of the screen, so there it is drawn twice as finely.
         for ((node, blur, rim) in listOf(Triple(own.middle, 13f, 0f), Triple(own.rim, RIM, 1f))) {
-            val f = if (rim > 0) minOf(2 * k, 1f) else k; val nw = ceil(w * f / k).toInt(); val nh = ceil(h * f / k).toInt()
+            val f = if (rim > 0 && arrow != null) minOf(2 * k, 1f) else k; val nw = ceil(w * f / k).toInt(); val nh = ceil(h * f / k).toInt()
             node.setPosition(0, 0, nw, nh); node.beginRecording(nw, nh).run { scale(f / k, f / k); drawRenderNode(layer) }; node.endRecording(); val r = blur * f * v.resources.displayMetrics.density
             thick.setFloatUniform("only", rim); thick.setFloatUniform("box", (b.left + m) * f, (b.top + m) * f, (b.right + m) * f, (b.bottom + m) * f); thick.setFloatUniform("corners", FloatArray(4) { round[it] * f }); thick.setFloatUniform("rim", v.dp(22) * f); thick.setFloatUniform("depth", v.dp(48) * f)
             thick.setFloatUniform("arrow", ((arrow?.x ?: 0f) + m) * f, ((arrow?.y ?: 0f) + m) * f, (arrow?.tall ?: 0f) * f, if (arrow?.down == true) 1f else -1f)
