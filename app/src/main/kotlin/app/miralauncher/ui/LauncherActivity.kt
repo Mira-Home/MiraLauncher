@@ -699,7 +699,7 @@ class LauncherActivity : AppCompatActivity() {
         val on = look.glass && folders.isNotEmpty(); val back = if (held != null) focus else 0f
         for (i in 0 until root.childCount) root.getChildAt(i).let { v ->
             val r = dp(14) * maxOf(if (on && (v === home || v === drawer)) 1f else 0f, if (v is PopupMenu || v is Held) 0f else back)
-            if ((blurred[v] ?: 0f) != r) { blurred[v] = r; root.invalidate() }
+            if ((blurred[v] ?: 0f) != r) { blurred[v] = r; layer(v); root.invalidate() }
         }
         window.setBackgroundBlurRadius((dp(28) * if (on || look.glass && (drawer.isOpen || search != null)) 1f else back).toInt())
     }
@@ -708,8 +708,18 @@ class LauncherActivity : AppCompatActivity() {
     private fun greyBehind() {
         val grey = folders.isNotEmpty() && app.prefs[P.folderGrey]
         app.backdrop.dull = grey || look.glass && folders.isNotEmpty() || held != null
-        for (v in listOf(home, drawer)) if (grey != (v.layerType == View.LAYER_TYPE_HARDWARE)) v.setLayerType(if (grey) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE,
-            if (grey) Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(.12f) }) } else null)
+        for (v in listOf(home, drawer)) { if (grey) greyed += v else greyed -= v; layer(v) }
+    }
+    private val greyed = HashSet<View>()
+    private val layers = java.util.WeakHashMap<View, Int>()
+    /**
+     * What is out of focus or without colours is drawn once, in full, and kept like that while it is. How far it is out of focus may then change with every
+     * frame, and it may be seen in several places. Drawn small right away, its shadows would come out too large, as Android knows only one size for them.
+     */
+    private fun layer(v: View) {
+        val how = if (v in greyed) 2 else if ((blurred[v] ?: 0f) > 0) 1 else 0
+        if (how != (layers.put(v, how) ?: 0)) v.setLayerType(if (how > 0) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE,
+            if (how == 2) Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(.12f) }) } else null)
     }
     private fun dropBehind() { folders.dropLast(1).forEach { folders -= it; root.removeView(it) } }
 
@@ -1330,7 +1340,7 @@ class LauncherActivity : AppCompatActivity() {
             val k = Backdrop.fewer(r).let { if (again > 0) minOf(it, again) else it }; val at = if (again > 0) 1 else 0
             val s = softs.getOrPut(v) { arrayOfNulls(2) }.let { a -> a[at] ?: Soft().also { a[at] = it } } as Soft; val w = kotlin.math.ceil(width * k).toInt(); val h = kotlin.math.ceil(height * k).toInt()
             s.node.setPosition(0, 0, w, h); val to = s.node.beginRecording(w, h)
-            val more = try { to.scale(k, k); to.enableZ(); super.drawChild(to, v, time).also { to.disableZ() } } finally { s.node.endRecording() }
+            val more = try { to.scale(k, k); super.drawChild(to, v, time) } finally { s.node.endRecording() }
             // With the same effect as before, Android does not work it out again if nothing else has changed.
             if (s.r != r || s.k != k) { s.r = r; s.k = k; s.node.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(r * k, r * k, android.graphics.Shader.TileMode.CLAMP)) }
             c.save(); c.scale(1 / k, 1 / k); c.drawRenderNode(s.node); c.restore(); return more

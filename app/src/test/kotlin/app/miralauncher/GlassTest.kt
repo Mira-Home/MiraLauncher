@@ -191,7 +191,11 @@ class GlassTest {
             val b = createBitmap(l.root.width, l.root.height).apply { eraseColor(0xFFE8E2D0.toInt()) }; val at = l.boundsInRoot(l.findViewById(R.id.way_back))
             fun steps(p: Bitmap, edge: Int) = (edge - l.dp(10)..edge + l.dp(10)).maxOf { y -> val x = at.centerX(); kotlin.math.abs(Color.red(p.getPixel(x, y)) - Color.red(p.getPixel(x, y + 1))) }
             val sharp = chip(l.root, b); assertTrue("it has an edge", steps(sharp, at.bottom) > 60); l.root.all().filterIsInstance<IconView>().first { it.isShown && it.label == "Notes" }.performLongClick(); wait(); chip(l.root, b); wait()
-            val p = chip(l.root, b); p.save("menu-glass-buttons"); for (edge in listOf(at.top, at.bottom)) assertTrue("at $edge of $at: ${steps(p, edge)}", steps(p, edge) < 16)
+            val p = chip(l.root, b); p.save("menu-glass-buttons")
+            // What is out of focus is drawn small, but shadows would not get any smaller with it: this one was four times as large.
+            fun red(d: Int) = Color.red(p.getPixel(at.centerX(), at.bottom + d))
+            val halo = (l.dp(60)..l.dp(130)).maxOf { d -> kotlin.math.abs(red(d) - red(l.dp(220))) }; assertTrue("the shadow is no larger: $halo", halo <= 1)
+            for (edge in listOf(at.top, at.bottom)) assertTrue("at $edge of $at: ${steps(p, edge)}", steps(p, edge) < 16)
         }
     }
 
