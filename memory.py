@@ -20,4 +20,4 @@ if which == 'glass':
         else: say('NO', k, texts(tree()))
     home(3); say('glass now?', {k: v for k, v in prefs().items() if 'glass' in k or k in ('icon_style', 'theme_name')})
 n = next((n for n in mine(tree()) if box(n)[3] < H * .2 and n.get('clickable') == 'true'), None)
-bench.run(N, d, say, sh, lambda: home(.3), find, box, mid, W, H, f'{sys.argv[1][7:]} on {API}', searches=mid(box(n)) if n is not None else False); c = crashes(); say('done in', int(time.time() - T0), c and 'CRASH ' + c)
+bench.run(N, d, say, sh, lambda: home(.3), find, box, mid, W, H, f'{sys.argv[1][7:]} on {API}', searches=mid(box(n)) if n is not None else False, rounds=int(os.environ.get('ROUNDS', 40))); c = crashes(); say('done in', int(time.time() - T0), c and 'CRASH ' + c)

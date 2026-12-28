@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: leaks 1/2, api: 36 }, { part: leaks 2/2, api: 36 }, { part: leaks 1/2, api: 28 }, { part: leaks 2/2, api: 28 }, { part: leaks 1/2, api: 33 }, { part: leaks 2/2, api: 33 }, { part: memory plain 1, api: 36 }, { part: memory plain 2, api: 36 }, { part: memory glass 1, api: 36 }, { part: memory glass 2, api: 36 }, { part: memory old 1, api: 36 }, { part: memory rc1 1, api: 36 }, { part: memory stock 1, api: 36 }]
+        include: [{ part: memory plain 3, api: 36 }, { part: memory glass 3, api: 36 }, { part: memory glass 3, api: 28 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
