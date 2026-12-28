@@ -64,6 +64,7 @@ lines that were added since the one before it, and a release lists all of its se
 - The theme Chalk has a new wallpaper with chalk cliffs above the sea, and names, tiles and folders that stand out from it.
 - Search fields and cards take on the color of what they are on. On a colored background they were a dull gray.
 - In search, the cursor and the line under the open tab have the color of your theme instead of orange.
+- Of the apps and shortcuts that fit what you type, search shows the ones you open most first. Until now they were always in the same order.
 - The page with the themes opens at once, and their pictures follow. The one you use is at the top, then come yours and the built-in ones.
 - The page of a theme has the colors that the settings will have with it.
 - The list of label fonts shows each name in its own font.
@@ -85,6 +86,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Search was slow with many apps, most of all at the first letter. It asked Android something for every single app at each letter, and waited until
+  the shortcuts of all apps had been read.
 - With liquid glass icons, you could hardly see what an icon shows in a light app drawer or folder.
 - With a glass theme, Mira could very rarely stop when you held an icon or opened something. Android then also asked again which home app to use.
 - With the phone on its side, a swipe that started on the dock did not turn the page. It does now, unless the dock has pages of its own.

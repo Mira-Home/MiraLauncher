@@ -309,7 +309,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         })
     }
 
-    private fun matches(q: String) = Match.apps(l.app.apps.searchable(), q)
+    private fun matches(q: String) = l.app.apps.matching(q)
     private var results: RecyclerView? = null
 
     /** Drawer folders whose name matches. Folders with nothing to show are left out, as in the drawer itself. */

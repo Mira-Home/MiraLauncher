@@ -19,6 +19,7 @@ import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.model.shownGroups
+import app.miralauncher.ui.Match
 import java.text.Collator
 
 /** [label] is what the user calls the app, [original] what it calls itself. */
@@ -29,6 +30,17 @@ class AppEntry(val info: LauncherActivityInfo, val profile: Long, val label: Str
     val key = "${component.flattenToString()}#$profile"
     val target get() = Launchable.App(component, profile)
     val installed: Long get() = info.firstInstallTime
+    /** What it is found by: the name the user gave it, and its own. */
+    val names by lazy(LazyThreadSafetyMode.PUBLICATION) { listOf(label, original).distinct().map(Match::Name) }
+}
+
+/** A shortcut of an app, with what search finds it by. */
+class Quick(val info: ShortcutInfo, val profile: Long) {
+    val pkg: String get() = info.`package`
+    val label = (info.shortLabel ?: info.id).toString()
+    val name = Match.Name(label)
+    val target get() = Launchable.Shortcut(pkg, info.id, profile, label)
+    val key = listOf(pkg, info.id, profile, label)
 }
 
 /** Installed launchable apps across all profiles. Changed on the main thread only; an import looks things up from another one. */
@@ -206,12 +218,19 @@ class AppRepo(private val app: App) {
     }
     /** What typing in a search box looks through. Hiding an app tidies the drawer; it should still be possible to find it. */
     fun searchable() = if (app.prefs[P.searchHidden]) all else known()
+    /** What typing [q] finds, best first. */
+    fun matching(q: String) = Match.apps(searchable(), q) { app.store.usage[it.key]?.count ?: 0 }
     fun frequent(n: Int) = known().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.count }.take(n)
     /** Shortcuts of apps, opened from anywhere in Mira, that are used the most. */
     fun frequentShortcuts(n: Int): List<Launchable.Shortcut> = app.store.usage.entries.filter { it.key.startsWith("shortcut:") }.sortedByDescending { it.value.count }
         .mapNotNull { Launchable.parse(it.key) as? Launchable.Shortcut }.filter { s -> all.any { it.component.packageName == s.pkg && it.profile == s.profile } }.distinctBy { it.pkg to it.id }.take(n)
     fun recent(n: Int) = known().filter { it.key in app.store.usage }.sortedByDescending { app.store.usage[it.key]!!.last }.take(n)
     fun newest(n: Int) = known().sortedByDescending { it.installed }.take(n)
+
+    /** The shortcuts of all apps, as they were when they were last read. Those of other profiles are not kept, as such a profile may be locked by now. */
+    @Volatile var quicks = emptyList<Quick>(); private set
+    /** Reads the shortcuts of all apps. There can be hundreds, and Android may take its time, so this is not for the main thread. */
+    fun readQuicks(): List<Quick> = launcherApps.profiles.flatMap { u -> profileOf(u).let { p -> shortcuts(null, p).map { Quick(it, p) } } }.also { all -> quicks = all.filter { it.profile == -1L } }
 
     fun shortcuts(pkg: String?, profile: Long, ids: List<String>? = null): List<ShortcutInfo> {
         if (!launcherApps.hasShortcutHostPermission()) return emptyList()

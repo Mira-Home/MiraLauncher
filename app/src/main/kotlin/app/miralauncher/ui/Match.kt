@@ -14,21 +14,34 @@ object Match {
     private val SHORT = mapOf("bt" to "bluetooth", "fb" to "facebook", "ig" to "instagram", "tg" to "telegram", "dc" to "discord", "ff" to "firefox", "msg" to "messages", "pw" to "passwords")
     internal fun fold(s: String) = MARKS.replace(Normalizer.normalize(s, Normalizer.Form.NFD), "").lowercase()
 
+    /** A name taken apart. That is most of the work, so what is searched often, such as the names of all apps, is taken apart only once. */
+    class Name(private val text: String) {
+        internal val folded = fold(text)
+        internal val words = SPLIT.split(folded).filter { it.isNotEmpty() }
+        internal val parts = parts(text)
+        /** All of it as one word. */
+        internal val whole = words.joinToString("")
+        internal val firsts = words.joinToString("") { it.take(1) }
+        internal val partFirsts = parts.joinToString("") { it.take(1) }
+    }
+
     /** Higher is better; 0 is no match. */
-    fun score(name: String, query: String): Int {
-        val q = fold(query).trim(); val n = fold(name)
-        if (q.isEmpty()) return 0
-        val words = SPLIT.split(n).filter { it.isNotEmpty() }
+    fun score(name: String, query: String) = score(Name(name), query)
+    fun score(name: Name, query: String) = rate(name, fold(query).trim())
+    /** The same for a [q] that is folded already. */
+    private fun rate(name: Name, q: String): Int {
+        val n = name.folded; val words = name.words
         return when {
+            q.isEmpty() -> 0
             n == q -> 100
             n.startsWith(q) -> 90
-            words.any { it.startsWith(q) } -> 80
+            words.any { it.startsWith(q) } || name.parts.any { it.startsWith(q) } -> 80 // "tube" is a word of YouTube
             SHORT[q]?.let { it in words } == true -> 72
-            words.size > 1 && words.joinToString("") { it.take(1) }.startsWith(q) -> 70
-            q.length > 1 && parts(name).joinToString("") { it.take(1) }.startsWith(q) -> 70 // "yt" is YouTube
+            words.size > 1 && name.firsts.startsWith(q) -> 70
+            q.length > 1 && name.partFirsts.startsWith(q) -> 70 // "yt" is YouTube
             q in n -> 60
             joined(n, q) != null -> 75 // "wifi" is Wi-Fi, and "you tube" is YouTube
-            q.length > 2 && (starts(parts(name), q) || slip(words + words.joinToString(""), q)) -> LOOSE
+            q.length > 2 && (starts(name.parts, q) || slip(words + name.whole, q)) -> LOOSE
             else -> 0
         }
     }
@@ -90,10 +103,17 @@ object Match {
         for (r in marks(name, query)) setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), r.first, r.last + 1, 0)
     }
 
-    /** What only fits loosely is a guess, of use when nothing else fits. */
-    fun apps(all: List<AppEntry>, q: String): List<AppEntry> {
-        val fits = all.map { it to score(it.label, q).let { s -> if (it.original == it.label) s else maxOf(s, score(it.original, q)) } }.filter { it.second > 0 }.sortedByDescending { it.second }
-        return fits.filter { it.second > LOOSE || fits[0].second == LOOSE }.map { it.first }
+    /** From here on a word of the name, or what people type for it, is what was typed. */
+    private const val GOOD = 70
+
+    /**
+     * Those that fit, the ones opened most often first, however they fit. Only a name with the letters somewhere inside a word comes
+     * after all others. What fits loosely is a guess, of use when nothing else fits.
+     */
+    fun apps(all: List<AppEntry>, q: String, opened: (AppEntry) -> Int = { 0 }): List<AppEntry> {
+        val typed = fold(q).trim()
+        val fits = all.map { it to it.names.maxOf { n -> rate(n, typed) } }.filter { it.second > 0 }; val best = fits.maxOfOrNull { it.second } ?: return emptyList()
+        return fits.filter { it.second > LOOSE || best == LOOSE }.sortedWith(compareBy({ it.second < GOOD }, { -opened(it.first) }, { -it.second })).map { it.first }
     }
 }
 

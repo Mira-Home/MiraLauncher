@@ -16,9 +16,11 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.miralauncher.R
+import app.miralauncher.Report
 import app.miralauncher.online.Online
 import app.miralauncher.online.Suggest
 import app.miralauncher.apps.AppEntry
+import app.miralauncher.apps.Quick
 import app.miralauncher.model.Engine
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
@@ -50,9 +52,17 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     /** What is found ends well before the round corners of the window. */
     private val results = LinearLayout(l).apply { orientation = VERTICAL; setPadding(0, 0, 0, dp(14)) }
     private var tab = prefs[P.searchTab]
-    private val shortcuts by lazy {
-        if (!prefs[P.searchShortcuts]) emptyList() else l.app.apps.launcherApps.profiles.flatMap { u -> l.app.apps.profileOf(u).let { p -> l.app.apps.shortcuts(null, p).map { it to p } } }
+    /** Those from the last time, until they have been read again. Nothing waits for that. */
+    private var shortcuts = if (prefs[P.searchShortcuts]) l.app.apps.quicks else emptyList()
+    /** How often each shortcut was opened. */
+    private val opened by lazy {
+        l.app.store.usage.entries.filter { it.key.startsWith("shortcut:") }.mapNotNull { (k, v) -> (Launchable.parse(k) as? Launchable.Shortcut)?.let { Triple(it.pkg, it.id, it.profile) to v.count } }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
     }
+    /** The app for the phone's settings. Finding it is a question to Android, so it is asked once, not for each letter. */
+    private val phone by lazy { Intent(android.provider.Settings.ACTION_SETTINGS).resolveActivity(l.packageManager)?.packageName?.let { p -> l.app.apps.all.firstOrNull { it.component.packageName == p } } }
+    private val quickly by lazy { Actions.quickly(l) }
+    /** What fits best. */
+    private var first: AppEntry? = null
     private var events = emptyList<Event>()
     /** What Enter would open, if its name goes on where the typing stopped. Shown faintly behind the text. */
     private var rest = ""
@@ -123,14 +133,25 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         })
         field.setOnEditorActionListener { _, _, _ ->
             val q = field.text.toString().trim()
-            if (q.isNotEmpty()) (Match.apps(l.app.apps.searchable(), q).firstOrNull()?.let { l.actions.open(it.target) } ?: l.actions.webSearch(q))
+            if (q.isNotEmpty()) (l.app.apps.matching(q).firstOrNull()?.let { l.actions.open(it.target) } ?: l.actions.webSearch(q))
             true
         }
         show("")
-        // The first letter needs them. There can be hundreds, so they are fetched while the window opens.
-        warm.execute { shortcuts }
+        warm.execute {
+            l.app.apps.all.forEach { it.names }
+            if (prefs[P.searchShortcuts]) l.app.apps.readQuicks().let { l.runOnUiThread { arrived(it) } }
+        }
         if (Event.allowed(l, prefs)) Event.coming(l) { events = it; val q = field.text.toString().trim(); if (it.isNotEmpty() && q.isNotEmpty() && isAttachedToWindow) show(q) }
     }
+
+    /** Shortcuts have been read. What is on the screen is only made anew if that changes it. */
+    private fun arrived(now: List<Quick>) {
+        val q = field.text.toString().trim()
+        fun seen(all: List<Quick>) = all.filter { of(it, first) || Match.score(it.name, q) >= FITS }.map { it.key }
+        val same = q.isEmpty() || seen(now) == seen(shortcuts)
+        shortcuts = now; if (!same && isAttachedToWindow && !leaving) show(q)
+    }
+    private fun of(s: Quick, e: AppEntry?) = e != null && s.pkg == e.component.packageName && s.profile == e.profile
 
     private var leaving = false
 
@@ -153,11 +174,17 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     override fun dispatchTouchEvent(e: android.view.MotionEvent) = !leaving && super.dispatchTouchEvent(e)
 
     private fun show(q: String) {
+        val began = android.os.SystemClock.uptimeMillis(); fill(q)
+        // For the problem report. A letter should not take this long.
+        if (android.os.SystemClock.uptimeMillis() - began > SLOW) Report.took("Searching", began)
+    }
+
+    private fun fill(q: String) {
         results.removeAllViews(); firsts.clear(); large = false; card = null
         end.setImageResource(if (q.isEmpty()) R.drawable.ic_store else R.drawable.ic_remove); end.contentDescription = str(if (q.isEmpty()) R.string.app_store else R.string.clear_search)
         end.setOnClickListener { if (field.text.isEmpty()) l.actions.openStore() else field.setText("") }
         end.setOnLongClickListener { field.text.isEmpty().also { if (it) l.actions.storeSearch("", true) } }
-        val found = if (q.isEmpty()) emptyList() else Match.apps(l.app.apps.searchable(), q)
+        val found = if (q.isEmpty()) emptyList() else l.app.apps.matching(q); first = found.firstOrNull()
         val typed = field.text.toString()
         rest = found.firstOrNull()?.let { listOf(it.inSearch(prefs), it.original, it.label) }?.firstOrNull { it.startsWith(typed, true) }?.drop(typed.length).orEmpty(); field.invalidate()
         if (q.isEmpty()) return idle()
@@ -170,35 +197,31 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(if (q.startsWith("http://", true) || q.startsWith("https://", true)) q else "https://$q")), ""))
         }
         val home = l.app.store.items.filter { it.type == ItemType.FOLDER && it.link == 0L }
-            .map { it to Match.score(it.title, q) }.filter { it.second >= 60 }.sortedByDescending { it.second }
+            .map { it to Match.score(it.title, q) }.filter { it.second >= FITS }.sortedByDescending { it.second }
             // A link, so that dragging it out of the results shows the same folder in one more place.
             .map { (f, _) -> Item(type = ItemType.FOLDER, title = f.title, container = 0, link = f.id) }
         icons(FOLDERS, (home + l.drawerFolders(q)).take(prefs.drawerColumns(l)))
-        val shown = found.firstOrNull()?.component?.packageName
-        shortcuts.filter { it.first.`package` != shown || it !in chips }.map { it to Match.score((it.first.shortLabel ?: "").toString(), q) }.filter { it.second >= 60 }.sortedByDescending { it.second }.take(4).forEach { (s, _) ->
-            val t = Launchable.Shortcut(s.first.`package`, s.first.id, s.second, s.first.shortLabel.toString())
-            val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.inSearch(prefs).orEmpty()
+        val more = shortcuts.filter { it !in chips }.map { it to Match.score(it.name, q) }.filter { it.second >= FITS }
+        more.sortedWith(compareBy({ -(opened[Triple(it.first.pkg, it.first.info.id, it.first.profile)] ?: 0) }, { -it.second })).take(4).forEach { (s, _) ->
+            val t = s.target; val from = l.app.apps.all.firstOrNull { it.component.packageName == t.pkg }?.inSearch(prefs).orEmpty()
             row("SHORTCUTS", Match.bold(t.label, q), from, l.app.icons.of(t)) { l.actions.open(t) }
         }
-        if (prefs[P.searchPhone]) {
-            val there = shortcuts.mapTo(HashSet()) { plain(it.first.shortLabel ?: "") }; val by = l.app.apps.all.firstOrNull { it.component.packageName == Intent(android.provider.Settings.ACTION_SETTINGS).resolveActivity(l.packageManager)?.packageName }
-            PhoneSettings.find(l, q).filter { plain(it.name(l)) !in there }.take(3).forEach { x ->
-                row("SETTINGS", Match.bold(x.name(l), q), by?.inSearch(prefs).orEmpty(), by?.let(l.app.icons::of), R.drawable.ic_settings) { l.actions.open(Launchable.Launch(x.intent(), "")) }
-            }
+        if (prefs[P.searchPhone]) PhoneSettings.find(l, q).filter { x -> Match.Name(x.name(l)).whole.let { n -> (more.map { it.first } + chips).none { it.name.whole == n } } }.take(3).forEach { x ->
+            row("SETTINGS", Match.bold(x.name(l), q), phone?.inSearch(prefs).orEmpty(), phone?.let(l.app.icons::of), R.drawable.ic_settings) { l.actions.open(Launchable.Launch(x.intent(), "")) }
         }
         contacts(q)
-        if (q.length > 1) events.filter { Match.score(it.title, q) >= 60 || Match.score(it.place, q) >= 60 }.take(4).forEach { e ->
+        if (q.length > 1) events.filter { Match.score(it.title, q) >= FITS || Match.score(it.place, q) >= FITS }.take(4).forEach { e ->
             row("EVENTS", Match.bold(e.title, q), e.about(l), null, R.drawable.ic_clock) { l.actions.open(Launchable.Launch(e.open(), "")) }
         }
-        val here = Actions.quickly(l); val by = prefs[P.searchProvider]; val own = Engine.all(prefs); val mine = own.firstOrNull { it.key == by }
-        val web = mine?.name ?: Actions.PROVIDERS[by]?.first ?: here[by].orEmpty(); val more = prefs[P.searchMore]
+        val here = quickly; val by = prefs[P.searchProvider]; val own = Engine.all(prefs); val mine = own.firstOrNull { it.key == by }
+        val web = mine?.name ?: Actions.PROVIDERS[by]?.first ?: here[by].orEmpty(); val chosen = prefs[P.searchMore]
         val quick = l.app.apps.all.firstOrNull { it.component.packageName == Actions.QUICK_APP }?.let(l.app.icons::of)
         // The store is at the end of the line for the web. All other places are below it.
-        val store = if ("STORE" !in more) emptyList() else listOf(Place(str(R.string.search_for, str(R.string.app_store), q), opener("STORE", l.actions.store("")), R.drawable.ic_store, { l.actions.storeSearch(q, true) }) { l.actions.storeSearch(q) })
+        val store = if ("STORE" !in chosen) emptyList() else listOf(Place(str(R.string.search_for, str(R.string.app_store), q), opener("STORE", l.actions.store("")), R.drawable.ic_store, { l.actions.storeSearch(q, true) }) { l.actions.storeSearch(q) })
         row("WEB", if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_query, q), web, if (by == Actions.QUICK) quick else mine?.let(::iconOf), sign = logo(by).takeIf { it != 0 } ?: R.drawable.ic_search, ends = store) { l.actions.webSearch(q) }
         suggestions(q, mine?.suggest ?: Suggest.ADDRESSES[by].orEmpty())
-        val others = here.filterKeys { it in more }.map { (k, name) -> Place(name, quick) { l.actions.searchMore(k, q) } } +
-            Actions.MORE.filterKeys { it in more }.map { (k, x) -> Place(x.first, opener(k, Intent(Intent.ACTION_VIEW, Uri.parse(x.second))), logo(k)) { l.actions.searchMore(k, q) } } +
+        val others = here.filterKeys { it in chosen }.map { (k, name) -> Place(name, quick) { l.actions.searchMore(k, q) } } +
+            Actions.MORE.filterKeys { it in chosen }.map { (k, x) -> Place(x.first, opener(k, Intent(Intent.ACTION_VIEW, Uri.parse(x.second))), logo(k)) { l.actions.searchMore(k, q) } } +
             own.filter { it !== mine }.map { e -> Place(e.name, iconOf(e), R.drawable.ic_globe) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(e.address(q))), "")) } }
         if (others.isNotEmpty()) with(others)
         align()
@@ -227,7 +250,6 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     /** Another place to search: the icon of the app that opens it, or a [sign]. [hold] is for a long press. */
     private data class Place(val name: String, val icon: Bitmap?, val sign: Int = 0, val hold: (() -> Unit)? = null, val act: () -> Unit)
 
-    private fun plain(s: CharSequence) = Match.fold(s.toString()).filter(Char::isLetterOrDigit)
     private fun logo(k: String) = Actions.LOGOS[k]?.first ?: 0
     /** A logo has its own colour, unless it could not be seen here. */
     private fun colorOf(sign: Int) = Actions.LOGOS.values.firstOrNull { it.first == sign }?.second?.takeIf { it != 0 && androidx.core.graphics.ColorUtils.calculateContrast(it, ground or 0xFF000000.toInt()) >= 3 } ?: fg
@@ -235,17 +257,18 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private fun drawn(sign: Int) = androidx.core.content.ContextCompat.getDrawable(l, sign)!!.mutate().apply { setTint(colorOf(sign)) }
 
     private val openers = HashMap<String, Bitmap?>()
+    private fun by(x: Intent) = x.resolveActivity(l.packageManager)?.packageName
+    private val browser by lazy { by(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))) }
     /** The icon of the app that Android would open [i] with. None if that is the browser, which says nothing about the place, or if Android would ask. */
     private fun opener(key: String, i: Intent): Bitmap? = openers.getOrPut(key) {
-        fun by(x: Intent) = x.resolveActivity(l.packageManager)?.packageName
-        by(i)?.takeIf { it != by(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))) }?.let { p -> l.app.apps.all.firstOrNull { it.component.packageName == p } }?.let(l.app.icons::of)
+        by(i)?.takeIf { it != browser }?.let { p -> l.app.apps.all.firstOrNull { it.component.packageName == p } }?.let(l.app.icons::of)
     }
 
     /** The shortcuts of the app that fits best, which are shown along with it. */
-    private var chips = emptyList<Pair<android.content.pm.ShortcutInfo, Long>>()
+    private var chips = emptyList<Quick>()
     /** What fits best has a place of its own, with what else can be done with it. */
     private fun best(e: AppEntry) {
-        chips = shortcuts.filter { it.first.`package` == e.component.packageName && it.second == e.profile }.sortedBy { it.first.rank }.take(4)
+        chips = shortcuts.filter { of(it, e) }.sortedBy { it.info.rank }.take(4)
         val i = Item(target = e.target, title = e.label, container = 0, profile = e.profile)
         results.addView(LinearLayout(l).apply {
             id = R.id.search_best; orientation = VERTICAL; background = l.look.patch(bg, tone and 0x1AFFFFFF, dp(20).toFloat()); setPadding(dp(4), dp(8), dp(4), dp(8))
@@ -256,7 +279,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
                     contentDescription = str(R.string.menu_app_info); setOnClickListener { l.actions.appInfo(e.target) }
                 }, LayoutParams(dp(48), dp(48)))
             })
-            if (chips.isNotEmpty()) addView(side(chips.map { (s, p) -> Launchable.Shortcut(s.`package`, s.id, p, (s.shortLabel ?: s.id).toString()).let { t -> Triple(t.label, l.app.icons.of(t)?.let { b -> BitmapDrawable(resources, b) }) { l.actions.open(t) } } }, 4))
+            if (chips.isNotEmpty()) addView(side(chips.map { it.target.let { t -> Triple(t.label, l.app.icons.of(t)?.let { b -> BitmapDrawable(resources, b) }) { l.actions.open(t) } } }, 4))
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(8)) })
     }
 
@@ -361,7 +384,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             align()
         }
         // As with suggestions: who still fits stays while the others are looked up.
-        people = people.filter { Match.score(it.name, q) >= 60 }; fill()
+        people = people.filter { Match.score(it.name, q) >= FITS }; fill()
         Person.find(l, q) { r -> if (box.isAttachedToWindow) { people = r; fill() } }
     }
 
@@ -374,6 +397,10 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         const val GUESSES = 4
         /** Milliseconds without a new letter before anything is asked. */
         const val PAUSE = 250L
+        /** From here on a name fits well enough for what is listed below the apps. */
+        const val FITS = 60
+        /** Milliseconds that somebody who types would notice. */
+        const val SLOW = 100
         const val APPS = "APPS"; const val FOLDERS = "FOLDERS"
         /** Milliseconds at the usual speed of animations. */
         const val COMING = 240
