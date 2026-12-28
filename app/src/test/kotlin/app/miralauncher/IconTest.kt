@@ -448,7 +448,7 @@ class IconTest {
     @Test fun aStyledIconIsKeptForTheNextStart() {
         TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!; val dir = File(app.cacheDir, "styles"); val p = app.prefs; p[P.iconShadow] = false
         fun files() = dir.listFiles().orEmpty().toList()
-        fun started() = Icons(app).apply { refresh() }.let { i -> i.of(e).let { b -> b to i.pane(b) } }
+        fun started() = Icons(app).apply { refresh() }.let { i -> i.of(e).let { b -> b to i.pane(b) }.also { i.written() } }
         p[P.iconStyle] = "NORMAL"; started(); assertEquals("nothing to work out", 0, files().size)
         p[P.iconStyle] = "LIQUID"; val (first, pane) = started(); val f = files().single(); assertNotNull(pane)
         fun marked(b: Bitmap) = b.getPixel(b.width / 2, b.height / 2) == Color.MAGENTA

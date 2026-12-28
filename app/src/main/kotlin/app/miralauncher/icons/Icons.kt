@@ -55,6 +55,8 @@ class Icons(private val app: App) {
         private const val RIM = .035f
         /** How long to look for an example among the apps, in milliseconds. */
         private const val LOOK = 150
+        /** So many pictures at most wait to be written, as each takes memory. */
+        private const val WAIT = 12
         /** So many pictures of each kind are kept. */
         private const val KEPT = 600
         private val WORKERS = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(1, 3)
@@ -607,8 +609,20 @@ class Icons(private val app: App) {
     private fun once(b: Bitmap, layers: IconStyle.Layers?, glyph: Bitmap?, shape: android.graphics.Path, how: String, make: () -> Bitmap): Bitmap {
         if (lasting.get() != true) return make()
         val name = with(Kept) { name { update("$updated $how".toByteArray()); add(shape.approximate(.5f)); for (x in listOf(b, layers?.back, layers?.front, glyph)) add(x) } }
-        return styles[name] ?: make().also { styles[name] = it }
+        return styles[name] ?: make().also { keep(name, it) }
     }
+
+    private val writer by lazy(::one)
+    private val waits = java.util.concurrent.Semaphore(WAIT)
+    /** Writing one takes a while. The main thread never waits for that: if there are too many, this one is kept another time. */
+    private fun keep(name: String, b: Bitmap) {
+        if (android.os.Looper.myLooper() == main.looper) { if (!waits.tryAcquire()) return } else waits.acquire()
+        // A copy, as the picture itself may be drawn over once more.
+        val copy = (try { b.copy(Bitmap.Config.ARGB_8888, false) } catch (_: OutOfMemoryError) { null }) ?: return waits.release()
+        writer.execute { try { styles[name] = copy } finally { waits.release() } }
+    }
+    /** Waits until all are written, for tests. */
+    @androidx.annotation.VisibleForTesting internal fun written() { waits.acquire(WAIT); waits.release(WAIT) }
 
     /** The piece of glass that an icon is on. [name] is the same for all in the same shape. [clear]: with white on it, and nothing but what is behind it for that to stand out from. */
     class Pane(val name: String, val shape: android.graphics.Path, val clear: Boolean)
