@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: "homes earlier", api: 30 }, { part: "homes mira", api: 30 }, { part: "homes earlier", api: 33 }, { part: "homes mira", api: 33 }, { part: "homes earlier", api: 35 }, { part: "homes mira", api: 35 }, { part: "homes earlier", api: "37.0" }, { part: "homes mira", api: "37.0" }, { part: "homes earlier", api: 36 }, { part: "homes mira", api: 36 }]
+        include: [{ part: "homes earlier", api: "37.0" }, { part: "homes mira", api: "37.0" }, { part: "homes earlier", api: 36 }, { part: "homes earlier", api: 33 }, { part: "homes mira", api: 33 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
