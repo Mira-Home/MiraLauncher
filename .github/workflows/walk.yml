@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: "leaks 1/1 drawer", api: 33 }, { part: "leaks 1/1 look", api: 36 }, { part: "leaks 1/1 previews", api: 36 }, { part: "leaks 1/1 wallpapers", api: 36 }, { part: "leaks 1/1 told", api: 33 }, { part: "leaks 1/1 told", api: 36 }, { part: "leaks 1/1 away", api: 36 }, { part: "leaks 1/1 away", api: 33 }]
+        include: [{ part: "told new", api: 28 }, { part: "told old", api: 28 }, { part: "told new", api: 33 }, { part: "told old", api: 33 }, { part: "told new", api: 36 }, { part: "told old", api: 36 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
@@ -35,10 +35,11 @@ jobs:
           echo "NAME=$(echo "$PART ${{ matrix.api }}" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
           case "$PART" in updated) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O before.apk;; esac
           case "$PART" in "new update"*) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O mira.apk --clobber; gh release download v0.5.0-dev.234 -R Mira-Home/MiraLauncher -p "*.apk" -O new.apk; ls -la *.apk;; esac
+          case "$PART" in "told old") cp earlier.apk mira.apk;; esac
           case "$PART" in "memory old"*) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O mira.apk --clobber;; "memory rc1"*) gh release download v0.5.0-rc.1 -R Mira-Home/MiraLauncher -p "*.apk" -O mira.apk --clobber;; esac
-          case "$PART" in leaks*|memory*|native*|glass*|lab*|still*|opens*) python3 many.py;; esac
+          case "$PART" in told*|leaks*|memory*|native*|glass*|lab*|still*|opens*) python3 many.py;; esac
           case "$PART" in still*) python3 pack.py; ls -la packs;; esac
-          case "$PART" in homes*) echo "SCRIPT=homes.py";; people) echo "SCRIPT=people.py";; opens*) echo "SCRIPT=opens.py";; still*) echo "SCRIPT=still.py";; lab*) echo "SCRIPT=lab.py";; glass*) echo "SCRIPT=glass.py";; native*) echo "SCRIPT=native.py";; leaks*) echo "SCRIPT=leaks.py";; memory*) echo "SCRIPT=memory.py";; new*) echo "SCRIPT=fresh.py";; preview) echo "SCRIPT=preview.py";; does*) echo "SCRIPT=does.py";; looks) echo "SCRIPT=looks.py";; seconds) echo "SCRIPT=seconds.py";; starts) echo "SCRIPT=starts.py";; stuck) echo "SCRIPT=stuck.py";; taps) echo "SCRIPT=taps.py";; updated) echo "SCRIPT=updated.py";; clock) echo "SCRIPT=clock.py";; shade) echo "SCRIPT=shade.py";; words) echo "SCRIPT=words.py";; land*) echo "SCRIPT=land.py";; side*) echo "SCRIPT=sidepages.py";; *) echo "SCRIPT=walk.py";; esac >> "$GITHUB_ENV"
+          case "$PART" in told*) echo "SCRIPT=told.py";; homes*) echo "SCRIPT=homes.py";; people) echo "SCRIPT=people.py";; opens*) echo "SCRIPT=opens.py";; still*) echo "SCRIPT=still.py";; lab*) echo "SCRIPT=lab.py";; glass*) echo "SCRIPT=glass.py";; native*) echo "SCRIPT=native.py";; leaks*) echo "SCRIPT=leaks.py";; memory*) echo "SCRIPT=memory.py";; new*) echo "SCRIPT=fresh.py";; preview) echo "SCRIPT=preview.py";; does*) echo "SCRIPT=does.py";; looks) echo "SCRIPT=looks.py";; seconds) echo "SCRIPT=seconds.py";; starts) echo "SCRIPT=starts.py";; stuck) echo "SCRIPT=stuck.py";; taps) echo "SCRIPT=taps.py";; updated) echo "SCRIPT=updated.py";; clock) echo "SCRIPT=clock.py";; shade) echo "SCRIPT=shade.py";; words) echo "SCRIPT=words.py";; land*) echo "SCRIPT=land.py";; side*) echo "SCRIPT=sidepages.py";; *) echo "SCRIPT=walk.py";; esac >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@v2
