@@ -3,7 +3,28 @@
 What changes in Mira for the people who use it. New lines go under "Unreleased", in the group they fit. Each pre-release lists the
 lines that were added since the one before it, and a release lists all of its section.
 
-## Unreleased
+## 0.5.1
+
+This is a small update that fixes notification badges.
+
+A folder could keep its badge after you'd cleared the notifications, even though none of the apps inside had one. Mira now counts again
+whenever you come home or open the app drawer, so an old number doesn't stay.
+
+### Also fixed
+
+- Notifications from paused apps, for example at bedtime, no longer count.
+- Some apps leave an empty notification behind when they group several together. Those don't count anymore either.
+
+### Updating
+
+Install it over 0.5.0. Your home screen and settings will stay the same.
+
+If a badge still looks wrong, please send us a report with "Report a problem" in the settings. It now shows how many notifications Mira
+counted, but not what they say or which app they're from.
+
+[Full changelog](https://github.com/Mira-Home/MiraLauncher/blob/main/CHANGELOG.md#all-changes-in-051)
+
+## All changes in 0.5.1
 
 ### Changed
 
