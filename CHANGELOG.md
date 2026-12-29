@@ -3,6 +3,8 @@
 What changes in Mira for the people who use it. New lines go under "Unreleased", in the group they fit. Each pre-release lists the
 lines that were added since the one before it, and a release lists all of its section.
 
+## Unreleased
+
 ## 0.5.1
 
 This is a small update that fixes notification badges.

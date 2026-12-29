@@ -52,10 +52,10 @@ When every test passes, the APK is also published on the **Releases** page:
 
 - Each push to `main` publishes a pre-release such as `v0.2.0-dev.25`, if a signing key is set up (below).
 - What a release says about itself comes from [CHANGELOG.md](../CHANGELOG.md). Add a line there for whatever a user would notice.
-- A commit on `main` with `[release 0.5.1]` in its message publishes a release, or with `[release 0.5.1-rc.1]` a pre-release of that name. The
-  number has to be the one in `app/build.gradle.kts`. A tag such as `v0.5.1-rc.1` does the same.
+- A commit on `main` with `[release 0.6.0]` in its message publishes a release, or with `[release 0.6.0-rc.1]` a pre-release of that name. The
+  number has to be the one in `app/build.gradle.kts`. A tag such as `v0.6.0-rc.1` does the same.
 - Do not make a release by hand on the **Releases** page. Published releases are locked, so it would stay without its APK, and its name would
-  be used up. On the website, edit a file on `main` and put `[release 0.5.1]` in the commit message instead.
+  be used up. On the website, edit a file on `main` and put `[release 0.6.0]` in the commit message instead.
 - None of this works on a commit that has `[skip ci]` in its message, as GitHub then starts nothing at all.
 
 A build that GitHub does not publish, such as one of your own, is named after the last published one and the number of commits since:
