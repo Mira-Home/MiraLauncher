@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk mira.apk && ./gradlew :app:assembleDebugAndroidTest -q && cp app/build/outputs/apk/androidTest/debug/*.apk tests.apk && git rev-parse HEAD > built.txt && cat built.txt
+      - run: ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk mira.apk && ./gradlew :app:assembleDebugAndroidTest -q && cp app/build/outputs/apk/androidTest/debug/*.apk tests.apk && git rev-parse HEAD > built.txt && cat built.txt && git checkout -q 376a931 && ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk earlier.apk
       - uses: actions/upload-artifact@v7
         with: { name: app, path: "*.apk", retention-days: 3 }
   walk:
@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: "some tests", api: 29 }, { part: "some tests", api: 33 }, { part: "some tests", api: 34 }, { part: "some tests", api: 35 }, { part: "some tests", api: 36 }]
+        include: [{ part: "alive one", api: 31 }, { part: "alive two", api: 31 }, { part: "alive three", api: 32 }, { part: "some tests", api: 29 }, { part: "some tests", api: 33 }, { part: "some tests", api: 34 }, { part: "some old", api: 34 }, { part: "some tests", api: 35 }, { part: "some tests", api: 36 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
@@ -35,7 +35,7 @@ jobs:
           echo "NAME=$(echo "$PART ${{ matrix.api }}" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
           case "$PART" in updated) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O before.apk;; esac
           case "$PART" in "new update"*) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O mira.apk --clobber; gh release download v0.5.0-dev.234 -R Mira-Home/MiraLauncher -p "*.apk" -O new.apk; ls -la *.apk;; esac
-          case "$PART" in "told old"|"alive old") cp earlier.apk mira.apk;; esac
+          case "$PART" in "told old"|"alive old"|"some old") cp earlier.apk mira.apk;; esac
           case "$PART" in "memory old"*) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O mira.apk --clobber;; "memory rc1"*) gh release download v0.5.0-rc.1 -R Mira-Home/MiraLauncher -p "*.apk" -O mira.apk --clobber;; esac
           case "$PART" in told*|leaks*|memory*|native*|glass*|lab*|still*|opens*) python3 many.py;; esac
           case "$PART" in still*) python3 pack.py; ls -la packs;; esac
