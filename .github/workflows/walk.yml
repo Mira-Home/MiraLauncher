@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: "rest one CDE", api: 26 }, { part: "rest one CDE", api: 27 }, { part: "rest one CDE", api: 28 }, { part: "rest two AB", api: 28 }, { part: "rest three AB", api: 28 }, { part: "rest one CDE", api: 29 }, { part: "rest one CDE", api: 30 }]
+        include: [{ part: "rest one DF", api: 26 }, { part: "rest one DF", api: 27 }, { part: "rest one DF", api: 28 }, { part: "rest two DF", api: 28 }, { part: "rest class", api: 29 }, { part: "rest class", api: 31 }, { part: "rest class", api: 33 }, { part: "rest class", api: 36 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
@@ -46,7 +46,7 @@ jobs:
         env: { PART: "${{ matrix.part }}" }
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          target: ${{ matrix.api == 27 && 'default' || 'google_apis' }}
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
