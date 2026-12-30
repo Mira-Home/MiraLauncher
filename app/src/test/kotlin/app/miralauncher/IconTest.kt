@@ -425,7 +425,7 @@ class IconTest {
 
     /** What a pack has for the app comes first and is larger, and all of it is in its usual place as well. What moves does so while it is looked at. */
     @Test @Config(qualifiers = "w360dp-h1000dp") fun iconsForTheAppComeFirst() {
-        val opened = org.robolectric.Robolectric.buildActivity(PickerActivity::class.java, PickerActivity.icon(app)).setup(); val a = opened.get(); app.prefs[P.clockSeconds] = true; var picked = ""
+        val opened = org.robolectric.Robolectric.buildActivity(PickerActivity::class.java, PickerActivity.icon(app)).setup(); opened.use { val a = opened.get(); app.prefs[P.clockSeconds] = true; var picked = ""
         val clock = Moving("t", true, true, true) { t, s -> android.graphics.drawable.ColorDrawable(if (s == Tick.DRAWN) Color.rgb(t.second * 4, 90, 90) else Color.RED) }
         fun still(n: String) = IconChoice(n) { Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888).apply { eraseColor(n.hashCode() or 0xFF000000.toInt()) } }
         fun moving() = IconChoice("Watch", alive = clock) { app.icons.now(clock) }
@@ -433,14 +433,14 @@ class IconTest {
         a.setContentView(g); fun wait(f: () -> Boolean) { for (i in 0 until 100) { settle(); if (f()) return; Thread.sleep(20) }; fail("nothing came") }
         fun icons() = g.all().filterIsInstance<android.widget.ImageView>().filter { it.tag is IconChoice }
         fun all(name: String) = icons().filter { (it.tag as IconChoice).name == name }
-        wait { icons().size == 6 && icons().all { it.drawable != null } }; a.picture("icons-made")
+        wait { icons().size == 6 && icons().all { (it.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap != null } }; a.picture("icons-made")
         val texts = g.all().filterIsInstance<TextView>().filter { it.isShown }.map { "${it.text}" }; assertEquals("Made for Watch", texts.first()); assertEquals(2, texts.count { it == "Watch" })
         val (large, usual) = all("Watch"); assertTrue("${large.height} and ${usual.height}", large.height in usual.height * 5 / 4..usual.height * 3 / 2); assertTrue(IntArray(2).also(large::getLocationInWindow)[1] < IntArray(2).also(all("Alarm")[0]::getLocationInWindow)[1])
         // Second by second, in both places.
         fun colour(v: android.widget.ImageView) = (v.drawable as android.graphics.drawable.BitmapDrawable).bitmap.let { it.getPixel(it.width / 2, it.height / 2) }
         val before = listOf(large, usual).map(::colour); val mail = colour(all("Mail")[0]); wait { colour(large) != before[0] && colour(usual) != before[1] }; assertEquals("the others stay", mail, colour(all("Mail")[0]))
         (large.parent as android.view.View).performClick(); assertEquals("Watch", picked)
-        g.filter("mai"); settle(); assertEquals("a search finds each once", listOf("Mail"), icons().filter { it.isShown }.map { (it.tag as IconChoice).name }); g.filter(""); settle(); assertEquals(2, all("Watch").size); opened.close()
+        g.filter("mai"); settle(); assertEquals("a search finds each once", listOf("Mail"), icons().filter { it.isShown }.map { (it.tag as IconChoice).name }); g.filter(""); settle(); assertEquals(2, all("Watch").size) }
     }
 
     /** At the top, an icon is called what it is in the list below. What the pack has for the app itself is before those for apps with similar names. */

@@ -271,7 +271,7 @@ class OnlineTest {
     @Test fun everyEngineThatOffersSuggestionsHasThem() {
         val none = Engines.KNOWN.keys - Suggest.ADDRESSES.keys; assertEquals(setOf("MAPS", "SPOTIFY", "CLAUDE", "CHATGPT", "PERPLEXITY"), none)
         for ((k, at) in Suggest.ADDRESSES) { assertTrue(k, k in Engines.KNOWN && at.startsWith("https://") && at.split("%s").size == 2); assertTrue("$k may be asked", Suggest.host(at) in Online.SUGGEST.hosts) }
-        assertEquals("nothing is allowed that nobody uses", Suggest.ADDRESSES.values.map(Suggest::host).toSet(), Online.SUGGEST.hosts)
+        assertEquals("nothing is allowed that nobody uses", (Suggest.ADDRESSES.values + Suggest.KAGI_PASS).map(Suggest::host).toSet(), Online.SUGGEST.hosts)
         val bing = """{"AS":{"Query":"nem","FullResults":1,"Results":[{"Type":"AS","Suggests":[{"Txt":"nem","Type":"LS"},{"Txt":"nemo"},{"Type":"LS"}]},{"Type":"X"},{"Suggests":[{"Txt":"nemesis"},{"Txt":"Nemo"}]}]}}"""
         assertEquals(listOf("nemo", "nemesis"), Suggest.read(bing, "nem")); assertEquals(emptyList<String>(), Suggest.read("""{"AS":{"Query":"nem","FullResults":0}}""", "nem")); assertEquals(emptyList<String>(), Suggest.read("""{"error":1}""", "nem"))
         assertEquals("Wikipedia has more behind it", listOf("Nemo"), Suggest.read("""["nem",["Nem","Nemo"],["",""],["https://en.wikipedia.org/wiki/Nem","https://en.wikipedia.org/wiki/Nemo"]]""", "nem"))
