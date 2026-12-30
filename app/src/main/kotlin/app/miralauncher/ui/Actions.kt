@@ -169,10 +169,13 @@ class Actions(private val l: LauncherActivity) {
         guard {
             l.startActivity(
                 if (where == Engines.SYSTEM) Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, q).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                else if (where == "CLAUDE" && chat("").resolveActivity(l.packageManager) != null) chat(q)
                 else Intent(Intent.ACTION_VIEW, Uri.parse(url.replace("%s", Uri.encode(q)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
     }
+
+    private fun chat(q: String) = Intent(Intent.ACTION_VIEW, Uri.parse(CLAUDE_CHAT + Uri.encode(q))).setPackage(CLAUDE_APP).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /** With [ask] Android asks which store, even if one is set to open always. */
     fun storeSearch(q: String, ask: Boolean = false) = guard { searched(); l.startActivity(store(q).let { if (ask) Intent.createChooser(it, null) else it }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -250,12 +253,21 @@ class Actions(private val l: LauncherActivity) {
             "MAPS" to ("Maps" to "geo:0,0?q=%s"),
             "YOUTUBE" to ("YouTube" to "https://www.youtube.com/results?search_query=%s"),
             "SPOTIFY" to ("Spotify" to "https://open.spotify.com/search/%s"),
+            // A new chat with what was typed. Perplexity answers at once, and the others wait for the user to send it.
+            "CLAUDE" to ("Claude" to "https://claude.ai/new?q=%s"),
+            "CHATGPT" to ("ChatGPT" to "https://chatgpt.com/?q=%s"),
+            "PERPLEXITY" to ("Perplexity" to "https://www.perplexity.ai/search?q=%s"),
         )
 
-        /** Logos of places to search, with their colour. Bing has none that is free to use. */
+        /** The app of Claude has an address of its own for a new chat. */
+        private const val CLAUDE_APP = "com.anthropic.claude"
+        private const val CLAUDE_CHAT = "claude://claude.ai/new?q="
+
+        /** Logos of places to search, with their colour. Bing and ChatGPT have none that is free to use. */
         val LOGOS = mapOf("DUCKDUCKGO" to (R.drawable.logo_duckduckgo to 0xFFDE5833.toInt()), "GOOGLE" to (R.drawable.logo_google to 0xFF4285F4.toInt()), "STARTPAGE" to (R.drawable.logo_startpage to 0xFF6563FF.toInt()),
             "BRAVE" to (R.drawable.logo_brave to 0xFFFB542B.toInt()), "ECOSIA" to (R.drawable.logo_ecosia to 0xFF008009.toInt()), "WIKIPEDIA" to (R.drawable.logo_wikipedia to 0),
-            "MAPS" to (R.drawable.logo_googlemaps to 0xFF4285F4.toInt()), "YOUTUBE" to (R.drawable.logo_youtube to 0xFFFF0000.toInt()), "SPOTIFY" to (R.drawable.logo_spotify to 0xFF1ED760.toInt()))
+            "MAPS" to (R.drawable.logo_googlemaps to 0xFF4285F4.toInt()), "YOUTUBE" to (R.drawable.logo_youtube to 0xFFFF0000.toInt()), "SPOTIFY" to (R.drawable.logo_spotify to 0xFF1ED760.toInt()),
+            "CLAUDE" to (R.drawable.logo_claude to 0xFFD97757.toInt()), "CHATGPT" to (R.drawable.ic_chat to 0), "PERPLEXITY" to (R.drawable.logo_perplexity to 0xFF1FB8CD.toInt()))
 
         val PROVIDERS = linkedMapOf(
             "SYSTEM" to ("" to ""),

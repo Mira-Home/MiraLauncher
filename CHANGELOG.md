@@ -10,6 +10,7 @@ lines that were added since the one before it, and a release lists all of its se
 - All search engines are in one list: Settings › Search › Search engines. Drag them into the order you like, tick those you want below the results, and make
   any of them the main one, including your own. Swipe one you added to the side to delete it. "Undo" brings it back.
 - Any search engine you add can have an address for suggestions, and the list shows which ones have suggestions.
+- Claude, ChatGPT and Perplexity are among the places to search. They open a new chat with what you typed, in their app if you have it. Tick them in the list of search engines.
 - Startpage, Bing, Wikipedia and YouTube have suggestions too, when one of them is your main search engine. As before, Mira only asks for them once you say yes.
 - "Folders and tabs", in the window for editing an app, has a button for a new folder or tab. The app goes straight into it.
 - Outlines of folders and badges can be thicker or thinner.

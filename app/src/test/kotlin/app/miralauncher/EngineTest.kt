@@ -3,6 +3,8 @@ package app.miralauncher
 import android.app.AlertDialog.BUTTON_NEUTRAL
 import android.app.AlertDialog.BUTTON_POSITIVE
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -147,7 +149,7 @@ class EngineTest {
     @Test fun howTheSearchLooks() {
         if (System.getenv("PICTURES") == null) return; assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
         install("t.a" to "Calendar", "t.b" to "Calculator", "t.c" to "Camera", "t.d" to "Call log"); p[P.onboarded] = true; p[P.nightMode] = "ALWAYS"; p[P.iconShape] = "SQUIRCLE"; p[P.drawerCols] = 5
-        p[P.searchOwn] = listOf("Recipes", "Dictionary", "Trains", "Library", "Films", "Kagi", "Films (old)", "Radio").map { Engine(it, "https://${it.lowercase().filter(Char::isLetter)}.example/?q=%s").write() }.toSet(); p[P.searchMore] = setOf("STORE", "GOOGLE", "WIKIPEDIA", "MAPS", "YOUTUBE", "SPOTIFY")
+        p[P.searchOwn] = listOf("Recipes", "Dictionary", "Trains", "Library", "Films", "Kagi", "Films (old)", "Radio").map { Engine(it, "https://${it.lowercase().filter(Char::isLetter)}.example/?q=%s").write() }.toSet(); p[P.searchMore] = setOf("STORE", "GOOGLE", "WIKIPEDIA", "MAPS", "YOUTUBE", "SPOTIFY", "CLAUDE", "CHATGPT", "PERPLEXITY")
         for (cards in listOf(false, true)) { p[P.searchCards] = cards; p[P.searchWindow] = cards
             launcher { a -> a.openSearch("ca"); settle(); a.picture("look-$cards"); a.places().last().performClick(); settle(); a.picture("look-$cards-all"); a.closeSearch(false) } }
         page { a -> a.window.decorView.picture("look-engines"); a.row("own:Kagi").performClick(); settle(); card().window!!.decorView.picture("look-engine") }
@@ -172,6 +174,18 @@ class EngineTest {
             assertEquals("all but the main one", Engines.KNOWN.size + 3 - 1, all.size); assertFalse("Brave" in all); assertFalse(more in all)
             a.shown().filterIsInstance<android.widget.EditText>().first().setText("one"); settle(); assertEquals("they stay while more is typed", all, a.places().map { it.label })
             a.press(a.getString(R.string.search_query, "one")); assertEquals("search.brave.com", next(a).data!!.host)
+        }
+    }
+
+    @Test fun aChatBeginsWithWhatWasTyped() {
+        assumeTrue(android.os.Build.VERSION.SDK_INT >= 36); install("t.a" to "One"); p[P.onboarded] = true; val q = "why is Mira red & what's 50% of it?"; val sent = "why%20is%20Mira%20red%20%26%20what's%2050%25%20of%20it%3F"
+        launcher { a ->
+            fun ask(key: String): Intent { a.actions.search(key, q); return next(a) }
+            assertEquals("https://chatgpt.com/?q=$sent", ask("CHATGPT").dataString); assertEquals("https://www.perplexity.ai/search?q=$sent", ask("PERPLEXITY").dataString)
+            assertEquals("without the app", "https://claude.ai/new?q=$sent", ask("CLAUDE").dataString)
+            val i = ActivityInfo().apply { packageName = "com.anthropic.claude"; name = "x.Main"; exported = true; applicationInfo = ApplicationInfo().apply { packageName = "com.anthropic.claude"; flags = ApplicationInfo.FLAG_INSTALLED } }
+            shadowOf(app.packageManager).addOrUpdateActivity(i); shadowOf(app.packageManager).addIntentFilterForActivity(android.content.ComponentName(i.packageName, i.name), android.content.IntentFilter(Intent.ACTION_VIEW).apply { addCategory(Intent.CATEGORY_DEFAULT); addDataScheme("claude") })
+            ask("CLAUDE").let { assertEquals("claude://claude.ai/new?q=$sent", it.dataString); assertEquals("and no other app gets it", "com.anthropic.claude", it.`package`); assertEquals(q, it.data!!.getQueryParameter("q")) }
         }
     }
 

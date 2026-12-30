@@ -256,9 +256,9 @@ class OnlineTest {
         assertEquals(emptyList<String>(), Suggest.read("<html>", "x")); assertEquals(emptyList<String>(), Suggest.read("[\"x\"]", "x"))
     }
 
-    /** Maps and Spotify offer none to everyone. */
+    /** Maps and Spotify offer none to everyone, and a chat has none. */
     @Test fun everyEngineThatOffersSuggestionsHasThem() {
-        val none = Engines.KNOWN.keys - Suggest.ADDRESSES.keys; assertEquals(setOf("MAPS", "SPOTIFY"), none)
+        val none = Engines.KNOWN.keys - Suggest.ADDRESSES.keys; assertEquals(setOf("MAPS", "SPOTIFY", "CLAUDE", "CHATGPT", "PERPLEXITY"), none)
         for ((k, at) in Suggest.ADDRESSES) { assertTrue(k, k in Engines.KNOWN && at.startsWith("https://") && at.split("%s").size == 2); assertTrue("$k may be asked", Suggest.host(at) in Online.SUGGEST.hosts) }
         assertEquals("nothing is allowed that nobody uses", Suggest.ADDRESSES.values.map(Suggest::host).toSet(), Online.SUGGEST.hosts)
         val bing = """{"AS":{"Query":"nem","FullResults":1,"Results":[{"Type":"AS","Suggests":[{"Txt":"nem","Type":"LS"},{"Txt":"nemo"},{"Type":"LS"}]},{"Type":"X"},{"Suggests":[{"Txt":"nemesis"},{"Txt":"Nemo"}]}]}}"""
