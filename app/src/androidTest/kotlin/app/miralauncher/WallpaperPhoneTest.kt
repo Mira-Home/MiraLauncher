@@ -50,8 +50,17 @@ class WallpaperPhoneTest {
     private fun wait(what: String, seconds: Int = 30, until: () -> Boolean) { for (i in 0 until seconds * 5) { if (until()) return; Thread.sleep(200) }; screen("failed-${what.filter(Char::isLetter)}"); fail(what) }
     private fun screen(name: String? = null): Bitmap = eyes.takeScreenshot()!!.copy(Bitmap.Config.ARGB_8888, false).also { b -> if (name != null) File(dir, "wallpaper-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
 
+    /**
+     * Looking at the screen in another way gives each window a new number. If an app is just coming back then, Android 9 can go on asking for it by the old one,
+     * and gets no answer until something on the screen moves. So Mira is back first.
+     */
+    private fun rest() {
+        fun front() = onMain { ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).any { it is LauncherActivity && it.hasWindowFocus() } }
+        for (i in 0 until 25) { if (front()) break; Thread.sleep(200) }; ins.waitForIdleSync()
+    }
+
     @Before fun start() {
-        device.wakeUp(); device.executeShellCommand("wm dismiss-keyguard"); device.executeShellCommand("cmd package set-home-activity ${app.packageName}/.ui.LauncherActivity")
+        rest(); device.wakeUp(); device.executeShellCommand("wm dismiss-keyguard"); device.executeShellCommand("cmd package set-home-activity ${app.packageName}/.ui.LauncherActivity")
         onMain { app.prefs.sp.edit().clear().commit(); app.prefs[P.onboarded] = true; app.prefs[P.feed] = ""; app.prefs[P.pageCount] = 2; app.prefs[P.dockEnabled] = false; app.store.items.toList().forEach(app.store::delete); app.changed() }
         home()
     }
