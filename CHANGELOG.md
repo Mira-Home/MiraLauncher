@@ -47,7 +47,7 @@ lines that were added since the one before it, and a release lists all of its se
   icon pack without such an icon. Icons that got stuck are right again after the update.
 - With shapes matched to the icon pack, folders and other icons had ragged edges.
 - On Android 14, a widget that has something to ask before you can use it, such as which account or city, could not be added.
-- A moving wallpaper could stand still after you set it on Android 12, until you left the home screen and came back.
+- On Android 12, a moving wallpaper could stand still after you set it.
 - Waves in moving wallpapers, such as Glass, Lagoon and Aurora, could have sharp corners. They are round now.
 - Without an icon pack, a shape that was matched to it goes back to the one you had before.
 - Going back from "Folders and tabs" to the window before it flickered.
