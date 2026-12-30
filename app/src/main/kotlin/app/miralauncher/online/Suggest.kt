@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONException
+import org.json.JSONObject
 
 /** What a search engine suggests for the beginning of a search, in the form that browsers use too. */
 object Suggest {
@@ -15,6 +16,11 @@ object Suggest {
         "GOOGLE" to "https://www.google.com/complete/search?client=firefox&ie=utf-8&oe=utf-8&q=%s",
         "BRAVE" to "https://search.brave.com/api/suggest?q=%s",
         "ECOSIA" to "https://ac.ecosia.org/autocomplete?q=%s&type=list",
+        "STARTPAGE" to "https://www.startpage.com/osuggestions?q=%s",
+        "BING" to "https://www.bing.com/qsonhs.aspx?q=%s",
+        // The search itself leads there too.
+        "WIKIPEDIA" to "https://en.wikipedia.org/w/api.php?action=opensearch&namespace=0&limit=8&format=json&search=%s",
+        "YOUTUBE" to "https://www.google.com/complete/search?client=firefox&ds=yt&ie=utf-8&oe=utf-8&q=%s",
     )
 
     fun host(address: String) = Uri.parse(address).host.orEmpty()
@@ -25,11 +31,17 @@ object Suggest {
     fun ask(c: Context, address: String, q: String, then: (List<String>) -> Unit) =
         Net.get(c, Online.SUGGEST, address.replace("%s", Uri.encode(q))) { r -> then(r?.let { read(String(it), q) }.orEmpty()) }
 
-    /** `["nem", ["nemo", "nemesis"]]`, with more behind it that is of no use here. */
+    /** `["nem", ["nemo", "nemesis"]]`, with more behind it that is of no use here. Bing has a form of its own. */
     fun read(s: String, q: String): List<String> = try {
-        val a = JSONArray(s).getJSONArray(1)
-        (0 until a.length()).map { a.optString(it).trim() }.filter { it.length in 1..100 && !it.equals(q, true) }.distinctBy { it.lowercase() }
+        val all = if (s.trimStart().startsWith("{")) bing(JSONObject(s)) else JSONArray(s).getJSONArray(1).let { a -> (0 until a.length()).map(a::optString) }
+        all.map { it.trim() }.filter { it.length in 1..100 && !it.equals(q, true) }.distinctBy { it.lowercase() }
     } catch (_: JSONException) { emptyList() }
+
+    /** `{"AS": {"Results": [{"Suggests": [{"Txt": "nemo"}]}]}}`, where there can be several groups. */
+    private fun bing(o: JSONObject): List<String> {
+        val groups = o.getJSONObject("AS").optJSONArray("Results") ?: return emptyList()
+        return (0 until groups.length()).mapNotNull { groups.optJSONObject(it)?.optJSONArray("Suggests") }.flatMap { a -> (0 until a.length()).map { a.optJSONObject(it)?.optString("Txt").orEmpty() } }
+    }
 }
 
 /** The icon of a website, which browsers show on its tab. */
