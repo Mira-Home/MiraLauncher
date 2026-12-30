@@ -27,6 +27,7 @@ import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.str
 import app.miralauncher.online.Degrees
+import app.miralauncher.ui.opens
 import app.miralauncher.weather.WidgetReader.again
 import org.json.JSONException
 import org.json.JSONObject
@@ -172,7 +173,7 @@ class WeatherWidget(private val app: App) {
     /** Shows the widget's own settings, if it has any that come first. False if not. */
     fun configure(a: Activity, code: Int): Boolean {
         val id = trying ?: return false; if (manager.getAppWidgetInfo(id)?.configure == null) return false
-        return try { host.startAppWidgetConfigureActivityForResult(a, id, 0, code, app.miralauncher.ui.opens()); true } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
+        return try { host.startAppWidgetConfigureActivityForResult(a, id, 0, code, opens()); true } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
     }
     /** It is there, and set up. Only now it takes the place of the one before it. */
     fun begin() {
