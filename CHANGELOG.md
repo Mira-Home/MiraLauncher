@@ -23,6 +23,10 @@ lines that were added since the one before it, and a release lists all of its se
 - Glass can bend a wallpaper that you set in another app. With "Let glass see your wallpaper", Mira hides its icons for a moment and takes a picture of
   it, whenever there is a new one. It is off at first, needs the accessibility service and Android 13, and the picture stays on your phone.
 - Glass also bends the wallpaper your phone came with, without you having to do anything.
+- The menu of a widget has "Settings" if the widget has any and lets you change them later. Needs Android 9.
+- The search engines Mira comes with can have an icon of your choice, like your own: tap one in the list, then its icon. With an icon pack, they take the pack's icon
+  for the app of that service, even if you don't have the app.
+- Glass moves along with Mira's own moving wallpapers and with a GIF or WebP of yours. Videos and live wallpapers from other apps can't be seen through glass while they move.
 - Mira is there when a photo app asks what to use a picture as. You see it behind your icons first.
 
 ### Changed
@@ -42,6 +46,7 @@ lines that were added since the one before it, and a release lists all of its se
 - An app that had a clock, calendar or weather icon and got its own icon back no longer turns into the clock again when you come home. The same goes for a new
   icon pack without such an icon. Icons that got stuck are right again after the update.
 - With shapes matched to the icon pack, folders and other icons had ragged edges.
+- Waves in moving wallpapers, such as Glass, Lagoon and Aurora, could have sharp corners. They are round now.
 - Without an icon pack, a shape that was matched to it goes back to the one you had before.
 - Going back from "Folders and tabs" to the window before it flickered.
 - "Done" in the window for editing an app could take a moment.

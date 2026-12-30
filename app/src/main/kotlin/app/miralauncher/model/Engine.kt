@@ -54,6 +54,15 @@ object Engines {
     private fun own(key: String) = key.startsWith("own:")
 
     fun name(c: Context, key: String): String = when (key) { STORE -> c.str(R.string.app_store); SYSTEM -> c.str(R.string.provider_system); Actions.QUICK -> "Quick Search"; else -> KNOWN[key]?.first ?: key.removePrefix("own:") }
+    /** The icon that the user chose for one that Mira brings. */
+    fun icon(p: Prefs, key: String): ByteArray? = p[P.searchIcons].firstOrNull { it.startsWith("$key\t") }?.let { try { Base64.decode(it.substringAfter('\t'), Base64.NO_WRAP) } catch (_: IllegalArgumentException) { null } }
+    /** Null: the usual one. */
+    fun icon(p: Prefs, key: String, icon: ByteArray?) { p[P.searchIcons] = p[P.searchIcons].filterNotTo(HashSet()) { it.startsWith("$key\t") } + setOfNotNull(icon?.let { "$key\t" + Base64.encodeToString(it, Base64.NO_WRAP) }) }
+    /** The app that belongs to each. An icon pack may have an icon for that, whether it is there or not. */
+    val APPS = mapOf(STORE to "com.android.vending", Actions.QUICK to Actions.QUICK_APP, "DUCKDUCKGO" to "com.duckduckgo.mobile.android", "GOOGLE" to "com.google.android.googlequicksearchbox", "BING" to "com.microsoft.bing",
+        "BRAVE" to "com.brave.browser", "ECOSIA" to "com.ecosia.android", "WIKIPEDIA" to "org.wikipedia", "MAPS" to "com.google.android.apps.maps", "YOUTUBE" to "com.google.android.youtube", "SPOTIFY" to "com.spotify.music",
+        "CLAUDE" to "com.anthropic.claude", "CHATGPT" to "com.openai.chatgpt", "PERPLEXITY" to "ai.perplexity.app.android")
+
     /** Where [key] suggests searches while something is typed. Empty if it does not. */
     fun suggests(p: Prefs, key: String) = if (own(key)) Engine.of(p, key)?.suggest.orEmpty() else app.miralauncher.online.Suggest.ADDRESSES[key].orEmpty()
 

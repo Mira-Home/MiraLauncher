@@ -1149,10 +1149,13 @@ class Page : PreferenceFragmentCompat() {
     }
     /** What there is to say about one of Mira's own. */
     private fun editKnown(key: String) {
-        val b = Question(ctx); val e = EditCard(b.context, ground(b)); var on = Engines.isOn(p, key); var main = p[P.searchProvider] == key; val was = main
+        val b = Question(ctx); val e = EditCard(b.context, ground(b)); var on = Engines.isOn(p, key); var main = p[P.searchProvider] == key; val was = main; val looks = PlaceIcons(ctx); val before = Engines.icon(p, key); var icon = before
+        e.look = { looks.icon(key, looks.picture(key, icon)) }
+        e.head(Engines.name(ctx, key)) { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(ctx, Engines.APPS[key]?.let { android.content.ComponentName(it, PickerActivity.ANY) })) }
         e.switch(str(R.string.engine_shown), on, R.id.engine_shown) { on = it }; e.switch(str(R.string.main_engine), main, R.id.engine_main) { main = it }
-        b.setTitle(Engines.name(ctx, key)).setView(e.view).setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(str(R.string.save)) { _, _ -> Engines.turn(p, key, on); if (main != was) p[P.searchProvider] = if (main) key else P.searchProvider.default; reload() }.show()
+        b.setView(e.view).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(str(R.string.save)) { _, _ -> Engines.turn(p, key, on); if (icon !== before) Engines.icon(p, key, icon); if (main != was) p[P.searchProvider] = if (main) key else P.searchProvider.default; reload() }
+            .show().also { it.window?.setTitle(Engines.name(ctx, key)) }
     }
     private fun ground(b: AlertDialog.Builder) = ctx.screen?.shades?.bar?.ground ?: b.context.colorOf(android.R.attr.colorBackgroundFloating)
 

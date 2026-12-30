@@ -11,6 +11,8 @@ import android.os.Build
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
@@ -22,6 +24,7 @@ import app.miralauncher.model.P
 import app.miralauncher.service.ActionService
 import app.miralauncher.settings.Alive
 import app.miralauncher.settings.Paper
+import app.miralauncher.ui.LauncherActivity
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
@@ -84,10 +87,8 @@ class WallpaperPhoneTest {
         assertTrue(device.hasObject(By.pkg("app.miralauncher")))
     }
 
-    /** Mira's own live wallpaper moves, stands still in battery saver, and shows another as soon as it is chosen. */
-    @Test fun mirasOwnWallpaperMoves() {
-        assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
-        Film.choose(app, Film.What(Wallpapers.LAGOON, null)); val scale = device.executeShellCommand("settings get global animator_duration_scale").trim(); device.executeShellCommand("settings put global animator_duration_scale 1")
+    /** Makes Mira's own live wallpaper the present one. */
+    private fun hang() {
         // Only Android's own screen may do this, or the shell, which lends that to nobody before Android 10. There, the screen is used as by hand.
         val it = ComponentName(app, MovingPaper::class.java)
         if (Build.VERSION.SDK_INT >= 29) {
@@ -100,6 +101,38 @@ class WallpaperPhoneTest {
             device.wait(Until.findObject(button("home screen")), 4_000)?.click()
         }
         wait("it is not the wallpaper") { Film.on(app) }; home(); Thread.sleep(3000)
+    }
+    /** Android turns this down by itself while tests run. */
+    private fun moving(f: () -> Unit) {
+        val scale = device.executeShellCommand("settings get global animator_duration_scale").trim(); device.executeShellCommand("settings put global animator_duration_scale 1")
+        try { f() } finally { device.executeShellCommand(if (scale == "null") "settings delete global animator_duration_scale" else "settings put global animator_duration_scale $scale") }
+    }
+
+    /** Glass on Mira's own live wallpaper shows what is behind it at that moment, and goes on with it. */
+    @Test fun glassShowsHowTheWallpaperMoves() {
+        assumeTrue("glass bends nothing before Android 13", Build.VERSION.SDK_INT >= 33); assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
+        moving {
+            Film.choose(app, Film.What(Wallpapers.LAGOON, null)); hang(); onMain { app.prefs[P.dockEnabled] = true; app.prefs[P.dockColor] = 0x30FFFFFF; app.prefs[P.dockRadius] = 24; app.prefs[P.dockPadH] = 24; app.prefs[P.glass] = true; app.changed() }; home()
+            fun behind(): Bitmap? = onMain { app.backdrop.javaClass.getDeclaredField("live").apply { isAccessible = true }.get(app.backdrop)?.let { x -> (x.javaClass.getDeclaredField("sharp").apply { isAccessible = true }.get(x) as Bitmap).copy(Bitmap.Config.ARGB_8888, false) } }
+            wait("the glass does not see it") { behind() != null }; Thread.sleep(2000)
+            // What the glass knows is what the screen shows where there is no glass. It moves on a little between the two.
+            val b = behind()!!; val s = screen("under-glass"); val k = b.width / s.width.toFloat()
+            val off = (1..9).flatMap { x -> (4..11).map { y -> s.width * x / 10 to s.height * y / 20 } }.map { (x, y) -> val p = s.getPixel(x, y); val q = b.getPixel((x * k).toInt(), (y * k).toInt()); listOf(16, 8, 0).maxOf { abs((p shr it and 255) - (q shr it and 255)) } }.sorted()
+            File(dir, "wallpaper-mirror.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; assertTrue("$off", off[off.size / 2] <= 6 && off[off.size * 9 / 10] <= 24)
+            // The dock is empty, so nothing but the glass can change there.
+            val at = onMain { val l = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<LauncherActivity>().single(); val v = l.javaClass.getDeclaredField("dock").apply { isAccessible = true }.get(l) as android.view.View; val o = IntArray(2).also(v::getLocationOnScreen); android.graphics.Rect(o[0], o[1], o[0] + v.width, o[1] + v.height) }
+            fun glass() = screen().let { x -> (1..19).flatMap { i -> (2..8).map { j -> x.getPixel(at.left + at.width() * i / 20, at.top + at.height() * j / 10) } } }
+            val was = glass(); Thread.sleep(2500); val now = glass(); val n = was.indices.count { i -> listOf(16, 8, 0).any { abs((was[i] shr it and 255) - (now[i] shr it and 255)) > 3 } }; screen("under-glass-later")
+            assertTrue("the glass stands still: $n of ${was.size}", n > was.size / 10)
+            onMain { app.prefs[P.glass] = false; app.changed() }; wait("it looks although there is no glass") { !app.backdrop.watches && behind() == null }
+        }
+    }
+
+    /** Mira's own live wallpaper moves, stands still in battery saver, and shows another as soon as it is chosen. */
+    @Test fun mirasOwnWallpaperMoves() {
+        assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
+        Film.choose(app, Film.What(Wallpapers.LAGOON, null)); val scale = device.executeShellCommand("settings get global animator_duration_scale").trim(); device.executeShellCommand("settings put global animator_duration_scale 1")
+        hang()
         fun moved(a: Bitmap, b: Bitmap): Float { var n = 0; var all = 0; for (y in a.height / 5 until a.height / 2 step 7) for (x in 0 until a.width step 7) { all++; val p = a.getPixel(x, y); val q = b.getPixel(x, y); if (listOf(16, 8, 0).any { abs((p shr it and 255) - (q shr it and 255)) > 8 }) n++ }; return n / all.toFloat() }
         fun twice(name: String): Float { val a = screen(name); Thread.sleep(1500); return moved(a, screen("$name-later")) }
         val runs = twice("moving"); assertTrue("it does not move: $runs", runs > .03f)

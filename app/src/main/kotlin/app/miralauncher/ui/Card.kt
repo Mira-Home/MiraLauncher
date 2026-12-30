@@ -93,22 +93,26 @@ class EditCard(private val c: Context, ground: Int) {
         }
         fun offer() { offer.visibility = if (!original.isNullOrBlank() && field.text.isBlank()) View.VISIBLE else View.GONE }
         field.doAfterTextChanged { offer() }; offer()
-        box.addView(LinearLayout(c).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            look()?.let { icon -> addView(FrameLayout(c).apply {
-                id = R.id.edit_icon; contentDescription = c.str(R.string.change_icon); foreground = Look.pressable(0, c.dp(18).toFloat()); setOnClickListener { change() }
-                picture = ImageView(c).apply { setImageDrawable(App.of(c).icons.image(icon)) }.also { addView(it, FrameLayout.LayoutParams(c.dp(68), c.dp(68), Gravity.CENTER)) }
-                // The pencil tells that it can be tapped.
-                addView(ImageView(c).apply { setImageResource(R.drawable.ic_edit); imageTintList = ColorStateList.valueOf(Look.textOn(accent)); setPadding(c.dp(5), c.dp(5), c.dp(5), c.dp(5))
-                    background = Look.rounded(accent, c.dp(12).toFloat()) }, FrameLayout.LayoutParams(c.dp(24), c.dp(24), Gravity.BOTTOM or Gravity.END))
-            }, LinearLayout.LayoutParams(c.dp(76), c.dp(76)).apply { marginEnd = c.dp(14) }) }
-            addView(LinearLayout(c).apply {
-                orientation = LinearLayout.VERTICAL; addView(field, LinearLayout.LayoutParams(-1, -2))
-                addView(offer, LinearLayout.LayoutParams(-2, -2).apply { topMargin = c.dp(8) })
-            }, LinearLayout.LayoutParams(0, -2, 1f))
+        beside(change, LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL; addView(field, LinearLayout.LayoutParams(-1, -2))
+            addView(offer, LinearLayout.LayoutParams(-2, -2).apply { topMargin = c.dp(8) })
         })
         return field
     }
+    /** The same for something whose name is what it is. */
+    fun head(name: String, change: () -> Unit) = beside(change, TextView(c).apply { text = name; textSize = 20f; setTextColor(ink); textAlignment = View.TEXT_ALIGNMENT_VIEW_START; androidx.core.view.ViewCompat.setAccessibilityHeading(this, true) })
+
+    private fun beside(change: () -> Unit, v: View) = box.addView(LinearLayout(c).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        look()?.let { icon -> addView(FrameLayout(c).apply {
+            id = R.id.edit_icon; contentDescription = c.str(R.string.change_icon); foreground = Look.pressable(0, c.dp(18).toFloat()); setOnClickListener { change() }
+            picture = ImageView(c).apply { setImageDrawable(App.of(c).icons.image(icon)) }.also { addView(it, FrameLayout.LayoutParams(c.dp(68), c.dp(68), Gravity.CENTER)) }
+            // The pencil tells that it can be tapped.
+            addView(ImageView(c).apply { setImageResource(R.drawable.ic_edit); imageTintList = ColorStateList.valueOf(Look.textOn(accent)); setPadding(c.dp(5), c.dp(5), c.dp(5), c.dp(5))
+                background = Look.rounded(accent, c.dp(12).toFloat()) }, FrameLayout.LayoutParams(c.dp(24), c.dp(24), Gravity.BOTTOM or Gravity.END))
+        }, LinearLayout.LayoutParams(c.dp(76), c.dp(76)).apply { marginEnd = c.dp(14) }) }
+        addView(v, LinearLayout.LayoutParams(0, -2, 1f))
+    })
 
     /** What comes from now on is of another kind, and on a sheet of its own. */
     fun apart() { if (rows.childCount > 0) rows = sheet() }

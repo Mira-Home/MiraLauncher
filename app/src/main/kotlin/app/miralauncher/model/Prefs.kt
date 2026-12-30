@@ -322,6 +322,8 @@ object P {
     val searchOwn = pref("search_own_providers", emptySet<String>())
     /** Those of them that are not offered below what was found. For the others, [searchMore] says that they are. */
     val searchOff = pref("search_own_off", emptySet<String>())
+    /** Icons that the user chose for places to search that Mira brings: the key of each and its picture, with a tab between. */
+    val searchIcons = pref("search_icons", emptySet<String>())
     /** The keys of all [Engines], a line for each. */
     val searchOrder = pref("search_order", "")
     val searchTab = pref("search_default_tab", "FREQUENT")

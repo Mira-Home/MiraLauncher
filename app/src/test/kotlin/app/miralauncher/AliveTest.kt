@@ -128,6 +128,25 @@ class AliveTest {
         }
     }
 
+    /** What is laid on a net must not show its knots, nor may the net end where it can be seen. */
+    @Test fun wavesHaveNoCorners() {
+        for (name in listOf(Wallpapers.GLASS, Wallpapers.AURORA, Wallpapers.LAGOON)) for ((w, h) in listOf(1080 to 2340, 2340 to 1080)) { val m = Scenery(name, w, h); val to = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)); val n = Scenery.ACROSS + 1
+            fun x(i: Int, j: Int) = m.points[2 * (j * n + i)]
+            fun y(i: Int, j: Int) = m.points[2 * (j * n + i) + 1]
+            fun turn(ax: Float, ay: Float, bx: Float, by: Float) = Math.toDegrees(abs(kotlin.math.atan2(ax * by - ay * bx, ax * bx + ay * by)).toDouble())
+            var most = 0.0
+            for (t in 0..60) { m.draw(to, t * 1.7f)
+                for (j in 0..Scenery.DOWN) for (i in 0..Scenery.ACROSS) {
+                    if (i in 1 until Scenery.ACROSS) most = maxOf(most, turn(x(i, j) - x(i - 1, j), y(i, j) - y(i - 1, j), x(i + 1, j) - x(i, j), y(i + 1, j) - y(i, j)))
+                    if (j in 1 until Scenery.DOWN) most = maxOf(most, turn(x(i, j) - x(i, j - 1), y(i, j) - y(i, j - 1), x(i, j + 1) - x(i, j), y(i, j + 1) - y(i, j)))
+                    if (i == 0) assertTrue("$name left", x(i, j) <= 0); if (i == Scenery.ACROSS) assertTrue("$name right", x(i, j) >= w); if (j == 0) assertTrue("$name top", y(i, j) <= 0); if (j == Scenery.DOWN) assertTrue("$name bottom", y(i, j) >= h)
+                } }
+            assertTrue("$name $w: a corner of $most degrees", most < 4)
+        }
+    }
+    /** For looking at: all of a phone, some seconds apart. */
+    @Test fun moments() { val to = System.getenv("PICTURES") ?: return; for (name in listOf(Wallpapers.GLASS, Wallpapers.AURORA, Wallpapers.LAGOON)) { val m = Scenery(name, 1256, 2808); for (t in listOf(3f, 11f, 23f)) { val b = Bitmap.createBitmap(1256, 2808, Bitmap.Config.ARGB_8888); m.draw(Canvas(b), t); File(to, "moment-$name-${t.toInt()}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
+
     private fun phone() {
         shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LIVE_WALLPAPER, true)
         val i = ActivityInfo().apply { packageName = "w.picker"; name = "w.picker.Preview"; exported = true; applicationInfo = ApplicationInfo().apply { packageName = "w.picker"; flags = ApplicationInfo.FLAG_INSTALLED } }

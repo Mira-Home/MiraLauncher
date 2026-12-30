@@ -14,6 +14,7 @@ import androidx.core.graphics.createBitmap
 import app.miralauncher.backup.Scene
 import app.miralauncher.backup.Wallpapers
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
@@ -24,8 +25,12 @@ import kotlin.random.Random
  * sway, and the rest is drawn on top. So a frame is little work, and all of it follows from the time alone.
  */
 class Scenery(private val name: String, private val w: Int, private val h: Int) {
-    private val base = createBitmap(w, h).also { Scene(it, moving = true).paint(name) }
     private val u = Scene.unit(w.toFloat(), h.toFloat())
+    /** How far things sway, all in all: less where there is little height for it. */
+    private val reach = u * minOf(1f, h / (u * 2))
+    /** By how much the picture is larger than the screen on each side. Were it held at the edges instead, all that comes near them would get a corner. */
+    private val more = ceil(reach * (ROOM[name] ?: 0f)).toInt()
+    private val base = createBitmap(w + 2 * more, h + 2 * more).also { Scene(it, moving = true).paint(name) }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     /** For the picture itself, of which nothing may be seen through. */
     private val whole = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -33,35 +38,45 @@ class Scenery(private val name: String, private val w: Int, private val h: Int) 
 
     /** Draws the moment [t], in seconds since it began. */
     fun draw(c: Canvas, t: Float) {
-        when (name) { Wallpapers.GLASS, Wallpapers.AURORA, Wallpapers.LAGOON -> net(c, t); else -> c.drawBitmap(base, 0f, 0f, null) }
+        if (more > 0) net(c, t) else c.drawBitmap(base, 0f, 0f, null)
         when (name) {
-            Wallpapers.MIRA -> { stars(c, t); star(c, t) }; Wallpapers.AURORA -> stars(c, t); Wallpapers.FOREST -> { mist(c, t); flies(c, t) }
+            Wallpapers.MIRA -> { stars(c, t); star(c, t) }; Wallpapers.AURORA -> { water(c, t); stars(c, t) }; Wallpapers.FOREST -> { mist(c, t); flies(c, t) }
             Wallpapers.BLOSSOM -> petals(c, t); Wallpapers.NEON -> { stars(c, t); grid(c, t) }
         }
     }
 
     // ---- The net ----
 
-    private val points = FloatArray((ACROSS + 1) * (DOWN + 1) * 2)
+    /** Where the knots are, line by line. They lie so close that nothing seems to have corners. */
+    internal val points = FloatArray((ACROSS + 1) * (DOWN + 1) * 2); private var tied = Float.NaN
     private fun net(c: Canvas, t: Float) {
-        var i = 0
-        for (y in 0..DOWN) for (x in 0..ACROSS) { val fx = x / ACROSS.toFloat(); val fy = y / DOWN.toFloat(); sway(fx, fy, t); points[i++] = fx * w + dx * u; points[i++] = fy * h + dy * u }
+        // It may be drawn more than once, for the glass that lies on it.
+        if (t != tied) { tied = t; var i = 0
+            for (y in 0..DOWN) for (x in 0..ACROSS) { val fx = x / ACROSS.toFloat(); val fy = y / DOWN.toFloat(); sway(fx, fy, t); points[i++] = fx * base.width - more + dx * reach; points[i++] = fy * base.height - more + dy * reach } }
         c.drawBitmapMesh(base, ACROSS, DOWN, points, 0, null, 0, whole)
     }
     private var dx = 0f; private var dy = 0f
-    /** How far the point [x], [y] is from its place, in widths of a phone. Never at an edge, or there would be nothing behind it. */
+    /** How far the point [x], [y] of the picture is from its place, in widths of a phone. At the edges, that is less than [ROOM], or there would be nothing behind it. */
     private fun sway(x: Float, y: Float, t: Float) {
-        val side = rise(0f, .14f, x) * rise(0f, .14f, 1 - x)
         when (name) {
-            Wallpapers.GLASS -> { val on = side * rise(0f, .1f, y) * rise(0f, .1f, 1 - y)
-                dx = on * .03f * sin(y * 5f + t * .31f); dy = on * (.055f * sin(x * 3.4f + t * .23f + y * 2f) + .02f * sin(x * 7f - t * .37f)) }
-            // The light hangs in the sky, down to the mountains. Below them, water moves in small waves, up to the trees in front.
-            Wallpapers.AURORA -> { val sky = rise(0f, .06f, y) * (1 - rise(.5f, .66f, y)); val lake = rise(.8f, .84f, y) * (1 - rise(.85f, .88f, y))
-                dx = side * (sky * (.045f * sin(x * 5f + t * .34f + y * 1.5f) + .02f * sin(x * 11f - t * .52f)) + lake * .008f * sin(y * 260f + t * 1.6f)); dy = side * sky * .025f * sin(x * 4f - t * .27f) }
+            Wallpapers.GLASS -> { dx = .03f * sin(y * 5f + t * .31f); dy = .055f * sin(x * 3.4f + t * .23f + y * 2f) + .02f * sin(x * 7f - t * .37f) }
+            // The light hangs in the sky, down to the mountains.
+            Wallpapers.AURORA -> { val sky = 1 - rise(.5f, .66f, y); if (sky == 0f) { dx = 0f; dy = 0f; return }
+                dx = sky * (.045f * sin(x * 5f + t * .34f + y * 1.5f) + .02f * sin(x * 11f - t * .52f)); dy = sky * .025f * sin(x * 4f - t * .27f) }
             // The further from the beach, the larger.
-            else -> { val on = side * rise(0f, .05f, y) * (1 - rise(.62f, .8f, y))
+            else -> { val on = 1 - rise(.62f, .8f, y); if (on == 0f) { dx = 0f; dy = 0f; return }
                 dx = on * (.02f * sin(y * 14f + t * .8f) + .009f * sin(x * 13f + y * 21f - t * 1.25f)); dy = on * (.017f * sin(x * 9f - t * .7f) + .009f * sin(x * 17f + y * 8f + t * 1.1f)) }
         }
+    }
+
+    /** The lake below the mountains, up to the trees in front. Its waves are so small that they need lines of their own. */
+    private val lake by lazy { val from = (base.height * LAKE).toInt(); Bitmap.createBitmap(base, 0, from, base.width, (base.height * (SHORE - LAKE)).toInt()) }
+    private val lines by lazy { FloatArray((lake.height / FINE + 1) * 4) }
+    private fun water(c: Canvas, t: Float) {
+        val n = lines.size / 4 - 1; val from = (base.height * LAKE).toInt()
+        for (i in 0..n) { val y = from + lake.height * i / n.toFloat(); val f = y / base.height; val on = rise(LAKE, .84f, f) * (1 - rise(.85f, SHORE, f)); val x = on * .008f * reach * sin(f * 260f + t * 1.6f) - more
+            lines[4 * i] = x; lines[4 * i + 2] = x + base.width; lines[4 * i + 1] = y - more; lines[4 * i + 3] = y - more }
+        c.drawBitmapMesh(lake, 1, n, lines, 0, null, 0, whole)
     }
 
     // ---- What moves by itself ----
@@ -122,7 +137,11 @@ class Scenery(private val name: String, private val w: Int, private val h: Int) 
     companion object {
         /** Those that have something to move, in the order of the themes. */
         val ALL = listOf(Wallpapers.GLASS, Wallpapers.MIRA, Wallpapers.AURORA, Wallpapers.FOREST, Wallpapers.BLOSSOM, Wallpapers.LAGOON, Wallpapers.NEON)
-        private const val ACROSS = 18; private const val DOWN = 60
+        internal const val ACROSS = 60; internal const val DOWN = 100
+        /** For those that sway: how far at most, in widths of a phone. */
+        private val ROOM = mapOf(Wallpapers.GLASS to .076f, Wallpapers.AURORA to .066f, Wallpapers.LAGOON to .03f)
+        /** Where the lake of the aurora begins and ends, and how many points of the screen are between two of its lines. */
+        private const val LAKE = .8f; private const val SHORE = .88f; private const val FINE = 3
         /** Seconds until Mira's star is back. */
         private const val FADES = 14f
         private val GRID = listOf(.012f to .12f, .0032f to .85f)

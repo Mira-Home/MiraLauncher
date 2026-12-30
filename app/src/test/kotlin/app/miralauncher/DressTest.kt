@@ -435,5 +435,14 @@ class DressTest {
             choose(R.string.widget_style_same); assertNull(app.store.items.first { it.type == ItemType.WIDGET }.look); fill(l, 2 to ::calendar); assertTrue(drawn(l, 70).getChildAt(0).background is GradientDrawable)
         }
     }
+    /** Only where the app says that they may be opened again. */
+    @Test @Config(sdk = [27, 28, 36]) fun aWidgetsMenuHasItsSettings() {
+        val (item) = furnish(2 to ::calendar); app.prefs[P.onboarded] = true; val info = AppWidgetManager.getInstance(app).getAppWidgetInfo(item.widgetId)!!
+        launcher { l ->
+            fill(l, 2 to ::calendar); fun has(): Boolean { l.closePopup(); l.beginPress(item, l.hosts().first(), false); settle(); val names = l.root.all().filterIsInstance<TextView>().filter { it.isShown && it.parentOfMenu() }.map { "${it.text}" }.toList(); assertTrue("$names", app.str(R.string.menu_widget_style) in names || app.prefs[P.desktopLock]); return app.str(R.string.settings) in names }
+            assertFalse("it has none", has()); info.configure = ComponentName("a.b", "a.b.Settings"); assertFalse("only for when it is placed", has()); if (android.os.Build.VERSION.SDK_INT < 28) return@launcher
+            info.widgetFeatures = AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE; assertTrue(has()); System.getenv("PICTURES")?.let { l.root.run { createBitmap(width, height).also { b -> draw(Canvas(b)) } }.save("widget-menu-settings") }; app.prefs[P.desktopLock] = true; assertFalse("nothing is to change", has())
+        }
+    }
     private fun View.parentOfMenu() = generateSequence(parent) { it.parent }.any { it is PopupMenu }
 }

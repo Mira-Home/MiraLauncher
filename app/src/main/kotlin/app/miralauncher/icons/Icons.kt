@@ -499,6 +499,9 @@ class Icons(private val app: App) {
         return of(t) ?: item.icon?.let(::decode) ?: shape(app.packageManager.defaultActivityIcon)
     }
 
+    /** What the icon pack has for an app that need not be here. */
+    fun ofPack(name: String): Bitmap? = cache["pack#$name"] ?: pack?.icon(android.content.ComponentName(name, "any"), true)?.let { d -> shaded(styled(draw { c -> d.fit(c, normalize(d)) })) }?.also { cache["pack#$name"] = it }
+
     /** Not installed: the icon that the user chose, or the one remembered in the backup, so that the slot stays recognisable. */
     private fun away(item: Item, t: Launchable.App, own: ByteArray?): Bitmap = own?.let(::remembered) ?: item.icon?.let(::remembered) ?: missing(t, item.title)
 

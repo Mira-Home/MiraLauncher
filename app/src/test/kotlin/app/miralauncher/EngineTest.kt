@@ -26,14 +26,19 @@ import app.miralauncher.TestPhone.press
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
+import app.miralauncher.icons.IconPack
+import app.miralauncher.icons.Icons
+import app.miralauncher.icons.Moving
 import app.miralauncher.model.Engine
 import app.miralauncher.model.Engines
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
+import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.SortRow
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.PlaceIcons
 import app.miralauncher.ui.drawerColumns
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
@@ -125,6 +130,31 @@ class EngineTest {
         a.row("own:Kagi").performClick(); settle(); card().run { assertEquals("Kagi", findViewById<TextView>(R.id.edit_name)!!.text.toString()); assertEquals("https://kagi.example/s?q=%s", findViewById<TextView>(R.id.engine_suggest)!!.text.toString()); type(R.id.edit_name, "Kagi 2"); findViewById<CompoundButton>(R.id.engine_shown)!!.isChecked = false; press(BUTTON_POSITIVE) }
         assertEquals("own:Kagi 2", p[P.searchProvider]); assertEquals(setOf("own:Kagi 2"), p[P.searchOff])
         a.row("own:Kagi 2").performClick(); settle(); card().press(BUTTON_NEUTRAL); assertTrue(p[P.searchOwn].isEmpty()); assertEquals(P.searchProvider.default, p[P.searchProvider])
+    }
+
+    private fun look(b: android.graphics.Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList()
+
+    /** What Mira brings can have another icon, too. The picker offers what icon packs have for the app that belongs to it. */
+    @Test fun anyOfThemCanHaveAnotherIcon() = page { a ->
+        val red = Icons.png(android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }); val looks = PlaceIcons(app); val usual = look(looks.icon("WIKIPEDIA"))
+        fun change(to: ByteArray?, then: Int): AlertDialog { a.row("WIKIPEDIA").performClick(); settle(); val d = card(); assertTrue("Wikipedia" in d.window!!.decorView.all().filterIsInstance<TextView>().map { "${it.text}" }); val pen = d.findViewById<View>(R.id.edit_icon)!!; val was = pen.all().filterIsInstance<android.widget.ImageView>().first().drawable
+            pen.performClick(); val asked = shadowOf(a).nextStartedActivityForResult; assertEquals("org.wikipedia", android.content.ComponentName.unflattenFromString(asked.intent.getStringExtra(PickerActivity.EXTRA_APP)!!)!!.packageName)
+            shadowOf(a).receiveResult(asked.intent, android.app.Activity.RESULT_OK, Intent().apply { if (to != null) putExtra(PickerActivity.RESULT_ICON, to) }); settle(); assertNotSame("it is seen at once", was, pen.all().filterIsInstance<android.widget.ImageView>().first().drawable)
+            if (to != null) d.window!!.decorView.picture("engine-icon"); d.press(then); return d }
+        change(red, AlertDialog.BUTTON_NEGATIVE); assertTrue("not wanted after all", p[P.searchIcons].isEmpty()); assertEquals(usual, look(looks.icon("WIKIPEDIA")))
+        change(red, BUTTON_POSITIVE); val now = looks.icon("WIKIPEDIA"); assertEquals(android.graphics.Color.RED, now.getPixel(now.width / 2, now.height / 2)); assertArrayEquals(red, Engines.icon(p, "WIKIPEDIA")); assertNull(Engines.icon(p, "MAPS")); assertTrue("a different one each", look(looks.icon("MAPS")) != look(now))
+        assertTrue("in the list as well", a.row("WIKIPEDIA").all().filterIsInstance<android.widget.ImageView>().any { v -> (v.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap === now }); a.window.decorView.picture("engines-own-icon")
+        change(null, BUTTON_POSITIVE); assertTrue("back to the usual one", p[P.searchIcons].isEmpty()); assertEquals(usual, look(looks.icon("WIKIPEDIA")))
+    }
+
+    /** Packs go by the apps they have icons for. That of a place to search will do for it, even if the app is not here. */
+    @Test fun anIconPackHasIconsForThem() {
+        val pack = IconPack(app.packageName, app.resources).apply { parse(org.xmlpull.v1.XmlPullParserFactory.newInstance().newPullParser().apply { setInput("<resources><item component=\"ComponentInfo{org.wikipedia/org.wikipedia.main.MainActivity}\" drawable=\"ic_lock\"/></resources>".reader()) }) }
+        val looks = PlaceIcons(app); val wiki = look(looks.icon("WIKIPEDIA")); val maps = look(looks.icon("MAPS")); assertNull("only a logo", looks.picture("WIKIPEDIA"))
+        app.icons.let { i -> i.javaClass.getDeclaredField("pack").apply { isAccessible = true }.set(i, pack); i.forgetAll() }; assertNotNull(looks.picture("WIKIPEDIA")); assertNotEquals(wiki, look(looks.icon("WIKIPEDIA"))); assertEquals("the pack has none", maps, look(looks.icon("MAPS")))
+        val own = Moving.own("clock-dark").bytes(); Engines.icon(p, "WIKIPEDIA", own); assertSame("what the user chose comes first", app.icons.picked(own), looks.picture("WIKIPEDIA"))
+        // Every place that Mira brings a logo for has an app, but for Startpage.
+        assertEquals(setOf("STARTPAGE"), Engines.KNOWN.keys - Engines.APPS.keys)
     }
 
     @Test fun anyOfThemCanBeTheMainOne() {

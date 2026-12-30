@@ -27,6 +27,9 @@ import androidx.core.graphics.scale
 import app.miralauncher.App
 import app.miralauncher.icons.Cast
 import app.miralauncher.icons.Glass
+import app.miralauncher.alive.Film
+import app.miralauncher.alive.Mirror
+import app.miralauncher.alive.MovingPaper
 import app.miralauncher.icons.Through
 import app.miralauncher.settings.Paper
 import java.util.WeakHashMap
@@ -45,8 +48,19 @@ import kotlin.math.sqrt
  */
 class Backdrop(private val app: App) {
     /** The wallpaper, and the same out of focus: a little, and so far that nothing in it draws the eye away from words. */
-    private class Seen(val id: Int, /** What it was made from. */ val from: Bitmap, /** Taken of the screen, so all that Android does to the wallpaper there is already in it. */ val taken: Boolean, /** A live wallpaper keeps its size. Android only has a picture step back. */ val stays: Boolean, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap, /** How wide the screen was. On its side, the picture is larger, and so is all that is out of focus. */ val wide: Int) { /** Whether it only counts as dark once it is dimmed. */ val sways = sways(sharp); /** Whether Android has found it to be neither light nor dark. */ var neither = false }
+    private class Seen(val id: Int, /** What it was made from. */ val from: Bitmap, /** Taken of the screen, so all that Android does to the wallpaper there is already in it. */ val taken: Boolean, /** A live wallpaper keeps its size. Android only has a picture step back. */ val stays: Boolean, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap, /** How wide the screen was. On its side, the picture is larger, and so is all that is out of focus. */ val wide: Int) { /** Whether it only counts as dark once it is dimmed. */ val sways = sharp.config != Bitmap.Config.HARDWARE && sways(sharp); /** Whether Android has found it to be neither light nor dark. */ var neither = false }
     private var seen: Seen? = null; private var working: Pair<Bitmap, Int>? = null
+    /** Mira's own live wallpaper as it is at this moment, while that is the present one. */
+    private var live: Seen? = null
+    /** Whether glass wants to know how that moves, and whether it has yet to look at the frame before. */
+    @Volatile var watches = false; private set
+    @Volatile var busy = false; private set
+    private val main by lazy { Handler(app.mainLooper) }
+
+    /** The next frame of it. Told by the thread that draws the wallpaper. */
+    internal fun watch(s: Mirror.Shot) { busy = true; main.post { busy = false; if (watches) { live = Seen(-1, s.sharp, taken = false, stays = true, s.sharp, s.soft, s.far, wide()); moving() } } }
+    /** Only what can be seen has to be drawn again: this happens many times a second. */
+    private fun moving() { if (instead == null && !away) for (v in glasses.keys) if (v.isAttachedToWindow && v.isShown && near(spot(v), v)) v.invalidate() }
 
     /** How far the wallpaper has moved along with the pages, from 0 at its left to 1 at its right. */
     var moved = .5f
@@ -93,9 +107,11 @@ class Backdrop(private val app: App) {
     /** Finds out whether there is a copy of the present wallpaper. [on]: whether any glass needs it. If so, [looked] is told once that is known. */
     fun refresh(on: Boolean, looked: () -> Unit = {}) {
         if (Build.VERSION.SDK_INT < 33) return
+        if (on != watches) { watches = on; if (on) MovingPaper.again() else live = null }
         if (!on) { if (seen != null) { seen = null; all() }; return }
         dim = dimmed()
         Paper.look(app) {
+            if (live != null && !Film.on(app)) { live = null; all() }
             val now = Paper.now; val p = now?.picture; val job = p?.let { it to wide() }
             if (p == null) { if (seen != null) { seen = null; all() } } else if (seen?.let { it.from to it.wide } != job && working != job) {
                 working = job; val main = Handler(app.mainLooper)
@@ -154,13 +170,13 @@ class Backdrop(private val app: App) {
 
     /** What lies on glass has to be drawn anew when it or the wallpaper has moved. */
     fun follow(root: View) = root.viewTreeObserver.addOnPreDrawListener {
-        if (seen != null || instead != null) for ((v, was) in glasses.entries) if (v.isAttachedToWindow) { val now = spot(v); if (!now.contentEquals(was) && near(now, v)) v.invalidate() }
+        if (seen != null || live != null || instead != null) for ((v, was) in glasses.entries) if (v.isAttachedToWindow) { val now = spot(v); if (!now.contentEquals(was) && near(now, v)) v.invalidate() }
         true
     }
 
     /** What a panel of [parts] looks like where [behind] is behind it, or null if it cannot show that. */
     fun through(behind: Int, ink: Int, reads: Float): Int? {
-        if (seen == null && instead == null) return null
+        if (seen == null && live == null && instead == null) return null
         val (dark, bound) = bound(ink, reads); val y = ColorUtils.calculateLuminance(behind or Color.BLACK).toFloat(); val to = if (dark) minOf(sqrt(sqrt(y * y * y * y + bound * bound * bound * bound)), 1f) else y / sqrt(1 + y * y / (bound * bound))
         return ColorUtils.XYZToColor(95.047 * to, 100.0 * to, 108.883 * to)
     }
@@ -251,7 +267,7 @@ class Backdrop(private val app: App) {
     private fun ready(c: Canvas, v: View): Pair<Seen, FloatArray>? {
         if (Build.VERSION.SDK_INT < 33) return null
         // Remembered even if there is nothing to be seen yet, to be told as soon as there is.
-        val now = spot(v); glasses[v] = now; val s = instead ?: seen?.takeIf { asked == null } ?: return null; if (away || !c.isHardwareAccelerated) return null
+        val now = spot(v); glasses[v] = now; val s = instead ?: (live ?: seen)?.takeIf { asked == null } ?: return null; if (away || !c.isHardwareAccelerated) return null
         // What is drawn may be in the middle of a wallpaper that reaches under the bars at the edges, so this takes the whole screen.
         val (w, h) = v.rootView.let { it.width to it.height }; val p = place(w, h, s.sharp.width, s.sharp.height, s.taken, s.stays) ?: return null
         return s to floatArrayOf(p[0] * now[2], now[0] * p[0] + p[1], now[1] * p[0] + p[2])
@@ -289,6 +305,9 @@ class Backdrop(private val app: App) {
         /** How far out of focus the rim of a panel is, in dp. */ private const val RIM = 8f
         /** How large something has to be worked out that is [r] points of the screen out of focus. All of them would show nothing more, and take many times as long. */
         fun fewer(r: Float) = if (r >= 14) .25f else if (r >= 5) .5f else 1f
+        /** For a wallpaper that is this large. It is out of focus by as much as [soften] does it: three times the mean of so many points is this wide a blur. */
+        @RequiresApi(33) internal fun mirror(b: Backdrop, w: Int, h: Int): Mirror = b.app.resources.displayMetrics.density.let { Mirror(w, h, SOFT * it * BLUR, FAR * it * BLUR) }
+        private const val BLUR = 1.7f
         private const val SMALLER = 4; /** How far out of focus, in dp. */ private const val SOFT = 2.5f; private const val FAR = 11f
         private const val FIELD = Cast.FIELD; private const val DEEP = Cast.DEEP; private const val EDGE = Cast.EDGE
         /** How much larger than the screen Android has the wallpaper at rest. Phones may have a number of their own. */

@@ -42,6 +42,8 @@ import app.miralauncher.test.R as T
 
 /** The widget of another app. What it shows comes from the test itself. */
 class TestWidget : AppWidgetProvider()
+/** Its settings, which are empty. */
+class TestSettings : android.app.Activity()
 
 /** Widgets as Android really delivers them, from other apps, and what Mira makes of them. */
 @RunWith(AndroidJUnit4::class)
@@ -103,6 +105,16 @@ class DressPhoneTest {
         onMain { manager.partiallyUpdateAppWidget(new, RemoteViews(me, T.layout.test_widget).apply { setTextColor(T.id.test_title, Color.BLACK); setTextViewText(T.id.test_title, "Later") }) }
         var ink = 0; for (i in 0..20) { Thread.sleep(300); onMain { widget(new).findViewById<TextView>(T.id.test_title).let { ink = if ("${it.text}" == "Later") it.currentTextColor else 0 } }; if (ink != 0 && ink != Color.BLACK) break }
         assertTrue(Integer.toHexString(ink), ink != 0 && ink != Color.BLACK)
+    }
+
+    /** An app can say that the settings of its widget may be opened again. Then they are in the widget's menu, and the widget is still there afterwards. */
+    @Test fun theSettingsOfAWidget() {
+        val me = ins.context.packageName; val id = put(manager.installedProviders.first { it.provider == ComponentName(me, TestWidget::class.java.name) }, 0, 4); device.waitForIdle(); Thread.sleep(1500)
+        val at = IntArray(2); val v = onMain { widget(id).also { it.getLocationOnScreen(at) } }; device.swipe(at[0] + v.width / 2, at[1] + v.height / 2, at[0] + v.width / 2, at[1] + v.height / 2, 200)
+        val name = By.pkg(app.packageName).text(app.str(R.string.menu_widget_style)); assertTrue("it has no menu", device.wait(Until.hasObject(name), 10_000)); Thread.sleep(500); screen("menu-settings")
+        val row = device.findObject(By.pkg(app.packageName).text(app.str(R.string.settings))); if (Build.VERSION.SDK_INT < 28) { assertNull("nobody can know before Android 9", row); device.pressBack(); return }
+        assertNotNull("not in the menu", row); row.click(); assertTrue("they do not open", device.wait(Until.hasObject(By.pkg(me).depth(0)), 15_000))
+        device.pressBack(); assertTrue(device.wait(Until.hasObject(By.pkg(app.packageName).depth(0)), 15_000)); device.waitForIdle(); onMain { assertEquals(id, app.store.items.single { it.type == ItemType.WIDGET }.widgetId); widget(id); Unit }
     }
 
     /** Pictures of the widgets that this device comes with, for people to look at. */

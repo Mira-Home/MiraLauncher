@@ -9,7 +9,7 @@ import app.miralauncher.R
 import app.miralauncher.model.Engine
 import app.miralauncher.model.Engines
 
-/** What places to search look like: the icon the user chose, that of the app that opens them, or their logo. */
+/** What places to search look like: the icon the user chose, that of the app that opens them, what the icon pack has for that app, or their logo. */
 class PlaceIcons(private val c: Context) {
     private val app = App.of(c)
     private val openers = HashMap<String, Bitmap?>()
@@ -21,8 +21,9 @@ class PlaceIcons(private val c: Context) {
     private fun opener(key: String, i: Intent): Bitmap? = openers.getOrPut(key) { by(i)?.takeIf { it != browser }?.let(::icon) }
     private fun icon(pkg: String) = app.apps.all.firstOrNull { it.component.packageName == pkg }?.let(app.icons::of)
 
-    /** Null if there is only a logo, or not even that. */
-    fun picture(key: String): Bitmap? = when (key) {
+    /** Null if there is only a logo, or not even that. [own]: what the user chose in place of the usual one. */
+    fun picture(key: String, own: ByteArray? = Engines.icon(app.prefs, key)): Bitmap? = own?.let(app.icons::picked) ?: usual(key) ?: Engines.APPS[key]?.let(app.icons::ofPack)
+    private fun usual(key: String): Bitmap? = when (key) {
         Engines.STORE -> opener(key, open("market://search?q=")); Engines.SYSTEM -> null; Actions.QUICK -> icon(Actions.QUICK_APP)
         else -> Engine.of(app.prefs, key)?.let(::picture) ?: Engines.KNOWN[key]?.let { opener(key, open(it.second)) }
     }

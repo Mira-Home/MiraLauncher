@@ -884,6 +884,7 @@ class LauncherActivity : AppCompatActivity() {
             val all = listOf(null to R.string.widget_style_same, Dress.OWN to R.string.widget_style_own, Dress.THEME to R.string.widget_style_theme, Dress.GLASS to R.string.icon_style_liquid, Dress.GLASS_COLOR to R.string.icon_style_glass_color)
             menu(all.map { (s, name) -> MenuRow(if (s == null) str(name, str(all.firstOrNull { it.first == app.prefs[P.widgetStyle] }?.second ?: R.string.widget_style_own)) else str(name), symbol = if (item.look == s) R.drawable.ic_tick else R.drawable.ic_blank, line = true) { item.look = s; app.store.save(item); rebuild() } }, b.centerX(), b.top, b.bottom, v)
         }
+        if (!locked && !fromDrawer && item.type == ItemType.WIDGET && widgets.settable(item)) rows += MenuRow(str(R.string.settings), symbol = R.drawable.ic_settings) { widgets.settings(item) }
         if (!locked && !fromDrawer && "REMOVE" in show) offer(MenuEntry.REMOVE) { removeItem(item); rebuild() }
         if (fromDrawer && "HIDE" in show && t is Launchable.App) offer(MenuEntry.HIDE) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
         if (!locked && t is Launchable.App && "WIDGETS" in show && widgets.has(t.component.packageName)) offer(MenuEntry.WIDGETS) { closeFolders(); openWidgets(t.component.packageName) }

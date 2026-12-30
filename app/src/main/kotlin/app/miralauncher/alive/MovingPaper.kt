@@ -22,7 +22,9 @@ import android.provider.Settings
 import android.service.wallpaper.WallpaperService
 import android.view.Surface
 import android.view.SurfaceHolder
+import app.miralauncher.App
 import app.miralauncher.backup.Wallpapers
+import app.miralauncher.ui.Backdrop
 import java.io.File
 import java.io.IOException
 
@@ -50,12 +52,13 @@ class MovingPaper : WallpaperService() {
         fun open() {
             end(); if (wide <= 0 || tall <= 0) return
             val c = applicationContext; val w = Film.now(c); val s = surfaceHolder.surface; if (!s.isValid) return
-            play = if (w.painted != null) Drawn(s, wide, tall) { Scenery(w.painted, wide, tall).let { m -> { to: Canvas, t: Float -> m.draw(to, t) } } }
-                else if (Film.runs(w.file!!)) Shown(s, w.file) else Drawn(s, wide, tall) { loop(w.file, wide, tall) }
+            val glass = if (isPreview) null else App.of(c).backdrop
+            play = if (w.painted != null) Drawn(s, wide, tall, glass) { Scenery(w.painted, wide, tall).let { m -> { to: Canvas, t: Float -> m.draw(to, t) } } }
+                else if (Film.runs(w.file!!)) Shown(s, w.file) else Drawn(s, wide, tall, glass) { loop(w.file, wide, tall) }
             go(); if (Build.VERSION.SDK_INT >= 27) notifyColorsChanged()
         }
         private fun end() { play?.end(); play = null }
-        private fun go() { play?.run(seen, !calm(applicationContext)) }
+        fun go() { play?.run(seen, !calm(applicationContext)) }
 
         override fun onComputeColors(): WallpaperColors? = if (Build.VERSION.SDK_INT < 27) null else {
             val w = Film.now(applicationContext)
@@ -72,11 +75,12 @@ class MovingPaper : WallpaperService() {
     }
 
     /** Drawn by Mira, frame by frame. [make] may take a while. What it returns draws the moment that it is given, in seconds. */
-    private class Drawn(private val to: Surface, private val w: Int, private val h: Int, make: () -> ((Canvas, Float) -> Unit)?) : Play {
+    private class Drawn(private val to: Surface, private val w: Int, private val h: Int, /** The glass that lies on it. */ private val glass: Backdrop?, make: () -> ((Canvas, Float) -> Unit)?) : Play {
         private val thread = HandlerThread("moving wallpaper").apply { start() }; private val on = Handler(thread.looper); private val lock = Any()
         private var ended = false; private var draw: ((Canvas, Float) -> Unit)? = null
         /** How long it has moved so far, and since when it does. */
         private var before = 0L; private var since = 0L; private var moves = false; private var seen = false
+        private var mirror: Mirror? = null
 
         init { on.post { draw = try { make() } catch (_: OutOfMemoryError) { null }; if (seen) frame() } }
 
@@ -87,6 +91,7 @@ class MovingPaper : WallpaperService() {
             val began = SystemClock.uptimeMillis(); val d = draw ?: return
             // Once an hour it begins anew, as the numbers grow less exact the larger they are.
             val t = ((before + if (moves) began - since else 0) % 3_600_000L) / 1000f
+            mirror(d, t)
             synchronized(lock) {
                 if (ended || !to.isValid) return
                 val c = try { to.lockHardwareCanvas() } catch (_: RuntimeException) { null }
@@ -94,7 +99,14 @@ class MovingPaper : WallpaperService() {
             }
             if (moves) on.postDelayed(next, (1000L / FRAMES - (SystemClock.uptimeMillis() - began)).coerceAtLeast(8))
         }
-        override fun end() { synchronized(lock) { ended = true }; on.removeCallbacksAndMessages(null); thread.quitSafely() }
+        /** Glass that bends sees the same moment. If it is still busy with the one before, it goes without this one. */
+        private fun mirror(d: (Canvas, Float) -> Unit, t: Float) {
+            if (Build.VERSION.SDK_INT < 33 || glass == null) return
+            if (!glass.watches) { mirror?.end(); mirror = null; return }
+            if (moves && glass.busy) return
+            try { (mirror ?: Backdrop.mirror(glass, w, h).also { mirror = it }).take { d(it, t) }?.let(glass::watch) } catch (e: RuntimeException) { android.util.Log.w("Mira", "Glass cannot see the wallpaper move", e) }
+        }
+        override fun end() { synchronized(lock) { ended = true }; on.removeCallbacksAndMessages(null); on.post { if (Build.VERSION.SDK_INT >= 33) mirror?.end(); mirror = null }; thread.quitSafely() }
     }
 
     /** A video. Android plays it, without its sound. */
@@ -120,6 +132,8 @@ class MovingPaper : WallpaperService() {
         private val all = ArrayList<Moving>()
         /** The user has chosen something else. */
         fun changed() = all.toList().forEach { it.open() }
+        /** Glass wants to see it from now on. If it stands still, there would be no other frame. */
+        fun again() = all.toList().forEach { it.go() }
 
         private fun calm(c: Context) = c.getSystemService(PowerManager::class.java).isPowerSaveMode || Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 

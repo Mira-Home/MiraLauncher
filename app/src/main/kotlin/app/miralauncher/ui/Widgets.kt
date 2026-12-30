@@ -168,6 +168,13 @@ class Widgets(private val l: LauncherActivity) {
         } catch (_: ActivityNotFoundException) { finish(item) } catch (_: SecurityException) { finish(item) }
     }
 
+    /** Whether the settings of this widget can be opened again at any time. Its app says so, which it can since Android 9. For all others they are only there while it is placed. */
+    fun settable(item: Item): Boolean = android.os.Build.VERSION.SDK_INT >= 28 && item.widgetId >= 0 &&
+        manager.getAppWidgetInfo(item.widgetId)?.let { it.configure != null && it.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0 } == true
+    /** Opens them. Whatever comes of it, the widget stays where it is. */
+    fun settings(item: Item) = try { host.startAppWidgetConfigureActivityForResult(l, item.widgetId, 0, SETTINGS, null) } catch (_: ActivityNotFoundException) { gone() } catch (_: SecurityException) { gone() }
+    private fun gone() = Toast.makeText(l, l.str(R.string.no_app_opens), Toast.LENGTH_SHORT).show()
+
     private fun finish(item: Item) { onCards.remove(item)?.let { return it(item.widgetId) }; fresh = null; l.app.store.save(item); l.rebuild() }
 
     /** The user backed out: a new widget disappears, an imported one goes back to being a placeholder. */
@@ -317,7 +324,7 @@ class Widgets(private val l: LauncherActivity) {
             return ceil(i.minWidth * cols / wide.toFloat()).toInt().coerceIn(1, cols) to
                 ceil(i.minHeight * rows / (high * .75f)).toInt().coerceIn(1, rows)
         }
-        const val CONFIGURE = 41
+        const val CONFIGURE = 41; const val SETTINGS = 42
     }
 }
 
