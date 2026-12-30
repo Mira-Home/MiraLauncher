@@ -48,7 +48,7 @@ class AliveTest {
     private fun wait(until: () -> Boolean) { for (i in 0 until 200) { settle(); if (until()) return; Thread.sleep(25) }; fail("nothing happened") }
     private fun android.view.View.said() = all().mapNotNull { (it as? android.widget.TextView)?.text?.toString()?.takeIf(String::isNotBlank) }
     private fun save(name: String, b: Bitmap) { System.getenv("PICTURES")?.let { d -> File(d, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
-    private fun part(b: Bitmap, x: Int, w: Int) = Bitmap.createBitmap(b, x, 0, w, b.height)
+    private fun part(b: Bitmap, x: Int, w: Int, h: Int = b.height) = Bitmap.createBitmap(b, x, 0, w, h)
     private fun differ(a: Bitmap, b: Bitmap, step: Int = 6): Float { var n = 0; var all = 0; for (y in 0 until a.height step step) for (x in 0 until a.width step step) { all++; val p = a.getPixel(x, y); val q = b.getPixel(x, y); if (listOf(16, 8, 0).any { abs((p shr it and 255) - (q shr it and 255)) > 6 }) n++ }; return n / all.toFloat() }
 
     // ---- A picture of the screen ----
@@ -59,6 +59,20 @@ class AliveTest {
             val d = Seam.between(a, b); assertNotNull("$name ×$wide", d); assertTrue("$name ×$wide: $d instead of $more", abs(d!! - more) <= 1)
             val again = Seam.join(listOf(a to 0, b to d)); assertEquals(w + d, again.width); assertTrue("$name ×$wide", d != more || differ(all, again) == 0f)
         }
+    }
+    /** Hiding the phone's buttons for the picture would bring up a panel of Android's, so they are taken off it afterwards. */
+    @Test fun theButtonsOfThePhoneAreTakenOff() {
+        val w = 400; val h = 800; val bar = 48
+        // Colours that change evenly come back as they were.
+        val clear = Bitmap.createBitmap(IntArray(w * h) { Color.rgb(20 + 180 * (it % w) / w, 20 + 180 * (it / w) / h, 90) }, w, h, Bitmap.Config.ARGB_8888); val white = android.graphics.Paint().apply { color = Color.WHITE }
+        fun with(draw: (android.graphics.Canvas) -> Unit) = clear.copy(Bitmap.Config.ARGB_8888, true).also { draw(android.graphics.Canvas(it)) }
+        val below = with { c -> for (x in listOf(100f, 200f, 300f)) c.drawCircle(x, h - 24f, 12f, white) }; val line = with { c -> c.drawRect(140f, h - 14f, 260f, h - 10f, white) }
+        val side = with { c -> for (y in listOf(200f, 400f, 600f)) c.drawCircle(w - 24f, y, 12f, white) }; val left = with { c -> for (y in listOf(200f, 400f, 600f)) c.drawCircle(24f, y, 12f, white) }
+        fun most(a: Bitmap) = (0 until w * h).maxOf { i -> val p = a.getPixel(i % w, i / w); val q = clear.getPixel(i % w, i / w); listOf(16, 8, 0).maxOf { abs((p shr it and 255) - (q shr it and 255)) } }
+        for ((name, x) in mapOf("below" to (below to Seam.clean(below, 0, 0, bar)), "a line" to (line to Seam.clean(line, 0, 0, 24)), "right" to (side to Seam.clean(side, 0, bar, 0)), "left" to (left to Seam.clean(left, bar, 0, 0)))) {
+            assertTrue(name, most(x.first) > 150); assertTrue("$name: ${most(x.second)}", most(x.second) <= 2); assertEquals("$name: the rest stays", 0f, differ(part(clear, bar, w - 2 * bar, h - bar), part(x.second, bar, w - 2 * bar, h - bar)), 0f)
+        }
+        assertSame("nothing to take off", clear, Seam.clean(clear, 0, 0, 0))
     }
     @Test fun whatDoesNotBelongTogetherIsLeftAlone() {
         assertNull(Seam.between(Wallpapers.paint(Wallpapers.RETRO, 300, 600), Wallpapers.paint(Wallpapers.NEON, 300, 600)))

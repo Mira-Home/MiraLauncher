@@ -4,6 +4,7 @@ import android.app.Instrumentation
 import android.app.UiAutomation
 import android.app.WallpaperManager
 import android.content.ComponentName
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
@@ -19,6 +20,7 @@ import app.miralauncher.alive.MovingPaper
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.P
 import app.miralauncher.service.ActionService
+import app.miralauncher.settings.Alive
 import app.miralauncher.settings.Paper
 import org.junit.After
 import org.junit.Assert.*
@@ -27,6 +29,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.regex.Pattern
 import kotlin.math.abs
 
 /** What only a real wallpaper behind real windows can show: the picture that Mira takes of one it does not know, and its own that moves. */
@@ -69,6 +72,8 @@ class WallpaperPhoneTest {
         var done = false; onMain { Paper.look(app) { done = true } }; wait("it cannot be read") { done }; val b = Paper.now!!.picture!!
         File(dir, "wallpaper-taken.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         assertEquals(Paper.Seen.ALL, Paper.now!!.seen); assertEquals(h, b.height); assertTrue("${b.width} for a wallpaper of $pw", abs(b.width - pw) <= w / 10)
+        // The red and the green of it change evenly, so a button of the phone would stand out.
+        for (y in h * 92 / 100 until h step 3) for (x in 0 until b.width step 5) b.getPixel(x, y).let { p -> assertTrue("$x $y ${Integer.toHexString(p)}", abs(Color.red(p) - 40 - 180 * x / pw) < 22 && abs(Color.green(p) - 40 - 180 * y / h) < 22) }
         // On both pages, the picture is where the wallpaper is.
         for (page in 0..1) {
             home(); if (page == 1) device.swipe(w * 8 / 10, h / 2, w * 2 / 10, h / 2, 12); device.waitForIdle(); Thread.sleep(1000); val now = screen("known-$page"); val at = onMain { app.backdrop.place(w, h, b.width, b.height, true)!! }
@@ -83,9 +88,17 @@ class WallpaperPhoneTest {
     @Test fun mirasOwnWallpaperMoves() {
         assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
         Film.choose(app, Film.What(Wallpapers.LAGOON, null)); val scale = device.executeShellCommand("settings get global animator_duration_scale").trim(); device.executeShellCommand("settings put global animator_duration_scale 1")
-        // Only Android's own screen may do this, or the shell.
-        eyes.adoptShellPermissionIdentity("android.permission.SET_WALLPAPER_COMPONENT")
-        try { WallpaperManager::class.java.getMethod("setWallpaperComponent", ComponentName::class.java).invoke(m, ComponentName(app, MovingPaper::class.java)) } finally { eyes.dropShellPermissionIdentity() }
+        // Only Android's own screen may do this, or the shell, which lends that to nobody before Android 10. There, the screen is used as by hand.
+        val it = ComponentName(app, MovingPaper::class.java)
+        if (Build.VERSION.SDK_INT >= 29) {
+            eyes.adoptShellPermissionIdentity("android.permission.SET_WALLPAPER_COMPONENT")
+            try { WallpaperManager::class.java.getMethod("setWallpaperComponent", ComponentName::class.java).invoke(m, it) } finally { eyes.dropShellPermissionIdentity() }
+        } else {
+            app.startActivity(Alive.set(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); fun button(name: String) = By.text(Pattern.compile("$name.*", Pattern.CASE_INSENSITIVE))
+            val set = device.wait(Until.findObject(button("set wallpaper")), 15_000); if (set == null) screen("failed-chooser"); assertNotNull("Android's screen has no button", set); set.click()
+            // Some ask where to.
+            device.wait(Until.findObject(button("home screen")), 4_000)?.click()
+        }
         wait("it is not the wallpaper") { Film.on(app) }; home(); Thread.sleep(3000)
         fun moved(a: Bitmap, b: Bitmap): Float { var n = 0; var all = 0; for (y in a.height / 5 until a.height / 2 step 7) for (x in 0 until a.width step 7) { all++; val p = a.getPixel(x, y); val q = b.getPixel(x, y); if (listOf(16, 8, 0).any { abs((p shr it and 255) - (q shr it and 255)) > 8 }) n++ }; return n / all.toFloat() }
         fun twice(name: String): Float { val a = screen(name); Thread.sleep(1500); return moved(a, screen("$name-later")) }

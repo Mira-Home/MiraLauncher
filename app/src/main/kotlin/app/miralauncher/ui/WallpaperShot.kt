@@ -9,8 +9,11 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Display
 import androidx.annotation.RequiresApi
+import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.Insets
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import app.miralauncher.backup.Wallpapers
@@ -48,14 +51,17 @@ class WallpaperShot(private val l: LauncherActivity) {
     @RequiresApi(33) private fun start() {
         val id = Paper.present(l) ?: return; busy = true; val moves = l.wallpaperMoves
         val shots = ArrayList<Bitmap>(); val at = if (moves) listOf(0f, 1f, .5f) else listOf(.5f)
-        l.root.alpha = 0f; WindowInsetsControllerCompat(l.window, l.root).hide(WindowInsetsCompat.Type.systemBars())
+        l.root.alpha = 0f
+        // The phone's buttons stay. Without them, Android would lay a panel about leaving the full screen over the wallpaper.
+        WindowInsetsControllerCompat(l.window, l.root).hide(WindowInsetsCompat.Type.statusBars())
         fun next() {
             if (!busy) return
             l.window.decorView.windowToken?.let { WallpaperManager.getInstance(l).setWallpaperOffsets(it, at[shots.size], .5f) }
             main.postDelayed({
                 val by = ActionService.instance; if (!busy) return@postDelayed; if (by == null || !l.hasWindowFocus()) return@postDelayed fail(id)
-                by.picture(l.display?.displayId ?: Display.DEFAULT_DISPLAY) { b ->
-                    if (!busy) return@picture; if (b == null || dark(b) && (Wall.main(l)?.let(Color::luminance) ?: 0f) > .02f) return@picture fail(id)
+                by.picture(l.display?.displayId ?: Display.DEFAULT_DISPLAY) { all ->
+                    if (!busy) return@picture; val bar = ViewCompat.getRootWindowInsets(l.root)?.getInsets(WindowInsetsCompat.Type.navigationBars()) ?: Insets.NONE
+                    val b = all?.let { Seam.clean(it, bar.left, bar.right, bar.bottom) }; if (b == null || dark(b) && (Wall.main(l)?.let(Color::luminance) ?: 0f) > .02f) return@picture fail(id)
                     shots += b
                     // The third is only for one so wide that its left and right have nothing in common.
                     if (shots.size == 1 && moves) next()
@@ -67,7 +73,7 @@ class WallpaperShot(private val l: LauncherActivity) {
                 }
             }, SETTLE)
         }
-        // The bars take a moment to leave.
+        // The status bar takes a moment to leave.
         main.postDelayed(::next, BARS)
     }
 
@@ -116,6 +122,21 @@ internal object Seam {
         var sum = 0L; var n = 0; var y = 0
         while (y < h) { var x = 0; while (x < w - d) { sum += abs(a[y * w + x + d] - b[y * w + x]); n++; x += step }; y += step }
         return sum / n.coerceAtLeast(1).toDouble()
+    }
+
+    /**
+     * Takes the phone's buttons, or the line for gestures, off a picture of the screen. The bar they are in is as wide as given on each side. They are in the
+     * middle of it, so what is at one edge of it goes over into what is at the other.
+     */
+    fun clean(b: Bitmap, left: Int, right: Int, bottom: Int): Bitmap = if (left <= 0 && right <= 0 && bottom <= 0) b else b.copy(Bitmap.Config.ARGB_8888, true).also { c ->
+        if (bottom in 1..c.height) clean(c, 0, c.height - bottom, c.width, bottom, false)
+        if (left in 1..c.width) clean(c, 0, 0, left, c.height, true); if (right in 1..c.width) clean(c, c.width - right, 0, right, c.height, true)
+    }
+    private fun clean(b: Bitmap, x: Int, y: Int, w: Int, h: Int, upright: Boolean) {
+        val across = if (upright) w else h; val from = across / 10; val to = across - 1 - from; if (to - from < 2) return
+        val p = IntArray(w * h).also { b.getPixels(it, 0, w, x, y, w, h) }; val step = if (upright) 1 else w
+        for (i in 0 until if (upright) h else w) { val at = if (upright) i * w else i; val a = p[at + from * step]; val z = p[at + to * step]; for (j in from + 1 until to) p[at + j * step] = ColorUtils.blendARGB(a, z, (j - from) / (to - from).toFloat()) }
+        b.setPixels(p, 0, w, x, y, w, h)
     }
 
     /** All in one, each as far to the right as it says. */

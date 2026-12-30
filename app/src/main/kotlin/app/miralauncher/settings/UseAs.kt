@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import app.miralauncher.LongScreenshots
 import app.miralauncher.R
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.str
@@ -13,6 +14,8 @@ import kotlin.concurrent.thread
 
 /** Where photo apps send a picture that the user wants to use as the wallpaper. It is seen behind their icons first, as one chosen in the settings is. */
 class UseAs : Activity() {
+    @androidx.annotation.RequiresApi(28) override fun getMainExecutor() = LongScreenshots.guard(super.getMainExecutor())
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         val uri = intent.data; if (uri == null || !Paper.settable(this)) return none()
