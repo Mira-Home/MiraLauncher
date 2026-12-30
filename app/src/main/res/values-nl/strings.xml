@@ -4,7 +4,7 @@
     <string name="settings_name">Mira-instellingen</string>
     <string name="badge_service">Meldingen en mediabediening van Mira</string>
     <string name="action_service">Gebaaracties van Mira</string>
-    <string name="action_service_description">Hiermee kunnen gebaren het scherm vergrendelen en recente apps, snelle instellingen en het aan/uit-menu openen. De inhoud van het scherm wordt niet gelezen.</string>
+    <string name="action_service_description">Hiermee kunnen gebaren het scherm vergrendelen en recente apps, snelle instellingen en het aan/uit-menu openen. De inhoud van het scherm wordt niet gelezen. Als je dat voor glas aanzet, wordt er een foto van je achtergrond gemaakt terwijl er niets anders op het scherm staat.</string>
     <string name="none">Geen</string>
     <string name="off">Uit</string>
     <string name="on">Aan</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Vereist Android 9 of nieuwer.</string>
     <string name="desktop_locked">Indeling van het startscherm vergrendeld</string>
     <string name="desktop_unlocked">Indeling van het startscherm ontgrendeld</string>
-    <string name="agree_actions">Mira gebruikt de toegankelijkheidsservice van Android om het scherm te vergrendelen, recente apps, meldingen of snelle instellingen te openen, een screenshot te maken en het aan/uit-menu te openen, als je daar een gebaar of snelkoppeling voor gebruikt.\n\nDe service kan niet zien wat er op je scherm staat. Er wordt niets verzameld en niets gedeeld.\n\nAls je akkoord gaat, worden de instellingen van Android geopend. Daar zet je het aan.</string>
+    <string name="agree_actions">Mira gebruikt de toegankelijkheidsservice van Android om het scherm te vergrendelen, recente apps, meldingen of snelle instellingen te openen, een screenshot te maken en het aan/uit-menu te openen, als je daar een gebaar of snelkoppeling voor gebruikt.\n\nDe service kijkt niet naar wat er op je scherm staat, met één uitzondering: als je ‘Glas je achtergrond laten zien’ aanzet, wordt er een foto van het startscherm gemaakt terwijl alleen de achtergrond te zien is. Die foto blijft op je telefoon. Er wordt niets verzameld en niets gedeeld.\n\nAls je akkoord gaat, worden de instellingen van Android geopend. Daar zet je het aan.</string>
     <string name="agree_notifications">Mira leest je meldingen om badges op pictogrammen te tonen, ze in menu\'s en op de eigen pagina te zetten, en te bedienen wat er wordt afgespeeld.\n\nZe blijven op je telefoon. Mira bewaart ze niet en deelt ze niet.\n\nAls je akkoord gaat, worden de instellingen van Android geopend. Daar zet je het aan.</string>
     <string name="agree">Akkoord</string>
     <string name="no_thanks">Nee, bedankt</string>
@@ -683,6 +683,17 @@
     <string name="own_icon_note">Alleen Mira zelf toont je eigen icoon. Andere launchers en de lijst met recente apps tonen het icoon van Mira dat je het laatst hebt gekozen, omdat Android apps alleen laat wisselen tussen iconen die ze zelf meebrengen.</string>
     <string name="theme_wallpaper_failed">De achtergrondfoto kon niet worden ingesteld.</string>
     <string name="wallpaper_photo">Foto kiezen</string>
+    <string name="wallpaper_use">Achtergrond achter je iconen</string>
+    <string name="wallpaper_moving">Bewegend</string>
+    <string name="moving_about">Mira\'s achtergronden in beweging, of je eigen video</string>
+    <string name="wallpaper_film">Video of gif kiezen</string>
+    <string name="wallpaper_video">Video kiezen</string>
+    <string name="wallpaper_film_about">Speelt zonder geluid, en alleen als je hem kunt zien. In batterijbesparing staat hij stil</string>
+    <string name="wallpaper_film_mine">Je eigen</string>
+    <string name="wallpaper_film_copies">Mira maakt een kopie…</string>
+    <string name="wallpaper_film_large">Dit bestand is te groot.</string>
+    <string name="wallpaper_film_still">Er beweegt niets in dit bestand, of Android kan het niet afspelen.</string>
+    <string name="wallpaper_live">Live achtergronden</string>
     <string name="wallpaper_photo_about">Bekijk hem achter je iconen voordat je hem instelt</string>
     <string name="wallpaper_apps">Andere apps voor achtergrondfoto’s</string>
     <string name="wallpaper_move">Sleep de foto om hem te verplaatsen. Knijp om te zoomen.</string>
@@ -731,6 +742,8 @@
     <string name="icon_many_n">Achtergrondkleur %1$d</string>
     <string name="glass">Glaseffect</string>
     <string name="glass_about">Een heldere rand en een glans op het dock, mappen, zoekbalk en menu\'s. Werkt het best met doorschijnende kleuren</string>
+    <string name="glass_seen">Glas je achtergrond laten zien</string>
+    <string name="glass_seen_about">Als je een nieuwe achtergrondfoto hebt, verbergt Mira even de iconen en maakt er een foto van, zodat glas die kan buigen. De foto blijft op je telefoon. Hiervoor is toegankelijkheid nodig</string>
     <string name="glass_paper">Kies je achtergrondfoto in Mira</string>
     <string name="glass_paper_about">Glas kan die dan aan de randen buigen. Android laat Mira geen achtergrondfoto zien die ergens anders is ingesteld.</string>
     <string name="search_field">Kleur van het zoekveld</string>
@@ -1062,7 +1075,7 @@
     <string name="why_home">Stel je standaard startscherm-app in.</string>
     <string name="access_notifications">Toegang tot meldingen</string>
     <string name="access_actions">Toegankelijkheid</string>
-    <string name="why_actions">Alleen nodig om met een gebaar het scherm te vergrendelen, recente apps te openen, een screenshot te maken of het aan/uit-menu te openen. Mira kan niet zien wat er op je scherm staat.</string>
+    <string name="why_actions">Alleen nodig om met een gebaar het scherm te vergrendelen, recente apps te openen, een screenshot te maken of het aan/uit-menu te openen. Laat ook glas je achtergrond zien, als je dat aanzet. Mira kijkt naar niets anders op je scherm.</string>
     <string name="access_contacts">Contacten</string>
     <string name="why_contacts">Vindt mensen als je zoekt.</string>
     <string name="access_calendar">Agenda</string>

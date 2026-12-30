@@ -63,8 +63,9 @@ Your previous Mira setup is saved before every import, and **Undo last import** 
 
 - **Permissions** are optional, and off until you turn them on. The first setup goes through them, and "Permissions" in the settings
   shows what each is for and whether it is on:
-  - Accessibility: lock the screen, open recent apps, notifications, quick settings and the power menu, and take screenshots. It cannot see
-    what is on your screen.
+  - Accessibility: lock the screen, open recent apps, notifications, quick settings and the power menu, and take screenshots. It does not
+    look at what is on your screen, with one exception: if you turn on "Let glass see your wallpaper", it takes a picture of the home screen
+    while only the wallpaper is there. That picture stays on your phone.
   - Notification access: badges, notifications in menus and on Mira's feed page, and media controls.
   - Contacts: finding people in search, with their photos.
   - Calendar: finding your upcoming events in search. Mira reads them when you open the search, forgets them when you close it,

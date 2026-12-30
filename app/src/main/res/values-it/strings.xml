@@ -4,7 +4,7 @@
     <string name="settings_name">Impostazioni di Mira</string>
     <string name="badge_service">Notifiche e controlli multimediali di Mira</string>
     <string name="action_service">Azioni dei gesti di Mira</string>
-    <string name="action_service_description">Permette ai gesti di bloccare lo schermo e aprire le app recenti, le impostazioni rapide e il menu di accensione. Non legge il contenuto dello schermo.</string>
+    <string name="action_service_description">Permette ai gesti di bloccare lo schermo e aprire le app recenti, le impostazioni rapide e il menu di accensione. Non legge il contenuto dello schermo. Se lo attivi per il vetro, fa un\'immagine dello sfondo mentre sullo schermo non c\'è altro.</string>
     <string name="none">Nessuno</string>
     <string name="off">Off</string>
     <string name="on">On</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Richiede Android 9 o versioni successive.</string>
     <string name="desktop_locked">Layout della schermata Home bloccato</string>
     <string name="desktop_unlocked">Layout della schermata Home sbloccato</string>
-    <string name="agree_actions">Mira usa il servizio di accessibilità di Android per bloccare lo schermo, aprire le app recenti, le notifiche o le impostazioni rapide, acquisire uno screenshot e aprire il menu di accensione, quando usi un gesto o una scorciatoia per farlo.\n\nNon può vedere cosa c\'è sullo schermo. Non raccoglie e non condivide nulla.\n\nSe accetti, si aprono le impostazioni di Android, dove puoi attivarlo.</string>
+    <string name="agree_actions">Mira usa il servizio di accessibilità di Android per bloccare lo schermo, aprire le app recenti, le notifiche o le impostazioni rapide, acquisire uno screenshot e aprire il menu di accensione, quando usi un gesto o una scorciatoia per farlo.\n\nNon guarda cosa c\'è sullo schermo, con un\'eccezione: se attivi “Lascia che il vetro veda lo sfondo”, fa un\'immagine della schermata Home mentre si vede solo lo sfondo. Quell\'immagine resta sul tuo telefono. Non raccoglie e non condivide nulla.\n\nSe accetti, si aprono le impostazioni di Android, dove puoi attivarlo.</string>
     <string name="agree_notifications">Mira legge le tue notifiche per mostrare i badge sulle icone, elencarle nei menu e nella propria pagina, e controllare ciò che è in riproduzione.\n\nRestano sul tuo telefono. Mira non le salva e non le condivide.\n\nSe accetti, si aprono le impostazioni di Android, dove puoi attivarlo.</string>
     <string name="agree">Accetta</string>
     <string name="no_thanks">No, grazie</string>
@@ -684,6 +684,17 @@
     <string name="own_icon_note">Solo Mira mostra la tua icona. Gli altri launcher e l\'elenco delle app recenti mostrano l\'ultima icona di Mira che hai scelto, perché Android permette alle app di passare solo tra le icone che hanno con sé.</string>
     <string name="theme_wallpaper_failed">Impossibile impostare lo sfondo.</string>
     <string name="wallpaper_photo">Scegli una foto</string>
+    <string name="wallpaper_use">Sfondo dietro le tue icone</string>
+    <string name="wallpaper_moving">In movimento</string>
+    <string name="moving_about">Gli sfondi di Mira in movimento, o un tuo video</string>
+    <string name="wallpaper_film">Scegli un video o una GIF</string>
+    <string name="wallpaper_video">Scegli un video</string>
+    <string name="wallpaper_film_about">Va senza audio, e solo mentre puoi vederlo. Con il risparmio energetico resta fermo</string>
+    <string name="wallpaper_film_mine">Il tuo</string>
+    <string name="wallpaper_film_copies">Mira sta facendo una copia…</string>
+    <string name="wallpaper_film_large">Questo file è troppo grande.</string>
+    <string name="wallpaper_film_still">In questo file non si muove nulla, oppure Android non può riprodurlo.</string>
+    <string name="wallpaper_live">Sfondi animati</string>
     <string name="wallpaper_photo_about">Guardala dietro le tue icone prima di impostarla</string>
     <string name="wallpaper_apps">Altre app per gli sfondi</string>
     <string name="wallpaper_move">Trascina la foto per spostarla. Pizzica per ingrandirla o ridurla.</string>
@@ -732,6 +743,8 @@
     <string name="icon_many_n">Colore di sfondo %1$d</string>
     <string name="glass">Effetto vetro</string>
     <string name="glass_about">Un bordo luminoso e un riflesso su dock, cartelle, barra di ricerca e menu. Rende meglio con colori semitrasparenti</string>
+    <string name="glass_seen">Lascia che il vetro veda lo sfondo</string>
+    <string name="glass_seen_about">Quando hai un nuovo sfondo, Mira nasconde le icone per un momento e ne fa un\'immagine, così il vetro può piegarlo. L\'immagine resta sul tuo telefono. Richiede l\'accessibilità</string>
     <string name="glass_paper">Scegli il tuo sfondo in Mira</string>
     <string name="glass_paper_about">Così il vetro può piegarlo lungo i bordi. Android non permette a Mira di vedere uno sfondo impostato altrove.</string>
     <string name="search_field">Colore del campo di ricerca</string>
@@ -1083,7 +1096,7 @@
     <string name="why_home">Imposta la tua app Home predefinita.</string>
     <string name="access_notifications">Accesso alle notifiche</string>
     <string name="access_actions">Accessibilità</string>
-    <string name="why_actions">Serve solo per bloccare lo schermo, aprire le app recenti, acquisire uno screenshot o aprire il menu di accensione con un gesto. Mira non può vedere cosa c\'è sullo schermo.</string>
+    <string name="why_actions">Serve solo per bloccare lo schermo, aprire le app recenti, acquisire uno screenshot o aprire il menu di accensione con un gesto. Permette anche al vetro di vedere lo sfondo, se lo attivi. Mira non guarda nient\'altro sullo schermo.</string>
     <string name="access_contacts">Contatti</string>
     <string name="why_contacts">Trova le persone quando cerchi.</string>
     <string name="access_calendar">Calendario</string>

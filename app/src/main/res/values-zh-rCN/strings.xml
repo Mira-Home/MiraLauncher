@@ -4,7 +4,7 @@
     <string name="settings_name">Mira 设置</string>
     <string name="badge_service">Mira 通知和媒体控制</string>
     <string name="action_service">Mira 手势操作</string>
-    <string name="action_service_description">让手势可以锁定屏幕，以及打开最近用过的应用、快捷设置和电源菜单。不会读取屏幕内容。</string>
+    <string name="action_service_description">让手势可以锁定屏幕，以及打开最近用过的应用、快捷设置和电源菜单。不会读取屏幕内容。如果您为玻璃开启此功能，它会在屏幕上没有其他内容时拍下您的壁纸。</string>
     <string name="none">无</string>
     <string name="off">关闭</string>
     <string name="on">开启</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">需要 Android 9 或更高版本。</string>
     <string name="desktop_locked">主屏幕布局已锁定</string>
     <string name="desktop_unlocked">主屏幕布局已解锁</string>
-    <string name="agree_actions">Mira 使用 Android 的无障碍服务，在您通过手势或快捷方式操作时锁定屏幕、打开最近用过的应用、通知或快捷设置、截取屏幕截图以及打开电源菜单。\n\n该服务无法看到您屏幕上的内容，不收集也不分享任何信息。\n\n如果您同意，将打开 Android 的设置，您可以在那里开启此服务。</string>
+    <string name="agree_actions">Mira 使用 Android 的无障碍服务，在您通过手势或快捷方式操作时锁定屏幕、打开最近用过的应用、通知或快捷设置、截取屏幕截图以及打开电源菜单。\n\n该服务不会查看您屏幕上的内容，只有一个例外：如果您开启“让玻璃看到您的壁纸”，它会在主屏幕上只有壁纸时拍下主屏幕。这张图片只留在您的手机上。该服务不收集也不分享任何信息。\n\n如果您同意，将打开 Android 的设置，您可以在那里开启此服务。</string>
     <string name="agree_notifications">Mira 会读取您的通知，以便在图标上显示标记、在菜单和 Mira 自己的页面中列出通知，以及控制正在播放的内容。\n\n通知只保留在您的手机上。Mira 不会存储或分享通知。\n\n如果您同意，将打开 Android 的设置，您可以在那里开启此权限。</string>
     <string name="agree">同意</string>
     <string name="no_thanks">不用了</string>
@@ -682,6 +682,17 @@
     <string name="own_icon_note">只有 Mira 自己会显示您自己的图标。其他启动器和最近用过的应用列表会显示您上次选择的 Mira 图标，因为 Android 只允许应用在自带的图标之间切换。</string>
     <string name="theme_wallpaper_failed">无法设置壁纸。</string>
     <string name="wallpaper_photo">选择照片</string>
+    <string name="wallpaper_use">图标后面的壁纸</string>
+    <string name="wallpaper_moving">动态</string>
+    <string name="moving_about">动起来的 Mira 壁纸，或您自己的视频</string>
+    <string name="wallpaper_film">选择视频或 GIF</string>
+    <string name="wallpaper_video">选择视频</string>
+    <string name="wallpaper_film_about">静音播放，并且只在您能看到时播放。省电模式下保持静止</string>
+    <string name="wallpaper_film_mine">您自己的</string>
+    <string name="wallpaper_film_copies">Mira 正在制作副本…</string>
+    <string name="wallpaper_film_large">此文件太大。</string>
+    <string name="wallpaper_film_still">此文件中没有动态内容，或 Android 无法播放。</string>
+    <string name="wallpaper_live">动态壁纸</string>
     <string name="wallpaper_photo_about">设置前先看看它在图标后面的效果</string>
     <string name="wallpaper_apps">其他壁纸应用</string>
     <string name="wallpaper_move">拖动可移动照片，双指张合可缩放。</string>
@@ -730,6 +741,8 @@
     <string name="icon_many_n">背景颜色 %1$d</string>
     <string name="glass">玻璃效果</string>
     <string name="glass_about">为停靠栏、文件夹、搜索栏和菜单添加明亮的边缘和光泽。搭配半透明颜色效果最佳</string>
+    <string name="glass_seen">让玻璃看到您的壁纸</string>
+    <string name="glass_seen_about">有新壁纸时，Mira 会暂时隐藏图标并拍下壁纸，好让玻璃折射它。图片只留在您的手机上。需要无障碍服务</string>
     <string name="glass_paper">在 Mira 中选择您的壁纸</string>
     <string name="glass_paper_about">这样玻璃就能在边缘处折射壁纸。Android 不允许 Mira 查看在其他地方设置的壁纸。</string>
     <string name="search_field">搜索框颜色</string>
@@ -1041,7 +1054,7 @@
     <string name="why_home">选择默认主屏幕应用。</string>
     <string name="access_notifications">通知使用权</string>
     <string name="access_actions">无障碍</string>
-    <string name="why_actions">仅在通过手势锁定屏幕、打开最近用过的应用、截取屏幕截图或打开电源菜单时需要。Mira 无法看到您屏幕上的内容。</string>
+    <string name="why_actions">仅在通过手势锁定屏幕、打开最近用过的应用、截取屏幕截图或打开电源菜单时需要。如果您开启相应选项，它还能让玻璃看到您的壁纸。Mira 不会查看您屏幕上的其他内容。</string>
     <string name="access_contacts">联系人</string>
     <string name="why_contacts">在您搜索时查找联系人。</string>
     <string name="access_calendar">日历</string>

@@ -5,7 +5,7 @@
     <string name="settings_name">Mira Settings</string>
     <string name="badge_service">Mira notifications and media controls</string>
     <string name="action_service">Mira gesture actions</string>
-    <string name="action_service_description">Lets gestures lock the screen, open recent apps, quick settings and the power menu. It does not read screen content.</string>
+    <string name="action_service_description">Lets gestures lock the screen, open recent apps, quick settings and the power menu. It does not read screen content. If you turn that on for glass, it takes a picture of your wallpaper while nothing else is on the screen.</string>
 
     <!-- General -->
 
@@ -155,7 +155,7 @@
     <string name="desktop_locked">Home screen layout locked</string>
     <string name="desktop_unlocked">Home screen layout unlocked</string>
     <!-- Shown before Android's own switch. Google Play asks for these words, so please keep everything they say. -->
-    <string name="agree_actions">Mira uses Android\'s accessibility service to lock the screen, open recent apps, notifications or quick settings, take a screenshot and open the power menu, when you use a gesture or shortcut for that.\n\nIt cannot see what is on your screen. It collects nothing and shares nothing.\n\nIf you agree, Android\'s settings open, where you turn it on.</string>
+    <string name="agree_actions">Mira uses Android\'s accessibility service to lock the screen, open recent apps, notifications or quick settings, take a screenshot and open the power menu, when you use a gesture or shortcut for that.\n\nIt does not look at what is on your screen, with one exception: if you turn on “Let glass see your wallpaper”, it takes a picture of the home screen while only the wallpaper is there. That picture stays on your phone. It collects nothing and shares nothing.\n\nIf you agree, Android\'s settings open, where you turn it on.</string>
     <string name="agree_notifications">Mira reads your notifications to show badges on icons, to list them in menus and on its own page, and to control what is playing.\n\nThey stay on your phone. Mira neither stores nor shares them.\n\nIf you agree, Android\'s settings open, where you turn it on.</string>
     <string name="agree">Agree</string>
     <string name="no_thanks">No thanks</string>
@@ -840,6 +840,17 @@
     <string name="own_icon_note">Only Mira itself shows your own icon. Other launchers and the list of recent apps show the last of Mira\'s icons that you chose, because Android only lets apps switch between icons they came with.</string>
     <string name="theme_wallpaper_failed">The wallpaper could not be set.</string>
     <string name="wallpaper_photo">Choose a photo</string>
+    <string name="wallpaper_use">Wallpaper behind your icons</string>
+    <string name="wallpaper_moving">Moving</string>
+    <string name="moving_about">Mira\'s wallpapers in motion, or your own video</string>
+    <string name="wallpaper_film">Choose a video or GIF</string>
+    <string name="wallpaper_video">Choose a video</string>
+    <string name="wallpaper_film_about">It plays without sound, and only while you can see it. In battery saver it stays still</string>
+    <string name="wallpaper_film_mine">Your own</string>
+    <string name="wallpaper_film_copies">Mira is making a copy…</string>
+    <string name="wallpaper_film_large">This file is too large.</string>
+    <string name="wallpaper_film_still">Nothing moves in this file, or Android cannot play it.</string>
+    <string name="wallpaper_live">Live wallpapers</string>
     <string name="wallpaper_photo_about">See it behind your icons before you set it</string>
     <string name="wallpaper_apps">Other wallpaper apps</string>
     <string name="wallpaper_move">Drag the photo to move it. Pinch to zoom.</string>
@@ -892,6 +903,8 @@
     <string name="icon_many_n">Background colour %1$d</string>
     <string name="glass">Glass effect</string>
     <string name="glass_about">A bright edge and a sheen on the dock, folders, search bar and menus. Works best with see-through colours</string>
+    <string name="glass_seen">Let glass see your wallpaper</string>
+    <string name="glass_seen_about">When you have a new wallpaper, Mira hides its icons for a moment and takes a picture of it, so that glass can bend it. The picture stays on your phone. Needs accessibility</string>
     <string name="glass_paper">Choose your wallpaper in Mira</string>
     <string name="glass_paper_about">Glass can then bend it at its edges. Android does not let Mira see a wallpaper that was set elsewhere.</string>
     <string name="search_field">Search field colour</string>
@@ -1255,7 +1268,7 @@
     <string name="why_home">Set your default home app.</string>
     <string name="access_notifications">Notification access</string>
     <string name="access_actions">Accessibility</string>
-    <string name="why_actions">Needed only to lock the screen, open recent apps, take a screenshot or open the power menu with a gesture. Mira cannot see what is on your screen.</string>
+    <string name="why_actions">Needed only to lock the screen, open recent apps, take a screenshot or open the power menu with a gesture, and for glass to see your wallpaper if you turn that on. Mira does not look at anything else on your screen.</string>
     <string name="access_contacts">Contacts</string>
     <string name="why_contacts">Finds people when you search.</string>
     <string name="access_calendar">Calendar</string>

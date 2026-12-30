@@ -4,7 +4,7 @@
     <string name="settings_name">Paramètres de Mira</string>
     <string name="badge_service">Notifications et contrôles multimédias de Mira</string>
     <string name="action_service">Actions gestuelles de Mira</string>
-    <string name="action_service_description">Permet aux gestes de verrouiller l’écran et d’ouvrir les applis récentes, les réglages rapides et le menu Marche/Arrêt. Ne lit pas le contenu de l’écran.</string>
+    <string name="action_service_description">Permet aux gestes de verrouiller l’écran et d’ouvrir les applis récentes, les réglages rapides et le menu Marche/Arrêt. Ne lit pas le contenu de l’écran. Si vous l’activez pour le verre, prend une image de votre fond d’écran quand rien d’autre n’est à l’écran.</string>
     <string name="none">Aucun</string>
     <string name="off">Désactivé</string>
     <string name="on">Activé</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Nécessite Android 9 ou version ultérieure.</string>
     <string name="desktop_locked">Disposition de l’écran d’accueil verrouillée</string>
     <string name="desktop_unlocked">Disposition de l’écran d’accueil déverrouillée</string>
-    <string name="agree_actions">Mira utilise le service d’accessibilité d’Android pour verrouiller l’écran, ouvrir les applis récentes, les notifications ou les réglages rapides, prendre une capture d’écran et ouvrir le menu Marche/Arrêt, quand vous utilisez un geste ou un raccourci pour cela.\n\nIl ne peut pas voir ce qui est sur votre écran. Il ne collecte rien et ne partage rien.\n\nSi vous acceptez, les paramètres d’Android s’ouvrent pour que vous puissiez l’activer.</string>
+    <string name="agree_actions">Mira utilise le service d’accessibilité d’Android pour verrouiller l’écran, ouvrir les applis récentes, les notifications ou les réglages rapides, prendre une capture d’écran et ouvrir le menu Marche/Arrêt, quand vous utilisez un geste ou un raccourci pour cela.\n\nIl ne regarde pas ce qui est sur votre écran, à une exception près : si vous activez « Laisser le verre voir votre fond d’écran », il prend une image de l’écran d’accueil quand seul le fond d’écran est visible. Cette image reste sur votre téléphone. Il ne collecte rien et ne partage rien.\n\nSi vous acceptez, les paramètres d’Android s’ouvrent pour que vous puissiez l’activer.</string>
     <string name="agree_notifications">Mira lit vos notifications pour afficher des badges sur les icônes, les lister dans les menus et sur sa propre page, et contrôler ce qui est en cours de lecture.\n\nElles restent sur votre téléphone. Mira ne les enregistre pas et ne les partage pas.\n\nSi vous acceptez, les paramètres d’Android s’ouvrent pour que vous puissiez l’activer.</string>
     <string name="agree">Accepter</string>
     <string name="no_thanks">Non merci</string>
@@ -684,6 +684,17 @@
     <string name="own_icon_note">Votre propre icône n’est visible que dans Mira. Les autres lanceurs et la liste des applis récentes affichent la dernière icône de Mira que vous avez choisie, car Android ne laisse les applis passer que d’une icône fournie à une autre.</string>
     <string name="theme_wallpaper_failed">Impossible d’appliquer le fond d’écran.</string>
     <string name="wallpaper_photo">Choisir une photo</string>
+    <string name="wallpaper_use">Fond derrière vos icônes</string>
+    <string name="wallpaper_moving">En mouvement</string>
+    <string name="moving_about">Les fonds d’écran de Mira en mouvement, ou votre propre vidéo</string>
+    <string name="wallpaper_film">Choisir une vidéo ou un GIF</string>
+    <string name="wallpaper_video">Choisir une vidéo</string>
+    <string name="wallpaper_film_about">Lecture sans le son, et seulement quand vous pouvez la voir. En économie d’énergie, elle reste immobile</string>
+    <string name="wallpaper_film_mine">Le vôtre</string>
+    <string name="wallpaper_film_copies">Mira fait une copie…</string>
+    <string name="wallpaper_film_large">Ce fichier est trop volumineux.</string>
+    <string name="wallpaper_film_still">Rien ne bouge dans ce fichier, ou Android ne peut pas le lire.</string>
+    <string name="wallpaper_live">Fonds d’écran animés</string>
     <string name="wallpaper_photo_about">Voyez-la derrière vos icônes avant de l’appliquer</string>
     <string name="wallpaper_apps">Autres applications de fonds d’écran</string>
     <string name="wallpaper_move">Faites glisser la photo pour la déplacer. Pincez pour zoomer.</string>
@@ -732,6 +743,8 @@
     <string name="icon_many_n">Couleur d’arrière-plan %1$d</string>
     <string name="glass">Effet de verre</string>
     <string name="glass_about">Un bord lumineux et un reflet sur le dock, les dossiers, la barre de recherche et les menus. Rend mieux avec des couleurs translucides</string>
+    <string name="glass_seen">Laisser le verre voir votre fond d’écran</string>
+    <string name="glass_seen_about">Quand vous avez un nouveau fond d’écran, Mira masque ses icônes un instant et en prend une image, pour que le verre puisse le déformer. L’image reste sur votre téléphone. Nécessite l’accessibilité</string>
     <string name="glass_paper">Choisir votre fond d’écran dans Mira</string>
     <string name="glass_paper_about">Le verre peut alors le déformer sur ses bords. Android ne laisse pas Mira voir un fond d’écran appliqué ailleurs.</string>
     <string name="search_field">Couleur du champ de recherche</string>
@@ -1083,7 +1096,7 @@
     <string name="why_home">Définissez votre appli d’accueil par défaut.</string>
     <string name="access_notifications">Accès aux notifications</string>
     <string name="access_actions">Accessibilité</string>
-    <string name="why_actions">Nécessaire uniquement pour verrouiller l’écran, ouvrir les applis récentes, prendre une capture d’écran ou ouvrir le menu Marche/Arrêt par un geste. Mira ne peut pas voir ce qui est sur votre écran.</string>
+    <string name="why_actions">Nécessaire uniquement pour verrouiller l’écran, ouvrir les applis récentes, prendre une capture d’écran ou ouvrir le menu Marche/Arrêt par un geste. Permet aussi au verre de voir votre fond d’écran, si vous l’activez. Mira ne regarde rien d’autre sur votre écran.</string>
     <string name="access_contacts">Contacts</string>
     <string name="why_contacts">Trouve des personnes quand vous faites une recherche.</string>
     <string name="access_calendar">Agenda</string>

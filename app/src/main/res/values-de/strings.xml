@@ -4,7 +4,7 @@
     <string name="settings_name">Mira-Einstellungen</string>
     <string name="badge_service">Mira: Benachrichtigungen und Mediensteuerung</string>
     <string name="action_service">Mira: Gestenaktionen</string>
-    <string name="action_service_description">Damit können Gesten den Bildschirm sperren und die zuletzt verwendeten Apps, die Schnelleinstellungen und das Ein/Aus-Menü öffnen. Bildschirminhalte werden nicht gelesen.</string>
+    <string name="action_service_description">Damit können Gesten den Bildschirm sperren und die zuletzt verwendeten Apps, die Schnelleinstellungen und das Ein/Aus-Menü öffnen. Bildschirminhalte werden nicht gelesen. Wenn du das für Glas einschaltest, wird ein Bild deines Hintergrunds gemacht, während sonst nichts auf dem Bildschirm ist.</string>
     <string name="none">Keine</string>
     <string name="off">Aus</string>
     <string name="on">An</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Benötigt Android 9 oder neuer.</string>
     <string name="desktop_locked">Layout des Startbildschirms gesperrt</string>
     <string name="desktop_unlocked">Layout des Startbildschirms entsperrt</string>
-    <string name="agree_actions">Mira nutzt die Bedienungshilfen von Android, um den Bildschirm zu sperren, die zuletzt verwendeten Apps, Benachrichtigungen oder Schnelleinstellungen zu öffnen, einen Screenshot zu erstellen und das Ein/Aus-Menü zu öffnen, wenn du dafür eine Geste oder Verknüpfung verwendest.\n\nMira kann damit nicht sehen, was auf deinem Bildschirm ist. Es wird nichts gesammelt und nichts weitergegeben.\n\nWenn du zustimmst, öffnen sich die Einstellungen von Android. Dort schaltest du es ein.</string>
+    <string name="agree_actions">Mira nutzt die Bedienungshilfen von Android, um den Bildschirm zu sperren, die zuletzt verwendeten Apps, Benachrichtigungen oder Schnelleinstellungen zu öffnen, einen Screenshot zu erstellen und das Ein/Aus-Menü zu öffnen, wenn du dafür eine Geste oder Verknüpfung verwendest.\n\nMira schaut damit nicht an, was auf deinem Bildschirm ist, mit einer Ausnahme: Wenn du „Glas dein Hintergrundbild sehen lassen“ einschaltest, macht Mira ein Bild vom Startbildschirm, während nur der Hintergrund zu sehen ist. Dieses Bild bleibt auf deinem Handy. Es wird nichts gesammelt und nichts weitergegeben.\n\nWenn du zustimmst, öffnen sich die Einstellungen von Android. Dort schaltest du es ein.</string>
     <string name="agree_notifications">Mira liest deine Benachrichtigungen, um Punkte auf Symbolen zu zeigen, sie in Menüs und auf der eigenen Seite aufzulisten und die Wiedergabe zu steuern.\n\nSie bleiben auf deinem Telefon. Mira speichert sie nicht und gibt sie nicht weiter.\n\nWenn du zustimmst, öffnen sich die Einstellungen von Android. Dort schaltest du es ein.</string>
     <string name="agree">Zustimmen</string>
     <string name="no_thanks">Nein danke</string>
@@ -683,6 +683,17 @@
     <string name="own_icon_note">Dein eigenes Symbol zeigt nur Mira selbst. Andere Launcher und die Liste der zuletzt verwendeten Apps zeigen das Symbol, das du zuletzt von Miras Symbolen gewählt hast, denn Android lässt Apps nur zwischen Symbolen wechseln, die sie mitbringen.</string>
     <string name="theme_wallpaper_failed">Das Hintergrundbild konnte nicht festgelegt werden.</string>
     <string name="wallpaper_photo">Foto auswählen</string>
+    <string name="wallpaper_use">Hintergrund hinter deinen Symbolen</string>
+    <string name="wallpaper_moving">Bewegt</string>
+    <string name="moving_about">Miras Hintergrundbilder in Bewegung oder dein eigenes Video</string>
+    <string name="wallpaper_film">Video oder GIF auswählen</string>
+    <string name="wallpaper_video">Video auswählen</string>
+    <string name="wallpaper_film_about">Läuft ohne Ton und nur, solange du es sehen kannst. Im Energiesparmodus steht es still</string>
+    <string name="wallpaper_film_mine">Dein eigenes</string>
+    <string name="wallpaper_film_copies">Mira macht eine Kopie…</string>
+    <string name="wallpaper_film_large">Diese Datei ist zu groß.</string>
+    <string name="wallpaper_film_still">In dieser Datei bewegt sich nichts, oder Android kann sie nicht abspielen.</string>
+    <string name="wallpaper_live">Live-Hintergründe</string>
     <string name="wallpaper_photo_about">Vor dem Festlegen hinter deinen Symbolen ansehen</string>
     <string name="wallpaper_apps">Andere Apps für Hintergrundbilder</string>
     <string name="wallpaper_move">Ziehe das Foto, um es zu verschieben. Zum Zoomen zwei Finger verwenden.</string>
@@ -731,6 +742,8 @@
     <string name="icon_many_n">Hintergrundfarbe %1$d</string>
     <string name="glass">Glaseffekt</string>
     <string name="glass_about">Eine helle Kante und ein Schimmer auf Dock, Ordnern, Suchleiste und Menüs. Wirkt am besten mit durchscheinenden Farben</string>
+    <string name="glass_seen">Glas dein Hintergrundbild sehen lassen</string>
+    <string name="glass_seen_about">Wenn du ein neues Hintergrundbild hast, blendet Mira kurz seine Symbole aus und macht ein Bild davon, damit Glas es brechen kann. Das Bild bleibt auf deinem Handy. Braucht die Bedienungshilfen</string>
     <string name="glass_paper">Hintergrundbild in Mira auswählen</string>
     <string name="glass_paper_about">Dann kann Glas es an seinen Rändern brechen. Ein Hintergrundbild, das anderswo festgelegt wurde, lässt Android Mira nicht sehen.</string>
     <string name="search_field">Farbe des Suchfelds</string>
@@ -1062,7 +1075,7 @@
     <string name="why_home">Lege deinen Standard-Launcher fest.</string>
     <string name="access_notifications">Benachrichtigungszugriff</string>
     <string name="access_actions">Bedienungshilfen</string>
-    <string name="why_actions">Nur nötig, um mit einer Geste den Bildschirm zu sperren, die zuletzt verwendeten Apps zu öffnen, einen Screenshot zu erstellen oder das Ein/Aus-Menü zu öffnen. Mira kann nicht sehen, was auf deinem Bildschirm ist.</string>
+    <string name="why_actions">Nur nötig, um mit einer Geste den Bildschirm zu sperren, die zuletzt verwendeten Apps zu öffnen, einen Screenshot zu erstellen oder das Ein/Aus-Menü zu öffnen. Wenn du das einschaltest, sieht Glas damit auch dein Hintergrundbild. Etwas anderes auf deinem Bildschirm schaut Mira nicht an.</string>
     <string name="access_contacts">Kontakte</string>
     <string name="why_contacts">Findet Personen, wenn du suchst.</string>
     <string name="access_calendar">Kalender</string>

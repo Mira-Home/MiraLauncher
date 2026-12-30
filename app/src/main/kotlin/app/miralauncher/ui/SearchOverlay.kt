@@ -268,7 +268,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     /** The other places to search, which look like the apps above them. One line of them has to do, unless the user asks for more. */
     private fun elsewhere(q: String, main: String) {
         val all = Engines.keys(l, prefs).filter { it != main && Engines.isOn(prefs, it) }; if (all.isEmpty()) return
-        results.addView(TextView(l).apply { text = str(R.string.search_with); textSize = 13f; setTextColor(fg); alpha = .7f; setPadding(dp(20), dp(12), dp(20), dp(6)) })
+        results.addView(TextView(l).apply { text = str(R.string.search_with); textAlignment = View.TEXT_ALIGNMENT_VIEW_START; textSize = 13f; setTextColor(fg); alpha = .7f; setPadding(dp(20), dp(12), dp(20), dp(6)) })
         val cols = prefs.drawerColumns(l); val style = CellStyle(l, prefs, P.drawerCell, ground, named = true); val box = LinearLayout(l).apply { id = R.id.search_places; orientation = VERTICAL }; put(PLACES, box)
         fun cell(b: Bitmap, name: String, told: String, act: () -> Unit) = IconView(l, style).apply { icon = b; label = name; contentDescription = told; setOnClickListener { act() } }
         fun fill() {

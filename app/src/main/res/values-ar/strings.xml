@@ -4,7 +4,7 @@
     <string name="settings_name">إعدادات Mira</string>
     <string name="badge_service">إشعارات Mira وعناصر التحكّم في الوسائط</string>
     <string name="action_service">إجراءات إيماءات Mira</string>
-    <string name="action_service_description">تتيح للإيماءات قفل الشاشة وفتح التطبيقات الأخيرة والإعدادات السريعة وقائمة التشغيل. لا تتم قراءة محتوى الشاشة.</string>
+    <string name="action_service_description">تتيح للإيماءات قفل الشاشة وفتح التطبيقات الأخيرة والإعدادات السريعة وقائمة التشغيل. لا تتم قراءة محتوى الشاشة. وإذا فعّلت ذلك للزجاج، فإنها تلتقط صورة لخلفية الشاشة عندما لا يظهر على الشاشة شيء آخر.</string>
     <string name="none">بلا</string>
     <string name="off">إيقاف</string>
     <string name="on">تفعيل</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">يتطلب Android 9 أو إصدارًا أحدث.</string>
     <string name="desktop_locked">تم قفل تنسيق الشاشة الرئيسية</string>
     <string name="desktop_unlocked">تم إلغاء قفل تنسيق الشاشة الرئيسية</string>
-    <string name="agree_actions">يستخدم Mira خدمة تسهيل الاستخدام في Android لقفل الشاشة وفتح التطبيقات الأخيرة أو الإشعارات أو الإعدادات السريعة وأخذ لقطات شاشة وفتح قائمة التشغيل، عند استخدامك إيماءة أو اختصارًا لذلك.\n\nلا يمكن للخدمة رؤية ما على شاشتك. وهي لا تجمع أي شيء ولا تشاركه.\n\nفي حال الموافقة، ستُفتح إعدادات Android حيث يمكنك تفعيلها.</string>
+    <string name="agree_actions">يستخدم Mira خدمة تسهيل الاستخدام في Android لقفل الشاشة وفتح التطبيقات الأخيرة أو الإشعارات أو الإعدادات السريعة وأخذ لقطات شاشة وفتح قائمة التشغيل، عند استخدامك إيماءة أو اختصارًا لذلك.\n\nلا تنظر الخدمة إلى ما على شاشتك، باستثناء حالة واحدة: إذا فعّلت «السماح للزجاج برؤية الخلفية»، فإنها تلتقط صورة للشاشة الرئيسية عندما لا تظهر عليها إلا الخلفية. تبقى هذه الصورة على هاتفك. ولا تجمع الخدمة أي شيء ولا تشاركه.\n\nفي حال الموافقة، ستُفتح إعدادات Android حيث يمكنك تفعيلها.</string>
     <string name="agree_notifications">يقرأ Mira إشعاراتك لعرض الشارات على الرموز، وإدراج الإشعارات في القوائم وفي صفحته الخاصة، والتحكّم في ما يتم تشغيله.\n\nتبقى الإشعارات على هاتفك. لا يخزّنها Mira ولا يشاركها.\n\nفي حال الموافقة، ستُفتح إعدادات Android حيث يمكنك تفعيل ذلك.</string>
     <string name="agree">أوافق</string>
     <string name="no_thanks">لا، شكرًا</string>
@@ -687,6 +687,17 @@
     <string name="own_icon_note">لا يظهر الرمز الذي اخترته بنفسك إلا في Mira. أما المشغّلات الأخرى وقائمة التطبيقات الأخيرة فتعرض آخر رمز اخترته من رموز Mira، لأن Android لا يسمح للتطبيقات بالتبديل إلا بين الرموز المرفقة بها.</string>
     <string name="theme_wallpaper_failed">تعذّر ضبط خلفية الشاشة.</string>
     <string name="wallpaper_photo">اختيار صورة</string>
+    <string name="wallpaper_use">خلفية خلف رموزك</string>
+    <string name="wallpaper_moving">متحركة</string>
+    <string name="moving_about">خلفيات Mira وهي تتحرك، أو فيديو من اختيارك</string>
+    <string name="wallpaper_film">اختيار فيديو أو صورة GIF</string>
+    <string name="wallpaper_video">اختيار فيديو</string>
+    <string name="wallpaper_film_about">يُعرض بلا صوت، وفقط عندما يمكنك رؤيته. ويبقى ثابتًا في وضع توفير البطارية</string>
+    <string name="wallpaper_film_mine">من اختيارك</string>
+    <string name="wallpaper_film_copies">يُنشئ Mira نسخة…</string>
+    <string name="wallpaper_film_large">هذا الملف كبير جدًا.</string>
+    <string name="wallpaper_film_still">لا شيء يتحرك في هذا الملف، أو لا يستطيع Android تشغيله.</string>
+    <string name="wallpaper_live">خلفيات متحركة</string>
     <string name="wallpaper_photo_about">شاهِدها خلف رموزك قبل ضبطها</string>
     <string name="wallpaper_apps">تطبيقات خلفيات أخرى</string>
     <string name="wallpaper_move">اسحب الصورة لتحريكها. باعِد بين إصبعيك أو قرّبهما لتغيير حجمها.</string>
@@ -735,6 +746,8 @@
     <string name="icon_many_n">لون الخلفية %1$d</string>
     <string name="glass">تأثير الزجاج</string>
     <string name="glass_about">حافة مضيئة ولمعان على شريط الإرساء والمجلّدات وشريط البحث والقوائم. يبدو أفضل مع الألوان شبه الشفافة</string>
+    <string name="glass_seen">السماح للزجاج برؤية الخلفية</string>
+    <string name="glass_seen_about">عندما تكون لديك خلفية جديدة، يُخفي Mira رموزه للحظة ويلتقط صورة لها، ليتمكّن الزجاج من ثنيها. تبقى الصورة على هاتفك. يحتاج إلى خدمة تسهيل الاستخدام</string>
     <string name="glass_paper">اختيار خلفيتك في Mira</string>
     <string name="glass_paper_about">يمكن للزجاج عندئذٍ أن يثنيها عند حوافه. لا يسمح Android لتطبيق Mira برؤية خلفية تم ضبطها في مكان آخر.</string>
     <string name="search_field">لون مربّع البحث</string>
@@ -1146,7 +1159,7 @@
     <string name="why_home">اختَر تطبيق الشاشة الرئيسية التلقائي.</string>
     <string name="access_notifications">الوصول إلى الإشعارات</string>
     <string name="access_actions">تسهيل الاستخدام</string>
-    <string name="why_actions">لا يلزم إلا لقفل الشاشة أو فتح التطبيقات الأخيرة أو أخذ لقطات شاشة أو فتح قائمة التشغيل بإيماءة. لا يمكن لتطبيق Mira رؤية ما على شاشتك.</string>
+    <string name="why_actions">لا يلزم إلا لقفل الشاشة أو فتح التطبيقات الأخيرة أو أخذ لقطات شاشة أو فتح قائمة التشغيل بإيماءة. وتتيح أيضًا للزجاج رؤية خلفيتك إذا فعّلت ذلك. لا ينظر Mira إلى أي شيء آخر على شاشتك.</string>
     <string name="access_contacts">جهات الاتصال</string>
     <string name="why_contacts">يعثر على الأشخاص عند البحث.</string>
     <string name="access_calendar">التقويم</string>

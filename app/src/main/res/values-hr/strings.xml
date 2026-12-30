@@ -4,7 +4,7 @@
     <string name="settings_name">Postavke aplikacije Mira</string>
     <string name="badge_service">Obavijesti i upravljanje medijima za Miru</string>
     <string name="action_service">Radnje pokreta za Miru</string>
-    <string name="action_service_description">Omogućuje pokretima zaključavanje zaslona i otvaranje nedavnih aplikacija, brzih postavki i izbornika napajanja. Ne čita sadržaj zaslona.</string>
+    <string name="action_service_description">Omogućuje pokretima zaključavanje zaslona i otvaranje nedavnih aplikacija, brzih postavki i izbornika napajanja. Ne čita sadržaj zaslona. Ako to uključite za staklo, snima vašu pozadinsku sliku dok na zaslonu nema ničega drugog.</string>
     <string name="none">Ništa</string>
     <string name="off">Isključeno</string>
     <string name="on">Uključeno</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Potreban je Android 9 ili noviji.</string>
     <string name="desktop_locked">Raspored početnog zaslona je zaključan</string>
     <string name="desktop_unlocked">Raspored početnog zaslona je otključan</string>
-    <string name="agree_actions">Mira koristi Androidovu uslugu pristupačnosti za zaključavanje zaslona, otvaranje nedavnih aplikacija, obavijesti ili brzih postavki, snimanje zaslona i otvaranje izbornika napajanja kada za to upotrijebite pokret ili prečac.\n\nUsluga ne može vidjeti što je na vašem zaslonu. Ništa ne prikuplja i ništa ne dijeli.\n\nAko se slažete, otvorit će se postavke Androida, gdje je možete uključiti.</string>
+    <string name="agree_actions">Mira koristi Androidovu uslugu pristupačnosti za zaključavanje zaslona, otvaranje nedavnih aplikacija, obavijesti ili brzih postavki, snimanje zaslona i otvaranje izbornika napajanja kada za to upotrijebite pokret ili prečac.\n\nUsluga ne gleda što je na vašem zaslonu, uz jednu iznimku: ako uključite „Neka staklo vidi vašu pozadinu”, snima početni zaslon dok je na njemu samo pozadina. Ta slika ostaje na vašem telefonu. Ništa ne prikuplja i ništa ne dijeli.\n\nAko se slažete, otvorit će se postavke Androida, gdje je možete uključiti.</string>
     <string name="agree_notifications">Mira čita vaše obavijesti kako bi prikazala značke na ikonama, navela obavijesti u izbornicima i na vlastitoj stranici te upravljala reprodukcijom.\n\nOne ostaju na vašem telefonu. Mira ih ne pohranjuje i ne dijeli.\n\nAko se slažete, otvorit će se postavke Androida, gdje to možete uključiti.</string>
     <string name="agree">Slažem se</string>
     <string name="no_thanks">Ne, hvala</string>
@@ -684,6 +684,17 @@
     <string name="own_icon_note">Vašu vlastitu ikonu prikazuje samo Mira. Drugi pokretači i popis nedavnih aplikacija prikazuju onu od Mirinih ikona koju ste zadnju odabrali jer Android aplikacijama dopušta prebacivanje samo između ikona s kojima su došle.</string>
     <string name="theme_wallpaper_failed">Pozadinska slika nije se mogla postaviti.</string>
     <string name="wallpaper_photo">Odaberite fotografiju</string>
+    <string name="wallpaper_use">Pozadina iza vaših ikona</string>
+    <string name="wallpaper_moving">U pokretu</string>
+    <string name="moving_about">Mirine pozadinske slike u pokretu ili vaš videozapis</string>
+    <string name="wallpaper_film">Odaberite videozapis ili GIF</string>
+    <string name="wallpaper_video">Odaberite videozapis</string>
+    <string name="wallpaper_film_about">Prikazuje se bez zvuka i samo dok ga možete vidjeti. U štednji baterije miruje</string>
+    <string name="wallpaper_film_mine">Vaša</string>
+    <string name="wallpaper_film_copies">Mira izrađuje kopiju…</string>
+    <string name="wallpaper_film_large">Ova je datoteka prevelika.</string>
+    <string name="wallpaper_film_still">U ovoj se datoteci ništa ne miče ili je Android ne može prikazati.</string>
+    <string name="wallpaper_live">Žive pozadine</string>
     <string name="wallpaper_photo_about">Pogledajte je iza svojih ikona prije postavljanja</string>
     <string name="wallpaper_apps">Druge aplikacije za pozadinske slike</string>
     <string name="wallpaper_move">Povucite fotografiju da biste je pomaknuli. Za zumiranje upotrijebite dva prsta.</string>
@@ -732,6 +743,8 @@
     <string name="icon_many_n">Boja pozadine %1$d</string>
     <string name="glass">Efekt stakla</string>
     <string name="glass_about">Svijetli rub i sjaj na doku, mapama, traci za pretraživanje i izbornicima. Najbolje izgleda s poluprozirnim bojama</string>
+    <string name="glass_seen">Neka staklo vidi vašu pozadinu</string>
+    <string name="glass_seen_about">Kad imate novu pozadinsku sliku, Mira nakratko sakrije svoje ikone i snimi je, kako bi je staklo moglo savijati. Slika ostaje na vašem telefonu. Treba pristupačnost</string>
     <string name="glass_paper">Odaberite pozadinsku sliku u Miri</string>
     <string name="glass_paper_about">Staklo je tada može savijati na rubovima. Android ne dopušta Miri da vidi pozadinsku sliku postavljenu drugdje.</string>
     <string name="search_field">Boja polja za pretraživanje</string>
@@ -1083,7 +1096,7 @@
     <string name="why_home">Postavite zadanu aplikaciju početnog zaslona.</string>
     <string name="access_notifications">Pristup obavijestima</string>
     <string name="access_actions">Pristupačnost</string>
-    <string name="why_actions">Potrebno samo za zaključavanje zaslona, otvaranje nedavnih aplikacija, snimanje zaslona ili otvaranje izbornika napajanja pokretom. Mira ne može vidjeti što je na vašem zaslonu.</string>
+    <string name="why_actions">Potrebno samo za zaključavanje zaslona, otvaranje nedavnih aplikacija, snimanje zaslona ili otvaranje izbornika napajanja pokretom. Omogućuje i staklu da vidi vašu pozadinsku sliku, ako to uključite. Mira ne gleda ništa drugo na vašem zaslonu.</string>
     <string name="access_contacts">Kontakti</string>
     <string name="why_contacts">Pronalazi osobe kad pretražujete.</string>
     <string name="access_calendar">Kalendar</string>

@@ -4,7 +4,7 @@
     <string name="settings_name">Agordoj de Mira</string>
     <string name="badge_service">Sciigoj kaj aŭdvidaj regiloj de Mira</string>
     <string name="action_service">Gestaj agoj de Mira</string>
-    <string name="action_service_description">Ebligas, ke gestoj ŝlosu la ekranon kaj malfermu lastajn aplikaĵojn, rapidajn agordojn kaj la ŝaltmenuon. La enhavo de la ekrano ne estas legata.</string>
+    <string name="action_service_description">Ebligas, ke gestoj ŝlosu la ekranon kaj malfermu lastajn aplikaĵojn, rapidajn agordojn kaj la ŝaltmenuon. La enhavo de la ekrano ne estas legata. Se vi ŝaltas tion por vitro, ĝi faras bildon de via ekranfono, dum nenio alia estas sur la ekrano.</string>
     <string name="none">Neniu</string>
     <string name="off">Malŝaltita</string>
     <string name="on">Ŝaltita</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Necesas Android 9 aŭ pli nova.</string>
     <string name="desktop_locked">La aranĝo de la hejmekrano estas ŝlosita</string>
     <string name="desktop_unlocked">La aranĝo de la hejmekrano estas malŝlosita</string>
-    <string name="agree_actions">Mira uzas la alireblecan servon de Android por ŝlosi la ekranon, malfermi lastajn aplikaĵojn, sciigojn aŭ rapidajn agordojn, fari ekrankopion kaj malfermi la ŝaltmenuon, kiam vi uzas geston aŭ ŝparvojon por tio.\n\nĜi ne povas vidi, kio estas sur via ekrano. Ĝi kolektas nenion kaj kunhavigas nenion.\n\nSe vi konsentas, malfermiĝas la agordoj de Android, kie vi ŝaltas ĝin.</string>
+    <string name="agree_actions">Mira uzas la alireblecan servon de Android por ŝlosi la ekranon, malfermi lastajn aplikaĵojn, sciigojn aŭ rapidajn agordojn, fari ekrankopion kaj malfermi la ŝaltmenuon, kiam vi uzas geston aŭ ŝparvojon por tio.\n\nĜi ne rigardas, kio estas sur via ekrano, kun unu escepto: se vi ŝaltas “Lasi vitron vidi vian ekranfonon”, ĝi faras bildon de la hejmekrano, dum nur la ekranfono estas tie. Tiu bildo restas en via telefono. Ĝi kolektas nenion kaj kunhavigas nenion.\n\nSe vi konsentas, malfermiĝas la agordoj de Android, kie vi ŝaltas ĝin.</string>
     <string name="agree_notifications">Mira legas viajn sciigojn por montri insignojn sur piktogramoj, listigi ilin en menuoj kaj sur sia propra paĝo, kaj regi la ludatan sonon.\n\nIli restas en via telefono. Mira nek konservas nek kunhavigas ilin.\n\nSe vi konsentas, malfermiĝas la agordoj de Android, kie vi ŝaltas ĝin.</string>
     <string name="agree">Konsenti</string>
     <string name="no_thanks">Ne, dankon</string>
@@ -683,6 +683,17 @@
     <string name="own_icon_note">Nur Mira mem montras vian propran piktogramon. Aliaj lanĉiloj kaj la listo de lastaj aplikaĵoj montras tiun el la piktogramoj de Mira, kiun vi laste elektis, ĉar Android permesas al aplikaĵoj ŝanĝi nur inter piktogramoj, kiujn ili kunportas.</string>
     <string name="theme_wallpaper_failed">Ne eblis apliki la ekranfonon.</string>
     <string name="wallpaper_photo">Elekti foton</string>
+    <string name="wallpaper_use">Fono malantaŭ viaj piktogramoj</string>
+    <string name="wallpaper_moving">Moviĝantaj</string>
+    <string name="moving_about">La ekranfonoj de Mira en movo, aŭ via propra video</string>
+    <string name="wallpaper_film">Elekti videon aŭ GIF-on</string>
+    <string name="wallpaper_video">Elekti videon</string>
+    <string name="wallpaper_film_about">Ĝi ludas sen sono, kaj nur dum vi povas vidi ĝin. En ŝparreĝimo ĝi restas senmova</string>
+    <string name="wallpaper_film_mine">Via propra</string>
+    <string name="wallpaper_film_copies">Mira faras kopion…</string>
+    <string name="wallpaper_film_large">Ĉi tiu dosiero estas tro granda.</string>
+    <string name="wallpaper_film_still">Nenio moviĝas en ĉi tiu dosiero, aŭ Android ne povas ludi ĝin.</string>
+    <string name="wallpaper_live">Vivaj ekranfonoj</string>
     <string name="wallpaper_photo_about">Vidu ĝin malantaŭ viaj piktogramoj, antaŭ ol apliki ĝin</string>
     <string name="wallpaper_apps">Aliaj aplikaĵoj por ekranfonoj</string>
     <string name="wallpaper_move">Trenu la foton por movi ĝin. Pinĉu por zomi.</string>
@@ -731,6 +742,8 @@
     <string name="icon_many_n">Fonkoloro %1$d</string>
     <string name="glass">Vitra efekto</string>
     <string name="glass_about">Hela rando kaj brilo sur la doko, dosierujoj, serĉobreto kaj menuoj. Plej bele kun duontravideblaj koloroj</string>
+    <string name="glass_seen">Lasi vitron vidi vian ekranfonon</string>
+    <string name="glass_seen_about">Kiam vi havas novan ekranfonon, Mira momente kaŝas siajn piktogramojn kaj faras bildon de ĝi, por ke vitro povu fleksi ĝin. La bildo restas en via telefono. Bezonas alireblecon</string>
     <string name="glass_paper">Elekti vian ekranfonon en Mira</string>
     <string name="glass_paper_about">Tiam vitro povas fleksi ĝin ĉe siaj randoj. Android ne lasas Mira vidi ekranfonon, kiu estis aplikita aliloke.</string>
     <string name="search_field">Koloro de la serĉokampo</string>
@@ -1062,7 +1075,7 @@
     <string name="why_home">Elektu vian aprioran hejmaplikaĵon.</string>
     <string name="access_notifications">Aliro al sciigoj</string>
     <string name="access_actions">Alirebleco</string>
-    <string name="why_actions">Necesas nur por ŝlosi la ekranon, malfermi lastajn aplikaĵojn, fari ekrankopiojn aŭ malfermi la ŝaltmenuon per gesto. Mira ne povas vidi, kio estas sur via ekrano.</string>
+    <string name="why_actions">Necesas nur por ŝlosi la ekranon, malfermi lastajn aplikaĵojn, fari ekrankopiojn aŭ malfermi la ŝaltmenuon per gesto. Ĝi ankaŭ lasas vitron vidi vian ekranfonon, se vi ŝaltas tion. Mira rigardas nenion alian sur via ekrano.</string>
     <string name="access_contacts">Kontaktoj</string>
     <string name="why_contacts">Trovas homojn, kiam vi serĉas.</string>
     <string name="access_calendar">Kalendaro</string>

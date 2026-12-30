@@ -10,10 +10,10 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** Draws the wallpapers of Mira's own themes, in any size. A place counts from 0 to 1 both ways, a length in widths of a phone. The same one comes out the same each time. */
-internal class Scene(private val b: Bitmap) {
+internal class Scene(private val b: Bitmap, /** Without what [app.miralauncher.alive.Scenery] draws anew each time. */ private val moving: Boolean = false) {
     private val c = Canvas(b); private val w = b.width.toFloat(); private val h = b.height.toFloat()
     /** The width of a phone, on a screen that is wider too. */
-    private val u = maxOf(minOf(w, h * .56f), w * .5f)
+    private val u = unit(w, h)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
 
     private fun Long.c() = toInt()
@@ -136,11 +136,17 @@ internal class Scene(private val b: Bitmap) {
         fun y(k: String) = h * .235f - at.getValue(k).second * s
         line(0xFF9DB2EE.c().at(.34f), .0026f); for (k in listOf("al", "lm", "mx", "xg", "ga", "gd", "do", "oz", "zh", "he", "ei", "eb", "bt", "tz")) c.drawLine(x(k.take(1)), y(k.take(1)), x(k.drop(1)), y(k.drop(1)), p)
         for ((k, _) in at) if (k != "o") { val big = if (k in "ab") 1.5f else 1f; glow(x(k) / w, y(k) / h, .03f * big, 0x90C6D4FF, add = true); plain(0xFFEFF3FF.c()); c.drawCircle(x(k), y(k), .0062f * big * u, p) }
-        val mx = x("o") / w; val my = y("o") / h; glow(mx, my, .5f, 0x55FF9A4A, add = true); glow(mx, my, .17f, 0xC0FFB35C, add = true)
-        plain(-1); for ((turn, long) in listOf(0f to .15f, 90f to .15f, 45f to .06f, 135f to .06f)) { c.save(); c.rotate(turn, mx * w, my * h); p.shader = LinearGradient(mx * w - long * u, 0f, mx * w + long * u, 0f, intArrayOf(0x00FFD9A0, 0xFFFFE8C4.c(), 0x00FFD9A0), null, Shader.TileMode.CLAMP)
-            c.drawPath(Path().apply { moveTo(mx * w - long * u, my * h); lineTo(mx * w, my * h - .0055f * u); lineTo(mx * w + long * u, my * h); lineTo(mx * w, my * h + .0055f * u); close() }, p); c.restore() }
-        disc(mx, my, .021f, 0xFFFFDCA4); disc(mx, my, .013f, 0xFFFFF6E6)
+        if (!moving) mira(w, h).let { star(it.first, it.second, u) }
         land(swell(31, .9f, .07f, .7f), 0xFF141B38, 0xFF0B1024); land(swell(44, .955f, .05f, .9f), 0xFF0C1228, 0xFF070B1A)
+    }
+
+    /** Mira itself, in the middle of its glow. [u]: the width of a phone. */
+    fun star(x: Float, y: Float, u: Float) {
+        fun light(r: Float, color: Int) { plain(-1); p.xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN); p.shader = RadialGradient(x, y, r * u, intArrayOf(color, ColorUtils.setAlphaComponent(color, Color.alpha(color) * 2 / 5), color and 0xFFFFFF), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP); c.drawCircle(x, y, r * u, p); p.xfermode = null }
+        light(.5f, 0x55FF9A4A); light(.17f, 0xC0FFB35C.c())
+        plain(-1); for ((turn, long) in listOf(0f to .15f, 90f to .15f, 45f to .06f, 135f to .06f)) { c.save(); c.rotate(turn, x, y); p.shader = LinearGradient(x - long * u, 0f, x + long * u, 0f, intArrayOf(0x00FFD9A0, 0xFFFFE8C4.c(), 0x00FFD9A0), null, Shader.TileMode.CLAMP)
+            c.drawPath(Path().apply { moveTo(x - long * u, y); lineTo(x, y - .0055f * u); lineTo(x + long * u, y); lineTo(x, y + .0055f * u); close() }, p); c.restore() }
+        plain(0xFFFFDCA4.c()); c.drawCircle(x, y, .021f * u, p); plain(0xFFFFF6E6.c()); c.drawCircle(x, y, .013f * u, p)
     }
 
     // ---- Aurora ----
@@ -163,7 +169,7 @@ internal class Scene(private val b: Bitmap) {
         plain(-1)
     }
     private fun aurora() {
-        sky(0f to 0xFF040716, .35f to 0xFF081430, .74f to 0xFF0F3546); stars(4, 330, .7f)
+        sky(0f to 0xFF040716, .35f to 0xFF081430, .74f to 0xFF0F3546); if (!moving) stars(4, 330, .7f)
         glow(.3f, .3f, .85f, 0x3020C890, add = true); glow(.85f, .12f, .8f, 0x38703BD0, add = true); glow(.6f, .68f, .7f, 0x3428D0A0, add = true)
         ribbon(21, .6f, -.05f, .5f, .7f, 0xFF2BE0A0, 0xFF1FA8A0, 0xFF3A5CC8, .14f); ribbon(9, .42f, .3f, 1.15f, 1f, 0xFF4DFFB0, 0xFF1FDB8E, 0xFF9A3FF0, .3f)
         val shore = .8f; val far = crags(27, .755f, .2f); val snow = land(far, 0xFF9CC3CC, 0xFF1D4753, shore)
@@ -241,7 +247,7 @@ internal class Scene(private val b: Bitmap) {
         }
         grow(w * 1.03f, h * .035f, 2.75f, u * 1.05f, .03f, 0); grow(w * 1.04f, h * .16f, 2.95f, u * .62f, .017f, 1); grow(-.03f * w, h * 1.0f, -.42f, u * .7f, .02f, 1)
         for ((x, y, s) in buds) flower(x, y, s * u, r.nextFloat() * 72, .55f * r.nextFloat())
-        repeat((34 * w / u).toInt()) { c.save(); c.translate(r.nextFloat() * w, (.12f + .85f * r.nextFloat()) * h); c.rotate(r.nextFloat() * 360); val s = (.012f + .016f * r.nextFloat()) * u; c.scale(1f, .45f + .5f * r.nextFloat()); plain((if (r.nextBoolean()) 0xFFF7A8C4 else 0xFFFFF4F7).c().at(.55f + .4f * r.nextFloat()))
+        if (!moving) repeat((34 * w / u).toInt()) { c.save(); c.translate(r.nextFloat() * w, (.12f + .85f * r.nextFloat()) * h); c.rotate(r.nextFloat() * 360); val s = (.012f + .016f * r.nextFloat()) * u; c.scale(1f, .45f + .5f * r.nextFloat()); plain((if (r.nextBoolean()) 0xFFF7A8C4 else 0xFFFFF4F7).c().at(.55f + .4f * r.nextFloat()))
             c.drawPath(Path().apply { moveTo(0f, s); cubicTo(-s, s * .4f, -s * .8f, -s, -s * .15f, -s); lineTo(0f, -s * .8f); lineTo(s * .15f, -s); cubicTo(s * .8f, -s, s, s * .4f, 0f, s); close() }, p); c.restore() }
     }
 
@@ -273,7 +279,7 @@ internal class Scene(private val b: Bitmap) {
     // ---- Neon ----
 
     private fun neon() {
-        val y = .6f; sky(0f to 0xFF0B0418, .3f to 0xFF240A48, .52f to 0xFF6A1470, .6f to 0xFFD0307E, to = 1f); stars(12, 170, .45f)
+        val y = HORIZON; sky(0f to 0xFF0B0418, .3f to 0xFF240A48, .52f to 0xFF6A1470, .6f to 0xFFD0307E, to = 1f); stars(12, 170, .45f)
         glow(.5f, .43f, .85f, 0x70FF3D9A, add = true); val r = .31f * u; val cy = .43f * h
         c.save(); val holes = Path().apply { for (i in 0..6) { val t = cy - r * .12f + i * r * .175f; addRect(0f, t, w, t + r * (.022f + .016f * i), Path.Direction.CW) } }; c.clipOutPath(holes)
         plain(-1); p.shader = LinearGradient(0f, cy - r, 0f, cy + r, intArrayOf(0xFFFFE66D.c(), 0xFFFF9A4D.c(), 0xFFFF3D8B.c(), 0xFFC02CC8.c()), null, Shader.TileMode.CLAMP); c.drawCircle(w / 2, cy, r, p); c.restore(); p.shader = null
@@ -281,7 +287,7 @@ internal class Scene(private val b: Bitmap) {
         plain(-1); p.shader = LinearGradient(0f, y * h, 0f, h, 0xFF2B0B55.c(), 0xFF090214.c(), Shader.TileMode.CLAMP); c.drawRect(0f, y * h, w, h, p); p.shader = null
         c.save(); c.clipRect(0f, y * h, w, h)
         for ((wide, on) in listOf(.012f to .12f, .0032f to .85f)) { val k = 0xFF2DE2F0.c()
-            for (i in 0..13) { val t = (i / 13f).pow(2.3f); line(k.at(on * (.35f + .65f * t.pow(.4f))), wide * (.5f + .8f * t)); c.drawLine(0f, (y + (1 - y) * t) * h, w, (y + (1 - y) * t) * h, p) }
+            if (!moving) for (i in 0..13) { val t = (i / 13f).pow(2.3f); line(k.at(on * (.35f + .65f * t.pow(.4f))), wide * (.5f + .8f * t)); c.drawLine(0f, (y + (1 - y) * t) * h, w, (y + (1 - y) * t) * h, p) }
             for (i in -16..16) { line(k.at(on * .75f), wide * .8f); val f = i / 16f; c.drawLine(w / 2 + f * u * .95f, y * h, w / 2 + f * u * 5.2f, h, p) } }
         c.restore(); glow(.5f, y, .5f, 0x66FF6FC0, add = true); line(0xFFFFB3E6.c(), .004f); c.drawLine(0f, y * h, w, y * h, p)
     }
@@ -316,5 +322,13 @@ internal class Scene(private val b: Bitmap) {
             else { moveTo(w + d, cy - q); lineTo(cx, cy - q); arcTo(RectF(cx - q, cy - q, cx + q, cy + q), 270f, -90f); lineTo(cx - q, h + d) } }, p) } }
         bow(w * .36f, h * .2f, .16f * u, true); bow(w * .86f, h * .95f, .06f * u, false)
         disc(.17f, .1f, .1f, 0xFFE4683F); val r = Random(2); repeat((1500 * w / u).toInt()) { plain((if (r.nextBoolean()) 0xFF7A3B2A else 0xFFFFFFFF).c().at(.05f + .06f * r.nextFloat())); c.drawCircle(r.nextFloat() * w, r.nextFloat() * h, .0016f * u, p) }
+    }
+
+    companion object {
+        fun unit(w: Float, h: Float) = maxOf(minOf(w, h * .56f), w * .5f)
+        /** Where the star Mira is on its wallpaper: at 2.32 hours and three degrees south. */
+        fun mira(w: Float, h: Float) = (.0215f * unit(w, h)).let { s -> w * .5f - (2.32f - 1.68f) * 15 * s to h * .235f + 3 * s }
+        /** How far down the ground of [neon] begins. */
+        const val HORIZON = .6f
     }
 }

@@ -58,6 +58,8 @@ object P {
     val infiniteScroll = pref("desktop_infinite_scroll", false)
     val wallpaperScroll = pref("wallpaper_scroll", "ON")
     val wallpaperZoom = pref("wallpaper_zoom", true)
+    /** Whether glass may have a picture of the screen while only the wallpaper is there. */
+    val wallpaperSeen = pref("wallpaper_seen", false)
     val indicator = pref("page_indicator", "DOTS")
     val indicatorColor = pref("page_indicator_color", Color.WHITE)
     val desktopLock = pref("desktop_lock", false)

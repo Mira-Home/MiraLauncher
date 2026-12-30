@@ -157,6 +157,8 @@ class LauncherActivity : AppCompatActivity() {
             override fun end(upSpeed: Float, cancelled: Boolean) = drawer.settle(upSpeed, cancelled)
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, i ->
+            // The bars are only gone for a moment.
+            if (shot.busy) return@setOnApplyWindowInsetsListener i
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = i.getInsets(WindowInsetsCompat.Type.ime())
             val bottom = b.bottom + raisedButtons(i)
@@ -234,7 +236,13 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     /** Glass needs to know the wallpaper that is behind it. */
-    private fun bend() = app.backdrop.refresh(look.glass || Dress.glassy(app.prefs[P.widgetStyle]) || app.store.items.any { Dress.glassy(it.look) } || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR"))
+    internal fun bend() = app.backdrop.refresh(look.glass || Dress.glassy(app.prefs[P.widgetStyle]) || app.store.items.any { Dress.glassy(it.look) } || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR")) { if (inFront) shot.take() }
+    /** Takes a picture of the wallpaper where there is no other way to know it. */
+    private val shot = WallpaperShot(this)
+    /** Whether nothing but the home screen is there to be seen, and nobody is touching it. */
+    internal val alone get() = inFront && hasWindowFocus() && layers() == 0 && wayBack == null && held == null && !root.touched && !dirty && root.height > 0 && app.backdrop.back == 0f && !root.isLayoutRequested
+    internal val wallpaperMoves get() = movedTo(0f) != null
+    internal fun scrollWallpaper() = scrollWallpaper(workspace.position)
     /** Everything that is written on a see-through colour may have to change along with the wallpaper. */
     internal fun wallpaperIs(now: android.app.WallpaperColors?) {
         val before = look.inks(this); Wall.are(now); if (inFront) applyBars(); bend()
@@ -305,7 +313,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
-        inFront = false
+        inFront = false; shot.stop()
         Clock.update(this, false)
         feed?.onPause()
         super.onPause()
@@ -323,7 +331,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     override fun onNewIntent(i: Intent) {
-        super.onNewIntent(i)
+        super.onNewIntent(i); shot.stop()
         i.getStringExtra(EXTRA_TARGET)?.let { actions.open(Launchable.parse(it)); return }
         i.getStringExtra(EXTRA_PREVIEW)?.let { page -> return preview(page, i.getIntExtra(EXTRA_AT, 0)) }
         if (i.action != Intent.ACTION_MAIN || i.hasExtra(Updated.EXTRA_BACK)) return
@@ -954,8 +962,8 @@ class LauncherActivity : AppCompatActivity() {
             id = name; text = str(words); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(22), 0, dp(22), 0); elevation = dp(24).toFloat()
             background = Look.pressable(color, dp(24).toFloat()); setOnClickListener { act() }
         }
-        val back = pill(R.string.back_to_settings, R.id.way_back, 0xF0232D4D.toInt()) {
-            endPreview()
+        val back = pill(if (at == ELSEWHERE) android.R.string.cancel else R.string.back_to_settings, R.id.way_back, 0xF0232D4D.toInt()) {
+            endPreview(); if (at == ELSEWHERE) return@pill
             val to = Intent(this, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, if (page == TRIAL) "themes" else page).putExtra(SettingsScreen.EXTRA_AT, at)
             if (tried == null) startActivity(to) else startActivities(arrayOf(to.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_TRIED, true)))
         }
@@ -1420,7 +1428,7 @@ class LauncherActivity : AppCompatActivity() {
             // Whatever the finger is about to bring up: its clocks are drawn by then.
             if (e.actionMasked == MotionEvent.ACTION_DOWN) app.icons.behind().let { if (it.isNotEmpty()) app.icons.tick(only = it) }
             lastX = e.x; lastY = e.y
-            if (e.actionMasked == MotionEvent.ACTION_DOWN) { touched = true; downX = e.x; downY = e.y }
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) { shot.stop(); touched = true; downX = e.x; downY = e.y }
             else if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
                 touched = false
                 // A tap beside a dock that slid in sends it away again.
@@ -1611,6 +1619,8 @@ class LauncherActivity : AppCompatActivity() {
         const val TRIAL = "trial"
         /** The page of settings for wallpapers, and a look at one of them. */
         const val PAPER = "wallpaper"
+        /** Instead of how far the settings were scrolled: the picture came from another app. */
+        const val ELSEWHERE = -1
         const val EXTRA_PREVIEW = "app.miralauncher.PREVIEW"
         const val EXTRA_AT = "app.miralauncher.AT"
     }

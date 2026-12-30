@@ -15,6 +15,13 @@ lines that were added since the one before it, and a release lists all of its se
 - Small icons can reach over the border of their folder: Settings › Folders › Shape and color › Keep icons inside the border.
 - You choose what the menu next to the tabs of the app drawer has, and in which order: Settings › App drawer › Search bar › What the menu has.
 - A drawer folder or tab you deleted can be brought back with "Undo".
+- Wallpapers that move: seven of Mira's own, such as falling petals in Blossom or an aurora that sways, or your own video, GIF or WebP. They only move while you
+  can see them, and stand still in battery saver. GIF and WebP need Android 9.
+- Live wallpapers from other apps are listed on the wallpaper page, each with its picture.
+- Glass can bend a wallpaper that you set in another app. With "Let glass see your wallpaper", Mira hides its icons for a moment and takes a picture of
+  it, whenever there is a new one. It is off at first, needs the accessibility service and Android 13, and the picture stays on your phone.
+- Glass also bends the wallpaper your phone came with, without you having to do anything.
+- Mira is there when a photo app asks what to use a picture as. You see it behind your icons first.
 
 ### Changed
 

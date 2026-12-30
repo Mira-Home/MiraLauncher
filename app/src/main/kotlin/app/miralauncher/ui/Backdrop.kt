@@ -45,8 +45,8 @@ import kotlin.math.sqrt
  */
 class Backdrop(private val app: App) {
     /** The wallpaper, and the same out of focus: a little, and so far that nothing in it draws the eye away from words. */
-    private class Seen(val id: Int, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap, /** How wide the screen was. On its side, the picture is larger, and so is all that is out of focus. */ val wide: Int) { /** Whether it only counts as dark once it is dimmed. */ val sways = sways(sharp); /** Whether Android has found it to be neither light nor dark. */ var neither = false }
-    private var seen: Seen? = null; private var working: Pair<Int, Int>? = null
+    private class Seen(val id: Int, /** What it was made from. */ val from: Bitmap, /** Taken of the screen, so all that Android does to the wallpaper there is already in it. */ val taken: Boolean, /** A live wallpaper keeps its size. Android only has a picture step back. */ val stays: Boolean, val sharp: Bitmap, val soft: Bitmap, val far: Bitmap, /** How wide the screen was. On its side, the picture is larger, and so is all that is out of focus. */ val wide: Int) { /** Whether it only counts as dark once it is dimmed. */ val sways = sways(sharp); /** Whether Android has found it to be neither light nor dark. */ var neither = false }
+    private var seen: Seen? = null; private var working: Pair<Bitmap, Int>? = null
 
     /** How far the wallpaper has moved along with the pages, from 0 at its left to 1 at its right. */
     var moved = .5f
@@ -75,13 +75,13 @@ class Backdrop(private val app: App) {
     }
     /** Whether this phone is known to do that. Android has a switch for it that apps cannot see. It is on in Android 17. In 15 and 16 it was off at first. */
     private var asDimmed = false
-    private fun tone(s: Seen): ColorFilter? = if (dim == 0f || s === instead) null else (255 * (1 - dim)).roundToInt().let { LightingColorFilter(Color.rgb(it, it, it), 0) }
+    private fun tone(s: Seen): ColorFilter? = if (dim == 0f || s === instead || s.taken) null else (255 * (1 - dim)).roundToInt().let { LightingColorFilter(Color.rgb(it, it, it), 0) }
 
     /** Another picture that is shown in place of the wallpaper for now. It fills the screen, and stays where it is. */
     fun stand(p: Bitmap?) {
         if (Build.VERSION.SDK_INT < 33 || p == null && instead == null) return
         instead = null; asked = p; all(); if (p == null) return
-        val main = Handler(app.mainLooper); thread(name = "glass") { val s = seen(-1, p); main.post { if (asked === p && s != null) { instead = s; all() } } }
+        val main = Handler(app.mainLooper); thread(name = "glass") { val s = seen(-1, p, taken = false, stays = false); main.post { if (asked === p && s != null) { instead = s; all() } } }
     }
     private var instead: Seen? = null; private var asked: Bitmap? = null
 
@@ -90,22 +90,23 @@ class Backdrop(private val app: App) {
     /** One by one, not as a list: Android can clear away what is no longer shown at any moment, also between counting them and taking the first. */
     private fun all() { for (v in glasses.keys) v.invalidate() }
 
-    /** Finds out whether there is a copy of the present wallpaper. [on]: whether any glass needs it. */
-    fun refresh(on: Boolean) {
+    /** Finds out whether there is a copy of the present wallpaper. [on]: whether any glass needs it. If so, [looked] is told once that is known. */
+    fun refresh(on: Boolean, looked: () -> Unit = {}) {
         if (Build.VERSION.SDK_INT < 33) return
         if (!on) { if (seen != null) { seen = null; all() }; return }
         dim = dimmed()
         Paper.look(app) {
-            val now = Paper.now; val p = now?.picture; val job = now?.let { it.id to wide() }
-            if (p == null) { if (seen != null) { seen = null; all() } } else if (seen?.let { it.id to it.wide } != job && working != job) {
+            val now = Paper.now; val p = now?.picture; val job = p?.let { it to wide() }
+            if (p == null) { if (seen != null) { seen = null; all() } } else if (seen?.let { it.from to it.wide } != job && working != job) {
                 working = job; val main = Handler(app.mainLooper)
-                thread(name = "glass") { val s = seen(now.id, p); main.post { if (working == job) { working = null; seen = s; dim = dimmed(); all() } } }
+                thread(name = "glass") { val s = seen(now.id, p, now.seen != null, now.alive); main.post { if (working == job) { working = null; seen = s; dim = dimmed(); all() } } }
             }
+            looked()
         }
     }
 
     private fun wide() = app.resources.displayMetrics.widthPixels
-    private fun seen(id: Int, p: Bitmap) = try { soften(p, SMALLER, SOFT).let { Seen(id, p, it, soften(it, 2, FAR), wide()) } } catch (_: OutOfMemoryError) { null }
+    private fun seen(id: Int, p: Bitmap, taken: Boolean, stays: Boolean) = try { soften(p, SMALLER, SOFT).let { Seen(id, p, taken, stays, p, it, soften(it, 2, FAR), wide()) } } catch (_: OutOfMemoryError) { null }
 
     /** The picture out of focus by [much], in dp, and [less] times as small: each point is the mean of those around it. */
     private fun soften(p: Bitmap, less: Int, much: Float): Bitmap {
@@ -133,12 +134,13 @@ class Backdrop(private val app: App) {
     /**
      * Where on the picture a point of the screen is: that times the first number, plus the second and the third. Android has the picture fill the
      * screen, moves it along with the pages if it is wider, shows the middle of it if it is higher, as on a phone on its side, and then makes
-     * the whole a little larger around the middle, which it takes back as the wallpaper steps back.
+     * the whole a little larger around the middle, which it takes back as the wallpaper steps back. A picture [taken] of the screen is already
+     * that large. It is as high as the screen was, and says nothing about how the wallpaper lies there after the phone was turned.
      */
-    fun place(w: Int, h: Int, pw: Int, ph: Int): FloatArray? {
-        if (w <= 0 || h <= 0) return null
+    fun place(w: Int, h: Int, pw: Int, ph: Int, taken: Boolean = false, stays: Boolean = false): FloatArray? {
+        if (w <= 0 || h <= 0 || taken && ph != h) return null
         val s = max(w / pw.toFloat(), h / ph.toFloat()); val x0 = -(pw * s - w) * if (asked != null) .5f else moved; val y0 = -(ph * s - h) / 2
-        val z = if (asked != null) 1f else LARGEST + (1 - LARGEST) * back
+        val z = if (asked != null || stays) 1f else (LARGEST + (1 - LARGEST) * back) / if (taken) LARGEST else 1f
         return floatArrayOf(1 / (z * s), (w / 2f * (1 - 1 / z) - x0) / s, (h / 2f * (1 - 1 / z) - y0) / s)
     }
 
@@ -251,7 +253,7 @@ class Backdrop(private val app: App) {
         // Remembered even if there is nothing to be seen yet, to be told as soon as there is.
         val now = spot(v); glasses[v] = now; val s = instead ?: seen?.takeIf { asked == null } ?: return null; if (away || !c.isHardwareAccelerated) return null
         // What is drawn may be in the middle of a wallpaper that reaches under the bars at the edges, so this takes the whole screen.
-        val (w, h) = v.rootView.let { it.width to it.height }; val p = place(w, h, s.sharp.width, s.sharp.height) ?: return null
+        val (w, h) = v.rootView.let { it.width to it.height }; val p = place(w, h, s.sharp.width, s.sharp.height, s.taken, s.stays) ?: return null
         return s to floatArrayOf(p[0] * now[2], now[0] * p[0] + p[1], now[1] * p[0] + p[2])
     }
 

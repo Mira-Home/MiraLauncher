@@ -4,7 +4,7 @@
     <string name="settings_name">Configurações do Mira</string>
     <string name="badge_service">Notificações e controles de mídia do Mira</string>
     <string name="action_service">Ações por gestos do Mira</string>
-    <string name="action_service_description">Permite que gestos bloqueiem a tela e abram os apps recentes, as configurações rápidas e o menu liga/desliga. Não lê o conteúdo da tela.</string>
+    <string name="action_service_description">Permite que gestos bloqueiem a tela e abram os apps recentes, as configurações rápidas e o menu liga/desliga. Não lê o conteúdo da tela. Se você ativar isso para o vidro, faz uma imagem do seu plano de fundo enquanto não há mais nada na tela.</string>
     <string name="none">Nenhum</string>
     <string name="off">Desativado</string>
     <string name="on">Ativado</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Requer o Android 9 ou mais recente.</string>
     <string name="desktop_locked">Layout da tela inicial bloqueado</string>
     <string name="desktop_unlocked">Layout da tela inicial desbloqueado</string>
-    <string name="agree_actions">O Mira usa o serviço de acessibilidade do Android para bloquear a tela, abrir os apps recentes, as notificações ou as configurações rápidas, fazer uma captura de tela e abrir o menu liga/desliga quando você usa um gesto ou atalho para isso.\n\nEle não consegue ver o que está na sua tela. Não coleta nem compartilha nada.\n\nSe você concordar, as configurações do Android serão abertas para você ativar.</string>
+    <string name="agree_actions">O Mira usa o serviço de acessibilidade do Android para bloquear a tela, abrir os apps recentes, as notificações ou as configurações rápidas, fazer uma captura de tela e abrir o menu liga/desliga quando você usa um gesto ou atalho para isso.\n\nEle não olha o que está na sua tela, com uma exceção: se você ativar “Deixar o vidro ver seu plano de fundo”, ele faz uma imagem da tela inicial enquanto só o plano de fundo aparece. Essa imagem fica no seu celular. Não coleta nem compartilha nada.\n\nSe você concordar, as configurações do Android serão abertas para você ativar.</string>
     <string name="agree_notifications">O Mira lê suas notificações para mostrar selos nos ícones, listá-las nos menus e na própria página e controlar o que está tocando.\n\nElas ficam no seu celular. O Mira não as armazena nem compartilha.\n\nSe você concordar, as configurações do Android serão abertas para você ativar.</string>
     <string name="agree">Concordo</string>
     <string name="no_thanks">Não, obrigado</string>
@@ -684,6 +684,17 @@
     <string name="own_icon_note">Só o Mira mostra o seu próprio ícone. Outros launchers e a lista de apps recentes mostram o último ícone do Mira que você escolheu, porque o Android só deixa os apps alternarem entre os ícones que vêm com eles.</string>
     <string name="theme_wallpaper_failed">Não foi possível definir o plano de fundo.</string>
     <string name="wallpaper_photo">Escolher uma foto</string>
+    <string name="wallpaper_use">Plano de fundo atrás dos seus ícones</string>
+    <string name="wallpaper_moving">Em movimento</string>
+    <string name="moving_about">Os planos de fundo do Mira em movimento, ou seu próprio vídeo</string>
+    <string name="wallpaper_film">Escolher um vídeo ou GIF</string>
+    <string name="wallpaper_video">Escolher um vídeo</string>
+    <string name="wallpaper_film_about">Passa sem som, e só enquanto você pode vê-lo. Na economia de bateria, fica parado</string>
+    <string name="wallpaper_film_mine">O seu</string>
+    <string name="wallpaper_film_copies">O Mira está fazendo uma cópia…</string>
+    <string name="wallpaper_film_large">Este arquivo é grande demais.</string>
+    <string name="wallpaper_film_still">Nada se move neste arquivo, ou o Android não consegue reproduzi-lo.</string>
+    <string name="wallpaper_live">Planos de fundo animados</string>
     <string name="wallpaper_photo_about">Veja a foto atrás dos seus ícones antes de usá-la</string>
     <string name="wallpaper_apps">Outros apps de planos de fundo</string>
     <string name="wallpaper_move">Arraste a foto para movê-la. Faça o gesto de pinça para dar zoom.</string>
@@ -732,6 +743,8 @@
     <string name="icon_many_n">Cor de fundo %1$d</string>
     <string name="glass">Efeito de vidro</string>
     <string name="glass_about">Uma borda brilhante e um reflexo na dock, nas pastas, na barra de pesquisa e nos menus. Fica melhor com cores translúcidas</string>
+    <string name="glass_seen">Deixar o vidro ver seu plano de fundo</string>
+    <string name="glass_seen_about">Quando há um novo plano de fundo, o Mira esconde os ícones por um momento e faz uma imagem dele, para que o vidro possa curvá-lo. A imagem fica no seu celular. Precisa da acessibilidade</string>
     <string name="glass_paper">Escolha seu plano de fundo no Mira</string>
     <string name="glass_paper_about">Assim o vidro pode curvá-lo nas bordas. O Android não deixa o Mira ver um plano de fundo definido em outro lugar.</string>
     <string name="search_field">Cor do campo de pesquisa</string>
@@ -1083,7 +1096,7 @@
     <string name="why_home">Defina seu app de início padrão.</string>
     <string name="access_notifications">Acesso às notificações</string>
     <string name="access_actions">Acessibilidade</string>
-    <string name="why_actions">Necessário apenas para bloquear a tela, abrir os apps recentes, fazer uma captura de tela ou abrir o menu liga/desliga com um gesto. O Mira não consegue ver o que está na sua tela.</string>
+    <string name="why_actions">Necessário apenas para bloquear a tela, abrir os apps recentes, fazer uma captura de tela ou abrir o menu liga/desliga com um gesto. Também deixa o vidro ver seu plano de fundo, se você ativar isso. O Mira não olha mais nada na sua tela.</string>
     <string name="access_contacts">Contatos</string>
     <string name="why_contacts">Encontra pessoas quando você pesquisa.</string>
     <string name="access_calendar">Agenda</string>

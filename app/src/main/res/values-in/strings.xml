@@ -4,7 +4,7 @@
     <string name="settings_name">Setelan Mira</string>
     <string name="badge_service">Notifikasi dan kontrol media Mira</string>
     <string name="action_service">Tindakan gestur Mira</string>
-    <string name="action_service_description">Memungkinkan gestur mengunci layar dan membuka aplikasi terbaru, setelan cepat, dan menu daya. Isi layar tidak dibaca.</string>
+    <string name="action_service_description">Memungkinkan gestur mengunci layar dan membuka aplikasi terbaru, setelan cepat, dan menu daya. Isi layar tidak dibaca. Jika Anda mengaktifkannya untuk kaca, gambar wallpaper Anda diambil saat tidak ada hal lain di layar.</string>
     <string name="none">Tidak ada</string>
     <string name="off">Nonaktif</string>
     <string name="on">Aktif</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Memerlukan Android 9 atau yang lebih baru.</string>
     <string name="desktop_locked">Tata letak layar utama dikunci</string>
     <string name="desktop_unlocked">Kunci tata letak layar utama dibuka</string>
-    <string name="agree_actions">Mira menggunakan layanan aksesibilitas Android untuk mengunci layar, membuka aplikasi terbaru, notifikasi, atau setelan cepat, mengambil screenshot, dan membuka menu daya, saat Anda menggunakan gestur atau pintasan untuk itu.\n\nLayanan ini tidak dapat melihat apa yang ada di layar Anda. Layanan ini tidak mengumpulkan dan tidak membagikan apa pun.\n\nJika Anda setuju, setelan Android akan terbuka agar Anda dapat mengaktifkannya.</string>
+    <string name="agree_actions">Mira menggunakan layanan aksesibilitas Android untuk mengunci layar, membuka aplikasi terbaru, notifikasi, atau setelan cepat, mengambil screenshot, dan membuka menu daya, saat Anda menggunakan gestur atau pintasan untuk itu.\n\nLayanan ini tidak melihat apa yang ada di layar Anda, dengan satu pengecualian: jika Anda mengaktifkan “Biarkan kaca melihat wallpaper Anda”, layanan ini mengambil gambar layar utama saat hanya wallpaper yang terlihat. Gambar itu tetap di ponsel Anda. Layanan ini tidak mengumpulkan dan tidak membagikan apa pun.\n\nJika Anda setuju, setelan Android akan terbuka agar Anda dapat mengaktifkannya.</string>
     <string name="agree_notifications">Mira membaca notifikasi Anda untuk menampilkan badge pada ikon, mencantumkan notifikasi di menu dan di halaman Mira sendiri, serta mengontrol yang sedang diputar.\n\nNotifikasi tetap berada di ponsel Anda. Mira tidak menyimpan atau membagikannya.\n\nJika Anda setuju, setelan Android akan terbuka agar Anda dapat mengaktifkannya.</string>
     <string name="agree">Setuju</string>
     <string name="no_thanks">Tidak, terima kasih</string>
@@ -682,6 +682,17 @@
     <string name="own_icon_note">Ikon Anda sendiri hanya ditampilkan di Mira. Peluncur lain dan daftar aplikasi terbaru menampilkan ikon Mira yang terakhir Anda pilih, karena Android hanya mengizinkan aplikasi berganti di antara ikon bawaannya.</string>
     <string name="theme_wallpaper_failed">Wallpaper tidak dapat dipasang.</string>
     <string name="wallpaper_photo">Pilih foto</string>
+    <string name="wallpaper_use">Wallpaper di balik ikon Anda</string>
+    <string name="wallpaper_moving">Bergerak</string>
+    <string name="moving_about">Wallpaper Mira yang bergerak, atau video Anda sendiri</string>
+    <string name="wallpaper_film">Pilih video atau GIF</string>
+    <string name="wallpaper_video">Pilih video</string>
+    <string name="wallpaper_film_about">Diputar tanpa suara, dan hanya saat Anda dapat melihatnya. Dalam penghemat baterai, wallpaper ini diam</string>
+    <string name="wallpaper_film_mine">Milik Anda</string>
+    <string name="wallpaper_film_copies">Mira sedang membuat salinan…</string>
+    <string name="wallpaper_film_large">File ini terlalu besar.</string>
+    <string name="wallpaper_film_still">Tidak ada yang bergerak dalam file ini, atau Android tidak dapat memutarnya.</string>
+    <string name="wallpaper_live">Wallpaper animasi</string>
     <string name="wallpaper_photo_about">Lihat di balik ikon Anda sebelum memasangnya</string>
     <string name="wallpaper_apps">Aplikasi wallpaper lainnya</string>
     <string name="wallpaper_move">Tarik foto untuk memindahkannya. Cubit untuk zoom.</string>
@@ -730,6 +741,8 @@
     <string name="icon_many_n">Warna latar belakang %1$d</string>
     <string name="glass">Efek kaca</string>
     <string name="glass_about">Tepi terang dan kilau pada dok, folder, kotak penelusuran, dan menu. Terlihat paling bagus dengan warna semitransparan</string>
+    <string name="glass_seen">Biarkan kaca melihat wallpaper Anda</string>
+    <string name="glass_seen_about">Saat ada wallpaper baru, Mira menyembunyikan ikonnya sebentar dan mengambil gambarnya, agar kaca bisa membengkokkannya. Gambar itu tetap di ponsel Anda. Perlu aksesibilitas</string>
     <string name="glass_paper">Pilih wallpaper Anda di Mira</string>
     <string name="glass_paper_about">Kaca lalu bisa membengkokkannya di tepinya. Android tidak mengizinkan Mira melihat wallpaper yang dipasang di tempat lain.</string>
     <string name="search_field">Warna kolom penelusuran</string>
@@ -1041,7 +1054,7 @@
     <string name="why_home">Pilih aplikasi layar utama default.</string>
     <string name="access_notifications">Akses notifikasi</string>
     <string name="access_actions">Aksesibilitas</string>
-    <string name="why_actions">Hanya diperlukan untuk mengunci layar, membuka aplikasi terbaru, mengambil screenshot, atau membuka menu daya dengan gestur. Mira tidak dapat melihat apa yang ada di layar Anda.</string>
+    <string name="why_actions">Hanya diperlukan untuk mengunci layar, membuka aplikasi terbaru, mengambil screenshot, atau membuka menu daya dengan gestur. Juga agar kaca dapat melihat wallpaper Anda, jika Anda mengaktifkannya. Mira tidak melihat hal lain di layar Anda.</string>
     <string name="access_contacts">Kontak</string>
     <string name="why_contacts">Menemukan orang saat Anda menelusuri.</string>
     <string name="access_calendar">Kalender</string>

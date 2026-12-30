@@ -4,7 +4,7 @@
     <string name="settings_name">Cài đặt Mira</string>
     <string name="badge_service">Thông báo và điều khiển nội dung nghe nhìn của Mira</string>
     <string name="action_service">Thao tác bằng cử chỉ của Mira</string>
-    <string name="action_service_description">Cho phép các cử chỉ khóa màn hình và mở ứng dụng gần đây, cài đặt nhanh cũng như trình đơn nguồn. Nội dung trên màn hình không bị đọc.</string>
+    <string name="action_service_description">Cho phép các cử chỉ khóa màn hình và mở ứng dụng gần đây, cài đặt nhanh cũng như trình đơn nguồn. Nội dung trên màn hình không bị đọc. Nếu bạn bật tính năng này cho kính, dịch vụ sẽ chụp hình nền khi trên màn hình không có gì khác.</string>
     <string name="none">Không có</string>
     <string name="off">Tắt</string>
     <string name="on">Bật</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Cần Android 9 trở lên.</string>
     <string name="desktop_locked">Đã khóa bố cục màn hình chính</string>
     <string name="desktop_unlocked">Đã mở khóa bố cục màn hình chính</string>
-    <string name="agree_actions">Mira dùng dịch vụ hỗ trợ tiếp cận của Android để khóa màn hình, mở ứng dụng gần đây, thông báo hoặc cài đặt nhanh, chụp ảnh màn hình và mở trình đơn nguồn khi bạn dùng cử chỉ hoặc lối tắt cho việc đó.\n\nDịch vụ này không thể thấy những gì trên màn hình của bạn. Dịch vụ không thu thập và không chia sẻ gì cả.\n\nNếu bạn đồng ý, phần cài đặt của Android sẽ mở ra để bạn bật dịch vụ.</string>
+    <string name="agree_actions">Mira dùng dịch vụ hỗ trợ tiếp cận của Android để khóa màn hình, mở ứng dụng gần đây, thông báo hoặc cài đặt nhanh, chụp ảnh màn hình và mở trình đơn nguồn khi bạn dùng cử chỉ hoặc lối tắt cho việc đó.\n\nDịch vụ này không xem những gì trên màn hình của bạn, với một ngoại lệ: nếu bạn bật “Cho kính nhìn thấy hình nền”, dịch vụ sẽ chụp màn hình chính khi chỉ có hình nền hiển thị. Ảnh đó chỉ nằm trên điện thoại của bạn. Dịch vụ không thu thập và không chia sẻ gì cả.\n\nNếu bạn đồng ý, phần cài đặt của Android sẽ mở ra để bạn bật dịch vụ.</string>
     <string name="agree_notifications">Mira đọc thông báo của bạn để hiện huy hiệu trên biểu tượng, liệt kê thông báo trong trình đơn và trên trang riêng của Mira, và điều khiển nội dung đang phát.\n\nThông báo chỉ ở trên điện thoại của bạn. Mira không lưu trữ và không chia sẻ thông báo.\n\nNếu bạn đồng ý, phần cài đặt của Android sẽ mở ra để bạn bật quyền này.</string>
     <string name="agree">Đồng ý</string>
     <string name="no_thanks">Không, cảm ơn</string>
@@ -682,6 +682,17 @@
     <string name="own_icon_note">Chỉ có Mira hiển thị biểu tượng của riêng bạn. Các trình chạy khác và danh sách ứng dụng gần đây hiển thị biểu tượng của Mira mà bạn chọn gần đây nhất, vì Android chỉ cho phép ứng dụng đổi giữa các biểu tượng có sẵn trong nó.</string>
     <string name="theme_wallpaper_failed">Không đặt được hình nền.</string>
     <string name="wallpaper_photo">Chọn ảnh</string>
+    <string name="wallpaper_use">Hình nền phía sau các biểu tượng</string>
+    <string name="wallpaper_moving">Chuyển động</string>
+    <string name="moving_about">Hình nền chuyển động của Mira hoặc video của riêng bạn</string>
+    <string name="wallpaper_film">Chọn video hoặc ảnh GIF</string>
+    <string name="wallpaper_video">Chọn video</string>
+    <string name="wallpaper_film_about">Phát không có tiếng và chỉ khi bạn có thể nhìn thấy. Khi bật tiết kiệm pin, hình nền đứng yên</string>
+    <string name="wallpaper_film_mine">Của bạn</string>
+    <string name="wallpaper_film_copies">Mira đang tạo bản sao…</string>
+    <string name="wallpaper_film_large">Tệp này quá lớn.</string>
+    <string name="wallpaper_film_still">Không có gì chuyển động trong tệp này hoặc Android không phát được.</string>
+    <string name="wallpaper_live">Hình nền động</string>
     <string name="wallpaper_photo_about">Xem ảnh phía sau các biểu tượng trước khi đặt</string>
     <string name="wallpaper_apps">Ứng dụng hình nền khác</string>
     <string name="wallpaper_move">Kéo ảnh để di chuyển. Chụm hai ngón tay để thu phóng.</string>
@@ -730,6 +741,8 @@
     <string name="icon_many_n">Màu nền %1$d</string>
     <string name="glass">Hiệu ứng kính</string>
     <string name="glass_about">Viền sáng và ánh bóng trên thanh dock, thư mục, thanh tìm kiếm và trình đơn. Đẹp nhất với màu bán trong suốt</string>
+    <string name="glass_seen">Cho kính nhìn thấy hình nền</string>
+    <string name="glass_seen_about">Khi có hình nền mới, Mira ẩn các biểu tượng trong giây lát và chụp lại hình nền để kính có thể bẻ cong nó. Ảnh chụp chỉ nằm trên điện thoại của bạn. Cần quyền hỗ trợ tiếp cận</string>
     <string name="glass_paper">Chọn hình nền của bạn trong Mira</string>
     <string name="glass_paper_about">Khi đó kính có thể bẻ cong hình nền ở các cạnh. Android không cho Mira xem hình nền được đặt ở nơi khác.</string>
     <string name="search_field">Màu ô tìm kiếm</string>
@@ -1041,7 +1054,7 @@
     <string name="why_home">Chọn ứng dụng màn hình chính mặc định.</string>
     <string name="access_notifications">Quyền truy cập thông báo</string>
     <string name="access_actions">Hỗ trợ tiếp cận</string>
-    <string name="why_actions">Chỉ cần để khóa màn hình, mở ứng dụng gần đây, chụp ảnh màn hình hoặc mở trình đơn nguồn bằng cử chỉ. Mira không thể thấy những gì trên màn hình của bạn.</string>
+    <string name="why_actions">Chỉ cần để khóa màn hình, mở ứng dụng gần đây, chụp ảnh màn hình hoặc mở trình đơn nguồn bằng cử chỉ. Cũng cho kính nhìn thấy hình nền nếu bạn bật tính năng đó. Mira không xem gì khác trên màn hình của bạn.</string>
     <string name="access_contacts">Danh bạ</string>
     <string name="why_contacts">Tìm người khi bạn tìm kiếm.</string>
     <string name="access_calendar">Lịch</string>

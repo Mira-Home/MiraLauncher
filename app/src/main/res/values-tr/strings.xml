@@ -4,7 +4,7 @@
     <string name="settings_name">Mira ayarları</string>
     <string name="badge_service">Mira bildirimleri ve medya kontrolleri</string>
     <string name="action_service">Mira hareket işlemleri</string>
-    <string name="action_service_description">Hareketlerin ekranı kilitlemesine ve son uygulamaları, hızlı ayarları ve güç menüsünü açmasına olanak tanır. Ekranın içeriği okunmaz.</string>
+    <string name="action_service_description">Hareketlerin ekranı kilitlemesine ve son uygulamaları, hızlı ayarları ve güç menüsünü açmasına olanak tanır. Ekranın içeriği okunmaz. Bunu cam için açarsanız ekranda başka bir şey yokken duvar kağıdınızın bir görüntüsü alınır.</string>
     <string name="none">Yok</string>
     <string name="off">Kapalı</string>
     <string name="on">Açık</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Android 9 veya sonraki bir sürüm gerekir.</string>
     <string name="desktop_locked">Ana ekran düzeni kilitlendi</string>
     <string name="desktop_unlocked">Ana ekran düzeninin kilidi açıldı</string>
-    <string name="agree_actions">Mira; bunun için bir hareket veya kısayol kullandığınızda ekranı kilitlemek, son uygulamaları, bildirimleri veya hızlı ayarları açmak, ekran görüntüsü almak ve güç menüsünü açmak için Android’in erişilebilirlik hizmetini kullanır.\n\nBu hizmet ekranınızda ne olduğunu göremez. Hiçbir şey toplamaz ve hiçbir şey paylaşmaz.\n\nKabul ederseniz Android ayarları açılır ve hizmeti orada etkinleştirebilirsiniz.</string>
+    <string name="agree_actions">Mira; bunun için bir hareket veya kısayol kullandığınızda ekranı kilitlemek, son uygulamaları, bildirimleri veya hızlı ayarları açmak, ekran görüntüsü almak ve güç menüsünü açmak için Android’in erişilebilirlik hizmetini kullanır.\n\nBu hizmet ekranınızda ne olduğuna bakmaz, tek bir istisnayla: “Cam duvar kağıdınızı görsün” seçeneğini açarsanız yalnızca duvar kağıdı görünürken ana ekranın bir görüntüsünü alır. Bu görüntü telefonunuzda kalır. Hiçbir şey toplamaz ve hiçbir şey paylaşmaz.\n\nKabul ederseniz Android ayarları açılır ve hizmeti orada etkinleştirebilirsiniz.</string>
     <string name="agree_notifications">Mira; simgelerde rozet göstermek, bildirimleri menülerde ve kendi sayfasında listelemek ve oynatılan içeriği kontrol etmek için bildirimlerinizi okur.\n\nBildirimler telefonunuzda kalır. Mira onları saklamaz ve paylaşmaz.\n\nKabul ederseniz Android ayarları açılır ve bunu orada etkinleştirebilirsiniz.</string>
     <string name="agree">Kabul et</string>
     <string name="no_thanks">Hayır, teşekkürler</string>
@@ -683,6 +683,17 @@
     <string name="own_icon_note">Kendi simgenizi yalnızca Mira gösterir. Başka launcher’lar ve son uygulamalar listesi, Mira’nın simgelerinden en son seçtiğinizi gösterir, çünkü Android uygulamaların yalnızca kendileriyle gelen simgeler arasında geçiş yapmasına izin verir.</string>
     <string name="theme_wallpaper_failed">Duvar kağıdı ayarlanamadı.</string>
     <string name="wallpaper_photo">Fotoğraf seç</string>
+    <string name="wallpaper_use">Simgelerinizin arkasındaki duvar kağıdı</string>
+    <string name="wallpaper_moving">Hareketli</string>
+    <string name="moving_about">Mira’nın hareket eden duvar kağıtları veya kendi videonuz</string>
+    <string name="wallpaper_film">Video veya GIF seç</string>
+    <string name="wallpaper_video">Video seç</string>
+    <string name="wallpaper_film_about">Sessiz ve yalnızca siz görebildiğiniz sürece oynar. Pil tasarrufunda hareketsiz kalır</string>
+    <string name="wallpaper_film_mine">Sizinki</string>
+    <string name="wallpaper_film_copies">Mira bir kopya oluşturuyor…</string>
+    <string name="wallpaper_film_large">Bu dosya çok büyük.</string>
+    <string name="wallpaper_film_still">Bu dosyada hareket eden bir şey yok veya Android onu oynatamıyor.</string>
+    <string name="wallpaper_live">Canlı duvar kağıtları</string>
     <string name="wallpaper_photo_about">Ayarlamadan önce simgelerinizin arkasında görün</string>
     <string name="wallpaper_apps">Diğer duvar kağıdı uygulamaları</string>
     <string name="wallpaper_move">Taşımak için fotoğrafı sürükleyin. Yakınlaştırmak için iki parmağınızı kullanın.</string>
@@ -731,6 +742,8 @@
     <string name="icon_many_n">Arka plan rengi %1$d</string>
     <string name="glass">Cam efekti</string>
     <string name="glass_about">Rıhtıma, klasörlere, arama çubuğuna ve menülere parlak bir kenar ve parıltı ekler. En iyi yarı saydam renklerle görünür</string>
+    <string name="glass_seen">Cam duvar kağıdınızı görsün</string>
+    <string name="glass_seen_about">Yeni bir duvar kağıdınız olduğunda Mira simgelerini bir anlığına gizler ve camın onu bükebilmesi için bir görüntüsünü alır. Görüntü telefonunuzda kalır. Erişilebilirlik gerekir</string>
     <string name="glass_paper">Duvar kağıdınızı Mira’da seçin</string>
     <string name="glass_paper_about">Cam o zaman onu kenarlarında bükebilir. Android, Mira’nın başka yerde ayarlanan bir duvar kağıdını görmesine izin vermiyor.</string>
     <string name="search_field">Arama kutusu rengi</string>
@@ -1062,7 +1075,7 @@
     <string name="why_home">Varsayılan ana ekran uygulamanızı seçin.</string>
     <string name="access_notifications">Bildirim erişimi</string>
     <string name="access_actions">Erişilebilirlik</string>
-    <string name="why_actions">Yalnızca bir hareketle ekranı kilitlemek, son uygulamaları açmak, ekran görüntüsü almak veya güç menüsünü açmak için gerekir. Mira ekranınızda ne olduğunu göremez.</string>
+    <string name="why_actions">Yalnızca bir hareketle ekranı kilitlemek, son uygulamaları açmak, ekran görüntüsü almak veya güç menüsünü açmak için gerekir. Açarsanız camın duvar kağıdınızı görmesini de sağlar. Mira ekranınızda başka hiçbir şeye bakmaz.</string>
     <string name="access_contacts">Kişiler</string>
     <string name="why_contacts">Arama yaptığınızda kişileri bulur.</string>
     <string name="access_calendar">Takvim</string>

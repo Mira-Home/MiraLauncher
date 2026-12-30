@@ -79,6 +79,23 @@
             </intent-filter>
         </activity>
 
+        <!-- Mira's own live wallpaper. Only Android can hold on to it. -->
+        <service android:name=".alive.MovingPaper" android:exported="true" android:label="@string/app_name" android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/moving_paper" />
+        </service>
+
+        <!-- "Use as" or "Set as" in photo apps. -->
+        <activity android:name=".settings.UseAs" android:exported="true" android:label="@string/wallpaper_use" android:excludeFromRecents="true" android:noHistory="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.ATTACH_DATA" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
         <!-- Opens the settings from the list of apps. There is one for each icon that Mira can have, and a single one of them is on: see OwnIcon.
              The first has the name that the settings themselves once had, as other launchers and icon packs know Mira by it. -->
         <activity-alias android:name=".settings.SettingsActivity" android:targetActivity=".settings.SettingsScreen" android:enabled="true" android:exported="true" android:icon="@mipmap/ic_launcher">

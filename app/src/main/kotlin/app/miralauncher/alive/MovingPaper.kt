@@ -1,0 +1,135 @@
+package app.miralauncher.alive
+
+import android.app.WallpaperColors
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.ImageDecoder
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.drawable.AnimatedImageDrawable
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.PowerManager
+import android.os.SystemClock
+import android.provider.Settings
+import android.service.wallpaper.WallpaperService
+import android.view.Surface
+import android.view.SurfaceHolder
+import app.miralauncher.backup.Wallpapers
+import java.io.File
+import java.io.IOException
+
+/**
+ * Mira's own live wallpaper. Moving takes power, so it only does while it can be seen, at no more than [FRAMES] frames a second, and it stays still in
+ * battery saver or if animations are turned off on the phone. All drawing is done on a thread of its own: the main one is the home screen's.
+ */
+class MovingPaper : WallpaperService() {
+    override fun onCreateEngine(): Engine = Moving()
+
+    inner class Moving : Engine() {
+        private var play: Play? = null; private var wide = 0; private var tall = 0; private var seen = false
+        private val saver = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = go() }
+
+        override fun onCreate(holder: SurfaceHolder) {
+            super.onCreate(holder); setOffsetNotificationsEnabled(false); all += this
+            registerReceiver(saver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+        }
+        override fun onDestroy() { all -= this; unregisterReceiver(saver); end(); super.onDestroy() }
+        override fun onSurfaceChanged(h: SurfaceHolder, format: Int, w: Int, t: Int) { super.onSurfaceChanged(h, format, w, t); if (play == null || w != wide || t != tall) { wide = w; tall = t; open() } }
+        override fun onSurfaceDestroyed(h: SurfaceHolder) { end(); wide = 0; tall = 0; super.onSurfaceDestroyed(h) }
+        override fun onVisibilityChanged(visible: Boolean) { seen = visible; go() }
+
+        /** Shows what is chosen now. */
+        fun open() {
+            end(); if (wide <= 0 || tall <= 0) return
+            val c = applicationContext; val w = Film.now(c); val s = surfaceHolder.surface; if (!s.isValid) return
+            play = if (w.painted != null) Drawn(s, wide, tall) { Scenery(w.painted, wide, tall).let { m -> { to: Canvas, t: Float -> m.draw(to, t) } } }
+                else if (Film.runs(w.file!!)) Shown(s, w.file) else Drawn(s, wide, tall) { loop(w.file, wide, tall) }
+            go(); if (Build.VERSION.SDK_INT >= 27) notifyColorsChanged()
+        }
+        private fun end() { play?.end(); play = null }
+        private fun go() { play?.run(seen, !calm(applicationContext)) }
+
+        override fun onComputeColors(): WallpaperColors? = if (Build.VERSION.SDK_INT < 27) null else {
+            val w = Film.now(applicationContext)
+            (if (w.painted != null) Wallpapers.paint(w.painted, 90, 90 * tall.coerceAtLeast(1) / wide.coerceAtLeast(1).coerceAtLeast(tall / 4).coerceAtLeast(1)) else BitmapFactory.decodeFile(Film.still(w.file!!).path, BitmapFactory.Options().apply { inSampleSize = 8 }))?.let(WallpaperColors::fromBitmap)
+        }
+    }
+
+    /** Something that can be on the screen. */
+    private interface Play {
+        /** [seen]: whether anyone can see it. [moves]: whether it may move. */
+        fun run(seen: Boolean, moves: Boolean)
+        /** After this, nothing touches the surface any more. */
+        fun end()
+    }
+
+    /** Drawn by Mira, frame by frame. [make] may take a while. What it returns draws the moment that it is given, in seconds. */
+    private class Drawn(private val to: Surface, private val w: Int, private val h: Int, make: () -> ((Canvas, Float) -> Unit)?) : Play {
+        private val thread = HandlerThread("moving wallpaper").apply { start() }; private val on = Handler(thread.looper); private val lock = Any()
+        private var ended = false; private var draw: ((Canvas, Float) -> Unit)? = null
+        /** How long it has moved so far, and since when it does. */
+        private var before = 0L; private var since = 0L; private var moves = false; private var seen = false
+
+        init { on.post { draw = try { make() } catch (_: OutOfMemoryError) { null }; if (seen) frame() } }
+
+        override fun run(seen: Boolean, moves: Boolean) { on.post { val now = SystemClock.uptimeMillis()
+            if (this.moves) before += now - since; since = now; this.seen = seen; this.moves = seen && moves; on.removeCallbacks(next); if (seen) frame() } }
+        private val next = Runnable { frame() }
+        private fun frame() {
+            val began = SystemClock.uptimeMillis(); val d = draw ?: return
+            // Once an hour it begins anew, as the numbers grow less exact the larger they are.
+            val t = ((before + if (moves) began - since else 0) % 3_600_000L) / 1000f
+            synchronized(lock) {
+                if (ended || !to.isValid) return
+                val c = try { to.lockHardwareCanvas() } catch (_: RuntimeException) { null }
+                if (c != null) try { d(c, t) } finally { try { to.unlockCanvasAndPost(c) } catch (_: RuntimeException) { } }
+            }
+            if (moves) on.postDelayed(next, (1000L / FRAMES - (SystemClock.uptimeMillis() - began)).coerceAtLeast(8))
+        }
+        override fun end() { synchronized(lock) { ended = true }; on.removeCallbacksAndMessages(null); thread.quitSafely() }
+    }
+
+    /** A video. Android plays it, without its sound. */
+    private class Shown(to: Surface, f: File) : Play {
+        private val p = MediaPlayer(); private var ready = false; private var began = false; private var seen = false; private var moves = true; private var ended = false
+        init {
+            try {
+                p.setDataSource(f.path); p.setSurface(to); p.isLooping = true; p.setVolume(0f, 0f)
+                p.setOnPreparedListener { if (!ended) { p.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING); ready = true; act() } }
+                // One that must not move still has to show something.
+                p.setOnInfoListener { _, what, _ -> if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) { began = true; act() }; false }
+                p.setOnErrorListener { _, _, _ -> ready = false; true }
+                p.prepareAsync()
+            } catch (_: IOException) { } catch (_: RuntimeException) { }
+        }
+        private fun act() { if (!ready || ended) return; try { if (seen && (moves || !began)) { if (!p.isPlaying) p.start() } else if (p.isPlaying) p.pause() } catch (_: IllegalStateException) { } }
+        override fun run(seen: Boolean, moves: Boolean) { this.seen = seen; this.moves = moves; act() }
+        override fun end() { ended = true; p.release() }
+    }
+
+    companion object {
+        const val FRAMES = 30
+        private val all = ArrayList<Moving>()
+        /** The user has chosen something else. */
+        fun changed() = all.toList().forEach { it.open() }
+
+        private fun calm(c: Context) = c.getSystemService(PowerManager::class.java).isPowerSaveMode || Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+        /** A GIF or WebP that fills the screen. It keeps its own time, so it only has to be drawn often enough. */
+        private fun loop(f: File, w: Int, h: Int): ((Canvas, Float) -> Unit)? {
+            if (Build.VERSION.SDK_INT < 28) return null
+            val d = try { ImageDecoder.decodeDrawable(ImageDecoder.createSource(f)) { dec, info, _ -> val k = maxOf(w / info.size.width.toFloat(), h / info.size.height.toFloat()); if (k < 1) dec.setTargetSize((info.size.width * k).toInt().coerceAtLeast(1), (info.size.height * k).toInt().coerceAtLeast(1)) } } catch (_: IOException) { return null }
+            val k = maxOf(w / d.intrinsicWidth.toFloat(), h / d.intrinsicHeight.toFloat()); val iw = (d.intrinsicWidth * k).toInt() + 1; val ih = (d.intrinsicHeight * k).toInt() + 1
+            d.setBounds((w - iw) / 2, (h - ih) / 2, (w + iw) / 2, (h + ih) / 2); var last = -1f
+            return { c, t -> if (d is AnimatedImageDrawable) { if (t != last && !d.isRunning) d.start() else if (t == last && d.isRunning) d.stop() }; last = t; c.drawColor(-0x1000000); d.draw(c) }
+        }
+    }
+}

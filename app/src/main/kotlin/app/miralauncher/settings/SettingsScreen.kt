@@ -1,5 +1,6 @@
 package app.miralauncher.settings
 
+import android.graphics.Bitmap
 import android.Manifest
 import android.widget.EditText
 import app.miralauncher.LongScreenshots
@@ -43,6 +44,8 @@ import app.miralauncher.online.SiteIcon
 import app.miralauncher.online.Suggest
 import app.miralauncher.online.Place
 import app.miralauncher.apps.SmartFolders
+import app.miralauncher.alive.Film
+import app.miralauncher.alive.Scenery
 import app.miralauncher.service.ActionService
 import app.miralauncher.service.Clock
 import app.miralauncher.service.BadgeService
@@ -914,6 +917,9 @@ class Page : PreferenceFragmentCompat() {
     private fun wallpapers() {
         val c = ctx; val all = Themes(app)
         link(str(R.string.wallpaper_photo), str(R.string.wallpaper_photo_about)) { photo.ask(c, "image/*") }
+        // Mira's own live wallpaper needs a phone that has any.
+        val moves = Alive.works(c)
+        if (moves) link(str(if (android.os.Build.VERSION.SDK_INT >= 28) R.string.wallpaper_film else R.string.wallpaper_video), str(R.string.wallpaper_film_about)) { film.ask(c, if (android.os.Build.VERSION.SDK_INT >= 28) arrayOf("video/*", "image/gif", "image/webp") else arrayOf("video/*")) }
         fun shelf(title: Int, list: List<Shelf.Entry>) { if (list.isNotEmpty()) section(str(title)) { target.addPreference(Shelf(c, list)) } }
         // Two looks can share one.
         fun named(t: Theme) = t.name.ifEmpty { str(R.string.unnamed_theme) }
@@ -921,7 +927,14 @@ class Page : PreferenceFragmentCompat() {
             Shelf.Entry(named(t), "wallpaper" to t.wallpaper.contentHashCode(), draw = { w, h -> Wallpapers.small(t.wallpaper!!, w, h) }) { tryPaper { Paper.Trial(Wallpapers.upright(c).let { (w, h) -> Wallpapers.photo(t.wallpaper!!, w, h) }, true) } }
         })
         shelf(R.string.themes_ready, all.ready().flatMap { it.looks }.flatMap { listOfNotNull(it, it.dark) }.distinctBy { it.painted }.map { t -> Shelf.Entry(named(t), "wallpaper" to t.painted, draw = { w, h -> Wallpapers.paint(t.painted!!, w, h) }) { tryPaper { Paper.Trial(Wallpapers.forScreen(c, t.painted!!), false) } } })
-        val pm = c.packageManager; fun apps(what: String) = pm.queryIntentActivities(Intent(what), 0).filter { it.activityInfo.packageName != c.packageName && it.activityInfo.exported }.map { what to it }
+        if (moves) { val now = if (Film.on(c)) Film.now(c) else null
+            fun entry(name: String, w: Film.What, draw: (Int, Int) -> Bitmap) = Shelf.Entry(name, "moving" to w, inUse = w == now, draw = draw) { alive(w) }
+            shelf(R.string.wallpaper_moving, listOfNotNull(Film.mine(c)?.let { f -> entry(str(R.string.wallpaper_film_mine), Film.What(null, f)) { w, h -> Wallpapers.small(Film.still(f).readBytes(), w, h) } }) +
+                all.ready().flatMap { it.looks }.filter { it.painted in Scenery.ALL }.distinctBy { it.painted }.map { t -> entry(named(t), Film.What(t.painted, null)) { w, h -> Wallpapers.paint(t.painted!!, w, h) } })
+        }
+        val pm = c.packageManager; val moving = Alive.all(c)
+        shelf(R.string.wallpaper_live, moving.map { a -> Shelf.Entry(a.name, "live" to a.what, inUse = a.what == Alive.now(c), draw = { w, h -> Alive.picture(c, a, w, h) }) { settings(Alive.set(a.what)) } })
+        fun apps(what: String) = pm.queryIntentActivities(Intent(what), 0).filter { it.activityInfo.packageName != c.packageName && it.activityInfo.exported }.map { what to it }
         // Those that move have a list of their own, which on some phones belongs to an app that has the others too.
         val others = apps(Intent.ACTION_SET_WALLPAPER).let { l -> l + apps(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).filter { x -> l.none { it.second.activityInfo.packageName == x.second.activityInfo.packageName } } }
         if (others.isNotEmpty()) section(str(R.string.wallpaper_apps)) {
@@ -930,6 +943,18 @@ class Page : PreferenceFragmentCompat() {
             for ((what, x, name) in named.sortedBy { it.third.lowercase() }) link(name) { settings(Intent(what).setClassName(x.activityInfo.packageName, x.activityInfo.name)) }.apply { icon = x.loadIcon(pm); isIconSpaceReserved = true }
         }
     }
+
+    /** Android asks once whether Mira may be the live wallpaper. From then on, another one is there at once. */
+    private fun alive(w: Film.What) {
+        val c = ctx; Film.choose(c, w); if (!Film.on(c)) return settings(Film.ask(c)); toast(str(R.string.wallpaper_done)); reload()
+    }
+    private val film = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null && !reading) {
+        val a = app; reading = true; toast(str(R.string.wallpaper_film_copies))
+        kotlin.concurrent.thread(name = "wallpaper") {
+            val (f, why) = try { Film.take(a, uri) to 0 } catch (_: Film.Large) { null to R.string.wallpaper_film_large } catch (_: Film.Still) { null to R.string.wallpaper_film_still } catch (_: IOException) { null to R.string.file_not_read } catch (_: RuntimeException) { null to R.string.file_not_read } catch (_: OutOfMemoryError) { null to R.string.file_not_read }
+            android.os.Handler(a.mainLooper).post { reading = false; if (isAdded) { if (f == null) toast(str(why)) else if (!isStateSaved) { alive(Film.What(null, f)); reload() } } }
+        }
+    } }
 
     private val photo = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) app.let { a -> tryPaper { Paper.Trial(Wallpapers.upright(a).let { (w, h) -> Wallpapers.photo(a.contentResolver, uri, w, h) }, true) } } }
 
@@ -1038,6 +1063,7 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.colours)) {
             if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about)) { p[P.wallpaperExcept] = emptySet(); again() }
             switch(P.glass, str(R.string.glass), str(R.string.glass_about)) { again() }
+            if (p[P.wallpaperSeen] && p[P.glass] || unbent() && Paper.still(ctx)) switch(P.wallpaperSeen, str(R.string.glass_seen), str(R.string.glass_seen_about)) { on -> if (on && ActionService.instance == null) ask(Access.ACTIONS); again() }
             if (unbent()) link(str(R.string.glass_paper), str(R.string.glass_paper_about)) { go("wallpaper") }
             choice(P.settingsColors, str(R.string.settings_colours), mapOf("THEME" to str(R.string.settings_colours_theme)) + (if (Shades.wallpaper) mapOf("WALLPAPER" to str(R.string.settings_colours_wallpaper)) else emptyMap()) + ("MIRA" to str(R.string.settings_colours_mira)))
         }

@@ -4,7 +4,7 @@
     <string name="settings_name">Mira की सेटिंग</string>
     <string name="badge_service">Mira की सूचनाएं और मीडिया कंट्रोल</string>
     <string name="action_service">Mira के जेस्चर की कार्रवाइयां</string>
-    <string name="action_service_description">इससे जेस्चर की मदद से स्क्रीन लॉक की जा सकती है और हाल ही के ऐप, फटाफट सेटिंग और पावर मेन्यू खोले जा सकते हैं। स्क्रीन पर मौजूद चीज़ें नहीं पढ़ी जातीं।</string>
+    <string name="action_service_description">इससे जेस्चर की मदद से स्क्रीन लॉक की जा सकती है और हाल ही के ऐप, फटाफट सेटिंग और पावर मेन्यू खोले जा सकते हैं। स्क्रीन पर मौजूद चीज़ें नहीं पढ़ी जातीं। अगर आप इसे कांच के लिए चालू करते हैं, तो जब स्क्रीन पर और कुछ न हो, तब आपके वॉलपेपर की तस्वीर ली जाती है।</string>
     <string name="none">कोई नहीं</string>
     <string name="off">बंद</string>
     <string name="on">चालू</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">इसके लिए Android 9 या उसके बाद का वर्शन ज़रूरी है।</string>
     <string name="desktop_locked">होम स्क्रीन का लेआउट लॉक किया गया</string>
     <string name="desktop_unlocked">होम स्क्रीन का लेआउट अनलॉक किया गया</string>
-    <string name="agree_actions">जब आप किसी जेस्चर या शॉर्टकट का इस्तेमाल करते हैं, तब Mira स्क्रीन लॉक करने, हाल ही के ऐप, सूचनाएं या फटाफट सेटिंग खोलने, स्क्रीनशॉट लेने और पावर मेन्यू खोलने के लिए Android की सुलभता सेवा का इस्तेमाल करता है।\n\nयह सेवा नहीं देख सकती कि आपकी स्क्रीन पर क्या है। यह न कुछ इकट्ठा करती है और न कुछ शेयर करती है।\n\nसहमत होने पर Android की सेटिंग खुलेगी, जहां आप इसे चालू कर सकते हैं।</string>
+    <string name="agree_actions">जब आप किसी जेस्चर या शॉर्टकट का इस्तेमाल करते हैं, तब Mira स्क्रीन लॉक करने, हाल ही के ऐप, सूचनाएं या फटाफट सेटिंग खोलने, स्क्रीनशॉट लेने और पावर मेन्यू खोलने के लिए Android की सुलभता सेवा का इस्तेमाल करता है।\n\nयह सेवा नहीं देखती कि आपकी स्क्रीन पर क्या है, सिवाय एक मामले के: अगर आप “कांच को आपका वॉलपेपर देखने दें” चालू करते हैं, तो यह होम स्क्रीन की तस्वीर तब लेती है, जब वहां सिर्फ़ वॉलपेपर हो। वह तस्वीर आपके फ़ोन पर ही रहती है। यह न कुछ इकट्ठा करती है और न कुछ शेयर करती है।\n\nसहमत होने पर Android की सेटिंग खुलेगी, जहां आप इसे चालू कर सकते हैं।</string>
     <string name="agree_notifications">Mira आपकी सूचनाएं इसलिए पढ़ता है ताकि वह आइकॉन पर बैज दिखा सके, मेन्यू में और अपने पेज पर सूचनाओं की सूची दिखा सके और चल रहे मीडिया को कंट्रोल कर सके।\n\nसूचनाएं आपके फ़ोन पर ही रहती हैं। Mira इन्हें न तो सेव करता है और न ही शेयर करता है।\n\nसहमत होने पर Android की सेटिंग खुलेगी, जहां आप इसे चालू कर सकते हैं।</string>
     <string name="agree">सहमत हूं</string>
     <string name="no_thanks">नहीं, रहने दें</string>
@@ -683,6 +683,17 @@
     <string name="own_icon_note">आपका अपना आइकॉन सिर्फ़ Mira में दिखता है। दूसरे लॉन्चर और हाल के ऐप की सूची में Mira के आइकॉन में से वह दिखता है जिसे आपने आखिरी बार चुना था, क्योंकि Android ऐप को सिर्फ़ उन्हीं आइकॉन के बीच बदलने देता है जो उनके साथ आते हैं।</string>
     <string name="theme_wallpaper_failed">वॉलपेपर सेट नहीं किया जा सका।</string>
     <string name="wallpaper_photo">फ़ोटो चुनें</string>
+    <string name="wallpaper_use">आपके आइकॉन के पीछे का वॉलपेपर</string>
+    <string name="wallpaper_moving">चलते हुए</string>
+    <string name="moving_about">Mira के चलते हुए वॉलपेपर या आपका अपना वीडियो</string>
+    <string name="wallpaper_film">वीडियो या GIF चुनें</string>
+    <string name="wallpaper_video">वीडियो चुनें</string>
+    <string name="wallpaper_film_about">बिना आवाज़ के और सिर्फ़ तब चलता है, जब आप इसे देख सकते हैं। बैटरी सेवर में यह रुका रहता है</string>
+    <string name="wallpaper_film_mine">आपका अपना</string>
+    <string name="wallpaper_film_copies">Mira कॉपी बना रहा है…</string>
+    <string name="wallpaper_film_large">यह फ़ाइल बहुत बड़ी है।</string>
+    <string name="wallpaper_film_still">इस फ़ाइल में कुछ नहीं चलता या Android इसे चला नहीं सकता।</string>
+    <string name="wallpaper_live">लाइव वॉलपेपर</string>
     <string name="wallpaper_photo_about">सेट करने से पहले इसे अपने आइकॉन के पीछे देखें</string>
     <string name="wallpaper_apps">वॉलपेपर के दूसरे ऐप्लिकेशन</string>
     <string name="wallpaper_move">फ़ोटो को खिसकाने के लिए खींचें। ज़ूम करने के लिए दो उंगलियों का इस्तेमाल करें।</string>
@@ -731,6 +742,8 @@
     <string name="icon_many_n">बैकग्राउंड का रंग %1$d</string>
     <string name="glass">कांच का इफ़ेक्ट</string>
     <string name="glass_about">डॉक, फ़ोल्डर, खोज बार और मेन्यू पर चमकदार किनारा और चमक। आधे पारदर्शी रंगों के साथ सबसे अच्छा दिखता है</string>
+    <string name="glass_seen">कांच को आपका वॉलपेपर देखने दें</string>
+    <string name="glass_seen_about">नया वॉलपेपर होने पर Mira कुछ पल के लिए अपने आइकॉन छिपाकर उसकी तस्वीर लेता है, ताकि कांच उसे मोड़ सके। तस्वीर आपके फ़ोन पर ही रहती है। सुलभता सेवा ज़रूरी है</string>
     <string name="glass_paper">अपना वॉलपेपर Mira में चुनें</string>
     <string name="glass_paper_about">तब कांच अपने किनारों पर इसे मोड़ सकता है। Android, Mira को कहीं और से सेट किया गया वॉलपेपर देखने नहीं देता।</string>
     <string name="search_field">खोज बॉक्स का रंग</string>
@@ -1062,7 +1075,7 @@
     <string name="why_home">अपना डिफ़ॉल्ट होम ऐप चुनें।</string>
     <string name="access_notifications">सूचना का ऐक्सेस</string>
     <string name="access_actions">सुलभता</string>
-    <string name="why_actions">इसकी ज़रूरत सिर्फ़ जेस्चर से स्क्रीन लॉक करने, हाल ही के ऐप खोलने, स्क्रीनशॉट लेने या पावर मेन्यू खोलने के लिए है। Mira यह नहीं देख सकता कि आपकी स्क्रीन पर क्या है।</string>
+    <string name="why_actions">इसकी ज़रूरत सिर्फ़ जेस्चर से स्क्रीन लॉक करने, हाल ही के ऐप खोलने, स्क्रीनशॉट लेने या पावर मेन्यू खोलने के लिए है। इसे चालू करने पर कांच भी आपका वॉलपेपर देख सकता है। Mira आपकी स्क्रीन पर और कुछ नहीं देखता।</string>
     <string name="access_contacts">संपर्क</string>
     <string name="why_contacts">जब आप खोजते हैं, तो लोगों को ढूंढता है।</string>
     <string name="access_calendar">कैलेंडर</string>

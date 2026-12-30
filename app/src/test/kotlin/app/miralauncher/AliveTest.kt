@@ -1,0 +1,147 @@
+package app.miralauncher
+
+import android.app.WallpaperManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.net.Uri
+import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.all
+import app.miralauncher.TestPhone.app
+import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.texts
+import app.miralauncher.alive.Film
+import app.miralauncher.alive.Scenery
+import app.miralauncher.alive.MovingPaper
+import app.miralauncher.backup.Wallpapers
+import app.miralauncher.model.P
+import app.miralauncher.settings.Paper
+import app.miralauncher.settings.SettingsScreen
+import app.miralauncher.settings.UseAs
+import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.Seam
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import kotlin.math.abs
+
+/** Wallpapers that move, and those that Mira does not know at first. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h720dp-xhdpi")
+class AliveTest {
+    @After fun forget() { Paper.trying = null }
+    private fun wait(until: () -> Boolean) { for (i in 0 until 200) { settle(); if (until()) return; Thread.sleep(25) }; fail("nothing happened") }
+    private fun android.view.View.said() = all().mapNotNull { (it as? android.widget.TextView)?.text?.toString()?.takeIf(String::isNotBlank) }
+    private fun save(name: String, b: Bitmap) { System.getenv("PICTURES")?.let { d -> File(d, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
+    private fun part(b: Bitmap, x: Int, w: Int) = Bitmap.createBitmap(b, x, 0, w, b.height)
+    private fun differ(a: Bitmap, b: Bitmap, step: Int = 6): Float { var n = 0; var all = 0; for (y in 0 until a.height step step) for (x in 0 until a.width step step) { all++; val p = a.getPixel(x, y); val q = b.getPixel(x, y); if (listOf(16, 8, 0).any { abs((p shr it and 255) - (q shr it and 255)) > 6 }) n++ }; return n / all.toFloat() }
+
+    // ---- A picture of the screen ----
+
+    @Test fun partsOfAWallpaperArePutTogether() {
+        for (name in listOf(Wallpapers.AURORA, Wallpapers.DUNE, Wallpapers.RETRO)) for (wide in listOf(1f, 1.25f, 1.8f)) {
+            val w = 500; val all = Wallpapers.paint(name, (w * wide).toInt(), 1000); val more = all.width - w; val a = part(all, 0, w); val b = part(all, more, w)
+            val d = Seam.between(a, b); assertNotNull("$name ×$wide", d); assertTrue("$name ×$wide: $d instead of $more", abs(d!! - more) <= 1)
+            val again = Seam.join(listOf(a to 0, b to d)); assertEquals(w + d, again.width); assertTrue("$name ×$wide", d != more || differ(all, again) == 0f)
+        }
+    }
+    @Test fun whatDoesNotBelongTogetherIsLeftAlone() {
+        assertNull(Seam.between(Wallpapers.paint(Wallpapers.RETRO, 300, 600), Wallpapers.paint(Wallpapers.NEON, 300, 600)))
+        val plain = Bitmap.createBitmap(300, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.GRAY) }; assertEquals("one colour does not move", 0, Seam.between(plain, plain.copy(Bitmap.Config.ARGB_8888, false)))
+    }
+
+    @Test @Config(sdk = [36]) fun aPictureOfTheScreenLiesWhereItWasTaken() {
+        // Each point of the screen is the same point of the picture. As the wallpaper steps back, more of it comes in, evenly from all sides.
+        val b = app.backdrop; b.back = 0f; b.moved = .5f; val still = b.place(1000, 2000, 1000, 2000, taken = true)!!
+        assertEquals(1f, still[0], .001f); assertEquals(0f, still[1], .1f); assertEquals(0f, still[2], .1f)
+        b.moved = 1f; assertEquals("the right of a wide one", 600f, b.place(1000, 2000, 1600, 2000, taken = true)!![1], .1f)
+        b.moved = 0f; assertEquals(0f, b.place(1000, 2000, 1600, 2000, taken = true)!![1], .1f); b.moved = .5f
+        assertNull("it says nothing about a phone on its side", b.place(2000, 1000, 1000, 2000, taken = true)); assertNotNull(b.place(2000, 1000, 1000, 2000))
+    }
+
+    @Test @Config(sdk = [36]) fun aPictureOfTheScreenIsNotTheWallpaper() {
+        val m = WallpaperManager.getInstance(app); m.setBitmap(Wallpapers.paint(Wallpapers.DUNE, 90, 180)); val id = Paper.present(app); assumeTrue(id != null); id!!
+        assertTrue(Paper.unseen(app, false)); val shot = Wallpapers.file(Wallpapers.paint(Wallpapers.DUNE, 90, 180), Bitmap.CompressFormat.PNG, 100)
+        Paper.keep(app, id, shot, Paper.Seen.PART); assertFalse(Paper.unseen(app, false)); assertTrue("now it moves with the pages", Paper.unseen(app, true)); assertNull("themes only keep the real one", Paper.copy(app))
+        var done = false; Paper.look(app) { done = true }; wait { done }; assertEquals(Paper.Seen.PART, Paper.now!!.seen); assertNotNull(Paper.now!!.picture)
+        Paper.keep(app, id, shot, Paper.Seen.ALL); assertFalse(Paper.unseen(app, true)); done = false; Paper.look(app) { done = true }; wait { done }; assertEquals("it is looked at again", Paper.Seen.ALL, Paper.now!!.seen)
+        Paper.keep(app, id, shot); assertNotNull(Paper.copy(app)); assertFalse(Paper.unseen(app, true))
+    }
+
+    // ---- From other apps ----
+
+    @Test fun aPhotoAppSendsAPicture() {
+        val f = File(app.cacheDir, "sent.png").apply { outputStream().use { Wallpapers.paint(Wallpapers.RETRO, 300, 400).compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val i = Intent(Intent.ACTION_ATTACH_DATA).setDataAndType(Uri.fromFile(f), "image/png")
+        assertEquals("photo apps find it", listOf(UseAs::class.java.name), app.packageManager.queryIntentActivities(Intent(i).setPackage(app.packageName).addCategory(Intent.CATEGORY_DEFAULT), 0).map { it.activityInfo.name })
+        val a = Robolectric.buildActivity(UseAs::class.java, i).setup().get(); wait { a.isFinishing }
+        assertEquals(300 to 400, Paper.trying!!.picture.run { width to height }); assertTrue(Paper.trying!!.loose)
+        val to = shadowOf(a).nextStartedActivity; assertEquals(LauncherActivity.PAPER, to.getStringExtra(LauncherActivity.EXTRA_PREVIEW)); app.prefs[P.onboarded] = true
+        ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtras(to)).use { s -> s.onActivity { l -> settle()
+            val back = l.root.findViewById<android.widget.TextView>(R.id.way_back); assertEquals("there are no settings to go back to", l.getString(android.R.string.cancel), back.text.toString())
+            back.performClick(); settle(); assertNull(Paper.trying); assertNull(l.root.findViewById(R.id.way_back)); assertNull(shadowOf(l).nextStartedActivity) } }
+    }
+    @Test fun whatIsNoPictureIsSaid() {
+        val f = File(app.cacheDir, "sent.txt").apply { writeText("no") }; val a = Robolectric.buildActivity(UseAs::class.java, Intent(Intent.ACTION_ATTACH_DATA).setDataAndType(Uri.fromFile(f), "image/png")).setup().get()
+        wait { a.isFinishing }; assertNull(Paper.trying); assertEquals(app.getString(R.string.file_not_read), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+    }
+
+    // ---- Moving ones ----
+
+    /** Each one begins as the picture that people know, moves, and never shows anything but itself at the edges. */
+    @Test fun theyMove() {
+        for (name in Scenery.ALL) { val (w, h) = 360 to 780; val m = Scenery(name, w, h); val still = Wallpapers.paint(name, w, h)
+            fun at(t: Float, behind: Int = Color.MAGENTA) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(behind) }.also { m.draw(Canvas(it), t) }
+            val shots = listOf(0f, 2f, 7f, 3599f).map { t -> at(t).also { save("moving-$name-${t.toInt()}", it) } }
+            assertTrue("$name stands still", differ(shots[0], shots[1], 2) > .001f); assertTrue("$name is another picture: ${differ(shots[0], still)}", differ(shots[0], still) < .6f)
+            assertEquals("$name can be seen through", 0f, differ(shots[2], at(7f, Color.GREEN)), 0f)
+            for (b in shots) for (i in 0 until h step 5) for (x in listOf(0, w - 1)) assertNotEquals("$name has a gap", Color.MAGENTA, b.getPixel(x, i))
+        }
+    }
+
+    private fun phone() {
+        shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LIVE_WALLPAPER, true)
+        val i = ActivityInfo().apply { packageName = "w.picker"; name = "w.picker.Preview"; exported = true; applicationInfo = ApplicationInfo().apply { packageName = "w.picker"; flags = ApplicationInfo.FLAG_INSTALLED } }
+        shadowOf(app.packageManager).addOrUpdateActivity(i); shadowOf(app.packageManager).addIntentFilterForActivity(ComponentName("w.picker", i.name), android.content.IntentFilter(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply { addCategory(Intent.CATEGORY_DEFAULT) })
+    }
+    private fun page(f: (SettingsScreen) -> Unit) { ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper")).use { s -> s.onActivity { settle(); f(it) } } }
+
+    @Test fun aMovingOneIsChosen() {
+        page { a -> assertFalse("not every phone has live wallpapers", a.getString(R.string.wallpaper_moving) in a.texts()) }
+        phone(); page { a ->
+            val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().single(); val names = ArrayList<List<String>>()
+            fun shelf(title: Int): List<android.view.View> { for (n in 0 until list.adapter!!.itemCount) { list.scrollToPosition(n); settle(); if (list.findViewHolderForAdapterPosition(n)!!.itemView.said() == listOf(a.getString(title))) { list.scrollToPosition(n + 1); settle(); return list.findViewHolderForAdapterPosition(n + 1)!!.itemView.all().filter { it.id == R.id.theme_card } } }; return emptyList() }
+            val cards = shelf(R.string.wallpaper_moving); assertEquals(Scenery.ALL.size, cards.size); a.picture("wallpaper-moving"); names += cards.map { it.said().first() }
+            cards[names[0].indexOf("Aurora")].performClick(); assertEquals(Wallpapers.AURORA, Film.now(app).painted)
+            val i = shadowOf(a).nextStartedActivity; assertEquals("Android asks", WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER, i.action)
+            @Suppress("DEPRECATION") assertEquals(ComponentName(app, MovingPaper::class.java), i.getParcelableExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT))
+        }
+    }
+
+    @Test fun whatDoesNotMoveIsNoFilm() {
+        val f = File(app.cacheDir, "still.png").apply { outputStream().use { Wallpapers.paint(Wallpapers.RETRO, 30, 40).compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        assertThrows(java.io.IOException::class.java) { Film.take(app, Uri.fromFile(f)) }
+        assertNull(Film.mine(app)); assertEquals("nothing is left behind", emptyList<String>(), File(app.noBackupFilesDir, "alive").list()!!.toList()); assertEquals("until one is chosen", Wallpapers.MIRA, Film.now(app).painted)
+    }
+
+    /** Glass knows what Mira paints, even while it moves. */
+    @Test fun miraKnowsItsOwn() {
+        assertEquals(app.getString(R.string.app_name), app.packageManager.getServiceInfo(ComponentName(app, MovingPaper::class.java), 0).loadLabel(app.packageManager).toString())
+        assertEquals("nobody but Android may hold on to it", android.Manifest.permission.BIND_WALLPAPER, app.packageManager.getServiceInfo(ComponentName(app, MovingPaper::class.java), 0).permission)
+    }
+}

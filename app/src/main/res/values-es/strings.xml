@@ -4,7 +4,7 @@
     <string name="settings_name">Ajustes de Mira</string>
     <string name="badge_service">Notificaciones y controles multimedia de Mira</string>
     <string name="action_service">Acciones de gestos de Mira</string>
-    <string name="action_service_description">Permite que los gestos bloqueen la pantalla y abran las aplicaciones recientes, los ajustes rápidos y el menú de encendido. No lee el contenido de la pantalla.</string>
+    <string name="action_service_description">Permite que los gestos bloqueen la pantalla y abran las aplicaciones recientes, los ajustes rápidos y el menú de encendido. No lee el contenido de la pantalla. Si lo activas para el cristal, hace una imagen de tu fondo de pantalla mientras no hay nada más en la pantalla.</string>
     <string name="none">Ninguno</string>
     <string name="off">Desactivado</string>
     <string name="on">Activado</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Necesita Android 9 o posterior.</string>
     <string name="desktop_locked">Diseño de la pantalla de inicio bloqueado</string>
     <string name="desktop_unlocked">Diseño de la pantalla de inicio desbloqueado</string>
-    <string name="agree_actions">Mira usa el servicio de accesibilidad de Android para bloquear la pantalla, abrir las aplicaciones recientes, las notificaciones o los ajustes rápidos, hacer una captura y abrir el menú de encendido cuando usas un gesto o un acceso directo para ello.\n\nNo puede ver lo que hay en tu pantalla. No recopila ni comparte nada.\n\nSi aceptas, se abren los ajustes de Android, donde puedes activarlo.</string>
+    <string name="agree_actions">Mira usa el servicio de accesibilidad de Android para bloquear la pantalla, abrir las aplicaciones recientes, las notificaciones o los ajustes rápidos, hacer una captura y abrir el menú de encendido cuando usas un gesto o un acceso directo para ello.\n\nNo mira lo que hay en tu pantalla, con una excepción: si activas «Dejar que el cristal vea tu fondo», hace una imagen de la pantalla de inicio mientras solo se ve el fondo. Esa imagen se queda en tu teléfono. No recopila ni comparte nada.\n\nSi aceptas, se abren los ajustes de Android, donde puedes activarlo.</string>
     <string name="agree_notifications">Mira lee tus notificaciones para mostrar insignias en los iconos, listarlas en los menús y en su propia página, y controlar lo que se está reproduciendo.\n\nSe quedan en tu teléfono. Mira no las guarda ni las comparte.\n\nSi aceptas, se abren los ajustes de Android, donde puedes activarlo.</string>
     <string name="agree">Aceptar</string>
     <string name="no_thanks">No, gracias</string>
@@ -684,6 +684,17 @@
     <string name="own_icon_note">Solo Mira muestra tu propio icono. Otros launchers y la lista de aplicaciones recientes muestran el último icono de Mira que elegiste, porque Android solo deja que las aplicaciones cambien entre los iconos que traen.</string>
     <string name="theme_wallpaper_failed">No se ha podido aplicar el fondo de pantalla.</string>
     <string name="wallpaper_photo">Elegir una foto</string>
+    <string name="wallpaper_use">Fondo detrás de tus iconos</string>
+    <string name="wallpaper_moving">En movimiento</string>
+    <string name="moving_about">Los fondos de Mira en movimiento, o tu propio vídeo</string>
+    <string name="wallpaper_film">Elegir un vídeo o GIF</string>
+    <string name="wallpaper_video">Elegir un vídeo</string>
+    <string name="wallpaper_film_about">Se reproduce sin sonido y solo mientras puedes verlo. Con el ahorro de batería se queda quieto</string>
+    <string name="wallpaper_film_mine">El tuyo</string>
+    <string name="wallpaper_film_copies">Mira está haciendo una copia…</string>
+    <string name="wallpaper_film_large">Este archivo es demasiado grande.</string>
+    <string name="wallpaper_film_still">En este archivo no se mueve nada, o Android no puede reproducirlo.</string>
+    <string name="wallpaper_live">Fondos animados</string>
     <string name="wallpaper_photo_about">Mírala detrás de tus iconos antes de aplicarla</string>
     <string name="wallpaper_apps">Otras aplicaciones de fondos de pantalla</string>
     <string name="wallpaper_move">Arrastra la foto para moverla. Pellizca para hacer zoom.</string>
@@ -732,6 +743,8 @@
     <string name="icon_many_n">Color de fondo %1$d</string>
     <string name="glass">Efecto de cristal</string>
     <string name="glass_about">Un borde luminoso y un brillo en el dock, las carpetas, la barra de búsqueda y los menús. Queda mejor con colores translúcidos</string>
+    <string name="glass_seen">Dejar que el cristal vea tu fondo</string>
+    <string name="glass_seen_about">Cuando tienes un fondo de pantalla nuevo, Mira oculta sus iconos un momento y le hace una foto, para que el cristal pueda curvarlo. La imagen se queda en tu teléfono. Necesita accesibilidad</string>
     <string name="glass_paper">Elige tu fondo de pantalla en Mira</string>
     <string name="glass_paper_about">Así el cristal puede curvarlo en sus bordes. Android no deja que Mira vea un fondo de pantalla aplicado en otro lugar.</string>
     <string name="search_field">Color del campo de búsqueda</string>
@@ -1083,7 +1096,7 @@
     <string name="why_home">Elige tu aplicación de inicio predeterminada.</string>
     <string name="access_notifications">Acceso a las notificaciones</string>
     <string name="access_actions">Accesibilidad</string>
-    <string name="why_actions">Solo hace falta para bloquear la pantalla, abrir las aplicaciones recientes, hacer una captura o abrir el menú de encendido con un gesto. Mira no puede ver lo que hay en tu pantalla.</string>
+    <string name="why_actions">Solo hace falta para bloquear la pantalla, abrir las aplicaciones recientes, hacer una captura o abrir el menú de encendido con un gesto. También deja que el cristal vea tu fondo de pantalla, si lo activas. Mira no se fija en nada más de tu pantalla.</string>
     <string name="access_contacts">Contactos</string>
     <string name="why_contacts">Encuentra personas cuando buscas.</string>
     <string name="access_calendar">Calendario</string>

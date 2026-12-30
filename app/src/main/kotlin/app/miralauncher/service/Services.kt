@@ -4,8 +4,10 @@ import android.accessibilityservice.AccessibilityService
 import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.os.Handler
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -21,6 +23,13 @@ class ActionService : AccessibilityService() {
     override fun onAccessibilityEvent(e: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
     override fun onDestroy() { instance = null; super.onDestroy() }
+
+    /** A picture of the screen, or null if there is none. Only for [app.miralauncher.ui.WallpaperShot], which sees to it that the wallpaper is all there is to see. */
+    @androidx.annotation.RequiresApi(33) fun picture(display: Int, again: Int = 3, then: (Bitmap?) -> Unit): Unit = takeScreenshot(display, mainExecutor, object : TakeScreenshotCallback {
+        override fun onSuccess(r: ScreenshotResult) = then(r.hardwareBuffer.use { b -> Bitmap.wrapHardwareBuffer(b, r.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false) })
+        // Android allows only so many in a second.
+        override fun onFailure(code: Int) { if (code == ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT && again > 0) Handler(mainLooper).postDelayed({ picture(display, again - 1, then) }, 400) else then(null) }
+    })
 
     companion object {
         var instance: ActionService? = null; private set

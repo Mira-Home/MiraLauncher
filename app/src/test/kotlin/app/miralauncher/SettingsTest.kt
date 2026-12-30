@@ -245,6 +245,8 @@ class SettingsTest {
                 App.of(a).prefs.let { it[P.onboarded] = true; it[P.searchMore] = setOf("STORE") + app.miralauncher.ui.Actions.MORE.keys }; settle()
                 a.openSearch(); settle()
                 a.window.decorView.all().filterIsInstance<android.widget.EditText>().first { it.isShown }.setText("mi"); settle(); a.picture("search")
+                // One line at first, and the rest on demand.
+                a.window.decorView.all().filterIsInstance<app.miralauncher.ui.IconView>().last { it.isShown && it.label == a.getString(R.string.more) }.performClick(); settle()
                 val at = a.window.decorView.all().filterIsInstance<app.miralauncher.ui.IconView>().filter { it.isShown }; assertTrue("${a.texts()}", a.getString(R.string.search_with) in a.texts()); assertTrue(app.miralauncher.ui.Actions.MORE.values.all { x -> at.any { it.label == x.first && it.icon != null } })
                 assertTrue("the store is the first of them", at.indexOfFirst { it.contentDescription == a.getString(R.string.search_for, a.getString(R.string.app_store), "mi") } in 0 until at.indexOfFirst { it.label == "Google" })
             }

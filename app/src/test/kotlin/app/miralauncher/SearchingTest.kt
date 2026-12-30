@@ -54,7 +54,8 @@ class SlowShortcuts : ShadowLauncherApps() {
 class SearchingTest {
     @Before fun fresh() { SlowShortcuts.hold = null; app.prefs[P.onboarded] = true }
 
-    private fun LauncherActivity.names() = search!!.all().filterIsInstance<IconView>().filter { it.isShown }.map { it.label.toString() }
+    /** Of what was found. Other places to search look the same, but are not among them. */
+    private fun LauncherActivity.names() = search!!.all().filterIsInstance<IconView>().filter { it.isShown && (it.parent.parent as? android.view.View)?.id != R.id.search_places && (it.parent as? android.view.View)?.id != R.id.search_places }.map { it.label.toString() }
     private fun opened(pkg: String, times: Int) = repeat(times) { app.store.recordLaunch(key(pkg)) }
     private fun shortcut(pkg: String, id: String, name: String) = shadowOf(app.getSystemService(LauncherApps::class.java)).run {
         setHasShortcutHostPermission(true)

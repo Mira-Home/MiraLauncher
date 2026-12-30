@@ -4,7 +4,7 @@
     <string name="settings_name">Miraの設定</string>
     <string name="badge_service">Miraの通知とメディア操作</string>
     <string name="action_service">Miraのジェスチャー操作</string>
-    <string name="action_service_description">ジェスチャーで画面をロックしたり、最近使ったアプリ、クイック設定、電源メニューを開いたりできるようにします。画面の内容は読み取りません。</string>
+    <string name="action_service_description">ジェスチャーで画面をロックしたり、最近使ったアプリ、クイック設定、電源メニューを開いたりできるようにします。画面の内容は読み取りません。ガラス用にオンにすると、画面にほかに何もないときに壁紙を撮影します。</string>
     <string name="none">なし</string>
     <string name="off">OFF</string>
     <string name="on">ON</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Android 9以降が必要です。</string>
     <string name="desktop_locked">ホーム画面のレイアウトをロックしました</string>
     <string name="desktop_unlocked">ホーム画面のレイアウトのロックを解除しました</string>
-    <string name="agree_actions">MiraはAndroidのユーザー補助サービスを使って、ジェスチャーやショートカットの操作に応じて、画面のロック、最近使ったアプリ・通知・クイック設定の表示、スクリーンショットの撮影、電源メニューの表示を行います。\n\nこのサービスが画面の内容を見ることはできません。何も収集せず、何も共有しません。\n\n同意するとAndroidの設定が開き、そこで有効にできます。</string>
+    <string name="agree_actions">MiraはAndroidのユーザー補助サービスを使って、ジェスチャーやショートカットの操作に応じて、画面のロック、最近使ったアプリ・通知・クイック設定の表示、スクリーンショットの撮影、電源メニューの表示を行います。\n\nこのサービスは画面の内容を見ません。例外は1つだけです。「ガラスに壁紙を見せる」をオンにすると、壁紙だけが表示されている間にホーム画面を撮影します。その画像はスマートフォンの中にとどまります。何も収集せず、何も共有しません。\n\n同意するとAndroidの設定が開き、そこで有効にできます。</string>
     <string name="agree_notifications">Miraは、アイコンにバッジを表示し、メニューやMira独自のページに通知を一覧表示し、再生中のメディアを操作するために通知を読み取ります。\n\n通知はスマートフォンの外に出ません。Miraは通知を保存も共有もしません。\n\n同意するとAndroidの設定が開き、そこで有効にできます。</string>
     <string name="agree">同意する</string>
     <string name="no_thanks">いいえ</string>
@@ -682,6 +682,17 @@
     <string name="own_icon_note">自分で選んだアイコンが表示されるのはMiraの中だけです。他のランチャーや最近使ったアプリの一覧には、Miraのアイコンのうち最後に選んだものが表示されます。Androidでは、アプリは付属のアイコンにしか切り替えられないためです。</string>
     <string name="theme_wallpaper_failed">壁紙を設定できませんでした。</string>
     <string name="wallpaper_photo">写真を選ぶ</string>
+    <string name="wallpaper_use">アイコンの後ろの壁紙</string>
+    <string name="wallpaper_moving">動く壁紙</string>
+    <string name="moving_about">Miraの動く壁紙、または自分の動画</string>
+    <string name="wallpaper_film">動画またはGIFを選ぶ</string>
+    <string name="wallpaper_video">動画を選ぶ</string>
+    <string name="wallpaper_film_about">音なしで、見えている間だけ再生されます。バッテリーセーバー中は静止します</string>
+    <string name="wallpaper_film_mine">自分の動画</string>
+    <string name="wallpaper_film_copies">コピーしています…</string>
+    <string name="wallpaper_film_large">このファイルは大きすぎます。</string>
+    <string name="wallpaper_film_still">このファイルには動きがないか、Androidで再生できません。</string>
+    <string name="wallpaper_live">ライブ壁紙</string>
     <string name="wallpaper_photo_about">設定する前にアイコンの後ろに表示して確認できます</string>
     <string name="wallpaper_apps">その他の壁紙アプリ</string>
     <string name="wallpaper_move">写真をドラッグして移動できます。ピンチ操作で拡大・縮小できます。</string>
@@ -730,6 +741,8 @@
     <string name="icon_many_n">背景色 %1$d</string>
     <string name="glass">ガラス効果</string>
     <string name="glass_about">ドック、フォルダ、検索バー、メニューに明るい縁と光沢を付けます。半透明の色で最もきれいに見えます</string>
+    <string name="glass_seen">ガラスに壁紙を見せる</string>
+    <string name="glass_seen_about">新しい壁紙になると、Miraはアイコンを少しの間だけ隠して壁紙を撮影し、ガラスが屈折できるようにします。画像はスマートフォンの中にとどまります。ユーザー補助が必要です</string>
     <string name="glass_paper">壁紙をMiraで選ぶ</string>
     <string name="glass_paper_about">そうすると、ガラスの縁で壁紙が屈折します。ほかの場所で設定された壁紙は、AndroidによりMiraからは見えません。</string>
     <string name="search_field">検索ボックスの色</string>
@@ -1041,7 +1054,7 @@
     <string name="why_home">デフォルトのホームアプリを選択してください。</string>
     <string name="access_notifications">通知へのアクセス</string>
     <string name="access_actions">ユーザー補助</string>
-    <string name="why_actions">ジェスチャーで画面をロックしたり、最近使ったアプリや電源メニューを開いたり、スクリーンショットを撮ったりするためだけに必要です。Miraが画面の内容を見ることはできません。</string>
+    <string name="why_actions">ジェスチャーで画面をロックしたり、最近使ったアプリや電源メニューを開いたり、スクリーンショットを撮ったりするためだけに必要です。オンにすると、ガラスに壁紙を見せるためにも使います。Miraは画面のほかの内容を見ません。</string>
     <string name="access_contacts">連絡先</string>
     <string name="why_contacts">検索したときに人を見つけます。</string>
     <string name="access_calendar">カレンダー</string>

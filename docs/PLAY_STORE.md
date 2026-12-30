@@ -56,7 +56,7 @@ whoever receives it.
 | Permission | Reason |
 |---|---|
 | `QUERY_ALL_PACKAGES` | A launcher has to show and search all apps. [Permitted for that purpose](https://support.google.com/googleplay/android-developer/answer/10158779), but it has to be declared |
-| Accessibility service | Not an accessibility tool, so do not mark it as one. It locks the screen, opens recent apps, notifications, quick settings and the power menu, and takes screenshots, each only when the user asks. It cannot read the screen (`canRetrieveWindowContent` is off). [Needs a declaration, consent in the app and a video](https://support.google.com/googleplay/android-developer/answer/10964491) |
+| Accessibility service | Not an accessibility tool, so do not mark it as one. It locks the screen, opens recent apps, notifications, quick settings and the power menu, and takes screenshots, each only when the user asks. It cannot read the screen (`canRetrieveWindowContent` is off). With "Let glass see your wallpaper", which is off at first, it takes a picture of the home screen while only the wallpaper is there (`canTakeScreenshot`), and keeps it on the phone. [Needs a declaration, consent in the app and a video](https://support.google.com/googleplay/android-developer/answer/10964491) |
 | `org.breezyweather.READ_PROVIDER` | Belongs to the app Breezy Weather, for whoever wants the weather from there. Without that app it means nothing |
 | `READ_CONTACTS` | Search finds contacts. See "Android 17" below |
 | `READ_CALENDAR`, `CALL_PHONE` | Search finds events; a shortcut can call someone |

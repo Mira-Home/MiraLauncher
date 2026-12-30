@@ -27,6 +27,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Shadow at the top and bottom | New |
 | Overlap when placing | Yes, for widgets |
 | Wallpaper zoom | Yes, from Android 11 on |
+| Wallpapers that move: Mira's own, a video or a GIF | New |
 
 ## Dock
 

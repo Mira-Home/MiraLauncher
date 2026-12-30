@@ -4,7 +4,7 @@
     <string name="settings_name">Налаштування Mira</string>
     <string name="badge_service">Сповіщення та керування медіа в Mira</string>
     <string name="action_service">Дії за жестами Mira</string>
-    <string name="action_service_description">Дає жестам змогу блокувати екран і відкривати нещодавні додатки, швидкі налаштування та меню живлення. Вміст екрана не зчитується.</string>
+    <string name="action_service_description">Дає жестам змогу блокувати екран і відкривати нещодавні додатки, швидкі налаштування та меню живлення. Вміст екрана не зчитується. Якщо ввімкнути це для скла, робиться знімок шпалер, поки на екрані немає нічого іншого.</string>
     <string name="none">Немає</string>
     <string name="off">Вимк.</string>
     <string name="on">Увімк.</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Потрібен Android 9 або новіший.</string>
     <string name="desktop_locked">Макет головного екрана заблоковано</string>
     <string name="desktop_unlocked">Макет головного екрана розблоковано</string>
-    <string name="agree_actions">Mira використовує службу спеціальних можливостей Android, щоб блокувати екран, відкривати нещодавні додатки, сповіщення або швидкі налаштування, робити знімки екрана та відкривати меню живлення, коли ви виконуєте для цього жест або натискаєте ярлик.\n\nСлужба не бачить, що у вас на екрані. Вона нічого не збирає і нічого не передає.\n\nЯкщо ви погоджуєтеся, відкриються налаштування Android, де її можна ввімкнути.</string>
+    <string name="agree_actions">Mira використовує службу спеціальних можливостей Android, щоб блокувати екран, відкривати нещодавні додатки, сповіщення або швидкі налаштування, робити знімки екрана та відкривати меню живлення, коли ви виконуєте для цього жест або натискаєте ярлик.\n\nСлужба не дивиться, що у вас на екрані, з одним винятком: якщо ви ввімкнете «Показувати склу шпалери», вона робить знімок головного екрана, поки на ньому лише шпалери. Цей знімок залишається на вашому телефоні. Вона нічого не збирає і нічого не передає.\n\nЯкщо ви погоджуєтеся, відкриються налаштування Android, де її можна ввімкнути.</string>
     <string name="agree_notifications">Mira читає ваші сповіщення, щоб показувати позначки на значках, перелічувати сповіщення в меню та на власній сторінці й керувати відтворенням.\n\nВони залишаються на вашому телефоні. Mira не зберігає їх і нікому не передає.\n\nЯкщо ви погоджуєтеся, відкриються налаштування Android, де це можна ввімкнути.</string>
     <string name="agree">Погоджуюся</string>
     <string name="no_thanks">Ні, дякую</string>
@@ -685,6 +685,17 @@
     <string name="own_icon_note">Ваш власний значок видно лише в Mira. Інші лаунчери та список недавніх додатків показують той зі значків Mira, який ви вибрали останнім, бо Android дозволяє додаткам перемикатися лише між значками, які йдуть разом із ними.</string>
     <string name="theme_wallpaper_failed">Не вдалося встановити шпалери.</string>
     <string name="wallpaper_photo">Вибрати фото</string>
+    <string name="wallpaper_use">Шпалери за вашими значками</string>
+    <string name="wallpaper_moving">Рухомі</string>
+    <string name="moving_about">Шпалери Mira в русі або ваше відео</string>
+    <string name="wallpaper_film">Вибрати відео або GIF</string>
+    <string name="wallpaper_video">Вибрати відео</string>
+    <string name="wallpaper_film_about">Відтворюється без звуку й лише поки ви можете його бачити. У режимі енергозбереження стоїть на місці</string>
+    <string name="wallpaper_film_mine">Ваше відео</string>
+    <string name="wallpaper_film_copies">Mira робить копію…</string>
+    <string name="wallpaper_film_large">Цей файл завеликий.</string>
+    <string name="wallpaper_film_still">У цьому файлі нічого не рухається, або Android не може його відтворити.</string>
+    <string name="wallpaper_live">Живі шпалери</string>
     <string name="wallpaper_photo_about">Подивіться на нього за своїми значками, перш ніж установити</string>
     <string name="wallpaper_apps">Інші застосунки зі шпалерами</string>
     <string name="wallpaper_move">Перетягніть фото, щоб посунути його. Щоб змінити масштаб, зведіть або розведіть пальці.</string>
@@ -733,6 +744,8 @@
     <string name="icon_many_n">Колір тла %1$d</string>
     <string name="glass">Ефект скла</string>
     <string name="glass_about">Яскравий край і полиск на доку, папках, рядку пошуку та меню. Найкраще виглядає з напівпрозорими кольорами</string>
+    <string name="glass_seen">Показувати склу шпалери</string>
+    <string name="glass_seen_about">Коли у вас нові шпалери, Mira ненадовго ховає значки й робить їх знімок, щоб скло могло їх заломлювати. Знімок залишається на вашому телефоні. Потрібні спеціальні можливості</string>
     <string name="glass_paper">Вибрати шпалери в Mira</string>
     <string name="glass_paper_about">Тоді скло зможе заломлювати їх біля своїх країв. Android не дає Mira побачити шпалери, установлені в іншому місці.</string>
     <string name="search_field">Колір поля пошуку</string>
@@ -1104,7 +1117,7 @@
     <string name="why_home">Виберіть головний додаток за умовчанням.</string>
     <string name="access_notifications">Доступ до сповіщень</string>
     <string name="access_actions">Спеціальні можливості</string>
-    <string name="why_actions">Потрібно лише для того, щоб жестом блокувати екран, відкривати нещодавні додатки, робити знімки екрана або відкривати меню живлення. Mira не бачить, що у вас на екрані.</string>
+    <string name="why_actions">Потрібно лише для того, щоб жестом блокувати екран, відкривати нещодавні додатки, робити знімки екрана або відкривати меню живлення. Ще це дає склу змогу бачити ваші шпалери, якщо ви це ввімкнете. Ні на що інше на екрані Mira не дивиться.</string>
     <string name="access_contacts">Контакти</string>
     <string name="why_contacts">Знаходить людей під час пошуку.</string>
     <string name="access_calendar">Календар</string>

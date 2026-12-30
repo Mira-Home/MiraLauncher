@@ -4,7 +4,7 @@
     <string name="settings_name">Настройки Mira</string>
     <string name="badge_service">Уведомления и управление мультимедиа в Mira</string>
     <string name="action_service">Действия по жестам Mira</string>
-    <string name="action_service_description">Позволяет жестам блокировать экран и открывать недавние приложения, быстрые настройки и меню питания. Содержимое экрана не считывается.</string>
+    <string name="action_service_description">Позволяет жестам блокировать экран и открывать недавние приложения, быстрые настройки и меню питания. Содержимое экрана не считывается. Если включить это для стекла, делается снимок обоев, пока на экране нет ничего другого.</string>
     <string name="none">Нет</string>
     <string name="off">Выкл.</string>
     <string name="on">Вкл.</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Требуется Android 9 или новее.</string>
     <string name="desktop_locked">Макет главного экрана заблокирован</string>
     <string name="desktop_unlocked">Макет главного экрана разблокирован</string>
-    <string name="agree_actions">Mira использует службу специальных возможностей Android, чтобы блокировать экран, открывать недавние приложения, уведомления или быстрые настройки, делать скриншоты и открывать меню питания, когда вы выполняете для этого жест или нажимаете ярлык.\n\nСлужба не видит, что у вас на экране. Она ничего не собирает и ничего не передаёт.\n\nЕсли вы согласны, откроются настройки Android, где её можно включить.</string>
+    <string name="agree_actions">Mira использует службу специальных возможностей Android, чтобы блокировать экран, открывать недавние приложения, уведомления или быстрые настройки, делать скриншоты и открывать меню питания, когда вы выполняете для этого жест или нажимаете ярлык.\n\nСлужба не смотрит, что у вас на экране, за одним исключением: если вы включите «Показывать стеклу обои», она делает снимок главного экрана, пока на нём только обои. Этот снимок остаётся на вашем телефоне. Она ничего не собирает и ничего не передаёт.\n\nЕсли вы согласны, откроются настройки Android, где её можно включить.</string>
     <string name="agree_notifications">Mira читает ваши уведомления, чтобы показывать значки на иконках, перечислять уведомления в меню и на своей странице и управлять воспроизведением.\n\nОни остаются на вашем телефоне. Mira не хранит их и никому не передаёт.\n\nЕсли вы согласны, откроются настройки Android, где это можно включить.</string>
     <string name="agree">Принять</string>
     <string name="no_thanks">Нет, спасибо</string>
@@ -685,6 +685,17 @@
     <string name="own_icon_note">Ваш собственный значок виден только в Mira. Другие лаунчеры и список недавних приложений показывают тот из значков Mira, который вы выбрали последним, потому что Android позволяет приложениям переключаться только между значками, которые идут вместе с ними.</string>
     <string name="theme_wallpaper_failed">Не удалось установить обои.</string>
     <string name="wallpaper_photo">Выбрать фото</string>
+    <string name="wallpaper_use">Обои за вашими значками</string>
+    <string name="wallpaper_moving">Движущиеся</string>
+    <string name="moving_about">Обои Mira в движении или ваше видео</string>
+    <string name="wallpaper_film">Выбрать видео или GIF</string>
+    <string name="wallpaper_video">Выбрать видео</string>
+    <string name="wallpaper_film_about">Идёт без звука и только пока вы можете его видеть. В режиме энергосбережения стоит на месте</string>
+    <string name="wallpaper_film_mine">Ваше видео</string>
+    <string name="wallpaper_film_copies">Mira делает копию…</string>
+    <string name="wallpaper_film_large">Этот файл слишком большой.</string>
+    <string name="wallpaper_film_still">В этом файле ничего не движется, или Android не может его воспроизвести.</string>
+    <string name="wallpaper_live">Живые обои</string>
     <string name="wallpaper_photo_about">Посмотрите на него за своими значками, прежде чем установить</string>
     <string name="wallpaper_apps">Другие приложения с обоями</string>
     <string name="wallpaper_move">Перетащите фото, чтобы сдвинуть его. Чтобы изменить масштаб, сведите или разведите пальцы.</string>
@@ -733,6 +744,8 @@
     <string name="icon_many_n">Цвет фона %1$d</string>
     <string name="glass">Эффект стекла</string>
     <string name="glass_about">Яркий край и блик на доке, папках, строке поиска и меню. Лучше всего смотрится с полупрозрачными цветами</string>
+    <string name="glass_seen">Показывать стеклу обои</string>
+    <string name="glass_seen_about">Когда у вас новые обои, Mira ненадолго скрывает значки и делает их снимок, чтобы стекло могло их преломлять. Снимок остаётся на вашем телефоне. Нужны специальные возможности</string>
     <string name="glass_paper">Выбрать обои в Mira</string>
     <string name="glass_paper_about">Тогда стекло сможет преломлять их у своих краёв. Обои, установленные в другом месте, Android не даёт Mira увидеть.</string>
     <string name="search_field">Цвет поля поиска</string>
@@ -1104,7 +1117,7 @@
     <string name="why_home">Выберите главное приложение по умолчанию.</string>
     <string name="access_notifications">Доступ к уведомлениям</string>
     <string name="access_actions">Специальные возможности</string>
-    <string name="why_actions">Нужно только для того, чтобы жестом блокировать экран, открывать недавние приложения, делать скриншоты или открывать меню питания. Mira не видит, что у вас на экране.</string>
+    <string name="why_actions">Нужно только для того, чтобы жестом блокировать экран, открывать недавние приложения, делать скриншоты или открывать меню питания. Ещё это позволяет стеклу видеть ваши обои, если вы это включите. Ни на что другое на экране Mira не смотрит.</string>
     <string name="access_contacts">Контакты</string>
     <string name="why_contacts">Находит людей при поиске.</string>
     <string name="access_calendar">Календарь</string>

@@ -4,7 +4,7 @@
     <string name="settings_name">Ustawienia Miry</string>
     <string name="badge_service">Powiadomienia i sterowanie multimediami Miry</string>
     <string name="action_service">Działania gestów Miry</string>
-    <string name="action_service_description">Pozwala gestom blokować ekran oraz otwierać ostatnie aplikacje, szybkie ustawienia i menu zasilania. Nie odczytuje zawartości ekranu.</string>
+    <string name="action_service_description">Pozwala gestom blokować ekran oraz otwierać ostatnie aplikacje, szybkie ustawienia i menu zasilania. Nie odczytuje zawartości ekranu. Jeśli włączysz to dla szkła, robi zdjęcie tapety, gdy na ekranie nie ma nic innego.</string>
     <string name="none">Brak</string>
     <string name="off">Wył.</string>
     <string name="on">Wł.</string>
@@ -105,7 +105,7 @@
     <string name="needs_android_9">Wymaga Androida 9 lub nowszego.</string>
     <string name="desktop_locked">Układ ekranu głównego zablokowany</string>
     <string name="desktop_unlocked">Układ ekranu głównego odblokowany</string>
-    <string name="agree_actions">Mira używa usługi ułatwień dostępu Androida, aby blokować ekran, otwierać ostatnie aplikacje, powiadomienia lub szybkie ustawienia, robić zrzuty ekranu i otwierać menu zasilania, gdy użyjesz do tego gestu lub skrótu.\n\nUsługa nie widzi, co jest na ekranie. Niczego nie zbiera ani nie udostępnia.\n\nJeśli wyrazisz zgodę, otworzą się ustawienia Androida, w których możesz ją włączyć.</string>
+    <string name="agree_actions">Mira używa usługi ułatwień dostępu Androida, aby blokować ekran, otwierać ostatnie aplikacje, powiadomienia lub szybkie ustawienia, robić zrzuty ekranu i otwierać menu zasilania, gdy użyjesz do tego gestu lub skrótu.\n\nUsługa nie patrzy na to, co jest na ekranie, z jednym wyjątkiem: jeśli włączysz „Pozwól szkłu widzieć tapetę”, robi zdjęcie ekranu głównego, gdy widać na nim tylko tapetę. Ten obraz pozostaje na telefonie. Niczego nie zbiera ani nie udostępnia.\n\nJeśli wyrazisz zgodę, otworzą się ustawienia Androida, w których możesz ją włączyć.</string>
     <string name="agree_notifications">Mira odczytuje powiadomienia, aby pokazywać plakietki na ikonach, wyświetlać powiadomienia w menu i na własnej stronie oraz sterować odtwarzaniem.\n\nPozostają one na telefonie. Mira ich nie zapisuje ani nie udostępnia.\n\nJeśli wyrazisz zgodę, otworzą się ustawienia Androida, w których możesz to włączyć.</string>
     <string name="agree">Zgadzam się</string>
     <string name="no_thanks">Nie, dziękuję</string>
@@ -685,6 +685,17 @@
     <string name="own_icon_note">Twoją własną ikonę pokazuje tylko Mira. Inne launchery i lista ostatnich aplikacji pokazują tę z ikon Miry, którą wybrano ostatnio, ponieważ Android pozwala aplikacjom przełączać się tylko między ikonami, które mają w zestawie.</string>
     <string name="theme_wallpaper_failed">Nie udało się ustawić tapety.</string>
     <string name="wallpaper_photo">Wybierz zdjęcie</string>
+    <string name="wallpaper_use">Tapeta za twoimi ikonami</string>
+    <string name="wallpaper_moving">Ruchome</string>
+    <string name="moving_about">Tapety Miry w ruchu lub twój własny film</string>
+    <string name="wallpaper_film">Wybierz film lub GIF</string>
+    <string name="wallpaper_video">Wybierz film</string>
+    <string name="wallpaper_film_about">Odtwarza się bez dźwięku i tylko wtedy, gdy możesz go zobaczyć. Przy oszczędzaniu baterii stoi w miejscu</string>
+    <string name="wallpaper_film_mine">Twój własny</string>
+    <string name="wallpaper_film_copies">Mira tworzy kopię…</string>
+    <string name="wallpaper_film_large">Ten plik jest za duży.</string>
+    <string name="wallpaper_film_still">W tym pliku nic się nie rusza albo Android nie może go odtworzyć.</string>
+    <string name="wallpaper_live">Animowane tapety</string>
     <string name="wallpaper_photo_about">Zobacz je za swoimi ikonami, zanim je ustawisz</string>
     <string name="wallpaper_apps">Inne aplikacje z tapetami</string>
     <string name="wallpaper_move">Przeciągnij zdjęcie, aby je przesunąć. Aby powiększyć lub pomniejszyć, użyj dwóch palców.</string>
@@ -733,6 +744,8 @@
     <string name="icon_many_n">Kolor tła %1$d</string>
     <string name="glass">Efekt szkła</string>
     <string name="glass_about">Jasna krawędź i połysk na doku, folderach, pasku wyszukiwania i menu. Najlepiej działa z półprzezroczystymi kolorami</string>
+    <string name="glass_seen">Pozwól szkłu widzieć tapetę</string>
+    <string name="glass_seen_about">Gdy masz nową tapetę, Mira na chwilę ukrywa ikony i robi jej zdjęcie, aby szkło mogło ją zaginać. Obraz pozostaje na telefonie. Wymaga ułatwień dostępu</string>
     <string name="glass_paper">Wybierz tapetę w Mirze</string>
     <string name="glass_paper_about">Szkło może ją wtedy zaginać na krawędziach. Android nie pozwala Mirze zobaczyć tapety ustawionej gdzie indziej.</string>
     <string name="search_field">Kolor pola wyszukiwania</string>
@@ -1104,7 +1117,7 @@
     <string name="why_home">Ustaw domyślną aplikację ekranu głównego.</string>
     <string name="access_notifications">Dostęp do powiadomień</string>
     <string name="access_actions">Ułatwienia dostępu</string>
-    <string name="why_actions">Potrzebne tylko do blokowania ekranu, otwierania ostatnich aplikacji, robienia zrzutów ekranu lub otwierania menu zasilania gestem. Mira nie widzi, co jest na ekranie.</string>
+    <string name="why_actions">Potrzebne tylko do blokowania ekranu, otwierania ostatnich aplikacji, robienia zrzutów ekranu lub otwierania menu zasilania gestem. Pozwala też szkłu widzieć tapetę, jeśli to włączysz. Mira nie patrzy na nic innego na ekranie.</string>
     <string name="access_contacts">Kontakty</string>
     <string name="why_contacts">Znajduje osoby podczas wyszukiwania.</string>
     <string name="access_calendar">Kalendarz</string>

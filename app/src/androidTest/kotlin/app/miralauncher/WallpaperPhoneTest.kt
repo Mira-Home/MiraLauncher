@@ -1,0 +1,99 @@
+package app.miralauncher
+
+import android.app.Instrumentation
+import android.app.UiAutomation
+import android.app.WallpaperManager
+import android.content.ComponentName
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.Build
+import androidx.core.graphics.createBitmap
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import app.miralauncher.alive.Film
+import app.miralauncher.alive.MovingPaper
+import app.miralauncher.backup.Wallpapers
+import app.miralauncher.model.P
+import app.miralauncher.service.ActionService
+import app.miralauncher.settings.Paper
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import kotlin.math.abs
+
+/** What only a real wallpaper behind real windows can show: the picture that Mira takes of one it does not know, and its own that moves. */
+@RunWith(AndroidJUnit4::class)
+class WallpaperPhoneTest {
+    private val ins: Instrumentation = InstrumentationRegistry.getInstrumentation()
+    // Otherwise Android turns off all accessibility services while a test looks at the screen.
+    private val before = Configurator.getInstance().uiAutomationFlags.also { Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES }
+    private val device = UiDevice.getInstance(ins)
+    private val eyes get() = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+    private val app = App.of(ins.targetContext)
+    private val dir = File(ins.targetContext.filesDir, "pictures").apply { mkdirs() }
+    private val m get() = WallpaperManager.getInstance(app)
+    private fun <T> onMain(f: () -> T): T { var r: Result<T>? = null; ins.runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
+    private fun wait(what: String, seconds: Int = 30, until: () -> Boolean) { for (i in 0 until seconds * 5) { if (until()) return; Thread.sleep(200) }; screen("failed-${what.filter(Char::isLetter)}"); fail(what) }
+    private fun screen(name: String? = null): Bitmap = eyes.takeScreenshot()!!.copy(Bitmap.Config.ARGB_8888, false).also { b -> if (name != null) File(dir, "wallpaper-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+
+    @Before fun start() {
+        device.wakeUp(); device.executeShellCommand("wm dismiss-keyguard"); device.executeShellCommand("cmd package set-home-activity ${app.packageName}/.ui.LauncherActivity")
+        onMain { app.prefs.sp.edit().clear().commit(); app.prefs[P.onboarded] = true; app.prefs[P.feed] = ""; app.prefs[P.pageCount] = 2; app.prefs[P.dockEnabled] = false; app.store.items.toList().forEach(app.store::delete); app.changed() }
+        home()
+    }
+    @After fun end() {
+        device.executeShellCommand("settings delete secure enabled_accessibility_services"); m.clear(); Configurator.getInstance().uiAutomationFlags = before; device.pressHome()
+    }
+    private fun home() { device.pressHome(); assertTrue(device.wait(Until.hasObject(By.pkg("app.miralauncher").depth(0)), 30_000)); device.waitForIdle() }
+
+    /** Another app has set a wallpaper that is wider than the screen. Mira takes pictures of it, and then knows where each point of it is. */
+    @Test fun glassSeesAWallpaperThatMiraDoesNotKnow() {
+        assumeTrue("glass bends nothing before Android 13", Build.VERSION.SDK_INT >= 33)
+        val first = screen(); val w = first.width; val h = first.height; val pw = w * 3 / 2
+        // The redder, the further right, and the greener, the further down. The blue comes and goes, so that parts can be told apart.
+        val chart = createBitmap(pw, h).apply { setPixels(IntArray(pw * h) { val x = it % pw; val y = it / pw; Color.rgb(40 + 180 * x / pw, 40 + 180 * y / h, if ((x / 60 + y / 90) % 2 == 0) 60 else 160) }, 0, pw, 0, 0, pw, h) }
+        m.setBitmap(chart); assertTrue(Paper.unseen(app, true))
+        onMain { app.prefs[P.glass] = true; app.changed() }; home(); Thread.sleep(4000); assertTrue("the user has not agreed", Paper.unseen(app, true))
+        val s = "${app.packageName}/${ActionService::class.java.name}"; device.executeShellCommand("settings put secure enabled_accessibility_services $s"); device.executeShellCommand("settings put secure accessibility_enabled 1")
+        wait("the service does not begin") { ActionService.instance != null }
+        onMain { app.prefs[P.wallpaperSeen] = true; app.changed() }; device.executeShellCommand("am start -a android.settings.SETTINGS"); device.waitForIdle(); Thread.sleep(1000); home()
+        wait("there is no picture") { !Paper.unseen(app, true) }; device.waitForIdle(); Thread.sleep(1500)
+        var done = false; onMain { Paper.look(app) { done = true } }; wait("it cannot be read") { done }; val b = Paper.now!!.picture!!
+        File(dir, "wallpaper-taken.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertEquals(Paper.Seen.ALL, Paper.now!!.seen); assertEquals(h, b.height); assertTrue("${b.width} for a wallpaper of $pw", abs(b.width - pw) <= w / 10)
+        // On both pages, the picture is where the wallpaper is.
+        for (page in 0..1) {
+            home(); if (page == 1) device.swipe(w * 8 / 10, h / 2, w * 2 / 10, h / 2, 12); device.waitForIdle(); Thread.sleep(1000); val now = screen("known-$page"); val at = onMain { app.backdrop.place(w, h, b.width, b.height, true)!! }
+            val off = (2..8).flatMap { x -> (3..7).map { y -> w * x / 10 to h * y / 10 } }.map { (x, y) -> val p = now.getPixel(x, y); val q = b.getPixel((x * at[0] + at[1]).toInt().coerceIn(0, b.width - 1), (y * at[0] + at[2]).toInt().coerceIn(0, b.height - 1)); maxOf(abs(Color.red(p) - Color.red(q)), abs(Color.green(p) - Color.green(q))) }
+            assertTrue("page $page: $off", off.sorted()[off.size * 9 / 10] <= 6)
+        }
+        // Everything is back where it was.
+        assertTrue(device.hasObject(By.pkg("app.miralauncher")))
+    }
+
+    /** Mira's own live wallpaper moves, stands still in battery saver, and shows another as soon as it is chosen. */
+    @Test fun mirasOwnWallpaperMoves() {
+        assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
+        Film.choose(app, Film.What(Wallpapers.LAGOON, null)); val scale = device.executeShellCommand("settings get global animator_duration_scale").trim(); device.executeShellCommand("settings put global animator_duration_scale 1")
+        // Only Android's own screen may do this, or the shell.
+        eyes.adoptShellPermissionIdentity("android.permission.SET_WALLPAPER_COMPONENT")
+        try { WallpaperManager::class.java.getMethod("setWallpaperComponent", ComponentName::class.java).invoke(m, ComponentName(app, MovingPaper::class.java)) } finally { eyes.dropShellPermissionIdentity() }
+        wait("it is not the wallpaper") { Film.on(app) }; home(); Thread.sleep(3000)
+        fun moved(a: Bitmap, b: Bitmap): Float { var n = 0; var all = 0; for (y in a.height / 5 until a.height / 2 step 7) for (x in 0 until a.width step 7) { all++; val p = a.getPixel(x, y); val q = b.getPixel(x, y); if (listOf(16, 8, 0).any { abs((p shr it and 255) - (q shr it and 255)) > 8 }) n++ }; return n / all.toFloat() }
+        fun twice(name: String): Float { val a = screen(name); Thread.sleep(1500); return moved(a, screen("$name-later")) }
+        val runs = twice("moving"); assertTrue("it does not move: $runs", runs > .03f)
+        val still = Wallpapers.forScreen(app, Wallpapers.LAGOON); val b = screen(); val p = still.getPixel(still.width / 2, still.height / 4); val q = b.getPixel(b.width / 2, b.height / 4); assertTrue("${Integer.toHexString(p)} ${Integer.toHexString(q)}", listOf(16, 8, 0).all { abs((p shr it and 255) - (q shr it and 255)) < 70 })
+        device.executeShellCommand("settings put global animator_duration_scale 0"); device.executeShellCommand("am start -a android.settings.SETTINGS"); device.waitForIdle(); Thread.sleep(1000); home(); Thread.sleep(2000)
+        val calm = twice("calm"); assertTrue("it moves although animations are off: $calm", calm < .005f); device.executeShellCommand("settings put global animator_duration_scale 1")
+        onMain { Film.choose(app, Film.What(Wallpapers.BLOSSOM, null)) }; Thread.sleep(3000); val c = screen("blossom"); assertTrue("it is still the other one", Color.red(c.getPixel(c.width / 10, c.height * 6 / 10)) > 200)
+        device.executeShellCommand(if (scale == "null") "settings delete global animator_duration_scale" else "settings put global animator_duration_scale $scale")
+    }
+}
