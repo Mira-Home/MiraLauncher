@@ -1,5 +1,7 @@
 # Working on Mira
 
+The rules that are not in the code are in [the guide for coding agents](../AGENTS.md). They are just as useful to people.
+
 ## Building on your computer
 
 You need JDK 17 or newer and the Android SDK (platform 37).
@@ -94,5 +96,8 @@ Do not commit the key file.
 | `ui/` | Home screen, drawer, folders, search, widgets, gestures |
 | `settings/` | Settings screens, import screen, pickers |
 | `service/` | Optional accessibility actions and notification badges |
+| `online/` | Everything that goes on the internet: the weather, maps, places by name, search suggestions, icons of websites |
+| `weather/` | The weather from another app: from its widget, or from Breezy Weather |
 | `src/zoom/`, `src/nozoom/` | Zooming the wallpaper, and what takes its place in a build without it |
+| `Report.kt` | What "Report a problem" says about Mira and the phone |
 | `Strings.kt` | Shortcuts for reading translated text |
