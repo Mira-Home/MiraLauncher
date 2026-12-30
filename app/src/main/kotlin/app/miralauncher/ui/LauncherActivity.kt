@@ -54,6 +54,7 @@ import app.miralauncher.backup.Wallpapers
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.count
+import app.miralauncher.alive.MovingPaper
 import app.miralauncher.str
 import app.miralauncher.weather.WeatherFrom
 
@@ -194,7 +195,7 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onStart() {
         val began = android.os.SystemClock.uptimeMillis()
-        super.onStart(); widgets.start(); if (WeatherFrom.chosen(this) == WeatherFrom.WIDGET) app.weatherWidget.look(this); feed?.onStart()
+        super.onStart(); MovingPaper.behind(this, true); widgets.start(); if (WeatherFrom.chosen(this) == WeatherFrom.WIDGET) app.weatherWidget.look(this); feed?.onStart()
         // Only Android itself can send any of these.
         registerReceiver(time, android.content.IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_DATE_CHANGED) })
         app.icons.movers += onMoved; app.icons.tick(); root.removeCallbacks(second); second.run(); if (app.icons.late.isNotEmpty()) { onMoved(app.icons.late); app.icons.late.clear() }
@@ -235,8 +236,9 @@ class LauncherActivity : AppCompatActivity() {
         root.removeCallbacks(resized); root.postDelayed(resized, 120)
     }
 
+    private val bends get() = look.glass || Dress.glassy(app.prefs[P.widgetStyle]) || app.store.items.any { Dress.glassy(it.look) } || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR")
     /** Glass needs to know the wallpaper that is behind it. */
-    internal fun bend() = app.backdrop.refresh(look.glass || Dress.glassy(app.prefs[P.widgetStyle]) || app.store.items.any { Dress.glassy(it.look) } || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR")) { if (inFront) shot.take() }
+    internal fun bend() = app.backdrop.refresh(bends) { if (inFront) shot.take() }
     /** Takes a picture of the wallpaper where there is no other way to know it. */
     private val shot = WallpaperShot(this)
     /** Whether nothing but the home screen is there to be seen, and nobody is touching it. */
@@ -286,7 +288,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         look(root); return seen
     }
-    override fun onStop() { unregisterReceiver(time); root.removeCallbacks(second); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); app.weatherWidget.leave(this); feed?.onStop(); super.onStop() }
+    override fun onStop() { MovingPaper.behind(this, false); unregisterReceiver(time); root.removeCallbacks(second); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); app.weatherWidget.leave(this); feed?.onStop(); super.onStop() }
     override fun onAttachedToWindow() {
         super.onAttachedToWindow(); feed?.attach()
         // Android moves the wallpaper only when told, and could still have it where the screen before this one was.
@@ -476,6 +478,8 @@ class LauncherActivity : AppCompatActivity() {
         drawer.invalidateContent()
         folders.forEach(root::removeView); folders.clear(); greyBehind(); closeResize()
         applyBars(); shade()
+        // The look of a widget can be changed right here.
+        if (inFront && bends != app.backdrop.watches) bend()
         root.removeCallbacks(prepare); root.post(prepare)
         Report.took("Building the home screen", began)
         if (!started) { started = true; val at = madeAt; root.post { Report.started(app.ready, at) } }

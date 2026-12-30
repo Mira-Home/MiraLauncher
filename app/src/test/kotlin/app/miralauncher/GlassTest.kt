@@ -341,6 +341,13 @@ class GlassTest {
         }
     }
 
+    /** Glass can come and go while the home screen stays in front, as with the look of a single widget. */
+    @Test fun itLooksAtTheWallpaperAsSoonAsThereIsGlass() = TestPhone.launcher { l ->
+        val p = app.prefs; p[P.glass] = false; p[P.iconStyle] = "NORMAL"; p[P.widgetStyle] = "OWN"; app.changed(); settle(); assertFalse(app.backdrop.watches)
+        val w = Item(type = ItemType.WIDGET, w = 2f, h = 2f, look = "GLASS"); app.store.save(w); app.changed(); settle(); assertTrue(l.lifecycle.currentState.toString(), app.backdrop.watches)
+        app.store.delete(w); app.changed(); settle(); assertFalse(app.backdrop.watches)
+    }
+
     /** On whatever wallpaper, what is written on a menu stands out from every part of the glass, and the glass still has the colour of what is behind it. */
     @Test fun wordsOnThickGlassCanBeRead() {
         TestPhone.install("t.a" to "Phone")

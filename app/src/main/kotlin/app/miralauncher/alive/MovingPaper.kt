@@ -58,7 +58,7 @@ class MovingPaper : WallpaperService() {
             go(); if (Build.VERSION.SDK_INT >= 27) notifyColorsChanged()
         }
         private fun end() { play?.end(); play = null }
-        fun go() { play?.run(seen, !calm(applicationContext)) }
+        fun go() { play?.run(seen || front != null && !isPreview, !calm(applicationContext)) }
 
         override fun onComputeColors(): WallpaperColors? = if (Build.VERSION.SDK_INT < 27) null else {
             val w = Film.now(applicationContext)
@@ -134,6 +134,13 @@ class MovingPaper : WallpaperService() {
         fun changed() = all.toList().forEach { it.open() }
         /** Glass wants to see it from now on. If it stands still, there would be no other frame. */
         fun again() = all.toList().forEach { it.go() }
+
+        private var front: Any? = null
+        /**
+         * Mira's home screen, [who], can be seen from now on, or not any more. Then so can the wallpaper behind it, whatever Android says: Android 12 tells
+         * wallpapers only when that changes, and one that was just set can miss it, as it is not quite there yet. It would stand still.
+         */
+        fun behind(who: Any, on: Boolean) { val now = if (on) who else front.takeIf { it !== who }; if (now !== front) { front = now; again() } }
 
         private fun calm(c: Context) = c.getSystemService(PowerManager::class.java).isPowerSaveMode || Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 

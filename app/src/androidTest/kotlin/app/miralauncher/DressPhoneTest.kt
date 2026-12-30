@@ -122,6 +122,8 @@ class DressPhoneTest {
         val me = ins.context.packageName; val w = Item(type = ItemType.WIDGET, x = 0f, y = 0f, w = 4f, h = 4f, widgetId = -1, provider = ComponentName(me, TestWidget::class.java.name)); onMain { app.store.save(w); app.changed() }; device.waitForIdle()
         val name = app.str(R.string.tap_to_connect, "").trim(); Thread.sleep(1500)
         val (x, y) = onMain { val v = home().root.all().filterIsInstance<android.widget.TextView>().first { name in it.text }; val at = IntArray(2).also(v::getLocationOnScreen); at[0] + v.width / 2 to at[1] + v.height / 2 }; device.click(x, y)
+        // Until it is connected, it is a number without a widget.
+        Thread.sleep(2000)
         assertTrue("it does not ask", device.wait(Until.hasObject(By.pkg(me).depth(0)), 15_000)); device.pressBack(); assertTrue(device.wait(Until.hasObject(By.pkg(app.packageName).depth(0)), 15_000)); device.waitForIdle()
         val id = onMain { app.store.items.single { it.type == ItemType.WIDGET }.widgetId.also { ids += it } }; assertTrue("it is not connected", id >= 0); onMain { widget(id); Unit }
     }

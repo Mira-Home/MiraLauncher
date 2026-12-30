@@ -119,10 +119,10 @@ class WallpaperPhoneTest {
             val b = behind()!!; val s = screen("under-glass"); val k = b.width / s.width.toFloat(); val light = 1 - onMain { app.backdrop.dim }
             val off = (1..9).flatMap { x -> (4..11).map { y -> s.width * x / 10 to s.height * y / 20 } }.map { (x, y) -> val p = s.getPixel(x, y); val q = b.getPixel((x * k).toInt(), (y * k).toInt()); listOf(16, 8, 0).maxOf { abs((p shr it and 255) - (q shr it and 255) * light).toInt() } }.sorted()
             File(dir, "wallpaper-mirror.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; assertTrue("dimmed by ${1 - light}: $off", off[off.size / 2] <= 6 && off[off.size * 9 / 10] <= 24)
-            // The dock is empty, so nothing but the glass can change there.
+            // The dock is empty, so nothing but the glass can change there. These waves are slow.
             val at = onMain { val l = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<LauncherActivity>().single(); val v = l.javaClass.getDeclaredField("dock").apply { isAccessible = true }.get(l) as android.view.View; val o = IntArray(2).also(v::getLocationOnScreen); android.graphics.Rect(o[0], o[1], o[0] + v.width, o[1] + v.height) }
             fun glass() = screen().let { x -> (1..19).flatMap { i -> (2..8).map { j -> x.getPixel(at.left + at.width() * i / 20, at.top + at.height() * j / 10) } } }
-            val was = glass(); Thread.sleep(2500); val now = glass(); val n = was.indices.count { i -> listOf(16, 8, 0).any { abs((was[i] shr it and 255) - (now[i] shr it and 255)) > 3 } }; screen("under-glass-later")
+            val was = glass(); Thread.sleep(6000); val now = glass(); val n = was.indices.count { i -> listOf(16, 8, 0).any { abs((was[i] shr it and 255) - (now[i] shr it and 255)) > 3 } }; screen("under-glass-later")
             assertTrue("the glass stands still: $n of ${was.size}", n > was.size / 10)
             onMain { app.prefs[P.glass] = false; app.changed() }; wait("it looks although there is no glass") { !app.backdrop.watches && behind() == null }
         }
