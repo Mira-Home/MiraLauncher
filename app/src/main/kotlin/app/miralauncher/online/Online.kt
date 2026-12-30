@@ -17,7 +17,7 @@ enum class Online(val hosts: Set<String>) {
     WEATHER(setOf("api.open-meteo.com", "geocoding-api.open-meteo.com")),
     MAP(setOf("tile.openstreetmap.org", "geocoding-api.open-meteo.com")),
     /** Each server needs a yes of its own. The user can add others, with a search engine of their own. */
-    SUGGEST(setOf("duckduckgo.com", "www.google.com", "search.brave.com", "ac.ecosia.org", "www.startpage.com", "www.bing.com", "en.wikipedia.org"));
+    SUGGEST(setOf("duckduckgo.com", "www.google.com", "search.brave.com", "ac.ecosia.org", "www.startpage.com", "www.bing.com", "en.wikipedia.org", "kagi.com", "kagisuggest.com"));
 
     fun allowed(c: Context, host: String? = null) = (if (host == null) name else "$name:$host") in said(c)
     fun allow(c: Context, on: Boolean, host: String) { val x = "$name:$host"; file(c).writeText((if (on) said(c) + x else said(c) - x).joinToString("\n")) }

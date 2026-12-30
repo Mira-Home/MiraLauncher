@@ -21,6 +21,7 @@ import app.miralauncher.model.Action
 import app.miralauncher.apps.AppRepo
 import app.miralauncher.icons.Icons
 import app.miralauncher.model.Item
+import app.miralauncher.model.Kagi
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.overwrite
@@ -157,7 +158,7 @@ class Actions(private val l: LauncherActivity) {
         return false
     }
 
-    fun webSearch(q: String) = search(prefs[P.searchProvider], q)
+    fun webSearch(q: String) = search(Engines.main(l, prefs), q)
 
     /** Looks for [q] at one of the [Engines]. With nothing to look for, it opens what one can type it into. */
     fun search(where: String, q: String) {
@@ -165,7 +166,7 @@ class Actions(private val l: LauncherActivity) {
         if (where == QUICK && quick(l)) return quickSearch(q)
         if (where == Engines.STORE) return if (q.isEmpty()) openStore() else storeSearch(q)
         if (q.isEmpty()) return if (where == Engines.SYSTEM) guard { l.startActivity(Intent(SearchManager.INTENT_ACTION_GLOBAL_SEARCH).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else l.openSearch()
-        val url = Engine.of(prefs, where)?.url ?: (Engines.KNOWN[where] ?: Engines.KNOWN.getValue(P.searchProvider.default)).second
+        val url = Engine.of(prefs, where)?.url ?: (Engines.KNOWN[where] ?: Engines.KNOWN.getValue(P.searchProvider.default)).second.let { if (where == Engines.KAGI) Kagi.address(l, prefs, it) else it }
         guard {
             l.startActivity(
                 if (where == Engines.SYSTEM) Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, q).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -264,7 +265,7 @@ class Actions(private val l: LauncherActivity) {
         val LOGOS = mapOf("DUCKDUCKGO" to (R.drawable.logo_duckduckgo to 0xFFDE5833.toInt()), "GOOGLE" to (R.drawable.logo_google to 0xFF4285F4.toInt()), "STARTPAGE" to (R.drawable.logo_startpage to 0xFF6563FF.toInt()),
             "BRAVE" to (R.drawable.logo_brave to 0xFFFB542B.toInt()), "ECOSIA" to (R.drawable.logo_ecosia to 0xFF008009.toInt()), "WIKIPEDIA" to (R.drawable.logo_wikipedia to 0),
             "MAPS" to (R.drawable.logo_googlemaps to 0xFF4285F4.toInt()), "YOUTUBE" to (R.drawable.logo_youtube to 0xFFFF0000.toInt()), "SPOTIFY" to (R.drawable.logo_spotify to 0xFF1ED760.toInt()),
-            "CLAUDE" to (R.drawable.logo_claude to 0xFFD97757.toInt()), "CHATGPT" to (R.drawable.ic_chat to 0), "PERPLEXITY" to (R.drawable.logo_perplexity to 0xFF1FB8CD.toInt()))
+            "CLAUDE" to (R.drawable.logo_claude to 0xFFD97757.toInt()), "CHATGPT" to (R.drawable.ic_chat to 0), "PERPLEXITY" to (R.drawable.logo_perplexity to 0xFF1FB8CD.toInt()), "KAGI" to (R.drawable.logo_kagi to 0xFFFFB319.toInt()))
 
         val PROVIDERS = linkedMapOf(
             "SYSTEM" to ("" to ""),
@@ -274,6 +275,7 @@ class Actions(private val l: LauncherActivity) {
             "STARTPAGE" to ("Startpage" to "https://www.startpage.com/do/search?q=%s"),
             "BRAVE" to ("Brave" to "https://search.brave.com/search?q=%s"),
             "ECOSIA" to ("Ecosia" to "https://www.ecosia.org/search?q=%s"),
+            "KAGI" to ("Kagi" to "https://kagi.com/search?q=%s"),
         )
     }
 }

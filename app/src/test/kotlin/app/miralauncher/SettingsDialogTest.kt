@@ -87,11 +87,11 @@ class SettingsDialogTest {
     /** With a quick finger, the list is another one before the question is there, or the page has been left. */
     @Test fun aQuestionWhoseSettingIsGoneIsNotAsked() {
         fun SettingsScreen.asked() = supportFragmentManager.fragments.filterIsInstance<DialogFragment>()
-        fun SettingsScreen.engine() = row(R.string.main_engine, ListPreference::class.java)
+        fun SettingsScreen.asks() = row(R.string.search_bar_position, ListPreference::class.java)
         fun SettingsScreen.list() = supportFragmentManager.fragments.last { it is PreferenceFragmentCompat } as PreferenceFragmentCompat
-        page("search_engines") { a -> val old = a.engine(); a.list().preferenceScreen.removeAll(); old.performClick(); settle(); assertEquals("a row from before", emptyList<DialogFragment>(), a.asked()) }
-        page("search_engines") { a -> a.engine().performClick(); a.list().preferenceScreen.removeAll(); settle(); assertEquals("changed after the tap", 1, a.asked().size) }
-        page("search_engines") { a -> val old = a.engine(); a.supportFragmentManager.beginTransaction().replace(android.R.id.content, androidx.fragment.app.Fragment()).addToBackStack(null).commit(); old.performClick(); settle(); assertEquals("the page was left", emptyList<DialogFragment>(), a.asked()) }
+        page("drawer_search") { a -> val old = a.asks(); a.list().preferenceScreen.removeAll(); old.performClick(); settle(); assertEquals("a row from before", emptyList<DialogFragment>(), a.asked()) }
+        page("drawer_search") { a -> a.asks().performClick(); a.list().preferenceScreen.removeAll(); settle(); assertEquals("changed after the tap", 1, a.asked().size) }
+        page("drawer_search") { a -> val old = a.asks(); a.supportFragmentManager.beginTransaction().replace(android.R.id.content, androidx.fragment.app.Fragment()).addToBackStack(null).commit(); old.performClick(); settle(); assertEquals("the page was left", emptyList<DialogFragment>(), a.asked()) }
     }
 
     /** Turned, the phone brings an open question back. Here, the setting it is about has gone meanwhile. */

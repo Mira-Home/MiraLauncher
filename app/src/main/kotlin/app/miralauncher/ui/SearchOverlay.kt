@@ -213,7 +213,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (q.length > 1) events.filter { Match.score(it.title, q) >= FITS || Match.score(it.place, q) >= FITS }.take(4).forEach { e ->
             row("EVENTS", Match.bold(e.title, q), e.about(l), null, R.drawable.ic_clock) { l.actions.open(Launchable.Launch(e.open(), "")) }
         }
-        val by = prefs[P.searchProvider].let { if (it == Actions.QUICK && !Actions.quick(l)) P.searchProvider.default else it }; val web = if (by == Engines.SYSTEM) "" else Engines.name(l, by); val logo = logo(by)
+        val by = Engines.main(l, prefs); val web = if (by == Engines.SYSTEM) "" else Engines.name(l, by); val logo = logo(by)
         row("WEB", if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_query, q), web, if (logo == 0) places.picture(by) else null, sign = logo.takeIf { it != 0 } ?: R.drawable.ic_search) { l.actions.webSearch(q) }
         suggestions(q, Engines.suggests(prefs, by))
         elsewhere(q, by)

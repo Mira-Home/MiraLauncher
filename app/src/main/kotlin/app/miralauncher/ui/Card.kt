@@ -125,11 +125,11 @@ class EditCard(private val c: Context, ground: Int) {
     }
     private fun named(s: String) = TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = s; textSize = 16f; setTextColor(ink) }
 
-    /** A line to type something into, below what it is. [example] shows while it is empty. */
-    fun field(label: String, now: String, example: String, id: Int): EditText {
+    /** A line to type something into, below what it is. [example] shows while it is empty. What is [secret] shows as dots, and goes as soon as something else is put there. */
+    fun field(label: String, now: String, example: String, id: Int, secret: Boolean = false): EditText {
         val v = TextField(c).apply {
             this.id = id; setText(now); hint = example; textSize = 15f; setTextColor(ink); setHintTextColor(faint); background = null; setPadding(0, c.dp(4), 0, c.dp(4)); setSingleLine()
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            inputType = InputType.TYPE_CLASS_TEXT or if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI; if (secret) { typeface = android.graphics.Typeface.DEFAULT; setSelectAllOnFocus(true) }
         }
         line().addView(LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
@@ -148,6 +148,13 @@ class EditCard(private val c: Context, ground: Int) {
             addView(LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; addView(named(label)); addView(shown) }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(ImageView(c).apply { setImageResource(R.drawable.ic_chevron); imageTintList = ColorStateList.valueOf(faint) }, LinearLayout.LayoutParams(c.dp(20), c.dp(20)))
         }
+    }
+
+    /** A line that does something at once. */
+    fun button(icon: Int, label: String, id: Int, act: () -> Unit) = line(true).run {
+        this.id = id; background = pressed(); setOnClickListener { act() }; addView(sign(icon).apply { imageTintList = ColorStateList.valueOf(accent) })
+        addView(named(label).apply { setTextColor(accent) }, LinearLayout.LayoutParams(0, -2, 1f))
+        accessibilityDelegate = object : View.AccessibilityDelegate() { override fun onInitializeAccessibilityNodeInfo(v: View, n: android.view.accessibility.AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(v, n); n.className = android.widget.Button::class.java.name } }
     }
 
     @Suppress("UseSwitchCompatOrMaterialCode") // On the home screen the dialog has the system's theme, not the one that asks for.

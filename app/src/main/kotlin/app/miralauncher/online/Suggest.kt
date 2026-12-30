@@ -21,7 +21,10 @@ object Suggest {
         // The search itself leads there too.
         "WIKIPEDIA" to "https://en.wikipedia.org/w/api.php?action=opensearch&namespace=0&limit=8&format=json&search=%s",
         "YOUTUBE" to "https://www.google.com/complete/search?client=firefox&ds=yt&ie=utf-8&oe=utf-8&q=%s",
+        "KAGI" to "https://kagi.com/api/autosuggest?q=%s",
     )
+    /** The one that Kagi has for those who search with Privacy Pass. */
+    const val KAGI_PASS = "https://kagisuggest.com/api/autosuggest?q=%s"
 
     fun host(address: String) = Uri.parse(address).host.orEmpty()
 

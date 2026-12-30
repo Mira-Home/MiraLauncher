@@ -1177,9 +1177,18 @@
     <string name="search_engines">Search engines</string>
     <string name="main_engine">Main search engine</string>
     <string name="engines_below">Below the results</string>
-    <string name="engines_about">Drag them into the order you like, and tap one to change it. Swipe one that you added to the side to delete it.</string>
+    <string name="engines_about">The one at the top is your main search engine. Drag them into the order you like, and tap one to change it. Swipe one that you added to the side to delete it.</string>
     <string name="has_suggestions">Has suggestions</string>
     <string name="engine_shown">Show below the results</string>
+    <string name="make_main">Make main search engine</string>
+    <!-- Kagi is a search engine that people pay for. A session link signs a browser in to it, and Privacy Pass is Kagi's name for searching without being known. -->
+    <string name="kagi_account">Needs a Kagi account</string>
+    <string name="kagi_link">Session link (optional)</string>
+    <string name="kagi_get">Find it on %1$s</string>
+    <string name="kagi_about">It signs you in to Kagi when you search from Mira. It stays on this phone and is in no backup. Don\'t show it to anyone, as it opens your account.</string>
+    <string name="kagi_pass">I use Privacy Pass</string>
+    <string name="kagi_pass_about">Searches then leave out your session link, which would tell Kagi who you are. Suggestions come from %1$s.</string>
+    <string name="kagi_wrong">That is not a session link from Kagi</string>
     <string name="engine_address">Search address</string>
     <string name="engine_help">Put %1$s where the words go.</string>
     <string name="engine_needs_name">It needs a name</string>

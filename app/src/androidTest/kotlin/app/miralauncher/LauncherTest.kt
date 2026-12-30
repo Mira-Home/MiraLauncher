@@ -216,6 +216,21 @@ class LauncherTest {
         h0 = home(); set(R.string.wallpaper_both); assertNotEquals(h0, home()); assertTrue("both the same: ${home()} ${lock()}", lock() == home() || lock() < 0)
     }
 
+    /** Headings are between the main search engine and the others. A finger takes an engine past them. */
+    @Test fun aFingerMakesAnotherEngineTheMainOne() {
+        ins.targetContext.startActivity(Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "search_engines").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        see(By.text("Google")); device.waitForIdle(); val x = on(By.res(ins.targetContext.packageName, "sort_handle")) { it.visibleCenter.x }
+        fun y(name: String) = on(By.text(name)) { it.visibleCenter.y }
+        for ((from, to) in listOf("Google" to "DuckDuckGo", "Google" to "DuckDuckGo", "Wikipedia" to "DuckDuckGo")) {
+            drag(Point(x, y(from)), Point(x, y(to))); device.waitForIdle(); Thread.sleep(700)
+            device.takeScreenshot(java.io.File(java.io.File(ins.targetContext.filesDir, "pictures").apply { mkdirs() }, "engines-$from-${app.prefs[P.searchProvider]}.png"))
+            val main = app.prefs[P.searchProvider]; val high = y(text(R.string.suggestions)); val names = listOf("Google", "DuckDuckGo", "Wikipedia"); val top = names.filter { y(it) < high }
+            assertEquals("$from to the place of $to: one engine is above the others", listOf(main), top.map { it.uppercase() })
+            assertEquals(if (from == "Wikipedia") "WIKIPEDIA" else if (main == "GOOGLE") "GOOGLE" else "DUCKDUCKGO", main)
+        }
+        assertEquals("the others stay in order", listOf("WIKIPEDIA", "DUCKDUCKGO", "GOOGLE"), app.prefs[P.searchOrder].lines().filter { it in setOf("WIKIPEDIA", "DUCKDUCKGO", "GOOGLE") })
+    }
+
     @Test fun fromSettingsToTheRealThingAndBack() {
         ins.targetContext.startActivity(Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "drawer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         see(By.text(text(Page.TITLES.getValue("drawer"))))

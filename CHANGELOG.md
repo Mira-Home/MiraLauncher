@@ -7,10 +7,12 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Added
 
-- All search engines are in one list: Settings › Search › Search engines. Drag them into the order you like, tick those you want below the results, and make
-  any of them the main one, including your own. Swipe one you added to the side to delete it. "Undo" brings it back.
+- All search engines are in one list: Settings › Search › Search engines. The one at the top is your main search engine, so drag up the one you want there, or tap it
+  and choose "Make main search engine". Tick those you want below the results. Swipe one you added to the side to delete it. "Undo" brings it back.
 - Any search engine you add can have an address for suggestions, and the list shows which ones have suggestions.
 - Claude, ChatGPT and Perplexity are among the places to search. They open a new chat with what you typed, in their app if you have it. Tick them in the list of search engines.
+- Kagi is among the search engines, with suggestions. Tap it in the list to add your session link, and you are signed in when a search opens. The link stays on your
+  phone and is in no backup. If you use Privacy Pass, turn that on there: the link is then left out, and suggestions come from Kagi's server for it.
 - Startpage, Bing, Wikipedia and YouTube have suggestions too, when one of them is your main search engine. As before, Mira only asks for them once you say yes.
 - "Folders and tabs", in the window for editing an app, has a button for a new folder or tab. The app goes straight into it.
 - Outlines of folders and badges can be thicker or thinner.
@@ -48,6 +50,7 @@ lines that were added since the one before it, and a release lists all of its se
 - With shapes matched to the icon pack, folders and other icons had ragged edges.
 - On Android 14, a widget that has something to ask before you can use it, such as which account or city, could not be added.
 - On Android 12, a moving wallpaper could stand still after you set it.
+- An address you paste for a search engine of your own no longer gets a second "https://" in front.
 - Waves in moving wallpapers, such as Glass, Lagoon and Aurora, could have sharp corners. They are round now.
 - Without an icon pack, a shape that was matched to it goes back to the one you had before.
 - Going back from "Folders and tabs" to the window before it flickered.

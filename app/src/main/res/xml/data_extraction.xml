@@ -4,11 +4,13 @@
     <cloud-backup>
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="searches.xml" />
+        <exclude domain="sharedpref" path="kagi.xml" />
         <include domain="database" path="." />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="searches.xml" />
+        <exclude domain="sharedpref" path="kagi.xml" />
         <include domain="database" path="." />
         <include domain="file" path="themes" />
     </device-transfer>

@@ -13,6 +13,8 @@
     <item name="sort_delete" type="id" />
     <item name="engine_shown" type="id" />
     <item name="engine_main" type="id" />
+    <item name="kagi_link" type="id" />
+    <item name="kagi_pass" type="id" />
     <item name="folder_menu" type="id" />
     <item name="setup_page" type="id" />
     <item name="icon_letter" type="id" />

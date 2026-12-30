@@ -1101,8 +1101,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun search() {
         section(str(R.string.web)) {
-            val main = p[P.searchProvider]
-            link(str(R.string.search_engines), (listOf(main) + Engines.keys(ctx, p).filter { it != main && Engines.isOn(p, it) }).joinToString { Engines.name(ctx, it) }) { go("search_engines") }
+            link(str(R.string.search_engines), Engines.keys(ctx, p).filterIndexed { i, k -> i == 0 || Engines.isOn(p, k) }.joinToString { Engines.name(ctx, it) }) { go("search_engines") }
         }
         section(str(R.string.search_finds)) {
             switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
@@ -1123,23 +1122,21 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
-    /** All places to search. One of them is the main one, and the others are offered below what was found, in this order. */
+    /** All places to search in one list. The first is the main one, and the others are offered below what was found, in this order. */
     private fun engines() {
-        val c = ctx; val keys = Engines.keys(c, p); val main = p[P.searchProvider]; val looks = PlaceIcons(c)
-        fun host(e: Engine) = Suggest.host(e.url).removePrefix("www.")
-        // The user can have one with the name of another.
-        choice(P.searchProvider, str(R.string.main_engine), (listOf(Engines.SYSTEM) + keys).associateWith { k -> val e = Engine.of(p, k); if (e != null && keys.any { it != k && Engines.name(c, it) == e.name }) str(R.string.name_at, e.name, host(e)) else Engines.name(c, k) }) { reload() }
-        suggestions()
-        section(str(R.string.engines_below)) {
-            note(str(R.string.engines_about)); val all = Sorting { p[P.searchOrder] = it.joinToString("\n") }
-            for (k in keys) {
-                val e = Engine.of(p, k)
-                val about = listOfNotNull(str(R.string.main_engine).takeIf { k == main }, e?.let(::host), str(R.string.has_suggestions).takeIf { Engines.suggests(p, k).isNotEmpty() }).joinToString(" · ")
-                target.addPreference(SortRow(c, k, all, Engines.name(c, k), about, { it.setImageDrawable(app.icons.image(looks.icon(k))) }, if (k == main) null else Engines.isOn(p, k), { Engines.turn(p, k, it) }, e?.let { { deleteEngine(it) } }) { if (e != null) editEngine(e) else editKnown(k) })
-            }
-            link(str(R.string.new_engine)) { editEngine(null) }.apply { setIcon(R.drawable.ic_plus); isIconSpaceReserved = true }
+        val c = ctx; val keys = Engines.keys(c, p); val looks = PlaceIcons(c)
+        val all = Sorting { Engines.arrange(p, it); if (it.first() != keys.first()) again() }
+        fun row(k: String) {
+            val e = Engine.of(p, k); val main = k == keys.first()
+            val about = listOfNotNull(e?.let { Suggest.host(it.url).removePrefix("www.") }, str(R.string.kagi_account).takeIf { k == Engines.KAGI && Kagi.token(c).isEmpty() }, str(R.string.has_suggestions).takeIf { Engines.suggests(p, k).isNotEmpty() }).joinToString(" · ")
+            target.addPreference(SortRow(c, k, all, Engines.name(c, k), about, { it.setImageDrawable(app.icons.image(looks.icon(k))) }, if (main) null else Engines.isOn(p, k), { Engines.turn(p, k, it) }, e?.let { { deleteEngine(it) } }) { if (e != null) editEngine(e) else editKnown(k) })
         }
+        // Rows can only be dragged past what is in the same group as they are, so these are only headings.
+        note(str(R.string.engines_about)); PreferenceCategory(c).add(str(R.string.main_engine)); row(keys.first()); suggestions()
+        PreferenceCategory(c).add(str(R.string.engines_below)); keys.drop(1).forEach(::row)
+        link(str(R.string.new_engine)) { editEngine(null) }.apply { setIcon(R.drawable.ic_plus); isIconSpaceReserved = true }
     }
+    private fun toTop() { reload(); view?.post { if (view != null) listView.scrollToPosition(0) } }
 
     private val undo by lazy { activity?.let(::Undo) }
     private fun deleteEngine(e: Engine) {
@@ -1149,33 +1146,52 @@ class Page : PreferenceFragmentCompat() {
     }
     /** What there is to say about one of Mira's own. */
     private fun editKnown(key: String) {
-        val b = Question(ctx); val e = EditCard(b.context, ground(b)); var on = Engines.isOn(p, key); var main = p[P.searchProvider] == key; val was = main; val looks = PlaceIcons(ctx); val before = Engines.icon(p, key); var icon = before
+        val b = Question(ctx); val e = EditCard(b.context, ground(b)); var on = Engines.isOn(p, key); val looks = PlaceIcons(ctx); val before = Engines.icon(p, key); var icon = before
+        var link: EditText? = null; var pass = p[P.searchKagiPass]; var d: AlertDialog? = null
+        fun save(top: Boolean = false) {
+            if (link != null) { val t = Kagi.read(link!!.text.toString()) ?: return toast(str(R.string.kagi_wrong)); Kagi.keep(ctx, t); passes(pass) }
+            Engines.turn(p, key, on); if (icon !== before) Engines.icon(p, key, icon); d?.dismiss(); if (top) { Engines.lead(ctx, p, key); toTop() } else reload()
+        }
         e.look = { looks.icon(key, looks.picture(key, icon)) }
         e.head(Engines.name(ctx, key)) { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(ctx, Engines.APPS[key]?.let { android.content.ComponentName(it, PickerActivity.ANY) })) }
-        e.switch(str(R.string.engine_shown), on, R.id.engine_shown) { on = it }; e.switch(str(R.string.main_engine), main, R.id.engine_main) { main = it }
-        b.setView(e.view).setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(str(R.string.save)) { _, _ -> Engines.turn(p, key, on); if (icon !== before) Engines.icon(p, key, icon); if (main != was) p[P.searchProvider] = if (main) key else P.searchProvider.default; reload() }
-            .show().also { it.window?.setTitle(Engines.name(ctx, key)) }
+        if (key == Engines.KAGI) {
+            link = e.field(str(R.string.kagi_link), Kagi.link(Kagi.token(ctx)), "https://kagi.com/search?token=…", R.id.kagi_link, secret = true)
+            e.row(R.drawable.ic_globe, str(R.string.kagi_get, "kagi.com")) { try { startActivity(Intent(Intent.ACTION_VIEW, Kagi.ACCOUNT.toUri())) } catch (_: android.content.ActivityNotFoundException) { toast(str(R.string.no_browser)) } }
+            e.words(str(R.string.kagi_about)); e.apart()
+            e.switch(str(R.string.kagi_pass), pass, R.id.kagi_pass) { pass = it }; e.words(str(R.string.kagi_pass_about, Suggest.host(Suggest.KAGI_PASS))); e.apart()
+        }
+        if (key == Engines.main(ctx, p)) e.words(str(R.string.main_engine)) else { e.switch(str(R.string.engine_shown), on, R.id.engine_shown) { on = it }; e.button(R.drawable.ic_swipe_up, str(R.string.make_main), R.id.engine_main) { save(top = true) } }
+        b.setView(e.view).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save), null)
+        d = b.show().also { it.window?.setTitle(Engines.name(ctx, key)) }
+        // Stays open if something is wrong.
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { save() }
+    }
+    /** Kagi suggests from another server for those who use Privacy Pass. Whoever has said yes to the one is asked about the other right away, as the suggestions would be gone otherwise. */
+    private fun passes(on: Boolean) {
+        val old = Suggest.host(Engines.suggests(p, Engines.KAGI)); p[P.searchKagiPass] = on; val new = Suggest.host(Engines.suggests(p, Engines.KAGI))
+        if (old != new && Engines.main(ctx, p) == Engines.KAGI && Online.SUGGEST.allowed(ctx, old) && !Online.SUGGEST.allowed(ctx, new)) askSuggestions(new)
     }
     private fun ground(b: AlertDialog.Builder) = ctx.screen?.shades?.bar?.ground ?: b.context.colorOf(android.R.attr.colorBackgroundFloating)
 
     /** Offered for the engine chosen for the web, if it has suggestions. Every engine needs a yes of its own. */
     private fun suggestions() {
-        val at = Engine.of(p, p[P.searchProvider])?.suggest ?: Suggest.ADDRESSES[p[P.searchProvider]].orEmpty(); val host = Suggest.host(at)
+        val host = Suggest.host(Engines.suggests(p, Engines.main(ctx, p)))
         if (host.isEmpty()) return
         val on = Online.SUGGEST.allowed(ctx, host)
         link(str(R.string.suggestions), if (on) str(R.string.suggestions_on, host) else str(R.string.off)) {
-            if (on) { Online.SUGGEST.allow(ctx, false, host); reload() }
-            else Question(ctx).setTitle(str(R.string.suggestions)).setMessage(str(R.string.suggestions_tells, host)).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(str(R.string.go_online)) { _, _ -> Online.SUGGEST.allow(ctx, true, host); reload() }.show()
+            if (on) { Online.SUGGEST.allow(ctx, false, host); reload() } else askSuggestions(host)
         }
+    }
+    private fun askSuggestions(host: String) {
+        Question(ctx).setTitle(str(R.string.suggestions)).setMessage(str(R.string.suggestions_tells, host)).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(str(R.string.go_online)) { _, _ -> Online.SUGGEST.allow(ctx, true, host); reload() }.show()
     }
 
     /** Where the icon goes that the picker comes back with. */
     private var pendingIcon: ((ByteArray?) -> Unit)? = null
     private fun editEngine(old: Engine?) {
         val c = ctx; val b = Question(c); val e = EditCard(b.context, ground(b)); val looks = PlaceIcons(c); val key = old?.key
-        var icon = old?.icon; var on = key == null || Engines.isOn(p, key); val was = p[P.searchProvider] == key; var main = was; var url: EditText? = null
+        var icon = old?.icon; var on = key == null || Engines.isOn(p, key); val main = key == Engines.main(c, p); var url: EditText? = null
         fun typed(v: EditText?) = v?.text?.toString()?.trim().orEmpty()
         e.look = { looks.icon("", looks.picture(Engine("", typed(url).ifEmpty { old?.url ?: "https://" }, icon))) }
         fun choose() { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(c)) }
@@ -1185,21 +1201,34 @@ class Page : PreferenceFragmentCompat() {
                 .setPositiveButton(str(R.string.site_icon)) { _, _ -> SiteIcon.get(host) { x -> if (isAdded) { if (x == null) toast(str(R.string.no_site_icon)) else { icon = x; e.show() } } } }.show()
         }
         url = e.field(str(R.string.engine_address), old?.url ?: "https://", "https://example.com/search?q=%s", R.id.engine_url)
-        val more = e.field(str(R.string.suggest_address), old?.suggest.orEmpty(), "https://example.com/suggest?q=%s", R.id.engine_suggest)
-        e.words(str(R.string.engine_help, "%s"))
-        e.apart(); e.switch(str(R.string.engine_shown), on, R.id.engine_shown) { on = it }; e.switch(str(R.string.main_engine), main, R.id.engine_main) { main = it }
+        val more = e.field(str(R.string.suggest_address), old?.suggest.orEmpty(), "https://example.com/suggest?q=%s", R.id.engine_suggest); url.beginsOnce(); more.beginsOnce()
+        e.words(str(R.string.engine_help, "%s")); var d: AlertDialog? = null
+        fun save(top: Boolean = false) {
+            val n = typed(name).replace(Regex("[\\t\\n]"), " "); val u = typed(url); val s = typed(more); val new = Engine(n, u, icon, s)
+            if (n.isEmpty()) return toast(str(R.string.engine_needs_name))
+            if (!Engine.fits(n, u) || s.isNotEmpty() && !Engine.fits(n, s)) return toast(str(R.string.custom_address_error, "%s"))
+            Engine.change(p, old, new); Engines.turn(p, new.key, on); d?.dismiss(); if (top) { Engines.lead(c, p, new.key); toTop() } else reload()
+        }
+        e.apart(); if (main) e.words(str(R.string.main_engine)) else { e.switch(str(R.string.engine_shown), on, R.id.engine_shown) { on = it }; e.button(R.drawable.ic_swipe_up, str(R.string.make_main), R.id.engine_main) { save(top = true) } }
         b.setView(e.view).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save), null)
         if (old != null) b.setNeutralButton(str(R.string.delete)) { _, _ -> deleteEngine(old) }
-        val d = b.show().also { it.window?.setTitle(old?.name ?: str(R.string.new_engine)) }
+        d = b.show().also { it.window?.setTitle(old?.name ?: str(R.string.new_engine)) }
         // Stays open if something is wrong, so that nothing has to be typed again.
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val n = typed(name).replace(Regex("[\\t\\n]"), " "); val u = typed(url); val s = typed(more); val new = Engine(n, u, icon, s)
-            if (n.isEmpty()) return@setOnClickListener toast(str(R.string.engine_needs_name))
-            if (!Engine.fits(n, u) || s.isNotEmpty() && !Engine.fits(n, s)) return@setOnClickListener toast(str(R.string.custom_address_error, "%s"))
-            Engine.change(p, old, new); Engines.turn(p, new.key, on); if (main != was) p[P.searchProvider] = if (main) new.key else P.searchProvider.default
-            d.dismiss(); reload()
-        }
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { save() }
     }
+
+    /** An address that is pasted usually brings its own https:// (or another beginning), and there may be one already. The one that was pasted stays. */
+    private fun EditText.beginsOnce() = addTextChangedListener(object : android.text.TextWatcher {
+        private var was = ""; private var right: String? = null
+        override fun beforeTextChanged(s: CharSequence, at: Int, old: Int, new: Int) { was = s.toString() }
+        override fun onTextChanged(s: CharSequence, at: Int, old: Int, new: Int) {
+            val put = s.substring(at, at + new).trim()
+            right = if (was.trim() == "https://" && BEGINNING.matchesAt(put, 0)) put else TWICE.matchEntire(s)?.groupValues?.get(1)
+        }
+        override fun afterTextChanged(e: android.text.Editable) { val x = right ?: return; right = null; if (x != e.toString()) { e.replace(0, e.length, x); setSelection(length()) } }
+    })
+    private val BEGINNING = Regex("[a-z][a-z0-9+.-]*://", RegexOption.IGNORE_CASE)
+    private val TWICE = Regex("\\s*https://\\s*([a-z][a-z0-9+.-]*://.*)", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 
     private fun save(all: List<Card>, i: Int, c: Card) { p[P.cards] = Card.write(all.toMutableList().apply { this[i] = c }); reload() }
 
@@ -1397,7 +1426,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun setupSearch() {
         choice(P.searchBar, str(R.string.search_bar), mapOf("WIDGET" to str(R.string.setup_bar_page), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below)))
-        choice(P.searchProvider, str(R.string.search_engine), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx))
+        choice(P.searchProvider, str(R.string.search_engine), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx)) { if (p[P.searchProvider] == Engines.KAGI && Kagi.token(ctx).isEmpty()) editKnown(Engines.KAGI) }
         switch(P.searchCards, str(R.string.search_cards)); switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
     }
 

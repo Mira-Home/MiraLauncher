@@ -3,6 +3,7 @@
 <full-backup-content>
     <include domain="sharedpref" path="." />
     <exclude domain="sharedpref" path="searches.xml" />
+    <exclude domain="sharedpref" path="kagi.xml" />
     <include domain="database" path="." />
     <!-- Themes hold wallpapers. Google keeps nothing at all of an app once it is over 25 MB, so those only go from phone to phone. -->
     <include domain="file" path="themes" requireFlags="deviceToDeviceTransfer" />

@@ -324,6 +324,8 @@ object P {
     val searchOff = pref("search_own_off", emptySet<String>())
     /** Icons that the user chose for places to search that Mira brings: the key of each and its picture, with a tab between. */
     val searchIcons = pref("search_icons", emptySet<String>())
+    /** Whether the user searches Kagi with Privacy Pass, so without being known to it. */
+    val searchKagiPass = pref("search_kagi_pass", false)
     /** The keys of all [Engines], a line for each. */
     val searchOrder = pref("search_order", "")
     val searchTab = pref("search_default_tab", "FREQUENT")

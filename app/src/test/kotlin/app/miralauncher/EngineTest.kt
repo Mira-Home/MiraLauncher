@@ -13,7 +13,6 @@ import android.widget.CompoundButton
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
-import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
@@ -31,11 +30,15 @@ import app.miralauncher.icons.Icons
 import app.miralauncher.icons.Moving
 import app.miralauncher.model.Engine
 import app.miralauncher.model.Engines
+import app.miralauncher.model.Kagi
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
+import app.miralauncher.online.Online
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsScreen
+import app.miralauncher.settings.SetupActivity
 import app.miralauncher.settings.SortRow
+import app.miralauncher.ui.Actions
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.PlaceIcons
@@ -84,10 +87,10 @@ class EngineTest {
         p[P.searchOwn] = setOf(wiki.write(), birds.write()); p[P.searchProvider] = birds.key; p[P.searchMore] = setOf("STORE", "WIKIPEDIA")
         page { a ->
             a.window.decorView.picture("engines"); val all = a.ids()
-            assertEquals("the app store comes first", "STORE", all.first()); assertEquals((Engines.KNOWN.keys + "STORE" + wiki.key + birds.key), all.toSet()); assertEquals("each once", all.size, all.distinct().size)
+            assertEquals("the main one is above the others", listOf(birds.key, "STORE"), all.take(2)); assertEquals((Engines.KNOWN.keys + "STORE" + "SYSTEM" + wiki.key + birds.key), all.toSet()); assertEquals("each once", all.size, all.distinct().size)
             fun words(id: String) = a.row(id).all().filterIsInstance<TextView>().map { it.text.toString() }
-            val main = a.getString(R.string.main_engine); val hints = a.getString(R.string.has_suggestions)
-            assertEquals(listOf("Birds", "$main · birds.example · $hints"), words(birds.key)); assertEquals(listOf("My wiki", "wiki.example"), words(wiki.key).filter { it.isNotEmpty() }); assertEquals(listOf("Ecosia", hints), words("ECOSIA").filter { it.isNotEmpty() })
+            val hints = a.getString(R.string.has_suggestions)
+            assertEquals(listOf("Birds", "birds.example · $hints"), words(birds.key)); assertEquals(listOf("My wiki", "wiki.example"), words(wiki.key).filter { it.isNotEmpty() }); assertEquals(listOf("Ecosia", hints), words("ECOSIA").filter { it.isNotEmpty() })
             fun tick(id: String) = a.row(id).findViewById<View>(R.id.sort_mark)
             fun on(id: String) = (tick(id) as ViewGroup).all().filterIsInstance<CompoundButton>().single().isChecked
             assertTrue(on("STORE")); assertTrue(on(wiki.key)); assertFalse(on("SPOTIFY")); assertTrue("the main one has a line of its own", a.row(birds.key).all().none { it is CompoundButton })
@@ -99,10 +102,10 @@ class EngineTest {
     @Test fun theHandleMovesAnEngine() {
         p[P.searchOwn] = setOf(wiki.write())
         page { a ->
-            val was = a.ids(); val row = a.row(was[0]); val high = row.height.toFloat(); assertEquals(listOf("STORE", "GOOGLE", "WIKIPEDIA"), was.take(3))
+            val was = a.ids(); val row = a.row("STORE"); val high = row.height.toFloat(); assertEquals(listOf("DUCKDUCKGO", "STORE", "GOOGLE", "WIKIPEDIA"), was.take(4))
             drag(a, row.findViewById(R.id.sort_handle), 0f, high * 2.2f); a.window.decorView.picture("engines-moved")
-            assertEquals(listOf("GOOGLE", "WIKIPEDIA", "STORE"), a.ids().take(3)); assertEquals(a.ids().joinToString("\n"), p[P.searchOrder]); assertEquals("the rest is where it was", was.drop(3), a.ids().drop(3))
-            assertEquals("and so are the rows", listOf("Google", "Wikipedia", a.getString(R.string.app_store)), a.list.listView.let { l -> (0 until l.childCount).map(l::getChildAt).filter { it.getTag(R.id.sort_row) != null }.sortedBy { it.top }.take(3).map { r -> r.all().filterIsInstance<TextView>().first { it !is CompoundButton }.text.toString() } })
+            assertEquals(listOf("DUCKDUCKGO", "GOOGLE", "WIKIPEDIA", "STORE"), a.ids().take(4)); assertEquals(a.ids().joinToString("\n"), p[P.searchOrder]); assertEquals("the rest is where it was", was.drop(4), a.ids().drop(4))
+            assertEquals("and so are the rows", listOf("DuckDuckGo", "Google", "Wikipedia", a.getString(R.string.app_store)), a.list.listView.let { l -> (0 until l.childCount).map(l::getChildAt).filter { it.getTag(R.id.sort_row) != null }.sortedBy { it.top }.take(4).map { r -> r.all().filterIsInstance<TextView>().first { it !is CompoundButton }.text.toString() } })
             drag(a, a.row("STORE").findViewById(R.id.sort_handle), 0f, -high * 2.2f); assertEquals(was, a.ids())
         }
     }
@@ -113,7 +116,7 @@ class EngineTest {
             page { a ->
                 val wide = a.row(birds.key).width * .8f; val was = a.ids(); drag(a, a.row("STORE"), way * wide, 0f); assertEquals("what Mira brings stays", was, a.ids())
                 drag(a, a.row(birds.key), way * wide, 0f); a.window.decorView.picture("engine-gone")
-                assertEquals(was - birds.key, a.ids()); assertEquals(setOf(wiki.write()), p[P.searchOwn]); assertEquals(P.searchProvider.default, p[P.searchProvider])
+                assertEquals("the usual one takes its place", listOf(P.searchProvider.default) + (was - birds.key - P.searchProvider.default), a.ids()); assertEquals(setOf(wiki.write()), p[P.searchOwn]); assertEquals(P.searchProvider.default, p[P.searchProvider])
                 a.press(R.string.undo); assertEquals(was, a.ids()); assertEquals(setOf(wiki.write(), birds.write()), p[P.searchOwn]); assertEquals(birds.key, p[P.searchProvider]); assertEquals(setOf(birds.key), p[P.searchOff])
                 assertEquals("where it was", 0f, a.row(birds.key).translationX)
             }
@@ -124,12 +127,13 @@ class EngineTest {
         fun add() { every(a.list.preferenceScreen).first { it.title == a.getString(R.string.new_engine) }.performClick(); settle() }
         add(); val d = card(); d.type(R.id.edit_name, "Kagi"); d.type(R.id.engine_url, "https://kagi.example/search"); d.press(BUTTON_POSITIVE); assertTrue("stays open until it is right", d.isShowing); assertTrue(p[P.searchOwn].isEmpty())
         d.type(R.id.engine_url, "https://kagi.example/search?q=%s"); d.type(R.id.engine_suggest, "kagi.example"); d.press(BUTTON_POSITIVE); assertTrue("neither may this be wrong", d.isShowing)
-        d.type(R.id.engine_suggest, "https://kagi.example/s?q=%s"); d.window!!.decorView.picture("engine-card"); d.findViewById<CompoundButton>(R.id.engine_main)!!.isChecked = true; d.press(BUTTON_POSITIVE); assertFalse(d.isShowing)
+        d.type(R.id.engine_suggest, "https://kagi.example/s?q=%s"); d.window!!.decorView.picture("engine-card"); d.findViewById<View>(R.id.engine_main)!!.performClick(); settle(); assertFalse(d.isShowing)
         assertEquals(listOf("Kagi" to "https://kagi.example/search?q=%s"), Engine.all(p).map { it.name to it.url }); assertEquals("https://kagi.example/s?q=%s", Engine.all(p).single().suggest); assertEquals("own:Kagi", p[P.searchProvider])
         assertTrue("its suggestions can be turned on", every(a.list.preferenceScreen).any { it.title == a.getString(R.string.suggestions) })
-        a.row("own:Kagi").performClick(); settle(); card().run { assertEquals("Kagi", findViewById<TextView>(R.id.edit_name)!!.text.toString()); assertEquals("https://kagi.example/s?q=%s", findViewById<TextView>(R.id.engine_suggest)!!.text.toString()); type(R.id.edit_name, "Kagi 2"); findViewById<CompoundButton>(R.id.engine_shown)!!.isChecked = false; press(BUTTON_POSITIVE) }
-        assertEquals("own:Kagi 2", p[P.searchProvider]); assertEquals(setOf("own:Kagi 2"), p[P.searchOff])
-        a.row("own:Kagi 2").performClick(); settle(); card().press(BUTTON_NEUTRAL); assertTrue(p[P.searchOwn].isEmpty()); assertEquals(P.searchProvider.default, p[P.searchProvider])
+        a.row("own:Kagi").performClick(); settle(); card().run { assertEquals("Kagi", findViewById<TextView>(R.id.edit_name)!!.text.toString()); assertEquals("https://kagi.example/s?q=%s", findViewById<TextView>(R.id.engine_suggest)!!.text.toString()); type(R.id.edit_name, "Kagi 2"); assertNull("it is that already", findViewById(R.id.engine_main)); press(BUTTON_POSITIVE) }
+        assertEquals("own:Kagi 2", p[P.searchProvider]); assertEquals("own:Kagi 2", a.ids().first()); Engines.lead(app, p, "BING")
+        a.row("own:Kagi 2").performClick(); settle(); card().findViewById<CompoundButton>(R.id.engine_shown)!!.isChecked = false; card().press(BUTTON_POSITIVE); assertEquals(setOf("own:Kagi 2"), p[P.searchOff]); assertEquals("BING", p[P.searchProvider])
+        a.row("own:Kagi 2").performClick(); settle(); card().press(BUTTON_NEUTRAL); assertTrue(p[P.searchOwn].isEmpty())
     }
 
     private fun look(b: android.graphics.Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList()
@@ -157,14 +161,78 @@ class EngineTest {
         assertEquals(setOf("STARTPAGE"), Engines.KNOWN.keys - Engines.APPS.keys)
     }
 
-    @Test fun anyOfThemCanBeTheMainOne() {
-        p[P.searchOwn] = setOf(wiki.write(), Engine("Google", "https://google.example/?q=%s").write())
+    /** The place at the top is that of the main one, whichever way another gets there. */
+    @Test fun whatIsAtTheTopIsTheMainOne() {
+        p[P.searchOwn] = setOf(wiki.write()); p[P.searchMore] = setOf("STORE", "GOOGLE", "DUCKDUCKGO")
         page { a ->
-            val main = every(a.list.preferenceScreen).first { it.key == P.searchProvider.key } as ListPreference; val names = main.entries.map { it.toString() }
-            assertTrue("$names", names.containsAll(listOf("Wikipedia", "My wiki", "Google", "Google (google.example)"))); assertEquals("they can be told apart", names.size, names.distinct().size)
-            a.row("WIKIPEDIA").performClick(); settle(); card().window!!.decorView.picture("engine-known"); card().findViewById<CompoundButton>(R.id.engine_main)!!.isChecked = true; card().press(BUTTON_POSITIVE); assertEquals("WIKIPEDIA", p[P.searchProvider])
-            a.row("WIKIPEDIA").performClick(); settle(); card().findViewById<CompoundButton>(R.id.engine_main)!!.isChecked = false; card().press(BUTTON_POSITIVE); assertEquals(P.searchProvider.default, p[P.searchProvider])
+            fun ticks(id: String) = a.row(id).all().any { it is CompoundButton }
+            fun top() = a.list.listView.let { l -> l.scrollToPosition(0); settle(); a.list.preferenceScreen.run { (0 until preferenceCount).map(::getPreference) }.filter { !it.title.isNullOrEmpty() }.sortedBy { it.order }.map { "${it.title}" } }
+            val heads = listOf(R.string.main_engine, R.string.engines_below).map(a::getString); assertEquals(listOf(heads[0], "DuckDuckGo", a.getString(R.string.suggestions), heads[1], a.getString(R.string.app_store), "Google"), top().take(6)); a.window.decorView.picture("engines-main")
+            // Past a heading, and past what belongs to the main one.
+            fun at(id: String) = IntArray(2).also(a.row(id)::getLocationInWindow)[1]
+            a.row("DUCKDUCKGO")
+            drag(a, a.row("GOOGLE").findViewById(R.id.sort_handle), 0f, (at("DUCKDUCKGO") - at("GOOGLE")).toFloat()); a.window.decorView.picture("engines-main-dragged")
+            assertEquals("GOOGLE", p[P.searchProvider]); assertEquals("the others stay in order", listOf("GOOGLE", "DUCKDUCKGO", "STORE", "WIKIPEDIA"), a.ids().take(4)); assertEquals(listOf(heads[0], "Google", a.getString(R.string.suggestions), heads[1], "DuckDuckGo"), top().take(5))
+            assertFalse("it has no box", ticks("GOOGLE")); assertTrue("the one before has", ticks("DUCKDUCKGO"))
+            drag(a, a.row("GOOGLE").findViewById(R.id.sort_handle), 0f, (at("DUCKDUCKGO") - at("GOOGLE")).toFloat()); assertEquals("down again", listOf("DUCKDUCKGO", "GOOGLE", "STORE"), a.ids().take(3)); assertEquals("DUCKDUCKGO", p[P.searchProvider])
+
+            a.row("WIKIPEDIA").performClick(); settle(); card().window!!.decorView.picture("engine-known"); card().findViewById<CompoundButton>(R.id.engine_shown)!!.isChecked = true; card().findViewById<View>(R.id.engine_main)!!.performClick(); settle(); assertFalse(card().isShowing)
+            assertEquals("WIKIPEDIA", p[P.searchProvider]); assertEquals(listOf("WIKIPEDIA", "DUCKDUCKGO", "GOOGLE", "STORE"), a.ids().take(4)); assertTrue("what was changed along with it is kept", "WIKIPEDIA" in p[P.searchMore])
+            a.row("WIKIPEDIA").performClick(); settle(); card().window!!.decorView.picture("engine-is-main"); assertNull("it is that already", card().findViewById(R.id.engine_main)); assertNull(card().findViewById(R.id.engine_shown)); card().press(BUTTON_POSITIVE); assertEquals("WIKIPEDIA", p[P.searchProvider])
+            a.row(wiki.key).performClick(); settle(); card().type(R.id.engine_url, "nothing"); card().findViewById<View>(R.id.engine_main)!!.performClick(); settle(); assertTrue("stays open until it is right", card().isShowing); assertEquals("WIKIPEDIA", p[P.searchProvider])
+            card().type(R.id.engine_url, wiki.url); card().findViewById<View>(R.id.engine_main)!!.performClick(); settle(); assertEquals(wiki.key, p[P.searchProvider]); assertEquals(listOf(wiki.key, "WIKIPEDIA"), a.ids().take(2))
+            a.row("SYSTEM").performClick(); settle(); card().findViewById<View>(R.id.engine_main)!!.performClick(); settle(); assertEquals("the phone's own search is one of them", "SYSTEM", p[P.searchProvider])
         }
+        p[P.searchProvider] = "own:gone"; assertEquals("the usual one, if it is gone", P.searchProvider.default, Engines.main(app, p)); assertEquals(P.searchProvider.default, Engines.keys(app, p).first())
+    }
+
+    /** What is pasted has a beginning of its own. */
+    @Test fun anAddressBeginsOnlyOnce() = page { a ->
+        every(a.list.preferenceScreen).first { it.title == a.getString(R.string.new_engine) }.performClick(); settle(); val field = card().findViewById<android.widget.EditText>(R.id.engine_url)!!
+        fun paste(s: String, now: String = "https://", from: Int = now.length, to: Int = from): String { field.setText(""); field.setText(now); field.setSelection(from, to); (app.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("", s)); field.onTextContextMenuItem(android.R.id.paste); settle(); return field.text.toString() }
+        assertEquals("https://", field.text.toString()); assertEquals("https://", paste("")); val x = "wiki.example/?s=%s"
+        for (way in listOf("https", "http", "ftp", "HTTPS")) { assertEquals("$way://$x", paste("$way://$x")); assertEquals("in front of it", "$way://$x", paste("$way://$x", from = 0)); assertEquals("over it", "$way://$x", paste("$way://$x", from = 0, to = 8)); assertEquals("in the middle", "$way://$x", paste("$way://$x", from = 5)) }
+        assertEquals("with a gap", "https://$x", paste(" https://$x\n")); assertEquals("without one", "https://$x", paste(x)); assertEquals("an address can hold another", "https://a.example/https://$x", paste("https://$x", "https://a.example/")); assertEquals("https://a.example/?q=%s", paste("?q=%s", "https://a.example/"))
+        field.setText("https://"); for (c in "http://a") field.append("$c"); assertEquals("typed", "http://a", field.text.toString()); assertEquals("the cursor is where one goes on", field.length(), field.selectionStart)
+    }
+
+    /** Kagi wants to know who searches, unless Privacy Pass is to keep that from it. */
+    @Test fun aLinkSignsInToKagi() {
+        val token = "aB3dE5fG7hJ9kL1m.nP3qR5sT7uV9wX1y-Z_2"
+        for (x in listOf("https://kagi.com/search?token=$token", " https://kagi.com/search?token=$token&q=%s\n", "https://kagi.com/search?q=%s&token=$token", "kagi.com/search?token=$token", token)) assertEquals(x, token, Kagi.read(x))
+        assertEquals("", Kagi.read("  ")); for (x in listOf("https://kagi.com/settings/user_details", "https://kagi.com/search?q=%s", "https://kagi.example/search?token=$token", "https://kagi.com/search?token=", "hello", "https://kagi.com.evil.example/?token=$token")) assertNull(x, Kagi.read(x))
+        assertEquals("what is odd arrives as it was", "a+b/c=d+e/f=g+h/i=j", Kagi.read(Kagi.link("a+b/c=d+e/f=g+h/i=j")))
+        val plain = Actions.PROVIDERS.getValue("KAGI").second; assertEquals("https://kagi.com/search?q=%s", plain); assertEquals("who has none is signed in by the browser", plain, Kagi.address(app, p, plain))
+        page { a ->
+            val needs = a.getString(R.string.kagi_account); fun words() = a.row("KAGI").all().filterIsInstance<TextView>().joinToString { it.text }
+            assertTrue(needs in words())
+            a.row("KAGI").performClick(); settle(); val d = card(); d.window!!.decorView.picture("engine-kagi"); val field = d.findViewById<TextView>(R.id.kagi_link)!!; assertTrue("nobody can read it over a shoulder", field.transformationMethod is android.text.method.PasswordTransformationMethod)
+            generateSequence(d.window!!.decorView.all().first { (it as? TextView)?.text?.toString() == a.getString(R.string.kagi_get, "kagi.com") }) { it.parent as? View }.first { it.isClickable }.performClick(); assertEquals(Kagi.ACCOUNT, shadowOf(a).nextStartedActivity.dataString)
+            field.text = "https://kagi.com/settings"; d.press(BUTTON_POSITIVE); assertTrue("stays open until it is right", d.isShowing); assertEquals("", Kagi.token(app))
+            field.text = "https://kagi.com/search?token=$token&q=%s"; d.findViewById<View>(R.id.engine_main)!!.performClick(); settle(); assertFalse(d.isShowing); assertEquals(token, Kagi.token(app)); assertEquals("KAGI", p[P.searchProvider]); assertFalse(needs in words())
+            assertEquals("https://kagi.com/search?token=$token&q=%s", Kagi.address(app, p, plain)); assertEquals("https://kagi.com/api/autosuggest?q=%s", Engines.suggests(p, "KAGI")); Online.SUGGEST.allow(app, true, "kagi.com")
+            // Its other server is asked only after another yes.
+            a.row("KAGI").performClick(); settle(); card().run { assertEquals("https://kagi.com/search?token=$token", findViewById<TextView>(R.id.kagi_link)!!.text.toString()); findViewById<CompoundButton>(R.id.kagi_pass)!!.isChecked = true; press(BUTTON_POSITIVE) }
+            assertEquals(plain, Kagi.address(app, p, plain)); assertEquals("https://kagisuggest.com/api/autosuggest?q=%s", Engines.suggests(p, "KAGI")); assertFalse(Online.SUGGEST.allowed(app, "kagisuggest.com"))
+            assertTrue(a.getString(R.string.suggestions_tells, "kagisuggest.com") in card().window!!.decorView.all().filterIsInstance<TextView>().map { "${it.text}" }); card().press(BUTTON_POSITIVE); assertTrue(Online.SUGGEST.allowed(app, "kagisuggest.com"))
+            assertEquals("it is not lost", token, Kagi.token(app))
+        }
+        assertFalse("in a report", token in Report.write(app)); assertTrue("in the settings, which are what a backup has", p.sp.all.values.none { token in "$it" })
+        for (x in listOf("phone_backup", "data_extraction")) { val all = java.io.File("src/main/res/xml/$x.xml").takeIf { it.exists() } ?: java.io.File("app/src/main/res/xml/$x.xml"); val s = all.readText(); assertEquals("Android's own backup", Regex("domain=\"sharedpref\" path=\"\\.\"").findAll(s).count(), Regex("<exclude domain=\"sharedpref\" path=\"kagi.xml\"").findAll(s).count()) }
+        Kagi.keep(app, ""); assertEquals("", Kagi.token(app))
+    }
+
+    @Test fun theSetupAsksForTheLinkToo() = ActivityScenario.launch(SetupActivity::class.java).use { s -> s.onActivity { a ->
+        settle(); a.press(R.string.start_fresh); a.press(R.string.next); val page = a.supportFragmentManager.findFragmentById(R.id.setup_page) as PreferenceFragmentCompat; val before = ShadowDialog.getLatestDialog()
+        fun choose(key: String) { every(page.preferenceScreen).first { it.key == P.searchProvider.key }.run { this as androidx.preference.ListPreference; assertTrue(key in entryValues); if (callChangeListener(key)) value = key }; settle() }
+        choose("BRAVE"); assertSame("nothing to ask", before, ShadowDialog.getLatestDialog()); choose("KAGI"); card().findViewById<TextView>(R.id.kagi_link)!!.text = "aB3dE5fG7hJ9kL1m.nP3qR5s"; card().press(BUTTON_POSITIVE); assertEquals("aB3dE5fG7hJ9kL1m.nP3qR5s", Kagi.token(app))
+        val asked = ShadowDialog.getLatestDialog(); choose("GOOGLE"); choose("KAGI"); assertSame("only once", asked, ShadowDialog.getLatestDialog()); assertEquals("KAGI", Engines.main(app, p))
+    }; Unit }
+
+    @Test fun aSearchWithKagiCarriesTheLink() {
+        assumeTrue(android.os.Build.VERSION.SDK_INT >= 36); install("t.a" to "One"); p[P.onboarded] = true; p[P.searchProvider] = "KAGI"; Kagi.keep(app, "aB3dE5fG7hJ9kL1m.nP3qR5s")
+        launcher { a -> a.openSearch("50% of a & b"); settle(); a.picture("kagi-search"); a.press(a.getString(R.string.search_query, "50% of a & b")); assertEquals("https://kagi.com/search?token=aB3dE5fG7hJ9kL1m.nP3qR5s&q=50%25%20of%20a%20%26%20b", next(a).dataString)
+            p[P.searchKagiPass] = true; a.actions.webSearch("b"); assertEquals("https://kagi.com/search?q=b", next(a).dataString) }
     }
 
     /** One address of the user's had a setting of its own before, and imports brought engines that Mira has itself. */

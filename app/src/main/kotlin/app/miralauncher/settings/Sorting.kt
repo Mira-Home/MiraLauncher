@@ -103,6 +103,11 @@ class Sorter private constructor(private val list: RecyclerView, private val how
         private val red = Paint().apply { color = 0xFFB3261E.toInt() }
 
         override fun getMovementFlags(l: RecyclerView, h: RecyclerView.ViewHolder) = row(h)?.let { makeMovementFlags(UP or DOWN, if (it.delete != null) LEFT or RIGHT else 0) } ?: 0
+        /** Half over another is enough. Otherwise a row would have to be dragged beyond the first place to get there. */
+        override fun chooseDropTarget(h: RecyclerView.ViewHolder, over: MutableList<RecyclerView.ViewHolder>, x: Int, y: Int): RecyclerView.ViewHolder? {
+            val v = h.itemView; fun mid(o: RecyclerView.ViewHolder) = (o.itemView.top + o.itemView.bottom) / 2
+            return if (y < v.top) over.filter { it.itemView.top < v.top && y < mid(it) }.minByOrNull(::mid) else over.filter { it.itemView.top > v.top && y + v.height > mid(it) }.maxByOrNull(::mid)
+        }
         override fun canDropOver(l: RecyclerView, h: RecyclerView.ViewHolder, to: RecyclerView.ViewHolder) = row(h)?.sorting.let { it != null && it === row(to)?.sorting }
 
         override fun onMove(l: RecyclerView, h: RecyclerView.ViewHolder, to: RecyclerView.ViewHolder): Boolean {
