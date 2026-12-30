@@ -98,6 +98,36 @@ class MovingTest {
             for (k in Moving.OWN.keys) { val x = app.icons.picked(Moving.own(k).bytes())!!; System.getenv("PICTURES")?.let { f -> java.io.File(f, "moving-$style-$k.png").outputStream().use { o -> x.compress(Bitmap.CompressFormat.PNG, 100, o) } } } }
     }
 
+    /** An app that had a clock for its icon and has its own one again. The clock used to be drawn over that whenever Mira came back, and without a hand for the seconds. */
+    @Test fun onceTakenOffTheyStayOff() {
+        TestPhone.install("t.a" to "One", "t.b" to "Two"); app.prefs[P.onboarded] = true
+        val a = app.apps.all.first { it.label == "One" }; val b = app.apps.all.first { it.label == "Two" }; val clock = Moving.own("clock-dark").bytes()
+        app.store.setOverride(AppOverride(b.key, null, clock)); app.icons.forgetAll(); val usual = look(app.icons.of(a))
+        app.store.save(Item(title = "One", target = a.target)); app.store.save(Item(title = "Two", target = b.target, x = 1f))
+        // As the window for editing an app does it, and as a new icon pack or a backup does.
+        val ways = mapOf<String, () -> Unit>("one app" to { app.icons.forget("t.a"); app.apps.renamed(a.key) }, "all of them" to { app.icons.forgetAll() })
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            fun icon(name: String): Bitmap { var x: Bitmap? = null; s.onActivity { l -> settle(); x = l.window.decorView.all().filterIsInstance<IconView>().first { it.label == name }.icon }; return x!! }
+            fun have(own: ByteArray?, how: () -> Unit) { app.store.setOverride(AppOverride(a.key, null, own)); how(); s.onActivity { it.rebuild() } }
+            var t = LocalDateTime.now()
+            for ((name, how) in ways) {
+                have(clock, how); val one = icon("One"); val two = icon("Two"); assertNotEquals(name, usual, look(one)); until("$name: both have a hand for the seconds") { app.icons.turning[one] != null && app.icons.turning[two] != null }
+                have(null, how); val plain = icon("One"); assertEquals("$name: its own icon is back", usual, look(plain)); val still = icon("Two").let { it to look(it) }
+                // Mira is left for an app and comes back some time later.
+                s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); t = t.plusMinutes(7); tick(t)
+                assertSame(plain, icon("One")); assertEquals("$name: and stays", usual, look(icon("One"))); assertNotEquals("$name: the other one goes on", still.second, look(still.first)); assertSame(still.first, icon("Two"))
+                assertFalse("$name: nor is it taken for one that is late", plain in app.icons.behind(t.plusDays(1))); assertNull(app.icons.turning[plain])
+            }
+        }
+    }
+
+    /** Two threads may draw the icon of an app at once. Only one of the two is used, and that is the one that has to go on. */
+    @Test fun theOneInUseGoesOn() {
+        app.prefs[P.clockSeconds] = false; app.icons.seconds(); settle(); @Suppress("UNCHECKED_CAST") val cache = Icons::class.java.getDeclaredField("cache").apply { isAccessible = true }.get(app.icons) as MutableMap<String, Bitmap>
+        val both = List(2) { app.icons.follow("twice", Moving.own("clock-light")) { m, t -> app.icons.picture(m, t, false)!! } }; cache["twice"] = both[0]
+        val was = both.map(::look); tick(now.plusMinutes(3)); assertNotEquals(was[0], look(both[0])); assertEquals("nobody sees this one", was[1], look(both[1]))
+    }
+
     @Test fun theyAreOffered() {
         ActivityScenario.launchActivityForResult<PickerActivity>(Intent(app, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.ICON)).use { s ->
             s.onActivity { x ->

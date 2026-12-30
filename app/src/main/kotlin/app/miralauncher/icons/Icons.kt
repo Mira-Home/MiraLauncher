@@ -209,13 +209,19 @@ class Icons(private val app: App) {
     // ---- Icons that show the date or the time ----
 
     /** [at]: the time it is being drawn for. [shown]: the one that can be seen on it, which is the same once that is done. */
-    private class Alive(val moving: Moving, val at: Any, val make: (Moving, LocalDateTime) -> Bitmap, var shown: Any = at, /** The same with its hand for the seconds, which is drawn apart from it. */ val whole: Moving? = null) {
+    private class Alive(/** The name that its picture has in the cache. */ val key: String, val moving: Moving, val at: Any, val make: (Moving, LocalDateTime) -> Bitmap, var shown: Any = at, /** The same with its hand for the seconds, which is drawn apart from it. */ val whole: Moving? = null) {
         /** What it will look like, for as long as it does not yet. */
         @Volatile var drawn: Bitmap? = null
         fun draw(t: LocalDateTime) { drawn = try { make(moving, t) } catch (_: RuntimeException) { null } } // Whatever is wrong with another app's files.
     }
-    /** By the name that each has in the cache. */
-    private val alive = ConcurrentHashMap<String, Alive>()
+    /** By the very picture that each is about, and for as long as that is around. An app that once had a clock may have another icon now, which is not to become one. */
+    private val alive: MutableMap<Bitmap, Alive> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
+    /** Those of them that are in use and that [which] says yes to. */
+    private inline fun living(which: (Bitmap, Alive) -> Boolean = { _, _ -> true }): Map<Bitmap, Alive> {
+        var all: HashMap<Bitmap, Alive>? = null
+        synchronized(alive) { for ((b, a) in alive) if (cache[a.key] === b && which(b, a)) (all ?: HashMap<Bitmap, Alive>().also { all = it })[b] = a }
+        return all.orEmpty()
+    }
     /** Told which pictures show something else now. They are the same objects as before. */
     val movers = LinkedHashSet<(Set<Bitmap>) -> Unit>()
     private var day = LocalDate.now()
@@ -223,63 +229,53 @@ class Icons(private val app: App) {
     /** [sign]: what is laid on it in the end. */
     @androidx.annotation.VisibleForTesting internal fun follow(key: String, m: Moving, sign: (() -> Bitmap)? = null, make: (Moving, LocalDateTime) -> Bitmap): Bitmap {
         val t = LocalDateTime.now(); val calm = if (m.ticks) m.calm(true) else m; val on = m.ticks && seconds()
-        val a = Alive(calm, calm.moment(t), make, whole = m.takeIf { it.ticks }); alive[key] = a
-        return make(calm, t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }.also { if (m.ticks) { signs[it] = sign ?: { null }; if (on) seek(key, it, a) } }
+        val a = Alive(key, calm, calm.moment(t), make, whole = m.takeIf { it.ticks })
+        return make(calm, t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }.also { alive[it] = a; if (m.ticks) { signs[it] = sign ?: { null }; if (on) seek(it, a) } }
     }
 
     /** The hands for the seconds. */
     val turning: Seconds = Seconds(::seconds)
     private val signs: MutableMap<Bitmap, () -> Bitmap?> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
     /** Finds the hand of the clock [b]. If that is not something that can be turned, all of the clock has to be drawn once a second. */
-    private fun seek(key: String, b: Bitmap, a: Alive) = workers.execute {
+    private fun seek(b: Bitmap, a: Alive) = workers.execute {
         val six = LocalDate.of(2026, 1, 1).atTime(6, 0); val whole = a.whole!!; val first = IconStyle.Findings()
         fun make(m: Moving, second: Int) = IconStyle.alike(first) { a.make(m, six.withSecond(second)) }
         try {
             val hand = Hand.find(make(a.moving, 0), make(whole, Hand.AT), make(whole, Hand.AGAIN), make(whole, Hand.ASKEW), signs[b]?.invoke()) ?: return@execute
             main.post { turning[b] = hand; movers.toList().forEach { it(setOf(b)) } }
         } catch (x: IllegalArgumentException) {
-            android.util.Log.i("Mira", "The clock of $key is drawn anew each second: ${x.message}")
-            main.post { alive.computeIfPresent(key) { _, x -> if (x.make === a.make && x.whole != null) Alive(whole, x.at, x.make, x.shown) else x } }
+            android.util.Log.i("Mira", "The clock of ${a.key} is drawn anew each second: ${x.message}")
+            main.post { alive[b]?.let { x -> if (x.whole != null) alive[b] = Alive(x.key, whole, x.at, x.make, x.shown) } }
         } catch (_: RuntimeException) { } catch (_: OutOfMemoryError) { } // Whatever is wrong with another app's files, it is a clock without that hand.
     }
     /** Clocks get that hand now, or lose it. */
     private fun turned() {
         // The rest of a clock may look different with it, such as the hand for the minutes.
-        for ((k, a) in alive) if (a.whole != null) cache[k]?.let { alive[k] = Alive(a.moving, LocalDateTime.MIN, a.make, a.shown, a.whole); if (turning.shown && turning[it] == null) seek(k, it, a) }
-        tick(); val all = alive.keys.mapNotNullTo(HashSet()) { cache[it] }; movers.toList().forEach { it(all) }
+        for ((b, a) in living { _, a -> a.whole != null }) { alive[b] = Alive(a.key, a.moving, LocalDateTime.MIN, a.make, a.shown, a.whole); if (turning.shown && turning[b] == null) seek(b, a) }
+        tick(); val all = living().keys; movers.toList().forEach { it(all) }
     }
 
     /** Whether clocks have a hand for the seconds. It moves only while it can be seen, but still takes some power. */
-    fun seconds(): Boolean = (app.prefs[P.clockSeconds] && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode).also { if (turning.shown != it) { turning.shown = it; if (alive.values.any { a -> a.whole != null }) main.post(::turned) } }
+    fun seconds(): Boolean = (app.prefs[P.clockSeconds] && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode).also { if (turning.shown != it) { turning.shown = it; if (living { _, a -> a.whole != null }.isNotEmpty()) main.post(::turned) } }
     /** The clocks that have to be drawn anew once a second. All others have a hand that is turned: see [turning]. */
-    fun ticking(): Set<Bitmap> = if (!seconds()) emptySet() else alive.entries.mapNotNullTo(HashSet()) { (k, a) -> if (a.moving.ticks) cache[k] else null }
+    fun ticking(): Set<Bitmap> = if (!seconds()) emptySet() else living { _, a -> a.moving.ticks }.keys
 
     private val onWeather: () -> Unit = { tick() }
 
     /** Those that show an earlier time or date than it is [now], such as a clock that nobody could see for a while. */
-    fun behind(now: LocalDateTime = LocalDateTime.now()): Set<Bitmap> {
-        var all: HashSet<Bitmap>? = null
-        for ((k, a) in alive) if (late(a, now)) cache[k]?.let { b -> (all ?: HashSet<Bitmap>().also { all = it }) += b }
-        return all.orEmpty()
-    }
+    fun behind(now: LocalDateTime = LocalDateTime.now()): Set<Bitmap> = living { _, a -> late(a, now) }.keys
     private fun late(a: Alive, now: LocalDateTime) = !a.moving.ofWeather && before(a.shown, a.moving.moment(now, turning.shown))
     private fun before(a: Any, b: Any) = if (b is LocalDateTime) (a as LocalDateTime) < b else (a as LocalDate) < b as LocalDate
 
     /** Has clocks and calendars show what they should [now]. Nothing else is touched, and drawing is done elsewhere. [only]: just these. */
     fun tick(now: LocalDateTime = LocalDateTime.now(), only: Set<Bitmap>? = null) {
-        if (only == null && movers.isNotEmpty() && alive.any { (k, a) -> a.moving.ofWeather && cache.containsKey(k) }) Weather.at(app, true, onWeather)
+        if (only == null && movers.isNotEmpty() && living { _, a -> a.moving.ofWeather }.isNotEmpty()) Weather.at(app, true, onWeather)
         // An app that is not installed may show a date as well.
         if (day != now.toLocalDate()) { day = now.toLocalDate(); cache.keys.removeAll { "/missing#" in it } }
-        val s = seconds(); val into = cache; val due = alive.filter { (k, a) -> into[k].let { it != null && (only == null || it in only) } && a.at != a.moving.moment(now, s) }
+        val s = seconds(); val due = living { b, a -> (only == null || b in only) && a.at != a.moving.moment(now, s) }
         if (due.isEmpty()) return
-        val next = due.mapValues { (_, a) -> Alive(a.moving, a.moving.moment(now, s), a.make, a.shown, a.whole) }; alive += next
-        workers.execute {
-            next.values.forEach { it.draw(now) }
-            main.post {
-                if (cache !== into) { for ((k, a) in due) alive.computeIfPresent(k) { _, x -> if (x.make === a.make) a else x }; return@post tick() }
-                show(next)
-            }
-        }
+        val next = due.mapValues { (_, a) -> Alive(a.key, a.moving, a.moving.moment(now, s), a.make, a.shown, a.whole) }; alive += next
+        workers.execute { next.values.forEach { it.draw(now) }; main.post { show(next) } }
     }
 
     /**
@@ -287,20 +283,20 @@ class Icons(private val app: App) {
      * to jump, so it is put right here and now. Mostly it has been drawn by then: see [tick].
      */
     fun catchUp(seen: Set<Bitmap>, now: LocalDateTime = LocalDateTime.now()) {
-        val a = now.minusSeconds(1); val due = alive.filter { (k, x) -> cache[k] in seen && late(x, a) }
-        if (due.isNotEmpty()) show(due.mapValues { (k, x) ->
+        val a = now.minusSeconds(1); val due = living { b, x -> b in seen && late(x, a) }
+        if (due.isNotEmpty()) show(due.mapValues { (b, x) ->
             if (x.drawn != null && !before(x.at, x.moving.moment(a, turning.shown))) x
-            else Alive(x.moving, x.moving.moment(now, turning.shown), x.make, x.shown, x.whole).also { it.draw(now); alive[k] = it }
+            else Alive(x.key, x.moving, x.moving.moment(now, turning.shown), x.make, x.shown, x.whole).also { it.draw(now); alive[b] = it }
         })
         tick(now, seen)
     }
 
-    private fun show(all: Map<String, Alive>) {
+    private fun show(all: Map<Bitmap, Alive>) {
         val moved = HashSet<Bitmap>()
         // One that took long may have been overtaken.
-        for ((k, a) in all) if (alive[k] === a) {
+        for ((old, a) in all) if (alive[old] === a) {
             a.shown = a.at; val b = a.drawn ?: continue; a.drawn = null
-            cache[k]?.let { old -> Canvas(old).run { drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR); drawBitmap(b, 0f, 0f, null) }; moved += old }
+            Canvas(old).run { drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR); drawBitmap(b, 0f, 0f, null) }; moved += old
         }
         if (moved.isNotEmpty()) movers.toList().forEach { it(moved) }
     }

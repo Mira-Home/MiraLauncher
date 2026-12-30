@@ -39,6 +39,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- An app that had a clock, calendar or weather icon and got its own icon back no longer turns into the clock again when you come home. The same goes for a new
+  icon pack without such an icon. Icons that got stuck are right again after the update.
 - With shapes matched to the icon pack, folders and other icons had ragged edges.
 - Without an icon pack, a shape that was matched to it goes back to the one you had before.
 - Going back from "Folders and tabs" to the window before it flickered.
