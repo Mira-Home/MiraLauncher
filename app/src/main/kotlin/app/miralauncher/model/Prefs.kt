@@ -21,6 +21,7 @@ object P {
     private val GRID = 1..24
     private val PAGES = 0 until Store.MAX_PAGES
     private val SPACE = 0..200
+    private val LINE = 25..400
     private val SPEED = 0..1000
 
     private fun <T : Any> pref(key: String, default: T, range: IntRange? = null) = Pref(key, default, range).also {
@@ -180,6 +181,10 @@ object P {
     val folderMatch = pref("folder_icon_match_window", false)
     val folderGrey = pref("folder_grey_behind", true)
     val folderIconOutline = pref("folder_icon_outline", false)
+    /** How thick that outline is, in percent of a thin line. */
+    val folderIconLine = pref("folder_icon_outline_width", 100, LINE)
+    /** Whether the small icons are cut off where the folder's own shape ends. */
+    val folderInside = pref("folder_icon_inside", true)
     val folderCell = Cell("folder", true, 0xFF202124.toInt(), false)
     val folderCols = pref("folder_cols", 4, GRID)
     val folderRows = pref("folder_rows", 3, GRID)
@@ -206,6 +211,9 @@ object P {
     val folderDials = dials("folder_icon_shape")
     /** The outline measured from the icon pack: which pack it was, a line break, and the outline, which is empty if its icons share none. */
     val packShape = pref("icon_pack_outline", "")
+    /** The shapes from before they were to match the pack, for when there is none any more. */
+    val iconShapeBefore = pref("icon_shape_before", iconShape.default)
+    val folderIconShapeBefore = pref("folder_icon_shape_before", "CIRCLE")
     val iconShadow = pref("icon_shadow", false)
     val roundLegacy = pref("icon_prefer_round", false)
     val clockSeconds = pref("icon_clock_seconds", true)
@@ -322,6 +330,7 @@ object P {
     /** What is written on badges, and their outline. 0: whatever stands out from the badge. */
     val badgeText = pref("badge_text_color", 0)
     val badgeLine = pref("badge_outline_color", 0)
+    val badgeLineWidth = pref("badge_outline_width", 100, LINE)
     val badgeOngoing = pref("badge_ongoing", false)
 
     // Gestures. Values are serialized Launchables.
@@ -378,8 +387,13 @@ class Prefs(context: Context, private val over: Map<String, Any?> = emptyMap()) 
     fun has(p: Pref<*>) = if (p.key in over) over[p.key] != null else sp.contains(p.key)
 
     operator fun <T : Any> set(p: Pref<T>, value: T) {
-        val e = sp.edit(); put(e, p.key, value); e.apply()
+        val e = sp.edit(); if (value == "PACK") before(p)?.let { b -> (this[p] as String).let { if (it != "PACK") put(e, b.key, it) } }
+        put(e, p.key, value); e.apply()
     }
+    private fun before(p: Pref<*>) = when (p) { P.iconShape -> P.iconShapeBefore; P.folderIconShape -> P.folderIconShapeBefore; else -> null }
+
+    /** Without an icon pack there is no shape to match, so those that did are again what they were before. */
+    fun packGone() = listOf(P.iconShape, P.folderIconShape).forEach { if (this[it] == "PACK") this[it] = this[before(it)!!] }
 
     /** An icon shape by name, with everything needed to draw it: see [app.miralauncher.icons.IconShapes.path]. */
     fun shape(p: Pref<String>, /** Instead of the one chosen there. */ name: String = this[p]): String {

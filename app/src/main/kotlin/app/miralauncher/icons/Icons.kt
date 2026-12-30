@@ -349,11 +349,13 @@ class Icons(private val app: App) {
         }
     }
 
+    /** The way in which outlines are measured. One that was found in another way is measured again. */
+    private val MEASURED = "b"
     /** Finds the outline of the pack's icons, if something is to match it, once for each version of a pack. */
     private fun measure(always: Boolean = false) {
         val p = app.prefs; val pack = pack
         if (!always && p[P.iconShape] != "PACK" && p[P.folderIconShape] != "PACK") return
-        val which = if (pack == null) "" else "${pack.pkg} ${try { app.packageManager.getPackageInfo(pack.pkg, 0).lastUpdateTime } catch (_: android.content.pm.PackageManager.NameNotFoundException) { 0 }}"
+        val which = if (pack == null) "" else "${pack.pkg} ${try { app.packageManager.getPackageInfo(pack.pkg, 0).lastUpdateTime } catch (_: android.content.pm.PackageManager.NameNotFoundException) { 0 }} $MEASURED"
         if (p[P.packShape].substringBefore('\n') == which && p[P.packShape].isNotEmpty()) return
         p[P.packShape] = "$which\n" + pack?.let { x -> IconShapes.shared(x.some(24).map { d -> draw { c -> d.fit(c) } }) }.orEmpty()
     }

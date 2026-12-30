@@ -82,8 +82,6 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
     /** What the words are on: the background as it is seen. */
     private val seen = (if (glassy) (c as? LauncherActivity)?.app?.backdrop?.through(look.seen(Color.TRANSPARENT, ground), ink, READS) else null)
         ?.let { ColorUtils.compositeColors(ColorUtils.setAlphaComponent(bg, (Color.alpha(bg) * THIN).toInt()), it) } ?: look.seen(bg, ground)
-    /** On glass, what cannot be undone is red. */
-    private fun inkOf(row: MenuRow) = if (glassy && row.symbol == R.drawable.ic_uninstall) Look.warning(ink, seen) else ink
     /** One or two buttons and nothing else would be a tiny menu: those get lines of their own instead. */
     private val strip = if (rows.size <= 2) emptyList() else rows.filter { it.symbol != 0 && !it.line }
     /** Lies over the background, which may be glass. */
@@ -115,7 +113,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; if (glassy) setPadding(0, dp(MARGIN), 0, dp(MARGIN)) }
         /** Between what the app itself offers and what can be done with it. */
         fun part() = col.addView(View(c).apply { setBackgroundColor(ColorUtils.setAlphaComponent(ink, 34)) }, LinearLayout.LayoutParams(-1, maxOf(1, dp(1) / 2)).apply { marginStart = dp(18); marginEnd = dp(18); topMargin = dp(PARTING / 2); bottomMargin = dp(PARTING / 2) })
-        val names = strip.map { row -> NameText(c, 11f).apply { text = row.label; setTextColor(inkOf(row)); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(if (glassy) 5 else 3), dp(1), 0) } }
+        val names = strip.map { row -> NameText(c, 11f).apply { text = row.label; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(1), dp(if (glassy) 5 else 3), dp(1), 0) } }
         // As wide as the names need, and longer ones get more of it.
         val needs = names.map { maxOf(it.need(), dp(60)) }
         // On a narrow screen or in large letters they may not fit next to each other, and would get too small to read. Then they stand in two lines.
@@ -132,7 +130,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
             setBackgroundColor(tint); dp(if (glassy) 8 else 4).let { setPadding(it, 0, it, 0) }
             for (i in part) { val row = strip[i]; addView(LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), dp(8).toFloat())
-                addView(ImageView(c).apply { setImageResource(row.symbol); imageTintList = ColorStateList.valueOf(inkOf(row)) }, LinearLayout.LayoutParams(dp(if (glassy) 24 else 22), dp(if (glassy) 24 else 22)))
+                addView(ImageView(c).apply { setImageResource(row.symbol); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(dp(if (glassy) 24 else 22), dp(if (glassy) 24 else 22)))
                 addView(names[i], LinearLayout.LayoutParams(-1, -2))
                 setOnClickListener { close(); row.act() }
             }, LinearLayout.LayoutParams(wide(i), dp(62), 1f)) }
@@ -140,7 +138,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
         val rest = rows.filter { it !in strip }; if (glassy && strip.isNotEmpty() && rest.isNotEmpty()) part()
         for ((i, row) in rest.withIndex()) {
           if (glassy && i > 0 && (row.symbol == 0) != (rest[i - 1].symbol == 0)) part()
-          val ink = inkOf(row)
+          val ink = ink
           col.addView(LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(if (glassy) 12 else 14), 0, dp(if (row.drag != null) 6 else 14), 0)
             background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), if (glassy) maxOf(round - dp(INSET), dp(8).toFloat()) else 0f)

@@ -538,6 +538,9 @@
     <string name="preview">Preview</string>
     <!-- A thin line around the background of folder icons -->
     <string name="outline">Outline</string>
+    <string name="outline_width">Thickness</string>
+    <string name="folder_inside">Keep icons inside the border</string>
+    <string name="folder_inside_about">Small icons are cut off where the shape of the folder ends</string>
     <string name="preview_grid">Grid</string>
     <string name="preview_small_grid">Small grid</string>
     <string name="preview_stack">Stack</string>

@@ -541,7 +541,7 @@ class LauncherActivity : AppCompatActivity() {
         v.label = nameOf(item)
         if (item.type == ItemType.FOLDER) {
             if (v.label.isEmpty()) v.contentDescription = str(R.string.folder_with, contentsOf(item).joinToString { nameOf(it).ifEmpty { str(R.string.folder_word) } })
-            val folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), style.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), look.folderLine, p[P.glass])
+            val folderLook = look.folder(p, style)
             v.folderLook = folderLook; v.refill = { val inside = HashSet<Bitmap>(); preview(item, folderLook, style, 3, inside).also { v.inside = inside } }; v.folder = v.refill!!()
             v.icon = ownIcon(item)
             v.setOnClickListener {
@@ -1087,7 +1087,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun pictureOf(folder: Item, own: Bitmap?): Bitmap {
         val v = iconFor(folder, look.desktop(this)); v.badge = 0; v.icon = own
         // Its own background may let so much through that it would not be seen in a window.
-        v.folderLook = v.folderLook?.run { FolderLook(preview, shape, androidx.core.graphics.ColorUtils.compositeColors(color, 0xFF6B7488.toInt()), outline, glass) }
+        v.folderLook = v.folderLook?.run { colored(androidx.core.graphics.ColorUtils.compositeColors(color, 0xFF6B7488.toInt())) }
         val n = dp(200); val exact = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
         v.measure(exact, exact); v.layout(0, 0, n, n)
         val b = v.iconBounds()

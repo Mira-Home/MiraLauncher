@@ -320,6 +320,8 @@ Folders.
 | `iconColor` | Color of the icon | a color | `#CCFFFFFF` |
 | `iconLikeWindow` | The icon has the color of the open folder | `true`, `false` | `false` |
 | `iconOutline` | A thin line around the icon | `true`, `false` | `false` |
+| `iconOutlineWidth` | How thick that line is, in percent of a thin one | 25 to 400 | `100` |
+| `iconKeepsInside` | The small icons are cut off where the shape of the folder ends | `true`, `false` | `true` |
 | `color` | Color of an open folder | a color | `#F5FFFFFF` |
 | `radius` | How round its corners are | 0 to 200 | `24` |
 | `shadow` | A shadow below it | `true`, `false` | `true` |
@@ -419,6 +421,7 @@ Notification badges.
 | `colorOfIcon` | They have the color of the app's icon instead | `true`, `false` | `true` |
 | `textColor` | Color of the number | a color, `"auto"` | `auto` |
 | `outlineColor` | Color of the line | a color, `"auto"` | `auto` |
+| `outlineWidth` | How thick the line is, in percent of a thin one | 25 to 400 | `100` |
 
 ### `dark`
 

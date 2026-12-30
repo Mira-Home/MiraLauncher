@@ -67,7 +67,7 @@ internal fun folderTile(c: Context, preview: String, shape: String) = App.of(c).
     val color = s.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon)
     val grounds = listOf(0xFF6B7488, 0xFF232936, 0xFFDCE1EA).map { it.toInt() }; fun seen(on: Int) = ColorUtils.calculateContrast(ColorUtils.compositeColors(color, on), on)
     setTag(R.id.tile_ground, grounds.firstOrNull { seen(it) >= 1.5 } ?: grounds.maxBy(::seen))
-    folderLook = FolderLook(preview, shape, color, look.folderLine, p[P.glass])
+    folderLook = look.folder(p, s, preview, shape)
 } }
 
 /**
@@ -119,7 +119,7 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
     private fun icon(e: AppEntry, s: CellStyle) = IconView(context, s).apply { label = e.label; icon = app.icons.of(e) }
     private fun folder(title: String, icons: List<Bitmap>, s: CellStyle, look: Look) = app.prefs.let { p -> IconView(context, s).apply {
         label = title; folder = icons.take(FolderShape.room(p[P.folderPreview]))
-        folderLook = FolderLook(p[P.folderPreview], p.shape(P.folderIconShape), s.folderColor(if (p[P.folderMatch]) look.folder else look.folderIcon), look.folderLine, p[P.glass])
+        folderLook = look.folder(p, s)
     } }
 
     /** The user's own icon at a place, or null if there is nothing that can be shown here. */

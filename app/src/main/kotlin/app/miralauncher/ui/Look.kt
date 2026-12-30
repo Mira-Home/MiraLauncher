@@ -135,6 +135,10 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     /** Folders that are as black as their window would not be seen on a black wallpaper. */
     val folderLine = p[P.folderIconOutline] || p[P.folderMatch] && isBlack("FOLDER")
 
+    /** What the icon of a folder looks like, on what the names of [s] lie on. */
+    fun folder(p: Prefs, s: CellStyle, preview: String = p[P.folderPreview], shape: String = p.shape(P.folderIconShape)) =
+        FolderLook(preview, shape, s.folderColor(if (p[P.folderMatch]) folder else folderIcon), folderLine, p[P.glass], p[P.folderIconLine] / 100f, p[P.folderInside])
+
     /** A card in the app drawer, for one app or for all of them. */
     fun card(c: Context) = lined(rounded(drawerCard, c.dp(12).toFloat()), drawerCard)
 
@@ -238,8 +242,6 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
             return if (reads(ink) < (if (shadow && textOn(ink) != Color.WHITE) 1.8 else 2.0) && reads(other) > reads(ink) + .5) other else ink
         }
 
-        /** Red for what cannot be undone, on [ground]. If red cannot be read there, it stays [ink]. */
-        fun warning(ink: Int, ground: Int): Int = (if (ink == Color.WHITE) listOf(0xFFFF6961, 0xFFFF9A94, 0xFFFFC2BD) else listOf(0xFFD70015, 0xFFA8000F, 0xFF7A0008)).map { it.toInt() }.firstOrNull { ColorUtils.calculateContrast(it, ground or Color.BLACK) >= 4.5 } ?: ink
 
         /** What to darken a pale ground with, or to lighten a dark one: near black or white if it is grey, or else of its hue, as plain grey on a coloured ground looks dull. */
         fun tone(ground: Int): Int {

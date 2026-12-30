@@ -505,6 +505,27 @@ class IconTest {
         app.prefs[P.packShape] = "some.pack 1\nOUTLINE=1.000"; assertEquals("OUTLINE=1.000", app.prefs.shape(P.iconShape))
     }
 
+    /** A pack's icons are made of pixels, but a folder in their shape is as smooth as in any other. */
+    @Test fun theShapeOfThePackIsSmooth() {
+        val n = 300; val sheet = Bitmap.createBitmap(5 * n, 2 * n, Bitmap.Config.ARGB_8888); val c = Canvas(sheet).apply { drawColor(Color.WHITE) }
+        for ((k, shape) in listOf("CIRCLE", "SQUIRCLE", "ROUNDED", "TEARDROP", "HEXAGON").withIndex()) {
+            val icons = (0..9).map { i -> Bitmap.createBitmap(168, 168, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).drawPath(IconShapes.path(shape, 145.6f).apply { offset(11.2f, 11.2f) }, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF336699.toInt() + i }) } }
+            fun edge(name: String) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).drawPath(IconShapes.path(name, n - 20f).apply { offset(10f, 10f) }, Paint(Paint.ANTI_ALIAS_FLAG)) }
+            val real = edge(shape); val found = edge(IconShapes.shared(icons)!!); c.drawBitmap(real, k * n.toFloat(), 0f, null); c.drawBitmap(found, k * n.toFloat(), n.toFloat(), null)
+            // By how many pixels the edge is off, all the way round.
+            val off = (0 until n).sumOf { y -> (0 until n).sumOf { x -> kotlin.math.abs(Color.alpha(real.getPixel(x, y)) - Color.alpha(found.getPixel(x, y))) } } / 255f / (4 * n)
+            assertTrue("$shape: $off", off < .3f)
+        }
+        System.getenv("PICTURES")?.let { File(it, "pack-shapes.png").outputStream().use { o -> sheet.compress(Bitmap.CompressFormat.PNG, 100, o) } }
+    }
+
+    /** A shape that follows the pack needs one. Without it, there is again what the user had before. */
+    @Test fun withoutAPackTheShapeIsWhatItWasBefore() {
+        val p = app.prefs; p[P.iconPack] = app.packageName; p[P.iconShape] = "HEXAGON"; p[P.iconShape] = "PACK"; p[P.iconShape] = "PACK"; p[P.folderIconShape] = "PACK"
+        settle(); p[P.iconPack] = ""; settle(); assertEquals("HEXAGON", p[P.iconShape]); assertEquals("never set", P.folderIconShape.default, p[P.folderIconShape])
+        p[P.iconPack] = app.packageName; settle(); p[P.iconShape] = "SQUARE"; p[P.iconPack] = ""; settle(); assertEquals("one of its own stays", "SQUARE", p[P.iconShape])
+    }
+
     /** Working out what is the picture on an icon takes long, so it is done once, and not each time Mira starts. */
     @Test fun aStyledIconIsKeptForTheNextStart() {
         TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!; val dir = File(app.cacheDir, "styles"); val p = app.prefs; p[P.iconShadow] = false

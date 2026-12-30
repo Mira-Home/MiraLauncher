@@ -49,7 +49,7 @@ object ThemeWords {
         cell(P.drawerCell); color("color", P.drawerColor); "card" to P.drawerCards; "cardForEach" to P.drawerCardEach; color("cardColor", P.drawerCardColor)
         auto("searchColor", P.drawerSearchColor); "searchRadius" to P.drawerSearchRadius; "searchOutline" to P.drawerSearchOutline; "searchShadow" to P.drawerSearchShadow; "tabs" to P.drawerTabStyle
     } + group("folders") {
-        cell(P.folderCell); "preview" to P.folderPreview; "shape" to P.folderIconShape; dials(P.folderDials); color("iconColor", P.folderIconColor); "iconLikeWindow" to P.folderMatch; "iconOutline" to P.folderIconOutline
+        cell(P.folderCell); "preview" to P.folderPreview; "shape" to P.folderIconShape; dials(P.folderDials); color("iconColor", P.folderIconColor); "iconLikeWindow" to P.folderMatch; "iconOutline" to P.folderIconOutline; "iconOutlineWidth" to P.folderIconLine; "iconKeepsInside" to P.folderInside
         color("color", P.folderBackground); "radius" to P.folderRadius; "shadow" to P.folderShadow
     } + group("icons") {
         PACK to P.iconPack; "style" to P.iconStyle; "themed" to P.monochrome; "themeEveryApp" to P.themeAll
@@ -65,7 +65,7 @@ object ThemeWords {
         color("color", P.searchColor); color("darkColor", P.searchNightColor); "radius" to P.searchRadius
     } + group("badges") {
         "style" to P.badgeStyle; "position" to P.badgePosition; "size" to P.badgeSize; "radius" to P.badgeRadius; "outline" to P.badgeOutline
-        color("color", P.badgeColor); "colorOfIcon" to P.badgeAutoColor; auto("textColor", P.badgeText); auto("outlineColor", P.badgeLine)
+        color("color", P.badgeColor); "colorOfIcon" to P.badgeAutoColor; auto("textColor", P.badgeText); auto("outlineColor", P.badgeLine); "outlineWidth" to P.badgeLineWidth
     } + group("dark") {
         "mode" to P.nightMode; time("from", P.nightStart); time("to", P.nightEnd); "appliesTo" to P.nightTargets; color("color", P.nightColor); "black" to P.nightBlack; names("blackExcept", P.blackExcept)
         for ((k, p) in P.nightOwn) auto(plainer[k] ?: camel(k).replaceFirstChar { it.lowercase(Locale.ROOT) }, p)

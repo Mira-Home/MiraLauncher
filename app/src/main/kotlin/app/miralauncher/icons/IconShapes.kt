@@ -8,6 +8,7 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import app.miralauncher.model.Shapes
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.pow
@@ -78,34 +79,60 @@ object IconShapes {
 
     private const val OUTLINE = "OUTLINE="
     private const val CORNERS = "CORNERS="
-    private const val STEPS = 120
+    private const val STEPS = 180
+    /** Where an outline turns by more than this, it has a corner. Everywhere else it is round. */
+    private const val CORNER = .45
 
+    /** A round line through all the points that were measured. What are corners stay corners. */
     private fun outline(name: String, size: Float) = Path().apply {
-        name.removePrefix(OUTLINE).split(',').mapNotNull { it.toFloatOrNull() }.forEachIndexed { i, d ->
-            val a = i * 2 * PI / STEPS; val x = (size / 2 * (1 + d * cos(a))).toFloat(); val y = (size / 2 * (1 + d * sin(a))).toFloat()
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        val far = name.removePrefix(OUTLINE).split(',').mapNotNull { it.toFloatOrNull() }; val n = far.size; if (n < 3) return@apply
+        val x = FloatArray(n) { (size / 2 * (1 + far[it] * cos(it * 2 * PI / n))).toFloat() }; val y = FloatArray(n) { (size / 2 * (1 + far[it] * sin(it * 2 * PI / n))).toFloat() }
+        // Which way the line goes at each point: along with its neighbours, or nowhere at a corner.
+        val dx = FloatArray(n); val dy = FloatArray(n)
+        for (i in 0 until n) {
+            val a = (i + n - 1) % n; val b = (i + 1) % n
+            val turn = abs(atan2((y[b] - y[i]).toDouble(), (x[b] - x[i]).toDouble()) - atan2((y[i] - y[a]).toDouble(), (x[i] - x[a]).toDouble())).let { minOf(it, 2 * PI - it) }
+            if (turn < CORNER) { dx[i] = (x[b] - x[a]) / 6; dy[i] = (y[b] - y[a]) / 6 }
         }
+        moveTo(x[0], y[0])
+        for (i in 0 until n) { val b = (i + 1) % n; cubicTo(x[i] + dx[i], y[i] + dy[i], x[b] - dx[b], y[b] - dy[b], x[b], y[b]) }
         close()
     }
 
     /** How far a picture reaches in each direction from its middle, where 1 is half its width. */
     private fun reach(b: Bitmap): FloatArray? {
         val w = b.width; val px = IntArray(w * b.height).also { b.getPixels(it, 0, w, 0, 0, w, b.height) }
-        fun solid(x: Int, y: Int) = x in 0 until w && y in 0 until b.height && Color.alpha(px[y * w + x]) > 127
+        fun alpha(x: Int, y: Int) = if (x in 0 until w && y in 0 until b.height) Color.alpha(px[y * w + x]) else 0
+        fun solid(x: Int, y: Int) = alpha(x, y) > 127
         var l = w; var t = b.height; var r = -1; var e = -1
         for (y in 0 until b.height) for (x in 0 until w) if (solid(x, y)) { l = minOf(l, x); r = maxOf(r, x); t = minOf(t, y); e = maxOf(e, y) }
         if (r - l < w / 2 || e - t < w / 2) return null
-        val cx = (l + r + 1) / 2f; val cy = (t + e + 1) / 2f; val half = maxOf(r - l, e - t) / 2f + .5f
-        return FloatArray(STEPS) { i ->
-            val a = i * 2 * PI / STEPS; var d = half * 1.5f
-            while (d > 0 && !solid(floor(cx + d * cos(a)).toInt(), floor(cy + d * sin(a)).toInt())) d -= .25f
-            d / half
+        // Between the middles of four pixels, how solid the picture is there. The edge is where half of it is, which is rarely at the side of a pixel.
+        fun at(x: Double, y: Double): Double {
+            val u = floor(x - .5).toInt(); val v = floor(y - .5).toInt(); val p = x - .5 - u; val q = y - .5 - v
+            return (alpha(u, v) * (1 - p) + alpha(u + 1, v) * p) * (1 - q) + (alpha(u, v + 1) * (1 - p) + alpha(u + 1, v + 1) * p) * q
         }
+        fun from(cx: Double, cy: Double, half: Double) = DoubleArray(STEPS) { i ->
+            val a = i * 2 * PI / STEPS; var d = half * 1.5; var out = 0.0; var now = 0.0
+            while (d > 0) { now = at(cx + d * cos(a), cy + d * sin(a)); if (now >= HALF) break; out = now; d -= STEP }
+            if (d <= 0) 0.0 else if (now > out) d + STEP * (now - HALF) / (now - out) else d
+        }
+        // Its middle is found in whole pixels first, and then from its edge.
+        var cx = (l + r + 1) / 2.0; var cy = (t + e + 1) / 2.0; var half = maxOf(r - l, e - t) / 2.0 + .5
+        var far = from(cx, cy, half)
+        repeat(2) {
+            val xs = far.mapIndexed { i, d -> d * cos(i * 2 * PI / STEPS) }; val ys = far.mapIndexed { i, d -> d * sin(i * 2 * PI / STEPS) }
+            cx += (xs.max() + xs.min()) / 2; cy += (ys.max() + ys.min()) / 2; half = maxOf(xs.max() - xs.min(), ys.max() - ys.min()) / 2
+            far = from(cx, cy, half)
+        }
+        return FloatArray(STEPS) { (far[it] / half).toFloat() }
     }
+    private const val HALF = 127.5
+    private const val STEP = .25
 
     /** The outline of one icon as a shape name, or null if it is much too small for its picture. */
     fun outline(icon: Bitmap): String? = reach(icon)?.let(::said)
-    private fun said(reach: FloatArray) = OUTLINE + reach.joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) }
+    private fun said(reach: FloatArray) = OUTLINE + reach.joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it) }
 
     /** The outline that most of these icons share, as a shape name, or null if they have none in common. */
     fun shared(icons: List<Bitmap>): String? {
@@ -114,7 +141,13 @@ object IconShapes {
         fun middle(of: List<FloatArray>) = FloatArray(STEPS) { i -> of.map { it[i] }.sorted()[of.size / 2] }
         val first = middle(all)
         val alike = all.filter { a -> a.indices.sumOf { abs(a[it] - first[it]).toDouble() } / STEPS < .035 }
-        return if (alike.size * 2 < icons.size) null else said(middle(alike))
+        return if (alike.size * 2 < icons.size) null else said(calm(middle(alike)))
+    }
+
+    /** Evens out what is only left over from pixels. Whatever is more than that belongs to the shape. */
+    private fun calm(far: FloatArray): FloatArray {
+        fun beside(i: Int) = (far[(i + far.size - 1) % far.size] + far[(i + 1) % far.size]) / 2
+        return FloatArray(far.size) { i -> beside(i).let { if (abs(it - far[i]) < .006f) (it + far[i]) / 2 else far[i] } }
     }
 
     /** Each corner its own way: top left, top right, bottom right, bottom left. */

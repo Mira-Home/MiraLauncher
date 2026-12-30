@@ -738,7 +738,8 @@ class Page : PreferenceFragmentCompat() {
             sample(P.folderCell); choice(P.folderIconShape, str(R.string.background_shape), mapOf("NONE" to str(R.string.none)) + shapes(), pictures = { v -> v.map { folderTile(ctx, p[P.folderPreview], p.shape(P.folderIconShape, it)) } }) { app.icons.refresh(); reload() }; dial(P.folderIconShape, P.folderDials)
             only(p[P.folderIconShape] != "NONE", str(R.string.background_shape)) {
                 switch(P.folderMatch, str(R.string.match_window)) { again() }; only(!p[P.folderMatch], str(R.string.match_window)) { surface("FOLDER_ICON", str(R.string.background_color)) }
-                switch(P.folderIconOutline, str(R.string.outline))
+                switch(P.folderIconOutline, str(R.string.outline)) { again() }; only(p[P.folderIconOutline], str(R.string.outline)) { slider(P.folderIconLine, str(R.string.outline_width), 50, 400, str(R.string.percent), 25) }
+                switch(P.folderInside, str(R.string.folder_inside), str(R.string.folder_inside_about))
             }
         }
         "grid" -> { slider(P.folderCols, str(R.string.columns), 2, 9); slider(P.folderRows, str(R.string.rows_at_least), 1, 9)
@@ -1410,7 +1411,7 @@ class Page : PreferenceFragmentCompat() {
             val on = { Look.textOn(p[P.badgeColor]) }
             switch(P.badgeAutoColor, str(R.string.match_icon)); color(P.badgeColor, str(R.string.badge_colour), f = again)
             only(p[P.badgeStyle] != "DOT", str(R.string.badge_style)) { color(P.badgeText, str(R.string.badge_text_colour), auto = on) }
-            switch(P.badgeOutline, str(R.string.outline)) { again() }; only(p[P.badgeOutline], str(R.string.outline)) { color(P.badgeLine, str(R.string.outline_colour), auto = on) }
+            switch(P.badgeOutline, str(R.string.outline)) { again() }; only(p[P.badgeOutline], str(R.string.outline)) { slider(P.badgeLineWidth, str(R.string.outline_width), 50, 300, str(R.string.percent), 25); color(P.badgeLine, str(R.string.outline_colour), auto = on) }
             switch(P.badgeOngoing, str(R.string.count_ongoing))
         }
         SwitchPreferenceCompat(ctx).add(str(R.string.badge_menu), str(R.string.badge_menu_about)) {

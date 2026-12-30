@@ -107,4 +107,29 @@ class OptionsTest {
         val circle = draw(1f, false).count(red); val square = draw(0f, false).count(red); assertTrue("$circle of $square", circle in square * 7 / 10..square * 85 / 100); assertTrue(draw(.5f, false).count(red) in circle + 1 until square)
         assertEquals(0, draw(1f, false).count(ink)); assertTrue(draw(1f, true).count(ink) > 5)
     }
+
+    @Test fun outlinesAreAsThickAsTheUserWants() {
+        val n = 300; val ink = Color.GREEN
+        fun view(fill: IconView.() -> Unit): Bitmap { val v = IconView(app, CellStyle(app, p, P.desktopCell)).apply { alone = true; fill(); layout(0, 0, n, n) }; return Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) } }
+        fun Bitmap.count(is_: (Int) -> Boolean) = (0 until n).sumOf { x -> (0 until n).count { is_(getPixel(x, it)) } }
+        fun Bitmap.wide() = (0 until n).count { x -> (0 until n).any { Color.alpha(getPixel(x, it)) > 0 } }
+        // A badge: twice the outline is twice as much of its colour, and the number keeps its room.
+        val badges = listOf(1f, 2f, 3f).map { t -> view { folder = emptyList(); folderLook = FolderLook("GRID", "CIRCLE", Color.BLUE); badge = 8; badgeLook = BadgeLook("NUMERIC", "TOP_RIGHT", 3f, Color.RED, 1f, true, Color.WHITE, ink, t) } }
+        val lines = badges.map { b -> b.count { it == ink } }; assertTrue("$lines", lines[1] > lines[0] * 1.7 && lines[2] > lines[1] * 1.3)
+        assertEquals("as much room for the number", badges[0].count { it == Color.RED }.toFloat(), badges[2].count { it == Color.RED }.toFloat(), 60f)
+        // A folder does not grow with its outline.
+        val folders = listOf(1f, 4f).map { t -> view { folder = emptyList(); folderLook = FolderLook("GRID", "SQUIRCLE", Color.BLUE, true, line = t) } }
+        val (thin, thick) = folders.map { b -> b.count { Color.alpha(it) == 255 && it != Color.BLUE } }; assertTrue("$thin $thick", thick > thin * 2); assertEquals(folders[0].wide().toFloat(), folders[1].wide().toFloat(), 1f)
+        // Both are what the settings say.
+        p[P.badgeLineWidth] = 250; assertEquals(2.5f, BadgeLook.of(p, null).thick); p[P.folderIconLine] = 200; p[P.folderInside] = false
+        Look(app, p).run { folder(p, desktop(app)) }.let { assertEquals(app.dp(1) * 2f, it.line(app)); assertFalse(it.keeps); assertFalse(it.inner.keeps); assertFalse(it.colored(Color.RED).keeps) }
+    }
+
+    @Test fun iconsMayReachOverTheBorderOfTheirFolder() {
+        val n = 300; val red = Bitmap.createBitmap(90, 90, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+        fun draw(keeps: Boolean): Bitmap { val v = IconView(app, CellStyle(app, p, P.desktopCell)).apply { alone = true; folder = List(9) { red }; folderLook = FolderLook("GRID", "HEXAGON", Color.BLUE, true, keeps = keeps); layout(0, 0, n, n) }
+            return Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)); System.getenv("PICTURES")?.let { d -> java.io.File(d, "folder-keeps-$keeps.png").outputStream().use { o -> it.compress(Bitmap.CompressFormat.PNG, 100, o) } } } }
+        fun Bitmap.red() = (0 until n).sumOf { x -> (0 until n).count { getPixel(x, it) == Color.RED } }
+        val cut = draw(true).red(); val whole = draw(false).red(); assertTrue("$cut of $whole", whole > cut * 1.05)
+    }
 }

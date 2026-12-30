@@ -26,12 +26,12 @@ import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
 import kotlin.math.abs
 
-class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int, /** 1 is a circle, 0 a square. */ val round: Float = 1f, val outline: Boolean = false, /** For numbers and plain icons. */ val text: Int = Look.textOn(color), val line: Int = text) {
+class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int, /** 1 is a circle, 0 a square. */ val round: Float = 1f, val outline: Boolean = false, /** For numbers and plain icons. */ val text: Int = Look.textOn(color), val line: Int = text, /** How thick the outline is: 1 is a thin line. */ val thick: Float = 1f) {
     companion object {
         /** As the user wants them, on an app with this [icon]. */
         fun of(p: Prefs, icon: Bitmap?): BadgeLook {
             val color = (if (p[P.badgeAutoColor]) icon?.let(::dominant) else null) ?: p[P.badgeColor]; val on = Look.textOn(color)
-            return BadgeLook(p[P.badgeStyle], p[P.badgePosition], p[P.badgeSize] / 100f, color, p[P.badgeRadius] / 100f, p[P.badgeOutline], p[P.badgeText].takeIf { it != 0 } ?: on, p[P.badgeLine].takeIf { it != 0 } ?: on)
+            return BadgeLook(p[P.badgeStyle], p[P.badgePosition], p[P.badgeSize] / 100f, color, p[P.badgeRadius] / 100f, p[P.badgeOutline], p[P.badgeText].takeIf { it != 0 } ?: on, p[P.badgeLine].takeIf { it != 0 } ?: on, p[P.badgeLineWidth] / 100f)
         }
 
         /** The most saturated colour of the icon, for a badge that matches it. */
@@ -47,15 +47,16 @@ class BadgeLook(val style: String, val position: String, val scale: Float, val c
         }
     }
 }
-class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false, val glass: Boolean = false, /** How thick the outline is. */ private val line: Float = 1f) {
+class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false, val glass: Boolean = false, /** How thick the outline is: 1 is a thin line. */ private val line: Float = 1f, /** Whether its shape cuts off what is in it. */ val keeps: Boolean = true) {
     /**
      * That of a folder in the preview of this one: the same, but it has to stand out from it. A colour that lets something through does, as there is
      * twice as much of it. An outline that is made as small as the folder would hardly be seen.
      */
     val inner by lazy {
         val same = glass || Color.alpha(color) < 230 || outline && ColorUtils.calculateContrast(ColorUtils.compositeColors(OUTLINE, color or Color.BLACK), color or Color.BLACK) > 1.3
-        FolderLook(preview, shape, if (same) color else ColorUtils.blendARGB(color, Look.textOn(color), .14f), outline, glass, 2f)
+        FolderLook(preview, shape, if (same) color else ColorUtils.blendARGB(color, Look.textOn(color), .14f), outline, glass, line * 2, keeps)
     }
+    fun colored(color: Int) = FolderLook(preview, shape, color, outline, glass, line, keeps)
     fun line(c: Context) = c.dp(1) * line
     companion object { const val OUTLINE = 0x80FFFFFF.toInt() }
 }
@@ -240,18 +241,23 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
             if (look.glass && Backdrop.shows(look.color)) clear?.under(c, this, b, path, look.shape)
             c.drawPath(path, paint)
             paint.color = Color.BLACK // The background may let the wallpaper through, but the apps on it are solid.
-            // The shape is a mask: nothing inside may stick out. Drawn as a filled path, whose edge is smooth, unlike that of a clipped canvas.
             val n = s.toInt()
             if (n <= 0) return
             val art = art?.takeIf { it.width == n } ?: createBitmap(n, n).also { drawPreview(Canvas(it), RectF(0f, 0f, n.toFloat(), n.toFloat()), icons, look); art = it }
-            paint.color = Color.BLACK
-            paint.shader = android.graphics.BitmapShader(art, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP).apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(b.left, b.top) }) }
-            c.drawPath(path, paint); paint.shader = null; if (clocks) drawPreview(c, b, icons, look, hands = true)
+            fun apps() { paint.color = Color.BLACK; if (look.keeps) {
+                // The shape is a mask: nothing inside may stick out. Drawn as a filled path, whose edge is smooth, unlike that of a clipped canvas.
+                paint.shader = android.graphics.BitmapShader(art, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP).apply { setLocalMatrix(android.graphics.Matrix().apply { setTranslate(b.left, b.top) }) }
+                c.drawPath(path, paint); paint.shader = null
+            } else c.drawBitmap(art, b.left, b.top, paint); if (clocks) drawPreview(c, b, icons, look, hands = true) }
+            if (look.keeps) apps()
             if (look.glass) app.miralauncher.icons.Glass.edge(c, path, b, s)
             if (look.outline) {
-                paint.style = Paint.Style.STROKE; paint.strokeWidth = look.line(context); paint.color = FolderLook.OUTLINE
-                c.drawPath(path, paint); paint.style = Paint.Style.FILL
+                // A thicker one goes further in, so that the folder does not grow.
+                val w = look.line(context); val more = (w - dp(1)).coerceAtLeast(0f) / 2
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = w; paint.color = FolderLook.OUTLINE
+                c.drawPath(if (more == 0f) path else IconShapes.path(look.shape, s - 2 * m - 2 * more).apply { offset(b.left + m + more, b.top + m + more) }, paint); paint.style = Paint.Style.FILL
             }
+            if (!look.keeps) apps()
             paint.color = Color.BLACK
         }
     }
@@ -300,14 +306,16 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         if (badge <= 0 || l.style == "OFF") return
         val r = dp(if (l.style == "DOT") 6 else 9) * l.scale
         val left = l.position.endsWith("LEFT"); val top = l.position.startsWith("TOP")
-        val d = maxOf(r * .7f, gap(left, top) * b.width())
+        // A thicker outline goes further out, as the number needs its room.
+        val w = dp(1) * l.scale * l.thick; val out = if (l.outline) r + (w - dp(1) * l.scale).coerceAtLeast(0f) else r
+        val d = maxOf(out * .7f, gap(left, top) * b.width())
         val cx = if (left) b.left + d else b.right - d
         val cy = if (top) b.top + d else b.bottom - d
         paint.color = l.color
         c.drawRoundRect(cx - r, cy - r, cx + r, cy + r, r * l.round, r * l.round, paint)
         if (l.outline) {
             paint.color = l.line
-            val w = dp(1) * l.scale; val at = r - w / 2; val s = paint.style; paint.style = Paint.Style.STROKE; paint.strokeWidth = w
+            val at = out - w / 2; val s = paint.style; paint.style = Paint.Style.STROKE; paint.strokeWidth = w
             c.drawRoundRect(cx - at, cy - at, cx + at, cy + at, at * l.round, at * l.round, paint); paint.style = s
         }
         val i = badgeIcon
