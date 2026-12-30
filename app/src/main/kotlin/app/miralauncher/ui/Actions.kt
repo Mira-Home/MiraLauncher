@@ -197,10 +197,7 @@ class Actions(private val l: LauncherActivity) {
     fun notificationSettings(pkg: String) = guard { l.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     fun openNotice(n: app.miralauncher.service.Notice) {
-        val o = ActivityOptions.makeBasic()
-        @Suppress("DEPRECATION") // since Android 16 there is a narrower one, which says that Mira has to be on the screen
-        if (Build.VERSION.SDK_INT >= 34) o.setPendingIntentBackgroundActivityStartMode(if (Build.VERSION.SDK_INT >= 36) ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE else ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-        try { n.open?.send(l, 0, null, null, null, null, o.toBundle()) } catch (_: android.app.PendingIntent.CanceledException) { return toast(l.str(R.string.no_app_opens)) }
+        try { n.open?.send(l, 0, null, null, null, null, opens()) } catch (_: android.app.PendingIntent.CanceledException) { return toast(l.str(R.string.no_app_opens)) }
         if (n.leaves) app.miralauncher.service.BadgeService.instance?.cancelNotification(n.key)
     }
 
@@ -280,6 +277,12 @@ class Actions(private val l: LauncherActivity) {
         )
     }
 }
+
+/** For a screen that another app, or Android on its behalf, asks Mira to open. Since Android 14 nothing opens unless Mira says that it means to. */
+internal fun opens(): android.os.Bundle = ActivityOptions.makeBasic().also {
+    @Suppress("DEPRECATION") // since Android 16 there is a narrower one, which says that Mira has to be on the screen
+    if (Build.VERSION.SDK_INT >= 34) it.setPendingIntentBackgroundActivityStartMode(if (Build.VERSION.SDK_INT >= 36) ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE else ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+}.toBundle()
 
 /** A drawing in one colour that stands for an action. */
 internal val Action.sign get() = when (this) {

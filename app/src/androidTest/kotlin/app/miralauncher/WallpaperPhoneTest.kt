@@ -112,13 +112,13 @@ class WallpaperPhoneTest {
     @Test fun glassShowsHowTheWallpaperMoves() {
         assumeTrue("glass bends nothing before Android 13", Build.VERSION.SDK_INT >= 33); assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
         moving {
-            Film.choose(app, Film.What(Wallpapers.LAGOON, null)); hang(); onMain { app.prefs[P.dockEnabled] = true; app.prefs[P.dockColor] = 0x30FFFFFF; app.prefs[P.dockRadius] = 24; app.prefs[P.dockPadH] = 24; app.prefs[P.glass] = true; app.changed() }; home()
+            Film.choose(app, Film.What(Wallpapers.GLASS, null)); hang(); onMain { app.prefs[P.dockEnabled] = true; app.prefs[P.dockColor] = 0x30FFFFFF; app.prefs[P.dockRadius] = 24; app.prefs[P.dockPadH] = 24; app.prefs[P.glass] = true; app.changed() }; home()
             fun behind(): Bitmap? = onMain { app.backdrop.javaClass.getDeclaredField("live").apply { isAccessible = true }.get(app.backdrop)?.let { x -> (x.javaClass.getDeclaredField("sharp").apply { isAccessible = true }.get(x) as Bitmap).copy(Bitmap.Config.ARGB_8888, false) } }
             wait("the glass does not see it") { behind() != null }; Thread.sleep(2000)
-            // What the glass knows is what the screen shows where there is no glass. It moves on a little between the two.
-            val b = behind()!!; val s = screen("under-glass"); val k = b.width / s.width.toFloat()
-            val off = (1..9).flatMap { x -> (4..11).map { y -> s.width * x / 10 to s.height * y / 20 } }.map { (x, y) -> val p = s.getPixel(x, y); val q = b.getPixel((x * k).toInt(), (y * k).toInt()); listOf(16, 8, 0).maxOf { abs((p shr it and 255) - (q shr it and 255)) } }.sorted()
-            File(dir, "wallpaper-mirror.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; assertTrue("$off", off[off.size / 2] <= 6 && off[off.size * 9 / 10] <= 24)
+            // What the glass knows is what the screen shows where there is no glass, but for how much Android dims that. It moves on a little between the two.
+            val b = behind()!!; val s = screen("under-glass"); val k = b.width / s.width.toFloat(); val light = 1 - onMain { app.backdrop.dim }
+            val off = (1..9).flatMap { x -> (4..11).map { y -> s.width * x / 10 to s.height * y / 20 } }.map { (x, y) -> val p = s.getPixel(x, y); val q = b.getPixel((x * k).toInt(), (y * k).toInt()); listOf(16, 8, 0).maxOf { abs((p shr it and 255) - (q shr it and 255) * light).toInt() } }.sorted()
+            File(dir, "wallpaper-mirror.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; assertTrue("dimmed by ${1 - light}: $off", off[off.size / 2] <= 6 && off[off.size * 9 / 10] <= 24)
             // The dock is empty, so nothing but the glass can change there.
             val at = onMain { val l = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<LauncherActivity>().single(); val v = l.javaClass.getDeclaredField("dock").apply { isAccessible = true }.get(l) as android.view.View; val o = IntArray(2).also(v::getLocationOnScreen); android.graphics.Rect(o[0], o[1], o[0] + v.width, o[1] + v.height) }
             fun glass() = screen().let { x -> (1..19).flatMap { i -> (2..8).map { j -> x.getPixel(at.left + at.width() * i / 20, at.top + at.height() * j / 10) } } }

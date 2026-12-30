@@ -164,7 +164,7 @@ class Widgets(private val l: LauncherActivity) {
         if (info.configure == null) return finish(item)
         try {
             l.resultFor(CONFIGURE) { code, _ -> if (code == Activity.RESULT_OK) finish(item) else cancel(item) }
-            host.startAppWidgetConfigureActivityForResult(l, item.widgetId, 0, CONFIGURE, null)
+            host.startAppWidgetConfigureActivityForResult(l, item.widgetId, 0, CONFIGURE, opens())
         } catch (_: ActivityNotFoundException) { finish(item) } catch (_: SecurityException) { finish(item) }
     }
 
@@ -172,7 +172,7 @@ class Widgets(private val l: LauncherActivity) {
     fun settable(item: Item): Boolean = android.os.Build.VERSION.SDK_INT >= 28 && item.widgetId >= 0 &&
         manager.getAppWidgetInfo(item.widgetId)?.let { it.configure != null && it.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0 } == true
     /** Opens them. Whatever comes of it, the widget stays where it is. */
-    fun settings(item: Item) = try { host.startAppWidgetConfigureActivityForResult(l, item.widgetId, 0, SETTINGS, null) } catch (_: ActivityNotFoundException) { gone() } catch (_: SecurityException) { gone() }
+    fun settings(item: Item) = try { host.startAppWidgetConfigureActivityForResult(l, item.widgetId, 0, SETTINGS, opens()) } catch (_: ActivityNotFoundException) { gone() } catch (_: SecurityException) { gone() }
     private fun gone() = Toast.makeText(l, l.str(R.string.no_app_opens), Toast.LENGTH_SHORT).show()
 
     private fun finish(item: Item) { onCards.remove(item)?.let { return it(item.widgetId) }; fresh = null; l.app.store.save(item); l.rebuild() }

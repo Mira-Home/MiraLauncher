@@ -43,7 +43,7 @@ import app.miralauncher.test.R as T
 /** The widget of another app. What it shows comes from the test itself. */
 class TestWidget : AppWidgetProvider()
 /** Its settings, which are empty. */
-class TestSettings : android.app.Activity()
+class TestSettings : android.app.Activity() { override fun onCreate(s: android.os.Bundle?) { super.onCreate(s); setResult(RESULT_OK) } }
 
 /** Widgets as Android really delivers them, from other apps, and what Mira makes of them. */
 @RunWith(AndroidJUnit4::class)
@@ -115,6 +115,15 @@ class DressPhoneTest {
         val row = device.findObject(By.pkg(app.packageName).text(app.str(R.string.settings))); if (Build.VERSION.SDK_INT < 28) { assertNull("nobody can know before Android 9", row); device.pressBack(); return }
         assertNotNull("not in the menu", row); row.click(); assertTrue("they do not open", device.wait(Until.hasObject(By.pkg(me).depth(0)), 15_000))
         device.pressBack(); assertTrue(device.wait(Until.hasObject(By.pkg(app.packageName).depth(0)), 15_000)); device.waitForIdle(); onMain { assertEquals(id, app.store.items.single { it.type == ItemType.WIDGET }.widgetId); widget(id); Unit }
+    }
+
+    /** The settings that come first when a widget is connected. */
+    @Test fun aWidgetAsksWhatItIsToShow() {
+        val me = ins.context.packageName; val w = Item(type = ItemType.WIDGET, x = 0f, y = 0f, w = 4f, h = 4f, widgetId = -1, provider = ComponentName(me, TestWidget::class.java.name)); onMain { app.store.save(w); app.changed() }; device.waitForIdle()
+        val name = app.str(R.string.tap_to_connect, "").trim(); Thread.sleep(1500)
+        val (x, y) = onMain { val v = home().root.all().filterIsInstance<android.widget.TextView>().first { name in it.text }; val at = IntArray(2).also(v::getLocationOnScreen); at[0] + v.width / 2 to at[1] + v.height / 2 }; device.click(x, y)
+        assertTrue("it does not ask", device.wait(Until.hasObject(By.pkg(me).depth(0)), 15_000)); device.pressBack(); assertTrue(device.wait(Until.hasObject(By.pkg(app.packageName).depth(0)), 15_000)); device.waitForIdle()
+        val id = onMain { app.store.items.single { it.type == ItemType.WIDGET }.widgetId.also { ids += it } }; assertTrue("it is not connected", id >= 0); onMain { widget(id); Unit }
     }
 
     /** Pictures of the widgets that this device comes with, for people to look at. */
