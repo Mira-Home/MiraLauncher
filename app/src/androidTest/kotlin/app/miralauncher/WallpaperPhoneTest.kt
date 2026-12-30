@@ -40,7 +40,7 @@ import kotlin.math.abs
 class WallpaperPhoneTest {
     private val ins: Instrumentation = InstrumentationRegistry.getInstrumentation()
     // Otherwise Android turns off all accessibility services while a test looks at the screen.
-    private val before = Configurator.getInstance().uiAutomationFlags.also { Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES }
+    private val before = Configurator.getInstance().uiAutomationFlags
     private val device = UiDevice.getInstance(ins)
     private val eyes get() = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
     private val app = App.of(ins.targetContext)
@@ -51,21 +51,21 @@ class WallpaperPhoneTest {
     private fun screen(name: String? = null): Bitmap = eyes.takeScreenshot()!!.copy(Bitmap.Config.ARGB_8888, false).also { b -> if (name != null) File(dir, "wallpaper-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
 
     /**
-     * Looking at the screen in another way gives each window a new number. If an app is just coming back then, Android 9 can go on asking for it by the old one,
-     * and gets no answer until something on the screen moves. So Mira is back first.
+     * Looking at the screen in another way gives each window a new number. Android 8 and 9 can go on asking for a window by its old one, and get no answer, until
+     * something on the screen moves. So another app comes in between.
      */
-    private fun rest() {
-        fun front() = onMain { ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).any { it is LauncherActivity && it.hasWindowFocus() } }
-        for (i in 0 until 25) { if (front()) break; Thread.sleep(200) }; ins.waitForIdleSync()
+    private fun look(flags: Int) {
+        Configurator.getInstance().uiAutomationFlags = flags; device.wakeUp(); device.executeShellCommand("am start -a android.settings.SETTINGS")
+        device.wait(Until.hasObject(By.pkg("com.android.settings").depth(0)), 10_000)
     }
 
     @Before fun start() {
-        rest(); device.wakeUp(); device.executeShellCommand("wm dismiss-keyguard"); device.executeShellCommand("cmd package set-home-activity ${app.packageName}/.ui.LauncherActivity")
+        look(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES); device.executeShellCommand("wm dismiss-keyguard"); device.executeShellCommand("cmd package set-home-activity ${app.packageName}/.ui.LauncherActivity")
         onMain { app.prefs.sp.edit().clear().commit(); app.prefs[P.onboarded] = true; app.prefs[P.feed] = ""; app.prefs[P.pageCount] = 2; app.prefs[P.dockEnabled] = false; app.store.items.toList().forEach(app.store::delete); app.changed() }
         home()
     }
     @After fun end() {
-        device.executeShellCommand("settings delete secure enabled_accessibility_services"); m.clear(); Configurator.getInstance().uiAutomationFlags = before; device.pressHome()
+        device.executeShellCommand("settings delete secure enabled_accessibility_services"); m.clear(); look(before); device.pressHome()
     }
     private fun home() { device.pressHome(); assertTrue(device.wait(Until.hasObject(By.pkg("app.miralauncher").depth(0)), 30_000)); device.waitForIdle() }
 
