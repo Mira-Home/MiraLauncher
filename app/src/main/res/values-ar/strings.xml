@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (علامة تبويب)</string>
     <string name="no_folders_home">لا توجد بعد مجلّدات أخرى يمكن وضع هذا العنصر فيها.</string>
     <string name="only_place">هذا هو مكانه الوحيد، لذلك تم الاحتفاظ به.</string>
-    <string name="no_folders_drawer">لا توجد بعد مجلّدات أو علامات تبويب أخرى في درج التطبيقات.</string>
-    <string name="no_groups">لا توجد بعد مجلّدات أو علامات تبويب في درج التطبيقات. انقر على “إدارة” لإنشاء واحد منها.</string>
     <string name="label_hint">التسمية</string>
     <string name="change_icon">تغيير الرمز</string>
     <string name="use_name">استخدام “%1$s”</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">ليس في القائمة الرئيسية</string>
     <string name="hide_from_main">إخفاء هذه التطبيقات من القائمة الرئيسية</string>
     <string name="choose_apps">اختيار التطبيقات</string>
-    <string name="choose_apps_n">اختيار التطبيقات (%1$d)</string>
-    <string name="choose_folders_n">اختيار المجلّدات بالداخل (%1$d)</string>
     <string name="folders_inside">المجلّدات بالداخل</string>
-    <string name="new_group">جديد</string>
     <string name="unnamed">بلا اسم</string>
     <string name="move_earlier">النقل إلى الأمام</string>
     <string name="image_unreadable">تعذّرت قراءة هذه الصورة.</string>

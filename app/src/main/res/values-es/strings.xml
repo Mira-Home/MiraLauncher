@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (pestaña)</string>
     <string name="no_folders_home">Todavía no hay otras carpetas en las que pueda estar.</string>
     <string name="only_place">Es su único lugar, así que se ha mantenido.</string>
-    <string name="no_folders_drawer">Todavía no hay otras carpetas ni pestañas en el cajón.</string>
-    <string name="no_groups">Todavía no tienes carpetas ni pestañas en el cajón. Toca «Gestionar» para crear una.</string>
     <string name="label_hint">Etiqueta</string>
     <string name="change_icon">Cambiar icono</string>
     <string name="use_name">Usar «%1$s»</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">No está en la lista principal</string>
     <string name="hide_from_main">Ocultar estas aplicaciones de la lista principal</string>
     <string name="choose_apps">Elegir aplicaciones</string>
-    <string name="choose_apps_n">Elegir aplicaciones (%1$d)</string>
-    <string name="choose_folders_n">Elegir las carpetas de dentro (%1$d)</string>
     <string name="folders_inside">Carpetas que contiene</string>
-    <string name="new_group">Nuevo</string>
     <string name="unnamed">Sin nombre</string>
     <string name="move_earlier">Mover hacia delante</string>
     <string name="image_unreadable">No se ha podido leer esa imagen.</string>

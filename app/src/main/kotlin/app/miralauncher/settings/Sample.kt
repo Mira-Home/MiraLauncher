@@ -3,11 +3,13 @@ package app.miralauncher.settings
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.createBitmap
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.apps.AppEntry
@@ -69,6 +71,17 @@ internal fun folderTile(c: Context, preview: String, shape: String) = App.of(c).
     setTag(R.id.tile_ground, grounds.firstOrNull { seen(it) >= 1.5 } ?: grounds.maxBy(::seen))
     folderLook = look.folder(p, s, preview, shape)
 } }
+
+/** A drawer folder with these [apps], in the size that an icon to be edited has, or its [own] icon. */
+internal fun folderPicture(c: Context, apps: List<String>, own: ByteArray?): Bitmap {
+    val app = App.of(c); own?.let(app.icons::picked)?.let { return it }
+    val look = Look(c, app.prefs); val s = look.desktop(c); val v = IconView(c, s); val n = c.dp(200)
+    v.alone = true; v.folder = apps.mapNotNull(app.apps::find).take(FolderShape.room(app.prefs[P.folderPreview])).map(app.icons::of)
+    // Its background may let so much through that it would not be seen in a window.
+    v.folderLook = look.folder(app.prefs, s).run { colored(ColorUtils.compositeColors(color, 0xFF6B7488.toInt())) }
+    v.layout(0, 0, n, n); val b = v.iconBounds()
+    return createBitmap(b.width().toInt().coerceAtLeast(1), b.height().toInt().coerceAtLeast(1)).also { Canvas(it).apply { translate(-b.left, -b.top) }.let(v::draw) }
+}
 
 /**
  * What something looks like with what is set now, over the real wallpaper, drawn by what draws the real one. It follows every change at once.

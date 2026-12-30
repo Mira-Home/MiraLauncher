@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (分頁)</string>
     <string name="no_folders_home">目前還沒有其他資料夾可以放入這個項目。</string>
     <string name="only_place">這個項目只出現在這裡，因此已保留。</string>
-    <string name="no_folders_drawer">應用程式抽屜中還沒有其他資料夾或分頁。</string>
-    <string name="no_groups">應用程式抽屜中還沒有資料夾或分頁。輕觸「管理」即可建立。</string>
     <string name="label_hint">標籤</string>
     <string name="change_icon">變更圖示</string>
     <string name="use_name">使用「%1$s」</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">不在主要清單中</string>
     <string name="hide_from_main">在主要清單中隱藏這些應用程式</string>
     <string name="choose_apps">選擇應用程式</string>
-    <string name="choose_apps_n">選擇應用程式 (%1$d)</string>
-    <string name="choose_folders_n">選擇內含的資料夾 (%1$d)</string>
     <string name="folders_inside">內含的資料夾</string>
-    <string name="new_group">新增</string>
     <string name="unnamed">未命名</string>
     <string name="move_earlier">往前移</string>
     <string name="image_unreadable">無法讀取這張圖片。</string>

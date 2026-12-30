@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (tabblad)</string>
     <string name="no_folders_home">Er zijn nog geen andere mappen waar dit in kan.</string>
     <string name="only_place">Dit is de enige plek ervan, dus het is blijven staan.</string>
-    <string name="no_folders_drawer">Er zijn nog geen andere mappen of tabbladen in de app-lade.</string>
-    <string name="no_groups">Je hebt nog geen mappen of tabbladen in de app-lade. Tik op Beheren om er een te maken.</string>
     <string name="label_hint">Label</string>
     <string name="change_icon">Icoon wijzigen</string>
     <string name="use_name">“%1$s” gebruiken</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Niet in de hoofdlijst</string>
     <string name="hide_from_main">Deze apps niet in de hoofdlijst tonen</string>
     <string name="choose_apps">Apps kiezen</string>
-    <string name="choose_apps_n">Apps kiezen (%1$d)</string>
-    <string name="choose_folders_n">Mappen erin kiezen (%1$d)</string>
     <string name="folders_inside">Mappen erin</string>
-    <string name="new_group">Nieuw</string>
     <string name="unnamed">Zonder naam</string>
     <string name="move_earlier">Naar voren verplaatsen</string>
     <string name="image_unreadable">Die afbeelding kon niet worden gelezen.</string>

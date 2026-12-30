@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (scheda)</string>
     <string name="no_folders_home">Non ci sono ancora altre cartelle in cui può stare.</string>
     <string name="only_place">È il suo unico posto, quindi è rimasto lì.</string>
-    <string name="no_folders_drawer">Non ci sono ancora altre cartelle o schede nel drawer.</string>
-    <string name="no_groups">Non hai ancora cartelle o schede nel drawer. Tocca “Gestisci” per crearne una.</string>
     <string name="label_hint">Etichetta</string>
     <string name="change_icon">Cambia icona</string>
     <string name="use_name">Usa “%1$s”</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Non nell\'elenco principale</string>
     <string name="hide_from_main">Nascondi queste app dall\'elenco principale</string>
     <string name="choose_apps">Scegli app</string>
-    <string name="choose_apps_n">Scegli app (%1$d)</string>
-    <string name="choose_folders_n">Scegli le cartelle all\'interno (%1$d)</string>
     <string name="folders_inside">Cartelle all\'interno</string>
-    <string name="new_group">Nuovo</string>
     <string name="unnamed">Senza nome</string>
     <string name="move_earlier">Sposta avanti</string>
     <string name="image_unreadable">Impossibile leggere l\'immagine.</string>

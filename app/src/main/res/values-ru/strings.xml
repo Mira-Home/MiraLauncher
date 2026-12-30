@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (вкладка)</string>
     <string name="no_folders_home">Других папок, куда это можно поместить, пока нет.</string>
     <string name="only_place">Это единственное место, поэтому всё осталось как было.</string>
-    <string name="no_folders_drawer">Других папок и вкладок в меню приложений пока нет.</string>
-    <string name="no_groups">В меню приложений ещё нет папок и вкладок. Нажмите «Управление», чтобы создать их.</string>
     <string name="label_hint">Подпись</string>
     <string name="change_icon">Изменить значок</string>
     <string name="use_name">Использовать «%1$s»</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Нет в основном списке</string>
     <string name="hide_from_main">Скрыть эти приложения из основного списка</string>
     <string name="choose_apps">Выбрать приложения</string>
-    <string name="choose_apps_n">Выбрать приложения (%1$d)</string>
-    <string name="choose_folders_n">Выбрать папки внутри (%1$d)</string>
     <string name="folders_inside">Папки внутри</string>
-    <string name="new_group">Создать</string>
     <string name="unnamed">Без названия</string>
     <string name="move_earlier">Переместить раньше</string>
     <string name="image_unreadable">Не удалось прочитать это изображение.</string>

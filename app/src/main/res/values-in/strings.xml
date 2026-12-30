@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (tab)</string>
     <string name="no_folders_home">Belum ada folder lain yang dapat memuat item ini.</string>
     <string name="only_place">Ini satu-satunya tempatnya, jadi item ini dipertahankan.</string>
-    <string name="no_folders_drawer">Belum ada folder atau tab lain di laci aplikasi.</string>
-    <string name="no_groups">Belum ada folder atau tab di laci aplikasi. Ketuk “Kelola” untuk membuatnya.</string>
     <string name="label_hint">Label</string>
     <string name="change_icon">Ubah ikon</string>
     <string name="use_name">Gunakan “%1$s”</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Tidak ada di daftar utama</string>
     <string name="hide_from_main">Sembunyikan aplikasi ini dari daftar utama</string>
     <string name="choose_apps">Pilih aplikasi</string>
-    <string name="choose_apps_n">Pilih aplikasi (%1$d)</string>
-    <string name="choose_folders_n">Pilih folder di dalamnya (%1$d)</string>
     <string name="folders_inside">Folder di dalamnya</string>
-    <string name="new_group">Baru</string>
     <string name="unnamed">Tanpa nama</string>
     <string name="move_earlier">Pindahkan ke depan</string>
     <string name="image_unreadable">Gambar itu tidak dapat dibaca.</string>

@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (karta)</string>
     <string name="no_folders_home">Nie ma jeszcze innych folderów, w których może się znaleźć.</string>
     <string name="only_place">To jedyne miejsce, więc pozostaje bez zmian.</string>
-    <string name="no_folders_drawer">W szufladzie nie ma jeszcze innych folderów ani kart.</string>
-    <string name="no_groups">Nie masz jeszcze folderów ani kart w szufladzie. Kliknij „Zarządzaj”, aby je utworzyć.</string>
     <string name="label_hint">Etykieta</string>
     <string name="change_icon">Zmień ikonę</string>
     <string name="use_name">Użyj „%1$s”</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Poza główną listą</string>
     <string name="hide_from_main">Ukryj te aplikacje na głównej liście</string>
     <string name="choose_apps">Wybierz aplikacje</string>
-    <string name="choose_apps_n">Wybierz aplikacje (%1$d)</string>
-    <string name="choose_folders_n">Wybierz foldery w środku (%1$d)</string>
     <string name="folders_inside">Foldery w środku</string>
-    <string name="new_group">Nowy element</string>
     <string name="unnamed">Bez nazwy</string>
     <string name="move_earlier">Przesuń wcześniej</string>
     <string name="image_unreadable">Nie udało się odczytać tego obrazu.</string>

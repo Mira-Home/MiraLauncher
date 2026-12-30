@@ -426,10 +426,12 @@ class DressTest {
         launcher { l ->
             fill(l, 2 to ::calendar); val plain = drawn(l, 70); assertTrue("as its app made it", (plain.getChildAt(0).background as GradientDrawable).color!!.defaultColor == 0xFFF7F2FA.toInt())
             fun choose(name: Int) { l.beginPress(app.store.items.first { it.type == ItemType.WIDGET }, l.hosts().first(), false); settle(); fun tap(s: String) { l.root.all().filterIsInstance<TextView>().last { it.isShown && "${it.text}" == s && it.parentOfMenu() }.let { v -> generateSequence<View>(v) { it.parent as? View }.first { it.isClickable }.performClick() }; settle() }
-                tap(app.str(R.string.menu_widget_style)); tap(app.str(name)) }
+                tap(app.str(R.string.menu_widget_style)); tap(if (name == R.string.widget_style_same) app.str(name, app.str(R.string.widget_style_own)) else app.str(name)) }
             choose(R.string.icon_style_liquid); assertEquals("GLASS", app.store.items.first { it.type == ItemType.WIDGET }.look); fill(l, 2 to ::calendar); assertNotSame("made anew", plain, drawn(l, 70)); assertTrue(drawn(l, 70).getChildAt(0).background is IconStyle.Panel)
             assertEquals("it lasts", "GLASS", Store(app).run { items.first { it.type == ItemType.WIDGET }.look.also { close() } })
             assertEquals("and is in a backup", "GLASS", MiraBackup.readAny(app, java.io.ByteArrayOutputStream().also { o -> MiraBackup.write(app.store.snapshot(app.prefs), o) }.toByteArray().inputStream()).snapshot.items.first { it.type == ItemType.WIDGET }.look)
+            fun same() = app.str(R.string.widget_style_same, app.str(R.string.widget_style_own))
+            assertEquals("Same as in settings (As the app made it)", same())
             choose(R.string.widget_style_same); assertNull(app.store.items.first { it.type == ItemType.WIDGET }.look); fill(l, 2 to ::calendar); assertTrue(drawn(l, 70).getChildAt(0).background is GradientDrawable)
         }
     }

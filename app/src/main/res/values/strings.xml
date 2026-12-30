@@ -75,8 +75,6 @@
     <string name="tab_suffix">%1$s (tab)</string>
     <string name="no_folders_home">There are no other folders it can go in yet.</string>
     <string name="only_place">That is its only place, so it was kept.</string>
-    <string name="no_folders_drawer">There are no other drawer folders or tabs yet.</string>
-    <string name="no_groups">You have no drawer folders or tabs yet. Tap Manage to create one.</string>
     <!-- The name shown under an icon -->
     <string name="label_hint">Label</string>
     <string name="change_icon">Change icon</string>
@@ -221,21 +219,22 @@
     <!-- %1$s is a list of folder names -->
     <string name="inside_folders">Inside %1$s</string>
     <string name="add_tab">Add tab</string>
+    <string name="new_folder_or_tab">New folder or tab</string>
+    <string name="a_folder">Folder</string>
+    <string name="a_tab">Tab</string>
+    <string name="name_at">%1$s (%2$s)</string>
     <string name="add_folder">Add folder</string>
     <string name="name_hint">Name</string>
     <string name="card_title">Card title</string>
     <string name="folder_name">Folder name</string>
-    <string name="show_in_main">Show in the main list</string>
+    <string name="show_in_main">Show folder in the main list</string>
     <string name="not_in_main">Not in the main list</string>
-    <string name="hide_from_main">Hide these apps from the main list</string>
+    <string name="hide_from_main">Hide apps inside from the main list</string>
     <string name="choose_apps">Choose apps</string>
     <!-- %1$d is how many are chosen -->
-    <string name="choose_apps_n">Choose apps (%1$d)</string>
     <!-- %1$d is how many are chosen -->
-    <string name="choose_folders_n">Choose folders inside (%1$d)</string>
     <string name="folders_inside">Folders inside</string>
     <!-- Title of the dialog that creates a drawer tab or folder -->
-    <string name="new_group">New</string>
     <string name="unnamed">Unnamed</string>
     <string name="move_earlier">Move earlier</string>
 
@@ -1064,6 +1063,7 @@
     <string name="work">Work</string>
     <string name="edit_tab">Edit this tab</string>
     <string name="removed">Removed</string>
+    <string name="removed_x">Removed: %1$s</string>
     <string name="undo">Undo</string>
     <string name="open_address">Open %1$s</string>
     <string name="gesture_swipe_left">Swipe left on the last page</string>
@@ -1076,7 +1076,7 @@
     <string name="widget_style_about">Backgrounds, writing and symbols take on the colours of your folders. A widget without a background does not get one. With glass, small drawings such as those of the weather are made of glass too. Photos stay as they are, and so do widgets that are drawn as one picture. To choose for one widget alone, hold it.</string>
     <string name="widget_style_own">As the app made it</string>
     <string name="widget_style_theme">Match the theme</string>
-    <string name="widget_style_same">Like all widgets</string>
+    <string name="widget_style_same">Same as in settings (%1$s)</string>
     <string name="menu_widget_style">Look</string>
     <string name="drop_targets">Targets while dragging</string>
     <string name="drop_targets_about">Remove, App info and Uninstall appear at the top while you drag an icon</string>

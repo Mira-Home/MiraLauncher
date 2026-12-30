@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (sekme)</string>
     <string name="no_folders_home">Bunun konabileceği başka klasör henüz yok.</string>
     <string name="only_place">Bu, bulunduğu tek yerdi; bu yüzden olduğu gibi kaldı.</string>
-    <string name="no_folders_drawer">Çekmecede henüz başka klasör veya sekme yok.</string>
-    <string name="no_groups">Çekmecede henüz klasör veya sekme yok. Oluşturmak için “Yönet”e dokunun.</string>
     <string name="label_hint">Etiket</string>
     <string name="change_icon">Simgeyi değiştir</string>
     <string name="use_name">“%1$s” adını kullan</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Ana listede yok</string>
     <string name="hide_from_main">Bu uygulamaları ana listede gizle</string>
     <string name="choose_apps">Uygulamaları seç</string>
-    <string name="choose_apps_n">Uygulamaları seç (%1$d)</string>
-    <string name="choose_folders_n">İçindeki klasörleri seç (%1$d)</string>
     <string name="folders_inside">İçindeki klasörler</string>
-    <string name="new_group">Yeni</string>
     <string name="unnamed">Adsız</string>
     <string name="move_earlier">Öne taşı</string>
     <string name="image_unreadable">Bu resim okunamadı.</string>

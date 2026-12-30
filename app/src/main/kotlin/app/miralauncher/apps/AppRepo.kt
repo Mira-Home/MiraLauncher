@@ -72,6 +72,9 @@ class AppRepo(private val app: App) {
         }, Handler(Looper.getMainLooper()))
     }
 
+    /** The user gave an app another name. Android has nothing new to say, and reading every app again can take long. */
+    fun renamed(key: String) = show(all.map { if (it.key == key) entry(it.info, it.profile) else it })
+
     var onInstalled: ((AppEntry) -> Unit)? = null
 
     /** Mira has changed something about an app that Android will only report in a while. */

@@ -170,7 +170,8 @@ class GlassTest {
             fun on(b: Bitmap) { l.wallpaperIs(android.app.WallpaperColors.fromBitmap(b)); app.backdrop.stand(b); app.backdrop.away = true; val plain = chip(l.root, b); app.backdrop.away = false; until("the glass") { !chip(l.root, b).sameAs(plain) } }
             for ((paper, night) in listOf(Wallpapers.LAGOON to false, Wallpapers.GLASS to false, Wallpapers.AURORA to true, Wallpapers.RETRO to false)) {
                 app.prefs[P.nightMode] = if (night) "ALWAYS" else "NEVER"; app.changed(); wait(); val b = Wallpapers.paint(paper, w, h); on(b)
-                icon("Media").performClick(); wait(); chip(l.root, b); wait(); chip(l.root, b).save("folder-glass-${paper.lowercase()}"); l.closeFolders(); wait(); open("Phone", 2); val red = l.root.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == app.getString(R.string.menu_uninstall) }.currentTextColor; assertTrue("%08X".format(red), Color.red(red) > Color.blue(red) + 40)
+                icon("Media").performClick(); wait(); chip(l.root, b); wait(); chip(l.root, b).save("folder-glass-${paper.lowercase()}"); l.closeFolders(); wait(); open("Phone", 2); fun ink(name: Int) = l.root.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == app.getString(name) }.currentTextColor
+                assertEquals("no colour of its own", ink(R.string.menu_info), ink(R.string.menu_uninstall))
                 // Glass that is meant to be light is that only where it is light behind it.
                 val dark = l.root.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == app.getString(R.string.menu_info) }.currentTextColor != Color.WHITE; assertEquals(paper, paper == Wallpapers.RETRO, dark); chip(l.root, b).save("menu-glass-${paper.lowercase()}"); l.closePopup(now = true); settle()
             }

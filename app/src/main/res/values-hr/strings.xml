@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (kartica)</string>
     <string name="no_folders_home">Još nema drugih mapa u koje se može staviti.</string>
     <string name="only_place">To je jedino mjesto, pa je ondje i ostalo.</string>
-    <string name="no_folders_drawer">Još nema drugih mapa ni kartica u ladici.</string>
-    <string name="no_groups">Još nemate mapa ni kartica u ladici. Dodirnite „Upravljaj” da biste ih izradili.</string>
     <string name="label_hint">Oznaka</string>
     <string name="change_icon">Promijeni ikonu</string>
     <string name="use_name">Upotrijebi „%1$s”</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Nije na glavnom popisu</string>
     <string name="hide_from_main">Sakrij ove aplikacije s glavnog popisa</string>
     <string name="choose_apps">Odaberi aplikacije</string>
-    <string name="choose_apps_n">Odaberi aplikacije (%1$d)</string>
-    <string name="choose_folders_n">Odaberi mape unutra (%1$d)</string>
     <string name="folders_inside">Mape unutra</string>
-    <string name="new_group">Novo</string>
     <string name="unnamed">Bez naziva</string>
     <string name="move_earlier">Pomakni ranije</string>
     <string name="image_unreadable">Ta se slika nije mogla pročitati.</string>

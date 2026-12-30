@@ -1,15 +1,21 @@
 package app.miralauncher.ui
 
 import android.app.AlertDialog
+import android.app.Dialog
+import android.content.Context
+import android.content.DialogInterface
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.InsetDrawable
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.text.TextUtils
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -17,30 +23,56 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.widget.doAfterTextChanged
 import app.miralauncher.App
 import app.miralauncher.R
+import app.miralauncher.settings.colorOf
+import app.miralauncher.settings.screen
 import app.miralauncher.str
 
 /** A question on the home screen, in the colours of its menus. */
-class Card(l: LauncherActivity) : AlertDialog.Builder(ContextThemeWrapper(l, if (Look.textOn(l.look.popup) == Color.WHITE) R.style.Theme_Mira_Card_Night else R.style.Theme_Mira_Card)) {
+class Card(private val l: LauncherActivity) : AlertDialog.Builder(ContextThemeWrapper(l, if (Look.textOn(l.look.popup) == Color.WHITE) R.style.Theme_Mira_Card_Night else R.style.Theme_Mira_Card)) {
     /** Glass menus let a lot through, which would make longer text hard to read. */
     val color = ColorUtils.setAlphaComponent(l.look.popup, maxOf(Color.alpha(l.look.popup), 0xF4))
     private val panel = l.look.panel(color, l.dp(26).toFloat())
 
     override fun create(): AlertDialog = super.create().also { d -> d.window?.setBackgroundDrawable(InsetDrawable(panel, context.dp(20), context.dp(16), context.dp(20), context.dp(16))) }
+
+    /** What a button does can take a while. It begins once the card has gone, which is at once. */
+    private fun after(f: DialogInterface.OnClickListener?) = f?.let { DialogInterface.OnClickListener { d, which -> main.post { it.onClick(d, which) } } }
+    override fun setPositiveButton(t: Int, f: DialogInterface.OnClickListener?): AlertDialog.Builder = super.setPositiveButton(t, after(f))
+    override fun setPositiveButton(t: CharSequence?, f: DialogInterface.OnClickListener?): AlertDialog.Builder = super.setPositiveButton(t, after(f))
+
+    /**
+     * On another card, this one takes its place, and gives it back when it goes. Only the lower one darkens what is behind them: Android has one
+     * shade for all windows, which would jump from one card to the other.
+     */
+    override fun show(): AlertDialog {
+        val below = l.card?.takeIf { it.isShowing }; val d = create(); if (below != null) d.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        d.show(); l.card = d; below?.fade(0f)
+        d.window?.decorView?.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) { if (l.card === d) l.card = below; below?.takeIf { it.isShowing }?.fade(1f) }
+        })
+        return d
+    }
+    private fun Dialog.fade(to: Float) { val v = window?.decorView ?: return; val ms = l.look.ms(TURN); v.animate().cancel(); if (ms == 0L) v.alpha = to else v.animate().alpha(to).setDuration(ms).start() }
+
+    private companion object { val main = Handler(Looper.getMainLooper()); /** As long as Android takes for a window. */ const val TURN = 180 }
 }
 
-/** What an icon's editor shows: its picture and name, and below them a line for each thing that can be changed. */
-class EditCard(card: Card) {
-    private val c = card.context
-    private val ink = Look.textOn(card.color)
+/** What an icon's editor shows: its picture and name, and below them a line for each thing that can be changed. [ground] is the colour it lies on. */
+class EditCard(private val c: Context, ground: Int) {
+    constructor(card: Card) : this(card.context, card.color)
+    private val ink = Look.textOn(ground)
     private val faint = ColorUtils.setAlphaComponent(ink, 0xA0)
-    private val tile = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(ink, 0x12), ColorUtils.setAlphaComponent(card.color, 255))
-    private val accent = android.util.TypedValue().also { c.theme.resolveAttribute(android.R.attr.colorAccent, it, true) }.data
+    private val tile = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(ink, 0x12), ColorUtils.setAlphaComponent(ground, 255))
+    private val accent = c.colorOf(android.R.attr.colorAccent)
     private val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(20), c.dp(22), c.dp(20), c.dp(4)) }
-    private val rows = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; background = Look.rounded(tile, c.dp(18).toFloat()); clipToOutline = true }
+    private fun sheet() = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; background = Look.rounded(tile, c.dp(18).toFloat()); clipToOutline = true }
+    private var rows = sheet()
     val view: View = ScrollView(c).apply { addView(box); isVerticalScrollBarEnabled = false }
     /** The icon, if there is one to show. */
     private var picture: ImageView? = null
@@ -49,10 +81,10 @@ class EditCard(card: Card) {
     fun show() { picture?.setImageDrawable(App.of(c).icons.image(look() ?: return)) }
 
     /** The icon, which can be tapped, next to the name. While that is empty, [original] is offered. */
-    fun head(name: String, original: String?, change: () -> Unit): EditText {
+    fun head(name: String, original: String?, hint: Int = R.string.label_hint, change: () -> Unit): EditText {
         val field = TextField(c).apply {
             id = R.id.edit_name; background = Look.rounded(tile, c.dp(14).toFloat()); setPadding(c.dp(14), c.dp(12), c.dp(14), c.dp(12)); textSize = 17f; setTextColor(ink); setHintTextColor(faint)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; hint = c.str(R.string.label_hint); setText(name)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; this.hint = c.str(hint); setText(name)
         }
         val offer = TextView(c).apply {
             id = R.id.edit_original; text = c.str(R.string.use_name, original.orEmpty()); textSize = 14f; setTextColor(accent); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER_VERTICAL
@@ -79,6 +111,9 @@ class EditCard(card: Card) {
         return field
     }
 
+    /** What comes from now on is of another kind, and on a sheet of its own. */
+    fun apart() { if (rows.childCount > 0) rows = sheet().also { box.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(12) }) } }
+
     private fun line(): LinearLayout {
         if (rows.childCount > 0) rows.addView(View(c).apply { setBackgroundColor(ColorUtils.setAlphaComponent(ink, 0x14)) }, LinearLayout.LayoutParams(-1, c.dp(1)).apply { marginStart = c.dp(52) })
         return LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = c.dp(54); setPaddingRelative(c.dp(16), c.dp(8), c.dp(12), c.dp(8)); rows.addView(this, LinearLayout.LayoutParams(-1, -2)) }
@@ -89,14 +124,26 @@ class EditCard(card: Card) {
     fun row(icon: Int, label: String, value: String? = null, act: (TextView) -> Unit) {
         val shown = TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = value; textSize = 14f; setTextColor(faint); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; visibility = if (value == null) View.GONE else View.VISIBLE }
         line().apply {
-            background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 40)), null, Look.rounded(Color.WHITE, 0f)); setOnClickListener { act(shown) }
-            addView(ImageView(c).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(faint) }, LinearLayout.LayoutParams(c.dp(22), c.dp(22)).apply { marginEnd = c.dp(14) })
+            background = pressed(); setOnClickListener { act(shown) }; addView(sign(icon))
             addView(LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; addView(words(label)); addView(shown) }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(ImageView(c).apply { setImageResource(R.drawable.ic_chevron); imageTintList = ColorStateList.valueOf(faint) }, LinearLayout.LayoutParams(c.dp(20), c.dp(20)))
         }
     }
 
-    @Suppress("UseSwitchCompatOrMaterialCode") // The dialog has the system's theme, not the one that asks for.
-    fun switch(label: String, on: Boolean, set: (Boolean) -> Unit) = line().addView(
-        Switch(c).apply { text = label; textSize = 16f; setTextColor(ink); isChecked = on; setOnCheckedChangeListener { _, v -> set(v) } }, LinearLayout.LayoutParams(-1, -2))
+    @Suppress("UseSwitchCompatOrMaterialCode") // On the home screen the dialog has the system's theme, not the one that asks for.
+    fun switch(label: String, on: Boolean, id: Int = View.NO_ID, set: (Boolean) -> Unit) = line().addView(
+        (if (c.screen != null) SwitchCompat(c) else Switch(c)).apply { this.id = id; text = label; textSize = 16f; setTextColor(ink); isChecked = on; setOnCheckedChangeListener { _, v -> set(v) } }, LinearLayout.LayoutParams(-1, -2))
+
+    /** Lines of which one is ticked. */
+    fun oneOf(options: List<Pair<Int, String>>, at: Int, set: (Int) -> Unit) {
+        val ticks = ArrayList<ImageView>(); val lines = ArrayList<View>()
+        fun tick(i: Int) = ticks.forEachIndexed { k, v -> v.visibility = if (k == i) View.VISIBLE else View.INVISIBLE; lines[k].isSelected = k == i }
+        options.forEachIndexed { i, (icon, label) -> lines += line().apply {
+            background = pressed(); setOnClickListener { tick(i); set(i) }; addView(sign(icon)); addView(words(label), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(ImageView(c).apply { setImageResource(R.drawable.ic_tick); imageTintList = ColorStateList.valueOf(accent); ticks += this }, LinearLayout.LayoutParams(c.dp(22), c.dp(22)))
+        } }
+        tick(at)
+    }
+    private fun pressed() = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 40)), null, Look.rounded(Color.WHITE, 0f))
+    private fun sign(icon: Int) = ImageView(c).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(faint); layoutParams = LinearLayout.LayoutParams(c.dp(22), c.dp(22)).apply { marginEnd = c.dp(14) } }
 }

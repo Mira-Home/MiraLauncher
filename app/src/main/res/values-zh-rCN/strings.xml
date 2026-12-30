@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s（标签页）</string>
     <string name="no_folders_home">还没有其他文件夹可以放入此项。</string>
     <string name="only_place">此项只在这里出现，因此已保留。</string>
-    <string name="no_folders_drawer">应用抽屉中还没有其他文件夹或标签页。</string>
-    <string name="no_groups">应用抽屉中还没有文件夹或标签页。点按“管理”即可创建。</string>
     <string name="label_hint">标签</string>
     <string name="change_icon">更换图标</string>
     <string name="use_name">使用“%1$s”</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">不在主列表中</string>
     <string name="hide_from_main">在主列表中隐藏这些应用</string>
     <string name="choose_apps">选择应用</string>
-    <string name="choose_apps_n">选择应用（%1$d）</string>
-    <string name="choose_folders_n">选择其中的文件夹（%1$d）</string>
     <string name="folders_inside">其中的文件夹</string>
-    <string name="new_group">新建</string>
     <string name="unnamed">未命名</string>
     <string name="move_earlier">前移</string>
     <string name="image_unreadable">无法读取此图片。</string>

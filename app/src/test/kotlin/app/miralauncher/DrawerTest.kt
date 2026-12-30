@@ -34,6 +34,7 @@ import app.miralauncher.settings.Pickers
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.CellStyle
 import app.miralauncher.ui.FolderWindow
+import app.miralauncher.ui.GroupPicker
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
@@ -160,6 +161,83 @@ class DrawerTest {
         }
     }
 
+    private fun top() = ShadowDialog.getLatestDialog().window!!.decorView
+    private fun words(v: View) = v.all().filterIsInstance<TextView>().filter { it.isShown }.map { it.text.toString() }.toList()
+
+    /** A folder that is missing in the list can be made there, and what is being edited goes into it. */
+    @Test fun aFolderIsMadeWhereItIsNeeded() {
+        install("t.a" to "Aa", "t.b" to "Bb"); app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.b"))))
+        launcher { a ->
+            fun edit(name: String) { a.openDrawer(); settle(); a.icon(name).performLongClick(); settle(); a.press(R.string.edit); toGroups(a) }
+            fun make(name: String, tab: Boolean) { top().findViewById<View>(R.id.group_new).performClick(); settle(); top().picture("new-group"); top().findViewById<EditText>(R.id.edit_name).setText(name); if (tab) row(a, R.string.a_tab); ok() }
+            edit("Aa"); val list = top(); make("Bills", false); list.picture("group-made"); assertSame("back at the list", list, a.card!!.window!!.decorView)
+            assertEquals("its apps leave the main list, as with every new folder", mapOf("Apps" to false, "Bills" to true, "Money" to false), list.all().filterIsInstance<ListView>().first().ticks())
+            assertEquals("not before it is confirmed", listOf("Money"), app.store.groups.map { it.title })
+            (a.card as android.app.AlertDialog).getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); settle()
+            app.store.groups.first { it.title == "Bills" }.let { g -> assertTrue(g.id > 0); assertEquals(listOf(key("t.a")), g.apps); assertEquals(GroupType.FOLDER, g.type) }
+            (a.card as android.app.AlertDialog).getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); settle(); assertTrue("${a.labels()}", "Bills" in a.labels() && "Aa" !in a.labels())
+            // A tab, and a folder in it.
+            edit("Bills"); make("Home", true); (a.card as android.app.AlertDialog).getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); settle()
+            app.store.groups.first { it.title == "Home" }.let { g -> assertEquals(GroupType.TAB, g.type); assertEquals(listOf(app.store.groups.first { it.title == "Bills" }.ref), g.apps) }
+            (a.card as android.app.AlertDialog).cancel(); settle()
+            edit("Bb"); make("Nothing", false); (a.card as android.app.AlertDialog).cancel(); settle(); assertTrue("not wanted after all", app.store.groups.none { it.title == "Nothing" })
+        }
+    }
+
+    /** Folders with the same name can be told apart where one is chosen. */
+    @Test fun foldersWithTheSameNameSayWhereTheyAre() {
+        install("t.a" to "Aa"); fun put(id: Long, name: String, type: GroupType = GroupType.FOLDER, vararg inside: Long) = app.store.save(Group(id, name, type, id.toInt(), apps = listOf(key("t.a")) + inside.map(Group::ref)))
+        put(1, "Utilities"); put(2, "utilities"); put(3, "Utilities"); put(4, "Utilities"); put(5, "Games", GroupType.FOLDER, 2, 3); put(6, "Work", GroupType.TAB, 3); put(7, "Lonely"); app.putInMain(app.store.groups.first { it.id == 4L }, false)
+        fun name(id: Long) = GroupPicker.name(app, app.store.groups.first { it.id == id })
+        assertEquals(listOf("Utilities", "utilities (Games)", "Utilities (Work, Games)", "Utilities (Not in the main list)", "Games", "Work", "Lonely"), (1L..7L).map(::name))
+        launcher { a -> a.openDrawer(); settle(); a.icon("Aa").performLongClick(); settle(); a.press(R.string.edit); toGroups(a); top().picture("same-names")
+            assertTrue("${dialogList().ticks()}", "utilities (Games)" in dialogList().ticks()); assertTrue("not in the drawer itself", a.labels().none { "(" in it }) }
+        androidx.test.core.app.ActivityScenario.launch(GroupsActivity::class.java).use { s -> s.onActivity { a -> settle(); a.picture("groups-same-names"); assertTrue("utilities (Games)" in a.texts()) } }
+    }
+
+    /** One card turns into the next and back, over one shade. What is behind them is only drawn anew once they have gone. */
+    @Test fun oneCardTurnsIntoAnother() {
+        install("t.a" to "Aa", "t.b" to "Bb"); app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.b"))))
+        app.store.save(Item(title = "Aa", target = app.apps[key("t.a")]!!.target))
+        launcher { a ->
+            val dim = android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND; val icon = a.icon("Aa")
+            icon.performLongClick(); settle(); a.press(R.string.edit); val edit = a.card!!; assertTrue(edit.window!!.attributes.flags and dim != 0); assertEquals(1f, edit.window!!.decorView.alpha, 0f)
+            toGroups(a); val list = a.card!!; assertNotSame(edit, list); assertEquals("one shade is enough", 0, list.window!!.attributes.flags and dim); assertEquals("gone while the other is there", 0f, edit.window!!.decorView.alpha, 0f)
+            dialogList().tap("Money"); ok(); assertSame(edit, a.card); assertTrue(edit.isShowing); assertEquals("and back", 1f, edit.window!!.decorView.alpha, 0f)
+            assertEquals("done", 2, app.store.groups.first { it.id == 1L }.apps.size); assertSame("nothing moves behind it", icon, a.icon("Aa"))
+            edit.cancel(); settle(); assertNull(a.card); assertNotSame("now it does", icon, a.icon("Aa"))
+        }
+    }
+
+    /** The card goes at once. What takes long comes after that, and is only as much as it has to be. */
+    @Test fun doneDoesNotKeepTheUserWaiting() {
+        install("t.a" to "Aa", "t.b" to "Bb")
+        launcher { a ->
+            val other = app.apps[key("t.b")]!!; a.openDrawer(); settle(); a.icon("Aa").performLongClick(); settle(); a.press(R.string.edit)
+            val d = a.card as android.app.AlertDialog; var gone: Boolean? = null; top().findViewById<EditText>(R.id.edit_name).setText("Zz")
+            val seen = { if (gone == null) gone = !d.isShowing }; app.editListeners += seen
+            d.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); settle(); app.editListeners -= seen
+            assertEquals("gone before anything is done", true, gone); assertTrue("${a.labels()}", "Zz" in a.labels() && "Aa" !in a.labels()); assertEquals("in its new place", listOf("Bb", "Zz"), app.apps.all.map { it.label })
+            assertSame("no other app was read again", other, app.apps[key("t.b")])
+        }
+    }
+
+    @Test fun aFolderIsEditedOnACard() {
+        install("t.a" to "Aa", "t.b" to "Bb"); app.store.save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf(key("t.a"), key("t.b")))); app.store.save(Group(2, "Shops", GroupType.FOLDER, 2, hideFromAll = true, apps = listOf(key("t.b"), Group.ref(1))))
+        fun page(id: Long, f: (GroupsActivity, androidx.appcompat.app.AlertDialog) -> Unit) = androidx.test.core.app.ActivityScenario.launch<GroupsActivity>(Intent(app, GroupsActivity::class.java).putExtra(GroupsActivity.EXTRA_GROUP, id)).use { s -> s.onActivity { a -> settle(); f(a, ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog) } }
+        page(2) { a, d ->
+            val v = d.window!!.decorView; v.picture("folder-card"); assertTrue("${words(v)}", words(v).containsAll(listOf("1 app", "1 folder", a.getString(R.string.show_in_main), a.getString(R.string.hide_from_main))))
+            val (main, hides) = v.all().filterIsInstance<android.widget.CompoundButton>().toList(); assertTrue(main.isChecked && hides.isChecked); hides.performClick(); v.findViewById<EditText>(R.id.edit_name).setText("Markets")
+            v.findViewById<View>(R.id.edit_icon).performClick(); settle(); shadowOf(a).receiveResult(shadowOf(a).nextStartedActivityForResult.intent, android.app.Activity.RESULT_OK, Intent().putExtra(PickerActivity.RESULT_ICON, png(android.graphics.Color.RED))); settle()
+            d.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); settle(); app.store.groups.first { it.id == 2L }.let { g -> assertEquals("Markets", g.title); assertFalse(g.hideFromAll); assertNotNull(g.icon); assertEquals(2, g.apps.size) }
+        }
+        page(1) { _, d -> d.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick(); settle(); assertEquals(2, app.store.groups.size) }
+        // Whatever showed it has it back as well.
+        app.store.save(Item(type = ItemType.FOLDER, title = "Money", link = -1, x = 1f, y = 1f)); app.putInMain(app.store.groups.first { it.id == 1L }, false)
+        page(1) { a, d -> d.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick(); settle(); a.picture("folder-removed"); assertEquals(listOf("Markets"), app.store.groups.map { it.title }); assertTrue(app.store.items.isEmpty())
+            a.press(R.string.undo); assertEquals(listOf("Money", "Markets"), app.store.groups.map { it.title }); assertEquals(1, app.store.items.size); assertTrue(Group.ref(1) in app.store.groups[1].apps); assertFalse(app.inMain(app.store.groups[0])); assertTrue("Money" in a.texts()); assertNull(a.findViewById<View>(R.id.undo_bar)) }
+    }
+
     @Test fun olderDataTakesIconsForDrawerFolders() {
         val name = "older.db"; app.deleteDatabase(name)
         Store(app, name).run { save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf("a/b#-1"))); close() }
@@ -276,9 +354,9 @@ class DrawerTest {
             assertEquals(mapOf(apps to true, "Money" to false, "Open" to false), dialogList().ticks()); dialogList().let { it.rootView.picture("choose-groups") }
             dialogList().tap("Open"); assertEquals("a folder that hides nothing", true, dialogList().ticks()[apps])
             dialogList().tap("Money"); assertEquals("the main list lets go", false, dialogList().ticks()[apps])
-            dialogList().tap(apps); ok()
+            dialogList().tap(apps); ok(); a.card!!.cancel(); settle()
             assertTrue("in both, as asked", a.labels().containsAll(listOf("Aa", "Bb", "Money"))); assertTrue(key("t.a") in app.store.groups.first { it.id == 1L }.apps)
-            choose(); assertEquals(true, dialogList().ticks()[apps]); dialogList().tap(apps); ok()
+            choose(); assertEquals(true, dialogList().ticks()[apps]); dialogList().tap(apps); ok(); a.card!!.cancel(); settle()
             assertFalse("${a.labels()}", "Aa" in a.labels()); assertTrue("not hidden, just elsewhere", app.store.hidden.isEmpty())
         }
     }
@@ -288,16 +366,16 @@ class DrawerTest {
         install("t.a" to "Aa", "t.m" to "Mm"); val all = listOf("Zoo", "Food", "art")
         for ((i, n) in all.withIndex()) app.store.save(Group(i + 1L, n, GroupType.FOLDER, i + 1, apps = listOf(key("t.a"))))
         app.store.save(Group(4, "Zz", GroupType.TAB, 4)); app.store.save(Group(5, "Aaa", GroupType.TAB, 5))
-        fun page(id: Long = -1, then: (Boolean, android.widget.Button) -> Unit = { _, _ -> }): List<String> { lateinit var names: List<String>
+        fun page(id: Long = -1, then: (Boolean, View?) -> Unit = { _, _ -> }): List<String> { lateinit var names: List<String>
             androidx.test.core.app.ActivityScenario.launch<GroupsActivity>(Intent(app, GroupsActivity::class.java).putExtra(GroupsActivity.EXTRA_GROUP, id)).use { s -> s.onActivity { a -> settle()
-                if (id >= 0) (ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog).getButton(android.app.AlertDialog.BUTTON_NEUTRAL).let { then(it.isShown, it) }
+                if (id >= 0) top().all().filterIsInstance<TextView>().firstOrNull { it.text == a.getString(R.string.move_earlier) }.let { v -> then(v != null, v?.let { generateSequence<View>(it) { p -> p.parent as? View }.first { p -> p.isClickable } }) }
                 settle(); names = a.texts().filter { it in all || it in setOf("Zz", "Aaa") }; a.picture("folders-by-name") } }
             return names
         }
         fun drawer(): List<String> { lateinit var names: List<String>; launcher { a -> a.openDrawer(); settle(); names = a.labels().filter { it in all || it == "Mm" } }; return names }
         val listed = listOf("Zz", "Aaa", "art", "Food", "Zoo")
         assertEquals("tabs as they are in the drawer, folders by name", listed, page()); assertEquals(listOf("Zoo", "Food", "art", "Mm"), drawer())
-        assertEquals(listed, page(3) { on, b -> assertTrue(on); b.performClick() }); assertEquals("in the drawer it has moved", listOf("Zoo", "art", "Food", "Mm"), drawer())
+        assertEquals(listed, page(3) { on, b -> assertTrue(on); b!!.performClick() }); assertEquals("in the drawer it has moved", listOf("Zoo", "art", "Food", "Mm"), drawer())
         assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().endsWith("art, Food"))
         page(1) { on, _ -> assertFalse("nothing is before the first", on) }
         app.prefs[P.drawerFoldersFirst] = false; page(3) { on, _ -> assertFalse("among the apps it goes by name", on) }; assertEquals(listOf("art", "Food", "Mm", "Zoo"), drawer())
@@ -318,7 +396,7 @@ class DrawerTest {
             a.icon("Shops").performLongClick(); settle(); assertFalse(a.getString(R.string.menu_hide) in a.texts())
         }
         androidx.test.core.app.ActivityScenario.launch<GroupsActivity>(Intent(app, GroupsActivity::class.java).putExtra(GroupsActivity.EXTRA_GROUP, 2L)).use { s -> s.onActivity { a ->
-            settle(); val box = ShadowDialog.getLatestDialog().findViewById<android.widget.CheckBox>(R.id.in_main); box.rootView.picture("folder-in-main")
+            settle(); val box = ShadowDialog.getLatestDialog().findViewById<android.widget.CompoundButton>(R.id.in_main); box.rootView.picture("folder-in-main")
             assertFalse(box.isChecked); box.performClick(); (ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog).getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); settle(); a.window.decorView.picture("folders-list")
         } }
         launcher { a -> a.openDrawer(); settle(); assertTrue("back", "Shops" in a.labels()) }
@@ -362,9 +440,9 @@ class DrawerTest {
             fun choose() { a.openDrawer(); settle(); a.icon("Shops").performLongClick(); settle(); a.press(R.string.edit); toGroups(a) }
             choose(); assertEquals(mapOf(apps to true, "Tab" to false, "Money" to false), dialogList().ticks()); dialogList().let { it.rootView.picture("folder-in") }
             dialogList().tap("Money"); assertEquals("into a folder, off the main list", false, dialogList().ticks()[apps])
-            dialogList().tap(apps); ok(); assertTrue("in both, as asked", "Shops" in a.labels()); assertTrue(Group.ref(2) in app.store.groups.first { it.id == 1L }.apps)
+            dialogList().tap(apps); ok(); a.card!!.cancel(); settle(); assertTrue("in both, as asked", "Shops" in a.labels()); assertTrue(Group.ref(2) in app.store.groups.first { it.id == 1L }.apps)
             choose(); assertEquals(mapOf(apps to true, "Tab" to false, "Money" to true), dialogList().ticks())
-            dialogList().tap("Money"); dialogList().tap("Tab"); dialogList().tap(apps); ok(); assertFalse("only in the tab", "Shops" in a.labels())
+            dialogList().tap("Money"); dialogList().tap("Tab"); dialogList().tap(apps); ok(); a.card!!.cancel(); settle(); assertFalse("only in the tab", "Shops" in a.labels())
             app.store.groups.first { it.id == 3L }.let { it.apps = it.apps - Group.ref(2); app.store.save(it) }; a.rebuild(); settle()
             assertTrue("never out of reach", "Shops" in a.labels())
         }
@@ -645,6 +723,8 @@ class DrawerTest {
         launcher { a ->
             a.icon("Tools").performLongClick(); settle(); a.press(R.string.edit)
             val v = ShadowDialog.getLatestDialog().window!!.decorView; v.picture("edit-folder")
+            fun sheet(words: Int) = v.all().filterIsInstance<android.widget.TextView>().first { it.text == a.getString(words) }.let { t -> generateSequence<View>(t) { it.parent as? View }.first { it.clipToOutline } }
+            assertSame(sheet(R.string.change_icon), sheet(R.string.menu_folders_and_tabs)); assertSame(sheet(R.string.gesture_swipe_up), sheet(R.string.gesture_swipe_down)); assertNotSame("swipes are apart", sheet(R.string.change_icon), sheet(R.string.gesture_swipe_up))
             v.all().filterIsInstance<android.widget.Switch>().single().performClick(); ok()
             assertTrue(app.store.items.first { it.id == f.id }.swipeToOpen)
         }

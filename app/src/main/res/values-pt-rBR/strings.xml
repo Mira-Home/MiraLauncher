@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (guia)</string>
     <string name="no_folders_home">Ainda não há outras pastas em que ele possa ficar.</string>
     <string name="only_place">Este é seu único lugar, por isso foi mantido.</string>
-    <string name="no_folders_drawer">Ainda não há outras pastas ou guias na gaveta.</string>
-    <string name="no_groups">Você ainda não tem pastas ou guias na gaveta. Toque em “Gerenciar” para criar uma.</string>
     <string name="label_hint">Rótulo</string>
     <string name="change_icon">Mudar ícone</string>
     <string name="use_name">Usar “%1$s”</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Fora da lista principal</string>
     <string name="hide_from_main">Ocultar estes apps da lista principal</string>
     <string name="choose_apps">Escolher apps</string>
-    <string name="choose_apps_n">Escolher apps (%1$d)</string>
-    <string name="choose_folders_n">Escolher pastas dentro dela (%1$d)</string>
     <string name="folders_inside">Pastas dentro dela</string>
-    <string name="new_group">Novo</string>
     <string name="unnamed">Sem nome</string>
     <string name="move_earlier">Mover para antes</string>
     <string name="image_unreadable">Não foi possível ler essa imagem.</string>

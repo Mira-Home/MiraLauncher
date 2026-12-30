@@ -245,6 +245,10 @@ class LauncherActivity : AppCompatActivity() {
     private val time = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context, i: Intent) { app.turn(); app.icons.tick() } }
     /** The window where a name and an icon are changed, while it is open. */
     private var editing: EditCard? = null
+    /** The card on top of all others. */
+    var card: android.app.Dialog? = null
+    /** Something has changed. The home screen is behind a card that is still open, so it follows when that has gone. */
+    private fun later() { if (card?.isShowing == true) dirty = true else rebuild() }
     private val onMoved: (Set<Bitmap>) -> Unit = { which ->
         fun look(v: View) {
             if (v is IconView) v.moved(which)
@@ -870,7 +874,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         if (!locked && !fromDrawer && item.type == ItemType.WIDGET && item.widgetId >= 0) rows += MenuRow(str(R.string.menu_widget_style), symbol = R.drawable.ic_page_themes) {
             val all = listOf(null to R.string.widget_style_same, Dress.OWN to R.string.widget_style_own, Dress.THEME to R.string.widget_style_theme, Dress.GLASS to R.string.icon_style_liquid, Dress.GLASS_COLOR to R.string.icon_style_glass_color)
-            menu(all.map { (s, name) -> MenuRow(str(name), symbol = if (item.look == s) R.drawable.ic_tick else R.drawable.ic_blank, line = true) { item.look = s; app.store.save(item); rebuild() } }, b.centerX(), b.top, b.bottom, v)
+            menu(all.map { (s, name) -> MenuRow(if (s == null) str(name, str(all.firstOrNull { it.first == app.prefs[P.widgetStyle] }?.second ?: R.string.widget_style_own)) else str(name), symbol = if (item.look == s) R.drawable.ic_tick else R.drawable.ic_blank, line = true) { item.look = s; app.store.save(item); rebuild() } }, b.centerX(), b.top, b.bottom, v)
         }
         if (!locked && !fromDrawer && "REMOVE" in show) offer(MenuEntry.REMOVE) { removeItem(item); rebuild() }
         if (fromDrawer && "HIDE" in show && t is Launchable.App) offer(MenuEntry.HIDE) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
@@ -1045,19 +1049,9 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun offerUndo(words: String, back: () -> Unit, done: () -> Unit) {
         afterUndo = done
-        undoBar = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(20), 0, dp(8), 0); elevation = dp(6).toFloat(); isClickable = true; minimumHeight = dp(52)
-            background = Look.rounded(0xFF323232.toInt(), dp(12).toFloat())
-            addView(TextView(context).apply { text = words; setTextColor(Color.WHITE); textSize = if (words.length > 24) 14f else 15f; setPadding(0, dp(8), 0, dp(8)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(TextView(context).apply {
-                text = str(R.string.undo); setTextColor(0xFFFFCC80.toInt()); textSize = 15f; paint.isFakeBoldText = true; gravity = Gravity.CENTER
-                setPadding(dp(16), 0, dp(16), 0); background = Look.pressable(0xFF323232.toInt(), dp(8).toFloat())
-                setOnClickListener {
-                    back(); endUndo(); rebuild(); previews?.let { v -> v.post(v::fill) }
-                }
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)))
+        undoBar = undoBar(this, words) { back(); endUndo(); rebuild(); previews?.let { v -> v.post(v::fill) }
         }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply { setMargins(insets.left + dp(16), 0, insets.right + dp(16), insets.bottom + dp(16)) }) }
-        root.postDelayed(undoTimeout, 6000)
+        root.postDelayed(undoTimeout, UNDO_TIME)
     }
 
     private fun endUndo() {
@@ -1099,7 +1093,7 @@ class LauncherActivity : AppCompatActivity() {
         if (names.isEmpty()) b.setMessage(empty).setPositiveButton(android.R.string.ok, null).show()
         else {
             val all = names.map { Choice(it, sign = R.drawable.ic_folder) }; val ticked = all.filterIndexed { i, _ -> on[i] }.toMutableSet()
-            b.setView(ChoiceList(b.context, all, str(R.string.search), ticked)).setPositiveButton(str(R.string.done)) { _, _ -> all.forEachIndexed { i, x -> on[i] = x in ticked }; done(); rebuild() }.setNegativeButton(android.R.string.cancel, null).show()
+            b.setView(ChoiceList(b.context, all, str(R.string.search), ticked)).setPositiveButton(str(R.string.done)) { _, _ -> all.forEachIndexed { i, x -> on[i] = x in ticked }; done(); later() }.setNegativeButton(android.R.string.cancel, null).show()
         }
     }
 
@@ -1124,31 +1118,28 @@ class LauncherActivity : AppCompatActivity() {
         val s = app.store
         val able = s.groups.filter { it.type != GroupType.ALL_APPS && !GroupTree(s.groups).wouldLoop(it.id, g.id) }
         val b = Card(this).setTitle(str(R.string.show_folder_in, g.title))
-        if (able.isEmpty()) b.setMessage(str(R.string.no_folders_drawer)).setPositiveButton(android.R.string.ok, null).show()
-        else {
-            val main = s.groups.firstOrNull { it.type == GroupType.ALL_APPS } ?: Group(-1, str(R.string.apps), GroupType.ALL_APPS, Int.MIN_VALUE)
-            fun holds(p: Group) = p !== main && (p.type == GroupType.FOLDER || p.hideFromAll)
-            val inMain = app.inMain(g)
-            // Going into a folder takes it off the main list, where it can be put back.
-            val (list, result) = GroupPicker.list(b.context, listOf(main) + able, then = { p, on, ticked, tick ->
-                if (holds(p) && (on || ticked.none(::holds))) tick(main, !on)
-            }) { if (it === main) inMain else g.ref in it.apps }
-            b.setView(list).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.done)) { _, _ ->
-                val ticks = result()
-                for ((p, on) in ticks) if (p !== main) {
-                    // Two choices made together can form a loop that neither would alone, so check again.
-                    if (on && g.ref !in p.apps && !GroupTree(s.groups).wouldLoop(p.id, g.id)) { p.apps += g.ref; s.save(p) }
-                    else if (!on && g.ref in p.apps) { p.apps -= g.ref; s.save(p) }
-                }
-                val show = ticks.first { it.first === main }.second
-                if (show) app.prefs[P.drawerHide] = app.prefs[P.drawerHide] - g.ref
-                if (!show && inMain && s.groups.none { g.ref in it.apps }) toast(str(R.string.only_place))
-                val keep = app.prefs[P.drawerKeep]; val away = app.prefs[P.drawerAway]
-                app.prefs[P.drawerKeep] = if (show && s.groups.any { holds(it) && g.ref in it.apps }) keep + g.ref else keep - g.ref
-                app.prefs[P.drawerAway] = if (show) away - g.ref else away + g.ref
-                rebuild()
-            }.show()
-        }
+        val main = s.groups.firstOrNull { it.type == GroupType.ALL_APPS } ?: Group(-1, str(R.string.apps), GroupType.ALL_APPS, Int.MIN_VALUE)
+        fun holds(p: Group) = p !== main && (p.type == GroupType.FOLDER || p.hideFromAll)
+        val inMain = app.inMain(g)
+        // Going into a folder takes it off the main list, where it can be put back.
+        val (list, result) = GroupPicker.list(b.context, listOf(main) + able, then = { p, on, ticked, tick ->
+            if (holds(p) && (on || ticked.none(::holds))) tick(main, !on)
+        }, make = ::newGroup) { if (it === main) inMain else g.ref in it.apps }
+        b.setView(list).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.done)) { _, _ ->
+            val ticks = result(); ticks.forEach { (p, _) -> if (p.id == 0L) { s.save(p); app.forgetPlace(p) } }
+            for ((p, on) in ticks) if (p !== main) {
+                // Two choices made together can form a loop that neither would alone, so check again.
+                if (on && g.ref !in p.apps && !GroupTree(s.groups).wouldLoop(p.id, g.id)) { p.apps += g.ref; s.save(p) }
+                else if (!on && g.ref in p.apps) { p.apps -= g.ref; s.save(p) }
+            }
+            val show = ticks.first { it.first === main }.second
+            if (show) app.prefs[P.drawerHide] = app.prefs[P.drawerHide] - g.ref
+            if (!show && inMain && s.groups.none { g.ref in it.apps }) toast(str(R.string.only_place))
+            val keep = app.prefs[P.drawerKeep]; val away = app.prefs[P.drawerAway]
+            app.prefs[P.drawerKeep] = if (show && s.groups.any { holds(it) && g.ref in it.apps }) keep + g.ref else keep - g.ref
+            app.prefs[P.drawerAway] = if (show) away - g.ref else away + g.ref
+            later()
+        }.show()
     }
 
     /** Changes made in the drawer apply to the app everywhere. */
@@ -1161,7 +1152,7 @@ class LauncherActivity : AppCompatActivity() {
         val more: ((EditCard) -> Unit)? = if (e != null && app.icons.continues(e)) { c -> c.switch(str(R.string.fill), wentOn) { goesOn = it; c.show() } } else null
         editor(e?.label ?: item.title, false, null, look = { app.icons.picked(item, t, icon, goesOn) }, name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own, of = t.component, more = more) {
             if (goesOn != wentOn) app.prefs[P.fillNot] = app.prefs[P.fillNot].let { if (goesOn) it - key else it + key }
-            app.store.setOverride(AppOverride(key, title, icon)); app.icons.forget(t.component.packageName); app.apps.reload(); rebuild()
+            app.store.setOverride(AppOverride(key, title, icon)); app.icons.forget(t.component.packageName); app.apps.renamed(key); rebuild()
         }
     }
 
@@ -1171,7 +1162,7 @@ class LauncherActivity : AppCompatActivity() {
             // The weather may not be known yet. Once it is, the icon in the window changes along with the others.
             if (c == RESULT_OK) { icon(d?.getByteArrayExtra(PickerActivity.RESULT_ICON)); e.show(); app.icons.tick() }
         }
-        val field = e.head(title.takeIf { item == null || item.title.isNotEmpty() }.orEmpty(), original, ::changeIcon)
+        val field = e.head(title.takeIf { item == null || item.title.isNotEmpty() }.orEmpty(), original, change = ::changeIcon)
         e.row(R.drawable.ic_picture, str(R.string.change_icon)) { changeIcon() }
         groups?.let { g -> e.row(R.drawable.ic_folders, str(R.string.menu_folders_and_tabs)) { g() } }
         var dialog: android.app.Dialog? = null
@@ -1185,6 +1176,7 @@ class LauncherActivity : AppCompatActivity() {
                 startForResult(PickerActivity.target(this, str(title), now?.serialize())) { c, d ->
                     if (c == RESULT_OK) Launchable.parse(d?.getStringExtra(PickerActivity.RESULT_TARGET)).let { set(it); value.text = PickerActivity.describe(this, it) }
                 }
+            e.apart()
             e.row(R.drawable.ic_swipe_up, str(R.string.gesture_swipe_up), PickerActivity.describe(this, up)) { v -> pick(R.string.gesture_swipe_up, up, { up = it }, v) }
             e.row(R.drawable.ic_swipe_down, str(R.string.gesture_swipe_down), PickerActivity.describe(this, down)) { v -> pick(R.string.gesture_swipe_down, down, { down = it }, v) }
             if (isFolder) e.switch(str(R.string.folder_tap_first), toOpen) { toOpen = it }
@@ -1193,7 +1185,7 @@ class LauncherActivity : AppCompatActivity() {
             name(field.text.toString().trim())
             item?.let { it.swipeUp = up; it.swipeDown = down; it.swipeToOpen = toOpen }
             save()
-        }.setNegativeButton(android.R.string.cancel, null).show().also { d -> dialog = d; editing = e; d.setOnDismissListener { if (editing === e) editing = null } }.window?.setTitle(str(R.string.edit)) // It is read out, though not shown.
+        }.setNegativeButton(android.R.string.cancel, null).show().also { d -> dialog = d; editing = e; d.setOnDismissListener { if (editing === e) editing = null; root.post { if (dirty && inFront && this.card?.isShowing != true) rebuild() } } }.window?.setTitle(str(R.string.edit)) // It is read out, though not shown.
     }
 
     class Spot(val layout: CellLayout, val container: Long, val screen: Int)
@@ -1280,6 +1272,16 @@ class LauncherActivity : AppCompatActivity() {
         app.store.save(item)
     }
 
+    /** Asks what a new folder or tab of the drawer is called. It is not saved here. */
+    private fun newGroup(then: (Group) -> Unit) {
+        val card = Card(this); val e = EditCard(card); var type = GroupType.FOLDER
+        val field = e.head("", null, R.string.name_hint) {}
+        val kinds = listOf(GroupType.FOLDER, GroupType.TAB); e.oneOf(listOf(R.drawable.ic_folder to str(R.string.a_folder), R.drawable.ic_tab to str(R.string.a_tab)), 0) { type = kinds[it] }
+        card.setView(e.view).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.add)) { _, _ ->
+            then(Group(0, field.text.toString().trim().ifEmpty { str(R.string.unnamed) }, type, (app.store.groups.maxOfOrNull { it.order } ?: 0) + 1, hideFromAll = type == GroupType.FOLDER))
+        }.show().window?.setTitle(str(R.string.new_folder_or_tab))
+    }
+
     /** An app can be in any number of drawer folders and tabs at once. */
     private fun chooseGroups(t: Launchable.App) {
         val s = app.store; val here = app.apps.find(t); val key = here?.key ?: keyOf(t)
@@ -1291,23 +1293,20 @@ class LauncherActivity : AppCompatActivity() {
         val groups = (if (here != null) listOf(main) else emptyList()) + others
         val inMain = key !in s.hidden && (key in app.prefs[P.drawerKeep] || others.none { hides(it) && it.apps.any(::same) })
         val b = Card(this).setTitle(str(R.string.menu_folders_and_tabs)).setNeutralButton(str(R.string.manage)) { _, _ -> startActivity(Intent(this, GroupsActivity::class.java)) }
-        if (groups.isEmpty()) b.setMessage(str(R.string.no_groups)).show()
-        else {
-            // A folder that hides its apps from the main list takes the tick off there too, where it can be put back.
-            val (list, result) = GroupPicker.list(b.context, groups, then = { g, on, ticked, tick ->
-                if (here != null && hides(g) && (on || ticked.none(::hides))) tick(main, !on)
-            }) { if (it === main) inMain else it.apps.any(::same) }
-            b.setView(list).setPositiveButton(str(R.string.done)) { _, _ ->
-                val ticks = result()
-                for ((g, on) in ticks) if (g !== main && on != g.apps.any(::same)) { g.apps = if (on) g.apps + key else g.apps.filterNot(::same); s.save(g) }
-                ticks.firstOrNull { it.first === main }?.second?.let { show ->
-                    val held = ticks.any { (g, on) -> on && hides(g) }
-                    if (show || !held) s.setHidden(key, !show)
-                    app.prefs[P.drawerKeep] = if (show && held) app.prefs[P.drawerKeep] + key else app.prefs[P.drawerKeep] - key
-                }
-                rebuild()
-            }.show()
-        }
+        // A folder that hides its apps from the main list takes the tick off there too, where it can be put back.
+        val (list, result) = GroupPicker.list(b.context, groups, then = { g, on, ticked, tick ->
+            if (here != null && hides(g) && (on || ticked.none(::hides))) tick(main, !on)
+        }, make = ::newGroup) { if (it === main) inMain else it.apps.any(::same) }
+        b.setView(list).setPositiveButton(str(R.string.done)) { _, _ ->
+            val ticks = result(); ticks.forEach { (g, _) -> if (g.id == 0L) { s.save(g); app.forgetPlace(g) } }
+            for ((g, on) in ticks) if (g !== main && on != g.apps.any(::same)) { g.apps = if (on) g.apps + key else g.apps.filterNot(::same); s.save(g) }
+            ticks.firstOrNull { it.first === main }?.second?.let { show ->
+                val held = ticks.any { (g, on) -> on && hides(g) }
+                if (show || !held) s.setHidden(key, !show)
+                app.prefs[P.drawerKeep] = if (show && held) app.prefs[P.drawerKeep] + key else app.prefs[P.drawerKeep] - key
+            }
+            later()
+        }.show()
     }
 
     private fun newApp(e: AppEntry) {

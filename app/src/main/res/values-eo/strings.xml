@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (langeto)</string>
     <string name="no_folders_home">Ankoraŭ ne estas aliaj dosierujoj, en kiujn ĝi povus iri.</string>
     <string name="only_place">Tio estas ĝia sola loko, do ĝi restis.</string>
-    <string name="no_folders_drawer">En la aplikaĵujo ankoraŭ ne estas aliaj dosierujoj aŭ langetoj.</string>
-    <string name="no_groups">En la aplikaĵujo ankoraŭ ne estas dosierujoj aŭ langetoj. Tuŝu “Administri” por krei ilin.</string>
     <string name="label_hint">Etikedo</string>
     <string name="change_icon">Ŝanĝi piktogramon</string>
     <string name="use_name">Uzi “%1$s”</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Ne en la ĉefa listo</string>
     <string name="hide_from_main">Kaŝi ĉi tiujn aplikaĵojn en la ĉefa listo</string>
     <string name="choose_apps">Elekti aplikaĵojn</string>
-    <string name="choose_apps_n">Elekti aplikaĵojn (%1$d)</string>
-    <string name="choose_folders_n">Elekti dosierujojn ene (%1$d)</string>
     <string name="folders_inside">Dosierujoj ene</string>
-    <string name="new_group">Nova</string>
     <string name="unnamed">Sennoma</string>
     <string name="move_earlier">Movi antaŭen</string>
     <string name="image_unreadable">Ne eblis legi tiun bildon.</string>

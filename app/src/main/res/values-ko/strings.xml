@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s(탭)</string>
     <string name="no_folders_home">이 항목을 넣을 수 있는 다른 폴더가 아직 없습니다.</string>
     <string name="only_place">이곳에만 있는 항목이라 그대로 두었습니다.</string>
-    <string name="no_folders_drawer">앱 서랍에 다른 폴더나 탭이 아직 없습니다.</string>
-    <string name="no_groups">앱 서랍에 아직 폴더나 탭이 없습니다. ‘관리’를 탭하여 만드세요.</string>
     <string name="label_hint">라벨</string>
     <string name="change_icon">아이콘 변경</string>
     <string name="use_name">‘%1$s’ 사용</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">기본 목록에 없음</string>
     <string name="hide_from_main">기본 목록에서 이 앱들 숨기기</string>
     <string name="choose_apps">앱 선택</string>
-    <string name="choose_apps_n">앱 선택(%1$d)</string>
-    <string name="choose_folders_n">안에 넣을 폴더 선택(%1$d)</string>
     <string name="folders_inside">안에 있는 폴더</string>
-    <string name="new_group">새로 만들기</string>
     <string name="unnamed">이름 없음</string>
     <string name="move_earlier">앞으로 이동</string>
     <string name="image_unreadable">이 이미지를 읽을 수 없습니다.</string>

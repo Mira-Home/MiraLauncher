@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (onglet)</string>
     <string name="no_folders_home">Il n’y a pas encore d’autre dossier où le mettre.</string>
     <string name="only_place">C’est son seul emplacement, il a donc été conservé.</string>
-    <string name="no_folders_drawer">Il n’y a pas encore d’autres dossiers ou onglets dans le tiroir.</string>
-    <string name="no_groups">Vous n’avez pas encore de dossiers ni d’onglets dans le tiroir. Appuyez sur « Gérer » pour en créer un.</string>
     <string name="label_hint">Nom affiché</string>
     <string name="change_icon">Changer l’icône</string>
     <string name="use_name">Utiliser « %1$s »</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Absent de la liste principale</string>
     <string name="hide_from_main">Masquer ces applis dans la liste principale</string>
     <string name="choose_apps">Choisir des applis</string>
-    <string name="choose_apps_n">Choisir des applis (%1$d)</string>
-    <string name="choose_folders_n">Choisir les dossiers à l’intérieur (%1$d)</string>
     <string name="folders_inside">Dossiers à l’intérieur</string>
-    <string name="new_group">Nouveau</string>
     <string name="unnamed">Sans nom</string>
     <string name="move_earlier">Avancer</string>
     <string name="image_unreadable">Impossible de lire cette image.</string>

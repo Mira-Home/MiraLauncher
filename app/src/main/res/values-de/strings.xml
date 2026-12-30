@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (Tab)</string>
     <string name="no_folders_home">Es gibt noch keine anderen Ordner, in die das passt.</string>
     <string name="only_place">Das ist der einzige Platz dafür, deshalb bleibt es dort.</string>
-    <string name="no_folders_drawer">Es gibt noch keine anderen Ordner oder Tabs im Drawer.</string>
-    <string name="no_groups">Du hast noch keine Ordner oder Tabs im Drawer. Tippe auf „Verwalten“, um welche zu erstellen.</string>
     <string name="label_hint">Beschriftung</string>
     <string name="change_icon">Symbol ändern</string>
     <string name="use_name">„%1$s“ verwenden</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Nicht in der Hauptliste</string>
     <string name="hide_from_main">Diese Apps in der Hauptliste ausblenden</string>
     <string name="choose_apps">Apps auswählen</string>
-    <string name="choose_apps_n">Apps auswählen (%1$d)</string>
-    <string name="choose_folders_n">Enthaltene Ordner auswählen (%1$d)</string>
     <string name="folders_inside">Enthaltene Ordner</string>
-    <string name="new_group">Neu</string>
     <string name="unnamed">Ohne Namen</string>
     <string name="move_earlier">Nach vorne verschieben</string>
     <string name="image_unreadable">Dieses Bild konnte nicht gelesen werden.</string>

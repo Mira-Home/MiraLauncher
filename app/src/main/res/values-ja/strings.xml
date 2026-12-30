@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s(タブ)</string>
     <string name="no_folders_home">これを入れられるフォルダはまだ他にありません。</string>
     <string name="only_place">ここにしかないため、そのまま残しました。</string>
-    <string name="no_folders_drawer">ドロワーには他のフォルダやタブはまだありません。</string>
-    <string name="no_groups">ドロワーにはまだフォルダやタブがありません。[管理] をタップして作成してください。</string>
     <string name="label_hint">ラベル</string>
     <string name="change_icon">アイコンを変更</string>
     <string name="use_name">「%1$s」を使用</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">メインのリストに表示されていません</string>
     <string name="hide_from_main">これらのアプリをメインのリストに表示しない</string>
     <string name="choose_apps">アプリを選択</string>
-    <string name="choose_apps_n">アプリを選択(%1$d)</string>
-    <string name="choose_folders_n">中のフォルダを選択(%1$d)</string>
     <string name="folders_inside">中のフォルダ</string>
-    <string name="new_group">新規作成</string>
     <string name="unnamed">名前なし</string>
     <string name="move_earlier">前に移動</string>
     <string name="image_unreadable">この画像を読み取れませんでした。</string>

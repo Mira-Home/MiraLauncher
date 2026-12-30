@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (टैब)</string>
     <string name="no_folders_home">अभी ऐसा कोई दूसरा फ़ोल्डर नहीं है जिसमें इसे रखा जा सके।</string>
     <string name="only_place">यह सिर्फ़ यहीं था, इसलिए इसे रहने दिया गया।</string>
-    <string name="no_folders_drawer">ऐप ड्रॉअर में अभी कोई दूसरा फ़ोल्डर या टैब नहीं है।</string>
-    <string name="no_groups">ऐप ड्रॉअर में अभी कोई फ़ोल्डर या टैब नहीं है। नया बनाने के लिए “मैनेज करें” पर टैप करें।</string>
     <string name="label_hint">लेबल</string>
     <string name="change_icon">आइकॉन बदलें</string>
     <string name="use_name">“%1$s” इस्तेमाल करें</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">मुख्य सूची में नहीं है</string>
     <string name="hide_from_main">इन ऐप को मुख्य सूची से छिपाएं</string>
     <string name="choose_apps">ऐप चुनें</string>
-    <string name="choose_apps_n">ऐप चुनें (%1$d)</string>
-    <string name="choose_folders_n">अंदर रखने के लिए फ़ोल्डर चुनें (%1$d)</string>
     <string name="folders_inside">अंदर के फ़ोल्डर</string>
-    <string name="new_group">नया</string>
     <string name="unnamed">बिना नाम का</string>
     <string name="move_earlier">पहले ले जाएं</string>
     <string name="image_unreadable">वह इमेज नहीं पढ़ी जा सकी।</string>

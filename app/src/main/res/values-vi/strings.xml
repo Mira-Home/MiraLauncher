@@ -57,8 +57,6 @@
     <string name="tab_suffix">%1$s (thẻ)</string>
     <string name="no_folders_home">Chưa có thư mục nào khác để đặt mục này vào.</string>
     <string name="only_place">Đây là nơi duy nhất có mục này nên mục được giữ lại.</string>
-    <string name="no_folders_drawer">Ngăn ứng dụng chưa có thư mục hay thẻ nào khác.</string>
-    <string name="no_groups">Ngăn ứng dụng chưa có thư mục hay thẻ nào. Hãy nhấn vào “Quản lý” để tạo.</string>
     <string name="label_hint">Nhãn</string>
     <string name="change_icon">Đổi biểu tượng</string>
     <string name="use_name">Dùng “%1$s”</string>
@@ -168,10 +166,7 @@
     <string name="not_in_main">Không có trong danh sách chính</string>
     <string name="hide_from_main">Ẩn các ứng dụng này khỏi danh sách chính</string>
     <string name="choose_apps">Chọn ứng dụng</string>
-    <string name="choose_apps_n">Chọn ứng dụng (%1$d)</string>
-    <string name="choose_folders_n">Chọn thư mục bên trong (%1$d)</string>
     <string name="folders_inside">Thư mục bên trong</string>
-    <string name="new_group">Tạo mới</string>
     <string name="unnamed">Chưa đặt tên</string>
     <string name="move_earlier">Chuyển lên trước</string>
     <string name="image_unreadable">Không đọc được hình ảnh đó.</string>
