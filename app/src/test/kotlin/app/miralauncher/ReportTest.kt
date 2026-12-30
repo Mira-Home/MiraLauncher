@@ -60,7 +60,7 @@ class ReportTest {
         val known = Regex("settings_colors|effect|scroll|indicator|placement|logo|buttons|action|corners|style|bar|position|places|sort|animation|preview|shape|clock|orientation|night|items|provider|tab|badge|corner|gesture|pull|mode|vibrate|icon_frames|icon_fill_border|icon_fill_grain|icon_fill_paper|feed_parts")
         assertTrue("$words", words.all { l -> known.containsMatchIn(l) })
         assertFalse(r, secret.lowercase() in (r.lines() - words.toSet()).joinToString("\n").lowercase())
-        for (x in listOf(P.cards, P.iconPack, P.fillNot, P.searchProviderUrl, P.searchOwn, P.feed, P.unmapped, P.drawerKeep, P.drawerAway, P.drawerDismissed, P.cardMediaSkip, P.packShape, P.desktopCell.labelFont)) {
+        for (x in listOf(P.cards, P.iconPack, P.fillNot, P.searchProviderUrl, P.searchOwn, P.searchOff, P.searchOrder, P.feed, P.unmapped, P.drawerKeep, P.drawerAway, P.drawerDismissed, P.cardMediaSkip, P.packShape, P.desktopCell.labelFont)) {
             assertTrue(x.key, r.lines().none { it.trim().startsWith("${x.key}: ") && !it.substringAfter(": ").matches(Regex("set(, \\d+)?")) })
         }
         // An app in place of an action of Mira's own.

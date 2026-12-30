@@ -22,6 +22,7 @@ import app.miralauncher.online.Suggest
 import app.miralauncher.apps.AppEntry
 import app.miralauncher.apps.Quick
 import app.miralauncher.model.Engine
+import app.miralauncher.model.Engines
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
@@ -96,7 +97,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     private var card: LinearLayout? = null
     /** Adds a result. It goes on the last card if that is of the same [of]. */
     private fun put(of: String, v: android.view.View) {
-        if (!cards) return results.addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (of == APPS || of == FOLDERS) setMargins(dp(SIDE), 0, dp(SIDE), 0) })
+        if (!cards) return results.addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (of == APPS || of == FOLDERS || of == PLACES) setMargins(dp(SIDE), 0, dp(SIDE), 0) })
         val on = card?.takeIf { kind == of && results.indexOfChild(it) == results.childCount - 1 } ?: sheet()
         kind = of; card = on; on.addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
@@ -212,17 +213,10 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (q.length > 1) events.filter { Match.score(it.title, q) >= FITS || Match.score(it.place, q) >= FITS }.take(4).forEach { e ->
             row("EVENTS", Match.bold(e.title, q), e.about(l), null, R.drawable.ic_clock) { l.actions.open(Launchable.Launch(e.open(), "")) }
         }
-        val here = quickly; val by = prefs[P.searchProvider]; val own = Engine.all(prefs); val mine = own.firstOrNull { it.key == by }
-        val web = mine?.name ?: Actions.PROVIDERS[by]?.first ?: here[by].orEmpty(); val chosen = prefs[P.searchMore]
-        val quick = l.app.apps.all.firstOrNull { it.component.packageName == Actions.QUICK_APP }?.let(l.app.icons::of)
-        // The store is at the end of the line for the web. All other places are below it.
-        val store = if ("STORE" !in chosen) emptyList() else listOf(Place(str(R.string.search_for, str(R.string.app_store), q), opener("STORE", l.actions.store("")), R.drawable.ic_store, { l.actions.storeSearch(q, true) }) { l.actions.storeSearch(q) })
-        row("WEB", if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_query, q), web, if (by == Actions.QUICK) quick else mine?.let(::iconOf), sign = logo(by).takeIf { it != 0 } ?: R.drawable.ic_search, ends = store) { l.actions.webSearch(q) }
-        suggestions(q, mine?.suggest ?: Suggest.ADDRESSES[by].orEmpty())
-        val others = here.filterKeys { it in chosen }.map { (k, name) -> Place(name, quick) { l.actions.searchMore(k, q) } } +
-            Actions.MORE.filterKeys { it in chosen }.map { (k, x) -> Place(x.first, opener(k, Intent(Intent.ACTION_VIEW, Uri.parse(x.second))), logo(k)) { l.actions.searchMore(k, q) } } +
-            own.filter { it !== mine }.map { e -> Place(e.name, iconOf(e), R.drawable.ic_globe) { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, Uri.parse(e.address(q))), "")) } }
-        if (others.isNotEmpty()) with(others)
+        val by = prefs[P.searchProvider].let { if (it == Actions.QUICK && !Actions.quick(l)) P.searchProvider.default else it }; val web = if (by == Engines.SYSTEM) "" else Engines.name(l, by); val logo = logo(by)
+        row("WEB", if (web.isEmpty()) str(R.string.search_web_for, q) else str(R.string.search_query, q), web, if (logo == 0) places.picture(by) else null, sign = logo.takeIf { it != 0 } ?: R.drawable.ic_search) { l.actions.webSearch(q) }
+        suggestions(q, Engines.suggests(prefs, by))
+        elsewhere(q, by)
         align()
     }
 
@@ -243,25 +237,11 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         asking = Runnable { Suggest.ask(l.applicationContext, at, q) { r -> if (box.isAttachedToWindow && field.text.toString().trim() == q) { guesses = r; fill() } } }.also { postDelayed(it, PAUSE) }
     }
 
-    /** The icon the user chose for it, or that of the app that opens its address. */
-    private fun iconOf(e: Engine): Bitmap? = e.icon?.let(l.app.icons::picked) ?: opener(e.url, Intent(Intent.ACTION_VIEW, Uri.parse(e.url)))
-
-    /** Another place to search: the icon of the app that opens it, or a [sign]. [hold] is for a long press. */
-    private data class Place(val name: String, val icon: Bitmap?, val sign: Int = 0, val hold: (() -> Unit)? = null, val act: () -> Unit)
-
     private fun logo(k: String) = Actions.LOGOS[k]?.first ?: 0
     /** A logo has its own colour, unless it could not be seen here. */
     private fun colorOf(sign: Int) = Actions.LOGOS.values.firstOrNull { it.first == sign }?.second?.takeIf { it != 0 && androidx.core.graphics.ColorUtils.calculateContrast(it, ground or 0xFF000000.toInt()) >= 3 } ?: fg
 
     private fun drawn(sign: Int) = androidx.core.content.ContextCompat.getDrawable(l, sign)!!.mutate().apply { setTint(colorOf(sign)) }
-
-    private val openers = HashMap<String, Bitmap?>()
-    private fun by(x: Intent) = x.resolveActivity(l.packageManager)?.packageName
-    private val browser by lazy { by(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))) }
-    /** The icon of the app that Android would open [i] with. None if that is the browser, which says nothing about the place, or if Android would ask. */
-    private fun opener(key: String, i: Intent): Bitmap? = openers.getOrPut(key) {
-        by(i)?.takeIf { it != browser }?.let { p -> l.app.apps.all.firstOrNull { it.component.packageName == p } }?.let(l.app.icons::of)
-    }
 
     /** The shortcuts of the app that fits best, which are shown along with it. */
     private var chips = emptyList<Quick>()
@@ -282,10 +262,23 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(8)) })
     }
 
-    /** Other places to search, side by side. */
-    private fun with(places: List<Place>) {
+    private val places = PlaceIcons(l)
+    /** Whether all other places are shown, for as long as this search is open. */
+    private var spread = false
+    /** The other places to search, which look like the apps above them. One line of them has to do, unless the user asks for more. */
+    private fun elsewhere(q: String, main: String) {
+        val all = Engines.keys(l, prefs).filter { it != main && Engines.isOn(prefs, it) }; if (all.isEmpty()) return
         results.addView(TextView(l).apply { text = str(R.string.search_with); textSize = 13f; setTextColor(fg); alpha = .7f; setPadding(dp(20), dp(12), dp(20), dp(6)) })
-        results.addView(side(places.map { Triple(it.name, it.icon?.let { b -> BitmapDrawable(resources, b) } ?: it.sign.takeIf { s -> s != 0 }?.let(::drawn), it.act) }, 16))
+        val cols = prefs.drawerColumns(l); val style = CellStyle(l, prefs, P.drawerCell, ground, named = true); val box = LinearLayout(l).apply { id = R.id.search_places; orientation = VERTICAL }; put(PLACES, box)
+        fun cell(b: Bitmap, name: String, told: String, act: () -> Unit) = IconView(l, style).apply { icon = b; label = name; contentDescription = told; setOnClickListener { act() } }
+        fun fill() {
+            box.removeAllViews(); val cut = !spread && all.size > cols
+            val cells = all.take(if (cut) cols - 1 else all.size).map { k ->
+                val name = Engines.name(l, k); cell(places.icon(k), name, str(R.string.search_for, name, q)) { l.actions.search(k, q) }.apply { if (k == Engines.STORE) setOnLongClickListener { l.actions.storeSearch(q, true); true } }
+            } + if (cut) listOf(cell(l.app.icons.signed(R.drawable.ic_more), str(R.string.more), str(R.string.more)) { spread = true; fill(); (box.getChildAt(0) as LinearLayout).getChildAt(cols - 1).requestFocus() }) else emptyList()
+            for (line in cells.chunked(cols)) box.addView(LinearLayout(l).apply { weightSum = cols.toFloat(); line.forEach { addView(it, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) } }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
+        fill()
     }
 
     private fun side(all: List<Triple<String, android.graphics.drawable.Drawable?, () -> Unit>>, below: Int) = android.widget.HorizontalScrollView(l).apply {
@@ -351,9 +344,9 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
     }
 
     /** One result. All have their picture or [sign] in one column, so that the words line up. */
-    private fun row(of: String, title: CharSequence, sub: String, icon: Bitmap?, sign: Int = 0, ends: List<Place> = emptyList(), act: () -> Unit) = put(of, line(title, sub, icon, sign, ends, act))
-    private fun line(title: CharSequence, sub: String, icon: Bitmap?, sign: Int = 0, ends: List<Place> = emptyList(), act: () -> Unit) = LinearLayout(l).apply {
-        gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (icon != null) 64 else if (sub.isEmpty()) 46 else 54); setPaddingRelative(dp(if (cards) 12 else 20), dp(if (ends.isEmpty()) 6 else 3), dp(if (ends.isEmpty()) 20 else 12), dp(if (ends.isEmpty()) 6 else 3))
+    private fun row(of: String, title: CharSequence, sub: String, icon: Bitmap?, sign: Int = 0, act: () -> Unit) = put(of, line(title, sub, icon, sign, act))
+    private fun line(title: CharSequence, sub: String, icon: Bitmap?, sign: Int = 0, act: () -> Unit) = LinearLayout(l).apply {
+        gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (icon != null) 64 else if (sub.isEmpty()) 46 else 54); setPaddingRelative(dp(if (cards) 12 else 20), dp(6), dp(20), dp(6))
         background = clear(); setOnClickListener { act() }
         fun picture(b: Bitmap?, s: Int) = android.widget.ImageView(l).apply {
             if (b != null) setImageDrawable(l.app.icons.image(b)) else { setImageDrawable(drawn(s)); scaleType = android.widget.ImageView.ScaleType.CENTER }
@@ -366,10 +359,6 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
             addView(TextView(l).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = title; textSize = 17f; setTextColor(fg); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
             if (sub.isNotEmpty()) addView(TextView(l).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = sub; textSize = 14f; setTextColor(fg); alpha = .7f })
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        for (e in ends) addView(picture(e.icon, e.sign).apply {
-            if (e.icon != null) setPadding(dp(9), dp(9), dp(9), dp(9)); background = clear(24); contentDescription = e.name
-            setOnClickListener { e.act() }; e.hold?.let { h -> setOnLongClickListener { h(); true } }
-        }, LayoutParams(dp(48), dp(48)))
     }
 
     private var people = emptyList<Person>()
@@ -407,7 +396,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         const val FITS = 60
         /** Milliseconds that somebody who types would notice. */
         const val SLOW = 100
-        const val APPS = "APPS"; const val FOLDERS = "FOLDERS"
+        const val APPS = "APPS"; const val FOLDERS = "FOLDERS"; const val PLACES = "PLACES"
         /** Milliseconds at the usual speed of animations. */
         const val COMING = 240
         const val GOING = 160

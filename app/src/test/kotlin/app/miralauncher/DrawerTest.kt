@@ -523,19 +523,6 @@ class DrawerTest {
         }
     }
 
-    @Test fun theOwnSearchAddressShowsOnlyWhenChosen() {
-        val i = android.content.Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "search")
-        for ((engine, there) in listOf("DUCKDUCKGO" to false, "CUSTOM" to true)) {
-            app.prefs[P.searchProvider] = engine
-            androidx.test.core.app.ActivityScenario.launch<SettingsScreen>(i).use { s -> s.onActivity { a ->
-                settle(); val f = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first()
-                assertEquals(engine, there, f.findPreference<androidx.preference.Preference>(P.searchProviderUrl.key) != null)
-                val pick = f.findPreference<androidx.preference.ListPreference>(P.searchProvider.key)!!
-                if (!there) { pick.onPreferenceChangeListener?.onPreferenceChange(pick, "CUSTOM"); pick.value = "CUSTOM"; settle(); assertNotNull("as soon as it is chosen", f.findPreference<androidx.preference.Preference>(P.searchProviderUrl.key)) }
-            } }
-        }
-    }
-
     @Test fun appsThatAreNotInstalledOfferToBe() {
         install("t.a" to "Aa")
         val gone = "com.quantum.android/com.quantum.android.Main#-1"

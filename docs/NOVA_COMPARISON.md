@@ -45,6 +45,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Vertical, list, horizontal; grid for each orientation | Yes |
 | Search bar and tab bar position | Yes |
 | Look of the search bar in the drawer, and its buttons | New |
+| What the menu beside the tabs has | New: which entries, and their order |
 | Frequently used apps | Yes |
 | Frequently used shortcuts | New |
 | Smart folders: sorts apps into folders by itself, on by default | New; off by default |
@@ -81,7 +82,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Parcel tracking numbers | New: UPS, FedEx, USPS, DHL and international post |
 | One row of apps, private keyboard | New |
 | Remembering searches | New: off until turned on, and only on the phone |
-| More providers | New, and your own |
+| More providers | New, and your own, in one list that you sort. Any can be the main one |
 | Search in a window, with adjustable corners; cards for results | New |
 | Web suggestions; Spotify, Slack, GitHub and other accounts | Online |
 | Search bar colour and radius | Yes |

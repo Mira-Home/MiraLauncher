@@ -4,6 +4,15 @@
     <item name="group_list" type="id" />
     <item name="group_new" type="id" />
     <item name="undo_bar" type="id" />
+    <item name="search_places" type="id" />
+    <item name="sort_row" type="id" />
+    <item name="sort_handle" type="id" />
+    <item name="sort_mark" type="id" />
+    <item name="sort_up" type="id" />
+    <item name="sort_down" type="id" />
+    <item name="sort_delete" type="id" />
+    <item name="engine_shown" type="id" />
+    <item name="engine_main" type="id" />
     <item name="folder_menu" type="id" />
     <item name="setup_page" type="id" />
     <item name="icon_letter" type="id" />

@@ -84,32 +84,22 @@ class SettingsDialogTest {
         assertEquals("Automatic", a.row(R.string.search_field).summary); assertEquals("#%08X".format(Look.field(app.prefs[P.drawerColor])), a.open(R.string.search_field).hex().text.toString())
     }
 
-    @Test fun theDialogForAnAddressSaysWhatItIsFor() {
-        app.prefs[P.searchProvider] = "CUSTOM"
-        page("search") { a ->
-            a.row(R.string.custom_address, androidx.preference.EditTextPreference::class.java).performClick(); settle(); val d = (a.supportFragmentManager.fragments.last { it is androidx.fragment.app.DialogFragment } as androidx.fragment.app.DialogFragment).requireDialog()
-            val t = d.window!!.decorView.all().filterIsInstance<android.widget.TextView>().filter { it.isShown }.map { it.text.toString() }; d.window!!.decorView.picture("custom-address")
-            assertTrue("$t", t.containsAll(listOf("Custom address", "Use an https:// address containing %s")))
-        }
-    }
-
     /** With a quick finger, the list is another one before the question is there, or the page has been left. */
     @Test fun aQuestionWhoseSettingIsGoneIsNotAsked() {
         fun SettingsScreen.asked() = supportFragmentManager.fragments.filterIsInstance<DialogFragment>()
-        fun SettingsScreen.engine() = row(R.string.search_engine, ListPreference::class.java)
+        fun SettingsScreen.engine() = row(R.string.main_engine, ListPreference::class.java)
         fun SettingsScreen.list() = supportFragmentManager.fragments.last { it is PreferenceFragmentCompat } as PreferenceFragmentCompat
-        page("search") { a -> val old = a.engine(); a.list().preferenceScreen.removeAll(); old.performClick(); settle(); assertEquals("a row from before", emptyList<DialogFragment>(), a.asked()) }
-        page("search") { a -> a.engine().performClick(); a.list().preferenceScreen.removeAll(); settle(); assertEquals("changed after the tap", 1, a.asked().size) }
-        page("search") { a -> val old = a.engine(); a.supportFragmentManager.beginTransaction().replace(android.R.id.content, androidx.fragment.app.Fragment()).addToBackStack(null).commit(); old.performClick(); settle(); assertEquals("the page was left", emptyList<DialogFragment>(), a.asked()) }
+        page("search_engines") { a -> val old = a.engine(); a.list().preferenceScreen.removeAll(); old.performClick(); settle(); assertEquals("a row from before", emptyList<DialogFragment>(), a.asked()) }
+        page("search_engines") { a -> a.engine().performClick(); a.list().preferenceScreen.removeAll(); settle(); assertEquals("changed after the tap", 1, a.asked().size) }
+        page("search_engines") { a -> val old = a.engine(); a.supportFragmentManager.beginTransaction().replace(android.R.id.content, androidx.fragment.app.Fragment()).addToBackStack(null).commit(); old.performClick(); settle(); assertEquals("the page was left", emptyList<DialogFragment>(), a.asked()) }
     }
 
     /** Turned, the phone brings an open question back. Here, the setting it is about has gone meanwhile. */
     @Test fun aQuestionThatComesBackStillHasItsSetting() {
-        app.prefs[P.searchProvider] = "CUSTOM"
         fun asked(a: SettingsScreen) = a.supportFragmentManager.fragments.filterIsInstance<DialogFragment>().size
-        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "search")).use { s ->
-            s.onActivity { a -> settle(); a.row(R.string.custom_address, androidx.preference.EditTextPreference::class.java).performClick(); settle(); assertEquals(1, asked(a)) }
-            s.recreate(); s.onActivity { a -> settle(); assertEquals("it is still there", 1, asked(a)); app.prefs[P.searchProvider] = "SYSTEM" }
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "drawer_search")).use { s ->
+            s.onActivity { a -> settle(); a.row(R.string.bar_buttons, androidx.preference.MultiSelectListPreference::class.java).performClick(); settle(); assertEquals(1, asked(a)) }
+            s.recreate(); s.onActivity { a -> settle(); assertEquals("it is still there", 1, asked(a)); app.prefs[P.drawerSearch] = "NONE" }
             s.recreate(); s.onActivity { a -> settle(); assertEquals("nothing to ask about", 0, asked(a)) }
         }
     }

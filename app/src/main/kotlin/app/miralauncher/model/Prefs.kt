@@ -154,6 +154,8 @@ object P {
     val drawerPull = pref("drawer_pull_down", "CLOSE")
     val drawerWidgets = pref("drawer_widgets_tab", false)
     val drawerMenu = pref("drawer_menu_buttons", setOf("MENU"))
+    /** What its menu has, in this order: names of [app.miralauncher.ui.DrawerEntry], where one with a minus before it is left out. */
+    val drawerEntries = pref("drawer_menu_entries", "DRAWER GROUPS SETTINGS")
     val drawerFollow = pref("drawer_follow_finger", true)
     /** Shows apps from a backup that are not installed as shortcuts to install them. */
     val drawerMissing = pref("drawer_missing_apps", true)
@@ -292,6 +294,7 @@ object P {
 
     // Search
     val searchProvider = pref("search_provider", "DUCKDUCKGO")
+    /** Only older versions set this, and backups made with them. See [Engines.tidy]. */
     val searchProviderUrl = pref("search_provider_url", "https://example.com/search?q=%s")
     val searchContacts = pref("search_contacts", false)
     val searchCalendar = pref("search_calendar", false)
@@ -315,6 +318,10 @@ object P {
     val searchParcels = pref("search_parcels", true)
     /** Places to search the user added, each a name and an address with %s, with a tab between. */
     val searchOwn = pref("search_own_providers", emptySet<String>())
+    /** Those of them that are not offered below what was found. For the others, [searchMore] says that they are. */
+    val searchOff = pref("search_own_off", emptySet<String>())
+    /** The keys of all [Engines], a line for each. */
+    val searchOrder = pref("search_order", "")
     val searchTab = pref("search_default_tab", "FREQUENT")
     val searchTabRows = pref("search_tab_rows", 3, GRID)
 
@@ -375,6 +382,7 @@ class Prefs(context: Context, private val over: Map<String, Any?> = emptyMap()) 
         if (sp.contains(P.popupItems.key) && !sp.contains(P.popupItemsDrawer.key)) this[P.popupItemsDrawer] = P.inDrawer(this[P.popupItems])
         // Fahrenheit used to be on or off, before there were other units.
         if (sp.contains(FAHRENHEIT)) { if (!sp.contains(P.weatherUnit.key) && sp.all[FAHRENHEIT] == true) this[P.weatherUnit] = "FAHRENHEIT"; sp.edit().remove(FAHRENHEIT).apply() }
+        Engines.tidy(this)
     }
 
     @Suppress("UNCHECKED_CAST")

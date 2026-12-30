@@ -535,10 +535,11 @@ class Icons(private val app: App) {
     fun photo(b: Bitmap): Bitmap = minOf(b.width, b.height).let { n -> Bitmap.createBitmap(b, (b.width - n) / 2, (b.height - n) / 2, n, n) }.let { shaded(shape(AdaptiveIconDrawable(null, android.graphics.drawable.InsetDrawable(android.graphics.drawable.BitmapDrawable(app.resources, it), .165f)))) }
     fun of(i: android.content.pm.ActivityInfo): Bitmap = of(if (apart()) layers.icon(i) else i.loadIcon(app.packageManager))
 
-    /** One of Mira's drawings as an icon, in the colours that the icon of the app drawer has. */
-    fun signed(@androidx.annotation.DrawableRes id: Int): Bitmap = cache.getOrPut("sign#$id") {
+    /** One of Mira's drawings as an icon, in the colours that the icon of the app drawer has. A logo has a [color] of its own, as long as that can be seen. */
+    fun signed(@androidx.annotation.DrawableRes id: Int, color: Int = 0): Bitmap = cache.getOrPut("sign#$id") {
         fun drawing(color: Int) = android.graphics.drawable.InsetDrawable(ContextCompat.getDrawable(app, id)!!.mutate().apply { setTint(color) }, .31f)
-        val ground = ColorDrawable(if (night()) 0xFF2A2E3D.toInt() else 0xFFF2F2F2.toInt()); val ink = drawing(if (night()) 0xFFDDE3F7.toInt() else 0xFF3A4672.toInt())
+        val paper = if (night()) 0xFF2A2E3D.toInt() else 0xFFF2F2F2.toInt(); val ground = ColorDrawable(paper)
+        val ink = drawing(if (color != 0 && ColorUtils.calculateContrast(color, paper) >= 2) color else if (night()) 0xFFDDE3F7.toInt() else 0xFF3A4672.toInt())
         shape(if (Build.VERSION.SDK_INT >= 33) AdaptiveIconDrawable(ground, ink, drawing(-1)) else AdaptiveIconDrawable(ground, ink))
     }
 

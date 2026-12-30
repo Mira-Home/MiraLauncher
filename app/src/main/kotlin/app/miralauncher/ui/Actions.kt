@@ -16,6 +16,7 @@ import android.view.View
 import android.widget.Toast
 import app.miralauncher.R
 import app.miralauncher.model.Engine
+import app.miralauncher.model.Engines
 import app.miralauncher.model.Action
 import app.miralauncher.apps.AppRepo
 import app.miralauncher.icons.Icons
@@ -156,15 +157,18 @@ class Actions(private val l: LauncherActivity) {
         return false
     }
 
-    fun webSearch(q: String) {
+    fun webSearch(q: String) = search(prefs[P.searchProvider], q)
+
+    /** Looks for [q] at one of the [Engines]. With nothing to look for, it opens what one can type it into. */
+    fun search(where: String, q: String) {
         searched()
-        if (prefs[P.searchProvider] == QUICK) { if (quick(l)) return quickSearch(q) else if (q.isEmpty()) return l.openSearch() }
-        val url = if (prefs[P.searchProvider] == QUICK) PROVIDERS.getValue(P.searchProvider.default).second else PROVIDERS[prefs[P.searchProvider]]?.second ?: Engine.of(prefs, prefs[P.searchProvider])?.url ?: prefs[P.searchProviderUrl]
-        if (q.isEmpty() && prefs[P.searchProvider] == "SYSTEM") return guard { l.startActivity(Intent(SearchManager.INTENT_ACTION_GLOBAL_SEARCH).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        if (q.isEmpty()) return l.openSearch()
+        if (where == QUICK && quick(l)) return quickSearch(q)
+        if (where == Engines.STORE) return if (q.isEmpty()) openStore() else storeSearch(q)
+        if (q.isEmpty()) return if (where == Engines.SYSTEM) guard { l.startActivity(Intent(SearchManager.INTENT_ACTION_GLOBAL_SEARCH).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else l.openSearch()
+        val url = Engine.of(prefs, where)?.url ?: (Engines.KNOWN[where] ?: Engines.KNOWN.getValue(P.searchProvider.default)).second
         guard {
             l.startActivity(
-                if (prefs[P.searchProvider] == "SYSTEM") Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, q).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (where == Engines.SYSTEM) Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, q).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 else Intent(Intent.ACTION_VIEW, Uri.parse(url.replace("%s", Uri.encode(q)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
@@ -176,13 +180,6 @@ class Actions(private val l: LauncherActivity) {
 
     /** Quick Search is an app of its own, which takes what was typed and shows what it finds itself. */
     private fun quickSearch(q: String) = guard { l.startActivity(Intent(if (q.isEmpty()) "$QUICK_APP.action.OPEN_OVERLAY" else Intent.ACTION_SEARCH).setPackage(QUICK_APP).apply { if (q.isNotEmpty()) putExtra(SearchManager.QUERY, q) }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-
-    fun searchMore(where: String, q: String): Unit = guard {
-        searched()
-        if (where == QUICK) return quickSearch(q)
-        val url = MORE[where]?.second ?: return
-        l.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.replace("%s", Uri.encode(q)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
 
     fun openStore() = guard { l.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MARKET).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 

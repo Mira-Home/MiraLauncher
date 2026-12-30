@@ -1273,6 +1273,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     /** Asks what a new folder or tab of the drawer is called. It is not saved here. */
+    fun addGroup() = newGroup { app.store.save(it); app.forgetPlace(it); later() }
     private fun newGroup(then: (Group) -> Unit) {
         val card = Card(this); val e = EditCard(card); var type = GroupType.FOLDER
         val field = e.head("", null, R.string.name_hint) {}

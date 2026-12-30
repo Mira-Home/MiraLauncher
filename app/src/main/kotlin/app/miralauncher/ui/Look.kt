@@ -27,9 +27,9 @@ val View.rtl: Boolean get() = resources.configuration.layoutDirection == View.LA
 
 /** Resolved label and icon settings for one surface. */
 class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground: Int? = null, /** For one that stands out from the rest, and always has its name. */ big: Boolean = false, /** Whether the background is the one the user set, not one for the night or from the wallpaper. */ asSet: Boolean = false,
-                /** The colour behind it if that is the wallpaper, of which no more is known than its main colour. Null if not even that is. */ paper: Int? = null) {
+                /** The colour behind it if that is the wallpaper, of which no more is known than its main colour. Null if not even that is. */ paper: Int? = null, /** Whether it has its name even if the others do not. */ named: Boolean = false) {
     val iconSize = context.dp((if (big) 60 else 48) * p[if (p[c.matchDesktop]) P.desktopCell.iconScale else c.iconScale] / 100f)
-    val label = big || p[c.label]
+    val label = big || named || p[c.label]
     /** How fast things move, in percent. 0 is not at all. */
     val speed = p[P.animSpeed]
     val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, p[c.labelSize] * if (big) 1.4f else 1f, context.resources.displayMetrics)

@@ -1,6 +1,7 @@
 package app.miralauncher.settings
 
 import android.Manifest
+import android.widget.EditText
 import app.miralauncher.LongScreenshots
 import android.content.Intent
 import android.os.Bundle
@@ -46,7 +47,11 @@ import app.miralauncher.service.ActionService
 import app.miralauncher.service.Clock
 import app.miralauncher.service.BadgeService
 import app.miralauncher.str
+import app.miralauncher.ui.DrawerEntry
 import app.miralauncher.ui.Dress
+import app.miralauncher.ui.EditCard
+import app.miralauncher.ui.PlaceIcons
+import app.miralauncher.ui.Undo
 import app.miralauncher.ui.Signs
 import app.miralauncher.ui.Widgets
 import app.miralauncher.ui.Zoomer
@@ -88,7 +93,7 @@ class SettingsScreen : ShadedActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         if (was == null) {
             val id = intent.getStringExtra(EXTRA_PAGE)?.let { Page.MOVED[it] ?: it }?.takeIf { it in Page.TITLES }; val at = intent.getIntExtra(EXTRA_AT, -1)
-            fun page(id: String?) = Page().apply { arguments = Bundle().apply { putString("page", id); putInt("at", at) } }
+            fun page(id: String?) = Page().apply { arguments = Bundle().apply { putString("page", id); putInt("at", at); putString("find", intent.getStringExtra(EXTRA_FIND)) } }
             // Back from a preview, the way out is through the list of pages again.
             supportFragmentManager.beginTransaction().replace(android.R.id.content, page(if (at < 0) id else null)).commit()
             val above = id?.substringBefore('_')
@@ -155,6 +160,8 @@ class SettingsScreen : ShadedActivity() {
         const val EXTRA_PAGE = "app.miralauncher.PAGE"
         /** Coming back from a preview: how far the page was scrolled. */
         const val EXTRA_AT = "app.miralauncher.AT"
+        /** The name of a setting to bring into view. */
+        const val EXTRA_FIND = "app.miralauncher.FIND"
         private const val EXTRA_GOES_ON = "app.miralauncher.GOES_ON"
         private var left: Left? = null
     }
@@ -339,7 +346,7 @@ class Page : PreferenceFragmentCompat() {
         when (page) {
             null -> menu()
             "themes" -> themes(); "themes_night" -> nightColours(); "bars" -> bars(); "menu" -> longPress(); "wallpaper" -> wallpapers()
-            "gestures" -> gestures(); "search" -> search(); "badges" -> badges(); "cards" -> cards(); "weather" -> weather(); "packs" -> packs(); "fill" -> fill()
+            "gestures" -> gestures(); "search" -> search(); "search_engines" -> engines();  "badges" -> badges(); "cards" -> cards(); "weather" -> weather(); "packs" -> packs(); "fill" -> fill()
             "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions" -> permissions(); "setup_permissions" -> permissions(setup = true); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
     }
@@ -537,7 +544,7 @@ class Page : PreferenceFragmentCompat() {
 
     /** Coming from a search: brings the setting into view. */
     override fun onViewCreated(view: View, state: Bundle?) {
-        super.onViewCreated(view, state); Bounce.on(listView); listView.itemAnimator = calm()
+        super.onViewCreated(view, state); Bounce.on(listView); Sorter.on(listView); listView.itemAnimator = calm()
         listView.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() { override fun onScrolled(list: androidx.recyclerview.widget.RecyclerView, x: Int, y: Int) = mark() })
         listView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> mark() }
         // Android brings an open question back, but its setting may not be there any more. It would be put together before it is dismissed, so it is also told not to be.
@@ -707,7 +714,14 @@ class Page : PreferenceFragmentCompat() {
                 switch(P.drawerPersistentSearch, str(R.string.open_keyboard)); slider(P.drawerSearchRadius, str(R.string.corner_radius), 0, 28, "dp"); switch(P.drawerSearchOutline, str(R.string.outline)); switch(P.drawerSearchShadow, str(R.string.shadow))
                 many(P.drawerSearchButtons, str(R.string.bar_buttons), barButtons() - "DRAWER")
             }
-            many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu)))
+            many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu))) { reload() }
+            only("MENU" in p[P.drawerMenu], str(R.string.drawer_buttons)) { link(str(R.string.menu_entries), DrawerEntry.used(p).joinToString { str(it.label) }.ifEmpty { str(R.string.none) }) { go("drawer_menu") } }
+        }
+        "menu" -> {
+            note(str(R.string.sort_about)); val now = DrawerEntry.all(p).toMap(LinkedHashMap())
+            fun save(order: List<String> = now.keys.map { it.name }) { p[P.drawerEntries] = DrawerEntry.write(order.map { n -> DrawerEntry.valueOf(n).let { it to now.getValue(it) } }) }
+            val all = Sorting(::save); val tint = android.content.res.ColorStateList.valueOf(ctx.colorOf(android.R.attr.textColorSecondary))
+            for ((x, on) in now.toMap()) target.addPreference(SortRow(ctx, x.name, all, str(x.label), null, { v -> v.setImageResource(x.symbol); v.imageTintList = tint; v.scaleType = android.widget.ImageView.ScaleType.CENTER }, on, { now[x] = it; save(all.rows.map { r -> r.id }) }))
         }
         "scroll" -> { switch(P.drawerFastScroll, str(R.string.fast_scrollbar)); choice(P.drawerEffect, str(R.string.scroll_effect), names(EFFECTS), pictures = playing(Motion.Kind.PAGES)); switch(P.drawerInfinite, str(R.string.infinite_scroll)); switch(P.drawerKeepPosition, str(R.string.remember_position)) }
         "open" -> {
@@ -1061,12 +1075,8 @@ class Page : PreferenceFragmentCompat() {
 
     private fun search() {
         section(str(R.string.web)) {
-            choice(P.searchProvider, str(R.string.search_engine), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx) + Engine.all(p).associate { it.key to it.name } + ("CUSTOM" to str(R.string.custom_address))) { reload() }
-            only(p[P.searchProvider] == "CUSTOM", str(R.string.search_engine)) { EditTextPreference(ctx).add(str(R.string.custom_address)) { dialogTitle = title; dialogMessage = str(R.string.custom_address_error, "%s"); key = P.searchProviderUrl.key; setDefaultValue(P.searchProviderUrl.default); summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
-                setOnPreferenceChangeListener { _, v -> (v.toString().startsWith("https://") && "%s" in v.toString()).also { if (!it) toast(str(R.string.custom_address_error, "%s")) } } } }
-            suggestions()
-            many(P.searchMore, str(R.string.more_providers), mapOf("STORE" to str(R.string.app_store)) + Actions.quickly(ctx) + Actions.MORE.mapValues { it.value.first })
-            link(str(R.string.own_providers), Engine.all(p).joinToString { it.name }.ifEmpty { str(R.string.own_providers_about) }) { ownProviders() }
+            val main = p[P.searchProvider]
+            link(str(R.string.search_engines), (listOf(main) + Engines.keys(ctx, p).filter { it != main && Engines.isOn(p, it) }).joinToString { Engines.name(ctx, it) }) { go("search_engines") }
         }
         section(str(R.string.search_finds)) {
             switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
@@ -1087,6 +1097,39 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
+    /** All places to search. One of them is the main one, and the others are offered below what was found, in this order. */
+    private fun engines() {
+        val c = ctx; val keys = Engines.keys(c, p); val main = p[P.searchProvider]; val looks = PlaceIcons(c)
+        fun host(e: Engine) = Suggest.host(e.url).removePrefix("www.")
+        // The user can have one with the name of another.
+        choice(P.searchProvider, str(R.string.main_engine), (listOf(Engines.SYSTEM) + keys).associateWith { k -> val e = Engine.of(p, k); if (e != null && keys.any { it != k && Engines.name(c, it) == e.name }) str(R.string.name_at, e.name, host(e)) else Engines.name(c, k) }) { reload() }
+        suggestions()
+        section(str(R.string.engines_below)) {
+            note(str(R.string.engines_about)); val all = Sorting { p[P.searchOrder] = it.joinToString("\n") }
+            for (k in keys) {
+                val e = Engine.of(p, k)
+                val about = listOfNotNull(str(R.string.main_engine).takeIf { k == main }, e?.let(::host), str(R.string.has_suggestions).takeIf { Engines.suggests(p, k).isNotEmpty() }).joinToString(" · ")
+                target.addPreference(SortRow(c, k, all, Engines.name(c, k), about, { it.setImageDrawable(app.icons.image(looks.icon(k))) }, if (k == main) null else Engines.isOn(p, k), { Engines.turn(p, k, it) }, e?.let { { deleteEngine(it) } }) { if (e != null) editEngine(e) else editKnown(k) })
+            }
+            link(str(R.string.new_engine)) { editEngine(null) }.apply { setIcon(R.drawable.ic_plus); isIconSpaceReserved = true }
+        }
+    }
+
+    private val undo by lazy { activity?.let(::Undo) }
+    private fun deleteEngine(e: Engine) {
+        val before = listOf(P.searchOwn, P.searchOff, P.searchOrder, P.searchProvider).map { it to p[it] }
+        Engine.change(p, e, null); reload()
+        @Suppress("UNCHECKED_CAST") undo?.offer(str(R.string.removed_x, e.name)) { before.forEach { (k, v) -> p[k as Pref<Any>] = v }; if (isAdded) reload() }
+    }
+    /** What there is to say about one of Mira's own. */
+    private fun editKnown(key: String) {
+        val b = Question(ctx); val e = EditCard(b.context, ground(b)); var on = Engines.isOn(p, key); var main = p[P.searchProvider] == key; val was = main
+        e.switch(str(R.string.engine_shown), on, R.id.engine_shown) { on = it }; e.switch(str(R.string.main_engine), main, R.id.engine_main) { main = it }
+        b.setTitle(Engines.name(ctx, key)).setView(e.view).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(str(R.string.save)) { _, _ -> Engines.turn(p, key, on); if (main != was) p[P.searchProvider] = if (main) key else P.searchProvider.default; reload() }.show()
+    }
+    private fun ground(b: AlertDialog.Builder) = ctx.screen?.shades?.bar?.ground ?: b.context.colorOf(android.R.attr.colorBackgroundFloating)
+
     /** Offered for the engine chosen for the web, if it has suggestions. Every engine needs a yes of its own. */
     private fun suggestions() {
         val at = Engine.of(p, p[P.searchProvider])?.suggest ?: Suggest.ADDRESSES[p[P.searchProvider]].orEmpty(); val host = Suggest.host(at)
@@ -1099,39 +1142,33 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
-    /** Search engines that the user added: tap one to change it. */
-    private fun ownProviders() {
-        val c = ctx; val all = Engine.all(p)
-        if (all.isEmpty()) return editEngine(null)
-        Question(c).setTitle(str(R.string.own_providers)).setItems(all.map { it.name }.toTypedArray()) { _, i -> editEngine(all[i]) }
-            .setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.add)) { _, _ -> editEngine(null) }.show()
-    }
-
     /** Where the icon goes that the picker comes back with. */
     private var pendingIcon: ((ByteArray?) -> Unit)? = null
     private fun editEngine(old: Engine?) {
-        val c = ctx; var icon = old?.icon
-        val name = TextField(c).apply { id = R.id.engine_name; hint = str(R.string.name_hint); setSingleLine(); setText(old?.name.orEmpty()) }
-        val url = TextField(c).apply { id = R.id.engine_url; setText(old?.url ?: "https://"); setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI }
-        val more = TextField(c).apply { id = R.id.engine_suggest; hint = str(R.string.suggest_address); setText(old?.suggest.orEmpty()); setSingleLine(); inputType = url.inputType }
-        val picture = android.widget.ImageView(c).apply { id = R.id.engine_icon; contentDescription = str(R.string.change_icon); setPadding(c.dp(6), c.dp(6), c.dp(6), c.dp(6)); setBackgroundResource(android.util.TypedValue().also { c.theme.resolveAttribute(androidx.appcompat.R.attr.selectableItemBackgroundBorderless, it, true) }.resourceId) }
-        fun show() { icon?.let(app.icons::picked).let { b -> if (b != null) { picture.setImageBitmap(b); picture.imageTintList = null } else { picture.setImageResource(R.drawable.ic_globe); picture.imageTintList = name.textColors } } }
-        show()
-        fun choose() { pendingIcon = { b -> icon = b; show() }; pick.launch(PickerActivity.icon(c)) }
-        picture.setOnClickListener {
-            val host = url.text.toString().trim().takeIf { it.startsWith("https://") }?.let(Suggest::host)?.takeIf { '.' in it } ?: return@setOnClickListener choose()
+        val c = ctx; val b = Question(c); val e = EditCard(b.context, ground(b)); val looks = PlaceIcons(c); val key = old?.key
+        var icon = old?.icon; var on = key == null || Engines.isOn(p, key); val was = p[P.searchProvider] == key; var main = was; var url: EditText? = null
+        fun typed(v: EditText?) = v?.text?.toString()?.trim().orEmpty()
+        e.look = { looks.icon("", looks.picture(Engine("", typed(url).ifEmpty { old?.url ?: "https://" }, icon))) }
+        fun choose() { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(c)) }
+        val name = e.head(old?.name.orEmpty(), null, R.string.name_hint) {
+            val host = typed(url).takeIf { it.startsWith("https://") }?.let(Suggest::host)?.takeIf { '.' in it } ?: return@head choose()
             Question(c).setTitle(str(R.string.change_icon)).setMessage(str(R.string.site_icon_tells, host)).setNegativeButton(str(R.string.choose_icon)) { _, _ -> choose() }
-                .setPositiveButton(str(R.string.site_icon)) { _, _ -> SiteIcon.get(c.applicationContext, host) { b -> if (isAdded) { if (b == null) toast(str(R.string.no_site_icon)) else { icon = b; show() } } } }.show()
+                .setPositiveButton(str(R.string.site_icon)) { _, _ -> SiteIcon.get(c.applicationContext, host) { x -> if (isAdded) { if (x == null) toast(str(R.string.no_site_icon)) else { icon = x; e.show() } } } }.show()
         }
-        val top = android.widget.LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL; addView(picture, android.widget.LinearLayout.LayoutParams(c.dp(48), c.dp(48)).apply { marginEnd = c.dp(8) }); addView(name, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
-        val box = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(top); addView(url); addView(more) }
-        val b = Question(c).setTitle(old?.name ?: str(R.string.new_engine)).setMessage(str(R.string.own_provider_help, "%s")).setView(box).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save), null)
-        if (old != null) b.setNeutralButton(str(R.string.remove)) { _, _ -> Engine.change(p, old, null); reload() }
-        val d = b.show()
+        url = e.field(str(R.string.engine_address), old?.url ?: "https://", "https://example.com/search?q=%s", R.id.engine_url)
+        val more = e.field(str(R.string.suggest_address), old?.suggest.orEmpty(), "https://example.com/suggest?q=%s", R.id.engine_suggest)
+        e.words(str(R.string.engine_help, "%s"))
+        e.apart(); e.switch(str(R.string.engine_shown), on, R.id.engine_shown) { on = it }; e.switch(str(R.string.main_engine), main, R.id.engine_main) { main = it }
+        b.setView(e.view).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save), null)
+        if (old != null) b.setNeutralButton(str(R.string.delete)) { _, _ -> deleteEngine(old) }
+        val d = b.show().also { it.window?.setTitle(old?.name ?: str(R.string.new_engine)) }
         // Stays open if something is wrong, so that nothing has to be typed again.
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val n = name.text.toString().replace('\t', ' ').trim(); val u = url.text.toString().trim(); val s = more.text.toString().trim()
-            if (!Engine.fits(n, u) || s.isNotEmpty() && !Engine.fits(n, s)) toast(str(R.string.custom_address_error, "%s")) else { Engine.change(p, old, Engine(n, u, icon, s)); d.dismiss(); reload() }
+            val n = typed(name).replace(Regex("[\\t\\n]"), " "); val u = typed(url); val s = typed(more); val new = Engine(n, u, icon, s)
+            if (n.isEmpty()) return@setOnClickListener toast(str(R.string.engine_needs_name))
+            if (!Engine.fits(n, u) || s.isNotEmpty() && !Engine.fits(n, s)) return@setOnClickListener toast(str(R.string.custom_address_error, "%s"))
+            Engine.change(p, old, new); Engines.turn(p, new.key, on); if (main != was) p[P.searchProvider] = if (main) new.key else P.searchProvider.default
+            d.dismiss(); reload()
         }
     }
 
@@ -1521,7 +1558,7 @@ class Page : PreferenceFragmentCompat() {
             "packs" to R.string.icon_pack, "fill" to R.string.fill, "report" to R.string.page_report, "versions" to R.string.page_versions,
             "home_grid" to R.string.grid, "home_edges" to R.string.edges, "home_widgets" to R.string.menu_widgets, "home_cell" to R.string.icons_and_labels, "home_names" to R.string.name_style, "home_bar" to R.string.search_bar, "home_scroll" to R.string.scrolling, "home_indicator" to R.string.page_indicator, "home_feed" to R.string.feed,
             "dock_cell" to R.string.icons_and_labels, "dock_names" to R.string.name_style, "dock_corners" to R.string.corners, "dock_space" to R.string.space_around_icons,
-            "drawer_order" to R.string.order, "drawer_missing" to R.string.missing_apps, "drawer_tabs" to R.string.tabs, "drawer_rows" to R.string.extra_rows, "drawer_grid" to R.string.grid, "drawer_cell" to R.string.icons_and_labels, "drawer_names" to R.string.name_style, "drawer_colours" to R.string.background_and_cards, "drawer_search" to R.string.search_bar, "drawer_scroll" to R.string.scrolling, "drawer_open" to R.string.opening_and_closing,
+            "drawer_order" to R.string.order, "drawer_missing" to R.string.missing_apps, "drawer_tabs" to R.string.tabs, "drawer_rows" to R.string.extra_rows, "drawer_grid" to R.string.grid, "drawer_cell" to R.string.icons_and_labels, "drawer_names" to R.string.name_style, "drawer_colours" to R.string.background_and_cards, "drawer_search" to R.string.search_bar, "drawer_menu" to R.string.menu_entries, "search_engines" to R.string.search_engines, "drawer_scroll" to R.string.scrolling, "drawer_open" to R.string.opening_and_closing,
             "folders_icon" to R.string.shape_and_colour, "folders_grid" to R.string.grid, "folders_window" to R.string.background, "folders_name" to R.string.folder_name, "folders_cell" to R.string.icons_and_labels, "folders_names" to R.string.name_style, "folders_animation" to R.string.animation,
             "icons_uncovered" to R.string.uncovered_icons, "icons_older" to R.string.older_icons, "icons_move" to R.string.movement, "themes_night" to R.string.night_colours,
         )

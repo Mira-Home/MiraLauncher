@@ -678,7 +678,6 @@
     <string name="buttons">Buttons</string>
     <string name="home_only_default">Home action only on the default page</string>
     <string name="gestures">Gestures</string>
-    <string name="custom_address">Custom address</string>
     <!-- %1$s is replaced by a piece of code, not a word -->
     <string name="custom_address_error">Use an https:// address containing %1$s</string>
     <string name="include_contacts">Include contacts</string>
@@ -1095,7 +1094,6 @@
     <string name="anim_slide_left">Slide left</string>
     <string name="convert_units">Unit converter</string>
     <string name="convert_units_about">For example “70F” or “1/2 pounds in grams”</string>
-    <string name="more_providers">Additional search providers</string>
     <string name="one_row">Limit app results to one row</string>
     <string name="search_history">Remember searches</string>
     <string name="search_history_about">Offers your last searches again before you type. They stay on this phone and are in no backup.</string>
@@ -1163,10 +1161,19 @@
     <string name="parcels">Parcel tracking</string>
     <string name="parcels_about">Recognises tracking numbers of UPS, FedEx, USPS, DHL and international post</string>
     <string name="track_parcel">Track with %1$s</string>
-    <string name="own_providers">Custom search engines</string>
-    <string name="own_providers_about">Offered below the results. You can also choose one as the default</string>
-    <string name="own_provider_help">Type its name and the address it searches with, with %1$s where the words go. Tap the picture to choose an icon.</string>
-    <string name="suggest_address">For suggestions (optional)</string>
+    <string name="search_engines">Search engines</string>
+    <string name="main_engine">Main search engine</string>
+    <string name="engines_below">Below the results</string>
+    <string name="engines_about">Drag them into the order you like, and tap one to change it. Swipe one that you added to the side to delete it.</string>
+    <string name="has_suggestions">Has suggestions</string>
+    <string name="engine_shown">Show below the results</string>
+    <string name="engine_address">Search address</string>
+    <string name="engine_help">Put %1$s where the words go.</string>
+    <string name="engine_needs_name">It needs a name</string>
+    <string name="move_later">Move later</string>
+    <string name="menu_entries">What the menu has</string>
+    <string name="sort_about">Drag them into the order you like.</string>
+    <string name="suggest_address">Address for suggestions (optional)</string>
     <string name="suggestions">Suggestions while you type</string>
     <string name="suggestions_on">What you type is sent to %1$s</string>
     <string name="suggestions_tells">Mira will go online for this.\n\nWhat you type into the search is sent to %1$s as you type, and it answers with searches that others have made. It also sees your IP address, as every website does.\n\nThis goes for anything you search for, apps too. Mira leaves out what looks like a phone or parcel number or an address, and sends nothing else.</string>

@@ -46,6 +46,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | An icon for one of Mira's actions or for a screen inside an app | Unit tests |
 | Notification badges: number, dot, notification icon | Number tested; dot, notification icon: Built |
 | Search: apps, folders, web, app store | Tested, also contacts, calendar events, sums, units and typing slips; app shortcuts: Built |
+| Search engines of your own, sorting them, swiping them away | Unit tests |
 | Long-press menu with app shortcuts | Tested |
 | Search bar with buttons, a dock that slides in, search in a window, cards | Unit tests |
 | Media controls, own cards, Mira's own feed page | Unit tests |

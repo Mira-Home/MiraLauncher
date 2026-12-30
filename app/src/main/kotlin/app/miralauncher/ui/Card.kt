@@ -107,25 +107,41 @@ class EditCard(private val c: Context, ground: Int) {
                 addView(offer, LinearLayout.LayoutParams(-2, -2).apply { topMargin = c.dp(8) })
             }, LinearLayout.LayoutParams(0, -2, 1f))
         })
-        box.addView(rows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(18) })
         return field
     }
 
     /** What comes from now on is of another kind, and on a sheet of its own. */
-    fun apart() { if (rows.childCount > 0) rows = sheet().also { box.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(12) }) } }
+    fun apart() { if (rows.childCount > 0) rows = sheet() }
 
-    private fun line(): LinearLayout {
-        if (rows.childCount > 0) rows.addView(View(c).apply { setBackgroundColor(ColorUtils.setAlphaComponent(ink, 0x14)) }, LinearLayout.LayoutParams(-1, c.dp(1)).apply { marginStart = c.dp(52) })
+    /** [signed]: whether it begins with a sign, so that what is between it and the one above begins at the words of both. */
+    private fun line(signed: Boolean = false): LinearLayout {
+        if (rows.parent == null) box.addView(rows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(if (box.childCount == 0) 0 else if (box.childCount == 1) 18 else 12) })
+        if (rows.childCount > 0) rows.addView(View(c).apply { setBackgroundColor(ColorUtils.setAlphaComponent(ink, 0x14)) }, LinearLayout.LayoutParams(-1, c.dp(1)).apply { marginStart = c.dp(if (signed) 52 else 16) })
         return LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = c.dp(54); setPaddingRelative(c.dp(16), c.dp(8), c.dp(12), c.dp(8)); rows.addView(this, LinearLayout.LayoutParams(-1, -2)) }
     }
-    private fun words(s: String) = TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = s; textSize = 16f; setTextColor(ink) }
+    private fun named(s: String) = TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = s; textSize = 16f; setTextColor(ink) }
+
+    /** A line to type something into, below what it is. [example] shows while it is empty. */
+    fun field(label: String, now: String, example: String, id: Int): EditText {
+        val v = TextField(c).apply {
+            this.id = id; setText(now); hint = example; textSize = 15f; setTextColor(ink); setHintTextColor(faint); background = null; setPadding(0, c.dp(4), 0, c.dp(4)); setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        }
+        line().addView(LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(c).apply { text = label; textSize = 13f; setTextColor(accent); textAlignment = View.TEXT_ALIGNMENT_VIEW_START; labelFor = id }); addView(v, LinearLayout.LayoutParams(-1, -2))
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        return v
+    }
+    /** Something to know about the sheet above it. */
+    fun words(s: String) = box.addView(TextView(c).apply { text = s; textSize = 13f; setTextColor(faint); textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(c.dp(16), c.dp(8), c.dp(16), 0) })
 
     /** A line that opens something. [act] gets the view that holds its value. */
     fun row(icon: Int, label: String, value: String? = null, act: (TextView) -> Unit) {
         val shown = TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = value; textSize = 14f; setTextColor(faint); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; visibility = if (value == null) View.GONE else View.VISIBLE }
-        line().apply {
+        line(true).apply {
             background = pressed(); setOnClickListener { act(shown) }; addView(sign(icon))
-            addView(LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; addView(words(label)); addView(shown) }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; addView(named(label)); addView(shown) }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(ImageView(c).apply { setImageResource(R.drawable.ic_chevron); imageTintList = ColorStateList.valueOf(faint) }, LinearLayout.LayoutParams(c.dp(20), c.dp(20)))
         }
     }
@@ -138,8 +154,8 @@ class EditCard(private val c: Context, ground: Int) {
     fun oneOf(options: List<Pair<Int, String>>, at: Int, set: (Int) -> Unit) {
         val ticks = ArrayList<ImageView>(); val lines = ArrayList<View>()
         fun tick(i: Int) = ticks.forEachIndexed { k, v -> v.visibility = if (k == i) View.VISIBLE else View.INVISIBLE; lines[k].isSelected = k == i }
-        options.forEachIndexed { i, (icon, label) -> lines += line().apply {
-            background = pressed(); setOnClickListener { tick(i); set(i) }; addView(sign(icon)); addView(words(label), LinearLayout.LayoutParams(0, -2, 1f))
+        options.forEachIndexed { i, (icon, label) -> lines += line(true).apply {
+            background = pressed(); setOnClickListener { tick(i); set(i) }; addView(sign(icon)); addView(named(label), LinearLayout.LayoutParams(0, -2, 1f))
             addView(ImageView(c).apply { setImageResource(R.drawable.ic_tick); imageTintList = ColorStateList.valueOf(accent); ticks += this }, LinearLayout.LayoutParams(c.dp(22), c.dp(22)))
         } }
         tick(at)

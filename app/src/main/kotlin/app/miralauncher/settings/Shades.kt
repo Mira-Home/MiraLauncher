@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
 import android.os.Build
@@ -283,7 +284,8 @@ private class Brush(c: Context, var page: Ink, var bar: Ink) {
             is SwitchCompat -> once(v) { v.thumbTintList = checked(p.accent, if (p.dark) ColorUtils.blendARGB(p.ground, Color.WHITE, .6f) else Color.WHITE); v.trackTintList = checked(ColorUtils.setAlphaComponent(p.accent, 0x66), ColorUtils.setAlphaComponent(p.text, 0x40)) }
             is CompoundButton -> once(v) { v.buttonTintList = checked(p.accent, p.dim) }
             is CheckedTextView -> once(v) { checked(p.accent, p.dim).let { v.checkMarkTintList = it; v.compoundDrawableTintList = it } }
-            is EditText -> once(v) { v.backgroundTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()), intArrayOf(p.accent, p.dim)) }
+            // One that has a sheet of its own already has the right colour.
+            is EditText -> if (v.background !is GradientDrawable) once(v) { v.backgroundTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()), intArrayOf(p.accent, p.dim)) }
             is android.widget.Button -> once(v) { v.backgroundTintList = ColorStateList.valueOf(ColorUtils.blendARGB(p.ground, p.text, .12f)) }
         }
     }

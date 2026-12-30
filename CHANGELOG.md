@@ -5,6 +5,36 @@ lines that were added since the one before it, and a release lists all of its se
 
 ## Unreleased
 
+### Added
+
+- All search engines are in one list: Settings › Search › Search engines. Drag them into the order you like, tick those you want below the results, and make
+  any of them the main one, including your own. Swipe one you added to the side to delete it. "Undo" brings it back.
+- Any search engine you add can have an address for suggestions, and the list shows which ones have suggestions.
+- "Folders and tabs", in the window for editing an app, has a button for a new folder or tab. The app goes straight into it.
+- Outlines of folders and badges can be thicker or thinner.
+- Small icons can reach over the border of their folder: Settings › Folders › Shape and color › Keep icons inside the border.
+- You choose what the menu next to the tabs of the app drawer has, and in which order: Settings › App drawer › Search bar › What the menu has.
+- A drawer folder or tab you deleted can be brought back with "Undo".
+
+### Changed
+
+- Other places to search are a grid of icons, like the apps above them. The app store is the first of them instead of having a place of its own. There is one line at
+  first, and "More" opens the rest.
+- An address of your own for the web search is a search engine like any other now. Yours has moved into the list.
+- Folders of the app drawer are edited in a window like the one for apps, with their icon, and it says what each switch is about.
+- In the window for editing an icon, the swipes have a card of their own.
+- Folders with the same name say where they are, such as "Utilities (Games)", wherever you choose from a list.
+- "Like all widgets" is called "Same as in settings" now, and says what that is.
+- "Uninstall" is no longer red in glass menus.
+
+### Fixed
+
+- With shapes matched to the icon pack, folders and other icons had ragged edges.
+- Without an icon pack, a shape that was matched to it goes back to the one you had before.
+- Going back from "Folders and tabs" to the window before it flickered.
+- "Done" in the window for editing an app could take a moment.
+- An import could bring a search engine that Mira has itself, which was then there twice.
+
 ## 0.5.1
 
 This is a small update that fixes notification badges.

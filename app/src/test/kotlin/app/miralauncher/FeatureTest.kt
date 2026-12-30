@@ -323,7 +323,7 @@ class FeatureTest {
         assertEquals("still the one for the web", new.key, p[P.searchProvider]); assertArrayEquals(red, Engine.all(p).single().icon)
         Engine.change(p, null, Engine("My wiki", "https://wiki.example/?s=%s"))
         launcher { a ->
-            a.openSearch("a b"); settle(); a.picture("search-own"); assertTrue("Kagi" in a.texts() && "My wiki" in a.texts()); a.press("Search “a b”")
+            a.openSearch("a b"); settle(); a.picture("search-own"); assertTrue("Kagi" in a.texts() && a.window.decorView.all().any { (it as? IconView)?.label == "My wiki" }); a.press("Search “a b”")
             assertEquals("https://kagi.example/search?q=a%20b", generateSequence { shadowOf(a).nextStartedActivity }.last().dataString)
         }
         Engine.change(p, new, null); assertEquals("gone, so back to the usual", P.searchProvider.default, p[P.searchProvider])
@@ -333,7 +333,7 @@ class FeatureTest {
         phone(); p[P.searchWindow] = true; p[P.searchCards] = true; p[P.nightMode] = "ALWAYS"; p[P.searchOwn] = setOf("My wiki\thttps://wiki.example/?s=%s")
         launcher { a ->
             a.openSearch("one"); settle(); a.picture("search-window")
-            assertTrue("${a.texts()}", "My wiki" in a.texts()); a.press("My wiki")
+            a.window.decorView.all().first { (it as? IconView)?.label == "My wiki" }.performClick()
             assertEquals("https://wiki.example/?s=one", generateSequence { shadowOf(a).nextStartedActivity }.last().dataString)
             a.shown().filterIsInstance<EditText>().first().setText("1Z999AA10123456784"); settle(); assertTrue(a.getString(R.string.track_parcel, "UPS") in a.texts())
         }

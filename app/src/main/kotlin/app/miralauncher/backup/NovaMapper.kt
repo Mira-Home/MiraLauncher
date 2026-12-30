@@ -576,16 +576,15 @@ object NovaMapper {
         private fun searchProviders() {
             val k = "drawer_search_providers"
             val all = try { org.json.JSONArray(str(k) ?: return) } catch (_: org.json.JSONException) { used -= k; return }
-            val own = HashSet<String>(); val more = HashSet<String>(); var main: String? = null
-            fun engine(name: String, url: String): String { val e = Engine(name, url); own += e.write(); return e.key }
+            val own = HashSet<String>(); val more = LinkedHashSet<String>(); var main: String? = null
             for (i in 0 until all.length()) {
                 val x = all.optJSONArray(i) ?: continue; val key = x.optString(0)
-                // What the user added is found by its name. Of the engines that Mira knows, only one can be the main one.
-                val web = if (x.length() >= 3 && Engine.fits(key, x.optString(2))) engine(key, x.optString(2)) else ENGINES[key]?.let { e -> if (main == null) e else Actions.PROVIDERS.getValue(e).let { engine(it.first, it.second) } }
-                if (web != null && main == null) main = web else if (web == null) PLACES[key]?.let { more += it } ?: run { used -= k } // so that it is reported
+                // What the user added is found by its name.
+                val web = if (x.length() >= 3 && Engine.fits(key, x.optString(2))) Engine(key, x.optString(2)).let { own += it.write(); it.key } else ENGINES[key]
+                if (web != null && main == null) main = web else (web ?: PLACES[key])?.let { more += it } ?: run { used -= k } // so that it is reported
             }
             if (all.length() > 0) set(P.searchProvider, main)
-            set(P.searchMore, more); if (own.isNotEmpty()) set(P.searchOwn, own)
+            set(P.searchMore, more.filterTo(HashSet()) { !it.startsWith("own:") }); if (own.isNotEmpty()) set(P.searchOwn, own); if (more.isNotEmpty()) set(P.searchOrder, more.joinToString("\n"))
         }
 
         /** `border:colour:text colour:size:corner radius`, where the size is 12, 14 or 16. */

@@ -247,7 +247,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
 
     /** [main] with the buttons chosen in settings after it. */
     private fun withButtons(main: View, bg: Int): View {
-        val on = prefs[P.drawerMenu]
+        val on = prefs[P.drawerMenu].let { if (DrawerEntry.used(prefs).isEmpty()) it - "MENU" else it }
         if (on.isEmpty()) return main
         return LinearLayout(l).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -262,11 +262,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             button("STORE", R.drawable.ic_store, R.string.app_store) { l.actions.openStore() }
             button("MENU", R.drawable.ic_more, R.string.more) { v ->
                 val b = l.boundsInRoot(v)
-                l.menu(listOf(
-                    MenuRow(str(R.string.drawer_settings)) { l.openSettings("drawer") },
-                    MenuRow(str(R.string.tabs_and_folders)) { l.startActivity(Intent(l, GroupsActivity::class.java)) },
-                    MenuRow(str(R.string.menu_settings)) { l.openSettings(null) },
-                ), b.centerX(), b.top, b.bottom)
+                l.menu(DrawerEntry.used(prefs).map { x -> MenuRow(str(x.label)) { x.act(l) } }, b.centerX(), b.top, b.bottom)
             }
         }
     }

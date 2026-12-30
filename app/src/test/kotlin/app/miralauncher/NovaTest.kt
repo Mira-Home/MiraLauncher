@@ -65,7 +65,7 @@ class NovaTest {
         all("""[["PLAY"],["WIKI"],["MAPS"],["YOUTUBE"]]""").has(P.searchMore, setOf("STORE", "WIKIPEDIA", "MAPS", "YOUTUBE")).has(P.searchProvider, P.searchProvider.default)
         all("[]").has(P.searchMore, emptySet())
         val a = all("""[["GOOGLE_WEB"],["DDG"],["YouTube Music","android.resource://com.example/1","https://music.youtube.com/search?q=%s"]]""").has(P.searchProvider, "GOOGLE")
-        assertEquals("one of them is the main one, and the others are there as well", setOf("DuckDuckGo" to "https://duckduckgo.com/?q=%s", "YouTube Music" to "https://music.youtube.com/search?q=%s"), a[P.searchOwn].map { Engine.read(it)!!.run { name to url } }.toSet())
+        a.has(P.searchMore, setOf("DUCKDUCKGO")).has(P.searchOwn, setOf("YouTube Music\thttps://music.youtube.com/search?q=%s")).has(P.searchOrder, "DUCKDUCKGO\nown:YouTube Music")
         val own = all("""[["Mine","","https://example.org/?q=%s"],["PLAY"]]"""); own.has(P.searchMore, setOf("STORE"))
         use(own); assertEquals("one's own can be the main one", "Mine", Engine.of(app.prefs, app.prefs[P.searchProvider])?.name)
     }

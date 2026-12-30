@@ -24,7 +24,7 @@ fun calm() = DefaultItemAnimator().apply { supportsChangeAnimations = false }
 private object Rows : PreferenceManager.PreferenceComparisonCallback() {
     /** Not by their key: the sizes of two shapes are two settings, but one row, which then shows the other. */
     override fun arePreferenceItemsTheSame(a: Preference, b: Preference) =
-        a === b || a.javaClass == b.javaClass && a.layoutResource == b.layoutResource && a.widgetLayoutResource == b.widgetLayoutResource && a.title?.toString() == b.title?.toString()
+        a === b || a is SortRow && b is SortRow && a.id == b.id || a !is SortRow && a.javaClass == b.javaClass && a.layoutResource == b.layoutResource && a.widgetLayoutResource == b.widgetLayoutResource && a.title?.toString() == b.title?.toString()
     /** What a row does when it is tapped belongs to the setting it was made for, so each has to be told about its new one, even if both look the same. */
     override fun arePreferenceContentsTheSame(a: Preference, b: Preference) = false
 }

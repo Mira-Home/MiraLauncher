@@ -1,6 +1,10 @@
 package app.miralauncher.model
 
+import android.content.Context
 import android.util.Base64
+import app.miralauncher.R
+import app.miralauncher.str
+import app.miralauncher.ui.Actions
 
 /** A place to search that the user added: its [url] has %s where the words go, and so has the address it [suggest]s searches at, if it has one. */
 class Engine(val name: String, val url: String, val icon: ByteArray? = null, val suggest: String = "") {
@@ -17,11 +21,56 @@ class Engine(val name: String, val url: String, val icon: ByteArray? = null, val
         }
         fun fits(name: String, url: String) = name.isNotEmpty() && url.startsWith("https://") && "%s" in url
 
-        /** Puts [new] in place of [old]. Either may be missing. The web search stays with it. */
+        /** Puts [new] in place of [old]. Either may be missing. The web search stays with it, and it stays where it was. */
         fun change(p: Prefs, old: Engine?, new: Engine?) {
             val rest = p[P.searchOwn].filterTo(HashSet()) { s -> read(s)?.name.let { it == null || it != old?.name && it != new?.name } }
             p[P.searchOwn] = if (new == null) rest else rest + new.write()
-            if (old != null && p[P.searchProvider] == old.key) p[P.searchProvider] = new?.key ?: P.searchProvider.default
+            if (old == null || old.key == new?.key) return
+            if (p[P.searchProvider] == old.key) p[P.searchProvider] = new?.key ?: P.searchProvider.default
+            if (old.key in p[P.searchOff]) p[P.searchOff] = p[P.searchOff] - old.key + setOfNotNull(new?.key)
+            p[P.searchOrder] = p[P.searchOrder].split('\n').mapNotNull { if (it == old.key) new?.key else it }.distinct().joinToString("\n")
+        }
+    }
+}
+
+/** All places to search as one list: those that Mira brings and those the user added. Each is known by a key. */
+object Engines {
+    const val STORE = "STORE"
+    /** The search of the phone itself. It can only be the main one. */
+    const val SYSTEM = "SYSTEM"
+    /** Name and address of what Mira brings. */
+    val KNOWN: Map<String, Pair<String, String>> = Actions.MORE + (Actions.PROVIDERS - SYSTEM)
+
+    /** All there are, in the order of the user. What that does not say anything about is behind the rest. */
+    fun keys(c: Context, p: Prefs): List<String> {
+        val all = listOf(STORE) + Actions.quickly(c).keys + Actions.MORE.keys + Engine.all(p).map { it.key } + (KNOWN.keys - Actions.MORE.keys)
+        val first = p[P.searchOrder].split('\n').filter(all.toSet()::contains).distinct(); return first + (all - first.toSet())
+    }
+    /** Whether it is offered below what was found. */
+    fun isOn(p: Prefs, key: String) = if (own(key)) key !in p[P.searchOff] else key in p[P.searchMore]
+    fun turn(p: Prefs, key: String, on: Boolean) {
+        val x = if (own(key)) P.searchOff else P.searchMore; p[x] = if (on != own(key)) p[x] + key else p[x] - key
+    }
+    private fun own(key: String) = key.startsWith("own:")
+
+    fun name(c: Context, key: String): String = when (key) { STORE -> c.str(R.string.app_store); SYSTEM -> c.str(R.string.provider_system); Actions.QUICK -> "Quick Search"; else -> KNOWN[key]?.first ?: key.removePrefix("own:") }
+    /** Where [key] suggests searches while something is typed. Empty if it does not. */
+    fun suggests(p: Prefs, key: String) = if (own(key)) Engine.of(p, key)?.suggest.orEmpty() else app.miralauncher.online.Suggest.ADDRESSES[key].orEmpty()
+
+    /**
+     * Older versions had one address of the user's in a setting of its own. It is an engine like the others now. And they brought what other launchers
+     * had, such as Google, as an engine of the user's, which would be there twice.
+     */
+    fun tidy(p: Prefs) {
+        if (p[P.searchProvider] == "CUSTOM") {
+            val url = p[P.searchProviderUrl]; val name = android.net.Uri.parse(url).host.orEmpty().removePrefix("www.")
+            p[P.searchProvider] = if (!p.has(P.searchProviderUrl) || !Engine.fits(name, url)) P.searchProvider.default
+                else (Engine.all(p).firstOrNull { it.url == url } ?: Engine(name, url).also { Engine.change(p, null, it) }).key
+        }
+        for (e in Engine.all(p)) if (e.icon == null && e.suggest.isEmpty()) KNOWN.entries.firstOrNull { it.value == e.name to e.url }?.let { (known, _) ->
+            val main = p[P.searchProvider] == e.key; val on = isOn(p, e.key)
+            p[P.searchOrder] = p[P.searchOrder].split('\n').map { if (it == e.key) known else it }.distinct().joinToString("\n")
+            Engine.change(p, e, null); if (main) p[P.searchProvider] = known; if (on) turn(p, known, true)
         }
     }
 }
