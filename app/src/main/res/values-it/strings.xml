@@ -1026,7 +1026,7 @@
     <string name="suggestions_on">Ciò che digiti viene inviato a %1$s</string>
     <string name="suggestions_tells">Per questo Mira va online.\n\nCiò che digiti nella ricerca viene inviato a %1$s mentre scrivi, che risponde con ricerche fatte da altri. Vede anche il tuo indirizzo IP, come ogni sito web.\n\nVale per tutto ciò che cerchi, anche le app. Mira tralascia ciò che sembra un numero di telefono o di spedizione o un indirizzo, e non invia altro.</string>
     <string name="site_icon">Prendila dal sito</string>
-    <string name="site_icon_tells">Mira può chiedere l\'icona a %1$s. Per farlo va online una sola volta, adesso. Il sito vede il tuo indirizzo IP, come quando lo visiti, e che a chiederla è Mira.\n\nOppure scegli un\'icona sul telefono.</string>
+    <string name="site_icon_tells">Mira può chiedere l\'icona a %1$s. Per farlo va online una sola volta, adesso. Il sito vede il tuo indirizzo IP, come quando lo visiti.\n\nOppure scegli un\'icona sul telefono.</string>
     <string name="no_site_icon">Nessuna icona trovata. Hai una connessione?</string>
     <string name="new_engine">Nuovo motore di ricerca</string>
     <string name="paste">Incolla e cerca</string>

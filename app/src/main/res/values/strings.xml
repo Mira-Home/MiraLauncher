@@ -1191,7 +1191,7 @@
     <string name="suggestions_on">What you type is sent to %1$s</string>
     <string name="suggestions_tells">Mira will go online for this.\n\nWhat you type into the search is sent to %1$s as you type, and it answers with searches that others have made. It also sees your IP address, as every website does.\n\nThis goes for anything you search for, apps too. Mira leaves out what looks like a phone or parcel number or an address, and sends nothing else.</string>
     <string name="site_icon">Get it from the site</string>
-    <string name="site_icon_tells">Mira can ask %1$s for its icon. It goes online for that once, now. The site sees your IP address, as when you visit it, and that Mira is asking.\n\nOr choose an icon on your phone.</string>
+    <string name="site_icon_tells">Mira can ask %1$s for its icon. It goes online for that once, now. The site sees your IP address, as when you visit it.\n\nOr choose an icon on your phone.</string>
     <string name="no_site_icon">No icon found there. Are you online?</string>
     <string name="new_engine">New search engine</string>
     <string name="paste">Paste and search</string>

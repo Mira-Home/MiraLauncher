@@ -986,7 +986,7 @@
     <string name="suggestions_on">Nội dung bạn nhập được gửi đến %1$s</string>
     <string name="suggestions_tells">Mira sẽ kết nối Internet để làm việc này.\n\nNội dung bạn nhập vào ô tìm kiếm được gửi đến %1$s ngay khi bạn nhập, và dịch vụ này trả về những nội dung người khác đã tìm. Dịch vụ cũng thấy địa chỉ IP của bạn, như mọi trang web.\n\nĐiều này áp dụng cho mọi thứ bạn tìm, kể cả ứng dụng. Mira bỏ qua những gì giống số điện thoại, mã bưu kiện hoặc địa chỉ, và không gửi gì khác.</string>
     <string name="site_icon">Lấy từ trang web</string>
-    <string name="site_icon_tells">Mira có thể xin biểu tượng từ %1$s. Để làm vậy, Mira chỉ kết nối Internet một lần, ngay bây giờ. Trang web thấy địa chỉ IP của bạn, như khi bạn truy cập, và biết rằng Mira đang yêu cầu.\n\nHoặc chọn một biểu tượng trên điện thoại của bạn.</string>
+    <string name="site_icon_tells">Mira có thể xin biểu tượng từ %1$s. Để làm vậy, Mira chỉ kết nối Internet một lần, ngay bây giờ. Trang web thấy địa chỉ IP của bạn, như khi bạn truy cập.\n\nHoặc chọn một biểu tượng trên điện thoại của bạn.</string>
     <string name="no_site_icon">Không tìm thấy biểu tượng ở đó. Bạn có đang kết nối Internet không?</string>
     <string name="new_engine">Công cụ tìm kiếm mới</string>
     <string name="paste">Dán và tìm</string>

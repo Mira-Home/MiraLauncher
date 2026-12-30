@@ -1006,7 +1006,7 @@
     <string name="suggestions_on">Was du tippst, geht an %1$s</string>
     <string name="suggestions_tells">Mira geht dafür online.\n\nWas du in die Suche tippst, wird schon beim Tippen an %1$s gesendet. Zurück kommen Suchanfragen anderer Leute. Wie jede Website sieht %1$s auch deine IP-Adresse.\n\nDas gilt für alles, wonach du suchst, auch für Apps. Was nach einer Telefon- oder Sendungsnummer oder einer Adresse aussieht, lässt Mira weg. Sonst wird nichts gesendet.</string>
     <string name="site_icon">Von der Website holen</string>
-    <string name="site_icon_tells">Mira kann %1$s nach dem Symbol fragen. Dafür geht es ein einziges Mal online, und zwar jetzt. Die Website sieht deine IP-Adresse, wie bei einem Besuch, und dass Mira fragt.\n\nOder wähle ein Symbol auf deinem Telefon.</string>
+    <string name="site_icon_tells">Mira kann %1$s nach dem Symbol fragen. Dafür geht es ein einziges Mal online, und zwar jetzt. Die Website sieht deine IP-Adresse, wie bei einem Besuch.\n\nOder wähle ein Symbol auf deinem Telefon.</string>
     <string name="no_site_icon">Dort wurde kein Symbol gefunden. Bist du online?</string>
     <string name="new_engine">Neue Suchmaschine</string>
     <string name="paste">Einfügen und suchen</string>

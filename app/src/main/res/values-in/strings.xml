@@ -986,7 +986,7 @@
     <string name="suggestions_on">Yang Anda ketik dikirim ke %1$s</string>
     <string name="suggestions_tells">Mira akan online untuk ini.\n\nYang Anda ketik di penelusuran dikirim ke %1$s saat Anda mengetik, dan balasannya berupa penelusuran yang pernah dilakukan orang lain. Layanan itu juga melihat alamat IP Anda, seperti setiap situs web.\n\nIni berlaku untuk semua yang Anda telusuri, termasuk aplikasi. Mira tidak mengirimkan yang tampak seperti nomor telepon, nomor paket, atau alamat, dan tidak mengirimkan hal lain.</string>
     <string name="site_icon">Ambil dari situs</string>
-    <string name="site_icon_tells">Mira dapat meminta ikon dari %1$s. Untuk itu Mira online satu kali saja, sekarang. Situs melihat alamat IP Anda, seperti saat Anda mengunjunginya, dan bahwa Mira yang meminta.\n\nAtau pilih ikon di ponsel Anda.</string>
+    <string name="site_icon_tells">Mira dapat meminta ikon dari %1$s. Untuk itu Mira online satu kali saja, sekarang. Situs melihat alamat IP Anda, seperti saat Anda mengunjunginya.\n\nAtau pilih ikon di ponsel Anda.</string>
     <string name="no_site_icon">Ikon tidak ditemukan di sana. Apakah Anda online?</string>
     <string name="new_engine">Mesin telusur baru</string>
     <string name="paste">Tempel dan telusuri</string>

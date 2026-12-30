@@ -94,8 +94,9 @@ will be sent and to whom. This is everything the internet permission is used for
 | Search suggestions | Shows what your search engine suggests, while you type into the search | The one you use for the web: `duckduckgo.com`, `www.google.com` (for YouTube too), `search.brave.com`, `ac.ecosia.org`, `www.startpage.com`, `www.bing.com`, `en.wikipedia.org`, or the address you gave for a search engine of your own | What you type into the search, apart from what looks like a phone or parcel number or an address |
 | Icon of a search engine you add | Gets the site's icon once, when you tap "Get it from the site" | The site of that search engine | That somebody wants its icon |
 
-- All of them see your IP address, as every website does, and that it is Mira asking and which version. Nothing else is sent: no account, no
-  identifier, and nothing about your apps.
+- All of them see your IP address, as every website does. Nothing else is sent: no account, no identifier, and nothing about your phone or your apps.
+- OpenStreetMap and Wikipedia require apps to say who they are, so they learn that it is Mira asking, and so does Open-Meteo. Search engines and the sites that
+  Mira gets an icon from don't. None of them learns which version you have.
 - Mira never asks your phone where you are. You type the place yourself.
 - The weather can also come from an app on your phone, and then Mira doesn't ask Open-Meteo at all: from Breezy Weather (experimental), or
   just the temperature from the widget of another weather app. What those apps go online for is up to them.

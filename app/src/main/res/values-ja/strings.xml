@@ -986,7 +986,7 @@
     <string name="suggestions_on">入力内容は%1$sに送信されます</string>
     <string name="suggestions_tells">この機能を使うと、Miraはインターネットに接続します。\n\n検索に入力した内容は、入力と同時に%1$sへ送信され、ほかの人の検索をもとにした候補が返されます。ほかのウェブサイトと同じく、IPアドレスも相手に伝わります。\n\nアプリの検索も含め、入力した内容すべてが対象です。電話番号、荷物の追跡番号、住所と思われるものは送信しません。それ以外の情報も送信しません。</string>
     <string name="site_icon">サイトから取得</string>
-    <string name="site_icon_tells">Miraは%1$sにアイコンを問い合わせることができます。そのために今回一度だけインターネットに接続します。サイトを訪れるときと同じくIPアドレスが相手に伝わり、Miraからの問い合わせであることもわかります。\n\nスマートフォン内のアイコンを選ぶこともできます。</string>
+    <string name="site_icon_tells">Miraは%1$sにアイコンを問い合わせることができます。そのために今回一度だけインターネットに接続します。サイトを訪れるときと同じくIPアドレスが相手に伝わります。\n\nスマートフォン内のアイコンを選ぶこともできます。</string>
     <string name="no_site_icon">アイコンが見つかりませんでした。インターネットに接続していますか？</string>
     <string name="new_engine">新しい検索エンジン</string>
     <string name="paste">貼り付けて検索</string>

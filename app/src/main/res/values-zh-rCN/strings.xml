@@ -986,7 +986,7 @@
     <string name="suggestions_on">您输入的内容会发送给 %1$s</string>
     <string name="suggestions_tells">Mira 将为此联网。\n\n您在搜索框中输入的内容会在输入的同时发送给 %1$s，对方会返回其他人搜索过的内容。与任何网站一样，对方也会看到您的 IP 地址。\n\n这适用于您搜索的所有内容，包括应用。看起来像电话号码、快递单号或地址的内容，Mira 不会发送，也不会发送其他任何信息。</string>
     <string name="site_icon">从网站获取</string>
-    <string name="site_icon_tells">Mira 可以向 %1$s 请求图标。为此只会在现在联网一次。与您访问网站时一样，对方会看到您的 IP 地址，也会知道是 Mira 发出的请求。\n\n您也可以选择手机上的图标。</string>
+    <string name="site_icon_tells">Mira 可以向 %1$s 请求图标。为此只会在现在联网一次。与您访问网站时一样，对方会看到您的 IP 地址。\n\n您也可以选择手机上的图标。</string>
     <string name="no_site_icon">未在该网站找到图标。您是否已联网？</string>
     <string name="new_engine">新搜索引擎</string>
     <string name="paste">粘贴并搜索</string>

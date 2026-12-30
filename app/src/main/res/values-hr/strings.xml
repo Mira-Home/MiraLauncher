@@ -1026,7 +1026,7 @@
     <string name="suggestions_on">Ono što tipkate šalje se na %1$s</string>
     <string name="suggestions_tells">Mira će se za to povezati s internetom.\n\nOno što upisujete u pretraživanje šalje se na %1$s dok tipkate, a odgovor su pretraživanja drugih ljudi. Usluga vidi i vašu IP adresu, kao i svaka web-stranica.\n\nTo vrijedi za sve što tražite, pa i za aplikacije. Mira izostavlja ono što izgleda kao telefonski broj, broj pošiljke ili adresa te ne šalje ništa drugo.</string>
     <string name="site_icon">Preuzmi s web-stranice</string>
-    <string name="site_icon_tells">Mira može zatražiti ikonu od %1$s. Za to se povezuje s internetom samo jednom, sada. Web-stranica vidi vašu IP adresu, kao kad je posjetite, i to da ikonu traži Mira.\n\nIli odaberite ikonu na svojem telefonu.</string>
+    <string name="site_icon_tells">Mira može zatražiti ikonu od %1$s. Za to se povezuje s internetom samo jednom, sada. Web-stranica vidi vašu IP adresu, kao kad je posjetite.\n\nIli odaberite ikonu na svojem telefonu.</string>
     <string name="no_site_icon">Ondje nije pronađena ikona. Jeste li povezani s internetom?</string>
     <string name="new_engine">Nova tražilica</string>
     <string name="paste">Zalijepi i traži</string>

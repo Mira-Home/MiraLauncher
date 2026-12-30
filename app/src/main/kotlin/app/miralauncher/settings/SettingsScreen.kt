@@ -1179,7 +1179,7 @@ class Page : PreferenceFragmentCompat() {
         val name = e.head(old?.name.orEmpty(), null, R.string.name_hint) {
             val host = typed(url).takeIf { it.startsWith("https://") }?.let(Suggest::host)?.takeIf { '.' in it } ?: return@head choose()
             Question(c).setTitle(str(R.string.change_icon)).setMessage(str(R.string.site_icon_tells, host)).setNegativeButton(str(R.string.choose_icon)) { _, _ -> choose() }
-                .setPositiveButton(str(R.string.site_icon)) { _, _ -> SiteIcon.get(c.applicationContext, host) { x -> if (isAdded) { if (x == null) toast(str(R.string.no_site_icon)) else { icon = x; e.show() } } } }.show()
+                .setPositiveButton(str(R.string.site_icon)) { _, _ -> SiteIcon.get(host) { x -> if (isAdded) { if (x == null) toast(str(R.string.no_site_icon)) else { icon = x; e.show() } } } }.show()
         }
         url = e.field(str(R.string.engine_address), old?.url ?: "https://", "https://example.com/search?q=%s", R.id.engine_url)
         val more = e.field(str(R.string.suggest_address), old?.suggest.orEmpty(), "https://example.com/suggest?q=%s", R.id.engine_suggest)

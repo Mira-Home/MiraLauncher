@@ -1006,7 +1006,7 @@
     <string name="suggestions_on">Tio, kion vi tajpas, estas sendata al %1$s</string>
     <string name="suggestions_tells">Mira konektiĝos al la interreto por tio.\n\nTio, kion vi tajpas en la serĉon, estas tuj sendata al %1$s, kiu respondas per serĉoj de aliaj homoj. Ĝi ankaŭ vidas vian IP-adreson, kiel ĉiu retejo.\n\nTio validas por ĉio, kion vi serĉas, ankaŭ aplikaĵoj. Mira preterlasas tion, kio aspektas kiel telefonnumero, numero de pakaĵo aŭ adreso, kaj sendas nenion alian.</string>
     <string name="site_icon">Preni ĝin de la retejo</string>
-    <string name="site_icon_tells">Mira povas peti la piktogramon de %1$s. Por tio ĝi konektiĝas nur unu fojon, nun. La retejo vidas vian IP-adreson, kiel kiam vi vizitas ĝin, kaj ke petas Mira.\n\nAŭ elektu piktogramon en via telefono.</string>
+    <string name="site_icon_tells">Mira povas peti la piktogramon de %1$s. Por tio ĝi konektiĝas nur unu fojon, nun. La retejo vidas vian IP-adreson, kiel kiam vi vizitas ĝin.\n\nAŭ elektu piktogramon en via telefono.</string>
     <string name="no_site_icon">Neniu piktogramo troviĝis tie. Ĉu vi estas konektita?</string>
     <string name="new_engine">Nova serĉilo</string>
     <string name="paste">Alglui kaj serĉi</string>

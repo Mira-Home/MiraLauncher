@@ -58,7 +58,7 @@ object SiteIcon {
     }.sortedByDescending { it.second }.map { it.first }.distinct().toList()
 
     /** Asks the site [host] once, and gives the icon as a small PNG. */
-    fun get(c: Context, host: String, then: (ByteArray?) -> Unit) = Net.visit(c, host, { get ->
+    fun get(host: String, then: (ByteArray?) -> Unit) = Net.visit(host, { get ->
         val home = "https://$host/"
         val all = get(home)?.let { named(String(it, Charsets.ISO_8859_1)) }.orEmpty().take(3) + "/favicon.ico"
         all.firstNotNullOfOrNull { x -> try { java.net.URI(home).resolve(x).toString() } catch (_: IllegalArgumentException) { null }?.let(get)?.let(::small) }

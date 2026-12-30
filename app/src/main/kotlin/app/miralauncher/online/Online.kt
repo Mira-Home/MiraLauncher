@@ -41,36 +41,41 @@ object Net {
     private val waiting = HashMap<String, MutableSet<() -> Unit>>()
 
     /** Tests put something else here. */
-    @Volatile internal var fetch: (url: String, app: String, since: Long) -> ByteArray? = ::download
+    @Volatile internal var fetch: (url: String, by: String, since: Long) -> ByteArray? = ::download
 
     /** Fetches [url] and tells [then] on the main thread; null if that is not allowed or did not work. */
     fun get(c: Context, what: Online, url: String, since: Long = 0, same: () -> Unit = {}, then: (ByteArray?) -> Unit) {
         val u = try { URL(url) } catch (_: java.net.MalformedURLException) { return then(null) } // an address the user wrote
         if (u.protocol != "https" || !(what.allowed(c) && u.host in what.hosts || what.allowed(c, u.host))) return then(null)
-        val app = app(c)
+        val by = sender(u.host)
         worker.execute {
             var fine = true
-            val r = try { fetch(url, app, since) } catch (_: IOException) { fine = false; null } catch (_: SecurityException) { fine = false; null } // Some phones let their user take the permission away.
+            val r = try { fetch(url, by, since) } catch (_: IOException) { fine = false; null } catch (_: SecurityException) { fine = false; null } // Some phones let their user take the permission away.
             ui.post { if (fine && r == null) same() else then(r) }
         }
     }
 
-    /** Says which app is asking, as the map's rules demand, and nothing about the phone. */
-    private fun app(c: Context) = "MiraLauncher/${c.packageManager.getPackageInfo(c.packageName, 0).versionName} (+https://miralauncher.app)"
+    /**
+     * What Mira calls itself. The map and Wikipedia demand that an app says who it is, and do not allow it to pose as a browser. The weather is told the
+     * same. Everyone else, such as a search engine, has no use for it, and there are too few who use Mira to hide among them. Nobody learns the version
+     * or anything about the phone.
+     */
+    internal fun sender(host: String) = if (NAMED.any { host == it || host.endsWith(".$it") }) "MiraLauncher (+https://miralauncher.app)" else "Mozilla/5.0 (Android)"
+    private val NAMED = setOf("openstreetmap.org", "open-meteo.com", "wikipedia.org")
 
     /**
      * Looks at the site [host] once, because the user has just asked for it. The [work] is done away from the main thread, and can get
      * addresses of that site, but of no other.
      */
-    fun <T> visit(c: Context, host: String, work: (get: (String) -> ByteArray?) -> T?, then: (T?) -> Unit) {
-        val app = app(c); val base = host.removePrefix("www.")
+    fun <T> visit(host: String, work: (get: (String) -> ByteArray?) -> T?, then: (T?) -> Unit) {
+        val base = host.removePrefix("www.")
         fun same(h: String) = h == base || h.endsWith(".$base") || '.' in h && base.endsWith(".$h")
         fun get(url: String): ByteArray? {
             var at = url
             repeat(4) {
                 val u = try { URL(at) } catch (_: java.net.MalformedURLException) { return null }
                 if (u.protocol != "https" || !same(u.host)) return null
-                try { return fetch(at, app, 0) } catch (m: Moved) { at = try { URL(u, m.to).toString() } catch (_: java.net.MalformedURLException) { return null } } catch (_: IOException) { return null } catch (_: SecurityException) { return null }
+                try { return fetch(at, sender(u.host), 0) } catch (m: Moved) { at = try { URL(u, m.to).toString() } catch (_: java.net.MalformedURLException) { return null } } catch (_: IOException) { return null } catch (_: SecurityException) { return null }
             }
             return null
         }
@@ -106,11 +111,11 @@ object Net {
     private fun folder(c: Context, what: Online) = File(c.cacheDir, "online/${what.name}")
 
     /** Null if nothing has changed there since the time [since]. */
-    private fun download(url: String, app: String, since: Long): ByteArray? {
+    private fun download(url: String, by: String, since: Long): ByteArray? {
         val c = URL(url).openConnection() as HttpsURLConnection
         try {
             c.connectTimeout = WAIT; c.readTimeout = WAIT; c.instanceFollowRedirects = false
-            c.setRequestProperty("User-Agent", app); if (since > 0) c.ifModifiedSince = since
+            c.setRequestProperty("User-Agent", by); if (since > 0) c.ifModifiedSince = since
             if (since > 0 && c.responseCode == 304) return null
             if (c.responseCode in setOf(301, 302, 303, 307, 308)) c.getHeaderField("Location")?.let { throw Moved(it) }
             if (c.responseCode != 200) throw IOException("${c.responseCode}")

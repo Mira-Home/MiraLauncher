@@ -45,7 +45,7 @@ class OnlineTest {
     private val berlin = Place("Berlin, Germany", 52.52437, 13.41053)
 
     @Before fun standIn() {
-        Net.fetch = { url, app, _ -> asked += url; assertTrue(app, Regex("MiraLauncher/\\S+ \\(\\+https://miralauncher\\.app\\)").matches(app)); if (down) throw java.io.IOException("down"); answer(url) }
+        Net.fetch = { url, by, _ -> asked += url; assertEquals(url, Net.sender(java.net.URL(url).host), by); if (down) throw java.io.IOException("down"); answer(url) }
         Online.entries.forEach { it.allow(app, false) }
     }
     @After fun back() { Net.fetch = real; Online.entries.forEach { it.allow(app, false) } }
@@ -57,6 +57,17 @@ class OnlineTest {
     }.toByteArray()
 
     private fun wait(until: () -> Boolean) { repeat(100) { settle(); if (until()) return; Thread.sleep(20) }; fail("waited in vain, asked for $asked") }
+
+    /** The map and Wikipedia want to know which app it is. Nobody else is told, and nobody learns the version. */
+    @Test fun onlyThoseWhoDemandItLearnThatItIsMira() {
+        val named = "MiraLauncher (+https://miralauncher.app)"; val plain = "Mozilla/5.0 (Android)"
+        for (h in Online.MAP.hosts + Online.WEATHER.hosts + "en.wikipedia.org" + "de.wikipedia.org") assertEquals(h, named, Net.sender(h))
+        for (h in Online.SUGGEST.hosts - "en.wikipedia.org" + "kagi.example" + "notwikipedia.org" + "wikipedia.org.example") assertEquals(h, plain, Net.sender(h))
+        val by = java.util.Collections.synchronizedList(mutableListOf<String>()); Net.fetch = { u, x, _ -> by += x; engines(u) }
+        Online.SUGGEST.allow(app, true, "duckduckgo.com"); var r: List<String>? = null; Suggest.ask(app, Suggest.ADDRESSES.getValue("DUCKDUCKGO"), "nem") { r = it }; wait { r != null }
+        var icon: ByteArray? = null; SiteIcon.get("wiki.example") { icon = it }; wait { icon != null }
+        assertTrue("$by", by.size > 2 && by.all { it == plain })
+    }
 
     @Test fun nothingWithoutAYes() {
         install("t.a1" to "One"); p[P.cardPlaces] = setOf("DRAWER"); p[P.weatherPlace] = berlin.write(); p[P.mapPlace] = berlin.write()
@@ -268,10 +279,10 @@ class OnlineTest {
 
     @Test fun aSiteGivesItsIconAndNoOtherIsAsked() {
         Net.fetch = { u, _, _ -> asked += u; engines(u) }
-        var icon: ByteArray? = null; SiteIcon.get(app, "wiki.example") { icon = it }; wait { icon != null }
+        var icon: ByteArray? = null; SiteIcon.get("wiki.example") { icon = it }; wait { icon != null }
         assertNotNull(android.graphics.BitmapFactory.decodeByteArray(icon, 0, icon!!.size)); assertTrue("$asked", asked.none { "other.example" in it || it.endsWith("svg") })
         assertEquals("the largest it has", "https://wiki.example/i/touch.png?a=1&b=2", asked.last())
-        var done = false; SiteIcon.get(app, "nothing.example") { done = true; icon = it }; wait { done }; assertNull(icon)
+        var done = false; SiteIcon.get("nothing.example") { done = true; icon = it }; wait { done }; assertNull(icon)
     }
 
     @Test fun everybodyWhoWaitsIsTold() {

@@ -1006,7 +1006,7 @@
     <string name="suggestions_on">Yazdıklarınız şuraya gönderilir: %1$s</string>
     <string name="suggestions_tells">Mira bunun için internete bağlanır.\n\nAramaya yazdıklarınız siz yazarken şuraya gönderilir: %1$s. Yanıt olarak başkalarının yaptığı aramalar gelir. Hizmet, her web sitesi gibi IP adresinizi de görür.\n\nBu, uygulamalar dahil aradığınız her şey için geçerlidir. Mira; telefon numarasına, kargo numarasına veya adrese benzeyenleri göndermez ve başka hiçbir şey göndermez.</string>
     <string name="site_icon">Siteden al</string>
-    <string name="site_icon_tells">Mira, simgeyi şu siteden isteyebilir: %1$s. Bunun için yalnızca bir kez, şimdi internete bağlanır. Site, ziyaret ettiğinizde olduğu gibi IP adresinizi ve isteği Mira’nın yaptığını görür.\n\nYa da telefonunuzdan bir simge seçin.</string>
+    <string name="site_icon_tells">Mira, simgeyi şu siteden isteyebilir: %1$s. Bunun için yalnızca bir kez, şimdi internete bağlanır. Site, ziyaret ettiğinizde olduğu gibi IP adresinizi görür.\n\nYa da telefonunuzdan bir simge seçin.</string>
     <string name="no_site_icon">Orada simge bulunamadı. İnternete bağlı mısınız?</string>
     <string name="new_engine">Yeni arama motoru</string>
     <string name="paste">Yapıştır ve ara</string>

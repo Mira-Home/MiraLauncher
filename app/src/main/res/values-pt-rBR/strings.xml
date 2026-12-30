@@ -1026,7 +1026,7 @@
     <string name="suggestions_on">O que você digita é enviado para %1$s</string>
     <string name="suggestions_tells">O Mira vai ficar on-line para isso.\n\nO que você digita na pesquisa é enviado para %1$s enquanto digita, e a resposta são pesquisas feitas por outras pessoas. O serviço também vê seu endereço IP, como qualquer site.\n\nIsso vale para tudo o que você pesquisa, até apps. O Mira deixa de fora o que parece um número de telefone ou de encomenda ou um endereço, e não envia mais nada.</string>
     <string name="site_icon">Buscar no site</string>
-    <string name="site_icon_tells">O Mira pode pedir o ícone a %1$s. Para isso, fica on-line uma única vez, agora. O site vê seu endereço IP, como quando você o visita, e que é o Mira que está pedindo.\n\nOu escolha um ícone no seu celular.</string>
+    <string name="site_icon_tells">O Mira pode pedir o ícone a %1$s. Para isso, fica on-line uma única vez, agora. O site vê seu endereço IP, como quando você o visita.\n\nOu escolha um ícone no seu celular.</string>
     <string name="no_site_icon">Nenhum ícone encontrado lá. Você está on-line?</string>
     <string name="new_engine">Novo mecanismo de pesquisa</string>
     <string name="paste">Colar e pesquisar</string>

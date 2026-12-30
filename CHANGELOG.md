@@ -30,6 +30,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Other places to search are a grid of icons, like the apps above them. The app store is the first of them instead of having a place of its own. There is one line at
   first, and "More" opens the rest.
 - An address of your own for the web search is a search engine like any other now. Yours has moved into the list.
+- Search engines no longer learn that it is Mira asking for suggestions. The map, the weather and Wikipedia still do, but not which version you have.
 - Folders of the app drawer are edited in a window like the one for apps, with their icon, and it says what each switch is about.
 - In the window for editing an icon, the swipes have a card of their own.
 - Folders with the same name say where they are, such as "Utilities (Games)", wherever you choose from a list.

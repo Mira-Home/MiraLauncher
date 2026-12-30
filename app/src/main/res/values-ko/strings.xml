@@ -986,7 +986,7 @@
     <string name="suggestions_on">입력한 내용이 %1$s(으)로 전송됩니다</string>
     <string name="suggestions_tells">이 기능을 사용하면 Mira가 인터넷에 연결됩니다.\n\n검색창에 입력한 내용은 입력하는 동안 %1$s(으)로 전송되며, 다른 사람들이 검색한 내용이 제안으로 돌아옵니다. 다른 웹사이트와 마찬가지로 IP 주소도 전달됩니다.\n\n앱을 포함해 검색하는 모든 내용에 적용됩니다. 전화번호, 운송장 번호, 주소로 보이는 내용은 보내지 않으며, 그 밖의 정보도 보내지 않습니다.</string>
     <string name="site_icon">사이트에서 가져오기</string>
-    <string name="site_icon_tells">Mira가 %1$s에 아이콘을 요청할 수 있습니다. 이를 위해 지금 한 번만 인터넷에 연결합니다. 사이트를 방문할 때처럼 IP 주소가 전달되고, Mira가 요청했다는 것도 알 수 있습니다.\n\n휴대전화에 있는 아이콘을 선택해도 됩니다.</string>
+    <string name="site_icon_tells">Mira가 %1$s에 아이콘을 요청할 수 있습니다. 이를 위해 지금 한 번만 인터넷에 연결합니다. 사이트를 방문할 때처럼 IP 주소가 전달됩니다.\n\n휴대전화에 있는 아이콘을 선택해도 됩니다.</string>
     <string name="no_site_icon">아이콘을 찾지 못했습니다. 인터넷에 연결되어 있나요?</string>
     <string name="new_engine">새 검색엔진</string>
     <string name="paste">붙여넣고 검색</string>

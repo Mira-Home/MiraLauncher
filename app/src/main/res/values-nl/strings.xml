@@ -1006,7 +1006,7 @@
     <string name="suggestions_on">Wat je typt, gaat naar %1$s</string>
     <string name="suggestions_tells">Mira gaat hiervoor online.\n\nWat je in de zoekbalk typt, wordt tijdens het typen naar %1$s gestuurd. Je krijgt zoekopdrachten van anderen terug. Net als elke website ziet %1$s ook je IP-adres.\n\nDit geldt voor alles wat je zoekt, ook apps. Mira laat weg wat op een telefoonnummer, een pakketnummer of een adres lijkt, en stuurt verder niets.</string>
     <string name="site_icon">Ophalen van de site</string>
-    <string name="site_icon_tells">Mira kan %1$s om het pictogram vragen. Het gaat daarvoor één keer online, en wel nu. De site ziet je IP-adres, net als bij een bezoek, en dat Mira erom vraagt.\n\nOf kies een pictogram op je telefoon.</string>
+    <string name="site_icon_tells">Mira kan %1$s om het pictogram vragen. Het gaat daarvoor één keer online, en wel nu. De site ziet je IP-adres, net als bij een bezoek.\n\nOf kies een pictogram op je telefoon.</string>
     <string name="no_site_icon">Daar is geen pictogram gevonden. Ben je online?</string>
     <string name="new_engine">Nieuwe zoekmachine</string>
     <string name="paste">Plakken en zoeken</string>

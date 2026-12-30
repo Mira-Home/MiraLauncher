@@ -1046,7 +1046,7 @@
     <string name="suggestions_on">To, co wpisujesz, jest wysyłane do: %1$s</string>
     <string name="suggestions_tells">Mira połączy się w tym celu z internetem.\n\nTo, co wpisujesz w wyszukiwarce, jest na bieżąco wysyłane do: %1$s. W odpowiedzi przychodzą wyszukiwania innych osób. Usługa widzi też Twój adres IP, tak jak każda strona internetowa.\n\nDotyczy to wszystkiego, czego szukasz, także aplikacji. Mira pomija to, co wygląda na numer telefonu, numer przesyłki lub adres, i nie wysyła niczego więcej.</string>
     <string name="site_icon">Pobierz ze strony</string>
-    <string name="site_icon_tells">Mira może pobrać ikonę ze strony %1$s. Połączy się w tym celu z internetem tylko raz, teraz. Strona zobaczy Twój adres IP, tak jak przy odwiedzinach, oraz to, że pyta Mira.\n\nMożesz też wybrać ikonę z telefonu.</string>
+    <string name="site_icon_tells">Mira może pobrać ikonę ze strony %1$s. Połączy się w tym celu z internetem tylko raz, teraz. Strona zobaczy Twój adres IP, tak jak przy odwiedzinach.\n\nMożesz też wybrać ikonę z telefonu.</string>
     <string name="no_site_icon">Nie znaleziono tam ikony. Czy masz połączenie z internetem?</string>
     <string name="new_engine">Nowa wyszukiwarka</string>
     <string name="paste">Wklej i szukaj</string>
