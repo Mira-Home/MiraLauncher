@@ -90,8 +90,8 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         if (p[P.cardMedia]) players.zip(shown).filter { it.second != null }.sortedBy { it.second != true }.firstNotNullOfOrNull { (c, on) -> c.metadata?.let { Triple(c, it, on == true) } }?.let { (c, m, on) -> media(c, m, on) }
         weather(); map()
         val all = Card.read(p[P.cards]); if (all.isEmpty()) return
-        val now = Card.Now(LocalTime.now().run { hour * 60 + minute }, headphones(), charging(), wifi(), Card.devices(l), if (all.any { it.shown == Card.SKY }) forecast()?.sky?.name else null)
-        all.forEachIndexed { i, c -> if (!c.empty && c.due(now)) own(c, i) }
+        val now = Card.Now(LocalTime.now().run { hour * 60 + minute }, headphones(), charging(), wifi(), Card.devices(l), if (all.any { it.shown == Card.SKY }) forecast()?.sky?.name else null, java.time.LocalDate.now().dayOfWeek.value)
+        all.forEachIndexed { i, c -> if (!c.empty && !(c.onlyMap && !Online.MAP.allowed(l)) && c.due(now)) own(c, i) }
     }
 
     private fun headphones() = l.getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADPHONES }
@@ -165,13 +165,14 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     private fun map() {
         if (!Online.MAP.allowed(l)) return
         val at = Place.read(p[P.mapPlace]) ?: return
-        card {
-            setOnClickListener { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:${at.lat},${at.lon}?q=${at.lat},${at.lon}(${android.net.Uri.encode(at.name)})")), "")) }
-            addView(words(at.name.substringBefore(","), 16f))
-            // Drawn at half the density, so that names on the map can be read and few tiles are needed.
-            addView(MapPicture(l, at, { seen }) { refresh() }, LayoutParams(LayoutParams.MATCH_PARENT, dp(160)).apply { topMargin = dp(8); bottomMargin = dp(4) })
-            source(R.string.map_source, "https://www.openstreetmap.org/copyright")
-        }
+        card { map(at) }
+    }
+    private fun LinearLayout.map(at: Place) {
+        setOnClickListener { l.actions.open(Launchable.Launch(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:${at.lat},${at.lon}?q=${at.lat},${at.lon}(${android.net.Uri.encode(at.name)})")), "")) }
+        addView(words(at.name.substringBefore(","), 16f))
+        // Drawn at half the density, so that names on the map can be read and few tiles are needed.
+        addView(MapPicture(l, at, { seen }) { refresh() }, LayoutParams(LayoutParams.MATCH_PARENT, dp(160)).apply { topMargin = dp(8); bottomMargin = dp(4) })
+        source(R.string.map_source, "https://www.openstreetmap.org/copyright")
     }
 
     /** Who the data is from, which they ask to be told wherever it shows. */
@@ -194,6 +195,10 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
             addView(words(name, 16f), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         })
         if (c.widget.isNotEmpty()) widget(c, i)
+        if (Online.MAP.allowed(l)) Place.read(c.place)?.let { at ->
+            // What the card opens stays with its name, and the map opens the place.
+            if (childCount == 0) map(at) else addView(LinearLayout(l).apply { orientation = VERTICAL; setPadding(0, dp(8), 0, 0); map(at) })
+        }
         if (c.buttons.isNotEmpty()) addView(LinearLayout(l).apply {
             setPadding(0, dp(8), 0, 0); weightSum = maxOf(4, c.buttons.size).toFloat()
             for (t in c.buttons) addView(LinearLayout(l).apply {

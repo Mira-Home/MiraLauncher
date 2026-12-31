@@ -311,10 +311,10 @@ class Page : PreferenceFragmentCompat() {
             if (slot == WIDGET) {
                 val w = r.data?.getStringExtra(PickerActivity.RESULT_WIDGET) ?: return@registerForActivityResult
                 // Android asks for its consent later, on the card itself.
-                if (c != null && w != c.widget) { dropWidget(c); save(all, i, c.copy(widget = w, widgetId = -1, rows = rowsOf(w))) }
+                if (c != null && w != c.widget) { dropWidget(c); save(i) { copy(widget = w, widgetId = -1, rows = rowsOf(w)) } }
             } else if (r.resultCode == android.app.Activity.RESULT_OK && c != null) {
                 val t = Launchable.parse(r.data?.getStringExtra(PickerActivity.RESULT_TARGET))
-                save(all, i, if (slot < 0) c.copy(main = t) else c.copy(buttons = c.buttons.toMutableList().apply { if (slot < size) removeAt(slot); t?.let { add(minOf(slot, size), it) } }))
+                save(i) { if (slot < 0) copy(main = t) else copy(buttons = c.buttons.toMutableList().apply { if (slot < size) removeAt(slot); t?.let { add(minOf(slot, size), it) } }) }
             }
             return@registerForActivityResult
         }
@@ -1385,14 +1385,15 @@ class Page : PreferenceFragmentCompat() {
     private val BEGINNING = Regex("[a-z][a-z0-9+.-]*://", RegexOption.IGNORE_CASE)
     private val TWICE = Regex("\\s*https://\\s*([a-z][a-z0-9+.-]*://.*)", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 
-    private fun save(all: List<Card>, i: Int, c: Card) { p[P.cards] = Card.write(all.toMutableList().apply { this[i] = c }); reload() }
+    /** Changes a card as it is by now, and only what [change] is about. */
+    private fun save(i: Int, change: Card.() -> Card) { val all = Card.read(p[P.cards]).toMutableList(); all[i] = all.getOrNull(i)?.change() ?: return; p[P.cards] = Card.write(all); reload() }
 
     private fun cards() {
         many(P.cardPlaces, str(R.string.card_places), mapOf("DRAWER" to str(R.string.action_app_drawer), "SEARCH" to str(R.string.search))); note(str(R.string.cards_note))
         section(str(R.string.own_cards)) {
             val all = Card.read(p[P.cards]); val c = ctx
             // A line for each. What it consists of is on its own page.
-            all.forEachIndexed { i, x -> link(x.title.ifEmpty { str(R.string.card_n, i + 1) }, if (x.empty) str(R.string.card_empty) else if (x.main == null) whenShown(x) else str(R.string.card_line, PickerActivity.describe(c, x.main), whenShown(x))) { go("$CARD$i") }.apply {
+            all.forEachIndexed { i, x -> link(x.title.ifEmpty { (if (x.onlyMap) Place.read(x.place)?.name else null) ?: str(R.string.card_n, i + 1) }, if (x.empty) str(R.string.card_empty) else if (x.main == null) schedule(x) else str(R.string.card_line, PickerActivity.describe(c, x.main), schedule(x))) { go("$CARD$i") }.apply {
                 x.main?.let(app.icons::of).let { if (it == null) setIcon(R.drawable.ic_page_cards) else icon = android.graphics.drawable.BitmapDrawable(resources, it) }; isIconSpaceReserved = true
             } }
             link(str(R.string.new_card), str(R.string.new_card_about)) { p[P.cards] = Card.write(all + Card()); go("$CARD${all.size}") }
@@ -1511,6 +1512,11 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private val cardTimes by lazy { linkedMapOf(Card.ALWAYS to str(R.string.card_always), Card.HOURS to str(R.string.card_hours), Card.HEADPHONES to str(R.string.card_headphones), Card.DEVICE to str(R.string.card_device), Card.WIFI to str(R.string.card_wifi), Card.SKY to str(R.string.card_sky), Card.CHARGING to str(R.string.card_charging)) }
+    /** The days of a week, from the one it begins with where the user is. */
+    private val week get() = java.time.temporal.WeekFields.of(ctx.resources.configuration.locales[0]).firstDayOfWeek.let { f -> List(7) { f.plus(it.toLong()) } }
+    private fun dayName(d: java.time.DayOfWeek, how: java.time.format.TextStyle) = d.getDisplayName(how, ctx.resources.configuration.locales[0])
+    private fun daysOf(x: Card) = week.filter { it.value in x.days }.joinToString { dayName(it, java.time.format.TextStyle.SHORT_STANDALONE) }
+    private fun schedule(x: Card) = listOf(whenShown(x), daysOf(x)).filter { it.isNotEmpty() }.joinToString(" · ")
     private fun whenShown(x: Card) = when (x.shown) {
         Card.HOURS -> str(R.string.card_between, clock(x.from), clock(x.to)); Card.DEVICE -> str(R.string.card_device_is, x.having)
         Card.SKY -> str(R.string.card_sky_is, Signs.SKY.entries.firstOrNull { it.key.name == x.having }?.let { str(it.value) }.orEmpty())
@@ -1530,7 +1536,7 @@ class Page : PreferenceFragmentCompat() {
         link(str(R.string.card_title), card.title.ifEmpty { str(R.string.none) }) {
             val field = TextField(c).apply { setText(card.title); setSingleLine() }
             Question(c).setTitle(str(R.string.card_title)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok) { _, _ -> save(all, i, card.copy(title = field.text.toString().trim())); (activity as? SettingsScreen)?.retitle() }.show()
+                .setPositiveButton(android.R.string.ok) { _, _ -> save(i) { copy(title = field.text.toString().trim()) }; (activity as? SettingsScreen)?.retitle() }.show()
         }
         link(str(R.string.card_shown), whenShown(card)) {
             Question(c).setTitle(str(R.string.card_shown)).setItems(cardTimes.values.toTypedArray()) { _, k ->
@@ -1538,21 +1544,31 @@ class Page : PreferenceFragmentCompat() {
                 if (kind == Card.DEVICE) {
                     val there = Card.devices(c).toTypedArray()
                     if (there.isEmpty()) Question(c).setTitle(str(R.string.card_device)).setMessage(str(R.string.card_device_none)).setPositiveButton(android.R.string.ok, null).show()
-                    else Question(c).setTitle(str(R.string.card_device)).setItems(there) { _, n -> save(all, i, card.copy(shown = kind, having = there[n])) }.show()
+                    else Question(c).setTitle(str(R.string.card_device)).setItems(there) { _, n -> save(i) { copy(shown = kind, having = there[n]) } }.show()
                 } else if (kind == Card.SKY) {
                     val skies = Signs.SKY.entries.toList()
                     if (!WeatherFrom.sky(c)) Question(c).setTitle(str(R.string.card_sky)).setMessage(str(R.string.card_sky_needs)).setPositiveButton(android.R.string.ok, null).show()
-                    else Question(c).setTitle(str(R.string.card_sky)).setItems(skies.map { str(it.value) }.toTypedArray()) { _, n -> save(all, i, card.copy(shown = kind, having = skies[n].key.name)) }.show()
-                } else if (kind != Card.HOURS) save(all, i, card.copy(shown = kind)) else {
+                    else Question(c).setTitle(str(R.string.card_sky)).setItems(skies.map { str(it.value) }.toTypedArray()) { _, n -> save(i) { copy(shown = kind, having = skies[n].key.name) } }.show()
+                } else if (kind != Card.HOURS) save(i) { copy(shown = kind) } else {
                     val h24 = android.text.format.DateFormat.is24HourFormat(c)
                     fun ask(title: Int, m: Int, then: (Int) -> Unit) = if (!isAdded) Unit else android.app.TimePickerDialog(c, { _, h, min -> then(h * 60 + min) }, m / 60, m % 60, h24).apply { setTitle(str(title)) }.over(c).show()
-                    ask(R.string.from, card.from) { a -> ask(R.string.until, card.to) { b -> save(all, i, card.copy(shown = kind, from = a, to = b)) } }
+                    ask(R.string.from, card.from) { a -> ask(R.string.until, card.to) { b -> save(i) { copy(shown = kind, from = a, to = b) } } }
                 }
             }.show()
         }
+        link(str(R.string.card_days), daysOf(card).ifEmpty { str(R.string.card_every_day) }) {
+            val on = week.map { card.days.isEmpty() || it.value in card.days }.toBooleanArray()
+            Question(c).setTitle(str(R.string.card_days)).setMultiChoiceItems(week.map { dayName(it, java.time.format.TextStyle.FULL_STANDALONE) }.toTypedArray(), on) { _, k, x -> on[k] = x }.setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok) { _, _ -> save(i) { copy(days = week.filterIndexed { k, _ -> on[k] }.map { it.value }.toSet().takeIf { it.size < 7 }.orEmpty()) } }.show()
+        }
         link(str(R.string.card_opens), PickerActivity.describe(c, card.main)) { choose(-1) }
+        val at = Place.read(card.place)
+        link(str(R.string.map), if (at == null) str(R.string.none) else if (Online.MAP.allowed(c)) at.name else at.name + " · " + str(R.string.off)) {
+            fun find() = GoOnline.may(c, Online.MAP, R.string.map, R.string.map_tells) { GoOnline.place(c, Online.MAP, { isAdded && !isStateSaved }) { save(i) { copy(place = it.write()) } } }
+            if (at == null) find() else Question(c).setTitle(str(R.string.map)).setItems(arrayOf(str(R.string.choose_place), str(R.string.none))) { _, k -> if (k == 0) find() else save(i) { copy(place = "") } }.show()
+        }
         link(str(R.string.card_widget), widgetName(card.widget)) { pendingCard = intArrayOf(i, WIDGET); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.WIDGET).putExtra(PickerActivity.EXTRA_NOW, card.widget)) }
-        if (card.widget.isNotEmpty()) { val rows = Array(6) { count(R.plurals.n_rows, it + 1) }; link(str(R.string.card_widget_height), rows[card.rows - 1]) { Question(c).setTitle(str(R.string.card_widget_height)).setItems(rows) { _, n -> save(all, i, card.copy(rows = n + 1)) }.show() } }
+        if (card.widget.isNotEmpty()) { val rows = Array(6) { count(R.plurals.n_rows, it + 1) }; link(str(R.string.card_widget_height), rows[card.rows - 1]) { Question(c).setTitle(str(R.string.card_widget_height)).setItems(rows) { _, n -> save(i) { copy(rows = n + 1) } }.show() } }
         section(str(R.string.card_buttons)) {
             card.buttons.forEachIndexed { n, b -> link(str(R.string.button_n, n + 1), PickerActivity.describe(c, b)) { choose(n) } }
             if (card.buttons.size < Card.MAX_BUTTONS) link(str(R.string.add_button)) { choose(card.buttons.size) }

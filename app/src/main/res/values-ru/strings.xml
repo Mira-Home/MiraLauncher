@@ -1127,6 +1127,8 @@
     <string name="card_always">Всегда</string>
     <string name="card_hours">В промежутке времени</string>
     <string name="card_between">С %1$s до %2$s</string>
+    <string name="card_days">Дни</string>
+    <string name="card_every_day">Каждый день</string>
     <string name="card_headphones">Пока подключены наушники</string>
     <string name="card_charging">Во время зарядки</string>
     <string name="from">С</string>

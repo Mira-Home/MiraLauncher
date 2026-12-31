@@ -141,6 +141,8 @@ class ChangesTest {
             a.supportFragmentManager.beginTransaction().replace(android.R.id.content, page).commitNow()
             fun all(g: PreferenceGroup): List<Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is PreferenceGroup) all(it) else listOf(it) }
             val lines = all(page.preferenceScreen).filter { it.onPreferenceClickListener != null }
+                // A card that was deleted stays so, whatever is answered after that.
+                .filter { it.title != app.getString(R.string.remove_card) }
             val asked = lines.mapNotNull { x -> ShadowDialog.reset(); x.onPreferenceClickListener!!.onPreferenceClick(x); ShadowDialog.getLatestDialog() }
             a.supportFragmentManager.executePendingTransactions(); a.supportFragmentManager.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
             a.supportFragmentManager.beginTransaction().replace(android.R.id.content, androidx.fragment.app.Fragment()).commitNow()

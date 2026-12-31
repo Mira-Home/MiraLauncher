@@ -40,6 +40,7 @@ lines that were added since the one before it, and a release lists all of its se
 - That page can also show your most used shortcuts, one to four rows of apps, and a color of its own. It can open the search right away, and slide over the home screen
   instead of pushing it aside.
 - The feed of another app can come after Mira's own page, one more swipe away, and can be told to be light or dark.
+- Cards you make can show on certain days of the week only, and can have a map of a place, as many as you like: Settings › Cards.
 - Dark mode can go from sunset to sunrise. Mira works out the times from the time zone of your phone, so it does not need your location.
 - Mira takes all of these over from Nova.
 - The arrow beside a search suggestion puts it into the search field, so that you can add to it before you search.
@@ -96,6 +97,7 @@ lines that were added since the one before it, and a release lists all of its se
 - "Done" in the window for editing an app could take a moment.
 - An import could bring a search engine that Mira has itself, which was then there twice.
 - Imports from Nova: "Allow Home screen rotation" was taken for off when it was on.
+- Deleting a card while a question about it was open could bring it back.
 - The feed of another app could stay away after Mira started, if that app was very quick to answer.
 
 ## 0.5.1

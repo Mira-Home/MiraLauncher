@@ -1087,6 +1087,8 @@
     <string name="card_always">Her zaman</string>
     <string name="card_hours">Belirli saatler arasında</string>
     <string name="card_between">%1$s - %2$s</string>
+    <string name="card_days">Günler</string>
+    <string name="card_every_day">Her gün</string>
     <string name="card_headphones">Kulaklık bağlıyken</string>
     <string name="card_charging">Şarj olurken</string>
     <string name="from">Başlangıç</string>

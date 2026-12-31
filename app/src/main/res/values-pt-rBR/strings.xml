@@ -1107,6 +1107,8 @@
     <string name="card_always">Sempre</string>
     <string name="card_hours">Entre dois horários</string>
     <string name="card_between">Das %1$s às %2$s</string>
+    <string name="card_days">Dias</string>
+    <string name="card_every_day">Todos os dias</string>
     <string name="card_headphones">Com fones de ouvido conectados</string>
     <string name="card_charging">Durante o carregamento</string>
     <string name="from">De</string>

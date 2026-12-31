@@ -1087,6 +1087,8 @@
     <string name="card_always">हमेशा</string>
     <string name="card_hours">दो समय के बीच</string>
     <string name="card_between">%1$s से %2$s तक</string>
+    <string name="card_days">दिन</string>
+    <string name="card_every_day">हर दिन</string>
     <string name="card_headphones">जब हेडफ़ोन कनेक्ट हों</string>
     <string name="card_charging">चार्ज होते समय</string>
     <string name="from">इस समय से</string>

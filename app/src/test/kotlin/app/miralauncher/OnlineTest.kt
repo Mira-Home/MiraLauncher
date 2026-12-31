@@ -3,11 +3,13 @@ package app.miralauncher
 import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import androidx.test.core.app.ActivityScenario
+import app.miralauncher.ui.MapPicture
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.install
 import app.miralauncher.TestPhone.launcher
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
 import app.miralauncher.icons.Moving
 import app.miralauncher.icons.WeatherIcons
@@ -311,6 +313,14 @@ class OnlineTest {
             a.openDrawer(); wait { a.picture("card-map"); asked.isNotEmpty() && java.io.File(app.cacheDir, "online/MAP").listFiles().orEmpty().size == asked.size }; a.picture("card-map")
             assertTrue("\u00a9\ufe0e OpenStreetMap contributors" in a.texts()); assertTrue("$asked", asked.size <= 6 && asked.toSet().size == asked.size); assertTrue("$asked", asked.all { it.startsWith("https://tile.openstreetmap.org/14/") })
         }
+    }
+
+    /** Any card can have a map, but shows none before the user has agreed to that. */
+    @Test fun aCardCanHaveAMap() {
+        install("t.a1" to "One"); p[P.cardPlaces] = setOf("DRAWER"); val on = Card(place = berlin.write()); p[P.cards] = Card.write(listOf(on, Card(title = "Gym", place = berlin.copy(name = "Pool, Town").write())))
+        launcher { a -> a.openDrawer(); settle(); assertEquals("only what has more than a map", 0, a.shown().count { it is MapPicture }); assertTrue("Gym" in a.texts()); assertEquals(emptyList<String>(), asked) }
+        Online.MAP.allow(app, true)
+        launcher { a -> a.openDrawer(); settle(); a.picture("card-maps"); assertEquals(2, a.shown().count { it is MapPicture }); assertTrue("Pool" in a.texts()) }
     }
 
     /** The number for Berlin was worked out apart from Mira's code, with the formula in OpenStreetMap's wiki. */

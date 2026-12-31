@@ -1107,6 +1107,8 @@
     <string name="card_always">Uvijek</string>
     <string name="card_hours">Između dvaju vremena</string>
     <string name="card_between">Od %1$s do %2$s</string>
+    <string name="card_days">Dani</string>
+    <string name="card_every_day">Svaki dan</string>
     <string name="card_headphones">Dok su slušalice povezane</string>
     <string name="card_charging">Tijekom punjenja</string>
     <string name="from">Od</string>

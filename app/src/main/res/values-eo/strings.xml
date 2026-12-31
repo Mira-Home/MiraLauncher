@@ -1087,6 +1087,8 @@
     <string name="card_always">Ĉiam</string>
     <string name="card_hours">Inter du horoj</string>
     <string name="card_between">%1$s ĝis %2$s</string>
+    <string name="card_days">Tagoj</string>
+    <string name="card_every_day">Ĉiutage</string>
     <string name="card_headphones">Dum kapaŭskultiloj estas konektitaj</string>
     <string name="card_charging">Dum ŝargado</string>
     <string name="from">De</string>

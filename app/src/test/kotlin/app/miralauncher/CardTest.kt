@@ -58,8 +58,15 @@ class CardTest {
         assertTrue(Card(shown = Card.HEADPHONES).due(Card.Now(0, true, false))); assertFalse(Card(shown = Card.HEADPHONES).due(Card.Now(0, false, true))); assertTrue(Card(shown = Card.CHARGING).due(Card.Now(0, false, true))); assertTrue(Card().due(Card.Now(0, false, false)))
     }
 
+    /** Hours that run past midnight belong to the day on which they began. */
+    @Test fun aCardKnowsItsDays() {
+        val work = Card(days = setOf(1, 5)); assertTrue(work.due(Card.Now(0, day = 1))); assertFalse(work.due(Card.Now(0, day = 6))); assertTrue(Card().due(Card.Now(0, day = 6)))
+        val late = Card(shown = Card.HOURS, from = 22 * 60, to = 6 * 60, days = setOf(5, 7))
+        for ((day, hour, on) in listOf(Triple(5, 23, true), Triple(6, 3, true), Triple(5, 3, false), Triple(6, 23, false), Triple(1, 3, true), Triple(7, 3, false))) assertEquals("$day $hour", on, late.due(Card.Now(hour * 60, day = day)))
+    }
+
     @Test fun cardsAreKept() {
-        val all = listOf(Card("Train, \"home\"", target("t.a"), listOf(target("t.b"), Launchable.Do(Action.APP_DRAWER)), Card.HOURS, 60, 120), Card())
+        val all = listOf(Card("Train, \"home\"", target("t.a"), listOf(target("t.b"), Launchable.Do(Action.APP_DRAWER)), Card.HOURS, 60, 120), Card(days = setOf(2, 7), place = "x"), Card())
         assertEquals(all, Card.read(Card.write(all))); assertEquals("", Card.write(emptyList())); assertEquals(emptyList<Card>(), Card.read("nonsense"))
     }
 

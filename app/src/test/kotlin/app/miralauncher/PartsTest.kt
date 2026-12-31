@@ -185,4 +185,15 @@ class PartsTest {
             assertTrue(e, moved || e == "SIMPLE"); PageEffects.apply(e, v, 0f, 400f); assertTrue(e, v.matrix.isIdentity && v.alpha == 1f && v.translationZ == 0f)
         }
     }
+
+    /** The days are ticked, and all of them ticked is the same as no choice. */
+    @Test fun aCardsDaysAreChosen() {
+        p[P.cards] = Card.write(listOf(Card("Mine")))
+        fun days(vararg tap: Int): Set<Int> { page("cards") { a, tap1 -> tap1("Mine")
+            tap1(app.getString(R.string.card_days)); val d = ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog; d.window!!.decorView.picture("card-days"); assertEquals(7, d.listView.count)
+            for (k in tap) d.listView.performItemClick(null, k, k.toLong()); d.getButton(-1).performClick(); settle(); a.window.decorView.picture("card-page") }
+            return Card.read(p[P.cards]).single().days }
+        // The week begins on Sunday in the United States.
+        assertEquals(setOf(1, 2, 3, 4, 5), days(0, 6)); assertEquals(emptySet<Int>(), days(0, 6))
+    }
 }

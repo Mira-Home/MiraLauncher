@@ -1067,6 +1067,8 @@
     <string name="card_always">Selalu</string>
     <string name="card_hours">Antara dua waktu</string>
     <string name="card_between">%1$s sampai %2$s</string>
+    <string name="card_days">Hari</string>
+    <string name="card_every_day">Setiap hari</string>
     <string name="card_headphones">Saat headphone terhubung</string>
     <string name="card_charging">Saat mengisi daya</string>
     <string name="from">Dari</string>

@@ -1167,6 +1167,8 @@
     <string name="card_always">دائمًا</string>
     <string name="card_hours">بين وقتين</string>
     <string name="card_between">من %1$s إلى %2$s</string>
+    <string name="card_days">الأيام</string>
+    <string name="card_every_day">كل يوم</string>
     <string name="card_headphones">أثناء توصيل سماعات الرأس</string>
     <string name="card_charging">أثناء الشحن</string>
     <string name="from">من</string>

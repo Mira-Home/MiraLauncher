@@ -1278,6 +1278,8 @@
     <string name="card_always">Always</string>
     <string name="card_hours">Between two times</string>
     <string name="card_between">From %1$s until %2$s</string>
+    <string name="card_days">Days</string>
+    <string name="card_every_day">Every day</string>
     <string name="card_headphones">While headphones are connected</string>
     <string name="card_charging">While charging</string>
     <string name="from">From</string>

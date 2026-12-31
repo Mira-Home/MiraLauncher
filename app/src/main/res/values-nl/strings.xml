@@ -1087,6 +1087,8 @@
     <string name="card_always">Altijd</string>
     <string name="card_hours">Tussen twee tijden</string>
     <string name="card_between">Van %1$s tot %2$s</string>
+    <string name="card_days">Dagen</string>
+    <string name="card_every_day">Elke dag</string>
     <string name="card_headphones">Als er een koptelefoon is verbonden</string>
     <string name="card_charging">Tijdens het opladen</string>
     <string name="from">Van</string>

@@ -12,15 +12,21 @@ data class Card(val title: String = "", val main: Launchable? = null, val button
     /** The device or the kind of weather that [shown] waits for. */
     val having: String = "",
     /** A widget on the card, its number once Android has allowed it, and its height in rows of 72 dp. */
-    val widget: String = "", val widgetId: Int = -1, val rows: Int = 2) {
+    val widget: String = "", val widgetId: Int = -1, val rows: Int = 2,
+    /** The days it shows on, 1 for Monday to 7 for Sunday. None means all of them. */
+    val days: Set<Int> = emptySet(),
+    /** A place to show on a map, as [app.miralauncher.online.Place] writes it. */
+    val place: String = "") {
     /** What is going on around the phone. [sky] is the weather, if Mira may ask for it. */
-    class Now(val minute: Int, val headphones: Boolean = false, val charging: Boolean = false, val wifi: Boolean = false, val devices: Set<String> = emptySet(), val sky: String? = null)
+    class Now(val minute: Int, val headphones: Boolean = false, val charging: Boolean = false, val wifi: Boolean = false, val devices: Set<String> = emptySet(), val sky: String? = null, /** 1 for Monday. */ val day: Int = 1)
 
     /** Whether there is nothing on it yet. */
-    val empty get() = title.isBlank() && main == null && buttons.isEmpty() && widget.isEmpty()
+    val empty get() = title.isBlank() && main == null && buttons.isEmpty() && widget.isEmpty() && place.isEmpty()
+    /** Whether there is nothing on it without its map. */
+    val onlyMap get() = place.isNotEmpty() && copy(place = "").empty
 
-    /** Whether it belongs on the screen. Hours may run past midnight. */
-    fun due(now: Now) = when (shown) {
+    /** Whether it belongs on the screen. Hours may run past midnight, and then belong to the day they began on. */
+    fun due(now: Now) = (days.isEmpty() || (if (shown == HOURS && from > to && now.minute < to) (now.day + 5) % 7 + 1 else now.day) in days) && when (shown) {
         HOURS -> if (from <= to) now.minute in from until to else now.minute >= from || now.minute < to
         HEADPHONES -> now.headphones
         CHARGING -> now.charging
@@ -44,14 +50,15 @@ data class Card(val title: String = "", val main: Launchable? = null, val button
         fun unbound(s: String) = write(read(s).map { it.copy(widgetId = -1) })
 
         fun write(all: List<Card>): String = if (all.isEmpty()) "" else JSONArray(all.map { c ->
-            JSONObject().put("title", c.title).put("main", c.main?.serialize().orEmpty()).put("buttons", JSONArray(c.buttons.map { it.serialize() })).put("shown", c.shown).put("from", c.from).put("to", c.to).put("having", c.having).put("widget", c.widget).put("widgetId", c.widgetId).put("rows", c.rows)
+            JSONObject().put("title", c.title).put("main", c.main?.serialize().orEmpty()).put("buttons", JSONArray(c.buttons.map { it.serialize() })).put("shown", c.shown).put("from", c.from).put("to", c.to).put("having", c.having).put("days", c.days.sorted().joinToString("")).put("place", c.place).put("widget", c.widget).put("widgetId", c.widgetId).put("rows", c.rows)
         }).toString()
 
         fun read(s: String): List<Card> = if (s.isEmpty()) emptyList() else try {
             val a = JSONArray(s)
             (0 until a.length()).map(a::getJSONObject).map { o ->
                 val b = o.optJSONArray("buttons") ?: JSONArray()
-                Card(o.optString("title"), Launchable.parse(o.optString("main")), (0 until b.length()).mapNotNull { Launchable.parse(b.optString(it)) }.take(MAX_BUTTONS), o.optString("shown", ALWAYS), o.optInt("from"), o.optInt("to"), o.optString("having"), o.optString("widget"), o.optInt("widgetId", -1), o.optInt("rows", 2).coerceIn(1, 6))
+                Card(o.optString("title"), Launchable.parse(o.optString("main")), (0 until b.length()).mapNotNull { Launchable.parse(b.optString(it)) }.take(MAX_BUTTONS), o.optString("shown", ALWAYS), o.optInt("from"), o.optInt("to"), o.optString("having"), o.optString("widget"), o.optInt("widgetId", -1), o.optInt("rows", 2).coerceIn(1, 6),
+                    days = o.optString("days").mapNotNull { it.digitToIntOrNull()?.takeIf { d -> d in 1..7 } }.toSet(), place = o.optString("place"))
             }
         } catch (_: JSONException) { emptyList() }
     }

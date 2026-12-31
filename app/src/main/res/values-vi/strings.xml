@@ -1067,6 +1067,8 @@
     <string name="card_always">Luôn luôn</string>
     <string name="card_hours">Trong khoảng thời gian</string>
     <string name="card_between">%1$s đến %2$s</string>
+    <string name="card_days">Ngày</string>
+    <string name="card_every_day">Hằng ngày</string>
     <string name="card_headphones">Khi tai nghe đang kết nối</string>
     <string name="card_charging">Khi đang sạc</string>
     <string name="from">Từ</string>

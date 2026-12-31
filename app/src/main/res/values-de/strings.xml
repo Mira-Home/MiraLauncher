@@ -1087,6 +1087,8 @@
     <string name="card_always">Immer</string>
     <string name="card_hours">Zwischen zwei Uhrzeiten</string>
     <string name="card_between">Von %1$s bis %2$s</string>
+    <string name="card_days">Tage</string>
+    <string name="card_every_day">Jeden Tag</string>
     <string name="card_headphones">Solange Kopfhörer verbunden sind</string>
     <string name="card_charging">Beim Laden</string>
     <string name="from">Von</string>

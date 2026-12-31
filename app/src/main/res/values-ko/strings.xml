@@ -1067,6 +1067,8 @@
     <string name="card_always">항상</string>
     <string name="card_hours">시간대</string>
     <string name="card_between">%1$s~%2$s</string>
+    <string name="card_days">요일</string>
+    <string name="card_every_day">매일</string>
     <string name="card_headphones">헤드폰이 연결된 동안</string>
     <string name="card_charging">충전 중</string>
     <string name="from">시작</string>

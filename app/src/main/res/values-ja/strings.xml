@@ -1067,6 +1067,8 @@
     <string name="card_always">常に</string>
     <string name="card_hours">時間帯</string>
     <string name="card_between">%1$s~%2$s</string>
+    <string name="card_days">曜日</string>
+    <string name="card_every_day">毎日</string>
     <string name="card_headphones">ヘッドフォンの接続中</string>
     <string name="card_charging">充電中</string>
     <string name="from">開始</string>

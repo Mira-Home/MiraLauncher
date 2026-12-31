@@ -1067,6 +1067,8 @@
     <string name="card_always">始终</string>
     <string name="card_hours">时间段内</string>
     <string name="card_between">%1$s 至 %2$s</string>
+    <string name="card_days">星期</string>
+    <string name="card_every_day">每天</string>
     <string name="card_headphones">连接耳机时</string>
     <string name="card_charging">充电时</string>
     <string name="from">从</string>
