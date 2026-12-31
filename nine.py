@@ -69,12 +69,15 @@ def seek(name, slide=False):
     return None
 def folder_at(): return next((mid(box(n)) for n in mine(tree()) if 'folder' in (n.get('resource-id') + label(n)).lower()), None)
 VIEWS = ['home', 'home, next page', 'drawer', 'drawer, scrolled', 'drawer, swiped aside', 'menu', 'folder', 'search']
+def quiet():
+    """The drawer can open with the keyboard, and a swipe across that would type."""
+    if 'mInputShown=true' in sh('dumpsys input_method | grep mInputShown'): d.press('back'); time.sleep(.7)
 def look():
     out = {}
     home(); out['home'] = pic(); f = folder_at()
     d.swipe(int(W*.85), int(H*.4), int(W*.15), int(H*.4), .1); time.sleep(1); out['home, next page'] = pic()
-    drawer(); out['drawer'] = pic(); d.swipe(W//2, int(H*.75), W//2, int(H*.4), .3); time.sleep(.9); out['drawer, scrolled'] = pic()
-    drawer(); d.swipe(int(W*.85), int(H*.5), int(W*.15), int(H*.5), .1); time.sleep(1); out['drawer, swiped aside'] = pic()
+    drawer(); out['drawer'] = pic(); quiet(); d.swipe(W//2, int(H*.75), W//2, int(H*.4), .3); time.sleep(.9); out['drawer, scrolled'] = pic()
+    drawer(); quiet(); d.swipe(int(W*.85), int(H*.5), int(W*.15), int(H*.5), .1); time.sleep(1); out['drawer, swiped aside'] = pic()
     home(); n = next((n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) in ('Phone', 'Messages', 'Chrome', 'Gmail')), None)
     if n is not None: d.long_click(*mid(box(n)), .9); time.sleep(1); out['menu'] = pic()
     home()
@@ -144,7 +147,7 @@ def page(path, state, trail, only=None, depth=0, split=False):
             if not b: say('  *', t, '=> not found again'); continue
             old = prefs(); d.click(*mid(b)); time.sleep(1.2); r = tree(); f = focus(); T = texts(r)
             if N not in f and 'Pop-Up' not in f: say('  *', t, '=> OPENS', f); record(f'{name}, {t}', wait=0); d.press('back'); dirty = True; continue
-            opts = [x for x in row_list(r) if x[0] not in known and not re.fullmatch('(?i)cancel|ok|done|back|close|navigate up', x[0]) and not VALUE.fullmatch(x[0])]
+            opts = [x for x in row_list(r) if x[0] not in known and not re.fullmatch('(?i)cancel|ok|done|back|close|navigate up|decrease|increase', x[0]) and not VALUE.fullmatch(x[0])]
             me = next((x for x in row_list(r) if x[0] == t), None)
             if me and ck is not None and me[3] not in (None, ck):
                 say('  *', t, '=> SWITCH, was', ck); got = after(f'{name} - {t} = {me[3]}', path, state, words, old); follow(f'{t}={me[3]}', got); continue
@@ -160,7 +163,7 @@ def page(path, state, trail, only=None, depth=0, split=False):
             for _ in range(6): # a longer list than fits
                 d.swipe(W//2, int(H*.62), W//2, int(H*.42), .3); time.sleep(.5); q = tree(); c = texts(q)
                 if c == a: break
-                a = c; more += [x for x in row_list(q) if x[0] not in known and x[0] not in [y[0] for y in more] and not re.fullmatch('(?i)cancel|ok|done|back|close|navigate up', x[0]) and not VALUE.fullmatch(x[0])]
+                a = c; more += [x for x in row_list(q) if x[0] not in known and x[0] not in [y[0] for y in more] and not re.fullmatch('(?i)cancel|ok|done|back|close|navigate up|decrease|increase', x[0]) and not VALUE.fullmatch(x[0])]
             was = next((x[0] for x in more if x[3] == 'true'), None); say('  *', t, '=> CHOICES', [x[0] for x in more], 'was', was)
             for o in more[:16]:
                 if o[0] == was: continue

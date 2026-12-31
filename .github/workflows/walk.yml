@@ -6,10 +6,10 @@ jobs:
   walk:
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 7
       matrix:
         nova: [9]
-        part: ["Folders|1/2", "App drawer|0/3|Tab bar placement=Top;App drawer style=Horizontal", "Home screen > Dock|0/2"]
+        part: ["App drawer|0/4", "App drawer|1/4", "App drawer|2/4", "App drawer|3/4", "App drawer|0/3|Tab bar placement=Top;App drawer style=Horizontal", "App drawer|1/3|Tab bar placement=Top;App drawer style=Horizontal", "App drawer|2/3|Tab bar placement=Top;App drawer style=Horizontal", "App drawer|0/1|Tab bar placement=Top;App drawer style=List", "Folders|0/2", "Folders|1/2", "Home screen|0/3", "Home screen|1/3", "Home screen|2/3", "Home screen > Dock|0/2", "Home screen > Dock|1/2", "Look & feel|0/2", "Look & feel|1/2", "Night mode", "Search|0/2", "Search|1/2", "Notification badges", "Integrations", "Nova Now", "Gestures & inputs|0/2", "Gestures & inputs|1/2", "Advanced", "Backup & restore", "top", "touch start", "touch home", "touch icons", "touch drawer", "touch search", "touch widgets"]
     runs-on: ubuntu-latest
     timeout-minutes: 200
     steps:
