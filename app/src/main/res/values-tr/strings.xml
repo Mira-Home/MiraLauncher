@@ -951,6 +951,7 @@
     <string name="search_history_about">Siz yazmadan önce son aramalarınızı yeniden önerir. Bu telefonda kalırlar ve hiçbir yedekte bulunmazlar.</string>
     <string name="recent_searches">Son aramalar</string>
     <string name="forget_searches">Son aramaları unut</string>
+    <string name="take_suggestion">“%1$s” öğesini arama alanına koy</string>
     <string name="private_keyboard">Gizli klavye</string>
     <string name="private_keyboard_about">Klavyeden, aramada yazdıklarınızı hatırlamamasını ister. Her klavye buna uymaz</string>
     <string name="feed_anywhere">Akışı her sayfadan aç</string>

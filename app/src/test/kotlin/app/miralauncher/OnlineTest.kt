@@ -260,6 +260,8 @@ class OnlineTest {
             assertEquals(listOf("https://duckduckgo.com/ac/?q=nem&type=list"), asked); assertTrue("four, and none twice", a.texts().containsAll(listOf("nemo", "nemesis", "nemotron", "nemea")) && "nematode" !in a.texts() && "Nemo" !in a.texts())
             for (x in listOf("n", "+49 30 123456", "1Z999AA10123456784", "me@example.com", "12+3")) { field.setText(x); settle(); Thread.sleep(30); settle() }
             assertEquals("none of that is sent", 1, asked.size)
+            field.setText("nem"); wait { "nemesis" in a.texts() }; TestPhone.run { a.shown().first { it.contentDescription == app.getString(R.string.take_suggestion, "nemotron") } }.performClick()
+            assertEquals("it can be added to", "nemotron", field.text.toString()); assertEquals(8, field.selectionStart)
             field.setText("nem"); wait { "nemesis" in a.texts() }; TestPhone.run { a.press("nemesis") }
             assertEquals("https://duckduckgo.com/?q=nemesis", generateSequence { org.robolectric.Shadows.shadowOf(a).nextStartedActivity }.last().dataString)
         }

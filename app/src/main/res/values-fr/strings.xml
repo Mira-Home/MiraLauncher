@@ -969,6 +969,7 @@
     <string name="search_history_about">Propose à nouveau vos dernières recherches avant la saisie. Elles restent sur ce téléphone et ne figurent dans aucune sauvegarde.</string>
     <string name="recent_searches">Recherches récentes</string>
     <string name="forget_searches">Oublier les recherches récentes</string>
+    <string name="take_suggestion">Mettre « %1$s » dans le champ de recherche</string>
     <string name="private_keyboard">Clavier en navigation privée</string>
     <string name="private_keyboard_about">Demande au clavier de ne pas retenir ce que vous tapez dans la recherche. Tous les claviers n’en tiennent pas compte</string>
     <string name="feed_anywhere">Ouvrir le flux depuis n’importe quelle page</string>

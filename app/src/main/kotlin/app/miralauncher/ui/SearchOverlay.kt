@@ -229,7 +229,14 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         val box = LinearLayout(l).apply { orientation = VERTICAL }; put("WEB", box)
         fun fill() {
             box.removeAllViews()
-            for (g in guesses.take(GUESSES)) box.addView(line(Match.bold(g, q), "", null, R.drawable.ic_search) { l.actions.webSearch(g) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            for (g in guesses.take(GUESSES)) box.addView(line(Match.bold(g, q), "", null, R.drawable.ic_search) { l.actions.webSearch(g) }.apply {
+                // For those who want to add to it before they search.
+                setPaddingRelative(paddingStart, paddingTop, dp(8), paddingBottom)
+                addView(android.widget.ImageView(l).apply {
+                    setImageResource(R.drawable.ic_take); imageTintList = android.content.res.ColorStateList.valueOf(fg); alpha = .7f; scaleType = android.widget.ImageView.ScaleType.CENTER; background = clear(22)
+                    contentDescription = str(R.string.take_suggestion, g); setOnClickListener { field.setText(g); field.setSelection(field.length()) }
+                }, LayoutParams(dp(44), dp(34)))
+            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             align()
         }
         // Those from one letter ago stay while they fit, so that nothing flickers.

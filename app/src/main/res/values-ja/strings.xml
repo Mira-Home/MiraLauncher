@@ -933,6 +933,7 @@
     <string name="search_history_about">入力する前に、最近の検索をもう一度表示します。検索はこのスマートフォンにのみ残り、バックアップには含まれません。</string>
     <string name="recent_searches">最近の検索</string>
     <string name="forget_searches">最近の検索を消去</string>
+    <string name="take_suggestion">「%1$s」を検索欄に入れる</string>
     <string name="private_keyboard">シークレット キーボード</string>
     <string name="private_keyboard_about">検索で入力した内容を記憶しないよう、キーボードに要求します。従わないキーボードもあります</string>
     <string name="feed_anywhere">どのページからでもフィードを開く</string>

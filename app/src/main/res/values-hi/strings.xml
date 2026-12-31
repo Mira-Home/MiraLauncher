@@ -951,6 +951,7 @@
     <string name="search_history_about">आपके टाइप करने से पहले पिछली खोजें फिर से दिखाता है। वे इसी फ़ोन पर रहती हैं और किसी बैकअप में नहीं होतीं।</string>
     <string name="recent_searches">हाल की खोजें</string>
     <string name="forget_searches">हाल की खोजें भूल जाएं</string>
+    <string name="take_suggestion">“%1$s” को खोज फ़ील्ड में डालें</string>
     <string name="private_keyboard">गुप्त कीबोर्ड</string>
     <string name="private_keyboard_about">कीबोर्ड से कहता है कि आप खोज में जो टाइप करते हैं उसे याद न रखे। हर कीबोर्ड यह बात नहीं मानता</string>
     <string name="feed_anywhere">फ़ीड किसी भी पेज से खोलें</string>

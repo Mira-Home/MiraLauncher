@@ -933,6 +933,7 @@
     <string name="search_history_about">Menawarkan lagi pencarian terakhir sebelum Anda mengetik. Semuanya tetap di ponsel ini dan tidak ada di cadangan mana pun.</string>
     <string name="recent_searches">Pencarian terbaru</string>
     <string name="forget_searches">Lupakan pencarian terbaru</string>
+    <string name="take_suggestion">Masukkan “%1$s” ke kolom penelusuran</string>
     <string name="private_keyboard">Keyboard samaran</string>
     <string name="private_keyboard_about">Meminta keyboard agar tidak mengingat yang Anda ketik di penelusuran. Tidak semua keyboard mematuhinya</string>
     <string name="feed_anywhere">Buka feed dari halaman mana pun</string>

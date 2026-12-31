@@ -951,6 +951,7 @@
     <string name="search_history_about">Biedt je laatste zoekopdrachten weer aan voordat je typt. Ze blijven op deze telefoon en staan in geen enkele back-up.</string>
     <string name="recent_searches">Recente zoekopdrachten</string>
     <string name="forget_searches">Recente zoekopdrachten vergeten</string>
+    <string name="take_suggestion">‘%1$s’ in het zoekveld zetten</string>
     <string name="private_keyboard">Incognitotoetsenbord</string>
     <string name="private_keyboard_about">Vraagt het toetsenbord niet te leren van wat je in de zoekfunctie typt. Niet elk toetsenbord luistert daarnaar</string>
     <string name="feed_anywhere">De feed vanaf elke pagina openen</string>

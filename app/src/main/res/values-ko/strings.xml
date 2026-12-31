@@ -933,6 +933,7 @@
     <string name="search_history_about">입력하기 전에 최근 검색을 다시 보여 줍니다. 이 휴대전화에만 남으며 어떤 백업에도 들어가지 않습니다.</string>
     <string name="recent_searches">최근 검색</string>
     <string name="forget_searches">최근 검색 지우기</string>
+    <string name="take_suggestion">“%1$s”을(를) 검색창에 넣기</string>
     <string name="private_keyboard">시크릿 키보드</string>
     <string name="private_keyboard_about">검색에 입력한 내용을 기억하지 않도록 키보드에 요청합니다. 따르지 않는 키보드도 있습니다</string>
     <string name="feed_anywhere">모든 페이지에서 피드 열기</string>

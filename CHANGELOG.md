@@ -36,6 +36,7 @@ lines that were added since the one before it, and a release lists all of its se
 - The search bars on the home screen and in the app drawer can be in one color, with the logo and every button in the color of the text.
 - Mira's own page beside the home screen can have a search bar: Settings › Home screen › Feed.
 - Mira takes all of these over from Nova.
+- The arrow beside a search suggestion puts it into the search field, so that you can add to it before you search.
 - A drawer folder or tab you deleted can be brought back with "Undo".
 - Wallpapers that move: seven of Mira's own, such as falling petals in Blossom or an aurora that sways, or your own video, GIF or WebP. They only move while you
   can see them, and stand still in battery saver. GIF and WebP need Android 9. They also move in the list you choose from, and behind your icons while you try a theme on.

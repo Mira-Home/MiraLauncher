@@ -987,6 +987,7 @@
     <string name="search_history_about">Снова предлагает последние поиски, пока вы ничего не ввели. Они остаются на этом телефоне и не попадают в резервные копии.</string>
     <string name="recent_searches">Недавние поиски</string>
     <string name="forget_searches">Забыть недавние поиски</string>
+    <string name="take_suggestion">Вставить «%1$s» в поле поиска</string>
     <string name="private_keyboard">Клавиатура инкогнито</string>
     <string name="private_keyboard_about">Просит клавиатуру не запоминать то, что вы вводите в поиске. Не каждая клавиатура её слушается</string>
     <string name="feed_anywhere">Открывать ленту с любой страницы</string>

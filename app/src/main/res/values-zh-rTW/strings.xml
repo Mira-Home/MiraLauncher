@@ -933,6 +933,7 @@
     <string name="search_history_about">在您輸入之前再次顯示最近的搜尋。它們只留在這支手機上，不會出現在任何備份中。</string>
     <string name="recent_searches">最近的搜尋</string>
     <string name="forget_searches">忘記最近的搜尋</string>
+    <string name="take_suggestion">將「%1$s」填入搜尋欄位</string>
     <string name="private_keyboard">無痕鍵盤</string>
     <string name="private_keyboard_about">要求鍵盤不要記住你在搜尋中輸入的內容。並非所有鍵盤都會遵守</string>
     <string name="feed_anywhere">從任何頁面開啟動態消息</string>

@@ -951,6 +951,7 @@
     <string name="search_history_about">Bietet deine letzten Suchen wieder an, bevor du tippst. Sie bleiben auf diesem Gerät und stehen in keiner Sicherung.</string>
     <string name="recent_searches">Letzte Suchen</string>
     <string name="forget_searches">Letzte Suchen vergessen</string>
+    <string name="take_suggestion">„%1$s“ in das Suchfeld übernehmen</string>
     <string name="private_keyboard">Inkognito-Tastatur</string>
     <string name="private_keyboard_about">Bittet die Tastatur, nicht aus deinen Sucheingaben zu lernen. Nicht jede Tastatur hält sich daran</string>
     <string name="feed_anywhere">Feed von jeder Seite aus öffnen</string>

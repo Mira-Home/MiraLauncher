@@ -1137,6 +1137,7 @@
     <string name="search_history_about">Offers your last searches again before you type. They stay on this phone and are in no backup.</string>
     <string name="recent_searches">Recent searches</string>
     <string name="forget_searches">Forget recent searches</string>
+    <string name="take_suggestion">Put “%1$s” into the search field</string>
     <string name="private_keyboard">Incognito keyboard</string>
     <string name="private_keyboard_about">Asks the keyboard not to learn from what you type in search. Not every keyboard listens</string>
     <string name="feed_anywhere">Open the feed from any page</string>

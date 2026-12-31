@@ -969,6 +969,7 @@
     <string name="search_history_about">Vuelve a ofrecer tus últimas búsquedas antes de que escribas. Se quedan en este teléfono y no están en ninguna copia de seguridad.</string>
     <string name="recent_searches">Búsquedas recientes</string>
     <string name="forget_searches">Olvidar las búsquedas recientes</string>
+    <string name="take_suggestion">Poner «%1$s» en el campo de búsqueda</string>
     <string name="private_keyboard">Teclado de incógnito</string>
     <string name="private_keyboard_about">Pide al teclado que no aprenda de lo que escribes en la búsqueda. No todos los teclados hacen caso</string>
     <string name="feed_anywhere">Abrir el feed desde cualquier página</string>

@@ -1023,6 +1023,7 @@
     <string name="search_history_about">يعرض آخر عمليات البحث مجددًا قبل أن تكتب. تبقى على هذا الهاتف ولا توجد في أي نسخة احتياطية.</string>
     <string name="recent_searches">عمليات البحث الأخيرة</string>
     <string name="forget_searches">نسيان عمليات البحث الأخيرة</string>
+    <string name="take_suggestion">وضع «%1$s» في حقل البحث</string>
     <string name="private_keyboard">لوحة مفاتيح متخفّية</string>
     <string name="private_keyboard_about">يطلب من لوحة المفاتيح عدم تذكُّر ما تكتبه في البحث. لا تلتزم كل لوحات المفاتيح بذلك</string>
     <string name="feed_anywhere">فتح الخلاصة من أي صفحة</string>

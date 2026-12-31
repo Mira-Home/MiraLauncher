@@ -987,6 +987,7 @@
     <string name="search_history_about">Podsuwa ostatnie wyszukiwania, zanim zaczniesz pisać. Zostają na tym telefonie i nie trafiają do żadnej kopii zapasowej.</string>
     <string name="recent_searches">Ostatnie wyszukiwania</string>
     <string name="forget_searches">Zapomnij ostatnie wyszukiwania</string>
+    <string name="take_suggestion">Wstaw „%1$s” w pole wyszukiwania</string>
     <string name="private_keyboard">Klawiatura incognito</string>
     <string name="private_keyboard_about">Prosi klawiaturę, aby nie uczyła się z tego, co wpisujesz w wyszukiwaniu. Nie każda klawiatura to respektuje</string>
     <string name="feed_anywhere">Otwieraj kanał z dowolnej strony</string>

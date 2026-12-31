@@ -969,6 +969,7 @@
     <string name="search_history_about">Ponovno nudi posljednja pretraživanja prije nego što počneš tipkati. Ostaju na ovom telefonu i nema ih ni u jednoj sigurnosnoj kopiji.</string>
     <string name="recent_searches">Nedavna pretraživanja</string>
     <string name="forget_searches">Zaboravi nedavna pretraživanja</string>
+    <string name="take_suggestion">Stavi „%1$s” u polje za pretraživanje</string>
     <string name="private_keyboard">Anonimna tipkovnica</string>
     <string name="private_keyboard_about">Traži od tipkovnice da ne uči iz onoga što upisujete u pretraživanje. Ne poštuje to svaka tipkovnica</string>
     <string name="feed_anywhere">Otvori feed s bilo koje stranice</string>

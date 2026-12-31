@@ -951,6 +951,7 @@
     <string name="search_history_about">Proponas viajn lastajn serĉojn denove, antaŭ ol vi tajpas. Ili restas en ĉi tiu telefono kaj estas en neniu sekurkopio.</string>
     <string name="recent_searches">Lastaj serĉoj</string>
     <string name="forget_searches">Forgesi la lastajn serĉojn</string>
+    <string name="take_suggestion">Meti «%1$s» en la serĉkampon</string>
     <string name="private_keyboard">Inkognita klavaro</string>
     <string name="private_keyboard_about">Petas la klavaron ne memori, kion vi tajpas en la serĉo. Ne ĉiu klavaro obeas</string>
     <string name="feed_anywhere">Malfermi fluon de iu ajn paĝo</string>

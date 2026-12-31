@@ -933,6 +933,7 @@
     <string name="search_history_about">Gợi ý lại các lần tìm kiếm gần nhất trước khi bạn gõ. Chúng ở lại trên điện thoại này và không có trong bản sao lưu nào.</string>
     <string name="recent_searches">Tìm kiếm gần đây</string>
     <string name="forget_searches">Quên các lần tìm kiếm gần đây</string>
+    <string name="take_suggestion">Đưa “%1$s” vào ô tìm kiếm</string>
     <string name="private_keyboard">Bàn phím ẩn danh</string>
     <string name="private_keyboard_about">Yêu cầu bàn phím không ghi nhớ những gì bạn nhập khi tìm kiếm. Không phải bàn phím nào cũng tuân theo</string>
     <string name="feed_anywhere">Mở bảng tin từ mọi trang</string>

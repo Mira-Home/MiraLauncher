@@ -987,6 +987,7 @@
     <string name="search_history_about">Знову пропонує останні пошуки, поки ви нічого не ввели. Вони залишаються на цьому телефоні й не потрапляють до резервних копій.</string>
     <string name="recent_searches">Нещодавні пошуки</string>
     <string name="forget_searches">Забути нещодавні пошуки</string>
+    <string name="take_suggestion">Вставити «%1$s» у поле пошуку</string>
     <string name="private_keyboard">Клавіатура в анонімному режимі</string>
     <string name="private_keyboard_about">Просить клавіатуру не запам’ятовувати те, що ви вводите в пошуку. Не кожна клавіатура на це зважає</string>
     <string name="feed_anywhere">Відкривати стрічку з будь-якої сторінки</string>
