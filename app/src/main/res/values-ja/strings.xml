@@ -378,6 +378,16 @@
     <string name="feed_about">代わりに、オープンソースのフィードアプリの内容を表示することもできます。選んだアプリがそのページを描画し、自らインターネットに接続します。Google Discoverは、スマートフォンに最初から入っているランチャーでのみ動作します。</string>
     <string name="feed_shows">ページに表示する内容</string>
     <string name="feed_clock">時刻と日付</string>
+    <string name="feed_next">もう一度スワイプして開く</string>
+    <string name="feed_over">ホーム画面の上に重ねて表示</string>
+    <string name="feed_over_about">ホーム画面はそのまま動きません</string>
+    <string name="feed_theme">フィードの明るさ</string>
+    <string name="feed_theme_mira">Miraと同じ</string>
+    <string name="feed_app_rows">よく使うアプリの行数</string>
+    <string name="feed_shortcut_rows">ショートカットの行数</string>
+    <string name="feed_keyboard">すぐに検索</string>
+    <string name="feed_keyboard_about">ページを開くとキーボード付きで検索が開きます</string>
+    <string name="feed_color_dark">ダークモードの背景色</string>
     <string name="feed_own_about">Mira独自のページには、時刻、カード、よく使うアプリ、通知が表示されます。</string>
     <string name="no_feed">ページが設定されていないか、そのアプリが応答していません。[設定]、[ホーム画面] をご確認ください。</string>
     <string name="background">背景</string>
@@ -551,6 +561,8 @@
     <string name="always_on">常にON</string>
     <string name="follow_system">システムに従う</string>
     <string name="on_schedule">時刻指定</string>
+    <string name="night_sun">日没から日の出まで</string>
+    <string name="night_sun_about">今日は%1$sから%2$sまで。位置情報ではなくスマートフォンのタイムゾーンから計算するため、少しずれることがあります</string>
     <string name="starts">開始時刻</string>
     <string name="ends">終了時刻</string>
     <string name="applies_to">適用先</string>

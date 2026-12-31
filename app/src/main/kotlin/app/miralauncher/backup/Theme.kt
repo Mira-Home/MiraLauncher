@@ -484,7 +484,7 @@ class Themes(private val app: App) {
     /** Whether it would be dark if [t] were on now. [asIf]: rather than that, if [t] can be both. */
     fun isDark(t: Theme, asIf: Boolean? = null) = asIf?.takeIf { changes(t) } ?: Look.isNight(Prefs(app, earlier() + t.settings))
     /** Whether [t] is not always light or always dark. */
-    fun changes(t: Theme) = Prefs(app, earlier() + t.settings)[P.nightMode] in setOf("SYSTEM", "TIME")
+    fun changes(t: Theme) = Prefs(app, earlier() + t.settings)[P.nightMode] in setOf("SYSTEM", "TIME", "SUN")
     /** The settings that would be others with [t], and what they would be. */
     fun then(t: Theme, dark: Boolean? = null): Map<String, Any?> = earlier() + possible(t.half(isDark(t, dark))).filterKeys { it in ThemeFile.keys }
 

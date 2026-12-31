@@ -81,4 +81,5 @@
     <string name="palette_deep">Dark colours</string>
     <string name="bar_plain">One colour</string>
     <string name="bar_plain_about">The logo and every button take the colour of the text</string>
+    <string name="feed_color_dark">Background colour in dark mode</string>
 </resources>

@@ -378,6 +378,16 @@
     <string name="feed_about">يمكن لتطبيقات الخلاصات الحرة أن تملأها بدلًا من ذلك. التطبيق الذي تختاره يرسم الصفحة بنفسه ويتصل بالإنترنت بنفسه. أما Google Discover فلا يعمل إلا مع مشغّلات التطبيقات التي تأتي مع الهاتف.</string>
     <string name="feed_shows">ما تعرضه الصفحة</string>
     <string name="feed_clock">الوقت والتاريخ</string>
+    <string name="feed_next">تمريرة أخرى تفتح</string>
+    <string name="feed_over">الانزلاق فوق الشاشة الرئيسية</string>
+    <string name="feed_over_about">تبقى الشاشة الرئيسية في مكانها</string>
+    <string name="feed_theme">خلاصة فاتحة أو داكنة</string>
+    <string name="feed_theme_mira">مثل Mira</string>
+    <string name="feed_app_rows">صفوف التطبيقات المتكررة</string>
+    <string name="feed_shortcut_rows">صفوف الاختصارات</string>
+    <string name="feed_keyboard">البحث فورًا</string>
+    <string name="feed_keyboard_about">يفتح البحث مع لوحة المفاتيح بمجرد وصولك إلى الصفحة</string>
+    <string name="feed_color_dark">لون الخلفية في الوضع الداكن</string>
     <string name="feed_own_about">تعرض صفحة Mira الخاصة الوقت وبطاقاتك والتطبيقات التي تستخدمها أكثر من غيرها وإشعاراتك.</string>
     <string name="no_feed">لم يتم إعداد هذه الصفحة، أو أن تطبيقها لا يستجيب. راجِع الإعدادات، الشاشة الرئيسية.</string>
     <string name="background">الخلفية</string>
@@ -551,6 +561,8 @@
     <string name="always_on">مفعَّل دائمًا</string>
     <string name="follow_system">حسب النظام</string>
     <string name="on_schedule">في أوقات محدّدة</string>
+    <string name="night_sun">من الغروب إلى الشروق</string>
+    <string name="night_sun_about">اليوم من %1$s إلى %2$s. يحسب Mira ذلك من المنطقة الزمنية لهاتفك وليس من موقعك، لذا قد يختلف قليلًا</string>
     <string name="starts">وقت البدء</string>
     <string name="ends">وقت الانتهاء</string>
     <string name="applies_to">ينطبق على</string>

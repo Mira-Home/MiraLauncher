@@ -378,6 +378,16 @@
     <string name="feed_about">Anstataŭe liberaj fluaplikaĵoj povas plenigi ĝin. La elektita aplikaĵo mem desegnas la paĝon kaj mem iras interreten. Google Discover funkcias nur kun lanĉiloj, kiuj venis kun la telefono.</string>
     <string name="feed_shows">Kion la paĝo montras</string>
     <string name="feed_clock">Horo kaj dato</string>
+    <string name="feed_next">Plia ŝovo malfermas</string>
+    <string name="feed_over">Gliti super la hejmekranon</string>
+    <string name="feed_over_about">La hejmekrano restas en sia loko</string>
+    <string name="feed_theme">Hela aŭ malhela fluo</string>
+    <string name="feed_theme_mira">Kiel Mira</string>
+    <string name="feed_app_rows">Vicoj de oftaj aplikaĵoj</string>
+    <string name="feed_shortcut_rows">Vicoj de ŝparvojoj</string>
+    <string name="feed_keyboard">Tuj serĉi</string>
+    <string name="feed_keyboard_about">Malfermas la serĉon kun la klavaro, tuj kiam vi estas sur la paĝo</string>
+    <string name="feed_color_dark">Fonkoloro en malhela reĝimo</string>
     <string name="feed_own_about">La propra paĝo de Mira montras la horon, viajn kartojn, la aplikaĵojn, kiujn vi plej uzas, kaj viajn sciigojn.</string>
     <string name="no_feed">La paĝo ne estas agordita, aŭ ĝia aplikaĵo ne respondas. Vidu: Agordoj, Hejmekrano.</string>
     <string name="background">Fono</string>
@@ -551,6 +561,8 @@
     <string name="always_on">Ĉiam ŝaltita</string>
     <string name="follow_system">Laŭ la sistemo</string>
     <string name="on_schedule">Laŭ horaro</string>
+    <string name="night_sun">De sunsubiro ĝis sunleviĝo</string>
+    <string name="night_sun_about">Hodiaŭ de %1$s ĝis %2$s. Mira kalkulas tion el la horzono de via telefono, ne el via loko, do ĝi povas iom devii</string>
     <string name="starts">Komenca horo</string>
     <string name="ends">Fina horo</string>
     <string name="applies_to">Validas por</string>

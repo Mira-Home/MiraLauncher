@@ -228,7 +228,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun relay() {
         val again = folders.map { it.again }.takeIf { f -> f.all { it != null } }.orEmpty()
         val drawn = drawer.isOpen; val text = search?.field?.text?.toString(); val fromFolder = again.isNotEmpty()
-        closePopup(); closeResize(); closePreviews(); closeEditor(); closeWidgets(); showDock(false); feed?.close(); closeSearch(slowly = false)
+        closePopup(); closeResize(); closePreviews(); closeEditor(); closeWidgets(); showDock(false); feed?.shut(); closeSearch(slowly = false)
         rebuild()
         if (drawn) fadeHome(false)
         if (text != null) openSearch(text)
@@ -391,7 +391,7 @@ class LauncherActivity : AppCompatActivity() {
         close(popup != null, ::closePopup); close(resize != null, ::closeResize); close(folder != null, ::closeFolders); close(search != null) { closeSearch() }
         close(previews != null, ::closePreviews); close(editor != null, ::closeEditor); close(widgetPanel != null, ::closeWidgets)
         close(drawer.isOpen, ::closeDrawer); close(dockOut) { showDock(false) }
-        return feed?.close() == true || any
+        return feed?.shut() == true || any
     }
 
     // ---- Building -------------------------------------------------------------------------------------------------
@@ -641,12 +641,14 @@ class LauncherActivity : AppCompatActivity() {
     fun openSettings(page: String?) = startActivity(Intent(this, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page))
 
     private var feedApp = ""
+    private var feedIs = ""
     /** Connects to the app that draws the page before the first one, if one is chosen. */
     private fun useFeed(pkg: String) {
-        if (pkg != feedApp) {
-            feed?.destroy(); feedApp = pkg
-            val slide = { p: Float -> home.translationX = p * root.width * if (root.rtl) -1 else 1 }
-            feed = if (pkg.isEmpty()) null else (if (pkg == OwnFeed.ID) OwnFeed(this, slide) else Feed(this, pkg, slide)).also {
+        val p = app.prefs; val next = p[P.feedNext].takeIf { pkg == OwnFeed.ID }.orEmpty(); val over = p[P.feedOver]; val how = "$pkg $next $over"
+        if (how != feedIs) {
+            feed?.destroy(); feedApp = pkg; feedIs = how; home.translationX = 0f
+            val slide = { x: Float -> if (!over) home.translationX = x * root.width * if (root.rtl) -1 else 1 }
+            feed = if (pkg.isEmpty()) null else (if (pkg == OwnFeed.ID) OwnFeed(this, next, slide) else Feed(this, pkg, slide)).also {
                 if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) it.onStart()
                 if (inFront) it.onResume()
             }
@@ -1560,7 +1562,7 @@ class LauncherActivity : AppCompatActivity() {
 
     // ---- System bars, wallpaper and helpers -----------------------------------------------------------------------
 
-    private fun cover(): Int? = if (drawer.isOpen || widgetPanel != null || feed is OwnFeed && feed!!.progress > .5f) look.drawer else null
+    private fun cover(): Int? = if (drawer.isOpen || widgetPanel != null) look.drawer else if (feed is OwnFeed && feed!!.progress > .5f) look.feed else null
     /** What a menu, a folder or the search that opens now lies on, as [Look.seen] takes it: null is the wallpaper. */
     fun ground(): Int? = if (search != null) look.seen(look.search, cover()?.let(look::seen)) else cover()?.let(look::seen).let { if (folders.isEmpty()) it else look.seen(look.thick(look.folder, it), it) }
     fun applyBars() {

@@ -86,6 +86,13 @@ class NovaTest {
         file("folder_window_config" to "WINDOW:255:#ffffffff:24:true:true:3:4:HORIZONTAL:true:false:true").has(P.folderLow, false)
         for ((theirs, ours) in mapOf("DISABLED" to "SHOW", "ALL" to "HOME", "DESKTOP" to "DESK", "HOMEPAGE" to "PAGE")) file("notification_bar_hide_clock" to theirs).has(P.hideClock, ours)
         file("nova_now" to true, "feed_page_searchbar_config" to "true:0.25:false").has(P.feedParts, P.feedParts.default + "SEARCH")
+        file("nova_now" to true, "nova_now_predictive_apps" to false, "nova_now_predictive_shortcuts" to true, "nova_now_predictive_shortcuts_rows" to 3, "nova_now_show_keyboard" to true, "google_now_theme" to "DARK")
+            .has(P.feedParts, P.feedParts.default - "APPS" + "SHORTCUTS").has(P.feedShortcutRows, 3).has(P.feedKeyboard, true).has(P.feedTheme, "DARK")
+        export("novanow.enabled" to true, "novanow.suggested_apps" to true, "novanow.suggested_apps.rows" to 3, "novanow.suggested_shortcuts" to true, "novanow.suggested_shortcuts.rows" to 2, "novanow.show_keyboard" to true, "novanow.feed_transition" to "overlay",
+            "novanow.feed_theme" to "light", "lookfeel.colors.day.nova_now.background" to "#102030", "lookfeel.colors.day.nova_now.opacity" to 127)
+            .has(P.feed, OwnFeed.ID).has(P.feedParts, P.feedParts.default + "SHORTCUTS").has(P.feedAppRows, 3).has(P.feedShortcutRows, 2).has(P.feedKeyboard, true).has(P.feedOver, true).has(P.feedTheme, "LIGHT").has(P.feedColor, 0x7F102030)
+        for ((theirs, ours) in mapOf("NOSENSOR" to "NOSENSOR", "UNSPECIFIED" to "SENSOR", "PORTRAIT" to "PORTRAIT", "LANDSCAPE" to "LANDSCAPE")) { file("screen_orientation" to theirs).has(P.orientation, ours); export("lookfeel.orientation" to theirs.lowercase()).has(P.orientation, ours) }
+        file("night_mode" to "AUTO").has(P.nightMode, "SUN"); export("nightmode.mode" to "auto").has(P.nightMode, "SUN")
         export("folder.window.style" to "immersive", "folder.window.card_background" to true, "folder.window.align_bottom" to true, "search.desktop_bar.monochrome" to true, "search.drawer_bar.monochrome" to true, "drawer.open.swipe_indicator" to true)
             .has(P.folderCard, true).has(P.folderLow, true).has(P.searchBarPlain, true).has(P.drawerSearchPlain, true).has(P.swipeArrow, true)
         file("drawer_swipe_haptic" to true, "gesture_swipe_down_haptic" to true).has(P.swipeVibrate, setOf("UP", "DOWN"))

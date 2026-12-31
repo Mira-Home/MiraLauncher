@@ -378,6 +378,16 @@
     <string name="feed_about">इसकी जगह मुफ़्त सॉफ़्टवेयर वाले फ़ीड ऐप भी इसमें सामग्री दिखा सकते हैं। आपका चुना हुआ ऐप खुद यह पेज बनाता है और खुद इंटरनेट से जुड़ता है। Google Discover सिर्फ़ उन लॉन्चर के साथ काम करता है जो फ़ोन के साथ आते हैं।</string>
     <string name="feed_shows">पेज पर क्या दिखे</string>
     <string name="feed_clock">समय और तारीख</string>
+    <string name="feed_next">एक और स्वाइप से खुलता है</string>
+    <string name="feed_over">होम स्क्रीन के ऊपर से आए</string>
+    <string name="feed_over_about">होम स्क्रीन अपनी जगह पर रहती है</string>
+    <string name="feed_theme">हल्का या गहरा फ़ीड</string>
+    <string name="feed_theme_mira">Mira जैसा</string>
+    <string name="feed_app_rows">अक्सर इस्तेमाल होने वाले ऐप की पंक्तियाँ</string>
+    <string name="feed_shortcut_rows">शॉर्टकट की पंक्तियाँ</string>
+    <string name="feed_keyboard">तुरंत खोजें</string>
+    <string name="feed_keyboard_about">पेज पर पहुँचते ही कीबोर्ड के साथ खोज खुलती है</string>
+    <string name="feed_color_dark">डार्क मोड में बैकग्राउंड का रंग</string>
     <string name="feed_own_about">Mira का अपना पेज समय, आपके कार्ड, सबसे ज़्यादा इस्तेमाल होने वाले ऐप और आपकी सूचनाएं दिखाता है।</string>
     <string name="no_feed">यह पेज सेट अप नहीं है या इसका ऐप जवाब नहीं दे रहा। सेटिंग, होम स्क्रीन देखें।</string>
     <string name="background">बैकग्राउंड</string>
@@ -551,6 +561,8 @@
     <string name="always_on">हमेशा चालू</string>
     <string name="follow_system">सिस्टम के मुताबिक</string>
     <string name="on_schedule">तय समय पर</string>
+    <string name="night_sun">सूर्यास्त से सूर्योदय तक</string>
+    <string name="night_sun_about">आज %1$s से %2$s तक। Mira इसे आपकी जगह से नहीं, फ़ोन के टाइम ज़ोन से निकालता है, इसलिए थोड़ा फ़र्क हो सकता है</string>
     <string name="starts">शुरू होने का समय</string>
     <string name="ends">खत्म होने का समय</string>
     <string name="applies_to">इन पर लागू</string>

@@ -44,7 +44,7 @@ class App : Application() {
     /** Whenever dark mode may have begun or ended: a theme can have another look for that. */
     fun turn() = Themes(this).turn()
 
-    override fun onCreate() { super.onCreate(); languages = resources.configuration.locales.toLanguageTags(); Report.watch(this); app.miralauncher.service.Shown.watch(this); Themes(this).run { endTrial(); arrived(); turn() }; prefs.sp.registerOnSharedPreferenceChangeListener(onSetting); ready = android.os.SystemClock.uptimeMillis() }
+    override fun onCreate() { super.onCreate(); app.miralauncher.ui.Sun.use(resources); languages = resources.configuration.locales.toLanguageTags(); Report.watch(this); app.miralauncher.service.Shown.watch(this); Themes(this).run { endTrial(); arrived(); turn() }; prefs.sp.registerOnSharedPreferenceChangeListener(onSetting); ready = android.os.SystemClock.uptimeMillis() }
     /** When Mira had started, whatever for. */
     var ready = 0L; private set
 

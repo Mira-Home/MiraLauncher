@@ -27,10 +27,15 @@ import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.CardsView
 import app.miralauncher.ui.AppDrawer
 import app.miralauncher.ui.FolderWindow
+import app.miralauncher.ui.GestureLayer
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.OwnFeed
 import app.miralauncher.ui.SearchBar
+import app.miralauncher.ui.SearchOverlay
+import app.miralauncher.ui.drawerColumns
+import com.google.android.libraries.launcherclient.ILauncherOverlay
+import com.google.android.libraries.launcherclient.ILauncherOverlayCallback
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -142,6 +147,68 @@ class CardTest {
     @Test fun theOwnFeedCanHaveASearchBar() {
         phone(); p[P.feed] = OwnFeed.ID; p[P.feedParts] = setOf("SEARCH")
         launcher { a -> a.openFeed(); settle(); assertEquals(1, a.shown().filterIsInstance<OwnFeed>().single().all().count { it is SearchBar }) }
+    }
+
+    @Test fun theOwnFeedHasRowsOfShortcutsAndAColorOfItsOwn() {
+        phone(); p[P.feed] = OwnFeed.ID; p[P.feedParts] = setOf("APPS", "SHORTCUTS"); p[P.feedColor] = 0xFF203040.toInt(); p[P.feedShortcutRows] = 2
+        app.store.recordLaunch(key("t.music")); for (i in 1..12) app.store.recordLaunch(Launchable.Shortcut("t.pod", "s$i", -1, "Show $i").serialize())
+        launcher { a ->
+            a.openFeed(); settle(); a.picture("feed-shortcuts"); val feed = a.shown().filterIsInstance<OwnFeed>().single()
+            assertEquals(1 + minOf(12, 2 * p.drawerColumns(a)), feed.all().count { it is IconView }); assertEquals(0xFF203040.toInt(), a.look.feed)
+        }
+    }
+
+    /** Pushed aside or left where it is, and the search opens by itself each time the page comes, but not again when it closes. */
+    @Test fun theOwnFeedSlidesOverAndOpensTheSearch() {
+        phone(); p[P.feed] = OwnFeed.ID
+        launcher { a -> a.openFeed(); settle(); assertTrue(a.root.all().first { it is GestureLayer }.translationX != 0f); assertFalse(a.shown().any { it is SearchOverlay }) }
+        p[P.feedOver] = true; p[P.feedKeyboard] = true
+        launcher { a ->
+            a.openFeed(); settle(); assertEquals(0f, a.root.all().first { it is GestureLayer }.translationX); assertTrue(a.shown().any { it is SearchOverlay })
+            @Suppress("DEPRECATION") a.onBackPressed(); settle(); assertFalse(a.shown().any { it is SearchOverlay }); assertEquals(1f, a.shown().filterIsInstance<OwnFeed>().single().progress)
+            @Suppress("DEPRECATION") a.onBackPressed(); settle(); a.openFeed(); settle(); assertTrue(a.shown().any { it is SearchOverlay })
+        }
+    }
+
+    /** Another app's feed is one more swipe away from Mira's own page. Back leads to that page first, the home button all the way. */
+    @Test fun anotherFeedComesAfterTheOwnOne() {
+        phone(); val feed = OtherFeed(); val at = ComponentName("t.feed", "t.feed.Page"); val pm = shadowOf(app.packageManager)
+        install("t.feed" to "News")
+        pm.addOrUpdateService(android.content.pm.ServiceInfo().apply { packageName = at.packageName; name = at.className; applicationInfo = app.packageManager.getApplicationInfo("t.feed", 0); metaData = android.os.Bundle().apply { putInt("service.api.version", 9) } })
+        pm.addIntentFilterForService(at, android.content.IntentFilter("com.android.launcher3.WINDOW_OVERLAY").apply { addDataScheme("app") })
+        shadowOf(app).setComponentNameAndServiceForBindService(at, feed); p[P.feed] = OwnFeed.ID; p[P.feedNext] = "t.feed"; p[P.feedTheme] = "DARK"
+        launcher { a ->
+            settle(); a.openFeed(); settle(); val own = a.root.all().filterIsInstance<OwnFeed>().single(); assertEquals(0f, own.translationX); assertEquals("told to be dark", true, feed.dark)
+            val t = android.os.SystemClock.uptimeMillis(); val w = a.root.width
+            fun touch(action: Int, x: Float) = android.view.MotionEvent.obtain(t, t + 50, action, x, 400f, 0).let { a.root.dispatchTouchEvent(it); it.recycle() }
+            touch(0, w * .1f); touch(2, w * .3f); touch(2, w * .8f); settle(); assertTrue("${feed.at}", feed.at > .5f); assertTrue(own.translationX > 0f); touch(1, w * .8f); settle(); assertEquals(1f, feed.at)
+            @Suppress("DEPRECATION") a.onBackPressed(); settle(); assertEquals(0f, feed.at); assertEquals(1f, own.progress)
+        }
+    }
+    private class OtherFeed : ILauncherOverlay.Stub() {
+        private var to: ILauncherOverlayCallback? = null
+        var at = 0f; var dark: Boolean? = null
+        private fun go(x: Float) { at = x; to?.overlayScrollChanged(x) }
+        private fun hello(c: ILauncherOverlayCallback) { to = c; c.overlayStatusChanged(1) }
+        override fun startScroll() = Unit
+        override fun onScroll(x: Float) = go(x)
+        override fun endScroll() = go(if (at > .5f) 1f else 0f)
+        override fun windowAttached(p: android.view.WindowManager.LayoutParams, c: ILauncherOverlayCallback, flags: Int) = hello(c)
+        @Suppress("DEPRECATION")
+        override fun windowAttached2(b: android.os.Bundle, c: ILauncherOverlayCallback) { dark = b.getParcelable<android.content.res.Configuration>("configuration")!!.isNight; hello(c) }
+        private val android.content.res.Configuration.isNight get() = uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        override fun windowDetached(changing: Boolean) { to = null }
+        override fun closeOverlay(flags: Int) = go(0f)
+        override fun openOverlay(flags: Int) = go(1f)
+        override fun onPause() = Unit
+        override fun onResume() = Unit
+        override fun requestVoiceDetection(start: Boolean) = Unit
+        override fun getVoiceSearchLanguage() = ""
+        override fun isVoiceDetectionRunning() = false
+        override fun hasOverlayContent() = true
+        override fun unusedMethod() = Unit
+        override fun setActivityState(flags: Int) = Unit
+        override fun startSearch(data: ByteArray, b: android.os.Bundle) = false
     }
 
     /** A folder that fills the screen can lie on a card, and near the lower end of the screen. */

@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.Process
 import android.os.RemoteException
+import app.miralauncher.model.P
 import com.google.android.libraries.launcherclient.ILauncherOverlay
 import com.google.android.libraries.launcherclient.ILauncherOverlayCallback
 
@@ -58,17 +59,21 @@ class Feed(private val l: LauncherActivity, private val pkg: String, private val
         bound = false; lost()
     }
 
+    private var told = false
+    private fun night() = when (l.app.prefs[P.feedTheme]) { "LIGHT" -> false; "DARK" -> true; else -> l.look.night }
+
     /** Hands over the launcher's window, which the feed's own window is attached to. */
     override fun attach() {
-        if (overlay == null || !l.root.isAttachedToWindow) return
+        // The window hears of it before what is in it does, and this is not asked again.
+        if (overlay == null || !l.window.decorView.isAttachedToWindow) return
         val params = l.window.attributes
         call {
             if (version < 3) windowAttached(params, callback, 1)
             else windowAttached2(Bundle().apply {
-                putParcelable("layout_params", params); putParcelable("configuration", l.resources.configuration); putInt("client_options", 1)
+                putParcelable("layout_params", params); putParcelable("configuration", android.content.res.Configuration(l.resources.configuration).apply { uiMode = uiMode and MODE.inv() or if (night()) android.content.res.Configuration.UI_MODE_NIGHT_YES else android.content.res.Configuration.UI_MODE_NIGHT_NO }); putInt("client_options", 1)
             }, callback)
         }
-        attached = true
+        attached = true; told = night()
         tellState()
     }
 
@@ -77,7 +82,7 @@ class Feed(private val l: LauncherActivity, private val pkg: String, private val
     }
 
     /** Tries again after an update of the feed app: while it is being replaced, Android says it does not exist. */
-    override fun retry() { if (state and STARTED != 0) connect() }
+    override fun retry() { if (state and STARTED != 0) connect(); if (attached && told != night()) attach() }
 
     override fun onStart() { state = state or STARTED; connect(); tellState() }
     override fun onResume() { state = state or RESUMED; tellState() }
@@ -95,6 +100,7 @@ class Feed(private val l: LauncherActivity, private val pkg: String, private val
     companion object {
         const val GOOGLE = "com.google.android.googlequicksearchbox"
         private const val TRUSTED = android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
+        private const val MODE = android.content.res.Configuration.UI_MODE_NIGHT_MASK
         private const val STARTED = 1
         private const val RESUMED = 2
 

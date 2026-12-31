@@ -378,6 +378,16 @@
     <string name="feed_about">Des applis de flux libres peuvent aussi l’alimenter. L’appli choisie dessine la page et a son propre accès à Internet. Google Discover ne fonctionne qu’avec les lanceurs fournis avec le téléphone.</string>
     <string name="feed_shows">Contenu de la page</string>
     <string name="feed_clock">Heure et date</string>
+    <string name="feed_next">Un balayage de plus ouvre</string>
+    <string name="feed_over">Glisser par-dessus l’écran d’accueil</string>
+    <string name="feed_over_about">L’écran d’accueil reste en place</string>
+    <string name="feed_theme">Flux clair ou sombre</string>
+    <string name="feed_theme_mira">Comme Mira</string>
+    <string name="feed_app_rows">Lignes d’applis fréquentes</string>
+    <string name="feed_shortcut_rows">Lignes de raccourcis</string>
+    <string name="feed_keyboard">Rechercher aussitôt</string>
+    <string name="feed_keyboard_about">Ouvre la recherche avec le clavier dès que vous êtes sur la page</string>
+    <string name="feed_color_dark">Couleur d’arrière-plan en mode sombre</string>
     <string name="feed_own_about">La page de Mira affiche l’heure, vos cartes, les applis que vous utilisez le plus et vos notifications.</string>
     <string name="no_feed">Aucune page n’est configurée, ou son appli ne répond pas. Voir Paramètres, Écran d’accueil.</string>
     <string name="background">Arrière-plan</string>
@@ -551,6 +561,8 @@
     <string name="always_on">Toujours activé</string>
     <string name="follow_system">Suivre le système</string>
     <string name="on_schedule">Selon un horaire</string>
+    <string name="night_sun">Du coucher au lever du soleil</string>
+    <string name="night_sun_about">Aujourd’hui de %1$s à %2$s. Mira le calcule à partir du fuseau horaire de votre téléphone, et non de votre position, donc à peu près</string>
     <string name="starts">Heure de début</string>
     <string name="ends">Heure de fin</string>
     <string name="applies_to">S’applique à</string>

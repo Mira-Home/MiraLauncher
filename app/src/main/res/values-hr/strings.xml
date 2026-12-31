@@ -378,6 +378,16 @@
     <string name="feed_about">Umjesto toga mogu ga popuniti slobodne aplikacije za feed. Odabrana aplikacija iscrtava stranicu i ima vlastiti pristup internetu. Google Discover radi samo s pokretačima koji dolaze s telefonom.</string>
     <string name="feed_shows">Što stranica prikazuje</string>
     <string name="feed_clock">Vrijeme i datum</string>
+    <string name="feed_next">Još jedan potez otvara</string>
+    <string name="feed_over">Klizi preko početnog zaslona</string>
+    <string name="feed_over_about">Početni zaslon ostaje na mjestu</string>
+    <string name="feed_theme">Svijetli ili tamni feed</string>
+    <string name="feed_theme_mira">Kao Mira</string>
+    <string name="feed_app_rows">Redovi čestih aplikacija</string>
+    <string name="feed_shortcut_rows">Redovi prečaca</string>
+    <string name="feed_keyboard">Odmah traži</string>
+    <string name="feed_keyboard_about">Otvara pretraživanje s tipkovnicom čim ste na stranici</string>
+    <string name="feed_color_dark">Boja pozadine u tamnom načinu</string>
     <string name="feed_own_about">Vlastita stranica Mire prikazuje točno vrijeme, vaše okvire, aplikacije koje najčešće koristite i vaše obavijesti.</string>
     <string name="no_feed">Nije postavljena nijedna stranica ili njezina aplikacija ne reagira. Pogledajte Postavke, Početni zaslon.</string>
     <string name="background">Pozadina</string>
@@ -551,6 +561,8 @@
     <string name="always_on">Uvijek uključeno</string>
     <string name="follow_system">Prati sustav</string>
     <string name="on_schedule">Prema rasporedu</string>
+    <string name="night_sun">Od zalaska do izlaska sunca</string>
+    <string name="night_sun_about">Danas od %1$s do %2$s. Mira to računa iz vremenske zone telefona, a ne iz vaše lokacije, pa može malo odstupati</string>
     <string name="starts">Vrijeme početka</string>
     <string name="ends">Vrijeme završetka</string>
     <string name="applies_to">Primjenjuje se na</string>

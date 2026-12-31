@@ -378,6 +378,16 @@
     <string name="feed_about">開放原始碼的動態消息應用程式也可以為它提供內容。你選擇的應用程式會自行繪製這個頁面並自行連上網際網路。Google Discover 只支援手機內建的啟動器。</string>
     <string name="feed_shows">頁面顯示的內容</string>
     <string name="feed_clock">時間和日期</string>
+    <string name="feed_next">再滑動一次開啟</string>
+    <string name="feed_over">滑動覆蓋在主畫面上</string>
+    <string name="feed_over_about">主畫面保持不動</string>
+    <string name="feed_theme">動態消息明暗</string>
+    <string name="feed_theme_mira">與 Mira 相同</string>
+    <string name="feed_app_rows">常用應用程式列數</string>
+    <string name="feed_shortcut_rows">捷徑列數</string>
+    <string name="feed_keyboard">立即搜尋</string>
+    <string name="feed_keyboard_about">進入此頁面後立即開啟搜尋和鍵盤</string>
+    <string name="feed_color_dark">深色模式下的背景顏色</string>
     <string name="feed_own_about">Mira 專屬頁面會顯示時間、你的卡片、你最常用的應用程式和通知。</string>
     <string name="no_feed">這個頁面尚未設定，或是其應用程式沒有回應。請依序前往「設定」&gt;「主畫面」查看。</string>
     <string name="background">背景</string>
@@ -551,6 +561,8 @@
     <string name="always_on">一律開啟</string>
     <string name="follow_system">跟隨系統</string>
     <string name="on_schedule">依排程</string>
+    <string name="night_sun">從日落到日出</string>
+    <string name="night_sun_about">今天從 %1$s 到 %2$s。Mira 根據手機的時區而不是你的位置來計算，因此可能略有偏差</string>
     <string name="starts">開始時間</string>
     <string name="ends">結束時間</string>
     <string name="applies_to">套用於</string>

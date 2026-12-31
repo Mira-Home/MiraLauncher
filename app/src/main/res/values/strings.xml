@@ -488,6 +488,16 @@
     <!-- Setting: which of the time, cards, apps and notifications are on Mira's own feed page -->
     <string name="feed_shows">What the page shows</string>
     <string name="feed_clock">Time and date</string>
+    <string name="feed_next">One more swipe opens</string>
+    <string name="feed_over">Slide over the home screen</string>
+    <string name="feed_over_about">The home screen stays where it is</string>
+    <string name="feed_theme">Light or dark feed</string>
+    <string name="feed_theme_mira">Same as Mira</string>
+    <string name="feed_app_rows">Rows of frequent apps</string>
+    <string name="feed_shortcut_rows">Rows of shortcuts</string>
+    <string name="feed_keyboard">Search at once</string>
+    <string name="feed_keyboard_about">Opens the search with the keyboard as soon as you are on the page</string>
+    <string name="feed_color_dark">Background color in dark mode</string>
     <string name="feed_own_about">Mira\'s own page shows the time, your cards, the apps you use most and your notifications.</string>
     <string name="no_feed">No page is set up, or its app is not responding. See Settings, Home screen.</string>
     <string name="background">Background</string>
@@ -684,6 +694,8 @@
     <string name="always_on">Always on</string>
     <string name="follow_system">Follow system</string>
     <string name="on_schedule">On a schedule</string>
+    <string name="night_sun">From sunset to sunrise</string>
+    <string name="night_sun_about">Today from %1$s to %2$s. Mira works this out from the time zone of your phone, not from your location, so it can be a little off</string>
     <string name="starts">Start time</string>
     <string name="ends">End time</string>
     <string name="applies_to">Applies to</string>

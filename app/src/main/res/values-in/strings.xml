@@ -378,6 +378,16 @@
     <string name="feed_about">Aplikasi feed bebas juga dapat mengisinya. Aplikasi yang Anda pilih menggambar halamannya sendiri dan terhubung ke internet sendiri. Google Discover hanya berfungsi dengan peluncur bawaan ponsel.</string>
     <string name="feed_shows">Yang ditampilkan halaman</string>
     <string name="feed_clock">Jam dan tanggal</string>
+    <string name="feed_next">Geser sekali lagi membuka</string>
+    <string name="feed_over">Bergeser di atas layar utama</string>
+    <string name="feed_over_about">Layar utama tetap di tempatnya</string>
+    <string name="feed_theme">Feed terang atau gelap</string>
+    <string name="feed_theme_mira">Sama seperti Mira</string>
+    <string name="feed_app_rows">Baris aplikasi yang sering dipakai</string>
+    <string name="feed_shortcut_rows">Baris pintasan</string>
+    <string name="feed_keyboard">Langsung cari</string>
+    <string name="feed_keyboard_about">Membuka pencarian dengan keyboard begitu Anda berada di halaman ini</string>
+    <string name="feed_color_dark">Warna latar dalam mode gelap</string>
     <string name="feed_own_about">Halaman Mira sendiri menampilkan jam, kartu Anda, aplikasi yang paling sering Anda pakai, dan notifikasi Anda.</string>
     <string name="no_feed">Halaman ini belum disiapkan, atau aplikasinya tidak merespons. Lihat Setelan, Layar utama.</string>
     <string name="background">Latar belakang</string>
@@ -551,6 +561,8 @@
     <string name="always_on">Selalu aktif</string>
     <string name="follow_system">Ikuti sistem</string>
     <string name="on_schedule">Sesuai jadwal</string>
+    <string name="night_sun">Dari matahari terbenam sampai terbit</string>
+    <string name="night_sun_about">Hari ini dari %1$s sampai %2$s. Mira menghitungnya dari zona waktu ponsel, bukan dari lokasi Anda, jadi bisa sedikit meleset</string>
     <string name="starts">Waktu mulai</string>
     <string name="ends">Waktu berakhir</string>
     <string name="applies_to">Berlaku untuk</string>

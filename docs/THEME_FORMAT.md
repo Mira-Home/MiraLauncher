@@ -289,6 +289,7 @@ The app drawer.
 | `searchOutline` | A thin line around it | `true`, `false` | `false` |
 | `searchShadow` | A shadow below it | `true`, `false` | `false` |
 | `searchOneColor` | Every button in it takes the color of its text | `true`, `false` | `false` |
+| `feedColor` | Color of Mira's own page beside the home screen. `"auto"` is the color of the app drawer | a color, `"auto"` | `auto` |
 | `tabs` | How the open tab is marked: only by its name, by a line under capital letters, by a short line, by a filled shape, by an outline, or by a dot | `plain`, `classic`, `line`, `bubble`, `outline`, `dot` | `plain` |
 
 ### `folders`
@@ -458,7 +459,7 @@ Dark mode.
 
 | Name | What it is | Can be | Usually |
 |---|---|---|---|
-| `mode` | When it is dark. `time` is from one time of the day to another | `off`, `always`, `system`, `time` | `system`, or `off` before Android 10 |
+| `mode` | When it is dark. `time` is from one time of the day to another, `sun` from sunset to sunrise | `off`, `always`, `system`, `time`, `sun` | `system`, or `off` before Android 10 |
 | `from` | With `time`: when it begins | a time, as in `"21:30"` | `20:00` |
 | `to` | With `time`: when it ends | a time, as in `"21:30"` | `07:00` |
 | `appliesTo` | What is dark then | a list of `search-bar`, `drawer`, `drawer-icon`, `folders`, `search`, `menus` | all of them |
@@ -473,6 +474,7 @@ Dark mode.
 | `folderIcon` | Color of a folder's icon | a color, `"auto"` | `auto` |
 | `folders` | Color of an open folder | a color, `"auto"` | `auto` |
 | `menus` | Color of the menus | a color, `"auto"` | `auto` |
+| `feed` | Color of Mira's own page beside the home screen | a color, `"auto"` | `auto` |
 
 ### `all`
 

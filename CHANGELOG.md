@@ -37,6 +37,10 @@ lines that were added since the one before it, and a release lists all of its se
 - "Reset custom icons" under Settings › Icons gives every app and folder its usual icon again. "Undo" brings yours back.
 - The search bars on the home screen and in the app drawer can be in one color, with the logo and every button in the color of the text.
 - Mira's own page beside the home screen can have a search bar: Settings › Home screen › Feed.
+- That page can also show your most used shortcuts, one to four rows of apps, and a color of its own. It can open the search right away, and slide over the home screen
+  instead of pushing it aside.
+- The feed of another app can come after Mira's own page, one more swipe away, and can be told to be light or dark.
+- Dark mode can go from sunset to sunrise. Mira works out the times from the time zone of your phone, so it does not need your location.
 - Mira takes all of these over from Nova.
 - The arrow beside a search suggestion puts it into the search field, so that you can add to it before you search.
 - A drawer folder or tab you deleted can be brought back with "Undo".
@@ -91,6 +95,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Going back from "Folders and tabs" to the window before it flickered.
 - "Done" in the window for editing an app could take a moment.
 - An import could bring a search engine that Mira has itself, which was then there twice.
+- Imports from Nova: "Allow Home screen rotation" was taken for off when it was on.
+- The feed of another app could stay away after Mira started, if that app was very quick to answer.
 
 ## 0.5.1
 

@@ -378,6 +378,16 @@
     <string name="feed_about">대신 오픈소스 피드 앱이 내용을 채울 수도 있습니다. 선택한 앱이 직접 페이지를 그리고 직접 인터넷에 연결합니다. Google Discover는 휴대전화에 기본으로 설치된 런처에서만 작동합니다.</string>
     <string name="feed_shows">페이지에 표시할 내용</string>
     <string name="feed_clock">시간 및 날짜</string>
+    <string name="feed_next">한 번 더 스와이프하면 열기</string>
+    <string name="feed_over">홈 화면 위로 밀어 넣기</string>
+    <string name="feed_over_about">홈 화면은 그대로 있습니다</string>
+    <string name="feed_theme">피드 밝기</string>
+    <string name="feed_theme_mira">Mira와 같게</string>
+    <string name="feed_app_rows">자주 쓰는 앱 줄 수</string>
+    <string name="feed_shortcut_rows">바로가기 줄 수</string>
+    <string name="feed_keyboard">바로 검색</string>
+    <string name="feed_keyboard_about">페이지에 들어오면 키보드와 함께 검색이 열립니다</string>
+    <string name="feed_color_dark">다크 모드의 배경색</string>
     <string name="feed_own_about">Mira 자체 페이지에는 시각, 카드, 자주 쓰는 앱, 알림이 표시됩니다.</string>
     <string name="no_feed">페이지가 설정되지 않았거나 해당 앱이 응답하지 않습니다. 설정, 홈 화면을 확인하세요.</string>
     <string name="background">배경</string>
@@ -551,6 +561,8 @@
     <string name="always_on">항상 켜기</string>
     <string name="follow_system">시스템 설정 따르기</string>
     <string name="on_schedule">예약</string>
+    <string name="night_sun">일몰부터 일출까지</string>
+    <string name="night_sun_about">오늘은 %1$s부터 %2$s까지. 위치가 아니라 휴대전화의 시간대로 계산하므로 조금 다를 수 있습니다</string>
     <string name="starts">시작 시간</string>
     <string name="ends">종료 시간</string>
     <string name="applies_to">적용 대상</string>

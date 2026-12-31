@@ -121,7 +121,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Hide the clock on the default page, the home screen, or there and in the app drawer (needs a permission granted from a computer) | New |
 | Reset all icons that were picked by hand | New |
 | Colours from the wallpaper | New |
-| Dark mode | Yes; a search background of its own in dark mode: New |
+| Dark mode | Yes, also on a schedule or from sunset to sunrise; a search background of its own in dark mode: New |
 
 ## Long-press menu
 
@@ -142,8 +142,8 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Notification badges (*Prime*) | Yes; size, roundness, outline and the colours of text and outline: New |
 | Swipes up and down can be felt | New |
 | Holding the menu button, on phones that have one | Yes |
-| Feed page | Yes, see `FEATURES.md` for Google Discover; edge swipe: New |
-| Nova Now, a feed page of its own with cards | New: time, cards, notifications and frequent apps, and weather and a map if you turn them on |
+| Feed page | Yes, see `FEATURES.md` for Google Discover; also behind Mira's own page, light or dark, sliding over the home screen; edge swipe: New |
+| Nova Now, a feed page of its own with cards | New: time, cards, notifications, frequent apps and shortcuts in as many rows as you like, a search bar and a color of its own, and weather and a map if you turn them on |
 | A search bar on that page | New; it looks like the one on the home screen |
 | Sesame shortcuts | No: Sesame turns down launchers that are not on its own list, see `FEATURES.md` |
 | Backup and restore | Yes |

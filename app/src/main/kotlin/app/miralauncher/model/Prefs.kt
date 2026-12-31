@@ -87,6 +87,18 @@ object P {
     /** Package of the app that draws the page before the first one, or empty for none. */
     val feed = pref("feed_provider", "")
     val feedAnywhere = pref("feed_edge_swipe", false)
+    /** The feed of another app that comes after Mira's own page. */
+    val feedNext = pref("feed_provider_next", "")
+    /** The page slides over the home screen, which stays where it is. */
+    val feedOver = pref("feed_over_home", false)
+    /** What the feed of another app is told: "MODE" for the one that Mira is in, "LIGHT" or "DARK". */
+    val feedTheme = pref("feed_theme", "MODE")
+    /** 0 means as the app drawer. */
+    val feedColor = pref("feed_color", 0)
+    val feedColorDark = pref("feed_color_dark", 0)
+    val feedAppRows = pref("feed_app_rows", 2, 1..4)
+    val feedShortcutRows = pref("feed_shortcut_rows", 1, 1..3)
+    val feedKeyboard = pref("feed_search_at_once", false)
     /** What is on Mira's own such page. */
     val feedParts = pref("feed_parts", setOf("CLOCK", "CARDS", "APPS", "NOTICES"))
 

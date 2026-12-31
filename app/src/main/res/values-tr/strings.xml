@@ -378,6 +378,16 @@
     <string name="feed_about">Bunun yerine özgür akış uygulamaları da burayı doldurabilir. Seçtiğiniz uygulama sayfayı kendisi çizer ve internete kendisi bağlanır. Google Discover yalnızca telefonla birlikte gelen launcher’larla çalışır.</string>
     <string name="feed_shows">Sayfanın gösterdikleri</string>
     <string name="feed_clock">Saat ve tarih</string>
+    <string name="feed_next">Bir kaydırma daha şunu açar</string>
+    <string name="feed_over">Ana ekranın üzerine kaysın</string>
+    <string name="feed_over_about">Ana ekran yerinde kalır</string>
+    <string name="feed_theme">Açık veya koyu akış</string>
+    <string name="feed_theme_mira">Mira ile aynı</string>
+    <string name="feed_app_rows">Sık kullanılan uygulama satırları</string>
+    <string name="feed_shortcut_rows">Kısayol satırları</string>
+    <string name="feed_keyboard">Hemen ara</string>
+    <string name="feed_keyboard_about">Sayfaya gelir gelmez aramayı klavyeyle açar</string>
+    <string name="feed_color_dark">Koyu modda arka plan rengi</string>
     <string name="feed_own_about">Mira’nın kendi sayfası saati, kartlarınızı, en çok kullandığınız uygulamaları ve bildirimlerinizi gösterir.</string>
     <string name="no_feed">Bu sayfa ayarlanmamış veya uygulaması yanıt vermiyor. Bkz. Ayarlar, Ana ekran.</string>
     <string name="background">Arka plan</string>
@@ -551,6 +561,8 @@
     <string name="always_on">Her zaman açık</string>
     <string name="follow_system">Sisteme uy</string>
     <string name="on_schedule">Programa göre</string>
+    <string name="night_sun">Gün batımından gün doğumuna</string>
+    <string name="night_sun_about">Bugün %1$s ile %2$s arası. Mira bunu konumunuzdan değil, telefonunuzun saat diliminden hesaplar, bu yüzden biraz farklı olabilir</string>
     <string name="starts">Başlangıç saati</string>
     <string name="ends">Bitiş saati</string>
     <string name="applies_to">Uygulandığı yer</string>

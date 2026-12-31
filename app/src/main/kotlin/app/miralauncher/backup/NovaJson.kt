@@ -6,6 +6,8 @@ import app.miralauncher.R
 import app.miralauncher.count
 import app.miralauncher.model.*
 import app.miralauncher.str
+import app.miralauncher.ui.Feed
+import app.miralauncher.ui.OwnFeed
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -142,7 +144,15 @@ internal object NovaJson {
             for (p in listOf(P.searchBarRadius, P.drawerSearchRadius)) if ((out[p.key] as? Int ?: 0) >= NovaMapper.ROUND_BAR) out[p.key] = p.default
             (v.opt("search.desktop_bar.direct_google") as? Boolean)?.let { if (!it) used += "search.desktop_bar.direct_google" else NovaMapper.google(c)?.let { set("search.desktop_bar.direct_google", P.searchBarAction, it) } }
             NovaMapper.feed(c, v.opt("novanow.enabled") == true, word("novanow.feed_provider") == "GOOGLE_FEED")?.let { out[P.feed.key] = it }
-            bool("novanow.edge_swipe", P.feedAnywhere)
+            bool("novanow.edge_swipe", P.feedAnywhere); (word("novanow.feed_transition"))?.let { if (it in setOf("PAGE", "OVERLAY")) set("novanow.feed_transition", P.feedOver, it == "OVERLAY") }
+            choice("novanow.feed_theme", P.feedTheme, mapOf("LIGHT" to "LIGHT", "DARK" to "DARK", "FOLLOW_NIGHT_MODE" to "MODE"))
+            if (v.opt("novanow.enabled") == true) {
+                set("novanow.enabled", P.feed, OwnFeed.ID); bool("novanow.show_keyboard", P.feedKeyboard)
+                val parts = P.feedParts.default.toMutableSet(); if (v.opt("novanow.suggested_apps") == false) parts -= "APPS"; if (v.opt("novanow.suggested_shortcuts") == true) parts += "SHORTCUTS"
+                out[P.feedParts.key] = parts; num("novanow.suggested_apps.rows", P.feedAppRows, 1..4); num("novanow.suggested_shortcuts.rows", P.feedShortcutRows, 1..3)
+                if (word("novanow.feed_provider") == "GOOGLE_FEED" && Feed.GOOGLE in Feed.providers(c)) out[P.feedNext.key] = Feed.GOOGLE
+                for ((time, to) in mapOf("day" to P.feedColor, "night" to P.feedColorDark)) "lookfeel.colors.$time.nova_now".let { at -> NovaColors(c).read(v.optString("$at.background"), v.optInt("$at.opacity", 255))?.let { out[to.key] = NovaColors.set(it.color) } }
+            }
             num("search.window.corner_radius", P.searchRadius, 0..40)
             used += "misc.search.immersive"; out[P.searchWindow.key] = v.opt("misc.search.immersive") != true
             bool("misc.search.save_history", P.searchHistory); bool("misc.search.contact_card_view", P.searchCards)

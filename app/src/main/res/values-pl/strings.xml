@@ -378,6 +378,16 @@
     <string name="feed_about">Zamiast tego mogą go wypełniać wolne aplikacje z wiadomościami. Wybrana aplikacja rysuje stronę i ma własny dostęp do internetu. Google Discover działa tylko z launcherami dostarczonymi z telefonem.</string>
     <string name="feed_shows">Co pokazuje strona</string>
     <string name="feed_clock">Godzina i data</string>
+    <string name="feed_next">Kolejne przesunięcie otwiera</string>
+    <string name="feed_over">Nasuwaj na ekran główny</string>
+    <string name="feed_over_about">Ekran główny zostaje na miejscu</string>
+    <string name="feed_theme">Jasny lub ciemny kanał</string>
+    <string name="feed_theme_mira">Tak jak Mira</string>
+    <string name="feed_app_rows">Wiersze częstych aplikacji</string>
+    <string name="feed_shortcut_rows">Wiersze skrótów</string>
+    <string name="feed_keyboard">Szukaj od razu</string>
+    <string name="feed_keyboard_about">Otwiera wyszukiwanie z klawiaturą, gdy tylko strona się pojawi</string>
+    <string name="feed_color_dark">Kolor tła w trybie ciemnym</string>
     <string name="feed_own_about">Własna strona Miry pokazuje godzinę, kafelki, najczęściej używane aplikacje i powiadomienia.</string>
     <string name="no_feed">Nie ustawiono żadnej strony albo jej aplikacja nie odpowiada. Zobacz: Ustawienia, Ekran główny.</string>
     <string name="background">Tło</string>
@@ -551,6 +561,8 @@
     <string name="always_on">Zawsze włączony</string>
     <string name="follow_system">Zgodnie z systemem</string>
     <string name="on_schedule">Według harmonogramu</string>
+    <string name="night_sun">Od zachodu do wschodu słońca</string>
+    <string name="night_sun_about">Dziś od %1$s do %2$s. Mira oblicza to na podstawie strefy czasowej telefonu, a nie lokalizacji, więc wynik może się nieco różnić</string>
     <string name="starts">Godzina rozpoczęcia</string>
     <string name="ends">Godzina zakończenia</string>
     <string name="applies_to">Dotyczy</string>

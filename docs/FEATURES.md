@@ -41,7 +41,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Theme studio: everything about the look on one page, with a preview of your own apps, themes and random looks to start from, colour palettes, and undo; one colour for everything | Unit tests |
 | Themes: save, switch, share, undo; Nova's `.novatheme` files | Unit tests, and read with the six themes that come with Nova 9 |
 | Themes with variants, versions, a dark side and an icon pack, in [a format that people can write](THEME_FORMAT.md) | Unit tests |
-| Dark mode, also in pure black | Always-on tested; schedule and follow-system: Built; pure black: Unit tests |
+| Dark mode, also in pure black | Always-on tested; sunset to sunrise: Unit tests; schedule and follow-system: Built; pure black: Unit tests |
 | Gestures | Swipes, double taps, pinches, turns and the Home button: Tested; Menu button: Built |
 | Per-icon swipe actions | Built |
 | Actions needing accessibility (lock, recents, screenshot, power) | Tested |
@@ -51,7 +51,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Search engines of your own, sorting them, swiping them away | Unit tests |
 | Long-press menu with app shortcuts | Tested |
 | Search bar with buttons, a dock that slides in, search in a window, cards | Unit tests |
-| Media controls, own cards, Mira's own feed page | Unit tests |
+| Media controls, own cards, Mira's own feed page, another app's feed behind it | Unit tests |
 | Guided setup | Tested |
 | Smart folders, frequent shortcuts, parcel numbers, clock hidden, saving an app as a file | Unit tests |
 | Wallpaper colours, wiggling icons, blink and circle animations, notifications in the menu | Built |

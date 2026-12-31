@@ -378,6 +378,16 @@
     <string name="feed_about">Các ứng dụng bảng tin tự do cũng có thể cung cấp nội dung cho trang này. Ứng dụng bạn chọn tự vẽ trang và tự kết nối Internet. Google Discover chỉ hoạt động với các trình chạy có sẵn trên điện thoại.</string>
     <string name="feed_shows">Nội dung của trang</string>
     <string name="feed_clock">Giờ và ngày</string>
+    <string name="feed_next">Vuốt thêm một lần để mở</string>
+    <string name="feed_over">Trượt lên trên màn hình chính</string>
+    <string name="feed_over_about">Màn hình chính đứng yên tại chỗ</string>
+    <string name="feed_theme">Bảng tin sáng hoặc tối</string>
+    <string name="feed_theme_mira">Giống Mira</string>
+    <string name="feed_app_rows">Số hàng ứng dụng thường dùng</string>
+    <string name="feed_shortcut_rows">Số hàng lối tắt</string>
+    <string name="feed_keyboard">Tìm kiếm ngay</string>
+    <string name="feed_keyboard_about">Mở tìm kiếm cùng bàn phím ngay khi bạn đến trang này</string>
+    <string name="feed_color_dark">Màu nền ở chế độ tối</string>
     <string name="feed_own_about">Trang riêng của Mira hiển thị giờ, các tấm thẻ của bạn, những ứng dụng bạn dùng nhiều nhất và thông báo.</string>
     <string name="no_feed">Trang này chưa được thiết lập, hoặc ứng dụng của trang không phản hồi. Hãy xem Cài đặt, Màn hình chính.</string>
     <string name="background">Nền</string>
@@ -551,6 +561,8 @@
     <string name="always_on">Luôn bật</string>
     <string name="follow_system">Theo hệ thống</string>
     <string name="on_schedule">Theo lịch</string>
+    <string name="night_sun">Từ lúc mặt trời lặn đến lúc mọc</string>
+    <string name="night_sun_about">Hôm nay từ %1$s đến %2$s. Mira tính theo múi giờ của điện thoại chứ không theo vị trí của bạn, nên có thể lệch một chút</string>
     <string name="starts">Thời gian bắt đầu</string>
     <string name="ends">Thời gian kết thúc</string>
     <string name="applies_to">Áp dụng cho</string>

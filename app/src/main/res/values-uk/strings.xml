@@ -378,6 +378,16 @@
     <string name="feed_about">Натомість її можуть заповнювати вільні додатки зі стрічкою. Вибраний додаток сам малює сторінку й сам виходить в інтернет. Google Discover працює лише з лаунчерами, установленими на телефоні спочатку.</string>
     <string name="feed_shows">Що показує сторінка</string>
     <string name="feed_clock">Час і дата</string>
+    <string name="feed_next">Ще одне проведення відкриває</string>
+    <string name="feed_over">Виїжджати поверх головного екрана</string>
+    <string name="feed_over_about">Головний екран залишається на місці</string>
+    <string name="feed_theme">Світла чи темна стрічка</string>
+    <string name="feed_theme_mira">Як у Mira</string>
+    <string name="feed_app_rows">Ряди частих додатків</string>
+    <string name="feed_shortcut_rows">Ряди ярликів</string>
+    <string name="feed_keyboard">Одразу шукати</string>
+    <string name="feed_keyboard_about">Відкриває пошук із клавіатурою, щойно ви потрапляєте на сторінку</string>
+    <string name="feed_color_dark">Колір тла в темному режимі</string>
     <string name="feed_own_about">Власна сторінка Mira показує час, ваші картки, додатки, якими ви користуєтеся найчастіше, і сповіщення.</string>
     <string name="no_feed">Сторінку не налаштовано, або її додаток не відповідає. Див. Налаштування, Головний екран.</string>
     <string name="background">Фон</string>
@@ -551,6 +561,8 @@
     <string name="always_on">Завжди ввімкнено</string>
     <string name="follow_system">Як у системі</string>
     <string name="on_schedule">За розкладом</string>
+    <string name="night_sun">Від заходу до сходу сонця</string>
+    <string name="night_sun_about">Сьогодні з %1$s до %2$s. Mira обчислює це за часовим поясом телефона, а не за місцеперебуванням, тож можлива невелика похибка</string>
     <string name="starts">Час початку</string>
     <string name="ends">Час завершення</string>
     <string name="applies_to">Застосовується до</string>

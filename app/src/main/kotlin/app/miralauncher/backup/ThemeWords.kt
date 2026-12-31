@@ -48,7 +48,7 @@ object ThemeWords {
         cell(P.dockCell); color("color", P.dockColor); "radius" to P.dockRadius; "corners" to P.dockCorners; "shadow" to P.dockShadow
     } + group("drawer") {
         cell(P.drawerCell); color("color", P.drawerColor); "card" to P.drawerCards; "cardForEach" to P.drawerCardEach; color("cardColor", P.drawerCardColor)
-        auto("searchColor", P.drawerSearchColor); "searchRadius" to P.drawerSearchRadius; "searchOutline" to P.drawerSearchOutline; "searchShadow" to P.drawerSearchShadow; "searchOneColor" to P.drawerSearchPlain; "tabs" to P.drawerTabStyle
+        auto("searchColor", P.drawerSearchColor); "searchRadius" to P.drawerSearchRadius; "searchOutline" to P.drawerSearchOutline; "searchShadow" to P.drawerSearchShadow; "searchOneColor" to P.drawerSearchPlain; auto("feedColor", P.feedColor); "tabs" to P.drawerTabStyle
     } + group("folders") {
         cell(P.folderCell); "preview" to P.folderPreview; "shape" to P.folderIconShape; dials(P.folderDials); color("iconColor", P.folderIconColor); "iconLikeWindow" to P.folderMatch; "iconOutline" to P.folderIconOutline; "iconOutlineWidth" to P.folderIconLine; "iconKeepsInside" to P.folderInside
         color("color", P.folderBackground); "radius" to P.folderRadius; "shadow" to P.folderShadow; "onCard" to P.folderCard
@@ -73,7 +73,7 @@ object ThemeWords {
         color("color", P.badgeColor); "colorOfIcon" to P.badgeAutoColor; auto("textColor", P.badgeText); auto("outlineColor", P.badgeLine); "outlineWidth" to P.badgeLineWidth
     } + group("dark") {
         "mode" to P.nightMode; time("from", P.nightStart); time("to", P.nightEnd); "appliesTo" to P.nightTargets; color("color", P.nightColor); "black" to P.nightBlack; names("blackExcept", P.blackExcept)
-        for ((k, p) in P.nightOwn) auto(plainer[k] ?: camel(k).replaceFirstChar { it.lowercase(Locale.ROOT) }, p)
+        auto("feed", P.feedColorDark); for ((k, p) in P.nightOwn) auto(plainer[k] ?: camel(k).replaceFirstChar { it.lowercase(Locale.ROOT) }, p)
     } + group("all") {
         "glass" to P.glass; auto("oneColor", P.oneColor); "wallpaperColors" to P.wallpaperColors; names("wallpaperColorsExcept", P.wallpaperExcept)
     }
@@ -89,7 +89,7 @@ object ThemeWords {
         P.iconFrames to listOf("FILL", "CONTINUE", "MATCH", "NONE", "PACK"), P.fillBorder to listOf("KEEP", "REMOVE", "CONTINUE"), P.fillGrain to listOf("NONE", "LIGHT", "FULL"), P.fillPaper to listOf("PALE", "PACK", "COLOR"),
         P.studioTile to Studio.TILES, P.studioInk to Studio.INKS, P.studioRelief to Studio.RELIEFS, P.studioEdge to Studio.EDGES, P.studioTexture to Studio.TEXTURES, P.studioTextureOn to Studio.PLACES, P.studioFilter to Studio.FILTERS, P.studioFilterOn to Studio.PLACES,
         P.widgetStyle to listOf("OWN", "THEME", "GLASS", "GLASS_COLOR"), P.badgeStyle to listOf("OFF", "COUNT", "DOT", "DYNAMIC"), P.badgePosition to spots,
-        P.nightMode to listOf("OFF", "ALWAYS", "SYSTEM", "TIME"), P.nightTargets to listOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"),
+        P.nightMode to listOf("OFF", "ALWAYS", "SYSTEM", "TIME", "SUN"), P.nightTargets to listOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"),
     ) + P.corners.map { it to Shapes.corners }
     /** The same as they are written in a theme. */
     fun choices(w: Word): List<String>? = choices[w.pref]?.map(::low)

@@ -38,12 +38,12 @@ object NovaMapper {
     internal val FOLDER_SHAPES = SHAPES + mapOf("NONE" to "NONE", "DEFAULT" to "SAME", "MATCH_ICONS" to "SAME", "FOLDER_PLATFORM" to "DEFAULT", "PLATFORM" to "DEFAULT")
     internal val PREVIEWS = mapOf("GRID" to "GRID", "GRID_PLATFORM" to "GRID", "GRID_9" to "GRID_9", "RADIAL_5" to "RADIAL_5", "RADIAL_9" to "RADIAL_9", "LINE" to "LINE",
         "STACK" to "STACK", "FAN" to "FAN", "FAN_PLATFORM" to "FAN", "FIRST_ITEM_ICON" to "FIRST", "DISABLED" to "NONE")
-    internal val ORIENTATIONS = mapOf("NOSENSOR" to "NOSENSOR", "SENSOR" to "SENSOR", "PORTRAIT" to "PORTRAIT", "LANDSCAPE" to "LANDSCAPE", "AUTO" to "SENSOR", "UNSPECIFIED" to "NOSENSOR")
+    internal val ORIENTATIONS = mapOf("NOSENSOR" to "NOSENSOR", "SENSOR" to "SENSOR", "PORTRAIT" to "PORTRAIT", "LANDSCAPE" to "LANDSCAPE", "AUTO" to "SENSOR", "UNSPECIFIED" to "SENSOR")
     internal val ANIMATIONS = mapOf("DEFAULT" to "SYSTEM", "SYSTEM" to "SYSTEM", "NONE" to "NONE", "PSEUDO_PIE" to "CIRCLE", "CIRCLE" to "CIRCLE", "BLINK" to "BLINK", "SLIDE_UP" to "SLIDE_UP", "ZOOM" to "SCALE", "REVEAL" to "REVEAL",
         // Named after the versions of Android they come from.
         "MARSHMALLOW" to "REVEAL", "JELLYBEAN" to "SCALE", "ICS" to "BLINK", "SLIDE" to "SLIDE_LEFT", "SLIDE_LEFT" to "SLIDE_LEFT", "ADAPTIVE_ICON" to "CIRCLE")
     internal val BADGES = mapOf("NUMERIC" to "COUNT", "DOTS" to "DOT", "DOT" to "DOT", "DYNAMIC" to "DYNAMIC", "COUNTLESS" to "DYNAMIC")
-    internal fun nights() = (if (Support.systemNight) "SYSTEM" else "TIME").let { mapOf("AUTO" to "TIME", "CUSTOM" to "TIME", "SCHEDULE" to "TIME", "DEFAULT" to it, "SYSTEM" to it, "ALWAYS" to "ALWAYS", "ON" to "ALWAYS", "NEVER" to "OFF", "OFF" to "OFF") }
+    internal fun nights() = (if (Support.systemNight) "SYSTEM" else "TIME").let { mapOf("AUTO" to "SUN", "CUSTOM" to "TIME", "SCHEDULE" to "TIME", "DEFAULT" to it, "SYSTEM" to it, "ALWAYS" to "ALWAYS", "ON" to "ALWAYS", "NEVER" to "OFF", "OFF" to "OFF") }
 
     /** Things Mira always does. Having had one switched off in Nova is worth a mention; for anything else unknown, "off" is what Mira does too. */
     internal val ALWAYS = setOf("folder.window.card_background", "lookfeel.popup.card_background", "folder.icon.clip_to_background")
@@ -539,8 +539,9 @@ object NovaMapper {
             }
             bool("home_button_action_default_page_only", P.homeOnlyOnDefault)
             feed(c, src["nova_now"] == true, src["feed_page"] == "GOOGLE_FEED")?.let { set(P.feed, it); used += setOf("feed_page", "nova_now")
-                // `there at all:roundness:shadow`. It looks like the one on the home screen here.
-                if (it == OwnFeed.ID && str("feed_page_searchbar_config")?.startsWith("true") == true) set(P.feedParts, P.feedParts.default + "SEARCH") }
+            }
+            if (out[P.feed.key] == OwnFeed.ID) own()
+            choice("google_now_theme", P.feedTheme, mapOf("LIGHT" to "LIGHT", "DARK" to "DARK", "FOLLOW_NIGHT_MODE" to "MODE"))
             weather(); within(); schemes()
 
             return stored.filter { (k, v) -> k !in used && !isInternal(k) && !(v == false && k !in ALWAYS) && NORMAL[k] != v }.mapValues { it.value.toString() }
@@ -641,6 +642,17 @@ object NovaMapper {
         private fun within() {
             val on = src["nova_search_inline_providers"] as? Set<*> ?: return; used += "nova_search_inline_providers"
             for (p in listOf(P.searchCalculator, P.searchUnits, P.searchParcels)) set(p, "MICRO" in on)
+        }
+
+        /** What is on the page of Mira's own that takes the place of Nova's. */
+        private fun own() {
+            val parts = P.feedParts.default.toMutableSet()
+            // `there at all:roundness:shadow`. It looks like the one on the home screen here.
+            str("feed_page_searchbar_config").let { if (it?.startsWith("true") ?: known) parts += "SEARCH" }
+            if (src["nova_now_predictive_apps"] == false) parts -= "APPS"; if ((src["nova_now_predictive_shortcuts"] as? Boolean) ?: known) parts += "SHORTCUTS"
+            set(P.feedParts, parts); used += listOf("nova_now_predictive_apps", "nova_now_predictive_shortcuts")
+            set(P.feedAppRows, (int("nova_now_predictive_apps_rows") ?: 1.takeIf { known })?.coerceIn(1, 4)); set(P.feedShortcutRows, int("nova_now_predictive_shortcuts_rows")?.coerceIn(1, 3)); bool("nova_now_show_keyboard", P.feedKeyboard)
+            if (src["feed_page"] == "GOOGLE_FEED" && Feed.GOOGLE in Feed.providers(c)) set(P.feedNext, Feed.GOOGLE)
         }
 
         /** The colours for the day and for the night. They count more than what is said in other places, which older versions have read. */

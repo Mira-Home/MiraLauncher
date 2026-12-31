@@ -103,6 +103,8 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     val drawerCard = if (plain && !isBlack("DRAWER_CARD")) ColorUtils.blendARGB(ColorUtils.setAlphaComponent(drawer, Color.alpha(p[atNight("DRAWER")].takeIf { it != 0 } ?: p[P.drawerCardColor])), Color.WHITE, .08f) else surface("DRAWER_CARD")
     val folder = surface("FOLDER")
     val popup = surface("POPUP")
+    /** Mira's own page beside the home screen. */
+    val feed = p[if (night && "DRAWER" in p[P.nightTargets]) P.feedColorDark else P.feedColor].takeIf { it != 0 && !isBlack("DRAWER") } ?: drawer
     val searchBar = surface("SEARCH_BAR")
     val dock = set("DOCK")
     val folderIcon = set("FOLDER_ICON")
@@ -178,6 +180,7 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
         fun isNight(p: Prefs) = when (p[P.nightMode]) {
             "ALWAYS" -> true
             "SYSTEM" -> systemNight()
+            "SUN" -> Sun.isDown()
             "TIME" -> Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }.let { now ->
                 val s = p[P.nightStart]; val e = p[P.nightEnd]
                 if (s <= e) now in s until e else now >= s || now < e

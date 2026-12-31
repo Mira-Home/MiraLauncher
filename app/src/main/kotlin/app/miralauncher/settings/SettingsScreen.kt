@@ -76,6 +76,7 @@ import app.miralauncher.ui.MenuEntry
 import app.miralauncher.ui.Searches
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.OwnFeed
+import app.miralauncher.ui.Sun
 import app.miralauncher.weather.Breezy
 import app.miralauncher.weather.Spot
 import app.miralauncher.weather.WeatherFrom
@@ -671,11 +672,16 @@ class Page : PreferenceFragmentCompat() {
         "indicator" -> { pageDots()
             only(p[P.indicator] != "NONE", str(R.string.page_indicator)) { color(P.indicatorColor, str(R.string.indicator_color)) { Look(ctx, p).dots != p[P.indicatorColor] } } }
         "feed" -> { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(ctx)) { reload() }
-            only(p[P.feed].isNotEmpty(), str(R.string.feed_from)) { switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)) }
-            val own = p[P.feed] == OwnFeed.ID
+            val own = p[P.feed] == OwnFeed.ID; val others = Feed.providers(ctx)
+            only(own && others.isNotEmpty(), str(R.string.feed_from)) { choice(P.feedNext, str(R.string.feed_next), mapOf("" to str(R.string.none)) + others) { reload() } }
+            only(p[P.feed].isNotEmpty(), str(R.string.feed_from)) { switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)); switch(P.feedOver, str(R.string.feed_over), str(R.string.feed_over_about)) }
+            only(p[P.feed] in others || own && p[P.feedNext] in others, str(R.string.feed_from)) { choice(P.feedTheme, str(R.string.feed_theme), mapOf("MODE" to str(R.string.feed_theme_mira), "LIGHT" to str(R.string.light_mode), "DARK" to str(R.string.page_night))) }
             only(own, str(R.string.feed_from)) {
-                many(P.feedParts, str(R.string.feed_shows), mapOf("CLOCK" to str(R.string.feed_clock), "SEARCH" to str(R.string.search_bar), "CARDS" to str(R.string.page_cards), "APPS" to str(R.string.frequent_apps), "NOTICES" to str(R.string.notifications))) { reload() }
+                many(P.feedParts, str(R.string.feed_shows), mapOf("CLOCK" to str(R.string.feed_clock), "SEARCH" to str(R.string.search_bar), "CARDS" to str(R.string.page_cards), "APPS" to str(R.string.frequent_apps), "SHORTCUTS" to str(R.string.shortcuts_row), "NOTICES" to str(R.string.notifications))) { reload() }
                 val on = p[P.feedParts]
+                only("APPS" in on, str(R.string.feed_shows)) { slider(P.feedAppRows, str(R.string.feed_app_rows), 1, 4) }; only("SHORTCUTS" in on, str(R.string.feed_shows)) { slider(P.feedShortcutRows, str(R.string.feed_shortcut_rows), 1, 3) }
+                switch(P.feedKeyboard, str(R.string.feed_keyboard), str(R.string.feed_keyboard_about))
+                color(P.feedColor, str(R.string.background_color), auto = { p[P.drawerColor] }); only(p[P.nightMode] != "OFF", str(R.string.page_night)) { color(P.feedColorDark, str(R.string.feed_color_dark), auto = { Look(ctx, p, true).drawer }) }
                 only("CARDS" in on, str(R.string.feed_shows)) { link(str(R.string.page_cards), str(R.string.page_cards_about)) { go("cards") } }
                 if ("NOTICES" in on && !BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
             }
@@ -1216,6 +1222,10 @@ class Page : PreferenceFragmentCompat() {
             fun time(x: Pref<Int>, name: String) = link(name, "%02d:%02d".format(p[x] / 60, p[x] % 60)) {
                 android.app.TimePickerDialog(ctx, { _, h, m -> p[x] = h * 60 + m; reload() }, p[x] / 60, p[x] % 60, true).over(ctx).show()
             }
+            if (p[P.nightMode] == "SUN") Sun.times().let { (up, down) ->
+                fun clock(m: Int) = Math.floorMod(m, 1440).let { "%02d:%02d".format(it / 60, it % 60) }
+                note(str(R.string.night_sun_about, clock(down), clock(up)))
+            }
             only(p[P.nightMode] == "TIME", str(R.string.page_night)) { time(P.nightStart, str(R.string.starts)); time(P.nightEnd, str(R.string.ends)) }
             only(p[P.nightMode] != "OFF", str(R.string.page_night)) {
                 many(P.nightTargets, str(R.string.applies_to), mapOf("SEARCH_BAR" to str(R.string.search_bar), "DRAWER" to str(R.string.action_app_drawer), "DRAWER_ICON" to str(R.string.drawer_icon), "FOLDER" to str(R.string.folders), "SEARCH" to str(R.string.search), "POPUP" to str(R.string.menus)))
@@ -1567,7 +1577,7 @@ class Page : PreferenceFragmentCompat() {
     private fun corners() = only(p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM", str(R.string.icon_shape)) { P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS), pictures = inShapes { kind -> "CORNERS=" + P.corners.joinToString(",") { if (it === c) kind else p[it] } }) } }
     private fun shapes() = names(if (p[P.iconPack].isEmpty()) SHAPES - "PACK" else SHAPES)
 
-    private fun nights() = mapOf("OFF" to str(R.string.off), "ALWAYS" to str(R.string.always_on)) + (if (Support.systemNight) mapOf("SYSTEM" to str(R.string.follow_system)) else emptyMap()) + mapOf("TIME" to str(R.string.on_schedule))
+    private fun nights() = mapOf("OFF" to str(R.string.off), "ALWAYS" to str(R.string.always_on)) + (if (Support.systemNight) mapOf("SYSTEM" to str(R.string.follow_system)) else emptyMap()) + mapOf("SUN" to str(R.string.night_sun), "TIME" to str(R.string.on_schedule))
 
     private fun setupIcons() {
         sample(P.desktopCell)

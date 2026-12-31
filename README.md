@@ -172,6 +172,7 @@ and change it. If you pass on a changed version, it must stay under the same lic
 
 Mira uses [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) by LSPosed (Apache License 2.0) to zoom the wallpaper, and
 the [data sharing library](https://github.com/breezy-weather/breezy-weather-data-sharing-lib) of Breezy Weather (GNU Lesser General Public License 3.0).
+The places in `res/raw/zones.txt`, which tell when the sun sets, are from the [time zone database](https://www.iana.org/time-zones), which is in the public domain.
 
 The logos of search engines were drawn by [Simple Icons](https://simpleicons.org/) (CC0). They are trademarks of their owners and only show
 whose search you are using; none of them has anything to do with Mira.
