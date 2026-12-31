@@ -7,12 +7,12 @@ subprocess.run(['adb', 'root']); time.sleep(5); subprocess.run(['adb', 'wait-for
 D = f'/data/data/{N}'; KEEP = '/data/local/tmp/keep'; LIMIT = 165 * 60
 where, share, prep = PART.split('|') + ['0/1', ''][PART.count('|'):]; PATH = [p for p in where.split(' > ') if p]; turn, parts = map(int, share.split('/')); PREP = [p.split('=') for p in prep.split(';') if p]
 sh(f'mkdir -p {KEEP}'); states = {}; shown = {}; now_state = None; dirty = True
-NOISE = re.compile('last|_count$|timestamp|millis|session|_time$|agent|user_tier|^id$|screen_shown|advertisingId|event|fcm|crash|config|measure|install|daily|seq|etag|promo|cacheTS|ip_|sendId|backoff|retrack|status_')
+NOISE = re.compile('timestamp|millis|session|user_tier|^id$|screen_shown|advertisingId|fcm|crash|etag|promo|cacheTS|sendId|backoff|retrack|firebase|^last_'); own = set() # what changes by itself
 def prefs():
     out = {}
     for m in re.finditer(r'<(boolean|int|long|float|string|set) name="([^"]+)"(?: value="([^"]*)"\s*/>|\s*/>|>(.*?)</\1>)', sh(f'cat {D}/shared_prefs/*.xml'), re.S):
         out[m[2]] = html.unescape(m[3] if m[3] is not None else m[4] or '')
-    return {k: v for k, v in out.items() if not NOISE.search(k)}
+    return {k: v for k, v in out.items() if not NOISE.search(k) and k not in own} | {'FILE ' + l.split()[1].replace(D, ''): l.split()[0][:8] for l in sh(f'find {D}/files {D}/no_backup -type f -size -200k 2>/dev/null | xargs md5sum').splitlines() if len(l.split()) == 2 and not NOISE.search(l) and 'FILE ' + l.split()[1].replace(D, '') not in own}
 def differ_prefs(a, b): return {k: (a.get(k, '-')[:80], b.get(k, '-')[:80]) for k in sorted({*a, *b}) if a.get(k) != b.get(k)}
 def save(name):
     d.press('home'); time.sleep(1.5); sh(f'rm -rf {KEEP}/{name}; mkdir {KEEP}/{name}; for x in shared_prefs databases files; do cp -a {D}/$x {KEEP}/{name}/; done'); states[name] = prefs()
@@ -20,7 +20,7 @@ def restore(name):
     """Exactly as it was. Android starts a home app again at once, so see whether that one wrote anything in between."""
     global now_state, dirty
     if now_state == name and not dirty: return
-    for _ in range(5):
+    for _ in range(3):
         sh(f'for x in shared_prefs databases files; do rm -rf {D}/new_$x; cp -a {KEEP}/{name}/$x {D}/new_$x; done; am force-stop {N}; for x in shared_prefs databases files; do rm -rf {D}/$x; mv {D}/new_$x {D}/$x; done; am force-stop {N}; sleep 1; am start -a android.intent.action.MAIN -c android.intent.category.HOME')
         time.sleep(3); bad = differ_prefs(states[name], prefs())
         if not bad: break
@@ -57,14 +57,14 @@ def seek(name, slide=False):
         r = tree()
         if slide:
             for n in r.iter('node'):
-                if 'SeekBar' in n.get('class', '') and box(n)[3] < H - 60:
+                if 'SeekBar' in n.get('class', '') and box(n)[3] < H - 130:
                     b = box(n)
                     if any(label(m) == name and box(m)[3] <= b[3] + 10 and box(m)[1] >= b[1] - 220 for m in mine(r)): return b
         else:
             b = see(name, r)
             if b: return b
         t = texts(r)
-        if t == old: return None
+        if t == old: return None if slide else see(name, r, 40)
         old = t; down()
     return None
 def folder_at(): return next((mid(box(n)) for n in mine(tree()) if 'folder' in (n.get('resource-id') + label(n)).lower()), None)
@@ -90,11 +90,12 @@ bases = {}
 def after(name, path, state, words, old):
     """What did that do? To the files, to its page, and to everything else."""
     global dirty; dirty = True
-    time.sleep(.5); stored = differ_prefs(old, prefs()); say('     stored', stored or 'nothing')
+    time.sleep(.5); stored = differ_prefs(old, prefs())
     fresh, w, slides = [], words, []
     if at(path): fresh, slides, w = scan()
     plus = [x for x in w if x not in words]; minus = [x for x in words if x not in w]; say('     page +', plus[:14], '-', minus[:14])
     seen = look(); base = bases[state]; D = {k: differ(base[k], seen[k]) for k in base if k in seen}; D |= {k: 'gone' for k in base if k not in seen} | {k: 'new' for k in seen if k not in base}
+    later = differ_prefs(old, prefs()); say('     stored', stored or 'nothing', '' if later == stored else f'and when it was left {later}')
     say('     changed %', {k: v for k, v in D.items() if v == 'gone' or v == 'new' or v > .3} or 'nothing on these screens')
     pairs = [(k, base.get(k), seen.get(k)) for k, v in D.items() if v == 'gone' or v == 'new' or v > .3]
     if pairs:
@@ -200,11 +201,14 @@ def begin():
     L = [n for n in mine(tree()) if n.get('long-clickable') == 'true' and label(n) and 'TextView' in n.get('class')]
     if len(L) > 1 and not folder_at():
         L.sort(key=lambda n: box(n)[1]); drag(mid(box(L[0])), mid(box(L[1])), pause=1.2)
-    home(); say('folder at home', folder_at()); drawer(); n = find('Calendar|Clock|Camera')
+    home(); record('At home'); say('folder at home', folder_at()); drawer(); record('The drawer'); n = find('Calendar|Clock|Camera')
     if n is not None: d.touch.down(*mid(box(n))); time.sleep(1.2); d.touch.move(W//2, int(H*.4)); time.sleep(1.4); d.touch.move(W - 4, int(H*.4)); time.sleep(2.2); d.touch.move(W//2, int(H*.45)); time.sleep(.8); d.touch.up(W//2, int(H*.45)); time.sleep(1)
     home()
     if 'badges' in where: sh('pm grant ' + N + ' android.permission.POST_NOTIFICATIONS'); sh(f'cmd notification allow_listener {N}/com.teslacoilsw.launcher.NotificationListener')
-begin(); save('start'); restore('start')
+begin(); save('start')
+for _ in range(2): # what is written although nothing was changed
+    was = prefs(); restore('start'); at(PATH[:1]); look(); own |= set(differ_prefs(was, prefs())); dirty = True
+say('changes by itself', sorted(own)); save('start'); restore('start')
 for t, o in PREP: # what has to be set for the rows of this part to be there
     if at(PATH[:1]):
         b = seek(t); old = prefs(); b and d.click(*mid(b)); time.sleep(1.2)

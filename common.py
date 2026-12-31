@@ -29,7 +29,13 @@ def find(t, r=None, last=False):
 def pic(): return d.screenshot().convert('RGB').resize((W // 3, H // 3))
 def focus(): 
     m = re.search(r'mCurrentFocus=Window\{\S+ \S+ (.*?)\}', sh('dumpsys window | grep mCurrentFocus')); return m.group(1) if m else ''
-def home(): d.press('home'); time.sleep(.8); d.press('home'); time.sleep(.8)
+def home():
+    """Pressing Home at home opens Nova's search, so press once and leave whatever has a field to type in."""
+    d.press('home'); time.sleep(1.1)
+    for _ in range(4):
+        if not any('EditText' in n.get('class', '') for n in mine(tree())): return
+        d.press('back'); time.sleep(.8)
+    say('  NOT AT HOME', focus())
 def drawer(): home(); d.swipe(W // 2, int(H * .72), W // 2, int(H * .25), .15); time.sleep(1.2)
 def record(name, r=None, wait=1.0):
     """Write down everything on screen, and keep a picture."""
@@ -83,13 +89,13 @@ def row_list(r):
         c = [m.get('checked') for m in ns if m.get('checkable') == 'true' and box(m)[1] >= b[1] and box(m)[3] <= b[3]]
         if t: out.append((t[0], ' / '.join(t), b, c[0] if c else None))
     return out
-def see(p, r):
+def see(p, r, low=150):
     """The row p on this screen: by all of its text, else by its name alone."""
-    L = [x for x in row_list(r) if x[2][3] <= H - 40 and x[2][1] > 60]
+    L = [x for x in row_list(r) if x[2][3] <= H - low and x[2][1] > 60] # above the navigation keys
     for f in (lambda x: x[1] == p, lambda x: x[0] == p, lambda x: x[0] == p.split(' / ')[0]):
         m = [x for x in L if f(x)]
         if m: return m[0][2]
-    n = find(re.escape(p.split(' / ')[0]), r); return box(n) if n is not None and box(n)[3] < H - 40 else None
+    n = find(re.escape(p.split(' / ')[0]), r); return box(n) if n is not None and box(n)[3] < H - low else None
 def go(path):
     sh(f'am start --activity-clear-task -n {N}/.preferences.SettingsActivity'); time.sleep(1.5)
     for p in path:
@@ -98,7 +104,10 @@ def go(path):
             r = tree(); b = see(p, r)
             if b: d.click(*mid(b)); time.sleep(1.1); break
             t = texts(r)
-            if t == old: say('  cannot reach', p); return False
+            if t == old:
+                b = see(p, r, 40)
+                if b: d.click(b[0] + 90, b[1] + 30); time.sleep(1.1); break
+                say('  cannot reach', p); return False
             old = t; d.swipe(W//2, int(H*.75), W//2, int(H*.42), .3); time.sleep(.5)
         else: say('  cannot reach', p); return False
     return True
