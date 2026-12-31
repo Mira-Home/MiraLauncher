@@ -7,7 +7,13 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.HardwareRenderer
+import android.graphics.PixelFormat
+import android.graphics.RenderNode
+import android.hardware.HardwareBuffer
+import android.media.ImageReader
 import android.os.Build
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -39,7 +45,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
+import kotlin.concurrent.thread
 import kotlin.math.abs
 
 /** What only a real wallpaper behind real windows can show: the picture that Mira takes of one it does not know, and its own that moves. */
@@ -127,6 +136,21 @@ class WallpaperPhoneTest {
     private fun moving(f: () -> Unit) {
         val scale = device.executeShellCommand("settings get global animator_duration_scale").trim(); device.executeShellCommand("settings put global animator_duration_scale 1")
         try { f() } finally { device.executeShellCommand(if (scale == "null") "settings delete global animator_duration_scale" else "settings put global animator_duration_scale $scale") }
+    }
+
+    /** While Android keeps all frames of the wallpaper, as it does when the home screen begins anew at the same time, everything else is still drawn. */
+    @Test fun aWallpaperThatWaitsStopsNothingElse() {
+        assumeTrue("the drawing thread is only spared since Android 13", Build.VERSION.SDK_INT >= 33)
+        fun reader() = ImageReader.newInstance(90, 160, PixelFormat.RGBA_8888, 2, HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT)
+        moving {
+            // Nobody ever takes a frame from this one.
+            val full = reader(); val play = MovingPaper.play(Film.What(Wallpapers.MIRA, null), full.surface, 90, 160, null); play.run(true, true); Thread.sleep(3000)
+            val other = reader(); val chip = HardwareRenderer().apply { setSurface(other.surface); setContentRoot(RenderNode("other").apply { setPosition(0, 0, 90, 160); beginRecording().drawColor(Color.RED); endRecording() }) }
+            val done = CountDownLatch(1); thread(isDaemon = true) { chip.createRenderRequest().setWaitForPresent(true).syncAndDraw(); done.countDown() }
+            assertTrue("nothing is drawn any more", done.await(10, TimeUnit.SECONDS)); assertNotNull(full.acquireLatestImage())
+            val began = SystemClock.uptimeMillis(); play.end(); assertTrue("it takes too long to end", SystemClock.uptimeMillis() - began < 2000)
+            chip.destroy(); other.close(); full.close()
+        }
     }
 
     /** Glass on Mira's own live wallpaper shows what is behind it at that moment, and goes on with it. */

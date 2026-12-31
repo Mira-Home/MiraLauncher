@@ -27,6 +27,9 @@ import app.miralauncher.backup.Wallpapers
 import app.miralauncher.ui.Backdrop
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Mira's own live wallpaper. Moving takes power, so it only does while it can be seen, at no more than [FRAMES] frames a second, and it stays still in
@@ -81,8 +84,8 @@ class MovingPaper : WallpaperService() {
 
     /** Drawn by Mira, frame by frame. [make] may take a while. What it returns draws the moment that it is given, in seconds. */
     private class Drawn(private val to: Surface, private val w: Int, private val h: Int, /** The glass that lies on it. */ private val glass: Backdrop?, /** It only stands in for the wallpaper. */ private val stage: Boolean, make: () -> ((Canvas, Float) -> Unit)?) : Play {
-        private val thread = HandlerThread("moving wallpaper").apply { start() }; private val on = Handler(thread.looper); private val lock = Any()
-        private var ended = false; private var draw: ((Canvas, Float) -> Unit)? = null
+        private val thread = HandlerThread("moving wallpaper").apply { start() }; private val on = Handler(thread.looper); private val lock = ReentrantLock()
+        @Volatile private var ended = false; private var draw: ((Canvas, Float) -> Unit)? = null; private var stand: Stand? = null; private var tries = 0
         /** How long it has moved so far, and since when it does. */
         private var before = 0L; private var since = 0L; private var moves = false; private var seen = false
         private var mirror: Mirror? = null
@@ -105,10 +108,15 @@ class MovingPaper : WallpaperService() {
             // Once an hour it begins anew, as the numbers grow less exact the larger they are.
             val t = ((before + if (moves) began - since else 0) % 3_600_000L) / 1000f
             mirror(d, t)
-            synchronized(lock) {
+            lock.withLock {
                 if (ended || !to.isValid) return
+                if (Build.VERSION.SDK_INT >= 33 && !stage) try { (stand ?: Stand(to, w, h).also { stand = it }).show { d(it, t) } } catch (e: RuntimeException) {
+                    // The one before may not have let go of the surface yet. One that stands still would have no other frame.
+                    android.util.Log.w("Mira", "The wallpaper cannot be shown", e); if (!moves && tries++ < 20) on.postDelayed(next, 100)
+                } else {
                 val c = try { to.lockHardwareCanvas() } catch (_: RuntimeException) { null }
                 if (c != null) try { d(c, t) } finally { if (stage) given = SystemClock.uptimeMillis(); try { to.unlockCanvasAndPost(c) } catch (_: RuntimeException) { given = 0 } }
+                }
             }
             if (moves) on.postDelayed(next, (1000L / FRAMES - (SystemClock.uptimeMillis() - began)).coerceAtLeast(8))
         }
@@ -119,7 +127,13 @@ class MovingPaper : WallpaperService() {
             if (moves && glass.busy) return
             try { (mirror ?: Backdrop.mirror(glass, w, h).also { mirror = it }).take { d(it, t) }?.let { glass.watch(it, stage) } } catch (e: RuntimeException) { android.util.Log.w("Mira", "Glass cannot see the wallpaper move", e) }
         }
-        override fun end() { synchronized(lock) { ended = true }; on.removeCallbacksAndMessages(null); on.post { if (Build.VERSION.SDK_INT >= 33) mirror?.end(); mirror = null }; thread.quitSafely() }
+        /** From now on, something else may be shown there. */
+        private fun leave() { if (Build.VERSION.SDK_INT >= 33) stand?.end(); stand = null }
+        /** A frame may still wait for room that Android only makes once the home screen goes on, so that never waits for it for long. */
+        override fun end() {
+            ended = true; if (lock.tryLock(300, TimeUnit.MILLISECONDS)) try { leave() } finally { lock.unlock() }
+            on.removeCallbacksAndMessages(null); on.post { if (Build.VERSION.SDK_INT >= 33) mirror?.end(); mirror = null; lock.withLock { leave() } }; thread.quitSafely()
+        }
     }
 
     /** A video. Android plays it, without its sound. */

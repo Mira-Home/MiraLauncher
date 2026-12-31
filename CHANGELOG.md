@@ -65,6 +65,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- On Android 15, the home screen could stop for good right after you set one of Mira's own moving wallpapers.
 - An app that had a clock, calendar or weather icon and got its own icon back no longer turns into the clock again when you come home. The same goes for a new
   icon pack without such an icon. Icons that got stuck are right again after the update.
 - With shapes matched to the icon pack, folders and other icons had ragged edges.
