@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk mira.apk && ./gradlew :app:assembleDebugAndroidTest -q && cp app/build/outputs/apk/androidTest/debug/*.apk tests.apk && git rev-parse HEAD > built.txt && cat built.txt && git checkout -q a5fcf60 && ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk earlier.apk
+      - run: ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk mira.apk && ./gradlew :app:assembleDebugAndroidTest -q && cp app/build/outputs/apk/androidTest/debug/*.apk tests.apk && git rev-parse HEAD > built.txt && cat built.txt && git checkout -q e7f364b9eb51b9579868e2bed48827dad9bc1648 && ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/*.apk earlier.apk
       - uses: actions/upload-artifact@v7
         with: { name: app, path: "*.apk", retention-days: 3 }
   walk:
@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: "fast", api: 26 }, { part: "fast", api: 28 }, { part: "fast", api: 33 }, { part: "fast", api: 36 }]
+        include: [{ part: "froze old 1", api: 26 }, { part: "froze old 2", api: 26 }, { part: "froze old 3", api: 26 }, { part: "froze new 1", api: 26 }, { part: "froze new 2", api: 26 }, { part: "froze new 3", api: 26 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
@@ -35,11 +35,11 @@ jobs:
           echo "NAME=$(echo "$PART ${{ matrix.api }}" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
           case "$PART" in updated) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O before.apk;; esac
           case "$PART" in "new update"*) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O mira.apk --clobber; gh release download v0.5.0-dev.234 -R Mira-Home/MiraLauncher -p "*.apk" -O new.apk; ls -la *.apk;; esac
-          case "$PART" in "told old"|"alive old"|"some old") cp earlier.apk mira.apk;; esac
+          case "$PART" in "told old"|"alive old"|"some old"|"froze old"*) cp earlier.apk mira.apk;; esac
           case "$PART" in "memory old"*) gh release download v0.4.0 -R Mira-Home/MiraLauncher -p "*.apk" -O mira.apk --clobber;; "memory rc1"*) gh release download v0.5.0-rc.1 -R Mira-Home/MiraLauncher -p "*.apk" -O mira.apk --clobber;; esac
           case "$PART" in told*|leaks*|memory*|native*|glass*|lab*|still*|opens*) python3 many.py;; esac
           case "$PART" in still*) python3 pack.py; ls -la packs;; esac
-          case "$PART" in rest*) echo "SCRIPT=rest.py";; fast*) echo "SCRIPT=fast.py";; some*) echo "SCRIPT=some.py";; alive*) echo "SCRIPT=alive.py";; told*) echo "SCRIPT=told.py";; homes*) echo "SCRIPT=homes.py";; people) echo "SCRIPT=people.py";; opens*) echo "SCRIPT=opens.py";; still*) echo "SCRIPT=still.py";; lab*) echo "SCRIPT=lab.py";; glass*) echo "SCRIPT=glass.py";; native*) echo "SCRIPT=native.py";; leaks*) echo "SCRIPT=leaks.py";; memory*) echo "SCRIPT=memory.py";; new*) echo "SCRIPT=fresh.py";; preview) echo "SCRIPT=preview.py";; does*) echo "SCRIPT=does.py";; looks) echo "SCRIPT=looks.py";; seconds) echo "SCRIPT=seconds.py";; starts) echo "SCRIPT=starts.py";; stuck) echo "SCRIPT=stuck.py";; taps) echo "SCRIPT=taps.py";; updated) echo "SCRIPT=updated.py";; clock) echo "SCRIPT=clock.py";; shade) echo "SCRIPT=shade.py";; words) echo "SCRIPT=words.py";; land*) echo "SCRIPT=land.py";; side*) echo "SCRIPT=sidepages.py";; *) echo "SCRIPT=walk.py";; esac >> "$GITHUB_ENV"
+          case "$PART" in froze*) echo "SCRIPT=froze.py";; rest*) echo "SCRIPT=rest.py";; fast*) echo "SCRIPT=fast.py";; some*) echo "SCRIPT=some.py";; alive*) echo "SCRIPT=alive.py";; told*) echo "SCRIPT=told.py";; homes*) echo "SCRIPT=homes.py";; people) echo "SCRIPT=people.py";; opens*) echo "SCRIPT=opens.py";; still*) echo "SCRIPT=still.py";; lab*) echo "SCRIPT=lab.py";; glass*) echo "SCRIPT=glass.py";; native*) echo "SCRIPT=native.py";; leaks*) echo "SCRIPT=leaks.py";; memory*) echo "SCRIPT=memory.py";; new*) echo "SCRIPT=fresh.py";; preview) echo "SCRIPT=preview.py";; does*) echo "SCRIPT=does.py";; looks) echo "SCRIPT=looks.py";; seconds) echo "SCRIPT=seconds.py";; starts) echo "SCRIPT=starts.py";; stuck) echo "SCRIPT=stuck.py";; taps) echo "SCRIPT=taps.py";; updated) echo "SCRIPT=updated.py";; clock) echo "SCRIPT=clock.py";; shade) echo "SCRIPT=shade.py";; words) echo "SCRIPT=words.py";; land*) echo "SCRIPT=land.py";; side*) echo "SCRIPT=sidepages.py";; *) echo "SCRIPT=walk.py";; esac >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@v2
