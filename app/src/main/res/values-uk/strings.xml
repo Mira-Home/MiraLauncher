@@ -1306,6 +1306,20 @@
     <string name="filter_candy">Льодяник</string>
     <string name="theme_studio">Студія тем</string>
     <string name="theme_studio_about">Складіть власний вигляд і збережіть його як тему</string>
+    <string name="redo">Повторити</string>
+    <string name="theme_start_about">Вигляд теми, який ви можете змінити. Ваші шпалери й набір значків залишаться.</string>
+    <string name="theme_surprise_about">Змішує кольори, форми та значки, які пасують одне одному. Ваші шпалери залишаться. Торкніться ще раз, щоб побачити інший варіант.</string>
+    <string name="palette">Палітра кольорів</string>
+    <string name="palette_about">Кольори, що пасують один одному, одразу для всього</string>
+    <string name="palette_from">Створена з цього кольору</string>
+    <string name="palette_wallpaper">Основний колір ваших шпалер</string>
+    <string name="palette_shades">Відтінки одного кольору</string>
+    <string name="palette_neighbors">Схожі кольори</string>
+    <string name="palette_contrast">Протилежні кольори</string>
+    <string name="palette_three">Три кольори</string>
+    <string name="palette_soft">М’які кольори</string>
+    <string name="palette_deep">Темні кольори</string>
+    <string name="corners_about">Для дока, папок, меню та пошуку</string>
     <string name="one_color">Один колір для всього</string>
     <string name="one_color_about">Фарбує меню програм, папки, меню та пошук у його відтінки</string>
 </resources>

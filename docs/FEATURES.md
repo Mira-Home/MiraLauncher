@@ -37,8 +37,8 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | The icon picker shows the icons that a pack has for the app first, and moving ones move | Unit tests |
 | Another icon for Mira itself: ten that come with it, or one of your own | Unit tests, and emulators, which check that the settings stay open |
 | Icon styles: one colour, with backgrounds in one or several colours, glass; glass panels | Unit tests |
-| Icon studio: background, symbol, relief, edge, texture and colour filter of all icons, with designs to start from | Unit tests |
-| Theme studio: everything about the look on one page, with a preview by day and in the dark; one colour for everything | Unit tests |
+| Icon studio: background, symbol, relief, edge, texture and colour filter of all icons, with designs to start from, and undo | Unit tests |
+| Theme studio: everything about the look on one page, with a preview of your own apps, themes and random looks to start from, colour palettes, and undo; one colour for everything | Unit tests |
 | Themes: save, switch, share, undo; Nova's `.novatheme` files | Unit tests, and read with the six themes that come with Nova 9 |
 | Themes with variants, versions, a dark side and an icon pack, in [a format that people can write](THEME_FORMAT.md) | Unit tests |
 | Dark mode, also in pure black | Always-on tested; schedule and follow-system: Built; pure black: Unit tests |

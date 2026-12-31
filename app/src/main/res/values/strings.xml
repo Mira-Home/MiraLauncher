@@ -1473,6 +1473,20 @@
     <string name="filter_candy">Candy</string>
     <string name="theme_studio">Theme studio</string>
     <string name="theme_studio_about">Put together a look of your own and save it as a theme</string>
+    <string name="redo">Redo</string>
+    <string name="theme_start_about">The look of a theme, for you to change. Your wallpaper and icon pack stay.</string>
+    <string name="theme_surprise_about">Mixes colors, shapes and icons that go together. Your wallpaper stays. Tap again for another one.</string>
+    <string name="palette">Color palette</string>
+    <string name="palette_about">Colors that go together, for everything at once</string>
+    <string name="palette_from">Made from this color</string>
+    <string name="palette_wallpaper">The main color of your wallpaper</string>
+    <string name="palette_shades">Shades of one color</string>
+    <string name="palette_neighbors">Similar colors</string>
+    <string name="palette_contrast">Opposite colors</string>
+    <string name="palette_three">Three colors</string>
+    <string name="palette_soft">Soft colors</string>
+    <string name="palette_deep">Dark colors</string>
+    <string name="corners_about">Of the dock, folders, menus and search</string>
     <string name="one_color">One color for everything</string>
     <string name="one_color_about">Colors the app drawer, folders, menus and search in shades of it</string>
 </resources>

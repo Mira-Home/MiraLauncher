@@ -29,6 +29,7 @@ object Studio {
         val tile: String, val tileColor: Int, val tiles: List<Int>, val glass: Boolean, val dense: Int, val ink: String, val inkColor: Int, val lines: Boolean, val line: Int, val size: Int,
         val relief: String, val depth: Int, val edge: String, val edgeWidth: Int, val edgeColor: Int,
         val texture: String, val textureOn: String, val grain: Int, val strength: Int, val filter: String, val filterOn: String, val much: Int,
+        /** The main colour of the wallpaper, where the symbol lies right on that. */ val behind: Int? = null,
     )
     fun design(get: (Pref<*>) -> Any): Design {
         fun s(p: Pref<String>) = get(p) as String
@@ -71,7 +72,9 @@ object Studio {
             "NONE" -> 0; "MANY" -> IconStyle.same("closest") { IconStyle.closest(icon, d.tiles) }; "OWN" -> main; "SAME" -> (own.tile?.takeIf { Color.alpha(it) > 0 } ?: main) or Color.BLACK; "DEEP" -> tone(main, .13f, .75f); "PALE" -> tone(main, .86f, .8f); else -> d.tileColor
         }
         val bare = Color.alpha(tile) < 40
-        val alone: Int = when (d.ink) { "COLOR" -> if (d.tile == "MANY") IconStyle.inkOn(tile, d.inkColor) else d.inkColor; "TILE" -> if (bare) d.inkColor else if (d.relief == "RAISED" || d.relief == "CARVED") tile else shaded(tile, if (ColorUtils.calculateLuminance(tile or Color.BLACK) > .18) -.22f else .22f); else -> if (bare) lifted(main) else standing(main, tile) }
+        val alone: Int = when (d.ink) { "COLOR" -> if (d.tile == "MANY") IconStyle.inkOn(tile, d.inkColor) else d.inkColor; "TILE" -> if (bare) d.inkColor else if (d.relief == "RAISED" || d.relief == "CARVED") tile else shaded(tile, if (ColorUtils.calculateLuminance(tile or Color.BLACK) > .18) -.22f else .22f); else -> if (bare) d.behind?.let { standing(main, it) } ?: lifted(main) else standing(main, tile) }
+            // The user has chosen the ink, but not this background: both may be light, or dark.
+            .let { if (d.ink == "COLOR" && !bare && !glassy(d) && d.tile != "COLOR" && d.tile != "MANY" && ColorUtils.calculateContrast(it or Color.BLACK, tile or Color.BLACK) < 2) standing(it, tile) else it }
         // Its own colours may be those of the new tile: white on what is white now.
         val keeps = d.ink == "OWN" && (own.photo || bare || clear(d) || IconStyle.same("stands") { stands(own, tile) })
         val s = if (keeps) own else symbol(ColorUtils.calculateLuminance(alone or Color.BLACK) > .5)

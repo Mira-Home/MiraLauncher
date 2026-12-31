@@ -1260,6 +1260,20 @@
     <string name="filter_candy">Bombono</string>
     <string name="theme_studio">Etosa studio</string>
     <string name="theme_studio_about">Kunmetu propran aspekton kaj konservu ĝin kiel etoson</string>
+    <string name="redo">Refari</string>
+    <string name="theme_start_about">La aspekto de etoso, kiun vi povas ŝanĝi. Viaj ekranfono kaj piktograma pako restas.</string>
+    <string name="theme_surprise_about">Miksas kolorojn, formojn kaj piktogramojn, kiuj kongruas. Via ekranfono restas. Frapetu denove por alia miksaĵo.</string>
+    <string name="palette">Kolorpaletro</string>
+    <string name="palette_about">Kongruaj koloroj, por ĉio samtempe</string>
+    <string name="palette_from">Farita el ĉi tiu koloro</string>
+    <string name="palette_wallpaper">La ĉefa koloro de via ekranfono</string>
+    <string name="palette_shades">Nuancoj de unu koloro</string>
+    <string name="palette_neighbors">Similaj koloroj</string>
+    <string name="palette_contrast">Kontraŭaj koloroj</string>
+    <string name="palette_three">Tri koloroj</string>
+    <string name="palette_soft">Mildaj koloroj</string>
+    <string name="palette_deep">Malhelaj koloroj</string>
+    <string name="corners_about">De la doko, dosierujoj, menuoj kaj serĉo</string>
     <string name="one_color">Unu koloro por ĉio</string>
     <string name="one_color_about">Kolorigas la aplikaĵan tirkeston, dosierujojn, menuojn kaj serĉon per ĝiaj nuancoj</string>
 </resources>

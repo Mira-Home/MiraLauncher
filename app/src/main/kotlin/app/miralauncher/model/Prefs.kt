@@ -230,6 +230,8 @@ object P {
     val wallpaperExcept = pref("colors_from_wallpaper_except", emptySet<String>())
     /** A colour that surfaces take on in the same way, instead of the one of the wallpaper. 0: none. */
     val oneColor = pref("colors_from_one", 0)
+    /** What the palettes of the theme studio are made from. 0: the main colour of the wallpaper. */
+    val paletteFrom = pref("palette_from", 0)
     val hideClock = pref("status_bar_clock", "SHOW")
     /** Whether Mira is what took the clock away, so that it only puts back what it removed. */
     val clockHidden = pref("status_bar_clock_hidden", false)

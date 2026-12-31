@@ -1237,6 +1237,20 @@
     <string name="filter_candy">Permen</string>
     <string name="theme_studio">Studio tema</string>
     <string name="theme_studio_about">Susun tampilan Anda sendiri dan simpan sebagai tema</string>
+    <string name="redo">Ulangi</string>
+    <string name="theme_start_about">Tampilan sebuah tema yang bisa Anda ubah. Wallpaper dan paket ikon Anda tetap.</string>
+    <string name="theme_surprise_about">Memadukan warna, bentuk, dan ikon yang serasi. Wallpaper Anda tetap. Ketuk lagi untuk paduan lain.</string>
+    <string name="palette">Palet warna</string>
+    <string name="palette_about">Warna yang serasi, untuk semuanya sekaligus</string>
+    <string name="palette_from">Dibuat dari warna ini</string>
+    <string name="palette_wallpaper">Warna utama wallpaper Anda</string>
+    <string name="palette_shades">Nuansa satu warna</string>
+    <string name="palette_neighbors">Warna serupa</string>
+    <string name="palette_contrast">Warna berlawanan</string>
+    <string name="palette_three">Tiga warna</string>
+    <string name="palette_soft">Warna lembut</string>
+    <string name="palette_deep">Warna gelap</string>
+    <string name="corners_about">Untuk dok, folder, menu, dan pencarian</string>
     <string name="one_color">Satu warna untuk semua</string>
     <string name="one_color_about">Mewarnai laci aplikasi, folder, menu, dan pencarian dengan nuansanya</string>
 </resources>

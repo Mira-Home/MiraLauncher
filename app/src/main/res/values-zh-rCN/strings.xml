@@ -1237,6 +1237,20 @@
     <string name="filter_candy">糖果</string>
     <string name="theme_studio">主题工作室</string>
     <string name="theme_studio_about">搭配您自己的外观并保存为主题</string>
+    <string name="redo">重做</string>
+    <string name="theme_start_about">以某个主题的外观为起点，供您更改。您的壁纸和图标包保持不变。</string>
+    <string name="theme_surprise_about">混合彼此协调的颜色、形状和图标。您的壁纸保持不变。再次点按可换一种搭配。</string>
+    <string name="palette">调色板</string>
+    <string name="palette_about">彼此协调的颜色，一次用于所有地方</string>
+    <string name="palette_from">以此颜色生成</string>
+    <string name="palette_wallpaper">壁纸的主要颜色</string>
+    <string name="palette_shades">单色深浅</string>
+    <string name="palette_neighbors">相近的颜色</string>
+    <string name="palette_contrast">相反的颜色</string>
+    <string name="palette_three">三种颜色</string>
+    <string name="palette_soft">柔和的颜色</string>
+    <string name="palette_deep">深色</string>
+    <string name="corners_about">用于停靠栏、文件夹、菜单和搜索</string>
     <string name="one_color">统一使用一种颜色</string>
     <string name="one_color_about">以该颜色的深浅为应用抽屉、文件夹、菜单和搜索着色</string>
 </resources>

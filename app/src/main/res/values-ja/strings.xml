@@ -1237,6 +1237,20 @@
     <string name="filter_candy">キャンディ</string>
     <string name="theme_studio">テーマスタジオ</string>
     <string name="theme_studio_about">自分だけの見た目を作り、テーマとして保存できます</string>
+    <string name="redo">やり直す</string>
+    <string name="theme_start_about">テーマの見た目をもとに、自由に変更できます。壁紙とアイコンパックはそのままです。</string>
+    <string name="theme_surprise_about">調和する色、形、アイコンを組み合わせます。壁紙はそのままです。もう一度タップすると別の組み合わせになります。</string>
+    <string name="palette">カラーパレット</string>
+    <string name="palette_about">調和する色をまとめて適用します</string>
+    <string name="palette_from">この色から作成</string>
+    <string name="palette_wallpaper">壁紙のメインの色</string>
+    <string name="palette_shades">1色の濃淡</string>
+    <string name="palette_neighbors">似た色</string>
+    <string name="palette_contrast">反対の色</string>
+    <string name="palette_three">3つの色</string>
+    <string name="palette_soft">やわらかい色</string>
+    <string name="palette_deep">暗い色</string>
+    <string name="corners_about">ドック、フォルダ、メニュー、検索の角</string>
     <string name="one_color">すべてを1つの色に</string>
     <string name="one_color_about">アプリドロワー、フォルダ、メニュー、検索をその色合いにします</string>
 </resources>

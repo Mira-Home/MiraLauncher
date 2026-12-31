@@ -1237,6 +1237,20 @@
     <string name="filter_candy">糖果</string>
     <string name="theme_studio">主題工作室</string>
     <string name="theme_studio_about">搭配你自己的外觀並儲存為主題</string>
+    <string name="redo">重做</string>
+    <string name="theme_start_about">以某個主題的外觀為起點，供你更改。你的桌布和圖示包維持不變。</string>
+    <string name="theme_surprise_about">混合彼此協調的顏色、形狀和圖示。你的桌布維持不變。再次輕觸可換一種搭配。</string>
+    <string name="palette">調色盤</string>
+    <string name="palette_about">彼此協調的顏色，一次用於所有地方</string>
+    <string name="palette_from">以此顏色產生</string>
+    <string name="palette_wallpaper">桌布的主要顏色</string>
+    <string name="palette_shades">單色深淺</string>
+    <string name="palette_neighbors">相近的顏色</string>
+    <string name="palette_contrast">相反的顏色</string>
+    <string name="palette_three">三種顏色</string>
+    <string name="palette_soft">柔和的顏色</string>
+    <string name="palette_deep">深色</string>
+    <string name="corners_about">用於 Dock、資料夾、選單和搜尋</string>
     <string name="one_color">全部使用一種顏色</string>
     <string name="one_color_about">以該顏色的深淺為應用程式抽屜、資料夾、選單和搜尋上色</string>
 </resources>

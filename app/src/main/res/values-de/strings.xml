@@ -1260,6 +1260,20 @@
     <string name="filter_candy">Bonbon</string>
     <string name="theme_studio">Design-Studio</string>
     <string name="theme_studio_about">Stelle dir einen eigenen Look zusammen und speichere ihn als Design</string>
+    <string name="redo">Wiederholen</string>
+    <string name="theme_start_about">Das Aussehen eines Themes, das du ändern kannst. Dein Hintergrundbild und dein Icon-Paket bleiben.</string>
+    <string name="theme_surprise_about">Mischt Farben, Formen und Icons, die zusammenpassen. Dein Hintergrundbild bleibt. Tippe noch einmal für eine andere Mischung.</string>
+    <string name="palette">Farbpalette</string>
+    <string name="palette_about">Farben, die zusammenpassen, für alles auf einmal</string>
+    <string name="palette_from">Aus dieser Farbe gemacht</string>
+    <string name="palette_wallpaper">Die Hauptfarbe deines Hintergrundbilds</string>
+    <string name="palette_shades">Töne einer Farbe</string>
+    <string name="palette_neighbors">Ähnliche Farben</string>
+    <string name="palette_contrast">Gegensätzliche Farben</string>
+    <string name="palette_three">Drei Farben</string>
+    <string name="palette_soft">Sanfte Farben</string>
+    <string name="palette_deep">Dunkle Farben</string>
+    <string name="corners_about">Von Dock, Ordnern, Menüs und Suche</string>
     <string name="one_color">Eine Farbe für alles</string>
     <string name="one_color_about">Färbt App-Drawer, Ordner, Menüs und Suche in Tönen dieser Farbe</string>
 </resources>

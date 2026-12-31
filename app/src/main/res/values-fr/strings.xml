@@ -1283,6 +1283,20 @@
     <string name="filter_candy">Bonbon</string>
     <string name="theme_studio">Studio de thèmes</string>
     <string name="theme_studio_about">Composez votre propre look et enregistrez-le comme thème</string>
+    <string name="redo">Rétablir</string>
+    <string name="theme_start_about">L’apparence d’un thème, que vous pouvez modifier. Votre fond d’écran et votre pack d’icônes restent.</string>
+    <string name="theme_surprise_about">Mélange des couleurs, des formes et des icônes qui vont ensemble. Votre fond d’écran reste. Touchez à nouveau pour un autre mélange.</string>
+    <string name="palette">Palette de couleurs</string>
+    <string name="palette_about">Des couleurs qui vont ensemble, pour tout à la fois</string>
+    <string name="palette_from">Créée à partir de cette couleur</string>
+    <string name="palette_wallpaper">La couleur principale de votre fond d’écran</string>
+    <string name="palette_shades">Nuances d’une couleur</string>
+    <string name="palette_neighbors">Couleurs proches</string>
+    <string name="palette_contrast">Couleurs opposées</string>
+    <string name="palette_three">Trois couleurs</string>
+    <string name="palette_soft">Couleurs douces</string>
+    <string name="palette_deep">Couleurs sombres</string>
+    <string name="corners_about">Du dock, des dossiers, des menus et de la recherche</string>
     <string name="one_color">Une couleur pour tout</string>
     <string name="one_color_about">Colore le tiroir d’applications, les dossiers, les menus et la recherche dans ses nuances</string>
 </resources>

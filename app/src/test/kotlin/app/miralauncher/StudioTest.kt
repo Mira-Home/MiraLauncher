@@ -24,6 +24,9 @@ import app.miralauncher.icons.Looks
 import app.miralauncher.icons.Studio
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
+import app.miralauncher.settings.Palette
+import app.miralauncher.settings.Past
+import app.miralauncher.backup.Themes
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
@@ -117,5 +120,43 @@ class StudioTest {
 
     @Test fun oneColorIsInEverySurface() { val p = app.prefs; p[P.oneColor] = 0xFFD02020.toInt(); for (night in listOf(false, true)) { val l = Look(app, p, night); for (c in listOf(l.drawer, l.folder, l.popup, l.search)) assertTrue("$night %08X".format(c), Color.red(c) > Color.blue(c) + 12 && Color.red(c) > Color.green(c) + 12) }
         p[P.drawerColor] = 0xFF102040.toInt(); p[P.wallpaperExcept] += P.drawerColor.key; assertEquals("one that is chosen stays", 0xFF102040.toInt(), Look(app, p, false).drawer) }
-    @Test fun theThemeStudioShowsWhatItDoes() { app.prefs[P.nightMode] = "SYSTEM"; page("themes_studio") { a -> wait(a.findViewById(R.id.sample)); a.picture("theme-studio"); assertTrue(a.texts().containsAll(listOf("Wallpaper", "One color for everything"))); app.prefs[P.oneColor] = 0xFF2E8B57.toInt(); app.prefs[P.iconStyle] = Icons.STUDIO; Looks.INK.put(app.prefs); settle(); Thread.sleep(300); settle(); a.picture("theme-studio-2") } }
+    private fun phone() { TestPhone.install("t.a" to "Mail", "t.b" to "Maps", "t.c" to "Notes", "t.d" to "Music", "t.e" to "Camera", "t.f" to "Clock", "t.g" to "Files", "t.h" to "Phone", "t.i" to "Books", "t.j" to "Radio") }
+    private fun row(a: SettingsScreen, name: String) { val f = a.supportFragmentManager.findFragmentById(android.R.id.content) as androidx.preference.PreferenceFragmentCompat; fun find(g: androidx.preference.PreferenceGroup): androidx.preference.Preference? = (0 until g.preferenceCount).map(g::getPreference).firstNotNullOfOrNull { if (it is androidx.preference.PreferenceGroup) find(it) else it.takeIf { it.title.toString() == name } }
+        find(f.preferenceScreen)!!.performClick(); settle() }
+    private fun menu(a: SettingsScreen, name: String): android.view.MenuItem { val m = a.window.decorView.all().filterIsInstance<androidx.appcompat.widget.Toolbar>().first().menu; return (0 until m.size()).map(m::getItem).first { it.title.toString() == name } }
+
+    @Test fun theThemeStudioShowsWhatItDoes() { phone(); app.prefs[P.nightMode] = "SYSTEM"; page("themes_studio") { a -> wait(a.findViewById(R.id.sample)); a.picture("theme-studio"); assertTrue(a.texts().containsAll(listOf("Start from", "Surprise me", "Color palette")))
+        val sample = a.findViewById<View>(R.id.sample); assertTrue("the user's own apps", sample.all().any { it.contentDescription == "Dark mode" }); sample.all().first { it.contentDescription == "Dark mode" }.performClick(); settle(); a.picture("theme-studio-2"); assertTrue(sample.all().first { it.contentDescription == "Dark mode" }.isSelected) } }
+    /** Whatever comes out can be read, and nothing is touched that is no matter of taste. */
+    @Test fun aSurpriseIsALookThatWorks() { val r = kotlin.random.Random(11); val p = app.prefs; p[P.iconPack] = "some.pack"; p[P.nightMode] = "SYSTEM"; p[P.desktopCell.label] = false; val seen = HashSet<Any>()
+        for (i in 1..60) { Palette.surprise(p, if (i % 2 == 0) 0xFF3A6EA5.toInt() else null, r); assertEquals("some.pack", p[P.iconPack]); assertEquals("SYSTEM", p[P.nightMode]); assertEquals(false, p[P.desktopCell.label]); seen += p.snapshot()
+            for (x in P.all) x.range?.let { assertTrue(x.key, p[x] as Int in it) }
+            for (night in listOf(false, true)) { val l = Look(app, p, night); for ((c, ink) in listOf(l.drawer to l.drawerCell(app).color, l.folder to l.folderCell(app).color)) { val on = ColorUtils.setAlphaComponent(l.seen(c), 255); assertTrue("$i: %08X on %08X".format(ink, on), ColorUtils.calculateContrast(ink or Color.BLACK, on) >= 3) } }
+            val t = ThemeFile.read(app, ThemeFile.write(ThemeFile.of(app, ThemeFile.current(app, "S"), "s"))); assertEquals(emptyList<String>(), t.first.unknown) }
+        assertTrue("${seen.size}", seen.size > 55) }
+    @Test fun surprisesInPictures() { phone(); app.prefs[P.nightMode] = "OFF"; val r = kotlin.random.Random(3); for (i in 1..9) { Palette.surprise(app.prefs, 0xFF3A4668.toInt(), r); page("themes_studio") { a -> wait(a.findViewById(R.id.sample)); a.picture("surprise-$i") } } }
+    @Test fun palettesAreKnownAgainAndKeepWhatIsSeeThrough() { val p = app.prefs; p[P.folderBackground] = 0x80FFFFFF.toInt(); p[P.dockColor] = 0; for (x in Palette.entries) for (from in listOf(0xFF3A6EA5.toInt(), 0xFF808080.toInt(), 0xFFFFE000.toInt())) { x.put(p, from); assertTrue(x.on(p, from)); assertEquals(0x80, Color.alpha(p[P.folderBackground])); assertEquals(0, Color.alpha(p[P.dockColor])); val l = Look(app, p, false); assertTrue("$x", ColorUtils.calculateContrast(l.drawerCell(app).color or Color.BLACK, ColorUtils.setAlphaComponent(l.drawer, 255)) > 4.5) } }
+    /** The way back leads through every step, and forth again until something else is changed. */
+    private fun state() = app.prefs.snapshot().filter { (k, v) -> P.byKey(k)!!.default != v }
+    @Test fun everythingCanBeTakenBack() { phone(); for (id in listOf("icons_studio", "themes_studio")) { val was = state()
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, id)).use { s ->
+            // Another look may build the settings anew, in its colors.
+            fun on(f: (SettingsScreen) -> Unit) { settle(); s.onActivity(f); settle() }
+            fun can(name: String): Boolean { var it = false; on { a -> it = menu(a, name).isEnabled }; return it }
+            fun press(name: String) = on { a -> (menu(a, name) as androidx.appcompat.view.menu.MenuItemImpl).invoke() }
+            on { }; val now = state(); on { row(it, "Surprise me") }; val one = state(); assertNotEquals(now, one); assertTrue(id, can("Undo")); assertFalse(id, can("Redo")); on { row(it, "Surprise me") }; val two = state(); assertNotEquals(one, two)
+            app.prefs[P.iconTile] = 0xFF123456.toInt(); app.prefs[P.iconTile] = 0xFF654321.toInt(); settle(); on { it.picture("undo-$id") }
+            press("Undo"); assertEquals("a color that is dragged is one step", two, state()); press("Undo"); assertEquals(one, state()); assertTrue(can("Redo")); press("Redo"); assertEquals(two, state()); press("Undo"); press("Undo"); assertEquals(now, state()) }
+        assertEquals(id, was, state()) } }
+    /** Starting from a theme brings its look, and nothing of what is the user's. */
+    @Test fun aThemeToStartFromIsTakenAndCanBeTakenBack() { phone(); app.prefs[P.iconPack] = "some.pack"; val was = state(); val t = Themes(app).ready().first { it.name == "Lagoon" }.first
+        page("themes_studio") { a -> val f = a.supportFragmentManager.findFragmentById(android.R.id.content) as androidx.preference.PreferenceFragmentCompat; val x = (0 until f.preferenceScreen.preferenceCount).map(f.preferenceScreen::getPreference).filterIsInstance<androidx.preference.ListPreference>().first { it.title == "Start from" }
+            x.callChangeListener(x.entryValues[x.entries.indexOf("Lagoon")]); assertEquals("some.pack", app.prefs[P.iconPack]); assertEquals(t.settings[P.drawerColor.key], app.prefs[P.drawerColor]); assertEquals(t.settings[P.iconTile.key], app.prefs[P.iconTile]) }
+        Past.of(app).undo(); assertEquals(was, state()) }
+    @Test fun theIconShapeIsInTheStudio() { Looks.LEATHER.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; page("icons_studio") { a -> assertTrue("Icon shape" in names(a)); a.picture("studio-shape") }; app.prefs[P.studioTile] = "NONE"; page("icons_studio") { a -> assertFalse("there is nothing that has it", "Icon shape" in names(a)) } }
+    private fun names(a: SettingsScreen): List<String> { val f = a.supportFragmentManager.findFragmentById(android.R.id.content) as androidx.preference.PreferenceFragmentCompat; fun all(g: androidx.preference.PreferenceGroup): List<String> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) all(it) else listOf(it.title.toString()) }
+        return all(f.preferenceScreen) }
+    /** With an ink that the user has chosen and a tile that comes from the icon, both could be light. */
+    @Test fun anInkCanAlwaysBeSeenOnATileFromTheIcon() { for (t in listOf("SAME", "OWN", "DEEP", "PALE")) for (ink in listOf(Color.WHITE, 0xFFF6DCC8.toInt(), Color.BLACK)) for (i in listOf(icon(), icon(Color.WHITE, 0xFF909090.toInt()))) { val b = make({ copy(tile = t, inkColor = ink) }, i); assertTrue("$t %08X".format(ink), ColorUtils.calculateContrast(b.getPixel(72, 72) or Color.BLACK, b.getPixel(72, 20) or Color.BLACK) >= 1.9) } }
+    @Test fun aSymbolOnTheWallpaperCanBeRead() { for (wall in listOf(0xFF6058A0.toInt(), Color.WHITE, Color.BLACK, 0xFF9A9A9A.toInt())) { val b = make({ copy(tile = "NONE", ink = "MAIN", behind = wall) }, icon(Color.WHITE, 0xFF808080.toInt())); assertTrue("%08X".format(wall), ColorUtils.calculateContrast(b.getPixel(72, 72) or Color.BLACK, wall) >= 2.5) } }
 }

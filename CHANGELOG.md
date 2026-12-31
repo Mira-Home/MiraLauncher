@@ -21,9 +21,12 @@ lines that were added since the one before it, and a release lists all of its se
 - Swiping can stay within a tab of the app drawer: Settings › App drawer › Tabs › Isolate tabs. Mira takes this setting over from Nova.
 - "Show tabs" is also on the page "Tabs and folders". While tabs are off, Mira no longer offers them when you choose the folders of an app.
 - The preview of the app drawer shows its tabs, search bar and buttons.
-- Icon studio: Settings › Icons › Icon studio. Design your own icons: choose the background, color, outline, relief, edge and texture, such as leather,
-  wood or your wallpaper, and a color filter. The background can be see-through glass. Start from a ready-made design, such as clear, colored or smoky glass, or let Mira surprise you. A theme you save or share brings its design along.
-- Theme studio: Settings › Colors and themes › Theme studio. Everything about the look is on one page, with a preview by day and in the dark.
+- Icon studio: Settings › Icons › Icon studio. Design your own icons: choose the background, shape, color, outline, relief, edge and texture, such as leather, wood or
+  your wallpaper, and a color filter. The background can be see-through glass. Start from a ready-made design, such as clear, colored or smoky glass, or let Mira
+  surprise you. A theme you save or share brings its design along.
+- Theme studio: Settings › Colors and themes › Theme studio. Put a look together on one page, next to a preview with your own apps. Start from any theme, pick a color
+  palette made from your wallpaper or any other color, set the corners of everything at once, or let Mira surprise you. Your wallpaper stays.
+- Both studios have arrows at the top to undo and redo what you changed.
 - One color can set the app drawer, folders, menus and search at once: Theme studio › One color for everything.
 - Choosing a color is easier: drag on a square of shades, slide through the hues, or pick a preset, such as a color you already use or one from
   your wallpaper. You can also copy a color and paste it elsewhere.

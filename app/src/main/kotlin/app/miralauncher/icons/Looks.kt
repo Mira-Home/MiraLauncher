@@ -28,10 +28,12 @@ enum class Looks(@StringRes val title: Int, private vararg val set: Pair<Pref<*>
     fun design() = Studio.design { all[it] ?: it.default }
     companion object {
         /** Some design or other, of things that go together. */
-        fun surprise(prefs: Prefs, r: kotlin.random.Random = kotlin.random.Random) {
-            val hue = r.nextFloat() * 360; fun color(s: Float, l: Float) = androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(hue, s, l))
+        fun surprise(prefs: Prefs, r: kotlin.random.Random = kotlin.random.Random) = prefs.putAll((mix(r) + (P.iconShape to app.miralauncher.settings.Palette.SHAPES.random(r))).mapKeys { it.key.key }, clearFirst = false)
+        /** [bare]: whether symbols may lie right on what is behind them. Those that suit the wallpaper might not be seen in the app drawer. */
+        fun mix(r: kotlin.random.Random, bare: Boolean = true, hue: Float = r.nextFloat() * 360): Map<Pref<*>, Any> {
+            fun color(s: Float, l: Float) = androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(hue, s, l))
             val p = HashMap<Pref<*>, Any>(); for (x in P.studio) p[x] = x.default
-            val tile = Studio.TILES.random(r); p[P.studioTile] = tile; val dark = r.nextBoolean(); p[P.iconTile] = color(.2f + r.nextFloat() * .5f, if (dark) .16f else .84f); p[P.iconGlyph] = if (tile == "NONE") WHITE else color(.5f, if (dark) .88f else .16f)
+            val tile = (if (bare) Studio.TILES else Studio.TILES - "NONE").random(r); p[P.studioTile] = tile; val dark = r.nextBoolean(); p[P.iconTile] = color(.2f + r.nextFloat() * .5f, if (dark) .16f else .84f); p[P.iconGlyph] = if (tile == "NONE") WHITE else color(.5f, if (dark) .88f else .16f)
             if (tile != "KEEP") {
                 val relief = Studio.RELIEFS.random(r); p[P.studioRelief] = relief; p[P.studioDepth] = r.nextInt(25, 75); p[P.studioInk] = (if (relief == "RAISED" || relief == "CARVED") Studio.INKS.filter { it != "TILE" || tile != "NONE" } else Studio.INKS - "TILE").random(r)
                 p[P.studioLines] = r.nextInt(3) == 0 && p[P.studioInk] != "TILE"; p[P.studioSize] = r.nextInt(18, 25) * 5
@@ -40,7 +42,7 @@ enum class Looks(@StringRes val title: Int, private vararg val set: Pair<Pref<*>
             if (r.nextInt(3) == 0) p[P.studioFilter] = (Studio.FILTERS - "NONE").random(r)
             if (tile != "NONE") p[P.studioEdge] = Studio.EDGES.random(r)
             if (tile != "KEEP" && tile != "NONE" && r.nextInt(3) == 0) { p[P.studioGlass] = true; p[P.studioDense] = r.nextInt(3, 15) * 5 }
-            prefs.putAll(p.mapKeys { it.key.key }, clearFirst = false)
+            return p
         }
     }
     /** Whether icons are made to this one now. Colors that it does not say, and that nothing of it has, do not matter. */

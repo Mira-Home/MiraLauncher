@@ -1237,6 +1237,20 @@
     <string name="filter_candy">Kẹo ngọt</string>
     <string name="theme_studio">Xưởng chủ đề</string>
     <string name="theme_studio_about">Tự tạo giao diện của bạn và lưu thành chủ đề</string>
+    <string name="redo">Làm lại</string>
+    <string name="theme_start_about">Giao diện của một chủ đề để bạn thay đổi. Hình nền và gói biểu tượng của bạn vẫn giữ nguyên.</string>
+    <string name="theme_surprise_about">Kết hợp màu sắc, hình dạng và biểu tượng hài hòa. Hình nền của bạn vẫn giữ nguyên. Nhấn lần nữa để có kiểu khác.</string>
+    <string name="palette">Bảng màu</string>
+    <string name="palette_about">Các màu hài hòa, cho mọi thứ cùng lúc</string>
+    <string name="palette_from">Tạo từ màu này</string>
+    <string name="palette_wallpaper">Màu chính của hình nền</string>
+    <string name="palette_shades">Các sắc độ của một màu</string>
+    <string name="palette_neighbors">Màu tương tự</string>
+    <string name="palette_contrast">Màu đối lập</string>
+    <string name="palette_three">Ba màu</string>
+    <string name="palette_soft">Màu dịu</string>
+    <string name="palette_deep">Màu tối</string>
+    <string name="corners_about">Của thanh dock, thư mục, menu và tìm kiếm</string>
     <string name="one_color">Một màu cho tất cả</string>
     <string name="one_color_about">Tô ngăn ứng dụng, thư mục, menu và tìm kiếm bằng các sắc độ của màu đó</string>
 </resources>

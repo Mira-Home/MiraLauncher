@@ -1283,6 +1283,20 @@
     <string name="filter_candy">Caramelo</string>
     <string name="theme_studio">Estudio de temas</string>
     <string name="theme_studio_about">Crea tu propio aspecto y guárdalo como tema</string>
+    <string name="redo">Rehacer</string>
+    <string name="theme_start_about">El aspecto de un tema, para que lo cambies. Tu fondo y tu paquete de iconos se quedan.</string>
+    <string name="theme_surprise_about">Mezcla colores, formas e iconos que combinan. Tu fondo se queda. Toca otra vez para ver otra mezcla.</string>
+    <string name="palette">Paleta de colores</string>
+    <string name="palette_about">Colores que combinan, para todo a la vez</string>
+    <string name="palette_from">Hecha a partir de este color</string>
+    <string name="palette_wallpaper">El color principal de tu fondo</string>
+    <string name="palette_shades">Tonos de un color</string>
+    <string name="palette_neighbors">Colores parecidos</string>
+    <string name="palette_contrast">Colores opuestos</string>
+    <string name="palette_three">Tres colores</string>
+    <string name="palette_soft">Colores suaves</string>
+    <string name="palette_deep">Colores oscuros</string>
+    <string name="corners_about">Del dock, las carpetas, los menús y la búsqueda</string>
     <string name="one_color">Un color para todo</string>
     <string name="one_color_about">Colorea el cajón de aplicaciones, las carpetas, los menús y la búsqueda con sus tonos</string>
 </resources>

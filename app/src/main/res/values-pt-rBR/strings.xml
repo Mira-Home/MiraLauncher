@@ -1283,6 +1283,20 @@
     <string name="filter_candy">Doce</string>
     <string name="theme_studio">Estúdio de temas</string>
     <string name="theme_studio_about">Monte um visual só seu e salve como tema</string>
+    <string name="redo">Refazer</string>
+    <string name="theme_start_about">A aparência de um tema, para você mudar. Seu papel de parede e seu pacote de ícones ficam.</string>
+    <string name="theme_surprise_about">Mistura cores, formas e ícones que combinam. Seu papel de parede fica. Toque de novo para outra mistura.</string>
+    <string name="palette">Paleta de cores</string>
+    <string name="palette_about">Cores que combinam, para tudo de uma vez</string>
+    <string name="palette_from">Feita a partir desta cor</string>
+    <string name="palette_wallpaper">A cor principal do seu papel de parede</string>
+    <string name="palette_shades">Tons de uma cor</string>
+    <string name="palette_neighbors">Cores parecidas</string>
+    <string name="palette_contrast">Cores opostas</string>
+    <string name="palette_three">Três cores</string>
+    <string name="palette_soft">Cores suaves</string>
+    <string name="palette_deep">Cores escuras</string>
+    <string name="corners_about">Do dock, das pastas, dos menus e da busca</string>
     <string name="one_color">Uma cor para tudo</string>
     <string name="one_color_about">Colore a gaveta de apps, as pastas, os menus e a pesquisa em tons dela</string>
 </resources>

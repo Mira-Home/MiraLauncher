@@ -60,6 +60,7 @@ import app.miralauncher.ui.Dress
 import app.miralauncher.ui.EditCard
 import app.miralauncher.ui.PlaceIcons
 import app.miralauncher.ui.Undo
+import app.miralauncher.ui.Wall
 import app.miralauncher.ui.Signs
 import app.miralauncher.ui.Widgets
 import app.miralauncher.ui.Zoomer
@@ -129,9 +130,15 @@ class SettingsScreen : ShadedActivity() {
 
     private val page get() = supportFragmentManager.findFragmentById(android.R.id.content) as? Page
 
+    private data class Step(val name: Int, val icon: Int, val can: Boolean, val go: () -> Unit)
     override fun onCreateOptionsMenu(m: android.view.Menu): Boolean {
         val id = page?.arguments?.getString("page")
-        if (id != null && id.substringBefore('_') in Page.SHOWN) m.add(R.string.full_preview).setIcon(R.drawable.ic_eye).setIconTintList(android.content.res.ColorStateList.valueOf(shades?.bar?.text ?: android.graphics.Color.WHITE)).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
+        fun tint() = android.content.res.ColorStateList.valueOf(shades?.bar?.text ?: android.graphics.Color.WHITE)
+        if (id in Page.STUDIOS) { val past = Past.of(App.of(this))
+            for ((name, icon, can, go) in listOf(Step(R.string.undo, R.drawable.ic_undo, past.canUndo, past::undo), Step(R.string.redo, R.drawable.ic_redo, past.canRedo, past::redo)))
+                m.add(name).setIcon(icon).setIconTintList(tint().let { if (can) it else it.withAlpha(90) }).setEnabled(can).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS).setOnMenuItemClickListener { go(); true }
+        }
+        if (id != null && id.substringBefore('_') in Page.SHOWN) m.add(R.string.full_preview).setIcon(R.drawable.ic_eye).setIconTintList(tint()).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
             .setOnMenuItemClickListener {
                 val at = (page?.listView?.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.findFirstVisibleItemPosition() ?: 0
                 startActivity(Intent(this, app.miralauncher.ui.LauncherActivity::class.java).putExtra(app.miralauncher.ui.LauncherActivity.EXTRA_PREVIEW, id).putExtra(app.miralauncher.ui.LauncherActivity.EXTRA_AT, at).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish(); true
@@ -569,10 +576,10 @@ class Page : PreferenceFragmentCompat() {
         (same.firstOrNull { it.parent?.title?.toString() == section } ?: same.firstOrNull())?.let(::scrollToPreference)
     }
 
-    private fun sample(c: P.Cell, look: Boolean = false, older: Boolean = false, ways: Boolean = false) = keep("${c.label.key}$look$older$ways") {
+    private fun sample(c: P.Cell, look: Boolean = false, older: Boolean = false, ways: Boolean = false, rows: Int = 1) = keep("${c.label.key}$look$older$ways") {
         // Always as high as this, whatever is chosen. The settings below would move away under the finger otherwise.
         // The drawer has more in it: tabs and a search bar.
-        framed(CellSample(ctx, c, look, older, ways), ctx.dp((resources.configuration.screenHeightDp * .19f).coerceIn(116f, 152f) + if (c === P.drawerCell) 72 else 0))
+        framed(CellSample(ctx, c, look, older, ways, rows), ctx.dp((resources.configuration.screenHeightDp * .19f).coerceIn(116f, 152f) + (if (c === P.drawerCell) 72 else 0) + 88 * (rows - 1)))
     }
     /** With room around it, where the page is seen. */
     private fun framed(s: Sample, high: Int = -2) = android.widget.FrameLayout(ctx).apply { setPadding(dp(12), dp(12), dp(12), dp(12)); addView(s, android.widget.FrameLayout.LayoutParams(-1, high)) }
@@ -661,7 +668,7 @@ class Page : PreferenceFragmentCompat() {
         "scroll" -> { choice(P.scrollEffect, str(R.string.scroll_effect), names(EFFECTS), pictures = playing(Motion.Kind.PAGES)); switch(P.infiniteScroll, str(R.string.infinite_scroll))
             choice(P.wallpaperScroll, str(R.string.wallpaper_scrolling), mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off), "REVERSE" to str(R.string.reverse)))
             if (Zoomer.works) switch(P.wallpaperZoom, str(R.string.wallpaper_zoom), str(R.string.wallpaper_zoom_about)) }
-        "indicator" -> { choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none)), pictures = { l -> l.map { Turning(ctx, it, p[P.indicatorColor]) } }) { reload() }
+        "indicator" -> { pageDots()
             only(p[P.indicator] != "NONE", str(R.string.page_indicator)) { color(P.indicatorColor, str(R.string.indicator_color)) { Look(ctx, p).dots != p[P.indicatorColor] } } }
         "feed" -> { choice(P.feed, str(R.string.feed_from), mapOf("" to str(R.string.none), OwnFeed.ID to str(R.string.feed_own)) + Feed.providers(ctx)) { reload() }
             only(p[P.feed].isNotEmpty(), str(R.string.feed_from)) { switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)) }
@@ -787,7 +794,7 @@ class Page : PreferenceFragmentCompat() {
         "cell" -> cell(P.folderCell)
         else -> {
             sample(P.folderCell)
-            section(str(R.string.icon)) { choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing)), pictures = { v -> v.map { folderTile(ctx, it, p.shape(P.folderIconShape)) } }); sub("folders_icon") }
+            section(str(R.string.icon)) { folderPreview(); sub("folders_icon") }
             section(str(R.string.open_folder)) { choice(P.folderStyle, str(R.string.popup_style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))) { reload() }
                 sub("folders_grid"); sub("folders_window"); sub("folders_name"); sub("folders_cell"); sub("folders_animation"); switch(P.folderGrey, str(R.string.grey_behind)) }
         }
@@ -831,9 +838,8 @@ class Page : PreferenceFragmentCompat() {
             sample(P.desktopCell, look = true)
             section(str(R.string.look)) {
                 link(str(R.string.icon_pack), IconPack.installed(ctx)[p[P.iconPack]] ?: str(R.string.none)) { go("packs") }; only(p[P.iconPack].isNotEmpty(), str(R.string.icon_pack)) { sub("icons_uncovered") }
-                choice(P.iconShape, str(R.string.icon_shape), shapes(), pictures = inShapes(P.iconShape)) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
-                dial(P.iconShape, P.iconDials)
-                only(p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM", str(R.string.icon_shape)) { P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS), pictures = inShapes { kind -> "CORNERS=" + P.corners.joinToString(",") { if (it === c) kind else p[it] } }) } }
+                shape()
+                corners()
                 iconStyle()
             }
             section(str(R.string.size_and_names)) {
@@ -899,7 +905,7 @@ class Page : PreferenceFragmentCompat() {
 
     /** Icons of the user's own design. What is changed here is seen at once, and is what icons look like from then on. */
     private fun studio() {
-        sample(P.desktopCell, look = true); val on = p[P.iconStyle] == Icons.STUDIO; val use = { p[P.monochrome] = false; p[P.iconStyle] = Icons.STUDIO }
+        sample(P.desktopCell, look = true, rows = if (resources.configuration.screenHeightDp >= 640) 2 else 1); val on = p[P.iconStyle] == Icons.STUDIO; val use = { p[P.monochrome] = false; p[P.iconStyle] = Icons.STUDIO }
         /** An app with each choice, and all else as it is now. */
         fun made(of: (String) -> Studio.Design): (List<String>) -> List<View> = { l ->
             val all = l.map { ImageView(ctx).apply { setTag(R.id.tile_ground, 0xFF3F4660.toInt()) } }; app.icons.inDesigns((app.apps.frequent(12) + app.apps.visible()).distinctBy { it.key }, l.map(of)) { i, b -> all[i].setImageBitmap(b) }; all
@@ -909,13 +915,14 @@ class Page : PreferenceFragmentCompat() {
             isPersistent = false; dialogTitle = title; entryValues = looks.map { it.name }.toTypedArray(); entries = looks.map { str(it.title) }.toTypedArray(); value = looks.firstOrNull { on && it.on(p) }?.name; if (entry != null) summary = entry
             setOnPreferenceChangeListener { _, v -> if (v != null) { use(); Looks.valueOf(v.toString()).put(p); again() }; true }
         }
-        link(str(R.string.studio_surprise), str(R.string.studio_surprise_about)) { use(); Looks.surprise(p); again() }
+        link(str(R.string.studio_surprise), str(R.string.studio_surprise_about)) { past.note(); use(); Looks.surprise(p); past.note(); again() }
         val places = mapOf("BOTH" to str(R.string.studio_both), "TILE" to str(R.string.studio_only_tile), "SYMBOL" to str(R.string.studio_only_symbol)); val name = str(R.string.icon_studio)
         fun percent(x: Pref<Int>, title: Int, lo: Int = 0, hi: Int = 100) = slider(x, str(title), lo, hi, str(R.string.percent), 5)
         only(on, name) {
             val whole = p[P.studioTile] == "KEEP"
             section(str(R.string.background)) {
                 choice(P.studioTile, str(R.string.background), mapOf("KEEP" to str(R.string.studio_keep), "NONE" to str(R.string.none), "COLOR" to str(R.string.icon_style_glyph), "MANY" to str(R.string.studio_many), "SAME" to str(R.string.studio_same), "OWN" to str(R.string.studio_own), "DEEP" to str(R.string.studio_deep), "PALE" to str(R.string.studio_pale)), pictures = made { now.copy(tile = it) }) { reload() }
+                only(p[P.studioTile] != "NONE", str(R.string.background)) { shape(); corners() }
                 only(p[P.studioTile] == "COLOR", str(R.string.background)) { color(P.iconTile, str(R.string.icon_tile)) }
                 only(p[P.studioTile] == "MANY", str(R.string.background)) { P.iconTiles.forEachIndexed { i, x -> color(x, str(R.string.icon_many_n, i + 1)) } }
                 only(!whole && p[P.studioTile] != "NONE", str(R.string.background)) { switch(P.studioGlass, str(R.string.studio_glass), str(R.string.studio_glass_about)) { again() }; only(p[P.studioGlass], str(R.string.studio_glass)) { percent(P.studioDense, R.string.opacity, 5, 95) } }
@@ -941,6 +948,7 @@ class Page : PreferenceFragmentCompat() {
                 only(p[P.studioFilter] != "NONE", str(R.string.studio_filter)) { if (!whole) choice(P.studioFilterOn, str(R.string.studio_where), places, pictures = made { now.copy(filterOn = it) }); percent(P.studioMuch, R.string.studio_strength) }
             }
         }
+        if (!bare && !indexing) link(str(R.string.save_this_look)) { saveLook() }
     }
 
     private fun oneColor() = color(P.oneColor, str(R.string.one_color), auto = { Look(ctx, p).drawer }) { false }.apply {
@@ -948,22 +956,55 @@ class Page : PreferenceFragmentCompat() {
         setOnPreferenceClickListener { Pickers.color(ctx, str(R.string.one_color), p[P.oneColor], if (p[P.oneColor] == 0) null else 0xFF6B8FD6.toInt(), { p[P.oneColor] = 0; again() }) { c -> p[P.wallpaperExcept] = emptySet(); p[P.wallpaperColors] = false; p[P.oneColor] = c or 0xFF000000.toInt(); again() }; true }
     }
 
+    override fun onPause() { if (inStudio) past.leave(steps); super.onPause() }
+    private val past get() = Past.of(app)
+    private val steps: () -> Unit = { view?.post { if (isAdded) { activity?.invalidateOptionsMenu(); reload() } } }
+    private val inStudio get() = arguments?.getString("page") in STUDIOS
+
     /** All that makes up a look, in one place and next to a picture of it. */
     private fun themeStudio() {
-        keep("look") { framed(LookSample(ctx), ctx.dp((resources.configuration.screenHeightDp * .3f).coerceIn(150f, 260f))) }
+        keep("look") { framed(LookSample(ctx), ctx.dp((resources.configuration.screenHeightDp * .36f).coerceIn(170f, 330f))) }
+        fun whole(f: () -> Unit) { past.note(); f(); past.note(); again() }
+        val all = Themes(app); val ready = (all.all().values + all.ready()).flatMap { t -> t.looks.map { t to it } }; val small = ctx.applicationContext
+        Tiles(ctx) { l -> l.map { i -> val t = ready[i.toInt()].second
+            ImageView(ctx).apply { minimumWidth = ctx.dp(90); minimumHeight = ctx.dp(160); clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, v.dp(10).toFloat()) }
+                LookSample.painter.execute { val b = try { ThemePicture.draw(small, t, small.dp(90), small.dp(160)) } catch (_: RuntimeException) { null }; post { setImageBitmap(b) } } } } }.add(str(R.string.studio_start), str(R.string.theme_start_about)).apply {
+            isPersistent = false; dialogTitle = title; entryValues = ready.indices.map { "$it" }.toTypedArray(); entries = ready.map { (s, t) -> s.name.ifEmpty { str(R.string.unnamed_theme) } + if (t.variantName.isEmpty()) "" else " · " + t.variantName }.toTypedArray()
+            // Only what it looks like. The wallpaper and the icon pack are the user's, and the theme is not the one in use, as it is about to be changed.
+            setOnPreferenceChangeListener { _, v -> if (v != null) whole { p.putAll(ready[v.toString().toInt()].second.settings - P.iconPack.key, clearFirst = false) }; false }
+        }
+        link(str(R.string.studio_surprise), str(R.string.theme_surprise_about)) { whole { Palette.surprise(p, Wall.main(ctx)) } }
         section(str(R.string.colours)) {
-            if (Paper.settable(ctx)) link(str(R.string.menu_wallpaper)) { go("wallpaper") }
+            val wall = Wall.main(ctx); val from = p[P.paletteFrom].takeIf { it != 0 } ?: wall ?: 0xFF4A78D0.toInt()
+            Tiles(ctx) { l -> l.map { Palette.Swatch(ctx, Palette.valueOf(it).colors(from)) } }.add(str(R.string.palette), str(R.string.palette_about)).apply {
+                isPersistent = false; dialogTitle = title; entryValues = Palette.entries.map { it.name }.toTypedArray(); entries = Palette.entries.map { str(it.title) }.toTypedArray(); value = Palette.entries.firstOrNull { it.on(p, from) }?.name; if (entry != null) summary = entry
+                setOnPreferenceChangeListener { _, v -> if (v != null) whole { Palette.valueOf(v.toString()).put(p, from) }; true }
+            }
+            // The palette that is in use follows it at once.
+            Preference(ctx).add(str(R.string.palette_from), if (p[P.paletteFrom] == 0) str(if (wall != null) R.string.palette_wallpaper else R.string.color_automatic) else "#%06X".format(from and 0xFFFFFF)).apply {
+                icon = Pickers.swatch(ctx, from); isIconSpaceReserved = true; val now = Palette.entries.firstOrNull { it.on(p, from) }
+                fun take(c: Int) = whole { p[P.paletteFrom] = c; now?.put(p, c.takeIf { it != 0 } ?: wall ?: 0xFF4A78D0.toInt()) }
+                setOnPreferenceClickListener { Pickers.color(ctx, str(R.string.palette_from), from, if (p[P.paletteFrom] == 0) null else wall ?: 0xFF4A78D0.toInt(), { take(0) }) { c -> take(c or 0xFF000000.toInt()) }; true }
+            }
             if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about)) { p[P.wallpaperExcept] = emptySet(); p[P.oneColor] = 0; again() }
-            oneColor(); switch(P.glass, str(R.string.glass), str(R.string.glass_about))
+            oneColor(); switch(P.glass, str(R.string.glass), str(R.string.glass_about)); choice(P.nightMode, str(R.string.page_night), nights(), quiet = true) { reload() }
+            if (Paper.settable(ctx)) link(str(R.string.menu_wallpaper)) { go("wallpaper") }
         }
         section(str(R.string.icons)) {
             link(str(R.string.icon_studio), str(R.string.icon_studio_about)) { go("icons_studio") }
-            choice(P.iconShape, str(R.string.icon_shape), shapes(), pictures = inShapes(P.iconShape)) { app.icons.refresh(); reload() }
+            shape(); corners()
             val cells = listOf(P.desktopCell, P.dockCell, P.drawerCell, P.folderCell)
             ListPreference(ctx).add(str(R.string.label_font)).apply { isPersistent = false; dialogTitle = title; entryValues = fonts.keys.toTypedArray(); entries = fonts.map { (font, name) -> SpannableString(name).apply { setSpan(TypefaceSpan(font), 0, length, 0) } }.toTypedArray()
                 value = p[P.desktopCell.labelFont]; summaryProvider = ListPreference.SimpleSummaryProvider.getInstance(); setOnPreferenceChangeListener { _, v -> cells.forEach { p[it.labelFont] = v.toString() }; true } }
         }
-        section(str(R.string.look)) { for (x in listOf("folders_icon", "folders_window", "home_bar", "drawer_colours", "themes_night")) if (x != "themes_night" || p[P.nightMode] != "OFF") sub(x); link(str(R.string.page_dock)) { go("dock") }; link(str(R.string.page_badges)) { go("badges") } }
+        section(str(R.string.look)) {
+            Slider(ctx, "dp").add(str(R.string.corner_radius)) {
+                isPersistent = false; min = 0; max = 48; showSeekBarValue = true; updatesContinuously = true; summary = str(R.string.corners_about); value = Palette.CORNERS.map { p[it] }.groupingBy { it }.eachCount().maxBy { it.value }.key.coerceIn(0, 48)
+                setOnPreferenceChangeListener { _, v -> Palette.corners(p, v as Int); true }
+            }
+            folderPreview(); pageDots()
+            for (x in listOf("folders_icon", "folders_window", "home_bar", "drawer_colours", "themes_night")) if (x != "themes_night" || p[P.nightMode] != "OFF") sub(x); link(str(R.string.page_dock)) { go("dock") }; link(str(R.string.page_badges)) { go("badges") }
+        }
         if (!bare && !indexing) link(str(R.string.save_this_look)) { saveLook() }
     }
 
@@ -1148,6 +1189,7 @@ class Page : PreferenceFragmentCompat() {
     private var builtWith = emptyList<Any?>()
     override fun onResume() {
         super.onResume(); if (builtWith != shows()) { every = null; reload() }
+        if (inStudio) past.follow(steps)
         // Whether the wallpaper is one that Mira knows takes a moment to find out.
         if (arguments?.getString("page") == "themes") Paper.look(ctx) { if (isResumed && builtWith != shows()) reload() }
     }
@@ -1510,6 +1552,13 @@ class Page : PreferenceFragmentCompat() {
         slider(all.getValue(p[shape]), str(when (p[shape]) { "SQUIRCLE" -> R.string.roundness; "FLOWER" -> R.string.petals; "CYLINDER" -> R.string.curve; else -> R.string.corner_size }), d.low, d.high, str(R.string.percent))
     }
 
+    private fun pageDots() = choice(P.indicator, str(R.string.page_indicator), mapOf("DOTS" to str(R.string.indicator_dots), "CIRCLE" to str(R.string.indicator_circles), "LINE" to str(R.string.line), "NONE" to str(R.string.none)), pictures = { l -> l.map { Turning(ctx, it, p[P.indicatorColor]) } }) { reload() }
+    private fun folderPreview() = choice(P.folderPreview, str(R.string.preview), mapOf("GRID" to str(R.string.preview_grid), "GRID_9" to str(R.string.preview_small_grid), "STACK" to str(R.string.preview_stack), "FAN" to str(R.string.preview_fan), "LINE" to str(R.string.line), "RADIAL_5" to str(R.string.preview_ring), "RADIAL_9" to str(R.string.preview_large_ring), "FIRST" to str(R.string.preview_first), "NONE" to str(R.string.nothing)), pictures = { v -> v.map { folderTile(ctx, it, p.shape(P.folderIconShape)) } })
+    private fun shape() {
+        choice(P.iconShape, str(R.string.icon_shape), shapes(), pictures = inShapes(P.iconShape)) { app.icons.refresh(); if (p[P.iconShape] == "PACK" && p.shape(P.iconShape) == "DEFAULT") toast(str(R.string.pack_no_shape)); reload() }
+        dial(P.iconShape, P.iconDials)
+    }
+    private fun corners() = only(p[P.iconShape] == "CUSTOM" || p[P.folderIconShape] == "CUSTOM", str(R.string.icon_shape)) { P.corners.zip(CORNERS.values).forEach { (c, name) -> choice(c, str(name), names(KINDS), pictures = inShapes { kind -> "CORNERS=" + P.corners.joinToString(",") { if (it === c) kind else p[it] } }) } }
     private fun shapes() = names(if (p[P.iconPack].isEmpty()) SHAPES - "PACK" else SHAPES)
 
     private fun nights() = mapOf("OFF" to str(R.string.off), "ALWAYS" to str(R.string.always_on)) + (if (Support.systemNight) mapOf("SYSTEM" to str(R.string.follow_system)) else emptyMap()) + mapOf("TIME" to str(R.string.on_schedule))
@@ -1705,6 +1754,8 @@ class Page : PreferenceFragmentCompat() {
         /** Stands for the widget where the places on a card are counted. */
         private const val WIDGET = -2
         /** Pages about something that can be seen on the home screen or in the drawer, with the pages within them. */
+        /** Where everything can be taken back: see [Past]. */
+        val STUDIOS = setOf("icons_studio", "themes_studio")
         val SHOWN = setOf("home", "dock", "drawer", "folders", "icons", "packs", "fill", "themes", "bars", "gestures", "search", "menu", "badges", "cards")
         /** All pages. Those within another have its name before theirs. */
         val TITLES = mapOf(

@@ -68,4 +68,15 @@
     <string name="one_color_about">Colours the app drawer, folders, menus and search in shades of it</string>
     <string name="fill_border">Inbuilt borders</string>
     <string name="themes_ready">Inbuilt themes</string>
+    <string name="theme_surprise_about">Mixes colours, shapes and icons that go together. Your wallpaper stays. Tap again for another one.</string>
+    <string name="palette">Colour palette</string>
+    <string name="palette_about">Colours that go together, for everything at once</string>
+    <string name="palette_from">Made from this colour</string>
+    <string name="palette_wallpaper">The main colour of your wallpaper</string>
+    <string name="palette_shades">Shades of one colour</string>
+    <string name="palette_neighbors">Similar colours</string>
+    <string name="palette_contrast">Opposite colours</string>
+    <string name="palette_three">Three colours</string>
+    <string name="palette_soft">Soft colours</string>
+    <string name="palette_deep">Dark colours</string>
 </resources>

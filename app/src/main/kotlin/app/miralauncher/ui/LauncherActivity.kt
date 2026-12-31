@@ -253,6 +253,7 @@ class LauncherActivity : AppCompatActivity() {
     /** Everything that is written on a see-through colour may have to change along with the wallpaper. */
     internal fun wallpaperIs(now: android.app.WallpaperColors?) {
         val before = look.inks(this); Wall.are(now); if (inFront) applyBars(); bend()
+        if (app.prefs[P.iconStyle] == Icons.STUDIO && app.prefs[P.studioTile] == "NONE") app.icons.refresh() // They are as light or dark as it takes to be seen on it.
         if (look.inks(this) != before) onAppChanged()
     }
     private val onWallpaper = if (android.os.Build.VERSION.SDK_INT < 27) null else WallpaperManager.OnColorsChangedListener { now, which -> if (which and WallpaperManager.FLAG_SYSTEM != 0) wallpaperIs(now) }

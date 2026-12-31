@@ -102,20 +102,70 @@ abstract class Sample(c: Context) : Hole(c), SharedPreferences.OnSharedPreferenc
     protected abstract fun fill()
 }
 
-/** The whole look as it is now, on a small phone, by day and in dark mode if there is one. */
+/** The whole look as it is now, on two small phones: the home screen on one, the app drawer on the other, with the user's own apps. If there is a dark mode, it can be seen by day and in the dark. */
+@android.annotation.SuppressLint("ViewConstructor")
 class LookSample(c: Context) : Sample(c) {
-    private val views = List(2) { android.widget.ImageView(c) }; private val soon = android.os.Handler(android.os.Looper.getMainLooper()); private val all = Runnable { draw() }; private var turn = 0
-    init { part = null; gravity = Gravity.CENTER; for (v in views) addView(v, LinearLayout.LayoutParams(0, 0)) }
-    override fun fill() { soon.removeCallbacks(all); soon.postDelayed(all, 60) }
+    private val apps get() = (app.apps.frequent(16) + app.apps.visible()).distinctBy { it.key }.take(20)
+    private var dark: Boolean? = null
+    private val soon = android.os.Handler(android.os.Looper.getMainLooper()); private val all = Runnable { draw() }
+    init { part = null; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_AUTO; orientation = VERTICAL }
+    // A look is put together from many settings, which may all change at once.
+    override fun fill() { soon.removeCallbacks(all); if (childCount == 0) draw() else soon.postDelayed(all, 60) }
     override fun onDetachedFromWindow() { soon.removeCallbacks(all); super.onDetachedFromWindow() }
-    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); fill() }
+    override fun onInterceptTouchEvent(e: android.view.MotionEvent) = false
+
     private fun draw() {
-        val high = height - context.dp(20); if (high <= 0) return
-        val wide = high * 9 / 16; val both = app.prefs[P.nightMode] != "OFF"; val t = ThemeFile.current(app, ""); val mine = ++turn; val picture = Paper.now?.picture; val app = app; val c = context.applicationContext
-        painter.execute { val made = (if (both) listOf(false, true) else listOf(Look.isNight(app.prefs))).map { ThemePicture.draw(c, t, wide, high, clear = true, hang = picture == null, dark = it) }
-            soon.post { if (mine == turn) views.forEachIndexed { i, v -> v.visibility = if (i < made.size) VISIBLE else GONE; if (i < made.size) { v.setImageBitmap(made[i]); v.layoutParams = LinearLayout.LayoutParams(wide, high).apply { marginStart = if (i == 0) 0 else context.dp(24) } } } } }
+        val p = app.prefs; val both = p[P.nightMode] != "OFF"; val night = if (both) dark ?: Look.isNight(p) else null; val look = Look(context, p, dark = night); removeAllViews(); val pad = dp(10); setPadding(pad, pad, pad, pad)
+        addView(LinearLayout(context).apply { gravity = Gravity.CENTER; clipChildren = false
+            for ((i, v) in listOf(home(look), drawer(look)).withIndex()) addView(Phone(context, v), LayoutParams(-2, -1).apply { if (i > 0) marginStart = context.dp(16) }) }, LayoutParams(-1, 0, 1f))
+        if (both) addView(LinearLayout(context).apply { gravity = Gravity.CENTER
+            for ((name, on) in listOf(R.string.light_mode to false, R.string.page_night to true)) addView(android.widget.TextView(context).apply {
+                text = context.str(name); textSize = 13f; gravity = Gravity.CENTER; isSelected = on == night; setTextColor(if (isSelected) 0xFF1B1C1E.toInt() else android.graphics.Color.WHITE); setPadding(dp(16), 0, dp(16), 0); minHeight = dp(32); minWidth = dp(72)
+                background = Look.pressable(if (isSelected) 0xE6FFFFFF.toInt() else 0x66000000, dp(16).toFloat()); contentDescription = text; setOnClickListener { dark = on; draw() }
+            }, LayoutParams(-2, -2).apply { marginStart = context.dp(4); marginEnd = context.dp(4) })
+        }, LayoutParams(-1, -2).apply { topMargin = context.dp(8) })
     }
-    private companion object { val painter: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "look").apply { isDaemon = true } } }
+
+    private fun icon(e: AppEntry, s: CellStyle) = IconView(context, s).apply { label = e.label; icon = app.icons.of(e) }
+    private fun row(all: List<View>) = LinearLayout(context).apply { clipChildren = false; for (v in all + List(4 - all.size) { View(context) }) addView(v, LayoutParams(0, -2, 1f)) }
+    private fun home(look: Look) = LinearLayout(context).apply {
+        val p = app.prefs; val s = look.desktop(context); val l = apps; orientation = VERTICAL; clipChildren = false; setPadding(dp(12), dp(28), dp(12), 0)
+        addView(View(context).apply { background = look.panel(look.searchBar, dp(p[P.searchBarRadius]).coerceAtMost(dp(24)).toFloat()); if (p[P.searchBarOutline]) foreground = Look.rounded(0, dp(p[P.searchBarRadius]).coerceAtMost(dp(24)).toFloat()).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(Look.textOn(look.seen(look.searchBar)), 110)) } }, LayoutParams(-1, dp(48)).apply { bottomMargin = context.dp(28) })
+        val folder = IconView(context, s).apply { label = context.str(R.string.folder_word).replaceFirstChar(Char::uppercase); folder = l.takeLast(9).map(app.icons::of).take(FolderShape.room(p[P.folderPreview])); folderLook = look.folder(p, s) }
+        addView(row(l.take(4).map { icon(it, s) }), LayoutParams(-1, -2)); addView(row(l.drop(4).take(3).map { icon(it, s) } + folder), LayoutParams(-1, -2).apply { topMargin = context.dp(14) })
+        // A folder that is open, with its window.
+        val f = look.folderCell(context); val window = LinearLayout(context).apply { gravity = Gravity.CENTER; setPadding(dp(8), dp(16), dp(8), dp(16)); background = look.panel(look.thick(look.folder), dp(p[P.folderRadius]).toFloat()); l.takeLast(3).forEach { addView(icon(it, f), LayoutParams(0, -2, 1f)) } }
+        addView(window, LayoutParams(-1, -2).apply { topMargin = context.dp(20) }); addView(View(context), LayoutParams(1, 0, 1f))
+        addView(android.widget.ImageView(context).apply { setImageDrawable(Dots(p[P.indicator], look.dots)) }, LayoutParams(-1, dp(18)).apply { bottomMargin = context.dp(6) })
+        val d = look.dock(context); addView(LinearLayout(context).apply { gravity = Gravity.CENTER; background = look.dockPanel(); setPadding(0, dp(10), 0, dp(10)); l.drop(7).take(4).forEach { addView(icon(it, d), LayoutParams(0, -2, 1f)) } }, LayoutParams(-1, -2).apply { val w = if (p[P.dockRadius] > 0) 0 else -context.dp(12); marginStart = w; marginEnd = w; bottomMargin = if (p[P.dockRadius] > 0) context.dp(12) else 0 })
+    }
+    private fun drawer(look: Look) = LinearLayout(context).apply {
+        val p = app.prefs; val s = look.drawerCell(context); val bg = look.seen(look.drawer); orientation = VERTICAL; clipChildren = false; setPadding(dp(12), dp(28), dp(12), 0); background = look.patch(look.drawer, look.drawer, 0f)
+        if (p[P.drawerSearch] != "NONE") addView(View(context).apply { val r = dp(p[P.drawerSearchRadius]).coerceAtMost(dp(23)).toFloat(); background = look.drawerSearch?.let { look.panel(it, r) } ?: Look.rounded(Look.tone(bg) and 0x14FFFFFF, r) }, LayoutParams(-1, dp(46)).apply { bottomMargin = context.dp(20) })
+        addView(LinearLayout(context).apply { orientation = VERTICAL; clipChildren = false; if (p[P.drawerCards]) background = look.card(context)
+            for ((i, line) in apps.chunked(4).withIndex()) addView(row(line.map { icon(it, s) }), LayoutParams(-1, -2).apply { if (i > 0) topMargin = context.dp(14) }) }, LayoutParams(-1, -2))
+    }
+
+    /** Three pages, of which the first is seen. */
+    private class Dots(private val kind: String, private val ink: Int) : android.graphics.drawable.Drawable() {
+        private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        override fun draw(c: android.graphics.Canvas) { if (kind == "NONE") return; val h = bounds.height().toFloat(); val x = bounds.exactCenterX(); val y = bounds.exactCenterY()
+            for (i in 0..2) { p.color = if (i == 0) ink else ColorUtils.setAlphaComponent(ink, 110); p.style = if (kind == "CIRCLE" && i > 0) android.graphics.Paint.Style.STROKE else android.graphics.Paint.Style.FILL; p.strokeWidth = h * .08f
+                val at = x + (i - 1) * h * if (kind == "LINE") 1.6f else .95f; if (kind == "LINE") c.drawRoundRect(at - h * .8f, y - h * .09f, at + h * .8f, y + h * .09f, h, h, p) else c.drawCircle(at, y, h * .2f, p) } }
+        override fun setAlpha(a: Int) {}
+        override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+    /** Shows a whole screen in small. */
+    private class Phone(c: Context, v: View) : ViewGroup(c) {
+        init { addView(v); clipToOutline = true; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS; foreground = android.graphics.drawable.GradientDrawable().apply { cornerRadius = c.dp(14).toFloat(); setStroke(c.dp(1), 0x59FFFFFF) }
+            outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, v.dp(14).toFloat()) } }
+        override fun onMeasure(w: Int, h: Int) { val high = MeasureSpec.getSize(h); val wide = high * WIDE / HIGH; setMeasuredDimension(wide, high); getChildAt(0).measure(MeasureSpec.makeMeasureSpec(dp(WIDE), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(HIGH), MeasureSpec.EXACTLY)) }
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) = getChildAt(0).run { layout(0, 0, measuredWidth, measuredHeight); pivotX = 0f; pivotY = 0f; scaleX = (r - l) / measuredWidth.toFloat(); scaleY = scaleX }
+        override fun onInterceptTouchEvent(e: android.view.MotionEvent) = true
+        private companion object { const val WIDE = 360; const val HIGH = 720 }
+    }
+    internal companion object { val painter: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "look").apply { isDaemon = true } } }
 }
 
 /** Holds one thing in its own size: in the middle, or at the bottom if it is [low]. If that is too much for the room there is, all of it is shown smaller. */
@@ -132,7 +182,7 @@ private class Fit(c: Context, v: View, private val low: Boolean) : ViewGroup(c) 
  * Part of the home screen, dock, drawer or a folder. With [look], half of it are icons that an icon pack does not cover. With [older], all of it are older icons:
  * those of apps that are here, and examples. With [ways], all but one look different in each way to make icons match the pack.
  */
-class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false, private val ways: Boolean = false) : Sample(c) {
+class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false, private val ways: Boolean = false, private val rows: Int = 1) : Sample(c) {
     private val apps = app.sampleApps()
     private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
         ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
@@ -223,8 +273,9 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
             }
             else -> {
                 val s = look.desktop(context)
-                val mine = app.store.inBox(Box.DESKTOP, p[P.defaultPage]).sortedWith(compareBy({ it.y }, { it.x })).filter { i -> bare.none { it.key == (i.target as? Launchable.App)?.let(app.apps::find)?.key } }.mapNotNull { own(it, s, look) }.take(4 - bare.size)
-                cells(mine + (apps - bare.toSet()).take(4 - bare.size - mine.size).map { icon(it, s) } + bare.map { icon(it, s) })
+                val mine = app.store.inBox(Box.DESKTOP, p[P.defaultPage]).sortedWith(compareBy({ it.y }, { it.x })).filter { i -> bare.none { it.key == (i.target as? Launchable.App)?.let(app.apps::find)?.key } }.mapNotNull { own(it, s, look) }.take(4 * rows - bare.size)
+                val row = mine + ((if (rows > 1) (app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key } else apps) - bare.toSet()).take(4 * rows - bare.size - mine.size).map { icon(it, s) } + bare.map { icon(it, s) }
+                if (rows == 1) cells(row) else { orientation = LinearLayout.VERTICAL; row.chunked(4).forEachIndexed { i, l -> addView(LinearLayout(context).apply { clipChildren = false; cells(l + List(4 - l.size) { null }) }, LinearLayout.LayoutParams(-1, -2).apply { if (i > 0) topMargin = context.dp(8) }) } }
             }
         } }
     }

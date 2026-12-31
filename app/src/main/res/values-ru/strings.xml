@@ -1306,6 +1306,20 @@
     <string name="filter_candy">Леденец</string>
     <string name="theme_studio">Студия тем</string>
     <string name="theme_studio_about">Соберите собственный вид и сохраните его как тему</string>
+    <string name="redo">Повторить</string>
+    <string name="theme_start_about">Вид темы, который вы можете изменить. Ваши обои и набор значков останутся.</string>
+    <string name="theme_surprise_about">Смешивает цвета, формы и значки, которые сочетаются. Ваши обои останутся. Нажмите ещё раз, чтобы увидеть другой вариант.</string>
+    <string name="palette">Цветовая палитра</string>
+    <string name="palette_about">Сочетающиеся цвета сразу для всего</string>
+    <string name="palette_from">Создана из этого цвета</string>
+    <string name="palette_wallpaper">Основной цвет ваших обоев</string>
+    <string name="palette_shades">Оттенки одного цвета</string>
+    <string name="palette_neighbors">Похожие цвета</string>
+    <string name="palette_contrast">Противоположные цвета</string>
+    <string name="palette_three">Три цвета</string>
+    <string name="palette_soft">Мягкие цвета</string>
+    <string name="palette_deep">Тёмные цвета</string>
+    <string name="corners_about">Для дока, папок, меню и поиска</string>
     <string name="one_color">Один цвет для всего</string>
     <string name="one_color_about">Окрашивает меню приложений, папки, меню и поиск в его оттенки</string>
 </resources>

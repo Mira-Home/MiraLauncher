@@ -1260,6 +1260,20 @@
     <string name="filter_candy">Snoep</string>
     <string name="theme_studio">Themastudio</string>
     <string name="theme_studio_about">Stel je eigen look samen en bewaar die als thema</string>
+    <string name="redo">Opnieuw</string>
+    <string name="theme_start_about">Het uiterlijk van een thema, dat je kunt aanpassen. Je achtergrond en icoonpakket blijven.</string>
+    <string name="theme_surprise_about">Mengt kleuren, vormen en pictogrammen die bij elkaar passen. Je achtergrond blijft. Tik nog eens voor een andere mix.</string>
+    <string name="palette">Kleurenpalet</string>
+    <string name="palette_about">Kleuren die bij elkaar passen, voor alles tegelijk</string>
+    <string name="palette_from">Gemaakt van deze kleur</string>
+    <string name="palette_wallpaper">De hoofdkleur van je achtergrond</string>
+    <string name="palette_shades">Tinten van één kleur</string>
+    <string name="palette_neighbors">Vergelijkbare kleuren</string>
+    <string name="palette_contrast">Tegengestelde kleuren</string>
+    <string name="palette_three">Drie kleuren</string>
+    <string name="palette_soft">Zachte kleuren</string>
+    <string name="palette_deep">Donkere kleuren</string>
+    <string name="corners_about">Van het dock, mappen, menu’s en zoeken</string>
     <string name="one_color">Eén kleur voor alles</string>
     <string name="one_color_about">Kleurt de app-lade, mappen, menu\'s en zoeken in tinten ervan</string>
 </resources>

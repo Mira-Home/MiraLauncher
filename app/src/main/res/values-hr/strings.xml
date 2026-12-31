@@ -1283,6 +1283,20 @@
     <string name="filter_candy">Bombon</string>
     <string name="theme_studio">Studio tema</string>
     <string name="theme_studio_about">Složite vlastiti izgled i spremite ga kao temu</string>
+    <string name="redo">Ponovi</string>
+    <string name="theme_start_about">Izgled teme koji možete mijenjati. Vaša pozadina i paket ikona ostaju.</string>
+    <string name="theme_surprise_about">Miješa boje, oblike i ikone koji se slažu. Vaša pozadina ostaje. Dodirnite ponovno za drugu mješavinu.</string>
+    <string name="palette">Paleta boja</string>
+    <string name="palette_about">Boje koje se slažu, za sve odjednom</string>
+    <string name="palette_from">Napravljena od ove boje</string>
+    <string name="palette_wallpaper">Glavna boja vaše pozadine</string>
+    <string name="palette_shades">Nijanse jedne boje</string>
+    <string name="palette_neighbors">Slične boje</string>
+    <string name="palette_contrast">Suprotne boje</string>
+    <string name="palette_three">Tri boje</string>
+    <string name="palette_soft">Nježne boje</string>
+    <string name="palette_deep">Tamne boje</string>
+    <string name="corners_about">Doka, mapa, izbornika i pretraživanja</string>
     <string name="one_color">Jedna boja za sve</string>
     <string name="one_color_about">Boji ladicu aplikacija, mape, izbornike i pretraživanje u njezinim nijansama</string>
 </resources>

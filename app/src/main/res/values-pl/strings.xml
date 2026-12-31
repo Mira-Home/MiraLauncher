@@ -1306,6 +1306,20 @@
     <string name="filter_candy">Cukierki</string>
     <string name="theme_studio">Studio motywów</string>
     <string name="theme_studio_about">Ułóż własny wygląd i zapisz go jako motyw</string>
+    <string name="redo">Ponów</string>
+    <string name="theme_start_about">Wygląd motywu, który możesz zmienić. Tapeta i pakiet ikon zostają.</string>
+    <string name="theme_surprise_about">Miesza kolory, kształty i ikony, które do siebie pasują. Tapeta zostaje. Dotknij ponownie, aby zobaczyć inną mieszankę.</string>
+    <string name="palette">Paleta kolorów</string>
+    <string name="palette_about">Pasujące do siebie kolory, dla wszystkiego naraz</string>
+    <string name="palette_from">Utworzona z tego koloru</string>
+    <string name="palette_wallpaper">Główny kolor tapety</string>
+    <string name="palette_shades">Odcienie jednego koloru</string>
+    <string name="palette_neighbors">Podobne kolory</string>
+    <string name="palette_contrast">Przeciwne kolory</string>
+    <string name="palette_three">Trzy kolory</string>
+    <string name="palette_soft">Łagodne kolory</string>
+    <string name="palette_deep">Ciemne kolory</string>
+    <string name="corners_about">Doku, folderów, menu i wyszukiwania</string>
     <string name="one_color">Jeden kolor do wszystkiego</string>
     <string name="one_color_about">Barwi szufladę aplikacji, foldery, menu i wyszukiwanie w jego odcieniach</string>
 </resources>

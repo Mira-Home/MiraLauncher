@@ -1352,6 +1352,20 @@
     <string name="filter_candy">حلوى</string>
     <string name="theme_studio">استوديو السمات</string>
     <string name="theme_studio_about">كوّن مظهرك الخاص واحفظه كسمة</string>
+    <string name="redo">إعادة</string>
+    <string name="theme_start_about">مظهر سمة يمكنك تغييره. تبقى خلفيتك وحزمة أيقوناتك.</string>
+    <string name="theme_surprise_about">يمزج ألوانًا وأشكالًا وأيقونات متناسقة. تبقى خلفيتك. انقر مرة أخرى للحصول على مزيج آخر.</string>
+    <string name="palette">لوحة الألوان</string>
+    <string name="palette_about">ألوان متناسقة لكل شيء دفعة واحدة</string>
+    <string name="palette_from">مصنوعة من هذا اللون</string>
+    <string name="palette_wallpaper">اللون الرئيسي لخلفيتك</string>
+    <string name="palette_shades">درجات لون واحد</string>
+    <string name="palette_neighbors">ألوان متقاربة</string>
+    <string name="palette_contrast">ألوان متقابلة</string>
+    <string name="palette_three">ثلاثة ألوان</string>
+    <string name="palette_soft">ألوان هادئة</string>
+    <string name="palette_deep">ألوان داكنة</string>
+    <string name="corners_about">للشريط السفلي والمجلدات والقوائم والبحث</string>
     <string name="one_color">لون واحد لكل شيء</string>
     <string name="one_color_about">يلوّن درج التطبيقات والمجلدات والقوائم والبحث بدرجاته</string>
 </resources>

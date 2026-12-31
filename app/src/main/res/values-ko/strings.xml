@@ -1237,6 +1237,20 @@
     <string name="filter_candy">캔디</string>
     <string name="theme_studio">테마 스튜디오</string>
     <string name="theme_studio_about">나만의 모양을 만들고 테마로 저장하세요</string>
+    <string name="redo">다시 실행</string>
+    <string name="theme_start_about">바꿔 볼 수 있는 테마의 모양입니다. 배경화면과 아이콘 팩은 그대로입니다.</string>
+    <string name="theme_surprise_about">서로 어울리는 색상, 모양, 아이콘을 섞습니다. 배경화면은 그대로입니다. 다시 탭하면 다른 조합이 나옵니다.</string>
+    <string name="palette">색상 팔레트</string>
+    <string name="palette_about">서로 어울리는 색상을 한 번에 모두 적용</string>
+    <string name="palette_from">이 색상으로 만듦</string>
+    <string name="palette_wallpaper">배경화면의 주요 색상</string>
+    <string name="palette_shades">한 색상의 음영</string>
+    <string name="palette_neighbors">비슷한 색상</string>
+    <string name="palette_contrast">반대 색상</string>
+    <string name="palette_three">세 가지 색상</string>
+    <string name="palette_soft">부드러운 색상</string>
+    <string name="palette_deep">어두운 색상</string>
+    <string name="corners_about">독, 폴더, 메뉴, 검색에 적용</string>
     <string name="one_color">모든 곳에 한 가지 색상</string>
     <string name="one_color_about">앱 서랍, 폴더, 메뉴, 검색을 그 색조로 물들입니다</string>
 </resources>

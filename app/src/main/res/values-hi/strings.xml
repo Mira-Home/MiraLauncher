@@ -1260,6 +1260,20 @@
     <string name="filter_candy">कैंडी</string>
     <string name="theme_studio">थीम स्टूडियो</string>
     <string name="theme_studio_about">अपना लुक तैयार करें और उसे थीम के रूप में सेव करें</string>
+    <string name="redo">फिर से करें</string>
+    <string name="theme_start_about">किसी थीम का रूप, जिसे आप बदल सकते हैं। आपका वॉलपेपर और आइकन पैक वही रहते हैं।</string>
+    <string name="theme_surprise_about">मेल खाते रंग, आकार और आइकन मिलाता है। आपका वॉलपेपर वही रहता है। दूसरे मेल के लिए फिर से टैप करें।</string>
+    <string name="palette">रंग पैलेट</string>
+    <string name="palette_about">मेल खाते रंग, एक साथ हर चीज़ के लिए</string>
+    <string name="palette_from">इस रंग से बना</string>
+    <string name="palette_wallpaper">आपके वॉलपेपर का मुख्य रंग</string>
+    <string name="palette_shades">एक रंग के शेड</string>
+    <string name="palette_neighbors">मिलते-जुलते रंग</string>
+    <string name="palette_contrast">विपरीत रंग</string>
+    <string name="palette_three">तीन रंग</string>
+    <string name="palette_soft">हल्के रंग</string>
+    <string name="palette_deep">गहरे रंग</string>
+    <string name="corners_about">डॉक, फ़ोल्डर, मेन्यू और खोज के</string>
     <string name="one_color">सबके लिए एक रंग</string>
     <string name="one_color_about">ऐप ड्रॉअर, फ़ोल्डर, मेन्यू और खोज को इसके शेड में रंगता है</string>
 </resources>

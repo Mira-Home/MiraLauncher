@@ -29,6 +29,7 @@ import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.model.Support
 import app.miralauncher.online.Weather
+import app.miralauncher.ui.Wall
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.sign
 import java.time.LocalDate
@@ -698,7 +699,7 @@ class Icons(private val app: App) {
         val path = at ?: IconShapes.path(name, size - 2 * inset).apply { offset(inset, inset) }
         val colors = when (style) { THEMED -> tones(); "GLYPH" -> IconStyle.same("colours") { IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]) }; else -> null }
         if (style.startsWith(STUDIO)) {
-            val look = design?.takeIf { style != STUDIO } ?: Studio.design { p[it] }; val paper = if (look.texture == "WALLPAPER") Paper.now else null
+            val look = (design?.takeIf { style != STUDIO } ?: Studio.design { p[it] }).let { d -> if (d.tile == "NONE") d.copy(behind = Wall.main(app)) else d }; val paper = if (look.texture == "WALLPAPER") Paper.now else null
             return once(b, layers, glyph, path, "$look ${paper?.id}") { IconStyle.studio(b, layers, glyph, path, look, paper?.picture) }.also { if (Studio.glassy(look)) panes[it] = Pane(name, path, Studio.clear(look)) }
         }
         return once(b, layers, glyph, path, "$style $colors") {
