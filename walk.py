@@ -158,7 +158,7 @@ def touch():
                 if go(['Backup & restore', x[1]]): record(f'backup page, tap {x[1][:50]}', wait=2.5); d.press('back')
     groups = dict(start=[first, first_start], home=[empty_tap, empty_hold, from_hold, gestures, previews, ways_out], icons=[icons, folder, folder_editor, move_icon, badge],
         drawer=[in_drawer, every_menu, app_editor], search=[search], widgets=[make_backup, widget_open, widget_place, widget_hold, rotate])
-    for f in groups[PART.split('-')[1]]: step(f)
+    for f in groups[re.split('[- ]', PART)[1]]: step(f)
 
 
 def settings(start):
