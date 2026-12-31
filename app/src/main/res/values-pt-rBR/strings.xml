@@ -1246,6 +1246,9 @@
     <string name="studio_keep">Ícone inteiro como é</string>
     <string name="studio_many">Várias cores</string>
     <string name="studio_own">Cor principal do ícone</string>
+    <string name="studio_same">O fundo do próprio ícone</string>
+    <string name="studio_glass">Vidro transparente</string>
+    <string name="studio_glass_about">O papel de parede aparece através do fundo</string>
     <string name="studio_deep">Tom escuro da cor do ícone</string>
     <string name="studio_pale">Tom claro da cor do ícone</string>
     <string name="studio_symbol">Símbolo</string>

@@ -1200,6 +1200,9 @@
     <string name="studio_keep">保留整個圖示</string>
     <string name="studio_many">多種顏色</string>
     <string name="studio_own">圖示的主色</string>
+    <string name="studio_same">圖示原本的背景</string>
+    <string name="studio_glass">透明玻璃</string>
+    <string name="studio_glass_about">透過背景可以看到桌布</string>
     <string name="studio_deep">圖示顏色的深色調</string>
     <string name="studio_pale">圖示顏色的淺色調</string>
     <string name="studio_symbol">符號</string>

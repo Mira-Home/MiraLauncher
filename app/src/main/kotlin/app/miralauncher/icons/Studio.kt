@@ -26,19 +26,23 @@ import kotlin.math.sqrt
 object Studio {
     /** What all of them are made to, as the settings have it. Two that are equal look the same. */
     data class Design(
-        val tile: String, val tileColor: Int, val tiles: List<Int>, val ink: String, val inkColor: Int, val lines: Boolean, val line: Int, val size: Int,
+        val tile: String, val tileColor: Int, val tiles: List<Int>, val glass: Boolean, val dense: Int, val ink: String, val inkColor: Int, val lines: Boolean, val line: Int, val size: Int,
         val relief: String, val depth: Int, val edge: String, val edgeWidth: Int, val edgeColor: Int,
         val texture: String, val textureOn: String, val grain: Int, val strength: Int, val filter: String, val filterOn: String, val much: Int,
     )
     fun design(get: (Pref<*>) -> Any): Design {
         fun s(p: Pref<String>) = get(p) as String
         fun i(p: Pref<Int>) = get(p) as Int
-        return Design(s(P.studioTile), i(P.iconTile), P.iconTiles.map(::i), s(P.studioInk), i(P.iconGlyph), get(P.studioLines) as Boolean, i(P.studioLine), i(P.studioSize), s(P.studioRelief), i(P.studioDepth),
+        return Design(s(P.studioTile), i(P.iconTile), P.iconTiles.map(::i), get(P.studioGlass) as Boolean, i(P.studioDense), s(P.studioInk), i(P.iconGlyph), get(P.studioLines) as Boolean, i(P.studioLine), i(P.studioSize), s(P.studioRelief), i(P.studioDepth),
             s(P.studioEdge), i(P.studioEdgeWidth), i(P.studioEdgeColor), s(P.studioTexture), s(P.studioTextureOn), i(P.studioGrain), i(P.studioStrength), s(P.studioFilter), s(P.studioFilterOn), i(P.studioMuch))
     }
 
-    /** What there is to choose from. KEEP: the icon as it is, with only a texture, a filter and an edge. DEEP and PALE: a dark and a light tone of the icon's own colour. */
-    val TILES = listOf("KEEP", "NONE", "COLOR", "MANY", "OWN", "DEEP", "PALE")
+    /** What there is to choose from. KEEP: the icon as it is, with only a texture, a filter and an edge. SAME: the background it has. DEEP and PALE: a dark and a light tone of the icon's own colour. */
+    val TILES = listOf("KEEP", "NONE", "COLOR", "MANY", "SAME", "OWN", "DEEP", "PALE")
+    /** Whether the background of this one is a piece of glass, and whether that is so clear that only what is behind it counts. */
+    fun glassy(d: Design) = d.glass && d.tile != "KEEP" && d.tile != "NONE"
+    fun clear(d: Design) = glassy(d) && d.dense < CLEAR
+    private const val CLEAR = 35
     /** OWN: the colours it has. MAIN: only the one that is most its own. TILE: that of the tile, and a little darker or lighter where no relief tells the two apart. */
     val INKS = listOf("OWN", "MAIN", "COLOR", "TILE")
     val RELIEFS = listOf("FLAT", "RAISED", "CARVED", "GLOW")
@@ -64,29 +68,40 @@ object Studio {
         }
         val own = symbol(null); val main = main(own.px, own.amount, own.tile)
         val tile: Int = when (d.tile) {
-            "NONE" -> 0; "MANY" -> IconStyle.closest(icon, d.tiles); "OWN" -> main; "DEEP" -> tone(main, .13f, .75f); "PALE" -> tone(main, .86f, .8f); else -> d.tileColor
+            "NONE" -> 0; "MANY" -> IconStyle.closest(icon, d.tiles); "OWN" -> main; "SAME" -> (own.tile?.takeIf { Color.alpha(it) > 0 } ?: main) or Color.BLACK; "DEEP" -> tone(main, .13f, .75f); "PALE" -> tone(main, .86f, .8f); else -> d.tileColor
         }
         val bare = Color.alpha(tile) < 40
         val alone: Int = when (d.ink) { "COLOR" -> if (d.tile == "MANY") IconStyle.inkOn(tile, d.inkColor) else d.inkColor; "TILE" -> if (bare) d.inkColor else if (d.relief == "RAISED" || d.relief == "CARVED") tile else shaded(tile, if (ColorUtils.calculateLuminance(tile or Color.BLACK) > .18) -.22f else .22f); else -> if (bare) lifted(main) else standing(main, tile) }
         // Its own colours may be those of the new tile: white on what is white now.
-        val keeps = d.ink == "OWN" && (own.photo || bare || stands(own, tile))
+        val keeps = d.ink == "OWN" && (own.photo || bare || clear(d) || stands(own, tile))
         val s = if (keeps) own else symbol(ColorUtils.calculateLuminance(alone or Color.BLACK) > .5)
         var a = s.amount; if (d.lines && !s.photo) a = outline(a, w, d.line * w / 160f)
         val known = HashMap<Int, Int>()
-        val front = placed(IntArray(a.size) { i -> val c = if (!keeps) alone or Color.BLACK else (s.px[i] or Color.BLACK).let { if (bare || s.photo || a[i] <= 0) it else apart(it, tile, known) }; ColorUtils.setAlphaComponent(c, (255 * a[i] * if (keeps) 1f else Color.alpha(alone) / 255f).toInt().coerceIn(0, 255)) }, a, w, h, s.photo, bare, d.size / 100f, shape)
+        val front = placed(IntArray(a.size) { i -> val c = if (!keeps) alone or Color.BLACK else (s.px[i] or Color.BLACK).let { if (bare || clear(d) || s.photo || a[i] <= 0) it else apart(it, tile, known) }; ColorUtils.setAlphaComponent(c, (255 * a[i] * if (keeps) 1f else Color.alpha(alone) / 255f).toInt().coerceIn(0, 255)) }, a, w, h, s.photo, bare, d.size / 100f, shape)
         val glow = if (keeps) main else alone
         // ---- One on top of the other.
         val out = IntArray(w * h); val tileAlpha = Color.alpha(tile) / 255f
-        for (i in out.indices) if (!bare) { val g = Color.alpha(ground[i]) * tileAlpha; if (g > 0) { var c = tile or Color.BLACK; if (texture != null && d.textureOn != "SYMBOL") c = texture.on(c, i, much); if (onTile) c = filter(c); out[i] = ColorUtils.setAlphaComponent(c, g.toInt()) } }
+        for (i in out.indices) if (!bare) { val g = Color.alpha(ground[i]) * tileAlpha; if (g > 0) { var c = tile or Color.BLACK; if (texture != null && d.textureOn != "SYMBOL") c = texture.on(c, i, much); if (onTile) c = filter(c); out[i] = if (glassy(d)) pane(c, g, (i % w + i / w) / (w + h - 2f), d.dense / 100f) else ColorUtils.setAlphaComponent(c, g.toInt()) } }
         for (i in front.indices) if (Color.alpha(front[i]) > 0) { var c = front[i]; if (texture != null && d.textureOn != "TILE") c = texture.on(c, i, much); if (onSymbol) c = filter(c); front[i] = ColorUtils.setAlphaComponent(c, Color.alpha(front[i])) }
         val b = bitmap(out, w, h); val c = Canvas(b)
         if (d.relief == "GLOW") light(c, bitmap(front, w, h), if (onSymbol) filter(glow) else glow, w * (.02f + .05f * d.depth / 100f), if (bare) null else shape)
         if (d.relief == "RAISED") { val at = IntArray(2); val r = w * (.008f + .03f * d.depth / 100f); val shade = bitmap(front, w, h).extractAlpha(Paint().apply { maskFilter = BlurMaskFilter(r, BlurMaskFilter.Blur.NORMAL) }, at)
             c.save(); if (!bare) c.clipPath(shape); c.drawBitmap(shade, at[0] + r * .7f, at[1] + r * .9f, Paint().apply { color = 0x70000000 }); c.restore() }
+        // A soft shadow lifts it off the glass, as nothing else might tell the two apart.
+        if (glassy(d) && d.relief == "FLAT") { val at = IntArray(2); val shade = bitmap(front, w, h).extractAlpha(Paint().apply { maskFilter = BlurMaskFilter(w * .02f, BlurMaskFilter.Blur.NORMAL) }, at)
+            c.save(); c.clipPath(shape); c.drawBitmap(shade, at[0].toFloat(), at[1] + w * .012f, Paint().apply { color = 0x40000000 }); c.restore() }
         c.drawBitmap(bitmap(front, w, h), 0f, 0f, null)
         if (d.relief == "RAISED" || d.relief == "CARVED") relief(b, FloatArray(front.size) { Color.alpha(front[it]) / 255f }, ground, bare, d.relief == "RAISED", d.depth / 100f)
+        if (glassy(d)) Glass.edge(c, shape, android.graphics.RectF(0f, 0f, w.toFloat(), h.toFloat()), w.toFloat())
         edge(b, shape, d, if (onTile || onSymbol) filter else { x -> x }, d.edgeColor.takeIf { it != 0 } ?: if (d.ink == "TILE") tone(tile, if (ColorUtils.calculateLuminance(tile or Color.BLACK) > .3) .3f else .75f, 1f) else if (keeps) lifted(main) else alone)
         return b
+    }
+
+    /** A point of glass in this color, [at] from 0 at the top left to 1 at the bottom right, where it is thinner. A breath of grey in clear glass lets something light on it be read over a bright wallpaper, too. */
+    private fun pane(c: Int, cover: Float, at: Float, dense: Float): Int {
+        val a = (dense * (1.25f - .5f * at)).coerceIn(0f, 1f); val grey = .16f * (1 - dense / .5f).coerceIn(0f, 1f); val under = grey * (1 - a); val all = a + under; if (all <= 0) return 0
+        fun mix(x: Int, g: Int) = ((x * a + g * under) / all).toInt()
+        return Color.argb((cover * all).toInt().coerceIn(0, 255), mix(Color.red(c), 0x1A), mix(Color.green(c), 0x1E), mix(Color.blue(c), 0x28))
     }
 
     private fun pixels(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }

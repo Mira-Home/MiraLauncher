@@ -59,7 +59,7 @@ object ThemeWords {
         "shadow" to P.iconShadow; "preferRound" to P.roundLegacy; "reshape" to P.reshapeLegacy; "sameSize" to P.normalizeIcons
         "maskOthers" to P.maskUnthemed; "frames" to P.iconFrames; "fillSize" to P.fillSize; "fillBorder" to P.fillBorder; "fillGrain" to P.fillGrain; "fillBehind" to P.fillPaper; color("fillColor", P.fillColor)
     } + group("iconStudio") {
-        "background" to P.studioTile; "symbol" to P.studioInk; "outline" to P.studioLines; "outlineWidth" to P.studioLine; "symbolSize" to P.studioSize; "relief" to P.studioRelief; "reliefDepth" to P.studioDepth
+        "background" to P.studioTile; "glass" to P.studioGlass; "glassOpacity" to P.studioDense; "symbol" to P.studioInk; "outline" to P.studioLines; "outlineWidth" to P.studioLine; "symbolSize" to P.studioSize; "relief" to P.studioRelief; "reliefDepth" to P.studioDepth
         "edge" to P.studioEdge; "edgeWidth" to P.studioEdgeWidth; auto("edgeColor", P.studioEdgeColor); "texture" to P.studioTexture; "textureOn" to P.studioTextureOn; "textureSize" to P.studioGrain; "textureStrength" to P.studioStrength
         "filter" to P.studioFilter; "filterOn" to P.studioFilterOn; "filterStrength" to P.studioMuch
     } + group("widgets") {

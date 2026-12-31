@@ -25,6 +25,7 @@ import app.miralauncher.icons.Studio
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
 import app.miralauncher.settings.SettingsScreen
+import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,6 +87,21 @@ class StudioTest {
     private fun wait(v: View) { for (i in 1..100) { settle(); if (v.all().filterIsInstance<android.widget.ImageView>().filter { it.isShown }.all { it.drawable != null }) return; Thread.sleep(20) } }
 
     @Test fun lookingAtTheStudioChangesNothing() { val was = app.prefs.snapshot(); page("icons_studio") { a -> a.picture("studio-off"); assertTrue("Start from" in a.texts()); assertFalse("Texture" in a.texts()) }; assertEquals(was, app.prefs.snapshot()) }
+    /** Glass lets the wallpaper through by as much as it says, and is seen through on the home screen as the glass styles are. */
+    @Test fun aBackgroundCanBeGlass() {
+        fun at(dense: Int) = Color.alpha(make({ copy(tileColor = Color.WHITE, glass = true, dense = dense) }).getPixel(72, 26))
+        val all = listOf(10, 40, 90).map(::at); assertEquals(all.sorted(), all); assertTrue("$all", all[0] < 90 && all[2] > 200)
+        TestPhone.install("t.a" to "Mail"); val e = app.apps.visible().first { it.label == "Mail" }; app.prefs[P.iconStyle] = Icons.STUDIO
+        for ((look, clear) in listOf(Looks.CLEAR to true, Looks.COLORED to false, Looks.SMOKY to false)) { look.put(app.prefs); val pane = app.icons.pane(app.icons.of(e)); assertEquals(look.name, clear, pane?.clear); assertTrue(look.on(app.prefs)) }
+        Looks.LEATHER.put(app.prefs); assertEquals(null, app.icons.pane(app.icons.of(e)))
+    }
+    /** The preview above the studio has real apps in the design, and changes with it. */
+    @Test fun thePreviewFollowsTheDesign() { TestPhone.install("t.a" to "Mail", "t.b" to "Maps", "t.c" to "Notes", "t.d" to "Music"); Looks.LEATHER.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; page("icons_studio") { a ->
+        fun icons() = a.findViewById<View>(R.id.sample).all().filterIsInstance<IconView>().filter { it.isShown }.mapNotNull { it.icon }
+        fun until(what: String, f: () -> Boolean) { for (i in 1..100) { settle(); if (f()) return; Thread.sleep(20) }; throw AssertionError(what) }
+        until("four icons: ${icons().size}") { icons().size >= 4 }; val was = icons(); a.picture("studio-preview")
+        a.press("Start from"); wait(dialog()); dialog().all().first { it.contentDescription == "Neon sign" }.performClick(); until("other icons") { icons().size >= 4 && icons().zip(was).all { (x, y) -> !x.sameAs(y) } }; a.picture("studio-preview-neon")
+    } }
     @Test fun aDesignToStartFromIsTakenAndCanBeChanged() { app.prefs[P.monochrome] = true; page("icons_studio") { a ->
         a.press("Start from"); wait(dialog()); dialog().picture("studio-start"); dialog().all().first { it.contentDescription == "Leather" }.performClick(); settle(); settle(); val p = app.prefs; assertEquals(Icons.STUDIO, p[P.iconStyle]); assertFalse(p[P.monochrome]); assertEquals("LEATHER", p[P.studioTexture]); assertEquals("CARVED", p[P.studioRelief]); a.picture("studio-leather")
         assertTrue("it says which one: ${a.texts()}", "Leather" in a.texts()); a.press("Surprise me"); settle(); a.picture("studio-surprise"); assertEquals(Icons.STUDIO, p[P.iconStyle])

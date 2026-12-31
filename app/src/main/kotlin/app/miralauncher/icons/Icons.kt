@@ -699,7 +699,7 @@ class Icons(private val app: App) {
         val colors = when (style) { THEMED -> tones(); "GLYPH" -> IconStyle.same("colours") { IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]) }; else -> null }
         if (style.startsWith(STUDIO)) {
             val look = design?.takeIf { style != STUDIO } ?: Studio.design { p[it] }; val paper = if (look.texture == "WALLPAPER") Paper.now else null
-            return once(b, layers, glyph, path, "$look ${paper?.id}") { IconStyle.studio(b, layers, glyph, path, look, paper?.picture) }
+            return once(b, layers, glyph, path, "$look ${paper?.id}") { IconStyle.studio(b, layers, glyph, path, look, paper?.picture) }.also { if (Studio.glassy(look)) panes[it] = Pane(name, path, Studio.clear(look)) }
         }
         return once(b, layers, glyph, path, "$style $colors") {
             if (colors != null) IconStyle.glyph(b, layers, glyph, path, colors.first, colors.second, SHADED, flat = style == "GLYPH") else IconStyle.glass(b, layers, glyph, path, style)

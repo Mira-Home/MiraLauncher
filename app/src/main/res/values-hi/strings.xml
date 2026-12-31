@@ -1223,6 +1223,9 @@
     <string name="studio_keep">पूरा आइकन जैसा है</string>
     <string name="studio_many">कई रंग</string>
     <string name="studio_own">आइकन का मुख्य रंग</string>
+    <string name="studio_same">आइकॉन का अपना बैकग्राउंड</string>
+    <string name="studio_glass">पारदर्शी काँच</string>
+    <string name="studio_glass_about">बैकग्राउंड के आर-पार वॉलपेपर दिखता है</string>
     <string name="studio_deep">आइकन के रंग का गहरा शेड</string>
     <string name="studio_pale">आइकन के रंग का हल्का शेड</string>
     <string name="studio_symbol">प्रतीक</string>

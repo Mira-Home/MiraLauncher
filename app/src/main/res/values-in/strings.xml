@@ -1200,6 +1200,9 @@
     <string name="studio_keep">Seluruh ikon apa adanya</string>
     <string name="studio_many">Beberapa warna</string>
     <string name="studio_own">Warna utama ikon</string>
+    <string name="studio_same">Latar belakang asli ikon</string>
+    <string name="studio_glass">Kaca tembus pandang</string>
+    <string name="studio_glass_about">Wallpaper terlihat melalui latar belakang</string>
     <string name="studio_deep">Rona gelap warna ikon</string>
     <string name="studio_pale">Rona terang warna ikon</string>
     <string name="studio_symbol">Simbol</string>

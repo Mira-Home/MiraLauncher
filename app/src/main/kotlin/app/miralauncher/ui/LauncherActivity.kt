@@ -38,6 +38,7 @@ import app.miralauncher.R
 import app.miralauncher.Report
 import app.miralauncher.apps.AppEntry
 import app.miralauncher.apps.SmartFolders
+import app.miralauncher.icons.Icons
 import app.miralauncher.icons.OwnIcon
 import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
@@ -240,7 +241,7 @@ class LauncherActivity : AppCompatActivity() {
         root.removeCallbacks(resized); root.postDelayed(resized, 120)
     }
 
-    private val bends get() = look.glass || Dress.glassy(app.prefs[P.widgetStyle]) || app.store.items.any { Dress.glassy(it.look) } || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR")
+    private val bends get() = look.glass || Dress.glassy(app.prefs[P.widgetStyle]) || app.store.items.any { Dress.glassy(it.look) } || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR") || app.prefs[P.iconStyle] == Icons.STUDIO && app.prefs[P.studioGlass]
     /** Glass needs to know the wallpaper that is behind it. */
     internal fun bend() = app.backdrop.refresh(bends) { if (inFront) shot.take() }
     /** Takes a picture of the wallpaper where there is no other way to know it. */

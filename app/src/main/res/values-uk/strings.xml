@@ -1269,6 +1269,9 @@
     <string name="studio_keep">Увесь значок як є</string>
     <string name="studio_many">Кілька кольорів</string>
     <string name="studio_own">Основний колір значка</string>
+    <string name="studio_same">Власне тло значка</string>
+    <string name="studio_glass">Прозоре скло</string>
+    <string name="studio_glass_about">Крізь тло видно шпалери</string>
     <string name="studio_deep">Темний відтінок кольору значка</string>
     <string name="studio_pale">Світлий відтінок кольору значка</string>
     <string name="studio_symbol">Символ</string>

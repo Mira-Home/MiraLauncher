@@ -11,6 +11,9 @@ enum class Looks(@StringRes val title: Int, private vararg val set: Pair<Pref<*>
     NEON(R.string.look_neon, P.studioTile to "DEEP", P.studioInk to "MAIN", P.studioRelief to "GLOW", P.studioDepth to 35, P.studioEdge to "GLOW", P.studioEdgeWidth to 4),
     TUBES(R.string.look_tubes, P.studioTile to "NONE", P.studioInk to "MAIN", P.studioLines to true, P.studioLine to 6, P.studioRelief to "GLOW", P.studioDepth to 45),
     INK(R.string.look_ink, P.studioTile to "NONE", P.studioInk to "COLOR", P.iconGlyph to WHITE),
+    CLEAR(R.string.icon_style_liquid, P.studioTile to "COLOR", P.iconTile to WHITE, P.studioGlass to true, P.studioSize to 125, P.studioDense to 15, P.studioInk to "COLOR", P.iconGlyph to WHITE),
+    COLORED(R.string.icon_style_glass_color, P.studioTile to "SAME", P.studioGlass to true, P.studioSize to 125, P.studioDense to 65, P.studioInk to "OWN"),
+    SMOKY(R.string.icon_style_glass, P.studioTile to "COLOR", P.iconTile to 0xFF5E6066.toInt(), P.studioGlass to true, P.studioSize to 125, P.studioDense to 65, P.studioInk to "COLOR", P.iconGlyph to WHITE),
     LINES(R.string.look_lines, P.studioTile to "MANY", P.studioInk to "COLOR", P.iconGlyph to 0xFF1B1C1E.toInt(), P.studioLines to true, P.studioSize to 115, *P.iconTiles.zip(listOf(0xFFF2B8A8, 0xFFF3D3A2, 0xFFE4E3B0, 0xFFA5D8AE, 0xFFA4C3D8, 0xFFC9BFDD).map { it.toInt() }).toTypedArray()),
     PASTEL(R.string.look_pastel, P.studioTile to "COLOR", P.iconTile to 0xFF2B2B30.toInt(), P.studioInk to "OWN", P.studioSize to 115, P.studioFilter to "PASTEL", P.studioFilterOn to "SYMBOL"),
     LEATHER(R.string.look_leather, P.studioTile to "COLOR", P.iconTile to 0xFFB06A3A.toInt(), P.studioInk to "TILE", P.studioRelief to "CARVED", P.studioDepth to 70, P.studioSize to 115, P.studioTexture to "LEATHER"),
@@ -25,9 +28,9 @@ enum class Looks(@StringRes val title: Int, private vararg val set: Pair<Pref<*>
     fun design() = Studio.design { all[it] ?: it.default }
     companion object {
         /** Some design or other, of things that go together. */
-        fun surprise(p: Prefs, r: kotlin.random.Random = kotlin.random.Random) {
+        fun surprise(prefs: Prefs, r: kotlin.random.Random = kotlin.random.Random) {
             val hue = r.nextFloat() * 360; fun color(s: Float, l: Float) = androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(hue, s, l))
-            for (x in P.studio) @Suppress("UNCHECKED_CAST") run { p[x as Pref<Any>] = x.default }
+            val p = HashMap<Pref<*>, Any>(); for (x in P.studio) p[x] = x.default
             val tile = Studio.TILES.random(r); p[P.studioTile] = tile; val dark = r.nextBoolean(); p[P.iconTile] = color(.2f + r.nextFloat() * .5f, if (dark) .16f else .84f); p[P.iconGlyph] = if (tile == "NONE") WHITE else color(.5f, if (dark) .88f else .16f)
             if (tile != "KEEP") {
                 val relief = Studio.RELIEFS.random(r); p[P.studioRelief] = relief; p[P.studioDepth] = r.nextInt(25, 75); p[P.studioInk] = (if (relief == "RAISED" || relief == "CARVED") Studio.INKS.filter { it != "TILE" || tile != "NONE" } else Studio.INKS - "TILE").random(r)
@@ -36,11 +39,13 @@ enum class Looks(@StringRes val title: Int, private vararg val set: Pair<Pref<*>
             if (r.nextInt(2) == 0) { p[P.studioTexture] = (Studio.TEXTURES - "NONE" - "WALLPAPER").random(r); p[P.studioStrength] = r.nextInt(6, 15) * 5 }
             if (r.nextInt(3) == 0) p[P.studioFilter] = (Studio.FILTERS - "NONE").random(r)
             if (tile != "NONE") p[P.studioEdge] = Studio.EDGES.random(r)
+            if (tile != "KEEP" && tile != "NONE" && r.nextInt(3) == 0) { p[P.studioGlass] = true; p[P.studioDense] = r.nextInt(3, 15) * 5 }
+            prefs.putAll(p.mapKeys { it.key.key }, clearFirst = false)
         }
     }
     /** Whether icons are made to this one now. Colors that it does not say, and that nothing of it has, do not matter. */
     fun on(p: Prefs) = (P.studio.associateWith { it.default } + all).all { (x, v) -> p[x] == v }
     /** Takes this one. Colours that it has nothing to say about stay. */
-    fun put(p: Prefs) { @Suppress("UNCHECKED_CAST") for (x in P.studio) p[x as Pref<Any>] = all[x] ?: x.default; for ((x, v) in all) if (x !in P.studio) @Suppress("UNCHECKED_CAST") run { p[x as Pref<Any>] = v } }
+    fun put(p: Prefs) { p.putAll((P.studio.associateWith { it.default } + all).mapKeys { it.key.key }, clearFirst = false) }
 }
 private const val WHITE = 0xFFFFFFFF.toInt()

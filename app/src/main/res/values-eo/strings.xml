@@ -1223,6 +1223,9 @@
     <string name="studio_keep">Tuta piktogramo senŝanĝe</string>
     <string name="studio_many">Pluraj koloroj</string>
     <string name="studio_own">Ĉefa koloro de la piktogramo</string>
+    <string name="studio_same">Propra fono de la piktogramo</string>
+    <string name="studio_glass">Travidebla vitro</string>
+    <string name="studio_glass_about">La ekranfono videblas tra la fono</string>
     <string name="studio_deep">Malhela nuanco de ĝia koloro</string>
     <string name="studio_pale">Hela nuanco de ĝia koloro</string>
     <string name="studio_symbol">Simbolo</string>

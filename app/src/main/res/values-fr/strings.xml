@@ -1246,6 +1246,9 @@
     <string name="studio_keep">Icône entière, telle quelle</string>
     <string name="studio_many">Plusieurs couleurs</string>
     <string name="studio_own">Couleur principale de l’icône</string>
+    <string name="studio_same">Le fond de l\'icône d\'origine</string>
+    <string name="studio_glass">Verre transparent</string>
+    <string name="studio_glass_about">Le fond d\'écran se voit à travers le fond de l\'icône</string>
     <string name="studio_deep">Teinte foncée de la couleur de l’icône</string>
     <string name="studio_pale">Teinte claire de la couleur de l’icône</string>
     <string name="studio_symbol">Symbole</string>

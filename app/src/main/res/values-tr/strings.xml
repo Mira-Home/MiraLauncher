@@ -1223,6 +1223,9 @@
     <string name="studio_keep">Simgenin tamamı, olduğu gibi</string>
     <string name="studio_many">Birkaç renk</string>
     <string name="studio_own">Simgenin ana rengi</string>
+    <string name="studio_same">Simgenin kendi arka planı</string>
+    <string name="studio_glass">Saydam cam</string>
+    <string name="studio_glass_about">Duvar kâğıdı arka planın içinden görünür</string>
     <string name="studio_deep">Simge renginin koyu tonu</string>
     <string name="studio_pale">Simge renginin açık tonu</string>
     <string name="studio_symbol">Sembol</string>

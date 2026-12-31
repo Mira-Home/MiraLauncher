@@ -1223,6 +1223,9 @@
     <string name="studio_keep">Heel pictogram zoals het is</string>
     <string name="studio_many">Meerdere kleuren</string>
     <string name="studio_own">Hoofdkleur van het pictogram</string>
+    <string name="studio_same">Eigen achtergrond van het pictogram</string>
+    <string name="studio_glass">Doorzichtig glas</string>
+    <string name="studio_glass_about">De schermachtergrond is door de achtergrond te zien</string>
     <string name="studio_deep">Donkere tint van de pictogramkleur</string>
     <string name="studio_pale">Lichte tint van de pictogramkleur</string>
     <string name="studio_symbol">Symbool</string>

@@ -1269,6 +1269,9 @@
     <string name="studio_keep">Cała ikona bez zmian</string>
     <string name="studio_many">Kilka kolorów</string>
     <string name="studio_own">Główny kolor ikony</string>
+    <string name="studio_same">Własne tło ikony</string>
+    <string name="studio_glass">Przezroczyste szkło</string>
+    <string name="studio_glass_about">Przez tło ikony widać tapetę</string>
     <string name="studio_deep">Ciemny odcień koloru ikony</string>
     <string name="studio_pale">Jasny odcień koloru ikony</string>
     <string name="studio_symbol">Symbol</string>

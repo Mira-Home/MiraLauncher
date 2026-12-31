@@ -1436,6 +1436,9 @@
     <string name="studio_keep">Whole icon as it is</string>
     <string name="studio_many">Several colors</string>
     <string name="studio_own">The icon\'s main color</string>
+    <string name="studio_same">The icon\'s own background</string>
+    <string name="studio_glass">See-through glass</string>
+    <string name="studio_glass_about">The wallpaper can be seen through the background</string>
     <string name="studio_deep">Dark shade of the icon\'s color</string>
     <string name="studio_pale">Light shade of the icon\'s color</string>
     <string name="studio_symbol">Symbol</string>

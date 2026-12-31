@@ -915,9 +915,10 @@ class Page : PreferenceFragmentCompat() {
         only(on, name) {
             val whole = p[P.studioTile] == "KEEP"
             section(str(R.string.background)) {
-                choice(P.studioTile, str(R.string.background), mapOf("KEEP" to str(R.string.studio_keep), "NONE" to str(R.string.none), "COLOR" to str(R.string.icon_style_glyph), "MANY" to str(R.string.studio_many), "OWN" to str(R.string.studio_own), "DEEP" to str(R.string.studio_deep), "PALE" to str(R.string.studio_pale)), pictures = made { now.copy(tile = it) }) { reload() }
+                choice(P.studioTile, str(R.string.background), mapOf("KEEP" to str(R.string.studio_keep), "NONE" to str(R.string.none), "COLOR" to str(R.string.icon_style_glyph), "MANY" to str(R.string.studio_many), "SAME" to str(R.string.studio_same), "OWN" to str(R.string.studio_own), "DEEP" to str(R.string.studio_deep), "PALE" to str(R.string.studio_pale)), pictures = made { now.copy(tile = it) }) { reload() }
                 only(p[P.studioTile] == "COLOR", str(R.string.background)) { color(P.iconTile, str(R.string.icon_tile)) }
                 only(p[P.studioTile] == "MANY", str(R.string.background)) { P.iconTiles.forEachIndexed { i, x -> color(x, str(R.string.icon_many_n, i + 1)) } }
+                only(!whole && p[P.studioTile] != "NONE", str(R.string.background)) { switch(P.studioGlass, str(R.string.studio_glass), str(R.string.studio_glass_about)) { again() }; only(p[P.studioGlass], str(R.string.studio_glass)) { percent(P.studioDense, R.string.opacity, 5, 95) } }
             }
             only(!whole, str(R.string.background)) { section(str(R.string.studio_symbol)) {
                 choice(P.studioInk, str(R.string.colour), mapOf("OWN" to str(R.string.studio_own_colors), "MAIN" to str(R.string.studio_own), "COLOR" to str(R.string.icon_style_glyph), "TILE" to str(R.string.studio_like_tile)), pictures = made { now.copy(ink = it) }) { reload() }

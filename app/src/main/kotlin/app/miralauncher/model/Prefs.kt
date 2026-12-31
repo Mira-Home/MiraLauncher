@@ -263,6 +263,9 @@ object P {
     val iconTiles = listOf(0xFFD9552F, 0xFFE98A3C, 0xFFF0B445, 0xFF4E9A8E, 0xFF2F6072, 0xFF6A3B2A).mapIndexed { i, c -> pref("icon_tile_color_${i + 1}", c.toInt()) }
     /** What icons of the style STUDIO are made of: see [app.miralauncher.icons.Studio]. Their colours are [iconTile], [iconGlyph] and [iconTiles]. */
     val studioTile = pref("studio_tile", "COLOR")
+    /** The background lets the wallpaper through, by as much as it is not opaque, in percent. */
+    val studioGlass = pref("studio_glass", false)
+    val studioDense = pref("studio_glass_opacity", 40)
     val studioInk = pref("studio_symbol", "COLOR")
     val studioLines = pref("studio_lines", false)
     val studioLine = pref("studio_line_width", 7)
@@ -280,7 +283,7 @@ object P {
     val studioFilter = pref("studio_filter", "NONE")
     val studioFilterOn = pref("studio_filter_on", "BOTH")
     val studioMuch = pref("studio_filter_strength", 100)
-    val studio = listOf(studioTile, studioInk, studioLines, studioLine, studioSize, studioRelief, studioDepth, studioEdge, studioEdgeWidth, studioEdgeColor, studioTexture, studioTextureOn, studioGrain, studioStrength, studioFilter, studioFilterOn, studioMuch)
+    val studio = listOf(studioTile, studioGlass, studioDense, studioInk, studioLines, studioLine, studioSize, studioRelief, studioDepth, studioEdge, studioEdgeWidth, studioEdgeColor, studioTexture, studioTextureOn, studioGrain, studioStrength, studioFilter, studioFilterOn, studioMuch)
     /** Panels get the bright edge and sheen of glass. */
     val glass = pref("surface_glass", false)
     val hideStatusBar = pref("status_bar_hide", false)

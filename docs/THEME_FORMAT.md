@@ -381,7 +381,9 @@ How icons are drawn with `"style": "studio"` in [`icons`](#icons). The colors `t
 
 | Name | What it is | Can be | Usually |
 |---|---|---|---|
-| `background` | What the symbol is drawn on: `keep` leaves icons whole, `color` is `tile`, `many` the closest of `tile1` to `tile6`, `own` the icon's main color, `deep` and `pale` a dark and a light shade of it | `keep`, `none`, `color`, `many`, `own`, `deep`, `pale` | `color` |
+| `background` | What the symbol is drawn on: `keep` leaves icons whole, `color` is `tile`, `many` the closest of `tile1` to `tile6`, `same` the background the icon has, `own` the icon's main color, `deep` and `pale` a dark and a light shade of it | `keep`, `none`, `color`, `many`, `same`, `own`, `deep`, `pale` | `color` |
+| `glass` | The background is glass that the wallpaper can be seen through | `true`, `false` | `false` |
+| `glassOpacity` | How opaque that glass is, in percent | 5 to 95 | `40` |
 | `symbol` | Color of the symbol: `own` keeps all of its colors, `main` is only the icon's main one, `color` is `glyph`, `tile` that of the background | `own`, `main`, `color`, `tile` | `color` |
 | `outline` | Only the outline of the symbol is drawn | `true`, `false` | `false` |
 | `outlineWidth` | How thick it is | 2 to 16 | `7` |

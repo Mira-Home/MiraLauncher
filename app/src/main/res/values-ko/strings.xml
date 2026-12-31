@@ -1200,6 +1200,9 @@
     <string name="studio_keep">아이콘 전체 그대로</string>
     <string name="studio_many">여러 색상</string>
     <string name="studio_own">아이콘의 주요 색상</string>
+    <string name="studio_same">아이콘 자체 배경</string>
+    <string name="studio_glass">투명한 유리</string>
+    <string name="studio_glass_about">배경 너머로 배경화면이 보입니다</string>
     <string name="studio_deep">아이콘 색상의 어두운 톤</string>
     <string name="studio_pale">아이콘 색상의 밝은 톤</string>
     <string name="studio_symbol">기호</string>

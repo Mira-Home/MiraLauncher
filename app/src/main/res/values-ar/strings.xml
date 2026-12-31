@@ -1315,6 +1315,9 @@
     <string name="studio_keep">الأيقونة كاملة كما هي</string>
     <string name="studio_many">عدة ألوان</string>
     <string name="studio_own">اللون الرئيسي للأيقونة</string>
+    <string name="studio_same">خلفية الأيقونة نفسها</string>
+    <string name="studio_glass">زجاج شفاف</string>
+    <string name="studio_glass_about">تظهر خلفية الشاشة من خلال الخلفية</string>
     <string name="studio_deep">درجة داكنة من لون الأيقونة</string>
     <string name="studio_pale">درجة فاتحة من لون الأيقونة</string>
     <string name="studio_symbol">الرمز</string>

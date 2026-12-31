@@ -1246,6 +1246,9 @@
     <string name="studio_keep">Cijela ikona kakva jest</string>
     <string name="studio_many">Više boja</string>
     <string name="studio_own">Glavna boja ikone</string>
+    <string name="studio_same">Vlastita pozadina ikone</string>
+    <string name="studio_glass">Prozirno staklo</string>
+    <string name="studio_glass_about">Pozadinska slika vidi se kroz pozadinu ikone</string>
     <string name="studio_deep">Tamna nijansa boje ikone</string>
     <string name="studio_pale">Svijetla nijansa boje ikone</string>
     <string name="studio_symbol">Simbol</string>

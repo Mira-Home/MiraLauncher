@@ -1223,6 +1223,9 @@
     <string name="studio_keep">Ganzes Icon, wie es ist</string>
     <string name="studio_many">Mehrere Farben</string>
     <string name="studio_own">Hauptfarbe des Icons</string>
+    <string name="studio_same">Eigener Hintergrund des Symbols</string>
+    <string name="studio_glass">Durchsichtiges Glas</string>
+    <string name="studio_glass_about">Das Hintergrundbild scheint durch den Hintergrund</string>
     <string name="studio_deep">Dunkler Ton der Iconfarbe</string>
     <string name="studio_pale">Heller Ton der Iconfarbe</string>
     <string name="studio_symbol">Symbol</string>

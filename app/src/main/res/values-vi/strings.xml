@@ -1200,6 +1200,9 @@
     <string name="studio_keep">Giữ nguyên cả biểu tượng</string>
     <string name="studio_many">Nhiều màu</string>
     <string name="studio_own">Màu chính của biểu tượng</string>
+    <string name="studio_same">Nền riêng của biểu tượng</string>
+    <string name="studio_glass">Kính trong suốt</string>
+    <string name="studio_glass_about">Hình nền hiện ra qua nền biểu tượng</string>
     <string name="studio_deep">Sắc tối của màu biểu tượng</string>
     <string name="studio_pale">Sắc sáng của màu biểu tượng</string>
     <string name="studio_symbol">Hình bên trong</string>
