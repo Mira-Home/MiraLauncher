@@ -103,12 +103,12 @@ class EngineTest {
     /** What is on the screen, from top to bottom. */
     private fun SettingsScreen.shownRows() = list.listView.let { l -> (0 until l.childCount).map(l::getChildAt) }.filter { it.getTag(R.id.sort_row) != null }.sortedBy { it.top }
     /** A finger that is at each of these heights in turn, seen from where it went down, with this much time in between. */
-    private fun fling(a: android.app.Activity, v: View, vararg at: Float, gap: Long = 16, up: Boolean = true, between: () -> Unit = {}) {
+    private fun fling(a: android.app.Activity, v: View, vararg at: Float, gap: Long = 16, up: Boolean = true, /** Where it is let go, if not there. */ end: Float? = null, between: () -> Unit = {}) {
         val o = IntArray(2).also(v::getLocationInWindow); val x = o[0] + v.width / 2f; val y = o[1] + v.height / 2f; val t = SystemClock.uptimeMillis()
         fun touch(what: Int, dy: Float) { val e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), what, x, y + dy, 0); a.window.decorView.dispatchTouchEvent(e); e.recycle(); if (gap > 0) shadowOf(android.os.Looper.getMainLooper()).idleFor(gap, java.util.concurrent.TimeUnit.MILLISECONDS) }
         // A row held at the edge scrolls the list with every frame, so frames have to take their time here.
         org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
-        try { touch(MotionEvent.ACTION_DOWN, 0f); at.forEach { touch(MotionEvent.ACTION_MOVE, it); between() }; if (up) touch(MotionEvent.ACTION_UP, at.last()) } finally { org.robolectric.shadows.ShadowChoreographer.setPaused(false) }
+        try { touch(MotionEvent.ACTION_DOWN, 0f); at.forEach { touch(MotionEvent.ACTION_MOVE, it); between() }; if (up) touch(MotionEvent.ACTION_UP, end ?: at.last()) } finally { org.robolectric.shadows.ShadowChoreographer.setPaused(false) }
     }
 
     /** However fast a finger is, and however far it goes beyond the last place that a row can have. */
@@ -121,6 +121,22 @@ class EngineTest {
             val now = a.ids(); fling(a, a.handle(now[8]), -high * .8f, -high * 2.9f, -high * 4.1f, -high * 5f, gap = 0); settle()
             assertEquals("faster than the screen", now.toMutableList().apply { add(3, removeAt(8)) }, a.ids()); assertEquals("and it is kept", a.ids().joinToString("\n"), p[P.searchOrder])
             assertEquals("the rows are where they belong", a.ids(), a.shownRows().map { (it.getTag(R.id.sort_row) as SortRow).id }); assertTrue("nothing is left beside its place", a.shownRows().all { it.translationY == 0f })
+        }
+    }
+
+    /** So fast that the phone sees it move once, or only that it is let go somewhere else. */
+    @Test @Config(qualifiers = "w411dp-h1600dp-xhdpi") fun oneMovementIsEnough() {
+        page { a ->
+            val was = a.ids(); val high = a.row("STORE").height.toFloat(); val id = was[5]; val rest = was - id; fun at(n: Int) = a.shownRows().first { (it.getTag(R.id.sort_row) as SortRow).id == a.ids()[n] }.top
+            for (gap in listOf(0L, 16L)) {
+                fling(a, a.handle(id), -high * 9, gap = gap); settle(); assertEquals("$gap: to the top", listOf(id) + rest, a.ids()); assertEquals(id, p[P.searchProvider])
+                fling(a, a.handle(id), at(5) - at(0).toFloat(), gap = gap); settle(); assertEquals("$gap: back", was, a.ids()); assertEquals(was.joinToString("\n"), p[P.searchOrder])
+                fling(a, a.handle(id), gap = gap, end = -high * 9); settle(); assertEquals("$gap: only let go there", listOf(id) + rest, a.ids())
+                fling(a, a.handle(id), high, gap = gap, end = at(5) - at(0).toFloat()); settle(); assertEquals("$gap: let go further on", was, a.ids())
+                // A finger that only rests on it changes nothing.
+                fling(a, a.handle(id), gap = gap, end = 0f); settle(); assertEquals(was, a.ids())
+            }
+            assertTrue("nothing is left beside its place", a.shownRows().all { it.translationY == 0f && it.elevation == 0f })
         }
     }
 

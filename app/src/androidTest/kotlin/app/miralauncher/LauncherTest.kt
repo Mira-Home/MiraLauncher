@@ -236,8 +236,8 @@ class LauncherTest {
         ins.targetContext.startActivity(Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "search_engines").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         see(By.text("Google")); device.waitForIdle(); val x = on(By.res(ins.targetContext.packageName, "sort_handle")) { it.visibleCenter.x }
         fun y(name: String) = on(By.text(name)) { it.visibleCenter.y }
-        val end = y("Google") - h / 12
-        for (steps in listOf(1, 2, 3, 5, 8)) for (name in listOf("Wikipedia", "DuckDuckGo")) {
+        val end = y("DuckDuckGo") - h / 12 // That is the main one at first.
+        for (steps in listOf(1, 2, 3, 5, 8)) for (name in listOf("Wikipedia", "DuckDuckGo", "Google")) {
             drag(Point(x, y(name)), Point(x, end), steps, 8); device.waitForIdle()
             assertEquals("$name in $steps steps\n${screen()}", name.uppercase(), app.prefs[P.searchProvider])
             val high = y(text(R.string.suggestions)); assertEquals("only one is above the others", listOf(name), listOf("Google", "DuckDuckGo", "Wikipedia").filter { y(it) < high })

@@ -99,7 +99,7 @@ class Sorter private constructor(private val list: RecyclerView, private val how
     private class How(private val list: RecyclerView) : ItemTouchHelper.Callback() {
         private fun row(h: RecyclerView.ViewHolder) = h.itemView.getTag(R.id.sort_row) as? SortRow
         /** The one that is dragged, and how they were before that. */
-        private var held: SortRow? = null
+        var held: SortRow? = null; private set
         private var before = emptyList<String>()
         /** Whose rows have been moved. They are seen to once none is dragged any more, as the next may be taken while the last is still on its way to its place. */
         private var left: Sorting? = null
@@ -123,8 +123,7 @@ class Sorter private constructor(private val list: RecyclerView, private val how
         }
         /** The rows are in their new places before the finger moves on or lets go, however soon that is. */
         override fun onMoved(l: RecyclerView, h: RecyclerView.ViewHolder, from: Int, to: RecyclerView.ViewHolder, at: Int, x: Int, y: Int) {
-            super.onMoved(l, h, from, to, at, x, y)
-            l.measure(View.MeasureSpec.makeMeasureSpec(l.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(l.height, View.MeasureSpec.EXACTLY)); l.layout(l.left, l.top, l.right, l.bottom)
+            super.onMoved(l, h, from, to, at, x, y); l.place()
         }
         override fun onSelectedChanged(h: RecyclerView.ViewHolder?, state: Int) {
             super.onSelectedChanged(h, state); if (h == null) letGo(); val s = h?.let(::row) ?: return
@@ -150,5 +149,30 @@ class Sorter private constructor(private val list: RecyclerView, private val how
         private fun View.dp(n: Int) = context.dp(n)
     }
 
-    companion object { fun on(list: RecyclerView) = Sorter(list, How(list)).also { it.attachToRecyclerView(list); list.setTag(R.id.sort_row, it) } }
+    private var again = false
+    /**
+     * The helper takes the first movement for no more than a sign that it is its turn, and does not look where the finger is let go. A quick finger does not
+     * give it anything else. So it hears of both as movements of their own.
+     */
+    private fun follow(e: MotionEvent, times: Int) {
+        if (again || how.held == null) return
+        again = true; val m = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_MOVE }
+        // Nothing moves as long as the rows are not where they belong.
+        try { repeat(times) { if (list.isLayoutRequested) list.place(); list.onTouchEvent(m) } } finally { m.recycle(); again = false }
+    }
+
+    companion object {
+        /** Puts all rows in their places now, and not only with the next picture. */
+        private fun RecyclerView.place() { measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)); layout(left, top, right, bottom) }
+
+        @SuppressLint("ClickableViewAccessibility") // The list itself has no click.
+        fun on(list: RecyclerView) = Sorter(list, How(list)).also { s ->
+            // Before the helper has its turn: as long as that has not begun, it takes two to get through to it.
+            list.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+                override fun onInterceptTouchEvent(l: RecyclerView, e: MotionEvent): Boolean { if (e.actionMasked == MotionEvent.ACTION_MOVE || e.actionMasked == MotionEvent.ACTION_UP) s.follow(e, 2); return false }
+            })
+            list.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_UP) s.follow(e, 1); false }
+            s.attachToRecyclerView(list); list.setTag(R.id.sort_row, s)
+        }
+    }
 }

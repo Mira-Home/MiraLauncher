@@ -159,7 +159,9 @@ class WallpaperPhoneTest {
             val was = m.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
             use("mira.glass"); wait("Android does not ask") { asked.exists() && !inMira() }; Thread.sleep(4000); screen("asked"); assertEquals("nothing is hung before the answer", was, m.getWallpaperId(WallpaperManager.FLAG_SYSTEM))
             back(); wait("no picture although the answer was no") { !asked.exists() && m.getWallpaperId(WallpaperManager.FLAG_SYSTEM) != was }; assertFalse(Film.on(app))
-            use("mira.glass"); wait("Android does not ask again") { asked.exists() && !inMira() }; Thread.sleep(2000); confirm(); if (!inMira()) back()
+            use("mira.glass"); wait("Android does not ask again") { asked.exists() && !inMira() }; Thread.sleep(2000); confirm()
+            // Its own button closes that screen by itself.
+            for (i in 0 until 25) { if (inMira()) break; Thread.sleep(200) }; if (!inMira()) back()
             wait("it has not noticed") { !asked.exists() }; Thread.sleep(4000); assertEquals("it moves, and stays", Wallpapers.GLASS, Film.shown(app))
             use("mira.lagoon"); wait("the next one does not come by itself") { Film.shown(app) == Wallpapers.LAGOON }; assertTrue("Android asks once more", inMira()); assertFalse(asked.exists())
             home(); Thread.sleep(3000); val still = Wallpapers.forScreen(app, Wallpapers.LAGOON); val b = screen("theme-lagoon"); val p = still.getPixel(still.width / 2, still.height / 8); val q = b.getPixel(b.width / 2, b.height / 8)
