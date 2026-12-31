@@ -5,9 +5,9 @@ from common import *
 import common
 subprocess.run(['adb', 'root']); time.sleep(5); subprocess.run(['adb', 'wait-for-device']); sh('setenforce 0')
 D = f'/data/data/{N}'; KEEP = '/data/local/tmp/keep'; LIMIT = 165 * 60
-where, share, prep = (PART.split('|') + ['0/1', ''])[:3]; PATH = [p for p in where.split(' > ') if p]; turn, parts = map(int, share.split('/')); PREP = [p.split('=') for p in prep.split(';') if p]
+where, share, prep = PART.split('|') + ['0/1', ''][PART.count('|'):]; PATH = [p for p in where.split(' > ') if p]; turn, parts = map(int, share.split('/')); PREP = [p.split('=') for p in prep.split(';') if p]
 sh(f'mkdir -p {KEEP}'); states = {}; shown = {}; now_state = None; dirty = True
-NOISE = re.compile('last|_count$|timestamp|millis|session|_time$|agent|user_tier|^id$|screen_shown|advertisingId|event|fcm|crash|config|measure|install|daily|seq|etag|promo')
+NOISE = re.compile('last|_count$|timestamp|millis|session|_time$|agent|user_tier|^id$|screen_shown|advertisingId|event|fcm|crash|config|measure|install|daily|seq|etag|promo|cacheTS|ip_|sendId|backoff|retrack|status_')
 def prefs():
     out = {}
     for m in re.finditer(r'<(boolean|int|long|float|string|set) name="([^"]+)"(?: value="([^"]*)"\s*/>|\s*/>|>(.*?)</\1>)', sh(f'cat {D}/shared_prefs/*.xml'), re.S):
