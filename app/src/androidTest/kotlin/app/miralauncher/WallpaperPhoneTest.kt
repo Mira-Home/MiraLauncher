@@ -7,13 +7,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.HardwareRenderer
-import android.graphics.PixelFormat
-import android.graphics.RenderNode
-import android.hardware.HardwareBuffer
-import android.media.ImageReader
 import android.os.Build
-import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -45,10 +39,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
-import kotlin.concurrent.thread
 import kotlin.math.abs
 
 /** What only a real wallpaper behind real windows can show: the picture that Mira takes of one it does not know, and its own that moves. */
@@ -141,16 +132,7 @@ class WallpaperPhoneTest {
     /** While Android keeps all frames of the wallpaper, as it does when the home screen begins anew at the same time, everything else is still drawn. */
     @Test fun aWallpaperThatWaitsStopsNothingElse() {
         assumeTrue("the drawing thread is only spared since Android 13", Build.VERSION.SDK_INT >= 33)
-        fun reader() = ImageReader.newInstance(90, 160, PixelFormat.RGBA_8888, 2, HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT)
-        moving {
-            // Nobody ever takes a frame from this one.
-            val full = reader(); val play = MovingPaper.play(Film.What(Wallpapers.MIRA, null), full.surface, 90, 160, null); play.run(true, true); Thread.sleep(3000)
-            val other = reader(); val chip = HardwareRenderer().apply { setSurface(other.surface); setContentRoot(RenderNode("other").apply { setPosition(0, 0, 90, 160); beginRecording().drawColor(Color.RED); endRecording() }) }
-            val done = CountDownLatch(1); thread(isDaemon = true) { chip.createRenderRequest().setWaitForPresent(true).syncAndDraw(); done.countDown() }
-            assertTrue("nothing is drawn any more", done.await(10, TimeUnit.SECONDS)); assertNotNull(full.acquireLatestImage())
-            val began = SystemClock.uptimeMillis(); play.end(); assertTrue("it takes too long to end", SystemClock.uptimeMillis() - began < 2000)
-            chip.destroy(); other.close(); full.close()
-        }
+        moving { FullScreen.check() }
     }
 
     /** Glass on Mira's own live wallpaper shows what is behind it at that moment, and goes on with it. */
@@ -248,5 +230,22 @@ class WallpaperPhoneTest {
         val calm = twice("calm"); assertTrue("it moves although animations are off: $calm", calm < .005f); device.executeShellCommand("settings put global animator_duration_scale 1")
         onMain { Film.choose(app, Film.What(Wallpapers.BLOSSOM, null)) }; Thread.sleep(3000); val c = screen("blossom"); assertTrue("it is still the other one", Color.red(c.getPixel(c.width / 10, c.height * 6 / 10)) > 200)
         device.executeShellCommand(if (scale == "null") "settings delete global animator_duration_scale" else "settings put global animator_duration_scale $scale")
+    }
+}
+
+/** Not part of the test itself: Android 8 and 9 cannot even look at a class whose methods speak of the drawing that came later. */
+private object FullScreen {
+    private fun reader() = ImageReader.newInstance(90, 160, PixelFormat.RGBA_8888, 2, HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT)
+    fun check() {
+        // Nobody ever takes a frame from this one.
+        val full = reader(); val play = MovingPaper.play(Film.What(Wallpapers.MIRA, null), full.surface, 90, 160, null); play.run(true, true); Thread.sleep(3000)
+        val other = reader(); val chip = HardwareRenderer().apply { setSurface(other.surface); setContentRoot(RenderNode("other").apply { setPosition(0, 0, 90, 160); beginRecording().drawColor(Color.RED); endRecording() }) }
+        // Android gives up on a frame after some seconds and lets something else be drawn, until the next frame waits. So one time is not enough.
+        val done = CountDownLatch(6); val began = SystemClock.uptimeMillis()
+        thread(isDaemon = true) { repeat(6) { chip.createRenderRequest().setWaitForPresent(true).syncAndDraw(); other.acquireLatestImage()?.close(); done.countDown(); Thread.sleep(50) } }
+        val all = done.await(60, TimeUnit.SECONDS); val took = SystemClock.uptimeMillis() - began; android.util.Log.i("MiraHang", "six others took $took ms")
+        val ends = SystemClock.uptimeMillis(); play.end(); val ended = SystemClock.uptimeMillis() - ends; android.util.Log.i("MiraHang", "it ended in $ended ms")
+        assertTrue("others are drawn after $took ms", all && took < 4000); assertTrue("it took $ended ms to end", ended < 2000)
+        assertNotNull("it has drawn nothing", full.acquireLatestImage()); chip.destroy(); other.close(); full.close()
     }
 }
