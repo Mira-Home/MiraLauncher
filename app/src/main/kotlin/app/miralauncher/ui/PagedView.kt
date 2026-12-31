@@ -40,8 +40,18 @@ class PagedView(context: Context) : ViewGroup(context) {
     /** Something outside this view that a swipe past the first page pulls in. */
     interface Edge { val ready: Boolean; fun start(); fun scroll(progress: Float); fun end() }
 
+    /** The pages that belong together with one, if a swipe is not to leave them. Something else, such as a tap on a tab, still can. */
+    var together: ((Int) -> IntRange)? = null
+    private var kept: IntRange? = null
+    /** Whether a swipe is one even if there is no other page to go to. It would be a tap on whatever is as wide as the page otherwise, such as an app in a list. */
+    var holds = false
+    private val round get() = infinite && count > 1
+    private val first get() = kept?.first ?: 0
+    private val count get() = kept?.run { last - first + 1 } ?: childCount
+    private val last get() = first + count - 1
+
     var position = 0f; private set
-    val page: Int get() = if (childCount == 0) 0 else Math.floorMod(target.roundToInt(), childCount)
+    val page: Int get() = if (childCount == 0) 0 else first + Math.floorMod(target.roundToInt() - first, count)
     private var target = 0f
     private var anim: ValueAnimator? = null
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -58,23 +68,24 @@ class PagedView(context: Context) : ViewGroup(context) {
     init { clipChildren = false; clipToPadding = false }
 
     fun jumpTo(p: Int) {
-        anim?.cancel()
-        target = p.coerceIn(0, maxOf(0, childCount - 1)).toFloat()
+        anim?.cancel(); kept = null
+        target = p.coerceIn(0, maxOf(0, childCount - 1)).toFloat(); keep()
         move(target); onPage?.invoke(page)
     }
 
     fun goTo(p: Int) {
         if (childCount == 0) return
+        if (kept?.contains(p) == false) { val at = page; anim?.cancel(); kept = null; position = at.toFloat() }
         var t = p.toFloat()
-        if (infinite) { // go the short way round
-            val n = childCount
-            t = position + wrap(t - position, n)
-        } else t = t.coerceIn(0f, childCount - 1f)
+        // Go the short way round.
+        t = if (round) position + wrap(t - position, count) else t.coerceIn(first.toFloat(), last.toFloat())
         settle(t)
     }
+    private fun keep() { kept = if (childCount == 0) null else together?.invoke(page) }
 
-    fun next() = goTo(if (infinite) Math.floorMod(page + 1, childCount) else page + 1)
-    fun previous() = goTo(if (infinite) Math.floorMod(page - 1, childCount) else page - 1)
+    private fun turn(by: Int) { if (childCount > 0) goTo(if (round) first + Math.floorMod(page + by - first, count) else (page + by).coerceIn(first, last)) }
+    fun next() = turn(1)
+    fun previous() = turn(-1)
 
     private fun settle(to: Float) {
         anim?.cancel()
@@ -94,19 +105,18 @@ class PagedView(context: Context) : ViewGroup(context) {
         }
     }
 
-    private fun finish() { target = page.toFloat(); move(target) }
+    private fun finish() { target = page.toFloat(); keep(); move(target) }
 
     private fun move(p: Float) { position = p; place(); onScroll?.invoke(p) }
 
     private fun wrap(d: Float, n: Int): Float = d - n * floor(d / n + .5f)
 
     private fun place() {
-        val n = childCount
-        for (i in 0 until n) {
-            var d = i - position
-            if (infinite && n > 1) d = wrap(d, n)
-            val v = getChildAt(i)
-            val show = abs(d) < .999f
+        val n = count
+        for (i in 0 until childCount) {
+            var d = i - position; val v = getChildAt(i); val mine = kept?.contains(i) != false
+            if (round && mine) d = wrap(d, n)
+            val show = mine && abs(d) < .999f
             v.visibility = if (show) View.VISIBLE else View.INVISIBLE
             if (show) PageEffects.apply(effect, v, dir * d, width.toFloat())
         }
@@ -130,7 +140,7 @@ class PagedView(context: Context) : ViewGroup(context) {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 velocity?.recycle(); velocity = VelocityTracker.obtain().also { it.clear() }
-                downX = e.rawX; downY = e.rawY; dragging = false; refused = locked || childCount < 2 && edge?.ready != true
+                downX = e.rawX; downY = e.rawY; dragging = false; refused = locked || count < 2 && edge?.ready != true && !holds || together != null && kept == null // on its way to another tab
                 if (anim?.isRunning == true && !refused) { anim?.cancel(); dragging = true }
                 startPos = position
                 rim = edgeAnywhere && edge?.ready == true && (if (rtl) width - e.x else e.x) < resources.displayMetrics.density * 24
@@ -156,14 +166,14 @@ class PagedView(context: Context) : ViewGroup(context) {
         var p = startPos - dir * (x - downX) / width
         val e = edge
         val pulled = if (rim) startPos - p else -p
-        if ((rim || !infinite) && e != null && (onEdge || pulled > 0 && e.ready)) {
+        if ((rim || !round) && e != null && (onEdge || pulled > 0 && e.ready)) {
             if (!onEdge) { onEdge = true; e.start() }
             e.scroll(pulled.coerceIn(0f, 1f))
             p = if (rim) startPos else maxOf(0f, p)
         }
-        if (!infinite) { // resist past either end
-            val max = childCount - 1f
-            if (p < 0) p *= .25f else if (p > max) p = max + (p - max) * .25f
+        if (!round) { // resist past either end
+            val min = first.toFloat(); val max = last.toFloat()
+            if (p < min) p = min + (p - min) * .25f else if (p > max) p = max + (p - max) * .25f
         }
         move(p)
     }
@@ -189,7 +199,7 @@ class PagedView(context: Context) : ViewGroup(context) {
                     v > minFling -> if (position < base) base - 1 else base
                     else -> position.roundToInt()
                 }
-                if (!infinite) t = t.coerceIn(0, childCount - 1)
+                if (!round) t = t.coerceIn(first, last)
                 settle(t.toFloat())
             }
             dragging = false

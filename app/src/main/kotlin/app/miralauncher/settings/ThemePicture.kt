@@ -5,6 +5,7 @@ import android.graphics.*
 import android.os.Build
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
+import app.miralauncher.icons.Studio
 import app.miralauncher.App
 import app.miralauncher.backup.Theme
 import app.miralauncher.backup.Themes
@@ -65,7 +66,8 @@ object ThemePicture {
                 p.color = if (tile == Color.WHITE) 0xFFE4572E.toInt() else Color.WHITE; val f = s / 100f
                 when (i % 3) { 0 -> drawCircle(50 * f, 50 * f, 19 * f, p); 1 -> drawRoundRect(31 * f, 34 * f, 69 * f, 66 * f, 8 * f, 8 * f, p); else -> drawPath(Path().apply { moveTo(40 * f, 30 * f); lineTo(70 * f, 50 * f); lineTo(40 * f, 70 * f); close() }, p) }
             }
-            val done = if (theirs != null && !restyle) b else when (style) { "LIQUID", "GLASS", "GLASS_COLOR" -> IconStyle.glass(b, null, null, path, style); "GLYPH" -> IconStyle.flat(b, { get(it) }, get(P.iconManyTiles)).let { (t, i) -> IconStyle.glyph(b, null, null, path, t, i, Icons.SHADED, flat = true) }
+            val done = if (theirs != null && !restyle) b else when (style) { "LIQUID", "GLASS", "GLASS_COLOR" -> IconStyle.glass(b, null, null, path, style); Icons.STUDIO -> IconStyle.studio(b, null, null, path, Studio.design { now[it] }, picture)
+                "GLYPH" -> IconStyle.flat(b, { get(it) }, get(P.iconManyTiles)).let { (t, i) -> IconStyle.glyph(b, null, null, path, t, i, Icons.SHADED, flat = true) }
                 else -> tones?.let { (t, i) -> IconStyle.glyph(b, null, null, path, t, i, Icons.SHADED) } ?: b }
             v.drawBitmap(done, x, y, null)
         }

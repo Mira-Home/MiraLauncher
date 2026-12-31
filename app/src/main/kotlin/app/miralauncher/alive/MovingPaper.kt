@@ -41,10 +41,11 @@ class MovingPaper : WallpaperService() {
 
         override fun onCreate(holder: SurfaceHolder) {
             super.onCreate(holder); setOffsetNotificationsEnabled(false); all += this
-            registerReceiver(saver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)); hears = true
+            // Not for the service: when that ends, Android takes away what it listens to before it ends what it has on the screen.
+            applicationContext.registerReceiver(saver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)); hears = true
         }
         // If another wallpaper follows at once, this one can end before it has begun.
-        override fun onDestroy() { all -= this; if (hears) { hears = false; unregisterReceiver(saver) }; end(); super.onDestroy() }
+        override fun onDestroy() { all -= this; if (hears) { hears = false; applicationContext.unregisterReceiver(saver) }; end(); super.onDestroy() }
         override fun onSurfaceChanged(h: SurfaceHolder, format: Int, w: Int, t: Int) { super.onSurfaceChanged(h, format, w, t); if (play == null || w != wide || t != tall) { wide = w; tall = t; open() } }
         override fun onSurfaceDestroyed(h: SurfaceHolder) { end(); wide = 0; tall = 0; super.onSurfaceDestroyed(h) }
         override fun onVisibilityChanged(visible: Boolean) { seen = visible; go() }

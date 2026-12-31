@@ -1138,7 +1138,7 @@ class LauncherActivity : AppCompatActivity() {
     /** The same for a drawer folder, which may also be shown in tabs. */
     private fun nestGroup(g: Group) {
         val s = app.store
-        val able = s.groups.filter { it.type != GroupType.ALL_APPS && !GroupTree(s.groups).wouldLoop(it.id, g.id) }
+        val able = app.shownGroups().filter { it.type != GroupType.ALL_APPS && !GroupTree(s.groups).wouldLoop(it.id, g.id) }
         val b = Card(this).setTitle(str(R.string.show_folder_in, g.title))
         val main = s.groups.firstOrNull { it.type == GroupType.ALL_APPS } ?: Group(-1, str(R.string.apps), GroupType.ALL_APPS, Int.MIN_VALUE)
         fun holds(p: Group) = p !== main && (p.type == GroupType.FOLDER || p.hideFromAll)
@@ -1156,7 +1156,7 @@ class LauncherActivity : AppCompatActivity() {
             }
             val show = ticks.first { it.first === main }.second
             if (show) app.prefs[P.drawerHide] = app.prefs[P.drawerHide] - g.ref
-            if (!show && inMain && s.groups.none { g.ref in it.apps }) toast(str(R.string.only_place))
+            if (!show && inMain && app.shownGroups().none { g.ref in it.apps }) toast(str(R.string.only_place))
             val keep = app.prefs[P.drawerKeep]; val away = app.prefs[P.drawerAway]
             app.prefs[P.drawerKeep] = if (show && s.groups.any { holds(it) && g.ref in it.apps }) keep + g.ref else keep - g.ref
             app.prefs[P.drawerAway] = if (show) away - g.ref else away + g.ref
@@ -1186,7 +1186,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         val field = e.head(title.takeIf { item == null || item.title.isNotEmpty() }.orEmpty(), original, change = ::changeIcon)
         e.row(R.drawable.ic_picture, str(R.string.change_icon)) { changeIcon() }
-        groups?.let { g -> e.row(R.drawable.ic_folders, str(R.string.menu_folders_and_tabs)) { g() } }
+        groups?.let { g -> e.row(R.drawable.ic_folders, str(if (app.prefs[P.drawerTabs]) R.string.menu_folders_and_tabs else R.string.folders)) { g() } }
         var dialog: android.app.Dialog? = null
         // That page changes the same folder, so what was entered here is kept first.
         inside?.let { open -> e.row(R.drawable.ic_page_drawer, str(R.string.folder_contents)) { (dialog as? android.app.AlertDialog)?.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.performClick(); open() } }
@@ -1299,10 +1299,11 @@ class LauncherActivity : AppCompatActivity() {
     private fun newGroup(then: (Group) -> Unit) {
         val card = Card(this); val e = EditCard(card); var type = GroupType.FOLDER
         val field = e.head("", null, R.string.name_hint) {}
-        val kinds = listOf(GroupType.FOLDER, GroupType.TAB); e.oneOf(listOf(R.drawable.ic_folder to str(R.string.a_folder), R.drawable.ic_tab to str(R.string.a_tab)), 0) { type = kinds[it] }
+        val tabs = app.prefs[P.drawerTabs]
+        val kinds = listOf(GroupType.FOLDER, GroupType.TAB); if (tabs) e.oneOf(listOf(R.drawable.ic_folder to str(R.string.a_folder), R.drawable.ic_tab to str(R.string.a_tab)), 0) { type = kinds[it] }
         card.setView(e.view).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.add)) { _, _ ->
             then(Group(0, field.text.toString().trim().ifEmpty { str(R.string.unnamed) }, type, (app.store.groups.maxOfOrNull { it.order } ?: 0) + 1, hideFromAll = type == GroupType.FOLDER))
-        }.show().window?.setTitle(str(R.string.new_folder_or_tab))
+        }.show().window?.setTitle(str(if (tabs) R.string.new_folder_or_tab else R.string.add_folder))
     }
 
     /** An app can be in any number of drawer folders and tabs at once. */
@@ -1312,10 +1313,10 @@ class LauncherActivity : AppCompatActivity() {
         fun same(k: String) = k == key || Group.refId(k) == null && here != null && app.apps.find(k) === here
         fun hides(g: Group) = g.type != GroupType.ALL_APPS && g.hideFromAll
         val main = s.groups.firstOrNull { it.type == GroupType.ALL_APPS } ?: Group(-1, str(R.string.apps), GroupType.ALL_APPS, Int.MIN_VALUE)
-        val others = s.groups.filter { it.type != GroupType.ALL_APPS }
+        val tabs = app.prefs[P.drawerTabs]; val others = app.shownGroups().filter { it.type != GroupType.ALL_APPS }
         val groups = (if (here != null) listOf(main) else emptyList()) + others
         val inMain = key !in s.hidden && (key in app.prefs[P.drawerKeep] || others.none { hides(it) && it.apps.any(::same) })
-        val b = Card(this).setTitle(str(R.string.menu_folders_and_tabs)).setNeutralButton(str(R.string.manage)) { _, _ -> startActivity(Intent(this, GroupsActivity::class.java)) }
+        val b = Card(this).setTitle(str(if (tabs) R.string.menu_folders_and_tabs else R.string.folders)).setNeutralButton(str(R.string.manage)) { _, _ -> startActivity(Intent(this, GroupsActivity::class.java)) }
         // A folder that hides its apps from the main list takes the tick off there too, where it can be put back.
         val (list, result) = GroupPicker.list(b.context, groups, then = { g, on, ticked, tick ->
             if (here != null && hides(g) && (on || ticked.none(::hides))) tick(main, !on)

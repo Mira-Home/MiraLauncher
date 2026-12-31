@@ -43,7 +43,9 @@ class SettingsDialogTest {
     private fun SettingsScreen.open(title: Int): AlertDialog { row(title).performClick(); settle(); return ShadowDialog.getLatestDialog() as AlertDialog }
     private fun AlertDialog.views() = window!!.decorView.all()
     private fun AlertDialog.hex() = views().filterIsInstance<EditText>().single()
-    private fun AlertDialog.press(which: Int) { getButton(which).performClick(); settle() }
+    /** Colors are taken with the tick at the top, and left as they were by going back. */
+    private fun AlertDialog.press(which: Int) { val tick = findViewById<android.view.View>(R.id.color_done)
+        when { tick != null && which == AlertDialog.BUTTON_POSITIVE -> tick.performClick(); tick != null && which == AlertDialog.BUTTON_NEGATIVE -> cancel(); else -> getButton(which).performClick() }; settle() }
     /** As a finger does. */
     private fun AlertDialog.move(name: Int, v: Int) {
         val b = views().filterIsInstance<SeekBar>().first { it.contentDescription == app.getString(name) }
@@ -71,12 +73,12 @@ class SettingsDialogTest {
         val d = a.open(R.string.badge_text_colour); d.hex().setText("#FF336699"); d.press(AlertDialog.BUTTON_POSITIVE); assertEquals(argb("#FF336699"), app.prefs[P.badgeText])
     } }
 
-    /** The dock has no background at first. Making it red is no use while it cannot be seen. */
+    /** The dock has no background at first. Making it green is no use while it cannot be seen. */
     @Test fun aColorThatIsChosenCanBeSeen() = page("themes_night") { a ->
         app.prefs[P.dockColor] = 0; val d = a.open(R.string.page_dock); assertEquals("#00000000", d.hex().text.toString())
-        d.move(R.string.red, 200); assertEquals("#FFC80000", d.hex().text.toString())
-        d.move(R.string.opacity, 0); assertEquals("it can still be made clear", "#00C80000", d.hex().text.toString()); d.move(R.string.opacity, 128); assertEquals("#80C80000", d.hex().text.toString())
-        d.move(R.string.blue, 16); assertEquals("and stays half clear", "#80C80010", d.hex().text.toString())
+        d.move(R.string.hue, 120); assertEquals("#FF00FF00", d.hex().text.toString())
+        d.move(R.string.opacity, 0); assertEquals("it can still be made clear", "#0000FF00", d.hex().text.toString()); d.move(R.string.opacity, 128); assertEquals("#8000FF00", d.hex().text.toString())
+        d.move(R.string.hue, 240); assertEquals("and stays half clear", "#800000FF", d.hex().text.toString())
     }
 
     @Test fun whereItIsNotAutomaticNothingSaysSo() = page("drawer_colours") { a ->

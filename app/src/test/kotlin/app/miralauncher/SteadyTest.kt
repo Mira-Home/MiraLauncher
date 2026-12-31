@@ -130,7 +130,7 @@ class SteadyTest {
             }
             changed
         }
-        assertEquals("only there do the settings themselves change color", emptyList<String>(), left.filter { !it.startsWith("themes, ") }); assertTrue("switches that show or hide others: $n", n >= 10)
+        assertEquals("only there do the settings themselves change color", emptyList<String>(), left.filter { !it.startsWith("themes, ") && !it.startsWith("themes_studio, ") }); assertTrue("switches that show or hide others: $n", n >= 10)
     }
 
     @Test fun choicesChangeOnlyWhatTheyShowAndHide() {

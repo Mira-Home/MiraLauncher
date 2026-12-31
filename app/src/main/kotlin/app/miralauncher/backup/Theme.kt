@@ -171,7 +171,7 @@ object ThemeFile {
 
     /** Settings that came later are off in a theme that has the ones they belong to but says nothing about them. */
     private fun settled(s: Map<String, Any>): Map<String, Any> = HashMap(s).also { out ->
-        if (P.wallpaperColors.key in out) out.putIfAbsent(P.wallpaperExcept.key, emptySet<String>())
+        if (P.wallpaperColors.key in out) { out.putIfAbsent(P.wallpaperExcept.key, emptySet<String>()); out.putIfAbsent(P.oneColor.key, 0) }
         if (P.nightColor.key in out) { out.putIfAbsent(P.nightBlack.key, false); out.putIfAbsent(P.blackExcept.key, emptySet<String>()) }
     }
 
@@ -343,7 +343,7 @@ object ThemeFile {
             rest(c, "color.", setOf("seed", "surfaces", "darkSurfaces"))
             val day = c.optJSONObject("surfaces"); val night = c.optJSONObject("darkSurfaces")
             // The wallpaper's colour would cover those that the theme brings.
-            set(P.wallpaperColors, false); set(P.wallpaperExcept, emptySet()); set(P.nightBlack, false); set(P.nightTargets, P.nightTargets.default)
+            set(P.wallpaperColors, false); set(P.oneColor, 0); set(P.wallpaperExcept, emptySet()); set(P.nightBlack, false); set(P.nightTargets, P.nightTargets.default)
             // Whatever has no colour of its own takes on a hint of the main one.
             color(c, "seed")?.let { seed ->
                 val pale = ColorUtils.blendARGB(seed, Color.WHITE, .9f); val deep = ColorUtils.blendARGB(seed, 0xFF0E0F12.toInt(), .8f)

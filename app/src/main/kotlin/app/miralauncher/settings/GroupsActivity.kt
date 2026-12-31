@@ -13,6 +13,7 @@ import androidx.annotation.StringRes
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SwitchPreferenceCompat
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.count
@@ -64,6 +65,11 @@ class GroupList : PreferenceFragmentCompat() {
         fun row(to: androidx.preference.PreferenceGroup, name: String, about: String?, picture: Int, f: () -> Unit) = to.addPreference(Preference(c).apply { title = name; summary = about; setIcon(picture); isIconSpaceReserved = true; setOnPreferenceClickListener { if (this@GroupList.isAdded) f(); true } })
         for ((type, name) in listOf(GroupType.TAB to str(R.string.tabs), GroupType.FOLDER to str(R.string.folders))) {
             val cat = PreferenceCategory(c).apply { title = name; isIconSpaceReserved = false }; s.addPreference(cat)
+            if (type == GroupType.TAB) {
+                val on = App.of(c).prefs[P.drawerTabs]
+                cat.addPreference(SwitchPreferenceCompat(c).apply { title = str(R.string.show_tabs); isPersistent = false; isChecked = on; setIcon(R.drawable.ic_tab); isIconSpaceReserved = true; setOnPreferenceChangeListener { _, v -> App.of(c).prefs[P.drawerTabs] = v as Boolean; view?.post(::reload); true } })
+                if (!on) continue
+            }
             val all = GroupPicker.sorted(store.groups)
             all.filter { (it.type == GroupType.FOLDER) == (type == GroupType.FOLDER) }.forEach { g ->
                 val inside = all.filter { it.type == GroupType.FOLDER && g.ref in it.apps }.joinToString { it.title }

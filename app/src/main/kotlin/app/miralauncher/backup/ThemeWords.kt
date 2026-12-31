@@ -2,6 +2,7 @@ package app.miralauncher.backup
 
 import android.content.Context
 import android.graphics.Color
+import app.miralauncher.icons.Studio
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
 import app.miralauncher.model.Shapes
@@ -57,6 +58,10 @@ object ThemeWords {
         "shape" to P.iconShape; dials(P.iconDials); listOf("TopLeft", "TopRight", "BottomRight", "BottomLeft").forEachIndexed { i, n -> "corner$n" to P.corners[i] }; "missingShape" to P.missingShape
         "shadow" to P.iconShadow; "preferRound" to P.roundLegacy; "reshape" to P.reshapeLegacy; "sameSize" to P.normalizeIcons
         "maskOthers" to P.maskUnthemed; "frames" to P.iconFrames; "fillSize" to P.fillSize; "fillBorder" to P.fillBorder; "fillGrain" to P.fillGrain; "fillBehind" to P.fillPaper; color("fillColor", P.fillColor)
+    } + group("iconStudio") {
+        "background" to P.studioTile; "symbol" to P.studioInk; "outline" to P.studioLines; "outlineWidth" to P.studioLine; "symbolSize" to P.studioSize; "relief" to P.studioRelief; "reliefDepth" to P.studioDepth
+        "edge" to P.studioEdge; "edgeWidth" to P.studioEdgeWidth; auto("edgeColor", P.studioEdgeColor); "texture" to P.studioTexture; "textureOn" to P.studioTextureOn; "textureSize" to P.studioGrain; "textureStrength" to P.studioStrength
+        "filter" to P.studioFilter; "filterOn" to P.studioFilterOn; "filterStrength" to P.studioMuch
     } + group("widgets") {
         "style" to P.widgetStyle; "radius" to P.widgetRadius
     } + group("menus") {
@@ -70,7 +75,7 @@ object ThemeWords {
         "mode" to P.nightMode; time("from", P.nightStart); time("to", P.nightEnd); "appliesTo" to P.nightTargets; color("color", P.nightColor); "black" to P.nightBlack; names("blackExcept", P.blackExcept)
         for ((k, p) in P.nightOwn) auto(plainer[k] ?: camel(k).replaceFirstChar { it.lowercase(Locale.ROOT) }, p)
     } + group("all") {
-        "glass" to P.glass; "wallpaperColors" to P.wallpaperColors; names("wallpaperColorsExcept", P.wallpaperExcept)
+        "glass" to P.glass; auto("oneColor", P.oneColor); "wallpaperColors" to P.wallpaperColors; names("wallpaperColorsExcept", P.wallpaperExcept)
     }
 
     val byKey = all.associateBy { it.pref.key }
@@ -80,8 +85,9 @@ object ThemeWords {
     private val choices: Map<Pref<*>, List<String>> = mapOf<Pref<*>, List<String>>(
         P.indicator to listOf("DOTS", "CIRCLE", "LINE", "NONE"), P.dockCorners to spots, P.drawerTabStyle to app.miralauncher.ui.Tabs.STYLES,
         P.folderPreview to listOf("GRID", "GRID_9", "STACK", "FAN", "LINE", "RADIAL_5", "RADIAL_9", "FIRST", "NONE"), P.folderIconShape to Shapes.names + "NONE",
-        P.iconStyle to listOf("NORMAL", "GLYPH", "LIQUID", "GLASS_COLOR", "GLASS"), P.iconShape to Shapes.names, P.missingShape to Shapes.names + "SAME",
+        P.iconStyle to listOf("NORMAL", "GLYPH", "LIQUID", "GLASS_COLOR", "GLASS", "STUDIO"), P.iconShape to Shapes.names, P.missingShape to Shapes.names + "SAME",
         P.iconFrames to listOf("FILL", "CONTINUE", "MATCH", "NONE", "PACK"), P.fillBorder to listOf("KEEP", "REMOVE", "CONTINUE"), P.fillGrain to listOf("NONE", "LIGHT", "FULL"), P.fillPaper to listOf("PALE", "PACK", "COLOR"),
+        P.studioTile to Studio.TILES, P.studioInk to Studio.INKS, P.studioRelief to Studio.RELIEFS, P.studioEdge to Studio.EDGES, P.studioTexture to Studio.TEXTURES, P.studioTextureOn to Studio.PLACES, P.studioFilter to Studio.FILTERS, P.studioFilterOn to Studio.PLACES,
         P.widgetStyle to listOf("OWN", "THEME", "GLASS", "GLASS_COLOR"), P.badgeStyle to listOf("OFF", "COUNT", "DOT", "DYNAMIC"), P.badgePosition to spots,
         P.nightMode to listOf("OFF", "ALWAYS", "SYSTEM", "TIME"), P.nightTargets to listOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"),
     ) + P.corners.map { it to Shapes.corners }

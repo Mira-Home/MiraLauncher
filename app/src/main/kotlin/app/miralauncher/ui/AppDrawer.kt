@@ -187,6 +187,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             onPage = { highlight() }
         }
         val firsts = ArrayList<Int>()
+        pager.holds = true; if (prefs[P.drawerIsolate] && tabs.size > 1) pager.together = { p -> firsts.indexOfLast { it <= p }.let { i -> firsts[i]..(firsts.getOrNull(i + 1) ?: pager.childCount) - 1 } }
         for (t in tabs) {
             firsts += pager.childCount
             if (t.widgets) pager.addView(homeWidgets(l, ground)) else if (prefs[P.drawerStyle] == "HORIZONTAL") {
@@ -257,7 +258,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             button("STORE", R.drawable.ic_store, R.string.app_store) { l.actions.openStore() }
             button("MENU", R.drawable.ic_more, R.string.more) { v ->
                 val b = l.boundsInRoot(v)
-                l.menu(DrawerEntry.used(prefs).map { x -> MenuRow(str(x.label), symbol = x.symbol, line = true) { x.act(l) } }, b.centerX(), b.top, b.bottom)
+                l.menu(DrawerEntry.used(prefs).map { x -> MenuRow(str(x.called(prefs)), symbol = x.symbol, line = true) { x.act(l) } }, b.centerX(), b.top, b.bottom)
             }
         }
     }

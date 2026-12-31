@@ -13,6 +13,8 @@ import app.miralauncher.backup.Choice
 import app.miralauncher.backup.Themes
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
+import app.miralauncher.icons.Icons
+import app.miralauncher.icons.Looks
 import app.miralauncher.model.P
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
@@ -36,7 +38,7 @@ class FitTest(private val language: String) {
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun languages() = File("src/main/res").list().orEmpty().filter { it.startsWith("values-") && File("src/main/res/$it/strings.xml").exists() }.sorted().map { arrayOf(it.removePrefix("values-")) }
         /** The pages with the longest names and those with choices side by side. */
-        private val PAGES = listOf("bars", "menu", "badges", "cards", "versions", "themes", "drawer", "folders", "icons", "fill", "backup", "drawer_missing", "icons_uncovered", "themes_night", "wallpaper")
+        private val PAGES = listOf("bars", "menu", "badges", "cards", "versions", "themes", "drawer", "folders", "icons", "fill", "backup", "drawer_missing", "icons_uncovered", "themes_night", "wallpaper", "icons_studio", "themes_studio")
         private val ANYWHERE = setOf("ja", "zh-rCN", "zh-rTW", "ko") // may start a new line within a word
     }
 
@@ -59,6 +61,18 @@ class FitTest(private val language: String) {
         TestPhone.speak(language); val app = TestPhone.app
         for (page in PAGES) ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); check(it.window.decorView, page) } }
     }
+
+    /** With everything the studio can have. */
+    @Test fun theStudioFits() { TestPhone.speak(language); val app = TestPhone.app; app.prefs[P.iconStyle] = Icons.STUDIO; Looks.LEATHER.put(app.prefs); app.prefs[P.studioInk] = "COLOR"; app.prefs[P.studioLines] = true; app.prefs[P.studioEdge] = "LINE"; app.prefs[P.studioFilter] = "PASTEL"
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "icons_studio")).use { s -> s.onActivity { settle(); check(it.window.decorView, "icons_studio-all") } } }
+
+    @Test fun choosingAColorFits() = color("usual")
+    @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun choosingAColorFitsOnANarrowScreen() = color("narrow")
+    @Test @Config(fontScale = 1.5f) fun choosingAColorFitsInLargeText() = color("large")
+    private fun color(where: String) { TestPhone.speak(language); ActivityScenario.launch<SettingsScreen>(Intent(TestPhone.app, SettingsScreen::class.java)).use { s -> s.onActivity { a -> settle()
+        app.miralauncher.settings.Pickers.color(a, a.getString(R.string.background_color), 0, 0xFF336699.toInt()) {}; settle(); val d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); check(d.window!!.decorView, "color $where")
+        d.findViewById<View>(R.id.color_presets).performClick(); settle(); check(d.window!!.decorView, "color presets $where")
+    } } }
 
     /** Names, and two columns with names of their own next to them. */
     private fun columns(where: String) { TestPhone.speak(language); ActivityScenario.launch<SettingsScreen>(Intent(TestPhone.app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "menu")).use { s -> s.onActivity { a ->

@@ -195,6 +195,12 @@ class AliveTest {
         }
     }
 
+    /** Android first takes away what a service listens to, and then ends what it has on the screen. */
+    @Test fun aWallpaperCanEndAfterItsService() {
+        val service = Robolectric.buildService(MovingPaper::class.java).create(); val e = service.get().onCreateEngine() as MovingPaper.Moving; fun ears() = shadowOf(app as android.app.Application).registeredReceivers.filter { it.intentFilter.hasAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED) && "MovingPaper" in it.broadcastReceiver.javaClass.name }
+        e.onCreate(e.surfaceHolder); val all = ears(); assertEquals(1, all.size); assertTrue("not the service's", all.single().context !is android.app.Service); service.destroy(); e.onDestroy(); assertEquals(0, ears().size)
+    }
+
     /** Whoever hangs one after the other quickly can have Android end one that has not begun. */
     @Test fun oneThatNeverBeganCanEnd() {
         val s = Robolectric.buildService(MovingPaper::class.java).create().get(); s.onCreateEngine().onDestroy()

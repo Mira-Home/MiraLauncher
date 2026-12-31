@@ -66,8 +66,8 @@ class CellStyle(context: Context, p: Prefs, c: P.Cell, private val onBackground:
 class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, private val wall: Int? = null) {
     val night: Boolean = dark ?: isNight(p)
 
-    /** The wallpaper's main colour, if surfaces are to take it on. */
-    private val tint: Int? = if (p[P.wallpaperColors]) wall ?: Wall.instead ?: wallpaperTint(c) else null
+    /** The colour that surfaces are to take on, if there is one: the wallpaper's main one, or one that the user has chosen. */
+    private val tint: Int? = if (p[P.oneColor] != 0) p[P.oneColor] or Color.BLACK else if (p[P.wallpaperColors]) wall ?: Wall.instead ?: wallpaperTint(c) else null
 
     /** The setting that a surface has its colour from now: the one for the day, or the one for the night. */
     fun source(name: String): Pref<Int> = DAY.getValue(name).let { day ->

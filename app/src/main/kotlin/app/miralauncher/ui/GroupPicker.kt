@@ -16,6 +16,7 @@ import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.model.Group
 import app.miralauncher.model.GroupType
+import app.miralauncher.model.P
 import app.miralauncher.model.inMain
 import app.miralauncher.settings.colorOf
 import app.miralauncher.str
@@ -32,7 +33,7 @@ object GroupPicker {
         return tabs.sortedBy { it.order } + folders.sortedWith { a, b -> names.compare(a.title, b.title) }
     }
 
-    fun icon(g: Group) = if (g.type == GroupType.FOLDER) R.drawable.ic_folder else R.drawable.ic_tab
+    fun icon(g: Group, tabs: Boolean = true) = if (g.type == GroupType.FOLDER) R.drawable.ic_folder else if (tabs) R.drawable.ic_tab else R.drawable.ic_page_drawer
 
     /** What a list calls [g]. If other folders have the same name and it is not on the main list, that says where it is. */
     fun name(c: Context, g: Group): String {
@@ -47,6 +48,7 @@ object GroupPicker {
      * and a way to tick others along with it. [make] asks the user for a new group, which the list then has, ticked. It is up to the caller to save it.
      */
     fun list(c: Context, groups: List<Group>, then: ((Group, Boolean, List<Group>, (Group, Boolean) -> Unit) -> Unit)? = null, make: (((Group) -> Unit) -> Unit)? = null, ticked: (Group) -> Boolean): Pair<View, () -> List<Pair<Group, Boolean>>> {
+        val tabs = App.of(c).prefs[P.drawerTabs] // without any, the main list is no tab either
         class Line(val g: Group, var on: Boolean, val name: String)
         val all = sorted(groups).mapTo(ArrayList()) { Line(it, ticked(it), name(c, it)) }
         val shown = all.toMutableList()
@@ -55,9 +57,9 @@ object GroupPicker {
             adapter = object : ArrayAdapter<Any>(c, android.R.layout.simple_list_item_multiple_choice, shown as List<Any>) {
                 override fun getItem(i: Int): Any = shown[i].g
                 override fun getView(i: Int, old: View?, parent: ViewGroup): View = (super.getView(i, old, parent) as CheckedTextView).apply {
-                    val x = shown[i]; text = x.name; dress(this, icon(x.g)); isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END; setCheckMarkDrawable(R.drawable.ic_check)
+                    val x = shown[i]; text = x.name; dress(this, icon(x.g, tabs)); isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END; setCheckMarkDrawable(R.drawable.ic_check)
                     // The icon is not read out, so say what a tab is.
-                    contentDescription = if (x.g.type == GroupType.FOLDER) x.name else c.getString(R.string.tab_suffix, x.name)
+                    contentDescription = if (x.g.type == GroupType.FOLDER || !tabs) x.name else c.getString(R.string.tab_suffix, x.name)
                 }
             }
         }
@@ -74,7 +76,7 @@ object GroupPicker {
             (list.adapter as ArrayAdapter<*>).notifyDataSetChanged(); ticks()
         }.also { box.addView(it, LinearLayout.LayoutParams(-1, c.dp(48)).apply { setMargins(c.dp(16), c.dp(12), c.dp(16), 0) }) }
         if (make != null) box.addView(TextView(c).apply {
-            id = R.id.group_new; text = c.str(R.string.new_folder_or_tab); setTextColor(c.colorOf(android.R.attr.textColorPrimary)); gravity = Gravity.CENTER_VERTICAL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; dress(this, R.drawable.ic_plus)
+            id = R.id.group_new; text = c.str(if (tabs) R.string.new_folder_or_tab else R.string.add_folder); setTextColor(c.colorOf(android.R.attr.textColorPrimary)); gravity = Gravity.CENTER_VERTICAL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; dress(this, R.drawable.ic_plus)
             background = Look.pressable(0, 0f)
             setOnClickListener { make { g ->
                 val x = Line(g, true, g.title); all += x; sorted(all.map { it.g }).let { o -> all.sortBy { l -> o.indexOfFirst { it === l.g } } }

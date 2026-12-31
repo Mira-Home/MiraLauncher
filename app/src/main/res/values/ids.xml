@@ -67,4 +67,17 @@
     <item name="entry_home" type="id" />
     <item name="entry_drawer" type="id" />
     <item name="sample" type="id" />
+    <item name="color_custom" type="id" />
+    <item name="color_presets" type="id" />
+    <item name="color_done" type="id" />
+    <item name="color_hex" type="id" />
+    <item name="color_copy" type="id" />
+    <item name="color_paste" type="id" />
+    <item name="color_square" type="id" />
+    <item name="color_list" type="id" />
+    <item name="color_more" type="id" />
+    <item name="color_less" type="id" />
+    <item name="color_lighter" type="id" />
+    <item name="color_darker" type="id" />
+    <item name="sample_tabs" type="id" />
 </resources>

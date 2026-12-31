@@ -423,10 +423,11 @@ class SettingsTest {
 
     private fun words(tags: String) = org.robolectric.RuntimeEnvironment.getApplication().let { c -> c.createConfigurationContext(android.content.res.Configuration(c.resources.configuration).apply { setLocales(android.os.LocaleList.forLanguageTags(tags)) }) }
 
-    @Test fun americansSeeAmericanSpellingAndNobodyElseDoes() {
+    /** American English is what Android falls back to, so it is also what people see whose language Mira does not have. */
+    @Test fun britishSpellingIsForEveryoneWhoSpeaksEnglishOutsideTheUnitedStates() {
         fun colour(tag: String) = words(tag).getString(R.string.colour)
-        assertEquals("Color", colour("en-US"))
-        for (tag in listOf("en-GB", "en-AU", "en-NZ", "en-IE", "en-IN", "en-ZA", "nb-NO", "el-GR")) assertEquals(tag, "Colour", colour(tag))
+        for (tag in listOf("en-US", "en-US-u-mu-celsius", "nb-NO", "el-GR")) assertEquals(tag, "Color", colour(tag))
+        for (tag in listOf("en-GB", "en-AU", "en-NZ", "en-IE", "en-IN", "en-ZA", "nb-NO,en-AU")) assertEquals(tag, "Colour", colour(tag))
     }
 
     /** Whoever speaks a language gets it, also in countries that have no texts of their own. */
@@ -444,7 +445,7 @@ class SettingsTest {
     /** Two rows of the same name below each other cannot be told apart. */
     @Test fun noTwoSettingsNextToEachOtherHaveTheSameName() {
         val app = TestPhone.app; TestPhone.install("t.a" to "Aa"); val same = ArrayList<String>()
-        for (tag in "en-rGB en-rUS de fr es it pt-rBR nl pl hr ru uk ja ko zh-rCN zh-rTW tr in vi hi ar eo".split(' ')) {
+        for (tag in "en-rUS en-rGB de fr es it pt-rBR nl pl hr ru uk ja ko zh-rCN zh-rTW tr in vi hi ar eo".split(' ')) {
             org.robolectric.RuntimeEnvironment.setQualifiers("+$tag")
             ActivityScenario.launch<SettingsScreen>(android.content.Intent(app, SettingsScreen::class.java)).use { s -> s.onActivity { a -> settle()
                 val page = a.supportFragmentManager.fragments.first(); val all = org.robolectric.util.ReflectionHelpers.callInstanceMethod<List<Any>>(page, "everything"); assertTrue("${all.size}", all.size > 200)

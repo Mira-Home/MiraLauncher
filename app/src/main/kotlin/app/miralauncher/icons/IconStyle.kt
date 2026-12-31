@@ -352,6 +352,20 @@ object IconStyle {
         return within(icon, shape) { c -> c.drawColor(tile); settle(c, found) { c.drawBitmap(front, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG)) } }
     }
 
+    /** An icon as the user has designed it. */
+    fun studio(icon: Bitmap, layers: Layers?, mono: Bitmap?, shape: Path, design: Studio.Design, paper: Bitmap? = null): Bitmap {
+        val w = icon.width; val px = pixels(icon); val x by lazy(LazyThreadSafetyMode.NONE) { parts(px, layers, w, shape) }; val brought by lazy(LazyThreadSafetyMode.NONE) { mono?.let { brought(it, px, w) } }
+        return Studio.draw(icon, shape, design, paper) { pale ->
+            val b = if (pale == null) null else brought
+            when {
+                pale == null -> Studio.Symbol(px, x.part, x.tile, x.photo)
+                b != null -> Studio.Symbol(px, b, 0, false)
+                x.photo -> Studio.Symbol(px, lean(natural(px, x.part, pale), x.part, w), x.tile, true)
+                else -> Studio.Symbol(px, tones(px, x, w, pale, Icons.SHADED, flat = true), x.tile, false)
+            }
+        }
+    }
+
     /** How much of the ink each point gets if light stays light and dark stays dark, from none to all of it. */
     private fun natural(px: IntArray, part: FloatArray, pale: Boolean): FloatArray {
         val from = same("lights") { lights(px, part) }
@@ -444,7 +458,7 @@ object IconStyle {
     }
 
     /** Each point becomes the mean of those up to [r] away, first along the rows, then along the columns. */
-    private fun smooth(a: FloatArray, w: Int, r: Int) {
+    internal fun smooth(a: FloatArray, w: Int, r: Int) {
         val h = a.size / w; val line = FloatArray(maxOf(w, h))
         fun go(n: Int, first: Int, step: Int) {
             for (k in 0 until n) line[k] = a[first + k * step]

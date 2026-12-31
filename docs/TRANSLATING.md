@@ -19,9 +19,8 @@ Countries without texts of their own get the nearest ones: Mexico the Spanish, C
 the traditional Chinese, Singapore the simplified, and everyone who uses English outside the United States the British. On Android 13
 and newer, Mira's language can also be chosen by itself, which is how to get Esperanto on phones that do not offer it.
 
-`values-en-rUS` has the few texts that Americans spell or word differently,
-`values-en-rGB` repeats the British ones, as Android would show British phones the American texts without it. A test tells you when
-one is missing. To start a language, copy the English file into a new folder, translate the texts, and open a
+The English file is American, and `values-en-rGB` has only the few texts that are spelled or worded differently in British English. A test
+tells you when one is missing. To start a language, copy the English file into a new folder, translate the texts, and open a
 pull request. The app and Android's own per-app language setting (Android 13 and newer) then offer it by themselves.
 
 ## For translators

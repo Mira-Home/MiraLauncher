@@ -10,7 +10,10 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
+import app.miralauncher.ui.DrawerEntry
+import app.miralauncher.ui.Tabs
 import app.miralauncher.App
+import app.miralauncher.backup.ThemeFile
 import app.miralauncher.R
 import app.miralauncher.apps.AppEntry
 import app.miralauncher.model.Box
@@ -99,6 +102,22 @@ abstract class Sample(c: Context) : Hole(c), SharedPreferences.OnSharedPreferenc
     protected abstract fun fill()
 }
 
+/** The whole look as it is now, on a small phone, by day and in dark mode if there is one. */
+class LookSample(c: Context) : Sample(c) {
+    private val views = List(2) { android.widget.ImageView(c) }; private val soon = android.os.Handler(android.os.Looper.getMainLooper()); private val all = Runnable { draw() }; private var turn = 0
+    init { part = null; gravity = Gravity.CENTER; for (v in views) addView(v, LinearLayout.LayoutParams(0, 0)) }
+    override fun fill() { soon.removeCallbacks(all); soon.postDelayed(all, 60) }
+    override fun onDetachedFromWindow() { soon.removeCallbacks(all); super.onDetachedFromWindow() }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); fill() }
+    private fun draw() {
+        val high = height - context.dp(20); if (high <= 0) return
+        val wide = high * 9 / 16; val both = app.prefs[P.nightMode] != "OFF"; val t = ThemeFile.current(app, ""); val mine = ++turn; val picture = Paper.now?.picture; val app = app; val c = context.applicationContext
+        painter.execute { val made = (if (both) listOf(false, true) else listOf(Look.isNight(app.prefs))).map { ThemePicture.draw(c, t, wide, high, clear = true, hang = picture == null, dark = it) }
+            soon.post { if (mine == turn) views.forEachIndexed { i, v -> v.visibility = if (i < made.size) VISIBLE else GONE; if (i < made.size) { v.setImageBitmap(made[i]); v.layoutParams = LinearLayout.LayoutParams(wide, high).apply { marginStart = if (i == 0) 0 else context.dp(24) } } } } }
+    }
+    private companion object { val painter: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "look").apply { isDaemon = true } } }
+}
+
 /** Holds one thing in its own size: in the middle, or at the bottom if it is [low]. If that is too much for the room there is, all of it is shown smaller. */
 private class Fit(c: Context, v: View, private val low: Boolean) : ViewGroup(c) {
     init { addView(v); clipChildren = false }
@@ -111,9 +130,9 @@ private class Fit(c: Context, v: View, private val low: Boolean) : ViewGroup(c) 
 
 /**
  * Part of the home screen, dock, drawer or a folder. With [look], half of it are icons that an icon pack does not cover. With [older], all of it are older icons:
- * those of apps that are here, and examples. With [ways], all but one look different in each way to make icons match the pack. With [field], the drawer has its search field.
+ * those of apps that are here, and examples. With [ways], all but one look different in each way to make icons match the pack.
  */
-class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false, private val field: Boolean = false, private val ways: Boolean = false) : Sample(c) {
+class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false, private val ways: Boolean = false) : Sample(c) {
     private val apps = app.sampleApps()
     private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
         ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
@@ -131,7 +150,7 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
     /** Found last, so that a page which is built anew shows the same at once. */
     private companion object { val last = HashMap<Boolean, Pair<String, List<AppEntry>>>(); var told: Pair<List<Any>, List<app.miralauncher.icons.Icons.Telling>>? = null }
     /** All that decides what those look like which are found for [ways]. */
-    private fun kind() = app.prefs.let { p -> listOf(p[P.iconPack], app.icons.ways, p[P.iconStyle], p[P.monochrome], p.shape(P.iconShape), p[P.iconShadow], p[P.fillSize], p[P.fillBorder]) }
+    private fun kind() = app.prefs.let { p -> listOf(p[P.iconPack], app.icons.ways, p[P.iconStyle], P.studio.map { p[it] }, p[P.iconTile], p[P.iconGlyph], p[P.monochrome], p.shape(P.iconShape), p[P.iconShadow], p[P.fillSize], p[P.fillBorder]) }
 
     private fun icon(e: AppEntry, s: CellStyle) = IconView(context, s).apply { label = e.label; icon = app.icons.of(e) }
     private fun folder(title: String, icons: List<Bitmap>, s: CellStyle, look: Look) = app.prefs.let { p -> IconView(context, s).apply {
@@ -172,12 +191,19 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
                 val s = look.drawerCell(context); val each = p[P.drawerCards] && p[P.drawerCardEach]
                 over = look.patch(look.drawer, look.drawer, radius)
                 orientation = LinearLayout.VERTICAL
-                val bar = if (field && p[P.drawerSearch] != "NONE") searchField(look) else null; fun bar(top: Boolean) = bar?.takeIf { top == (p[P.drawerSearch] == "TOP") }?.let { addView(it, LinearLayout.LayoutParams(-1, context.dp(46)).apply { if (top) bottomMargin = context.dp(10) else topMargin = context.dp(10) }) }
-                bar(true)
-                addView(LinearLayout(context).apply {
-                    id = R.id.sample_drawer; gravity = Gravity.CENTER; if (p[P.drawerCards] && !each) background = look.card(context)
-                    cells(apps.take(4).map { e -> icon(e, s).apply { if (each) background = look.card(context) } }, if (each) context.dp(4) else 0)
-                }, LinearLayout.LayoutParams(-1, -2)); bar(false)
+                // As the drawer puts them together: tabs next to the apps, the search bar beyond them, and the buttons at the end of whichever is there.
+                val names = tabNames(); val bg = look.seen(look.drawer); val searching = p[P.drawerSearch] != "NONE"
+                val strip = if (names.size > 1) tabs(names, bg, look) else null; val bar = if (searching) searchField(look) else null
+                val main = LinearLayout(context).apply {
+                    id = R.id.sample_drawer; orientation = VERTICAL; gravity = Gravity.CENTER; if (p[P.drawerCards] && !each) background = look.card(context)
+                    // With neither of them there is room for another line.
+                    for (line in apps.take(if (strip == null && bar == null) 8 else 4).chunked(4)) addView(LinearLayout(context).apply { clipChildren = false; cells(line.map { e -> icon(e, s).apply { if (each) background = look.card(context) } } + List(if (apps.size > 4) 4 - line.size else 0) { null }, if (each) context.dp(4) else 0) })
+                }
+                addView(main, LinearLayout.LayoutParams(-1, -2))
+                val ends = p[P.drawerMenu].isNotEmpty()
+                if (strip != null) addView(if (searching) strip else withButtons(strip, bg), if (p[P.drawerTabPosition] == "TOP") 0 else -1, LinearLayout.LayoutParams(-1, context.dp(44)))
+                else if (!searching && ends) addView(withButtons(View(context), bg), if (p[P.drawerTabPosition] == "TOP") 0 else -1, LinearLayout.LayoutParams(-1, context.dp(44)))
+                if (bar != null) (p[P.drawerSearch] == "TOP").let { top -> addView(withButtons(bar, bg), if (top) 0 else -1, LinearLayout.LayoutParams(-1, context.dp(46)).apply { if (top) bottomMargin = context.dp(6) else topMargin = context.dp(6) }) }
             }
             cell === P.folderCell -> {
                 // One that is closed, next to the window it opens.
@@ -203,10 +229,31 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
         } }
     }
 
+    /** The tabs that the drawer has now. */
+    private fun tabNames(): List<String> {
+        val p = app.prefs; if (!p[P.drawerTabs]) return emptyList()
+        val own = app.store.groups.filter { it.type != GroupType.FOLDER }; val main = if (own.any { it.type == GroupType.ALL_APPS }) emptyList() else listOf(context.str(R.string.apps))
+        return main + own.map { it.title } + (if (p[P.drawerWorkTab] && app.apps.visible().any { app.apps.isWork(it.profile) }) listOf(context.str(R.string.work)) else emptyList()) + if (p[P.drawerWidgets]) listOf(context.str(R.string.menu_widgets)) else emptyList()
+    }
+    private fun tabs(names: List<String>, bg: Int, look: Look) = android.widget.HorizontalScrollView(context).apply {
+        id = R.id.sample_tabs; isHorizontalScrollBarEnabled = false; isFillViewport = true
+        addView(LinearLayout(context).apply { gravity = Gravity.CENTER_HORIZONTAL; names.forEachIndexed { i, n -> addView(Tabs.Tab(context, n, app.prefs[P.drawerTabStyle], bg, Shades.accent(context, bg), look).apply { isNow(i == 0) }, LinearLayout.LayoutParams(-2, -1)) } })
+    }
+    private fun withButtons(main: View, bg: Int): View {
+        val on = app.prefs[P.drawerMenu].let { if (DrawerEntry.used(app.prefs).isEmpty()) it - "MENU" else it }; if (on.isEmpty()) return main
+        return LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL; addView(main, LinearLayout.LayoutParams(0, -1, 1f)); symbols(mapOf("SEARCH" to R.drawable.ic_search, "STORE" to R.drawable.ic_store, "MENU" to R.drawable.ic_more).filterKeys { it in on }, Look.textOn(bg), 44)
+        }
+    }
+    private fun LinearLayout.symbols(all: Map<String, Int>, ink: Int, wide: Int) = all.values.forEach { icon -> addView(android.widget.ImageView(context).apply { setImageResource(icon); setColorFilter(ink); scaleType = android.widget.ImageView.ScaleType.CENTER }, LinearLayout.LayoutParams(context.dp(wide), -1)) }
+
     /** As in the drawer, on the colour that shows behind it there. */
-    private fun searchField(look: Look) = android.widget.TextView(context).apply {
+    private fun searchField(look: Look) = LinearLayout(context).apply {
         val p = app.prefs; val r = dp(p[P.drawerSearchRadius]).toFloat(); val bg = look.seen(look.drawer); val ink = Look.textOn(look.drawerSearch?.let { ColorUtils.compositeColors(it, ColorUtils.setAlphaComponent(bg, 255)) } ?: bg)
-        id = R.id.sample_search; text = context.str(R.string.search_apps); textSize = 15f; setTextColor(ink and 0x99FFFFFF.toInt()); gravity = Gravity.CENTER_VERTICAL or Gravity.START; textAlignment = TEXT_ALIGNMENT_VIEW_START; setPadding(dp(18), 0, dp(18), 0)
+        id = R.id.sample_search; gravity = Gravity.CENTER_VERTICAL
+        addView(android.widget.TextView(context).apply { text = context.str(R.string.search_apps); textSize = 15f; setTextColor(ink and 0x99FFFFFF.toInt()); gravity = Gravity.CENTER_VERTICAL or Gravity.START; textAlignment = TEXT_ALIGNMENT_VIEW_START; setPadding(dp(18), 0, dp(18), 0); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -1, 1f))
+        symbols(mapOf("VOICE" to R.drawable.ic_mic, "ASSISTANT" to R.drawable.ic_assistant, "STORE" to R.drawable.ic_store).filterKeys { it in p[P.drawerSearchButtons] }, ink, 38)
         background = look.drawerSearch?.let { look.panel(it, r) } ?: Look.rounded(Look.tone(bg) and 0x14FFFFFF, r); if (p[P.drawerSearchOutline]) foreground = Look.rounded(android.graphics.Color.TRANSPARENT, r).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 110)) }
+        if (p[P.drawerSearchShadow]) elevation = context.dp(3).toFloat()
     }
 }

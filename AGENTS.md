@@ -82,8 +82,8 @@ GitHub then runs all the simulated versions, and emulators too. The tests alone 
 
 ## Words
 
-- Every visible text is in `strings.xml`, in British English. If Americans write it differently, it is in `values-en-rUS` as well, and then the
-  British one in `values-en-rGB`. Tests tell you when one is missing.
+- Every visible text is in `values/strings.xml`, in American English. If it is written differently in British English, that is in
+  `values-en-rGB`, which has nothing else. A test tells you when one is missing.
 - Mira is complete in all of its languages, so a new or changed text is translated into each of them in the same commit. Keep the placeholders, and
   put it in the same place in each file. No test notices a missing one, as people may start a new language bit by bit. This lists them:
 

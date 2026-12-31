@@ -17,6 +17,8 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
+import app.miralauncher.model.Prefs
+import app.miralauncher.settings.Paper
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.apps.AppEntry
@@ -49,6 +51,8 @@ class Icons(private val app: App) {
         private const val MOST = 400
         /** What [style] calls Android's themed icons. */
         private const val THEMED = "THEMED"
+        /** Those that the user designs: see [Studio]. */
+        const val STUDIO = "STUDIO"
         /** How much weaker the faintest parts of a picture are on a themed icon that Mira makes. */
         const val SHADED = .7f
         /** How much of an icon, from its middle to its edge, may be shaded. */
@@ -105,7 +109,7 @@ class Icons(private val app: App) {
         if (stamp.firstOrNull() != name) { val n = next; pack = if (name.isEmpty()) null else if (n?.first == name) n.second else IconPack.load(app, name) }
         next = null
         measure()
-        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.iconFrames], p[P.fillSize], p[P.fillBorder], p[P.fillGrain], p[P.fillPaper], p[P.fillColor], p[P.normalizeIcons], p[P.monochrome], p[P.themeAll], if (style() == THEMED) tones() else 0, p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph], p[P.iconManyTiles], P.iconTiles.map { p[it] }, p[P.clockSeconds],
+        val now = listOf<Any>(p[P.iconPack], p.shape(P.iconShape), p[P.missingShape], p[P.iconShadow], p[P.roundLegacy], p[P.reshapeLegacy], p[P.maskUnthemed], p[P.iconFrames], p[P.fillSize], p[P.fillBorder], p[P.fillGrain], p[P.fillPaper], p[P.fillColor], p[P.normalizeIcons], p[P.monochrome], p[P.themeAll], if (style() == THEMED) tones() else 0, p[P.iconStyle], p[P.styleOwnIcons], p[P.iconTile], p[P.iconGlyph], p[P.iconManyTiles], P.iconTiles.map { p[it] }, P.studio.map { p[it] }, if (papered(p)) Paper.now?.id ?: 0 else 0, p[P.clockSeconds],
             night())
         if (now == stamp) return
         stamp = now
@@ -424,6 +428,14 @@ class Icons(private val app: App) {
             if (b != null) main.post { each(i, b) }
         }
     }
+    /** The same app made to each of these [designs]. */
+    fun inDesigns(apps: List<AppEntry>, all: List<Studio.Design>, each: (Int, Bitmap) -> Unit) = soon.execute {
+        val e = suited(apps)?.first
+        all.forEachIndexed { i, d ->
+            tried.set("$STUDIO try"); designs.set(d); val b = try { shaded(if (e != null) render(e) else shape(layers.own())) } catch (_: RuntimeException) { null } finally { tried.remove(); designs.remove() }
+            if (b != null) main.post { each(i, b) }
+        }
+    }
     /** The style that an example being drawn on this thread is to have, whatever is set. */
     private val tried = ThreadLocal<String>()
 
@@ -662,6 +674,12 @@ class Icons(private val app: App) {
         setBounds(x, y, x + w, y + h); draw(c)
     }
 
+    /** Whether icons are made of the wallpaper, and so change with it. */
+    private fun papered(p: Prefs) = p[P.iconStyle] == STUDIO && p[P.studioTexture] == "WALLPAPER"
+    /** The one that is tried on this thread, if that is not what is set. */
+    private val designs = ThreadLocal<Studio.Design>()
+    private val design get() = designs.get()
+
     /** The style that icons have now. Android's own themed icons are one like the others. */
     private fun style() = tried.get() ?: app.prefs.let { p -> if (p[P.iconStyle] == "NORMAL" && p[P.monochrome] && Support.themedIcons) THEMED else p[P.iconStyle] }
 
@@ -679,6 +697,10 @@ class Icons(private val app: App) {
         val inset = size * MARGIN
         val path = at ?: IconShapes.path(name, size - 2 * inset).apply { offset(inset, inset) }
         val colors = when (style) { THEMED -> tones(); "GLYPH" -> IconStyle.same("colours") { IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]) }; else -> null }
+        if (style.startsWith(STUDIO)) {
+            val look = design?.takeIf { style != STUDIO } ?: Studio.design { p[it] }; val paper = if (look.texture == "WALLPAPER") Paper.now else null
+            return once(b, layers, glyph, path, "$look ${paper?.id}") { IconStyle.studio(b, layers, glyph, path, look, paper?.picture) }
+        }
         return once(b, layers, glyph, path, "$style $colors") {
             if (colors != null) IconStyle.glyph(b, layers, glyph, path, colors.first, colors.second, SHADED, flat = style == "GLYPH") else IconStyle.glass(b, layers, glyph, path, style)
         }.also { if (colors == null) panes[it] = Pane(name, path, style == "LIQUID") }

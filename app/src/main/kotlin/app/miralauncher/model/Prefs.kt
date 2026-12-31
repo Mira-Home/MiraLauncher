@@ -174,6 +174,8 @@ object P {
     val drawerAnimation = pref("drawer_animation", "SLIDE")
     val drawerEffect = pref("drawer_scroll_effect", "SIMPLE")
     val drawerInfinite = pref("drawer_infinite_scroll", false)
+    /** Swiping turns the pages of a tab, and never leads to another tab. */
+    val drawerIsolate = pref("drawer_isolate_tabs", false)
     val drawerKeepPosition = pref("drawer_remember_position", false)
     val drawerCloseOnLaunch = pref("drawer_close_on_launch", true)
 
@@ -226,6 +228,8 @@ object P {
     val wallpaperColors = pref("colors_from_wallpaper", false)
     /** The settings of colours that were chosen since, and so are not taken from the wallpaper. */
     val wallpaperExcept = pref("colors_from_wallpaper_except", emptySet<String>())
+    /** A colour that surfaces take on in the same way, instead of the one of the wallpaper. 0: none. */
+    val oneColor = pref("colors_from_one", 0)
     val hideClock = pref("status_bar_clock", "SHOW")
     /** Whether Mira is what took the clock away, so that it only puts back what it removed. */
     val clockHidden = pref("status_bar_clock_hidden", false)
@@ -246,7 +250,7 @@ object P {
     val monochrome = pref("icon_monochrome", false)
     /** Whether apps that bring no themed icon get one as well. */
     val themeAll = pref("icon_monochrome_all", true)
-    /** NORMAL, GLYPH (one colour on a plain tile), LIQUID (white on clear glass), GLASS (white on smoky glass) or GLASS_COLOR. */
+    /** NORMAL, GLYPH (one colour on a plain tile), LIQUID (white on clear glass), GLASS (white on smoky glass), GLASS_COLOR or STUDIO (made by the user). */
     val iconStyle = pref("icon_style", "NORMAL")
     /** Which of its icons Mira itself has, by the name of one in OwnIcon. */
     val ownIcon = pref("own_icon", "MIRA")
@@ -257,6 +261,26 @@ object P {
     /** Tiles have one of [iconTiles] each, the one closest to the icon's own colour, instead of all having [iconTile]. */
     val iconManyTiles = pref("icon_many_tiles", false)
     val iconTiles = listOf(0xFFD9552F, 0xFFE98A3C, 0xFFF0B445, 0xFF4E9A8E, 0xFF2F6072, 0xFF6A3B2A).mapIndexed { i, c -> pref("icon_tile_color_${i + 1}", c.toInt()) }
+    /** What icons of the style STUDIO are made of: see [app.miralauncher.icons.Studio]. Their colours are [iconTile], [iconGlyph] and [iconTiles]. */
+    val studioTile = pref("studio_tile", "COLOR")
+    val studioInk = pref("studio_symbol", "COLOR")
+    val studioLines = pref("studio_lines", false)
+    val studioLine = pref("studio_line_width", 7)
+    val studioSize = pref("studio_symbol_size", 100)
+    val studioRelief = pref("studio_relief", "FLAT")
+    val studioDepth = pref("studio_relief_depth", 50)
+    val studioEdge = pref("studio_edge", "NONE")
+    val studioEdgeWidth = pref("studio_edge_width", 4)
+    /** 0: that of the symbol. */
+    val studioEdgeColor = pref("studio_edge_color", 0)
+    val studioTexture = pref("studio_texture", "NONE")
+    val studioTextureOn = pref("studio_texture_on", "BOTH")
+    val studioGrain = pref("studio_texture_size", 50)
+    val studioStrength = pref("studio_texture_strength", 60)
+    val studioFilter = pref("studio_filter", "NONE")
+    val studioFilterOn = pref("studio_filter_on", "BOTH")
+    val studioMuch = pref("studio_filter_strength", 100)
+    val studio = listOf(studioTile, studioInk, studioLines, studioLine, studioSize, studioRelief, studioDepth, studioEdge, studioEdgeWidth, studioEdgeColor, studioTexture, studioTextureOn, studioGrain, studioStrength, studioFilter, studioFilterOn, studioMuch)
     /** Panels get the bright edge and sheen of glass. */
     val glass = pref("surface_glass", false)
     val hideStatusBar = pref("status_bar_hide", false)

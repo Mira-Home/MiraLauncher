@@ -36,6 +36,8 @@ import app.miralauncher.backup.Wallpapers
 import app.miralauncher.count
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.Icons
+import app.miralauncher.icons.Looks
+import app.miralauncher.icons.Studio
 import app.miralauncher.icons.OwnIcon
 import app.miralauncher.model.*
 import app.miralauncher.online.Net
@@ -353,7 +355,7 @@ class Page : PreferenceFragmentCompat() {
         when (page?.substringBefore('_')) { "home" -> return home(part); "dock" -> return dock(part); "drawer" -> return drawer(part); "folders" -> return folders(part); "icons" -> return icons(part) }
         when (page) {
             null -> menu()
-            "themes" -> themes(); "themes_night" -> nightColours(); "bars" -> bars(); "menu" -> longPress(); "wallpaper" -> wallpapers()
+            "themes" -> themes(); "themes_night" -> nightColours(); "themes_studio" -> themeStudio(); "bars" -> bars(); "menu" -> longPress(); "wallpaper" -> wallpapers()
             "gestures" -> gestures(); "search" -> search(); "search_engines" -> engines();  "badges" -> badges(); "cards" -> cards(); "weather" -> weather(); "packs" -> packs(); "fill" -> fill()
             "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions" -> permissions(); "setup_permissions" -> permissions(setup = true); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
@@ -429,7 +431,7 @@ class Page : PreferenceFragmentCompat() {
             Pickers.color(ctx, name, if (auto) 0 else p[x], if (auto || own || look().couldFollow(what) || look().couldBeBlack(what)) seen else null, { if (!auto) { if (own) p[x] = 0; p[P.wallpaperExcept] -= x.key; p[P.blackExcept] -= x.key; again() } }) { c ->
                 // Only more or less see-through: that is no reason to part with the wallpaper.
                 if (look().follows(what) && what != "DRAWER_CARD" && (c xor seen) and 0xFFFFFF == 0) p[x] = androidx.core.graphics.ColorUtils.setAlphaComponent(look().set(what), c ushr 24)
-                else { p[x] = c; if (p[P.wallpaperColors] && c != 0 && Look.canFollow(what)) p[P.wallpaperExcept] += x.key; if (c != 0 && look().couldBeBlack(what)) p[P.blackExcept] += x.key }
+                else { p[x] = c; if ((p[P.wallpaperColors] || p[P.oneColor] != 0) && c != 0 && Look.canFollow(what)) p[P.wallpaperExcept] += x.key; if (c != 0 && look().couldBeBlack(what)) p[P.blackExcept] += x.key }
                 again()
             }; true
         }
@@ -567,9 +569,10 @@ class Page : PreferenceFragmentCompat() {
         (same.firstOrNull { it.parent?.title?.toString() == section } ?: same.firstOrNull())?.let(::scrollToPreference)
     }
 
-    private fun sample(c: P.Cell, look: Boolean = false, older: Boolean = false, field: Boolean = false, ways: Boolean = false) = keep("${c.label.key}$look$older$field$ways") {
+    private fun sample(c: P.Cell, look: Boolean = false, older: Boolean = false, ways: Boolean = false) = keep("${c.label.key}$look$older$ways") {
         // Always as high as this, whatever is chosen. The settings below would move away under the finger otherwise.
-        framed(CellSample(ctx, c, look, older, field, ways), ctx.dp((resources.configuration.screenHeightDp * .19f).coerceIn(116f, 152f) + if (field) 40 else 0))
+        // The drawer has more in it: tabs and a search bar.
+        framed(CellSample(ctx, c, look, older, ways), ctx.dp((resources.configuration.screenHeightDp * .19f).coerceIn(116f, 152f) + if (c === P.drawerCell) 72 else 0))
     }
     /** With room around it, where the page is seen. */
     private fun framed(s: Sample, high: Int = -2) = android.widget.FrameLayout(ctx).apply { setPadding(dp(12), dp(12), dp(12), dp(12)); addView(s, android.widget.FrameLayout.LayoutParams(-1, high)) }
@@ -612,11 +615,13 @@ class Page : PreferenceFragmentCompat() {
     private fun names(c: P.Cell) {
         slider(c.labelSize, str(R.string.label_size), 8, 24, "sp"); color(c.labelColor, str(R.string.label_color)) { val l = Look(ctx, p); (if (c === P.desktopCell) l.desktop(ctx) else if (c === P.dockCell) l.dock(ctx) else null)?.glow == true }
         switch(c.labelShadow, str(R.string.label_shadow)); switch(c.singleLine, str(R.string.label_one_line))
-        choice(c.labelFont, str(R.string.label_font), mapOf("sans-serif-condensed" to str(R.string.font_condensed), "sans-serif" to str(R.string.font_normal), "sans-serif-light" to str(R.string.font_light), "sans-serif-medium" to str(R.string.font_medium), "sans-serif-black" to str(R.string.font_black), "serif" to str(R.string.font_serif), "monospace" to str(R.string.font_monospace), "casual" to str(R.string.font_casual))).apply {
+        choice(c.labelFont, str(R.string.label_font), fonts).apply {
             // Each is written in the font it stands for.
             entries = entries.zip(entryValues) { name, font -> SpannableString(name).apply { setSpan(TypefaceSpan(font.toString()), 0, length, 0) } }.toTypedArray()
         }
     }
+
+    private val fonts by lazy { mapOf("sans-serif-condensed" to str(R.string.font_condensed), "sans-serif" to str(R.string.font_normal), "sans-serif-light" to str(R.string.font_light), "sans-serif-medium" to str(R.string.font_medium), "sans-serif-black" to str(R.string.font_black), "serif" to str(R.string.font_serif), "monospace" to str(R.string.font_monospace), "casual" to str(R.string.font_casual)) }
 
     // ---- Screens --------------------------------------------------------------------------------------------------
 
@@ -700,9 +705,10 @@ class Page : PreferenceFragmentCompat() {
         "order" -> { choice(P.drawerSort, str(R.string.sort_by), mapOf("NAME" to str(R.string.order_name), "USAGE" to str(R.string.order_used), "INSTALL" to str(R.string.order_newest))); switch(P.drawerFoldersFirst, str(R.string.folders_first)) }
         "missing" -> { switch(P.drawerMissing, str(R.string.show_missing), str(R.string.missing_apps_about)); choice(P.missingShape, str(R.string.missing_shape), mapOf("SAME" to str(R.string.missing_shape_same)) + shapes(), pictures = inShapes(P.missingShape)) }
         "tabs" -> {
-            switch(P.drawerTabs, str(R.string.show_tabs)) { again() }
+            sample(P.drawerCell); switch(P.drawerTabs, str(R.string.show_tabs)) { again() }
             only(p[P.drawerTabs], str(R.string.show_tabs)) {
                 switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about))
+                switch(P.drawerIsolate, str(R.string.isolate_tabs), str(R.string.isolate_tabs_about))
                 choice(P.drawerTabStyle, str(R.string.tab_style), mapOf("PLAIN" to str(R.string.tab_plain), "CLASSIC" to str(R.string.tab_classic), "LINE" to str(R.string.tab_line), "BUBBLE" to str(R.string.tab_bubble), "OUTLINE" to str(R.string.outline), "DOT" to str(R.string.tab_dot)), pictures = { l -> l.map { Tabbing(ctx, it) } })
                 choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)), pictures = { l -> l.map { Tabbing(ctx, p[P.drawerTabStyle], it) } })
             }
@@ -715,23 +721,23 @@ class Page : PreferenceFragmentCompat() {
         }
         "cell" -> cell(P.drawerCell)
         "colours" -> {
-            sample(P.drawerCell, field = true); surface("DRAWER", str(R.string.background_color)); only(p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { surface("DRAWER_SEARCH", str(R.string.search_field)) }
+            sample(P.drawerCell); surface("DRAWER", str(R.string.background_color)); only(p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { surface("DRAWER_SEARCH", str(R.string.search_field)) }
             switch(P.drawerCards, str(R.string.card_background)) { again() }; only(p[P.drawerCards], str(R.string.card_background)) { switch(P.drawerCardEach, str(R.string.card_each)); surface("DRAWER_CARD", str(R.string.card_color)) }
         }
         "search" -> {
-            choice(P.drawerSearch, str(R.string.search_bar_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }
+            sample(P.drawerCell); choice(P.drawerSearch, str(R.string.search_bar_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }
             only(p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { 
                 switch(P.drawerPersistentSearch, str(R.string.open_keyboard)); slider(P.drawerSearchRadius, str(R.string.corner_radius), 0, 28, "dp"); switch(P.drawerSearchOutline, str(R.string.outline)); switch(P.drawerSearchShadow, str(R.string.shadow))
                 many(P.drawerSearchButtons, str(R.string.bar_buttons), barButtons() - "DRAWER")
             }
             many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu))) { reload() }
-            only("MENU" in p[P.drawerMenu], str(R.string.drawer_buttons)) { link(str(R.string.menu_entries), DrawerEntry.used(p).joinToString { str(it.label) }.ifEmpty { str(R.string.none) }) { go("drawer_menu") } }
+            only("MENU" in p[P.drawerMenu], str(R.string.drawer_buttons)) { link(str(R.string.menu_entries), DrawerEntry.used(p).joinToString { str(it.called(p)) }.ifEmpty { str(R.string.none) }) { go("drawer_menu") } }
         }
         "menu" -> {
             note(str(R.string.sort_about)); val now = DrawerEntry.all(p).toMap(LinkedHashMap())
             fun save(order: List<String> = now.keys.map { it.name }) { p[P.drawerEntries] = DrawerEntry.write(order.map { n -> DrawerEntry.valueOf(n).let { it to now.getValue(it) } }) }
             val all = Sorting(moved = ::save); val tint = android.content.res.ColorStateList.valueOf(ctx.colorOf(android.R.attr.textColorSecondary))
-            for ((x, on) in now.toMap()) target.addPreference(SortRow(ctx, x.name, all, str(x.label), null, { v -> v.setImageResource(x.symbol); v.imageTintList = tint; v.scaleType = android.widget.ImageView.ScaleType.CENTER }, on, { now[x] = it; save(all.rows.map { r -> r.id }) }))
+            for ((x, on) in now.toMap()) target.addPreference(SortRow(ctx, x.name, all, str(x.called(p)), null, { v -> v.setImageResource(x.symbol); v.imageTintList = tint; v.scaleType = android.widget.ImageView.ScaleType.CENTER }, on, { now[x] = it; save(all.rows.map { r -> r.id }) }))
         }
         "scroll" -> { switch(P.drawerFastScroll, str(R.string.fast_scrollbar)); choice(P.drawerEffect, str(R.string.scroll_effect), names(EFFECTS), pictures = playing(Motion.Kind.PAGES)); switch(P.drawerInfinite, str(R.string.infinite_scroll)); switch(P.drawerKeepPosition, str(R.string.remember_position)) }
         "open" -> {
@@ -819,6 +825,7 @@ class Page : PreferenceFragmentCompat() {
             // With a pack, that is on the page about icons which are not in it.
             if (p[P.iconPack].isEmpty()) only(p[P.reshapeLegacy], str(R.string.reshape_older)) { ways(str(R.string.reshape_how), shaped, Icons.SHAPED, alone = true) }
         }
+        "studio" -> studio()
         "move" -> { switch(P.iconBounce, str(R.string.icon_bounce)); switch(P.wiggle, str(R.string.wiggle)) }
         else -> {
             sample(P.desktopCell, look = true)
@@ -872,7 +879,7 @@ class Page : PreferenceFragmentCompat() {
     private fun iconStyle() {
         val themed = "THEMED"
         choice(P.iconStyle, str(R.string.icon_style), mapOf("NORMAL" to str(R.string.icon_style_normal)) + (if (Support.themedIcons) mapOf(themed to str(R.string.themed_icons)) else emptyMap()) +
-            mapOf("GLYPH" to str(R.string.icon_style_glyph), "LIQUID" to str(R.string.icon_style_liquid), "GLASS_COLOR" to str(R.string.icon_style_glass_color), "GLASS" to str(R.string.icon_style_glass)), pictures = { styles ->
+            mapOf("GLYPH" to str(R.string.icon_style_glyph), "LIQUID" to str(R.string.icon_style_liquid), "GLASS_COLOR" to str(R.string.icon_style_glass_color), "GLASS" to str(R.string.icon_style_glass), Icons.STUDIO to str(R.string.icon_style_studio)), pictures = { styles ->
             val all = styles.map { ImageView(ctx).apply { setTag(R.id.tile_ground, 0xFF55608A.toInt()) } }
             app.icons.inStyles((app.apps.frequent(12) + app.apps.visible()).distinctBy { it.key }, styles) { i, b -> all[i].setImageBitmap(b) }; all
         }).apply {
@@ -882,11 +889,81 @@ class Page : PreferenceFragmentCompat() {
         val now = Support.themedIcons && p[P.iconStyle] == "NORMAL" && p[P.monochrome]
         only(now, str(R.string.icon_style)) { switch(P.themeAll, str(R.string.theme_all_icons), str(R.string.theme_all_icons_about)) }
         only(now || p[P.iconStyle] != "NORMAL", str(R.string.icon_style)) { switch(P.styleOwnIcons, str(R.string.style_own_icons), str(R.string.style_own_icons_about)) }
+        link(str(R.string.icon_studio), str(R.string.icon_studio_about)) { go("icons_studio") }
         only(p[P.iconStyle] == "GLYPH", str(R.string.icon_style)) {
             val many = p[P.iconManyTiles]; if (!many) color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph))
             switch(P.iconManyTiles, str(R.string.icon_many), str(R.string.icon_many_about)) { again() }
             only(many, str(R.string.icon_many)) { P.iconTiles.forEachIndexed { i, x -> color(x, str(R.string.icon_many_n, i + 1)) } }
         }
+    }
+
+    /** Icons of the user's own design. What is changed here is seen at once, and is what icons look like from then on. */
+    private fun studio() {
+        sample(P.desktopCell, look = true); val on = p[P.iconStyle] == Icons.STUDIO; val use = { p[P.monochrome] = false; p[P.iconStyle] = Icons.STUDIO }
+        /** An app with each choice, and all else as it is now. */
+        fun made(of: (String) -> Studio.Design): (List<String>) -> List<View> = { l ->
+            val all = l.map { ImageView(ctx).apply { setTag(R.id.tile_ground, 0xFF3F4660.toInt()) } }; app.icons.inDesigns((app.apps.frequent(12) + app.apps.visible()).distinctBy { it.key }, l.map(of)) { i, b -> all[i].setImageBitmap(b) }; all
+        }
+        val now = Studio.design { p[it] }; val looks = Looks.entries.filter { it != Looks.WALLPAPER || Paper.now?.picture != null || indexing }
+        Tiles(ctx, made { Looks.valueOf(it).design() }).add(str(R.string.studio_start), str(R.string.studio_start_about)).apply {
+            isPersistent = false; dialogTitle = title; entryValues = looks.map { it.name }.toTypedArray(); entries = looks.map { str(it.title) }.toTypedArray(); value = looks.firstOrNull { on && it.on(p) }?.name; if (entry != null) summary = entry
+            setOnPreferenceChangeListener { _, v -> if (v != null) { use(); Looks.valueOf(v.toString()).put(p); again() }; true }
+        }
+        link(str(R.string.studio_surprise), str(R.string.studio_surprise_about)) { use(); Looks.surprise(p); again() }
+        val places = mapOf("BOTH" to str(R.string.studio_both), "TILE" to str(R.string.studio_only_tile), "SYMBOL" to str(R.string.studio_only_symbol)); val name = str(R.string.icon_studio)
+        fun percent(x: Pref<Int>, title: Int, lo: Int = 0, hi: Int = 100) = slider(x, str(title), lo, hi, str(R.string.percent), 5)
+        only(on, name) {
+            val whole = p[P.studioTile] == "KEEP"
+            section(str(R.string.background)) {
+                choice(P.studioTile, str(R.string.background), mapOf("KEEP" to str(R.string.studio_keep), "NONE" to str(R.string.none), "COLOR" to str(R.string.icon_style_glyph), "MANY" to str(R.string.studio_many), "OWN" to str(R.string.studio_own), "DEEP" to str(R.string.studio_deep), "PALE" to str(R.string.studio_pale)), pictures = made { now.copy(tile = it) }) { reload() }
+                only(p[P.studioTile] == "COLOR", str(R.string.background)) { color(P.iconTile, str(R.string.icon_tile)) }
+                only(p[P.studioTile] == "MANY", str(R.string.background)) { P.iconTiles.forEachIndexed { i, x -> color(x, str(R.string.icon_many_n, i + 1)) } }
+            }
+            only(!whole, str(R.string.background)) { section(str(R.string.studio_symbol)) {
+                choice(P.studioInk, str(R.string.colour), mapOf("OWN" to str(R.string.studio_own_colors), "MAIN" to str(R.string.studio_own), "COLOR" to str(R.string.icon_style_glyph), "TILE" to str(R.string.studio_like_tile)), pictures = made { now.copy(ink = it) }) { reload() }
+                only(p[P.studioInk] == "COLOR" || p[P.studioTile] == "NONE" && p[P.studioInk] == "TILE", str(R.string.colour)) { color(P.iconGlyph, str(R.string.icon_glyph)) }
+                percent(P.studioSize, R.string.studio_size, 50, 160); switch(P.studioLines, str(R.string.studio_lines)) { again() }; only(p[P.studioLines], str(R.string.studio_lines)) { slider(P.studioLine, str(R.string.outline_width), 2, 16) }
+                choice(P.studioRelief, str(R.string.studio_relief), mapOf("FLAT" to str(R.string.studio_flat), "RAISED" to str(R.string.studio_raised), "CARVED" to str(R.string.studio_carved), "GLOW" to str(R.string.studio_glow)), pictures = made { now.copy(relief = it) }) { reload() }
+                only(p[P.studioRelief] != "FLAT", str(R.string.studio_relief)) { percent(P.studioDepth, R.string.studio_depth) }
+            } }
+            section(str(R.string.studio_edge)) {
+                choice(P.studioEdge, str(R.string.studio_edge), mapOf("NONE" to str(R.string.none), "LINE" to str(R.string.studio_line), "GLOW" to str(R.string.studio_glow)), pictures = made { now.copy(edge = it) }) { reload() }
+                only(p[P.studioEdge] != "NONE", str(R.string.studio_edge)) { slider(P.studioEdgeWidth, str(R.string.outline_width), 1, 12); color(P.studioEdgeColor, str(R.string.outline_colour), auto = { p[P.iconGlyph] }) }
+            }
+            section(str(R.string.studio_texture)) {
+                choice(P.studioTexture, str(R.string.studio_texture), mapOf("NONE" to str(R.string.none), "PAPER" to str(R.string.look_paper), "LEATHER" to str(R.string.look_leather), "FABRIC" to str(R.string.studio_fabric), "WOOD" to str(R.string.look_wood), "METAL" to str(R.string.look_metal), "STONE" to str(R.string.look_stone)) +
+                    if (Paper.now?.picture != null || p[P.studioTexture] == "WALLPAPER") mapOf("WALLPAPER" to str(R.string.menu_wallpaper)) else emptyMap(), pictures = made { now.copy(texture = it) }) { reload() }
+                only(p[P.studioTexture] != "NONE", str(R.string.studio_texture)) { if (!whole) choice(P.studioTextureOn, str(R.string.studio_where), places, pictures = made { now.copy(textureOn = it) }); percent(P.studioGrain, R.string.studio_grain); percent(P.studioStrength, R.string.studio_strength) }
+            }
+            section(str(R.string.studio_filter)) {
+                choice(P.studioFilter, str(R.string.studio_filter), Studio.FILTERS.zip(listOf(R.string.none, R.string.filter_pastel, R.string.filter_vivid, R.string.filter_mono, R.string.filter_invert, R.string.look_vintage, R.string.filter_sunset, R.string.filter_forest, R.string.filter_ice, R.string.filter_candy)).associate { (k, v) -> k to str(v) }, pictures = made { now.copy(filter = it) }) { reload() }
+                only(p[P.studioFilter] != "NONE", str(R.string.studio_filter)) { if (!whole) choice(P.studioFilterOn, str(R.string.studio_where), places, pictures = made { now.copy(filterOn = it) }); percent(P.studioMuch, R.string.studio_strength) }
+            }
+        }
+    }
+
+    private fun oneColor() = color(P.oneColor, str(R.string.one_color), auto = { Look(ctx, p).drawer }) { false }.apply {
+        summary = if (p[P.oneColor] == 0) str(R.string.one_color_about) else "#%06X".format(p[P.oneColor] and 0xFFFFFF)
+        setOnPreferenceClickListener { Pickers.color(ctx, str(R.string.one_color), p[P.oneColor], if (p[P.oneColor] == 0) null else 0xFF6B8FD6.toInt(), { p[P.oneColor] = 0; again() }) { c -> p[P.wallpaperExcept] = emptySet(); p[P.wallpaperColors] = false; p[P.oneColor] = c or 0xFF000000.toInt(); again() }; true }
+    }
+
+    /** All that makes up a look, in one place and next to a picture of it. */
+    private fun themeStudio() {
+        keep("look") { framed(LookSample(ctx), ctx.dp((resources.configuration.screenHeightDp * .3f).coerceIn(150f, 260f))) }
+        section(str(R.string.colours)) {
+            if (Paper.settable(ctx)) link(str(R.string.menu_wallpaper)) { go("wallpaper") }
+            if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about)) { p[P.wallpaperExcept] = emptySet(); p[P.oneColor] = 0; again() }
+            oneColor(); switch(P.glass, str(R.string.glass), str(R.string.glass_about))
+        }
+        section(str(R.string.icons)) {
+            link(str(R.string.icon_studio), str(R.string.icon_studio_about)) { go("icons_studio") }
+            choice(P.iconShape, str(R.string.icon_shape), shapes(), pictures = inShapes(P.iconShape)) { app.icons.refresh(); reload() }
+            val cells = listOf(P.desktopCell, P.dockCell, P.drawerCell, P.folderCell)
+            ListPreference(ctx).add(str(R.string.label_font)).apply { isPersistent = false; dialogTitle = title; entryValues = fonts.keys.toTypedArray(); entries = fonts.map { (font, name) -> SpannableString(name).apply { setSpan(TypefaceSpan(font), 0, length, 0) } }.toTypedArray()
+                value = p[P.desktopCell.labelFont]; summaryProvider = ListPreference.SimpleSummaryProvider.getInstance(); setOnPreferenceChangeListener { _, v -> cells.forEach { p[it.labelFont] = v.toString() }; true } }
+        }
+        section(str(R.string.look)) { for (x in listOf("folders_icon", "folders_window", "home_bar", "drawer_colours", "themes_night")) if (x != "themes_night" || p[P.nightMode] != "OFF") sub(x); link(str(R.string.page_dock)) { go("dock") }; link(str(R.string.page_badges)) { go("badges") } }
+        if (!bare && !indexing) link(str(R.string.save_this_look)) { saveLook() }
     }
 
     private fun bars() {
@@ -998,6 +1075,7 @@ class Page : PreferenceFragmentCompat() {
             val worn = all.with(t.looks[look], all.again(t, look).mine); val screen = c.applicationContext
             target.addPreference(WornRow(c, t, look, { w, h -> ThemePicture.draw(screen, worn, w, h, clear = true) }, { open(t, look) }) { i -> wear(all.again(t, i)) })
         }
+        link(str(R.string.theme_studio), str(R.string.theme_studio_about)) { go("themes_studio") }
         if (all.canUndo) link(str(R.string.undo_theme), str(R.string.undo_theme_about)) { all.undo(); reload() }
         fun shown(t: ThemeSet): Shelf.Entry { val worn = now?.takeIf { it.first === t }?.second; return Shelf.theme(c, t, worn) { open(t, worn ?: 0) } }
         section(str(R.string.themes_mine)) {
@@ -1078,7 +1156,8 @@ class Page : PreferenceFragmentCompat() {
     /** At the end of the page about themes, as a theme sets all of it. */
     private fun colours() {
         section(str(R.string.colours)) {
-            if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about)) { p[P.wallpaperExcept] = emptySet(); again() }
+            if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about)) { p[P.wallpaperExcept] = emptySet(); p[P.oneColor] = 0; again() }
+            oneColor()
             switch(P.glass, str(R.string.glass), str(R.string.glass_about)) { again() }
             if (p[P.wallpaperSeen] && p[P.glass] || unbent() && Paper.still(ctx)) switch(P.wallpaperSeen, str(R.string.glass_seen), str(R.string.glass_seen_about)) { on -> if (on && ActionService.instance == null) ask(Access.ACTIONS); again() }
             if (unbent()) link(str(R.string.glass_paper), str(R.string.glass_paper_about)) { go("wallpaper") }
@@ -1635,7 +1714,7 @@ class Page : PreferenceFragmentCompat() {
             "dock_cell" to R.string.icons_and_labels, "dock_names" to R.string.name_style, "dock_corners" to R.string.corners, "dock_space" to R.string.space_around_icons,
             "drawer_order" to R.string.order, "drawer_missing" to R.string.missing_apps, "drawer_tabs" to R.string.tabs, "drawer_rows" to R.string.extra_rows, "drawer_grid" to R.string.grid, "drawer_cell" to R.string.icons_and_labels, "drawer_names" to R.string.name_style, "drawer_colours" to R.string.background_and_cards, "drawer_search" to R.string.search_bar, "drawer_menu" to R.string.menu_entries, "search_engines" to R.string.search_engines, "drawer_scroll" to R.string.scrolling, "drawer_open" to R.string.opening_and_closing,
             "folders_icon" to R.string.shape_and_colour, "folders_grid" to R.string.grid, "folders_window" to R.string.background, "folders_name" to R.string.folder_name, "folders_cell" to R.string.icons_and_labels, "folders_names" to R.string.name_style, "folders_animation" to R.string.animation,
-            "icons_uncovered" to R.string.uncovered_icons, "icons_older" to R.string.older_icons, "icons_move" to R.string.movement, "themes_night" to R.string.night_colours,
+            "icons_uncovered" to R.string.uncovered_icons, "icons_older" to R.string.older_icons, "icons_move" to R.string.movement, "themes_night" to R.string.night_colours, "icons_studio" to R.string.icon_studio, "themes_studio" to R.string.theme_studio,
         )
         /** Pages that became part of another. */
         val MOVED = mapOf("look" to "icons", "night" to "themes")

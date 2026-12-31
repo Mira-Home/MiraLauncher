@@ -46,6 +46,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Vertical, list, horizontal; grid for each orientation | Yes |
 | Search bar and tab bar position | Yes |
 | Tab style: plain, bubble, classic | Yes, and three more |
+| Isolate tabs: swiping stays within a tab | New |
 | Look of the search bar in the drawer, and its buttons | New |
 | What the menu beside the tabs has | New: which entries, and their order |
 | Frequently used apps | Yes |

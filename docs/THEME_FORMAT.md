@@ -333,7 +333,7 @@ App icons.
 | Name | What it is | Can be | Usually |
 |---|---|---|---|
 | `pack` | The icon pack: see [above](#icon-packs) | an icon pack, `"none"` | `none` |
-| `style` | `glyph` draws all icons in one color, `liquid`, `glass-color` and `glass` make them of glass | `normal`, `glyph`, `liquid`, `glass-color`, `glass` | `normal` |
+| `style` | `glyph` draws all icons in one color, `liquid`, `glass-color` and `glass` make them of glass, `studio` makes them as [`iconStudio`](#iconstudio) says | `normal`, `glyph`, `liquid`, `glass-color`, `glass`, `studio` | `normal` |
 | `themed` | Android's own themed icons, on Android 13 and newer. Only with the style `normal` | `true`, `false` | `false` |
 | `themeEveryApp` | Apps that bring no themed icon get one as well | `true`, `false` | `true` |
 | `tile` | With the style `glyph`: what icons are drawn on | a color | `#F4F2EC` |
@@ -374,6 +374,30 @@ App icons.
 | `fillGrain` | With `continue`: how much texture is added | `none`, `light`, `full` | `full` |
 | `fillBehind` | With `continue`: what lies behind an icon that has no background | `pale`, `pack`, `color` | `pale` |
 | `fillColor` | With `"fillBehind": "color"`: which color | a color | `#FFFFFF` |
+
+### `iconStudio`
+
+How icons are drawn with `"style": "studio"` in [`icons`](#icons). The colors `tile`, `glyph` and `tile1` to `tile6` are the ones from there.
+
+| Name | What it is | Can be | Usually |
+|---|---|---|---|
+| `background` | What the symbol is drawn on: `keep` leaves icons whole, `color` is `tile`, `many` the closest of `tile1` to `tile6`, `own` the icon's main color, `deep` and `pale` a dark and a light shade of it | `keep`, `none`, `color`, `many`, `own`, `deep`, `pale` | `color` |
+| `symbol` | Color of the symbol: `own` keeps all of its colors, `main` is only the icon's main one, `color` is `glyph`, `tile` that of the background | `own`, `main`, `color`, `tile` | `color` |
+| `outline` | Only the outline of the symbol is drawn | `true`, `false` | `false` |
+| `outlineWidth` | How thick it is | 2 to 16 | `7` |
+| `symbolSize` | In percent | 60 to 160 | `100` |
+| `relief` | `carved` is cut into the background | `flat`, `raised`, `carved`, `glow` | `flat` |
+| `reliefDepth` | How deep that is, or how far it glows | 5 to 100 | `40` |
+| `edge` | What the background has around it | `none`, `line`, `glow` | `none` |
+| `edgeWidth` | How thick it is | 1 to 12 | `4` |
+| `edgeColor` | Its color. `auto` is that of the symbol | a color, `"auto"` | `auto` |
+| `texture` | What the icon is made of. `wallpaper` cuts it out of the wallpaper | `none`, `paper`, `leather`, `fabric`, `wood`, `metal`, `stone`, `wallpaper` | `none` |
+| `textureOn` | What has the texture | `both`, `tile`, `symbol` | `both` |
+| `textureSize` | How large the grain is | 0 to 100 | `50` |
+| `textureStrength` | How much of it can be seen | 5 to 100 | `60` |
+| `filter` | What happens to the colors at the end | `none`, `pastel`, `vivid`, `mono`, `invert`, `vintage`, `sunset`, `forest`, `ice`, `candy` | `none` |
+| `filterOn` | What it happens to | `both`, `tile`, `symbol` | `both` |
+| `filterStrength` | In percent | 10 to 100 | `100` |
 
 ### `widgets`
 
@@ -452,5 +476,6 @@ Everything at once.
 | Name | What it is | Can be | Usually |
 |---|---|---|---|
 | `glass` | Panels look like glass. Menus, open folders and widgets of light glass turn dark over a dark wallpaper | `true`, `false` | `false` |
+| `oneColor` | The app drawer, folders, menus and search take shades of this color. `auto` leaves them as they are | a color, `"auto"` | `auto` |
 | `wallpaperColors` | Colors are taken from the wallpaper | `true`, `false` | `false` |
 | `wallpaperColorsExcept` | Names of settings that keep their color, such as `["home.labelColor"]` | a list of names | none |

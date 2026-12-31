@@ -115,7 +115,7 @@ internal object NovaJson {
             bool("drawer.suggested_shortcuts", P.drawerShortcuts)
             (v.opt("drawer.pull_to_search") as? Boolean)?.let { set("drawer.pull_to_search", P.drawerPull, if (it) "SEARCH" else "CLOSE") }
             word("drawer.tabs.position")?.let { set("drawer.tabs.position", P.drawerTabs, it != "NONE") }; choice("drawer.tabs.position", P.drawerTabPosition, "TOP", "BOTTOM")
-            choice("drawer.tabs.style", P.drawerTabStyle, NovaMapper.TABS)
+            choice("drawer.tabs.style", P.drawerTabStyle, NovaMapper.TABS); bool("drawer.tabs.isolate", P.drawerIsolate)
             // What else a swipe does is not in this file. If it does something else here, that stays.
             (v.opt("drawer.open.swipe") as? Boolean)?.let { on ->
                 val up = P.gestures.getValue(Gesture.SWIPE_UP); val drawer = Launchable.Do(Action.APP_DRAWER).serialize()

@@ -18,6 +18,15 @@ lines that were added since the one before it, and a release lists all of its se
 - Outlines of folders and badges can be thicker or thinner.
 - Small icons can reach over the border of their folder: Settings › Folders › Shape and color › Keep icons inside the border.
 - You choose what the menu next to the tabs of the app drawer has, and in which order: Settings › App drawer › Search bar › What the menu has.
+- Swiping can stay within a tab of the app drawer: Settings › App drawer › Tabs › Isolate tabs. Mira takes this setting over from Nova.
+- "Show tabs" is also on the page "Tabs and folders". While tabs are off, Mira no longer offers them when you choose the folders of an app.
+- The preview of the app drawer shows its tabs, search bar and buttons.
+- Icon studio: Settings › Icons › Icon studio. Design your own icons: choose the background, color, outline, relief, edge and texture, such as leather,
+  wood or your wallpaper, and a color filter. Start from a ready-made design or let Mira surprise you. A theme you save or share brings its design along.
+- Theme studio: Settings › Colors and themes › Theme studio. Everything about the look is on one page, with a preview by day and in the dark.
+- One color can set the app drawer, folders, menus and search at once: Theme studio › One color for everything.
+- Choosing a color is easier: drag on a square of shades, slide through the hues, or pick a preset, such as a color you already use or one from
+  your wallpaper. You can also copy a color and paste it elsewhere.
 - The menus of the app drawer and its tabs have icons.
 - A drawer folder or tab you deleted can be brought back with "Undo".
 - Wallpapers that move: seven of Mira's own, such as falling petals in Blossom or an aurora that sways, or your own video, GIF or WebP. They only move while you

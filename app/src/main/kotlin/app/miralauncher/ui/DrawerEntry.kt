@@ -20,6 +20,9 @@ enum class DrawerEntry(@StringRes val label: Int, @DrawableRes val symbol: Int, 
     SEARCH(R.string.search, R.drawable.ic_search, { it.openSearch() }),
     STORE(R.string.app_store, R.drawable.ic_store, { it.actions.openStore() });
 
+    /** What it is called now: without tabs, there is only a folder to make. */
+    @StringRes fun called(p: Prefs) = if (this == NEW && !p[P.drawerTabs]) R.string.add_folder else label
+
     companion object {
         /** All of them in the order of the user, and whether each is used. Those that this order does not know yet are not. */
         fun all(p: Prefs): List<Pair<DrawerEntry, Boolean>> {

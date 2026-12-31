@@ -210,7 +210,7 @@
     <string name="gesture_pinch_in">Pinch in</string>
     <string name="gesture_pinch_out">Pinch out</string>
     <string name="gesture_rotate_cw">Rotate clockwise</string>
-    <string name="gesture_rotate_ccw">Rotate counter-clockwise</string>
+    <string name="gesture_rotate_ccw">Rotate counterclockwise</string>
 
     <!-- Drawer groups -->
 
@@ -276,9 +276,18 @@
     <!-- %1$s is an app in the work profile -->
     <string name="work_suffix">%1$s (work)</string>
     <string name="opacity">Opacity</string>
-    <string name="red">Red</string>
-    <string name="green">Green</string>
-    <string name="blue">Blue</string>
+    <!-- Where a color is chosen. Custom: mix it yourself. Presets: colors to choose from -->
+    <string name="color_custom">Custom</string>
+    <string name="color_presets">Presets</string>
+    <string name="hue">Hue</string>
+    <string name="saturation">Saturation</string>
+    <string name="brightness">Brightness</string>
+    <string name="color_copy">Copy color</string>
+    <string name="color_paste">Paste color</string>
+    <string name="color_paste_none">There is no color on the clipboard.</string>
+    <!-- Heading above colors that the user has already chosen for other things -->
+    <string name="colors_used">Used in Mira</string>
+    <string name="colors_basic">Basic colors</string>
 
     <!-- Settings pages -->
 
@@ -359,7 +368,7 @@
     <string name="icon_size">Icon size</string>
     <string name="show_labels">Show labels</string>
     <string name="label_size">Label size</string>
-    <string name="label_color">Label colour</string>
+    <string name="label_color">Label color</string>
     <string name="label_shadow">Label shadow</string>
     <string name="label_one_line">Keep labels on one line</string>
     <string name="label_font">Label font</string>
@@ -367,7 +376,7 @@
     <string name="font_normal">Normal</string>
     <string name="font_light">Light</string>
     <string name="font_medium">Medium</string>
-    <!-- A very heavy font weight, not the colour -->
+    <!-- A very heavy font weight, not the color -->
     <string name="font_black">Black</string>
     <string name="font_serif">Serif</string>
     <string name="font_monospace">Monospace</string>
@@ -378,21 +387,21 @@
 
     <!-- Heading: home screen, dock, app drawer and folders -->
     <string name="menu_screens">Screens</string>
-    <!-- Heading: icons, colours and themes, system bars and animation -->
+    <!-- Heading: icons, colors and themes, system bars and animation -->
     <string name="menu_appearance">Appearance</string>
     <!-- Heading: gestures, search, menus and notifications -->
-    <string name="menu_using">Behaviour</string>
+    <string name="menu_using">Behavior</string>
     <string name="page_icons_about">Icon pack, shape, style, size, names</string>
-    <string name="page_colours">Colours and themes</string>
-    <string name="page_colours_about">Themes, wallpaper colours, glass, dark mode</string>
+    <string name="page_colours">Colors and themes</string>
+    <string name="page_colours_about">Themes, wallpaper colors, glass, dark mode</string>
     <string name="page_wallpaper_about">Mira\'s own, your photos, other apps</string>
     <string name="page_bars">System bars and animation</string>
     <string name="page_bars_about">Status bar, navigation bar, screen, speed</string>
-    <string name="page_menu_about">What it shows, and its colour</string>
+    <string name="page_menu_about">What it shows, and its color</string>
     <string name="page_badges_about">Style, position, size</string>
     <string name="page_cards_about">Your own, weather and map, media controls</string>
     <string name="page_help">Help and about</string>
-    <string name="page_help_about">Report a problem, Android versions, licence</string>
+    <string name="page_help_about">Report a problem, Android versions, license</string>
     <!-- A setting and its value, such as Rows: 5 -->
     <string name="name_and_value">%1$s: %2$s</string>
     <!-- In the settings\' search. %1$s is another setting that has to be changed before this one shows -->
@@ -400,10 +409,10 @@
     <!-- Read aloud after the name of the option that is chosen -->
     <string name="chosen">chosen</string>
     <string name="look">Look</string>
-    <string name="behaviour">Behaviour</string>
+    <string name="behaviour">Behavior</string>
     <!-- Heading: what may change the layout of the home screen -->
     <string name="changes">Changes</string>
-    <string name="colours">Colours</string>
+    <string name="colours">Colors</string>
     <string name="edges">Edge padding</string>
     <string name="space_around_icons">Padding</string>
     <string name="corners">Corners</string>
@@ -416,16 +425,16 @@
     <string name="extra_rows">Suggestions</string>
     <string name="background_and_cards">Background and cards</string>
     <string name="opening_and_closing">Animations</string>
-    <string name="shape_and_colour">Shape and colour</string>
+    <string name="shape_and_colour">Shape and color</string>
     <string name="status_bar">Status bar</string>
     <string name="nav_bar">Navigation bar</string>
     <string name="web">Web</string>
     <!-- Heading: contacts, calendar, sums and so on -->
     <string name="search_finds">Results</string>
     <string name="keyboard">Keyboard</string>
-    <string name="night_colours">Dark mode colours</string>
-    <!-- Which colours the settings themselves have -->
-    <string name="settings_colours">Match Settings colours to theme</string>
+    <string name="night_colours">Dark mode colors</string>
+    <!-- Which colors the settings themselves have -->
+    <string name="settings_colours">Match Settings colors to theme</string>
     <string name="settings_colours_theme">From my theme</string>
     <string name="settings_colours_wallpaper">From the wallpaper</string>
     <string name="settings_colours_mira">Mira</string>
@@ -448,10 +457,10 @@
     <string name="placement_widget">Only as a widget</string>
     <string name="placement_above">Above dock</string>
     <string name="placement_below">Below dock</string>
-    <string name="colour">Colour</string>
-    <string name="badge_colour">Badge colour</string>
-    <string name="badge_text_colour">Number and icon colour</string>
-    <string name="outline_colour">Outline colour</string>
+    <string name="colour">Color</string>
+    <string name="badge_colour">Badge color</string>
+    <string name="badge_text_colour">Number and icon color</string>
+    <string name="outline_colour">Outline color</string>
     <string name="corner_radius">Corner radius</string>
     <string name="scrolling">Scrolling</string>
     <string name="scroll_direction">Scroll direction</string>
@@ -464,7 +473,7 @@
     <string name="page_indicator">Page indicator</string>
     <string name="indicator_dots">Dots</string>
     <string name="line">Line</string>
-    <string name="indicator_color">Indicator colour</string>
+    <string name="indicator_color">Indicator color</string>
     <string name="show_dock">Show dock</string>
     <string name="icons_per_page">Icons per page</string>
     <string name="pages">Pages</string>
@@ -492,6 +501,8 @@
     <string name="missing_apps_about">Show missing apps from an import. Folders and tabs show them faded. Tap one to install it</string>
     <string name="hide_apps">Hide apps</string>
     <string name="show_tabs">Show tabs</string>
+    <string name="isolate_tabs">Isolate tabs</string>
+    <string name="isolate_tabs_about">Swiping sideways stays in the tab you are in. Tap a tab to go to it</string>
     <!-- A tab in the app drawer that lists widgets -->
     <string name="widgets_tab">Widgets tab</string>
     <string name="widgets_tab_about">A tab with all widgets. Tap one to add it, or hold and drag it to a page</string>
@@ -512,7 +523,7 @@
     <string name="style_list">List</string>
     <string name="card_background">Show apps on a card</string>
     <string name="card_each">Separate card for each app</string>
-    <string name="card_color">Card colour</string>
+    <string name="card_color">Card color</string>
     <string name="open_keyboard">Open the keyboard with the drawer</string>
     <string name="fast_scrollbar">Fast scrollbar</string>
     <string name="opening_animation">Opening animation</string>
@@ -549,7 +560,7 @@
     <string name="preview_large_ring">Large ring</string>
     <string name="preview_first">First app</string>
     <string name="background_shape">Folder shape</string>
-    <string name="background_color">Background colour</string>
+    <string name="background_color">Background color</string>
     <string name="window">Window</string>
     <string name="open_folder">Open folder</string>
     <string name="full_screen">Full screen</string>
@@ -568,7 +579,7 @@
     <string name="frames_none_note">Your icon pack brings no frames, so icons take on your icon shape.</string>
     <string name="shape_fill">Enlarged to fill the icon shape</string>
     <string name="frame_none">None, except around older icons</string>
-    <string name="frame_match">Solid colour fill</string>
+    <string name="frame_match">Solid color fill</string>
     <string name="frame_pack">The icon pack\'s own frame</string>
     <!-- Continues the picture of an icon past its edges, so that it fills a frame of another shape -->
     <string name="fill">Content-aware fill</string>
@@ -589,7 +600,7 @@
     <string name="fill_paper">Background for transparent icons</string>
     <string name="fill_paper_pale">A pale tint of the icon</string>
     <string name="fill_paper_pack">The icon pack\'s frame</string>
-    <string name="fill_paper_color">A colour you choose</string>
+    <string name="fill_paper_color">A color you choose</string>
     <string name="fill_each_app">One icon looks wrong? Hold it in the app drawer, tap "Edit" and turn the fill off for that app.</string>
     <!-- %1$s is a number of seconds, such as 0.35 -->
     <string name="fill_time">About %1$s s for each icon on this phone. It happens once, in the background.</string>
@@ -600,7 +611,7 @@
     <string name="icon_shape">Icon shape</string>
     <string name="reshape_how">How to reshape them</string>
     <string name="reshape_older">Reshape legacy icons</string>
-    <string name="even_sizes">Normalise icon sizes</string>
+    <string name="even_sizes">Normalize icon sizes</string>
     <string name="themed_icons">Themed icons</string>
     <string name="theme_all_icons">Theme every app</string>
     <string name="theme_all_icons_about">Apps without a themed icon get one made from their usual icon. When off, those stay as they are</string>
@@ -741,12 +752,12 @@
     <string name="bottom_right">Bottom-right corner</string>
     <string name="bottom_left">Bottom-left corner</string>
     <string name="size">Badge size</string>
-    <string name="match_icon">Match badge colour to the icon</string>
+    <string name="match_icon">Match badge color to the icon</string>
     <string name="badge_menu">Notifications in the long-press menu</string>
     <string name="badge_menu_about">Hold an app to read its notifications</string>
     <string name="count_ongoing">Include ongoing notifications</string>
 
-    <!-- Settings: themes. A theme is a look: colours, shapes and icon style, not the apps or where they are -->
+    <!-- Settings: themes. A theme is a look: colors, shapes and icon style, not the apps or where they are -->
     <string name="page_themes">Themes</string>
     <string name="save_look">Save current look as theme</string>
     <string name="save_wallpaper">Save the wallpaper too</string>
@@ -766,7 +777,7 @@
     <!-- %1$s is a person or an app -->
     <string name="theme_by">By %1$s</string>
     <string name="theme_preview">Preview of the theme</string>
-    <string name="theme_changes">Changes colours, shapes and icons. Your apps, folders and layout stay as they are.</string>
+    <string name="theme_changes">Changes colors, shapes and icons. Your apps, folders and layout stay as they are.</string>
     <string name="theme_try">Try it on your home screen</string>
     <string name="theme_add_wallpaper">Add a wallpaper</string>
     <string name="theme_change_wallpaper">Change the wallpaper</string>
@@ -780,8 +791,8 @@
     <string name="clock_seconds_about">Moves only while you can see it. Battery saver hides it</string>
     <string name="clock_light">Clock, light</string>
     <string name="clock_dark">Clock, dark</string>
-    <!-- An app icon that shows the weather, on a ground that changes colour with it -->
-    <string name="weather_icon_sky">Weather, colours of the sky</string>
+    <!-- An app icon that shows the weather, on a ground that changes color with it -->
+    <string name="weather_icon_sky">Weather, colors of the sky</string>
     <string name="weather_icon_light">Weather, light</string>
     <string name="weather_icon_dark">Weather, dark</string>
     <!-- An app icon that is the picture of a weather icon pack, with no ground behind it and no temperature -->
@@ -889,7 +900,7 @@
     <string name="theme_blossom">Blossom</string>
     <string name="theme_lagoon">Lagoon</string>
     <string name="theme_neon">Neon</string>
-    <!-- Variants of the theme Neon, by the colour of its icons -->
+    <!-- Variants of the theme Neon, by the color of its icons -->
     <string name="variant_cyan">Cyan</string>
     <string name="variant_yellow">Yellow</string>
     <string name="variant_pink">Pink</string>
@@ -900,28 +911,28 @@
     <string name="missing_shape_same">Same as other icons</string>
     <string name="icon_style">Icon style</string>
     <string name="icon_style_normal">As the apps have them</string>
-    <string name="icon_style_glyph">One colour</string>
+    <string name="icon_style_glyph">One color</string>
     <string name="icon_style_liquid">Liquid glass</string>
     <string name="icon_style_glass">Smoky glass</string>
-    <string name="icon_style_glass_color">Coloured glass</string>
-    <string name="icon_tile">Icon background colour</string>
-    <string name="icon_glyph">Icon colour</string>
-    <string name="icon_many">Backgrounds in several colours</string>
-    <string name="icon_many_about">Each icon gets the one closest to its own colour</string>
-    <string name="icon_many_n">Background colour %1$d</string>
+    <string name="icon_style_glass_color">Colored glass</string>
+    <string name="icon_tile">Icon background color</string>
+    <string name="icon_glyph">Icon color</string>
+    <string name="icon_many">Backgrounds in several colors</string>
+    <string name="icon_many_about">Each icon gets the one closest to its own color</string>
+    <string name="icon_many_n">Background color %1$d</string>
     <string name="glass">Glass effect</string>
-    <string name="glass_about">A bright edge and a sheen on the dock, folders, search bar and menus. Works best with see-through colours</string>
+    <string name="glass_about">A bright edge and a sheen on the dock, folders, search bar and menus. Works best with see-through colors</string>
     <string name="glass_seen">Let glass see your wallpaper</string>
     <string name="glass_seen_about">When you have a new wallpaper, Mira hides its icons for a moment and takes a picture of it, so that glass can bend it. The picture stays on your phone. Needs accessibility</string>
     <string name="glass_paper">Choose your wallpaper in Mira</string>
     <string name="glass_paper_about">Glass can then bend it at its edges. Android does not let Mira see a wallpaper that was set elsewhere.</string>
-    <string name="search_field">Search field colour</string>
+    <string name="search_field">Search field color</string>
     <string name="color_automatic">Automatic</string>
     <string name="color_unreadable">Hard to read on this wallpaper, so Mira uses black or white</string>
-    <string name="night_colors">Individual dark mode colours</string>
-    <string name="night_colors_about">Whatever has none uses the background colour above. Fully see-through means automatic</string>
+    <string name="night_colors">Individual dark mode colors</string>
+    <string name="night_colors_about">Whatever has none uses the background color above. Fully see-through means automatic</string>
     <string name="drawer_search_field">Drawer search field</string>
-    <!-- In a list of what can have a colour in dark mode: the card or cards that apps lie on in the drawer -->
+    <!-- In a list of what can have a color in dark mode: the card or cards that apps lie on in the drawer -->
     <string name="drawer_card">Cards in the app drawer</string>
     <string name="folder_icons">Folder icons</string>
 
@@ -1061,8 +1072,8 @@
         <item quantity="other">Remove this page and the %1$d items on it?</item>
     </plurals>
     <plurals name="note_unsupported">
-        <item quantity="one">%1$d item of a type Mira does not recognise was skipped.</item>
-        <item quantity="other">%1$d items of a type Mira does not recognise were skipped.</item>
+        <item quantity="one">%1$d item of a type Mira does not recognize was skipped.</item>
+        <item quantity="other">%1$d items of a type Mira does not recognize were skipped.</item>
     </plurals>
     <plurals name="note_lost_links">
         <item quantity="one">%1$d link between drawer folders could not be followed.</item>
@@ -1093,7 +1104,7 @@
     <string name="match_home_size">Match home screen icon size</string>
     <string name="widget_radius">Widget corner radius</string>
     <string name="widget_style">Look of other apps\' widgets</string>
-    <string name="widget_style_about">Backgrounds, writing and symbols take on the colours of your folders. A widget without a background does not get one. With glass, small drawings such as those of the weather are made of glass too. Photos stay as they are, and so do widgets that are drawn as one picture. To choose for one widget alone, hold it.</string>
+    <string name="widget_style_about">Backgrounds, writing and symbols take on the colors of your folders. A widget without a background does not get one. With glass, small drawings such as those of the weather are made of glass too. Photos stay as they are, and so do widgets that are drawn as one picture. To choose for one widget alone, hold it.</string>
     <string name="widget_style_own">As the app made it</string>
     <string name="widget_style_theme">Match the theme</string>
     <string name="widget_style_same">Same as in settings (%1$s)</string>
@@ -1144,12 +1155,12 @@
     <string name="pull_down">Pull-down action</string>
     <string name="pull_close">Closes the drawer</string>
     <string name="pull_search">Starts a search</string>
-    <string name="match_window">Match open folder colour</string>
-    <string name="grey_behind">Grey out the background</string>
+    <string name="match_window">Match open folder color</string>
+    <string name="grey_behind">Gray out the background</string>
     <string name="icon_shadow">Icon shadow</string>
-    <string name="wallpaper_colors">Colours from the wallpaper</string>
-    <string name="wallpaper_colours">Wallpaper colours</string>
-    <string name="wallpaper_colors_about">Drawer, folders, search and menus take on the wallpaper\'s main colour. How light or dark they are stays as you set it</string>
+    <string name="wallpaper_colors">Colors from the wallpaper</string>
+    <string name="wallpaper_colours">Wallpaper colors</string>
+    <string name="wallpaper_colors_about">Drawer, folders, search and menus take on the wallpaper\'s main color. How light or dark they are stays as you set it</string>
     <string name="clock">Status bar clock</string>
     <string name="clock_show">Shown</string>
     <string name="clock_home">Hidden on the home screen</string>
@@ -1179,8 +1190,8 @@
     <string name="clear_search">Clear search</string>
     <string name="search_window">Show search as a window</string>
     <string name="search_cards">Show results on cards</string>
-    <string name="parcels">Parcel tracking</string>
-    <string name="parcels_about">Recognises tracking numbers of UPS, FedEx, USPS, DHL and international post</string>
+    <string name="parcels">Package tracking</string>
+    <string name="parcels_about">Recognizes tracking numbers of UPS, FedEx, USPS, DHL and international mail</string>
     <string name="track_parcel">Track with %1$s</string>
     <string name="search_engines">Search engines</string>
     <string name="main_engine">Main search engine</string>
@@ -1206,7 +1217,7 @@
     <string name="suggest_address">Address for suggestions (optional)</string>
     <string name="suggestions">Suggestions while you type</string>
     <string name="suggestions_on">What you type is sent to %1$s</string>
-    <string name="suggestions_tells">Mira will go online for this.\n\nWhat you type into the search is sent to %1$s as you type, and it answers with searches that others have made. It also sees your IP address, as every website does.\n\nThis goes for anything you search for, apps too. Mira leaves out what looks like a phone or parcel number or an address, and sends nothing else.</string>
+    <string name="suggestions_tells">Mira will go online for this.\n\nWhat you type into the search is sent to %1$s as you type, and it answers with searches that others have made. It also sees your IP address, as every website does.\n\nThis goes for anything you search for, apps too. Mira leaves out what looks like a phone or package number or an address, and sends nothing else.</string>
     <string name="site_icon">Get it from the site</string>
     <string name="site_icon_tells">Mira can ask %1$s for its icon. It goes online for that once, now. The site sees your IP address, as when you visit it.\n\nOr choose an icon on your phone.</string>
     <string name="no_site_icon">No icon found there. Are you online?</string>
@@ -1217,7 +1228,7 @@
     <string name="shape_custom">Each corner its own way</string>
     <string name="shape_cut">Cut off</string>
     <!-- One of the feed providers: the page that Mira has itself -->
-    <string name="feed_own">Inbuilt</string>
+    <string name="feed_own">Built-in</string>
     <!-- The name under an icon that shows what a setting does and belongs to no app -->
     <string name="example">Example</string>
     <string name="sample_notice">New message</string>
@@ -1312,7 +1323,7 @@
     <string name="why_network">See whether you are on Wi-Fi, for cards that are only shown then. Mira cannot see which Wi-Fi it is.</string>
     <string name="online_about">Each of these is off until you agree to it, and gets something new only while you look at it.</string>
     <string name="weather">Weather</string>
-    <string name="weather_tells">Mira will go online for this.\n\nIt gets the forecast from Open-Meteo, a free service. Open-Meteo is told the name you search for and the place you choose, to about a kilometre, and sees your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
+    <string name="weather_tells">Mira will go online for this.\n\nIt gets the forecast from Open-Meteo, a free service. Open-Meteo is told the name you search for and the place you choose, to about a kilometer, and sees your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
     <!-- Where the weather comes from, as a setting: "Weather from: The internet" -->
     <string name="weather_from">Weather from</string>
     <string name="from_online">The internet</string>
@@ -1349,7 +1360,7 @@
     <string name="go_online">Go online</string>
     <string name="stay_offline">Turn off</string>
     <string name="choose_place">Choose a place</string>
-    <string name="place_hint">Town or postcode</string>
+    <string name="place_hint">City or ZIP code</string>
     <!-- Above the list of places found. GeoNames asks to be named. -->
     <string name="place_source">Places from GeoNames</string>
     <string name="no_answer">No answer. Are you online?</string>
@@ -1403,4 +1414,62 @@
         <item quantity="one">%1$d app shortcut</item>
         <item quantity="other">%1$d app shortcuts</item>
     </plurals>
+    <string name="look_neon">Neon sign</string>
+    <string name="look_tubes">Neon lines</string>
+    <string name="look_ink">Only the symbols</string>
+    <string name="look_lines">Line drawing</string>
+    <string name="look_pastel">Pastels at night</string>
+    <string name="look_leather">Leather</string>
+    <string name="look_wood">Wood</string>
+    <string name="look_stone">Stone</string>
+    <string name="look_metal">Metal</string>
+    <string name="look_paper">Paper</string>
+    <string name="look_vintage">Vintage</string>
+    <string name="look_wallpaper">From the wallpaper</string>
+    <string name="icon_style_studio">Your own design</string>
+    <string name="icon_studio">Icon studio</string>
+    <string name="icon_studio_about">Design your own icons: backgrounds, outlines, glow, textures and colors</string>
+    <string name="studio_start">Start from</string>
+    <string name="studio_start_about">Ready-made designs you can change</string>
+    <string name="studio_surprise">Surprise me</string>
+    <string name="studio_surprise_about">Mixes a new design. Tap again for another one.</string>
+    <string name="studio_keep">Whole icon as it is</string>
+    <string name="studio_many">Several colors</string>
+    <string name="studio_own">The icon\'s main color</string>
+    <string name="studio_deep">Dark shade of the icon\'s color</string>
+    <string name="studio_pale">Light shade of the icon\'s color</string>
+    <string name="studio_symbol">Symbol</string>
+    <string name="studio_own_colors">Its own colors</string>
+    <string name="studio_like_tile">Same as the background</string>
+    <string name="studio_size">Symbol size</string>
+    <string name="studio_lines">Only the outlines</string>
+    <string name="studio_relief">Effect</string>
+    <string name="studio_flat">Flat</string>
+    <string name="studio_raised">Raised</string>
+    <string name="studio_carved">Carved in</string>
+    <string name="studio_glow">Glow</string>
+    <string name="studio_depth">Strength of the effect</string>
+    <string name="studio_edge">Edge</string>
+    <string name="studio_line">Line</string>
+    <string name="studio_texture">Texture</string>
+    <string name="studio_fabric">Fabric</string>
+    <string name="studio_where">Used on</string>
+    <string name="studio_both">Background and symbol</string>
+    <string name="studio_only_tile">Only the background</string>
+    <string name="studio_only_symbol">Only the symbol</string>
+    <string name="studio_grain">Coarseness</string>
+    <string name="studio_strength">Strength</string>
+    <string name="studio_filter">Color filter</string>
+    <string name="filter_pastel">Pastel</string>
+    <string name="filter_vivid">Vivid</string>
+    <string name="filter_mono">Black and white</string>
+    <string name="filter_invert">Inverted</string>
+    <string name="filter_sunset">Sunset</string>
+    <string name="filter_forest">Forest</string>
+    <string name="filter_ice">Ice</string>
+    <string name="filter_candy">Candy</string>
+    <string name="theme_studio">Theme studio</string>
+    <string name="theme_studio_about">Put together a look of your own and save it as a theme</string>
+    <string name="one_color">One color for everything</string>
+    <string name="one_color_about">Colors the app drawer, folders, menus and search in shades of it</string>
 </resources>

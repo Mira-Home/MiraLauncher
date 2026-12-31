@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The same as in values/strings.xml, for every text that values-en-rUS has. Without this file, Android gives British phones the American texts, as those are then the only ones marked as English. -->
+<!-- British English, for everyone outside the United States. Only the texts that are spelled or worded differently there; all others come from values/strings.xml. -->
 <resources>
     <string name="gesture_rotate_ccw">Rotate counter-clockwise</string>
     <string name="label_color">Label colour</string>
@@ -53,4 +53,19 @@
     <string name="place_hint">Town or postcode</string>
     <string name="feed_own">Inbuilt</string>
     <string name="widget_style_about">Backgrounds, writing and symbols take on the colours of your folders. A widget without a background does not get one. With glass, small drawings such as those of the weather are made of glass too. Photos stay as they are, and so do widgets that are drawn as one picture. To choose for one widget alone, hold it.</string>
+    <string name="color_copy">Copy colour</string>
+    <string name="color_paste">Paste colour</string>
+    <string name="color_paste_none">There is no colour on the clipboard.</string>
+    <string name="colors_basic">Basic colours</string>
+    <string name="icon_studio_about">Design your own icons: backgrounds, outlines, glow, textures and colours</string>
+    <string name="studio_many">Several colours</string>
+    <string name="studio_own">The icon\'s main colour</string>
+    <string name="studio_deep">Dark shade of the icon\'s colour</string>
+    <string name="studio_pale">Light shade of the icon\'s colour</string>
+    <string name="studio_own_colors">Its own colours</string>
+    <string name="studio_filter">Colour filter</string>
+    <string name="one_color">One colour for everything</string>
+    <string name="one_color_about">Colours the app drawer, folders, menus and search in shades of it</string>
+    <string name="fill_border">Inbuilt borders</string>
+    <string name="themes_ready">Inbuilt themes</string>
 </resources>

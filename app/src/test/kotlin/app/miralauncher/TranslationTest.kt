@@ -58,15 +58,14 @@ class TranslationTest {
             assertTrue("$lang: $k should say \"$name\": $text", text.contains(name, ignoreCase = true)) }
     }
 
-    /** American English has only the texts that differ. A new text with "colour" in it, or a changed one, needs its line there too. */
-    @Test fun americanEnglishFollowsEnglish() {
-        val words = listOf("colour" to "color", "grey" to "gray", "behaviour" to "behavior", "licence" to "license", "normalise" to "normalize", "recognise" to "recognize",
-            "counter-clockwise" to "counterclockwise", "parcel tracking" to "package tracking", "parcel number" to "package number", "kilometre" to "kilometer", "Town or postcode" to "City or ZIP code", "international post" to "international mail", "inbuilt" to "built-in")
-        fun american(t: String) = words.fold(t) { s, (a, b) -> s.replace(Regex(a, RegexOption.IGNORE_CASE)) { if (it.value[0].isUpperCase()) b.replaceFirstChar(Char::uppercase) else b } }
-        val wanted = english.mapValues { american(it.value) }; val us = texts(File(res, "values-en-rUS/strings.xml"))
-        val differ = wanted.filter { (k, v) -> v != english[k] }.keys.map { it.substringBefore('/') }.toSet()
-        assertEquals(wanted.filterKeys { it.substringBefore('/') in differ }.toSortedMap(), us.toSortedMap())
-        // Android shows the American texts on every phone set to English, unless the British ones are marked as English too.
-        assertEquals(english.filterKeys { it.substringBefore('/') in differ }.toSortedMap(), texts(File(res, "values-en-rGB/strings.xml")).toSortedMap())
+    /** British English has only the texts that differ. A new text with "color" in it, or a changed one, needs its line there too. */
+    @Test fun britishEnglishHasOnlyWhatDiffers() {
+        val words = listOf("color" to "colour", "gray" to "grey", "behavior" to "behaviour", "normalize" to "normalise", "recognize" to "recognise", "counterclockwise" to "counter-clockwise", "package tracking" to "parcel tracking",
+            "package number" to "parcel number", "kilometer" to "kilometre", "City or ZIP code" to "Town or postcode", "international mail" to "international post", "built-in" to "inbuilt", "license" to "licence")
+        fun british(t: String) = words.fold(t) { s, (a, b) -> s.replace(Regex(a, RegexOption.IGNORE_CASE)) { if (it.value[0].isUpperCase()) b.replaceFirstChar(Char::uppercase) else b } }
+        for ((k, v) in english) for ((_, b) in words) assertTrue("$k: \"$b\" is British, and belongs in values-en-rGB", !v.contains(b, true))
+        val wanted = english.mapValues { british(it.value) }; val differ = wanted.filter { (k, v) -> v != english[k] }.keys.map { it.substringBefore('/') }.toSet()
+        assertEquals(wanted.filterKeys { it.substringBefore('/') in differ }.toSortedMap(), texts(File(res, "values-en-rGB/strings.xml")).toSortedMap())
+        assertEquals("one file is enough", listOf("values-en-rGB"), res.list().orEmpty().filter { it.startsWith("values-en") })
     }
 }
