@@ -1,13 +1,16 @@
 """Does Mira's main thread ever stand still while its own wallpaper comes and goes? If so, where does every thread stand?"""
 import os, subprocess, sys, time, re
-P = 'app.miralauncher'; part = sys.argv[1]; glass = 'glass' in part; os.makedirs('out', exist_ok=True)
+P = 'app.miralauncher'; part = sys.argv[1]; apk = 'earlier.apk' if 'old' in part else 'mira.apk'; glass = 'glass' in part; os.makedirs('out', exist_ok=True)
 def adb(*a, t=120):
     try: return subprocess.run(['adb', *a], capture_output=True, text=True, errors='replace', timeout=t).stdout
     except subprocess.TimeoutExpired: return 'TIMEOUT'
 sh = lambda c, t=120: adb('shell', c, t=t)
 log = open('out/hang.txt', 'w')
 def say(*a): print(*a, flush=True); print(*a, file=log, flush=True)
-adb('root'); time.sleep(4); adb('wait-for-device'); say(adb('install', '-r', '-g', 'mira.apk').strip(), adb('install', '-r', '-g', 'tests.apk').strip()); sh('logcat -G 8M')
+adb('root'); time.sleep(4); adb('wait-for-device'); say(adb('install', '-r', '-g', apk).strip(), adb('install', '-r', '-g', 'tests.apk').strip()); sh('logcat -G 8M')
+if 'fill' in part:
+    for i in range(3): say(part, sh(f'am instrument -w -e class {P}.WallpaperPhoneTest#aWallpaperThatWaitsStopsNothingElse {P}.test/androidx.test.runner.AndroidJUnitRunner', t=180)[-900:])
+    sys.exit()
 begin = time.time(); hung = runs = 0
 while time.time() - begin < 38 * 60:
     runs += 1; sh('logcat -c'); left = int((38 * 60 - (time.time() - begin)) / 60) + 1
