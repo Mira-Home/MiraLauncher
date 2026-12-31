@@ -8,7 +8,11 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
+import android.view.View
+import android.view.ViewGroup
 import androidx.core.graphics.createBitmap
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -195,11 +199,14 @@ class WallpaperPhoneTest {
         assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
         app.startActivity(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         val title = By.text(app.str(R.string.wallpaper_moving)); assertTrue(device.wait(Until.hasObject(By.pkg(app.packageName).depth(0)), 15_000)); device.waitForIdle()
-        fun high() = device.findObject(title)?.visibleBounds?.top ?: device.displayHeight
-        for (i in 0 until 12) { if (high() < device.displayHeight * 4 / 10) break; device.swipe(device.displayWidth / 2, device.displayHeight * 7 / 10, device.displayWidth / 2, device.displayHeight * 5 / 10, 40); device.waitForIdle(); Thread.sleep(300) }
-        val top = high(); assertTrue("not found", top < device.displayHeight / 2); Thread.sleep(4000)
-        val a = screen("tiles"); Thread.sleep(1500); val runs = moved(a, screen("tiles-later"), top, minOf(a.height * 9 / 10, top + a.height * 4 / 10)); assertTrue("they do not move: $runs", runs > .01f)
-        device.executeShellCommand("settings put global animator_duration_scale 0"); Thread.sleep(2500); val b = screen("tiles-calm"); Thread.sleep(1500); val calm = moved(b, screen("tiles-calm-later"), top, minOf(a.height * 9 / 10, top + a.height * 4 / 10)); assertTrue("they move although animations are off: $calm", calm < .003f)
+        fun list(v: View): RecyclerView? = if (v is RecyclerView) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { list(g.getChildAt(it)) } }
+        val rows = onMain { list(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single { it is SettingsScreen }.window.decorView)!! }
+        fun to(n: Int) { onMain { (rows.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(n, 0) }; device.waitForIdle() }
+        val n = (0 until onMain { rows.adapter!!.itemCount }).firstOrNull { to(it); device.hasObject(title) }; if (n == null) screen("failed-tiles"); to(n!! + 1); Thread.sleep(4000)
+        // Whatever the size of the screen, some of them are in this part of it.
+        fun part(a: Bitmap, b: Bitmap) = moved(a, b, a.height / 4, a.height * 9 / 10)
+        val a = screen("tiles"); Thread.sleep(1500); val runs = part(a, screen("tiles-later")); assertTrue("they do not move: $runs", runs > .01f)
+        device.executeShellCommand("settings put global animator_duration_scale 0"); Thread.sleep(2500); val b = screen("tiles-calm"); Thread.sleep(1500); val calm = part(b, screen("tiles-calm-later")); assertTrue("they move although animations are off: $calm", calm < .003f)
     }
 
     /** Mira's own live wallpaper moves, stands still in battery saver, and shows another as soon as it is chosen. */

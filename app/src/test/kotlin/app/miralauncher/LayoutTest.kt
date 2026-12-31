@@ -78,9 +78,12 @@ class LayoutTest {
 
     @Test fun mirasOwnColoursUnlessSomethingElseIsSet() {
         assertNull("nothing changed", Shades.of(app))
-        p[P.drawerColor] = 0xFF102030.toInt(); assertEquals(0xFF102030.toInt(), Shades.of(app)!!.page.ground)
+        p[P.drawerColor] = 0xFFE0F0D0.toInt(); assertEquals(0xFFE0F0D0.toInt(), Shades.of(app)!!.page.ground)
+        val rest = listOf(P.searchColor, P.folderBackground, P.popupColor); p[P.drawerColor] = 0xFF102030.toInt(); assertFalse("the drawer alone does not turn it", Shades.of(app)!!.page.dark)
+        for (x in rest) p[x] = 0xFF1A2447.toInt(); assertEquals(0xFF102030.toInt(), Shades.of(app)!!.page.ground)
         p[P.settingsColors] = "MIRA"; assertNull(Shades.of(app))
-        p[P.settingsColors] = "THEME"; p[P.drawerColor] = 0x10000000; p[P.drawerCell.labelColor] = Color.WHITE; assertTrue("solid, and dark for the light names", Shades.of(app)!!.page.run { dark && Color.alpha(ground) == 255 })
+        p[P.settingsColors] = "THEME"; p[P.drawerColor] = 0x10000000; p[P.drawerCell.labelColor] = Color.WHITE; assertTrue("solid, and dark as the rest", Shades.of(app)!!.page.run { dark && Color.alpha(ground) == 255 })
+        for (x in rest) p[x] = x.default; assertTrue("light as the rest, with dark words", Shades.of(app)!!.page.run { !dark && Color.alpha(ground) == 255 && ColorUtils.calculateContrast(text, ground) >= 4.5 })
     }
 
     @Test fun whateverIsChosenCanBeRead() {
@@ -108,8 +111,8 @@ class LayoutTest {
 
     @Test fun aNewColourShowsAtOnceAndTheUserStaysWhereTheyAre() {
         ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "drawer")).use { s ->
-            s.onActivity { settle(); assertNull(it.shades); p[P.drawerColor] = 0xFF102030.toInt(); settle() }
-            s.onActivity { settle(); assertEquals(0xFF102030.toInt(), it.shades!!.page.ground); assertEquals(app.getString(R.string.action_app_drawer), it.title) }
+            s.onActivity { settle(); assertNull(it.shades); p[P.drawerColor] = 0xFFE0F0D0.toInt(); settle() }
+            s.onActivity { settle(); assertEquals(0xFFE0F0D0.toInt(), it.shades!!.page.ground); assertEquals(app.getString(R.string.action_app_drawer), it.title) }
         }
     }
 

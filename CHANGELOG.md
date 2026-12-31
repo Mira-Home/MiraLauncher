@@ -57,6 +57,7 @@ lines that were added since the one before it, and a release lists all of its se
 - With shapes matched to the icon pack, folders and other icons had ragged edges.
 - On Android 14, a widget that has something to ask before you can use it, such as which account or city, could not be added.
 - On Android 12, a moving wallpaper could stand still after you set it.
+- Mira could crash if you changed from its moving wallpaper to another one very quickly.
 - An address you paste for a search engine of your own no longer gets a second "https://" in front.
 - A light or see-through background for the app drawer turned the settings and their windows light, even in dark mode. They now follow the rest of your colors.
 - With an icon style, icons in one color with thin lines, such as a Sudoku grid, had a glow along their lines.

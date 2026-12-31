@@ -195,6 +195,11 @@ class AliveTest {
         }
     }
 
+    /** Whoever hangs one after the other quickly can have Android end one that has not begun. */
+    @Test fun oneThatNeverBeganCanEnd() {
+        val s = Robolectric.buildService(MovingPaper::class.java).create().get(); s.onCreateEngine().onDestroy()
+    }
+
     @Test fun whatDoesNotMoveIsNoFilm() {
         val f = File(app.cacheDir, "still.png").apply { outputStream().use { Wallpapers.paint(Wallpapers.RETRO, 30, 40).compress(Bitmap.CompressFormat.PNG, 100, it) } }
         assertThrows(java.io.IOException::class.java) { Film.take(app, Uri.fromFile(f)) }

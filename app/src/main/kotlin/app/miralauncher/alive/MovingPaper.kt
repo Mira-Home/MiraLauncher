@@ -36,14 +36,15 @@ class MovingPaper : WallpaperService() {
     override fun onCreateEngine(): Engine = Moving()
 
     inner class Moving : Engine() {
-        private var play: Play? = null; private var wide = 0; private var tall = 0; private var seen = false
+        private var play: Play? = null; private var wide = 0; private var tall = 0; private var seen = false; private var hears = false
         private val saver = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = go() }
 
         override fun onCreate(holder: SurfaceHolder) {
             super.onCreate(holder); setOffsetNotificationsEnabled(false); all += this
-            registerReceiver(saver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+            registerReceiver(saver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)); hears = true
         }
-        override fun onDestroy() { all -= this; unregisterReceiver(saver); end(); super.onDestroy() }
+        // If another wallpaper follows at once, this one can end before it has begun.
+        override fun onDestroy() { all -= this; if (hears) { hears = false; unregisterReceiver(saver) }; end(); super.onDestroy() }
         override fun onSurfaceChanged(h: SurfaceHolder, format: Int, w: Int, t: Int) { super.onSurfaceChanged(h, format, w, t); if (play == null || w != wide || t != tall) { wide = w; tall = t; open() } }
         override fun onSurfaceDestroyed(h: SurfaceHolder) { end(); wide = 0; tall = 0; super.onSurfaceDestroyed(h) }
         override fun onVisibilityChanged(visible: Boolean) { seen = visible; go() }
@@ -69,6 +70,10 @@ class MovingPaper : WallpaperService() {
     internal interface Play {
         /** [seen]: whether anyone can see it. [moves]: whether it may move. */
         fun run(seen: Boolean, moves: Boolean)
+        /** The last frame is on the screen. Only told where it is one of Mira's own. */
+        fun shown() { }
+        /** Whether Android has not shown the last frame for so long that it is not going to. */
+        val stuck: Boolean get() = false
         /** After this, nothing touches the surface any more. */
         fun end()
     }
@@ -80,6 +85,13 @@ class MovingPaper : WallpaperService() {
         /** How long it has moved so far, and since when it does. */
         private var before = 0L; private var since = 0L; private var moves = false; private var seen = false
         private var mirror: Mirror? = null
+        /**
+         * Since when a frame waits to be shown on a [stage], or 0. The next one has to wait for that: on Mira's own screens, Android's thread that takes a frame in
+         * is also the one that shows it. With no room for another, it would wait for itself, and Android 10 shows none at all after that.
+         */
+        @Volatile private var given = 0L
+        override fun shown() { given = 0 }
+        override val stuck get() = given.let { it != 0L && SystemClock.uptimeMillis() - it > 1500 }
 
         init { on.post { draw = try { make() } catch (_: OutOfMemoryError) { null }; if (seen) frame() } }
 
@@ -88,13 +100,14 @@ class MovingPaper : WallpaperService() {
         private val next = Runnable { frame() }
         private fun frame() {
             val began = SystemClock.uptimeMillis(); val d = draw ?: return
+            if (stage && given != 0L) { on.postDelayed(next, 4); return }
             // Once an hour it begins anew, as the numbers grow less exact the larger they are.
             val t = ((before + if (moves) began - since else 0) % 3_600_000L) / 1000f
             mirror(d, t)
             synchronized(lock) {
                 if (ended || !to.isValid) return
                 val c = try { to.lockHardwareCanvas() } catch (_: RuntimeException) { null }
-                if (c != null) try { d(c, t) } finally { try { to.unlockCanvasAndPost(c) } catch (_: RuntimeException) { } }
+                if (c != null) try { d(c, t) } finally { if (stage) given = SystemClock.uptimeMillis(); try { to.unlockCanvasAndPost(c) } catch (_: RuntimeException) { given = 0 } }
             }
             if (moves) on.postDelayed(next, (1000L / FRAMES - (SystemClock.uptimeMillis() - began)).coerceAtLeast(8))
         }

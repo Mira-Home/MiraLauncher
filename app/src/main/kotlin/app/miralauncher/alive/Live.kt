@@ -87,7 +87,7 @@ internal class LiveTile(c: Context, private val name: String) : View(c), Beat.Mo
  */
 @SuppressLint("ViewConstructor")
 internal class LiveView(c: Context, val what: Film.What, private val glass: Backdrop? = null) : TextureView(c), TextureView.SurfaceTextureListener, Beat.Mover {
-    private var play: MovingPaper.Play? = null; private var to: Surface? = null; private var runs: Pair<Boolean, Boolean>? = null; private var looked = 0L
+    private var play: MovingPaper.Play? = null; private var to: Surface? = null; private var runs: Pair<Boolean, Boolean>? = null; private var looked = 0L; private var again = 0
     override val waits get() = false
     init { surfaceTextureListener = this; isOpaque = false }
 
@@ -96,12 +96,18 @@ internal class LiveView(c: Context, val what: Film.What, private val glass: Back
     // The real one is still behind other apps and on the lock screen.
     override fun onVisibilityAggregated(on: Boolean) { super.onVisibilityAggregated(on); if (glass != null) MovingPaper.covered = on && isAttachedToWindow; go() }
 
-    override fun beat(now: Long): Boolean { if (now - looked >= Beat.LOOK / 4) { looked = now; go() }; return false }
+    override fun beat(now: Long): Boolean {
+        if (now - looked < Beat.LOOK / 4) return false
+        looked = now; go(); val t = surfaceTexture
+        if (play?.stuck == true && runs?.first == true && t != null && again < 3) { again++; onSurfaceTextureAvailable(t, width, height) }
+        return false
+    }
     private fun go() { val p = play ?: return; val now = seen() to !MovingPaper.calm(context); if (now != runs) { runs = now; p.run(now.first, now.second) } }
     private fun end() { play?.end(); play = null; runs = null; to?.release(); to = null }
 
     override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, h: Int) { end(); if (w > 0 && h > 0) { to = Surface(t).also { play = MovingPaper.play(what, it, w, h, glass, stage = true) }; go() } }
     override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) = onSurfaceTextureAvailable(t, w, h)
     override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean { end(); return true }
-    override fun onSurfaceTextureUpdated(t: SurfaceTexture) { if (!isOpaque) isOpaque = true }
+    // It is about to be shown. Once this thread is free again, it has been.
+    override fun onSurfaceTextureUpdated(t: SurfaceTexture) { if (!isOpaque) isOpaque = true; val p = play; post { p?.shown() } }
 }
