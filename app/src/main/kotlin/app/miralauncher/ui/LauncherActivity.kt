@@ -314,7 +314,6 @@ class LauncherActivity : AppCompatActivity() {
         val gathered = !Themes(app).onTrial && (turnGrid() or app.store.gather(app.prefs))
         if (gathered || dirty && edited || Look(this, app.prefs).night != night) rebuild() else if (dirty) root.postDelayed(catchUp, 100)
         applyBars(); bend()
-        Clock.update(this, true)
         feed?.onResume()
         // There may be a backup from which Mira is to have another icon.
         android.os.Looper.myQueue().addIdleHandler { if (!isDestroyed) OwnIcon.wear(app); false }
@@ -439,6 +438,7 @@ class LauncherActivity : AppCompatActivity() {
             app.store.inBox(Box.DESKTOP, s).forEach { put(viewFor(it), it.x, it.y, it.w, it.h, it) }
         })
         indicator = PageIndicator(this, p[P.indicator], look.dots, workspace)
+        workspace.onPage = { clock() }
         workspace.onScroll = { indicator.invalidate(); scrollWallpaper(it) }
 
         dock = PagedView(this).apply { infinite = p[P.dockInfinite]; durationMs = scroll; if (stands) instead = workspace }
@@ -1579,7 +1579,9 @@ class LauncherActivity : AppCompatActivity() {
         // Android would otherwise put a grey strip behind the three buttons.
         if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         c.isAppearanceLightStatusBars = dark; c.isAppearanceLightNavigationBars = dark
+        clock()
     }
+    private fun clock() { if (inFront) Clock.update(this, true, drawer.isOpen, workspace.page == app.prefs[P.defaultPage]) }
 
     /** How far the wallpaper has moved at this page, from 0 at its left to 1 at its right, or null if it stays where it is. */
     private fun movedTo(pos: Float): Float? {

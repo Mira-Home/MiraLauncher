@@ -700,6 +700,8 @@
     <string name="look_before">Antes de %1$s, %2$s</string>
     <string name="style_own_icons">Aplicar o estilo aos ícones personalizados</string>
     <string name="style_own_icons_about">Os ícones que você escolheu à mão também recebem o estilo. Quando desativado, eles ficam como você os escolheu</string>
+    <string name="own_icons_reset">Redefinir ícones personalizados</string>
+    <string name="own_icons_gone">Ícones personalizados redefinidos</string>
     <string name="own_icon">Ícone do Mira</string>
     <string name="own_icon_custom">O seu</string>
     <string name="own_icon_note">Só o Mira mostra o seu próprio ícone. Outros launchers e a lista de apps recentes mostram o último ícone do Mira que você escolheu, porque o Android só deixa os apps alternarem entre os ícones que vêm com eles.</string>
@@ -1001,6 +1003,8 @@
     <string name="wallpaper_colors_about">A gaveta, as pastas, a pesquisa e os menus assumem a cor principal do plano de fundo. O quanto são claros ou escuros continua como você definiu</string>
     <string name="clock">Relógio da barra de status</string>
     <string name="clock_show">Visível</string>
+    <string name="clock_page">Oculto na página padrão</string>
+    <string name="clock_desk">Oculto na tela inicial, visível na gaveta de apps</string>
     <string name="clock_home">Oculto na tela inicial</string>
     <string name="clock_hide">Sempre oculto</string>
     <string name="clock_permission">O Android só permite isso a um app depois de um comando de um computador. Ative a depuração USB, conecte o telefone e execute:\n\n%1$s</string>

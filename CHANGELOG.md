@@ -33,6 +33,8 @@ lines that were added since the one before it, and a release lists all of its se
 - The menus of the app drawer and its tabs have icons.
 - Folders that fill the screen can lie on a card, and lower on the screen, where your thumb reaches them: Settings › Folders › Background.
 - A small arrow above the dock can show that there is something to swipe up: Settings › Gestures and inputs › Arrow above the dock.
+- The status bar clock can be hidden on the default page only, or on the home screen but not in the app drawer.
+- "Reset custom icons" under Settings › Icons gives every app and folder its usual icon again. "Undo" brings yours back.
 - The search bars on the home screen and in the app drawer can be in one color, with the logo and every button in the color of the text.
 - Mira's own page beside the home screen can have a search bar: Settings › Home screen › Feed.
 - Mira takes all of these over from Nova.

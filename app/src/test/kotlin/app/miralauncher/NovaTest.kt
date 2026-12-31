@@ -84,6 +84,7 @@ class NovaTest {
         file("desktop_searchbar_style" to "{false:true:#ffdde2f9:1.0}:true:{APP_SEARCH}:{ASSIST}", "drawer_searchbar_style" to "{false:true:#ffdae2ff:1.0}:true:{APP_SEARCH}:").has(P.searchBarPlain, true).has(P.drawerSearchPlain, true)
         file("folder_window_config" to "IMMERSIVE:255:#ffffffff:24:true:true:3:4:HORIZONTAL:true:true:true").has(P.folderCard, true).has(P.folderLow, true)
         file("folder_window_config" to "WINDOW:255:#ffffffff:24:true:true:3:4:HORIZONTAL:true:false:true").has(P.folderLow, false)
+        for ((theirs, ours) in mapOf("DISABLED" to "SHOW", "ALL" to "HOME", "DESKTOP" to "DESK", "HOMEPAGE" to "PAGE")) file("notification_bar_hide_clock" to theirs).has(P.hideClock, ours)
         file("nova_now" to true, "feed_page_searchbar_config" to "true:0.25:false").has(P.feedParts, P.feedParts.default + "SEARCH")
         export("folder.window.style" to "immersive", "folder.window.card_background" to true, "folder.window.align_bottom" to true, "search.desktop_bar.monochrome" to true, "search.drawer_bar.monochrome" to true, "drawer.open.swipe_indicator" to true)
             .has(P.folderCard, true).has(P.folderLow, true).has(P.searchBarPlain, true).has(P.drawerSearchPlain, true).has(P.swipeArrow, true)

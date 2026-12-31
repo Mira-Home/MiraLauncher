@@ -118,7 +118,8 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Places to drop icons while dragging: remove, uninstall, app info | Yes, and they can be turned off; without zooming out |
 | Undo bar | New |
 | Disable animations | Yes, by setting the speed to 0 |
-| Hide the clock (needs a permission granted from a computer) | New |
+| Hide the clock on the default page, the home screen, or there and in the app drawer (needs a permission granted from a computer) | New |
+| Reset all icons that were picked by hand | New |
 | Colours from the wallpaper | New |
 | Dark mode | Yes; a search background of its own in dark mode: New |
 

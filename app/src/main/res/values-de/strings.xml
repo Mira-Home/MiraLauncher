@@ -699,6 +699,8 @@
     <string name="look_before">Vor %1$s, %2$s</string>
     <string name="style_own_icons">Stil auf eigene Symbole anwenden</string>
     <string name="style_own_icons_about">Symbole, die du selbst ausgesucht hast, bekommen den Stil auch. Wenn aus, bleiben sie, wie du sie ausgesucht hast</string>
+    <string name="own_icons_reset">Eigene Symbole zurücksetzen</string>
+    <string name="own_icons_gone">Eigene Symbole zurückgesetzt</string>
     <string name="own_icon">Miras Symbol</string>
     <string name="own_icon_custom">Eigenes</string>
     <string name="own_icon_note">Dein eigenes Symbol zeigt nur Mira selbst. Andere Launcher und die Liste der zuletzt verwendeten Apps zeigen das Symbol, das du zuletzt von Miras Symbolen gewählt hast, denn Android lässt Apps nur zwischen Symbolen wechseln, die sie mitbringen.</string>
@@ -983,6 +985,8 @@
     <string name="wallpaper_colors_about">Drawer, Ordner, Suche und Menüs nehmen die Hauptfarbe des Hintergrundbilds an. Wie hell oder dunkel sie sind, bleibt wie von dir eingestellt</string>
     <string name="clock">Uhr in der Statusleiste</string>
     <string name="clock_show">Sichtbar</string>
+    <string name="clock_page">Auf der Hauptseite ausgeblendet</string>
+    <string name="clock_desk">Auf dem Startbildschirm ausgeblendet, im App-Drawer sichtbar</string>
     <string name="clock_home">Auf dem Startbildschirm ausgeblendet</string>
     <string name="clock_hide">Immer ausgeblendet</string>
     <string name="clock_permission">Android erlaubt das einer App nur nach einem Befehl von einem Computer. Schalte USB-Debugging ein, schließe das Smartphone an und führe Folgendes aus:\n\n%1$s</string>

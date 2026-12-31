@@ -22,10 +22,10 @@ object Clock {
         }
     } catch (_: PackageManager.NameNotFoundException) { null } catch (_: android.content.res.Resources.NotFoundException) { null } ?: listOf("rotate", "headset")
 
-    /** [front] tells whether the home screen is showing. */
-    fun update(c: Context, front: Boolean) {
+    /** [front] tells whether the home screen is showing, [drawer] whether the app drawer covers it, and [main] whether that is the default page. */
+    fun update(c: Context, front: Boolean, drawer: Boolean = false, main: Boolean = true) {
         val p = App.of(c).prefs
-        val hide = when (p[P.hideClock]) { "ALWAYS" -> true; "HOME" -> front; else -> false }
+        val hide = when (p[P.hideClock]) { "ALWAYS" -> true; "HOME" -> front; "DESK" -> front && !drawer; "PAGE" -> front && !drawer && main; else -> false }
         if (hide == p[P.clockHidden] || !allowed(c)) return
         val now = Settings.Secure.getString(c.contentResolver, LIST); val list = now?.split(',') ?: usual(c)
         if (hide && "clock" in list) return

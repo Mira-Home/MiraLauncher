@@ -1,5 +1,6 @@
 package app.miralauncher
 
+import app.miralauncher.icons.Icons
 import app.miralauncher.icons.Moving
 import app.miralauncher.ui.NameText
 import app.miralauncher.ui.raisedButtons
@@ -372,6 +373,29 @@ class FeatureTest {
         shadowOf(app).grantPermissions(Manifest.permission.WRITE_SECURE_SETTINGS)
         Clock.update(app, true); assertEquals("nfc,clock", list()); Clock.update(app, false); assertEquals("nfc", list())
         p[P.hideClock] = "ALWAYS"; Clock.update(app, false); assertEquals("nfc,clock", list()); p[P.hideClock] = "SHOW"; Clock.update(app, true); assertEquals("nfc", list())
+    }
+
+    /** Only on the home screen, only on its default page, or in the app drawer too. */
+    @Test fun theClockGoesOnlyWhereItIsMeantTo() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        fun gone() = "clock" in Settings.Secure.getString(app.contentResolver, "icon_blacklist").orEmpty()
+        shadowOf(app).grantPermissions(Manifest.permission.WRITE_SECURE_SETTINGS); p[P.pageCount] = 2; p[P.defaultPage] = 0
+        for ((how, main, other, drawer) in listOf(listOf("PAGE", true, false, false), listOf("DESK", true, true, false), listOf("HOME", true, true, true), listOf("SHOW", false, false, false))) {
+            p[P.hideClock] = how as String
+            launcher { a -> settle(); assertEquals("$how, default page", main, gone())
+                a.openDrawer(); settle(); assertEquals("$how, drawer", drawer, gone()); a.closeDrawer(); settle(); assertEquals("$how, back", main, gone())
+                a.workspace.goTo(1); settle(); assertEquals("$how, second page", other, gone()); a.goHomePage(); settle(); assertEquals("$how, home again", main, gone()) }
+        }
+    }
+
+    @Test fun ownIconsCanAllBeReset() {
+        install("t.a" to "A", "t.b" to "B"); val png = Icons.png(android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)); val s = app.store
+        assertFalse(s.ownIcons); val one = Item(target = Launchable.parse("app:${key("t.a")}")!!, title = "A", icon = png, customIcon = true).also(s::save)
+        val call = Item(target = Launchable.Launch(Intent("x"), "Call"), title = "Call", icon = png, customIcon = true, x = 1f).also(s::save)
+        val tab = Group(0, "Games", GroupType.FOLDER, icon = png).also(s::save); s.setOverride(AppOverride(key("t.b"), "Bee", png)); s.setOverride(AppOverride(AppOverride.memory("t.gone"), "Gone", png))
+        assertTrue(s.ownIcons); val back = s.resetIcons(); assertFalse(s.ownIcons)
+        assertFalse(one.customIcon); assertTrue("it came with the shortcut", call.customIcon); assertNull(tab.icon); assertEquals("its name stays", "Bee", s.overrides[key("t.b")]!!.title); assertNotNull(s.overrides[AppOverride.memory("t.gone")]!!.icon)
+        back(); assertTrue(one.customIcon && one.icon != null && tab.icon != null && s.overrides[key("t.b")]!!.icon != null)
     }
 
     /** As long as nobody has chosen what the status bar leaves out, Android leaves out the signs for a locked rotation and for headphones. */

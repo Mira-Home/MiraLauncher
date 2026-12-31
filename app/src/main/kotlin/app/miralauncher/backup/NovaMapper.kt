@@ -70,7 +70,7 @@ object NovaMapper {
     private fun scheme(vararg at: Pair<Int, Int>) = (0..9).joinToString(":") { i -> at.toMap()[i]?.let { "{0:${(NovaColors.PALETTE.toLong() shl 56) + (0xFFL shl 24) + it}:0:0:0:40:20}" }.orEmpty() }
 
     /** What Mira does anyway, so nothing is lost. */
-    private val NORMAL = mapOf<String, Any>("color_palette_mode" to 0, "notification_bar_hide_clock" to "DISABLED")
+    private val NORMAL = mapOf<String, Any>("color_palette_mode" to 0)
     private val ENGINES = mapOf("DDG" to "DUCKDUCKGO", "DUCKDUCKGO" to "DUCKDUCKGO", "GOOGLE" to "GOOGLE", "GOOGLE_WEB" to "GOOGLE", "BING" to "BING", "STARTPAGE" to "STARTPAGE", "BRAVE" to "BRAVE", "ECOSIA" to "ECOSIA")
     private val PLACES = mapOf("PLAY" to "STORE", "GOOGLE" to "GOOGLE", "WIKI" to "WIKIPEDIA", "WIKIPEDIA" to "WIKIPEDIA", "MAPS" to "MAPS", "YOUTUBE" to "YOUTUBE", "SPOTIFY" to "SPOTIFY")
 
@@ -493,6 +493,7 @@ object NovaMapper {
             badges()
             choice("screen_orientation", P.orientation, ORIENTATIONS)
             choice("notification_bar_dark_icons", P.statusDarkIcons, mapOf("AUTO" to if (Support.wallpaperContrast) "AUTO" else "OFF", "ON" to "ON", "OFF" to "OFF"))
+            choice("notification_bar_hide_clock", P.hideClock, mapOf("DISABLED" to "SHOW", "ALL" to "HOME", "DESKTOP" to "DESK", "HOMEPAGE" to "PAGE"))
             choice("activity_animation", P.appAnimation, ANIMATIONS)
             (src["show_notification_bar"] as? Boolean)?.let { used += "show_notification_bar"; set(P.hideStatusBar, !it) }
             bool("desktop_lock", P.desktopLock); bool("auto_add_shortcuts", P.autoAddApps); bool("google_now_bezel_swipe", P.feedAnywhere); set(P.widgetRadius, int("widget_corner_radius")?.coerceIn(0, 32))

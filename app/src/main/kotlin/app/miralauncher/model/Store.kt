@@ -314,6 +314,22 @@ class Store(private val context: Context, name: String? = "mira.db") {
         onEdit()
     }
 
+    /** An icon that came with a shortcut, such as a picture of whom to call, is not one that the user has chosen. */
+    private fun chosen(i: Item) = i.customIcon && i.icon != null && (i.type == ItemType.FOLDER || i.target is Launchable.App || i.target is Launchable.Shortcut)
+    private val AppOverride.chosen get() = icon != null && !remembered
+    /** Whether anything has an icon of the user's choice. */
+    val ownIcons get() = items.any(::chosen) || groups.any { it.icon != null } || overrides.values.any { it.chosen }
+
+    /** Everything gets its usual icon again. What comes back undoes that. */
+    fun resetIcons(): () -> Unit {
+        val i = items.filter(::chosen).map { it to it.icon }; val g = groups.filter { it.icon != null }.map { it to it.icon }; val o = overrides.values.filter { it.chosen }
+        i.forEach { (x, _) -> x.icon = null; x.customIcon = false; save(x) }; g.forEach { (x, _) -> x.icon = null; save(x) }; o.forEach { setOverride(it.copy(icon = null)) }
+        return {
+            i.forEach { (x, b) -> if (items.any { it === x }) { x.icon = b; x.customIcon = true; save(x) } }; g.forEach { (x, b) -> if (groups.any { it === x }) { x.icon = b; save(x) } }
+            o.forEach { setOverride(it.copy(title = overrides[it.key]?.title ?: it.title)) }
+        }
+    }
+
     /** What was kept for the start screens [from] now belongs to [to]. What the user has chosen for that one already comes first. */
     fun move(from: List<String>, to: String) {
         db.beginTransaction()

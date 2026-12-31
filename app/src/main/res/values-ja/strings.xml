@@ -698,6 +698,8 @@
     <string name="look_before">変更前: %1$s、%2$s</string>
     <string name="style_own_icons">自分で選んだアイコンにもスタイルを適用</string>
     <string name="style_own_icons_about">自分で選んだアイコンにもスタイルを適用します。OFFにすると、選んだときのままになります</string>
+    <string name="own_icons_reset">自分で選んだアイコンをリセット</string>
+    <string name="own_icons_gone">アイコンをリセットしました</string>
     <string name="own_icon">Miraのアイコン</string>
     <string name="own_icon_custom">自分のアイコン</string>
     <string name="own_icon_note">自分で選んだアイコンが表示されるのはMiraの中だけです。他のランチャーや最近使ったアプリの一覧には、Miraのアイコンのうち最後に選んだものが表示されます。Androidでは、アプリは付属のアイコンにしか切り替えられないためです。</string>
@@ -965,6 +967,8 @@
     <string name="wallpaper_colors_about">ドロワー、フォルダ、検索、ポップアップ メニューに壁紙の主な色を使います。明るさは設定したままです</string>
     <string name="clock">ステータスバーの時計</string>
     <string name="clock_show">表示</string>
+    <string name="clock_page">デフォルトのページでは非表示</string>
+    <string name="clock_desk">ホーム画面では非表示、アプリドロワーでは表示</string>
     <string name="clock_home">ホーム画面では非表示</string>
     <string name="clock_hide">常に非表示</string>
     <string name="clock_permission">Androidでは、パソコンからコマンドを実行した後にのみ、アプリがこれを行えます。USBデバッグをONにし、デバイスを接続して次のコマンドを実行してください:\n\n%1$s</string>

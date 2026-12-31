@@ -842,6 +842,10 @@ class Page : PreferenceFragmentCompat() {
                 shape()
                 corners()
                 iconStyle()
+                only(app.store.ownIcons, str(R.string.own_icons_reset)) { link(str(R.string.own_icons_reset)) {
+                    val back = app.store.resetIcons(); fun show() { app.icons.forgetAll(); app.changed(); reload() }
+                    show(); activity?.let { Undo(it).offer(str(R.string.own_icons_gone)) { back(); show() } }
+                } }
             }
             section(str(R.string.size_and_names)) {
                 val all = listOf(P.desktopCell to R.string.page_home, P.dockCell to R.string.page_dock, P.drawerCell to R.string.action_app_drawer, P.folderCell to R.string.folders)
@@ -1013,7 +1017,7 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.status_bar)) {
             switch(P.statusBarClear, str(R.string.clear_status_bar), str(R.string.clear_bar_about)); switch(P.hideStatusBar, str(R.string.hide_status_bar))
             choice(P.statusDarkIcons, str(R.string.dark_status_icons), (if (Support.wallpaperContrast) mapOf("AUTO" to str(R.string.automatic)) else emptyMap()) + mapOf("ON" to str(R.string.on), "OFF" to str(R.string.off)))
-            choice(P.hideClock, str(R.string.clock), mapOf("SHOW" to str(R.string.clock_show), "HOME" to str(R.string.clock_home), "ALWAYS" to str(R.string.clock_hide))) {
+            choice(P.hideClock, str(R.string.clock), mapOf("SHOW" to str(R.string.clock_show), "PAGE" to str(R.string.clock_page), "DESK" to str(R.string.clock_desk), "HOME" to str(R.string.clock_home), "ALWAYS" to str(R.string.clock_hide))) {
                 Clock.update(ctx, false)
                 if (p[P.hideClock] != "SHOW" && !Clock.allowed(ctx)) clockCommand()
             }

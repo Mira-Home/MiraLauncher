@@ -698,6 +698,8 @@
     <string name="look_before">Trước đó: %1$s, %2$s</string>
     <string name="style_own_icons">Áp dụng kiểu cho biểu tượng tự chọn</string>
     <string name="style_own_icons_about">Biểu tượng bạn tự chọn cũng nhận kiểu này. Khi tắt, chúng giữ nguyên như lúc bạn chọn</string>
+    <string name="own_icons_reset">Đặt lại biểu tượng tự chọn</string>
+    <string name="own_icons_gone">Đã đặt lại biểu tượng tự chọn</string>
     <string name="own_icon">Biểu tượng của Mira</string>
     <string name="own_icon_custom">Của riêng bạn</string>
     <string name="own_icon_note">Chỉ có Mira hiển thị biểu tượng của riêng bạn. Các trình chạy khác và danh sách ứng dụng gần đây hiển thị biểu tượng của Mira mà bạn chọn gần đây nhất, vì Android chỉ cho phép ứng dụng đổi giữa các biểu tượng có sẵn trong nó.</string>
@@ -965,6 +967,8 @@
     <string name="wallpaper_colors_about">Ngăn ứng dụng, thư mục, tìm kiếm và trình đơn bật lên lấy màu chính của hình nền. Độ sáng hay tối vẫn như bạn đã đặt</string>
     <string name="clock">Đồng hồ trên thanh trạng thái</string>
     <string name="clock_show">Hiện</string>
+    <string name="clock_page">Ẩn trên trang mặc định</string>
+    <string name="clock_desk">Ẩn trên màn hình chính, hiện trong ngăn ứng dụng</string>
     <string name="clock_home">Ẩn trên màn hình chính</string>
     <string name="clock_hide">Luôn ẩn</string>
     <string name="clock_permission">Android chỉ cho phép ứng dụng làm việc này sau khi có lệnh từ máy tính. Hãy bật tính năng gỡ lỗi qua USB, kết nối điện thoại rồi chạy:\n\n%1$s</string>

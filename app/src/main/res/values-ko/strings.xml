@@ -698,6 +698,8 @@
     <string name="look_before">변경 전: %1$s, %2$s</string>
     <string name="style_own_icons">내 아이콘에도 스타일 적용</string>
     <string name="style_own_icons_about">직접 고른 아이콘에도 스타일을 적용합니다. 끄면 고른 그대로 유지됩니다</string>
+    <string name="own_icons_reset">내 아이콘 초기화</string>
+    <string name="own_icons_gone">내 아이콘을 초기화했습니다</string>
     <string name="own_icon">Mira 아이콘</string>
     <string name="own_icon_custom">내 아이콘</string>
     <string name="own_icon_note">직접 고른 아이콘은 Mira에서만 표시됩니다. 다른 런처와 최근 앱 목록에는 Mira 아이콘 중 마지막으로 고른 것이 표시됩니다. Android에서는 앱이 함께 제공되는 아이콘으로만 바꿀 수 있기 때문입니다.</string>
@@ -965,6 +967,8 @@
     <string name="wallpaper_colors_about">앱 서랍, 폴더, 검색, 팝업 메뉴에 배경화면의 주요 색상을 사용합니다. 밝기는 설정한 대로 유지됩니다</string>
     <string name="clock">상태 표시줄의 시계</string>
     <string name="clock_show">표시</string>
+    <string name="clock_page">기본 페이지에서 숨김</string>
+    <string name="clock_desk">홈 화면에서 숨기고 앱 서랍에서는 표시</string>
     <string name="clock_home">홈 화면에서 숨김</string>
     <string name="clock_hide">항상 숨김</string>
     <string name="clock_permission">Android는 컴퓨터에서 명령어를 실행한 후에만 앱에 이 작업을 허용합니다. USB 디버깅을 켜고 휴대전화를 연결한 다음 실행하세요:\n\n%1$s</string>

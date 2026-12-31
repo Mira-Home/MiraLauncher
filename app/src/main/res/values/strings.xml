@@ -856,6 +856,8 @@
     <string name="look_before">Before %1$s, %2$s</string>
     <string name="style_own_icons">Apply style to custom icons</string>
     <string name="style_own_icons_about">Icons you picked by hand get the style too. When off, they stay as you picked them</string>
+    <string name="own_icons_reset">Reset custom icons</string>
+    <string name="own_icons_gone">Custom icons reset</string>
     <!-- The icon of this app itself, which the user can change -->
     <string name="own_icon">Mira\'s icon</string>
     <!-- An icon that the user picks, in a list of icons that come with Mira -->
@@ -1170,6 +1172,8 @@
     <string name="wallpaper_colors_about">Drawer, folders, search and menus take on the wallpaper\'s main color. How light or dark they are stays as you set it</string>
     <string name="clock">Status bar clock</string>
     <string name="clock_show">Shown</string>
+    <string name="clock_page">Hidden on the default page</string>
+    <string name="clock_desk">Hidden on the home screen, shown in the app drawer</string>
     <string name="clock_home">Hidden on the home screen</string>
     <string name="clock_hide">Always hidden</string>
     <string name="clock_permission">Android lets an app do this only after a command from a computer. Turn on USB debugging, connect the phone, and run:\n\n%1$s</string>

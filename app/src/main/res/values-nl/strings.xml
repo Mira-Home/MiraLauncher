@@ -699,6 +699,8 @@
     <string name="look_before">Vóór %1$s, %2$s</string>
     <string name="style_own_icons">Stijl toepassen op eigen iconen</string>
     <string name="style_own_icons_about">Iconen die je zelf hebt gekozen, krijgen de stijl ook. Als dit uit staat, blijven ze zoals je ze hebt gekozen</string>
+    <string name="own_icons_reset">Eigen iconen herstellen</string>
+    <string name="own_icons_gone">Eigen iconen hersteld</string>
     <string name="own_icon">Mira\'s icoon</string>
     <string name="own_icon_custom">Je eigen icoon</string>
     <string name="own_icon_note">Alleen Mira zelf toont je eigen icoon. Andere launchers en de lijst met recente apps tonen het icoon van Mira dat je het laatst hebt gekozen, omdat Android apps alleen laat wisselen tussen iconen die ze zelf meebrengen.</string>
@@ -983,6 +985,8 @@
     <string name="wallpaper_colors_about">De app-lade, mappen, zoekfunctie en menu\'s nemen de hoofdkleur van de achtergrondfoto over. Hoe licht of donker ze zijn, blijft zoals je het hebt ingesteld</string>
     <string name="clock">Klok in de statusbalk</string>
     <string name="clock_show">Zichtbaar</string>
+    <string name="clock_page">Verborgen op de standaardpagina</string>
+    <string name="clock_desk">Verborgen op het startscherm, zichtbaar in de app-lade</string>
     <string name="clock_home">Verborgen op het startscherm</string>
     <string name="clock_hide">Altijd verborgen</string>
     <string name="clock_permission">Android laat een app dit alleen doen na een opdracht vanaf een computer. Zet USB-foutopsporing aan, sluit de telefoon aan en voer dit uit:\n\n%1$s</string>

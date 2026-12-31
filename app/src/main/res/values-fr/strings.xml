@@ -700,6 +700,8 @@
     <string name="look_before">Avant %1$s, %2$s</string>
     <string name="style_own_icons">Appliquer le style aux icônes personnalisées</string>
     <string name="style_own_icons_about">Les icônes que vous avez choisies reçoivent aussi le style. Si l’option est désactivée, elles restent telles quelles</string>
+    <string name="own_icons_reset">Réinitialiser les icônes personnalisées</string>
+    <string name="own_icons_gone">Icônes personnalisées réinitialisées</string>
     <string name="own_icon">Icône de Mira</string>
     <string name="own_icon_custom">La vôtre</string>
     <string name="own_icon_note">Votre propre icône n’est visible que dans Mira. Les autres lanceurs et la liste des applis récentes affichent la dernière icône de Mira que vous avez choisie, car Android ne laisse les applis passer que d’une icône fournie à une autre.</string>
@@ -1001,6 +1003,8 @@
     <string name="wallpaper_colors_about">Le tiroir, les dossiers, la recherche et les menus prennent la couleur principale du fond d’écran. Leur luminosité reste celle que vous avez réglée</string>
     <string name="clock">Horloge de la barre d’état</string>
     <string name="clock_show">Affichée</string>
+    <string name="clock_page">Masquée sur la page par défaut</string>
+    <string name="clock_desk">Masquée sur l’écran d’accueil, affichée dans le tiroir d’applis</string>
     <string name="clock_home">Masquée sur l’écran d’accueil</string>
     <string name="clock_hide">Toujours masquée</string>
     <string name="clock_permission">Android ne permet cela à une appli qu’après une commande envoyée par un ordinateur. Activez le débogage USB, connectez le téléphone et exécutez :\n\n%1$s</string>

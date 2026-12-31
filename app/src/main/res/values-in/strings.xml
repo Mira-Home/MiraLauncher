@@ -698,6 +698,8 @@
     <string name="look_before">Sebelumnya: %1$s, %2$s</string>
     <string name="style_own_icons">Terapkan gaya ke ikon saya sendiri</string>
     <string name="style_own_icons_about">Ikon yang Anda pilih sendiri juga mendapat gaya tersebut. Jika nonaktif, ikon tetap seperti saat Anda memilihnya</string>
+    <string name="own_icons_reset">Setel ulang ikon pilihan sendiri</string>
+    <string name="own_icons_gone">Ikon pilihan sendiri disetel ulang</string>
     <string name="own_icon">Ikon Mira</string>
     <string name="own_icon_custom">Milik Anda</string>
     <string name="own_icon_note">Ikon Anda sendiri hanya ditampilkan di Mira. Peluncur lain dan daftar aplikasi terbaru menampilkan ikon Mira yang terakhir Anda pilih, karena Android hanya mengizinkan aplikasi berganti di antara ikon bawaannya.</string>
@@ -965,6 +967,8 @@
     <string name="wallpaper_colors_about">Laci, folder, penelusuran, dan menu pop-up memakai warna utama wallpaper Anda. Terang atau gelapnya tetap seperti yang Anda tetapkan</string>
     <string name="clock">Jam di status bar</string>
     <string name="clock_show">Ditampilkan</string>
+    <string name="clock_page">Disembunyikan di halaman default</string>
+    <string name="clock_desk">Disembunyikan di layar utama, ditampilkan di laci aplikasi</string>
     <string name="clock_home">Disembunyikan di layar utama</string>
     <string name="clock_hide">Selalu disembunyikan</string>
     <string name="clock_permission">Android hanya mengizinkan aplikasi melakukan ini setelah ada perintah dari komputer. Aktifkan proses debug USB, hubungkan ponsel, lalu jalankan:\n\n%1$s</string>

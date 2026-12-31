@@ -698,6 +698,8 @@
     <string name="look_before">之前：%1$s、%2$s</string>
     <string name="style_own_icons">对自选图标应用样式</string>
     <string name="style_own_icons_about">您自己选择的图标也会采用该样式。如果关闭，它们会保持您选择时的样子</string>
+    <string name="own_icons_reset">重置自选图标</string>
+    <string name="own_icons_gone">自选图标已重置</string>
     <string name="own_icon">Mira 的图标</string>
     <string name="own_icon_custom">您自己的</string>
     <string name="own_icon_note">只有 Mira 自己会显示您自己的图标。其他启动器和最近用过的应用列表会显示您上次选择的 Mira 图标，因为 Android 只允许应用在自带的图标之间切换。</string>
@@ -965,6 +967,8 @@
     <string name="wallpaper_colors_about">应用抽屉、文件夹、搜索和弹出菜单会采用壁纸的主色。明暗程度仍按您的设置</string>
     <string name="clock">状态栏时钟</string>
     <string name="clock_show">显示</string>
+    <string name="clock_page">在默认页面上隐藏</string>
+    <string name="clock_desk">在主屏幕上隐藏，在应用抽屉中显示</string>
     <string name="clock_home">在主屏幕上隐藏</string>
     <string name="clock_hide">始终隐藏</string>
     <string name="clock_permission">Android 只有在电脑执行命令后才允许应用这样做。请开启 USB 调试，连接手机，然后运行：\n\n%1$s</string>

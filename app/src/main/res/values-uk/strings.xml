@@ -701,6 +701,8 @@
     <string name="look_before">До: %1$s, %2$s</string>
     <string name="style_own_icons">Застосовувати стиль до власних значків</string>
     <string name="style_own_icons_about">Значки, які ви вибрали самі, теж отримують стиль. Якщо вимкнено, вони залишаються такими, якими ви їх вибрали</string>
+    <string name="own_icons_reset">Скинути власні значки</string>
+    <string name="own_icons_gone">Власні значки скинуто</string>
     <string name="own_icon">Значок Mira</string>
     <string name="own_icon_custom">Власний</string>
     <string name="own_icon_note">Ваш власний значок видно лише в Mira. Інші лаунчери та список недавніх додатків показують той зі значків Mira, який ви вибрали останнім, бо Android дозволяє додаткам перемикатися лише між значками, які йдуть разом із ними.</string>
@@ -1019,6 +1021,8 @@
     <string name="wallpaper_colors_about">Меню додатків, папки, пошук і спливні меню беруть основний колір шпалер. Наскільки вони світлі чи темні, залишається так, як ви налаштували</string>
     <string name="clock">Годинник у рядку стану</string>
     <string name="clock_show">Показано</string>
+    <string name="clock_page">Приховано на сторінці за умовчанням</string>
+    <string name="clock_desk">Приховано на головному екрані, видно в меню додатків</string>
     <string name="clock_home">Приховано на головному екрані</string>
     <string name="clock_hide">Завжди приховано</string>
     <string name="clock_permission">Android дозволяє це додатку лише після команди з комп’ютера. Увімкніть налагодження через USB, підключіть телефон і виконайте:\n\n%1$s</string>

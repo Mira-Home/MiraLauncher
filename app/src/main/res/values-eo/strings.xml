@@ -699,6 +699,8 @@
     <string name="look_before">Antaŭe: %1$s, %2$s</string>
     <string name="style_own_icons">Apliki la stilon ankaŭ al propraj piktogramoj</string>
     <string name="style_own_icons_about">Ankaŭ piktogramoj, kiujn vi mem elektis, ricevas la stilon. Kiam malŝaltita, ili restas, kiel vi elektis ilin</string>
+    <string name="own_icons_reset">Restarigi proprajn piktogramojn</string>
+    <string name="own_icons_gone">Propraj piktogramoj restarigitaj</string>
     <string name="own_icon">Piktogramo de Mira</string>
     <string name="own_icon_custom">Via propra</string>
     <string name="own_icon_note">Nur Mira mem montras vian propran piktogramon. Aliaj lanĉiloj kaj la listo de lastaj aplikaĵoj montras tiun el la piktogramoj de Mira, kiun vi laste elektis, ĉar Android permesas al aplikaĵoj ŝanĝi nur inter piktogramoj, kiujn ili kunportas.</string>
@@ -983,6 +985,8 @@
     <string name="wallpaper_colors_about">La aplikaĵujo, dosierujoj, serĉo kaj ŝprucmenuoj prenas la ĉefan koloron de via ekranfono. Ilia heleco restas, kiel vi agordis ĝin</string>
     <string name="clock">Horloĝo en la statobreto</string>
     <string name="clock_show">Montrata</string>
+    <string name="clock_page">Kaŝita en la apriora paĝo</string>
+    <string name="clock_desk">Kaŝita sur la hejmekrano, montrata en la aplikaĵujo</string>
     <string name="clock_home">Kaŝita sur la hejmekrano</string>
     <string name="clock_hide">Ĉiam kaŝita</string>
     <string name="clock_permission">Android permesas tion al la aplikaĵo nur post komando de komputilo. Ŝaltu USB-sencimigon, konektu la telefonon kaj rulu:\n\n%1$s</string>

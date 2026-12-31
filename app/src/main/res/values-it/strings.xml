@@ -700,6 +700,8 @@
     <string name="look_before">Prima di %1$s, %2$s</string>
     <string name="style_own_icons">Applica lo stile alle icone personalizzate</string>
     <string name="style_own_icons_about">Anche le icone che hai scelto a mano ricevono lo stile. Se disattivato, restano come le hai scelte</string>
+    <string name="own_icons_reset">Reimposta icone personalizzate</string>
+    <string name="own_icons_gone">Icone personalizzate reimpostate</string>
     <string name="own_icon">Icona di Mira</string>
     <string name="own_icon_custom">La tua</string>
     <string name="own_icon_note">Solo Mira mostra la tua icona. Gli altri launcher e l\'elenco delle app recenti mostrano l\'ultima icona di Mira che hai scelto, perché Android permette alle app di passare solo tra le icone che hanno con sé.</string>
@@ -1001,6 +1003,8 @@
     <string name="wallpaper_colors_about">Drawer, cartelle, ricerca e menu prendono il colore principale dello sfondo. Quanto sono chiari o scuri resta come l\'hai impostato</string>
     <string name="clock">Orologio della barra di stato</string>
     <string name="clock_show">Visibile</string>
+    <string name="clock_page">Nascosto nella pagina predefinita</string>
+    <string name="clock_desk">Nascosto nella schermata Home, visibile nel drawer delle app</string>
     <string name="clock_home">Nascosto nella schermata Home</string>
     <string name="clock_hide">Sempre nascosto</string>
     <string name="clock_permission">Android lo permette a un\'app solo dopo un comando da un computer. Attiva il debug USB, collega il telefono ed esegui:\n\n%1$s</string>

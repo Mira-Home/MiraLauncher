@@ -701,6 +701,8 @@
     <string name="look_before">До: %1$s, %2$s</string>
     <string name="style_own_icons">Применять стиль к своим значкам</string>
     <string name="style_own_icons_about">Значки, которые вы выбрали сами, тоже получают стиль. Если выключено, они остаются такими, какими вы их выбрали</string>
+    <string name="own_icons_reset">Сбросить свои значки</string>
+    <string name="own_icons_gone">Свои значки сброшены</string>
     <string name="own_icon">Значок Mira</string>
     <string name="own_icon_custom">Свой</string>
     <string name="own_icon_note">Ваш собственный значок виден только в Mira. Другие лаунчеры и список недавних приложений показывают тот из значков Mira, который вы выбрали последним, потому что Android позволяет приложениям переключаться только между значками, которые идут вместе с ними.</string>
@@ -1019,6 +1021,8 @@
     <string name="wallpaper_colors_about">Меню приложений, папки, поиск и всплывающие меню берут основной цвет обоев. Насколько они светлые или тёмные, остаётся как вы настроили</string>
     <string name="clock">Часы в строке состояния</string>
     <string name="clock_show">Показаны</string>
+    <string name="clock_page">Скрыты на главной странице</string>
+    <string name="clock_desk">Скрыты на главном экране, видны в меню приложений</string>
     <string name="clock_home">Скрыты на главном экране</string>
     <string name="clock_hide">Всегда скрыты</string>
     <string name="clock_permission">Android разрешает это приложению только после команды с компьютера. Включите отладку по USB, подключите телефон и выполните:\n\n%1$s</string>

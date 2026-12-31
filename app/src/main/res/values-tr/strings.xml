@@ -699,6 +699,8 @@
     <string name="look_before">Önce: %1$s, %2$s</string>
     <string name="style_own_icons">Stili kendi simgelerime de uygula</string>
     <string name="style_own_icons_about">Kendi seçtiğiniz simgeler de bu stili alır. Kapalıyken, seçtiğiniz gibi kalırlar</string>
+    <string name="own_icons_reset">Kendi simgelerimi sıfırla</string>
+    <string name="own_icons_gone">Simgeler sıfırlandı</string>
     <string name="own_icon">Mira’nın simgesi</string>
     <string name="own_icon_custom">Kendi simgeniz</string>
     <string name="own_icon_note">Kendi simgenizi yalnızca Mira gösterir. Başka launcher’lar ve son uygulamalar listesi, Mira’nın simgelerinden en son seçtiğinizi gösterir, çünkü Android uygulamaların yalnızca kendileriyle gelen simgeler arasında geçiş yapmasına izin verir.</string>
@@ -983,6 +985,8 @@
     <string name="wallpaper_colors_about">Çekmece, klasörler, arama ve açılır menüler duvar kağıdınızın ana rengini alır. Ne kadar açık veya koyu oldukları ayarladığınız gibi kalır</string>
     <string name="clock">Durum çubuğundaki saat</string>
     <string name="clock_show">Gösterilir</string>
+    <string name="clock_page">Varsayılan sayfada gizli</string>
+    <string name="clock_desk">Ana ekranda gizli, uygulama çekmecesinde görünür</string>
     <string name="clock_home">Ana ekranda gizli</string>
     <string name="clock_hide">Her zaman gizli</string>
     <string name="clock_permission">Android, uygulamanın bunu yapmasına ancak bilgisayardan verilen bir komuttan sonra izin verir. USB üzerinden hata ayıklamayı açın, telefonu bağlayın ve şunu çalıştırın:\n\n%1$s</string>
