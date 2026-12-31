@@ -957,6 +957,7 @@
     <string name="logo_glass">Kaca pembesar</string>
     <string name="bar_buttons">Tombol di kotak penelusuran</string>
     <string name="date">Tanggal</string>
+    <string name="date_format">Format tanggal</string>
     <string name="bar_opens">Tindakan saat mengetuk kotak penelusuran</string>
     <string name="dock_overlay">Geser ke atas untuk menampilkan dok</string>
     <string name="dock_overlay_about">Dok disembunyikan hingga Anda menggeser ke atas, lalu tampil di atas halaman. Geser ke atas lagi untuk tindakan biasa dari gestur tersebut</string>

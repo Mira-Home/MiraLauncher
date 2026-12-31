@@ -975,6 +975,7 @@
     <string name="logo_glass">मैग्नीफ़ाइंग ग्लास</string>
     <string name="bar_buttons">खोज बार में बटन</string>
     <string name="date">तारीख</string>
+    <string name="date_format">तारीख का फ़ॉर्मैट</string>
     <string name="bar_opens">खोज बार पर टैप करने की कार्रवाई</string>
     <string name="dock_overlay">डॉक दिखाने के लिए ऊपर की ओर स्वाइप करें</string>
     <string name="dock_overlay_about">डॉक तब तक छिपा रहता है, जब तक आप ऊपर की ओर स्वाइप नहीं करते। इसके बाद वह पेज के ऊपर दिखता है। उस जेस्चर की सामान्य कार्रवाई के लिए फिर से ऊपर की ओर स्वाइप करें</string>

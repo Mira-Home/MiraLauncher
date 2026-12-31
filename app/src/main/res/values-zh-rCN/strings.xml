@@ -957,6 +957,7 @@
     <string name="logo_glass">放大镜</string>
     <string name="bar_buttons">搜索栏中的按钮</string>
     <string name="date">日期</string>
+    <string name="date_format">日期格式</string>
     <string name="bar_opens">点按搜索栏时的操作</string>
     <string name="dock_overlay">向上滑动显示停靠栏</string>
     <string name="dock_overlay_about">停靠栏会一直隐藏，直到您向上滑动，然后显示在页面上层。再次向上滑动会执行该手势的常规操作</string>

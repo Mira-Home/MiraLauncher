@@ -975,6 +975,7 @@
     <string name="logo_glass">Lupe</string>
     <string name="bar_buttons">Schaltflächen in der Suchleiste</string>
     <string name="date">Datum</string>
+    <string name="date_format">Datumsformat</string>
     <string name="bar_opens">Aktion beim Tippen auf die Suchleiste</string>
     <string name="dock_overlay">Zum Zeigen des Docks nach oben wischen</string>
     <string name="dock_overlay_about">Das Dock bleibt verborgen, bis du nach oben wischst, und liegt dann über der Seite. Wische noch einmal nach oben für das, was diese Geste sonst tut</string>

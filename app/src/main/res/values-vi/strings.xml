@@ -957,6 +957,7 @@
     <string name="logo_glass">Kính lúp</string>
     <string name="bar_buttons">Các nút trong thanh tìm kiếm</string>
     <string name="date">Ngày</string>
+    <string name="date_format">Định dạng ngày</string>
     <string name="bar_opens">Thao tác khi nhấn vào thanh tìm kiếm</string>
     <string name="dock_overlay">Vuốt lên để hiện thanh dock</string>
     <string name="dock_overlay_about">Thanh dock ẩn cho đến khi bạn vuốt lên, sau đó nằm đè lên trang. Vuốt lên lần nữa để thực hiện thao tác thông thường của cử chỉ đó</string>

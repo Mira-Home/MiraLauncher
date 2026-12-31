@@ -993,6 +993,7 @@
     <string name="logo_glass">Lupa</string>
     <string name="bar_buttons">Botões na barra de pesquisa</string>
     <string name="date">Data</string>
+    <string name="date_format">Formato da data</string>
     <string name="bar_opens">Ação ao tocar na barra de pesquisa</string>
     <string name="dock_overlay">Deslizar para cima para mostrar a dock</string>
     <string name="dock_overlay_about">A dock fica escondida até você deslizar para cima, e então cobre a página. Deslize para cima mais uma vez para o que esse gesto costuma fazer</string>

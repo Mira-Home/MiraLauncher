@@ -975,6 +975,7 @@
     <string name="logo_glass">Büyüteç</string>
     <string name="bar_buttons">Arama çubuğundaki düğmeler</string>
     <string name="date">Tarih</string>
+    <string name="date_format">Tarih biçimi</string>
     <string name="bar_opens">Arama çubuğuna dokunma işlemi</string>
     <string name="dock_overlay">Rıhtımı göstermek için yukarı kaydır</string>
     <string name="dock_overlay_about">Rıhtım, siz yukarı kaydırana kadar gizli kalır, sonra sayfanın üzerinde durur. Bu hareketin normal işlemi için tekrar yukarı kaydırın</string>

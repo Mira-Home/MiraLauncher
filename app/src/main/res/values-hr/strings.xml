@@ -993,6 +993,7 @@
     <string name="logo_glass">Povećalo</string>
     <string name="bar_buttons">Gumbi na traci za pretraživanje</string>
     <string name="date">Datum</string>
+    <string name="date_format">Oblik datuma</string>
     <string name="bar_opens">Radnja na dodir trake za pretraživanje</string>
     <string name="dock_overlay">Povlačenje prema gore prikazuje dok</string>
     <string name="dock_overlay_about">Dok ostaje skriven dok ne povučete prema gore, a zatim leži preko stranice. Još jednom povucite prema gore za ono što taj pokret inače radi</string>

@@ -447,6 +447,7 @@ object NovaMapper {
             choice("scroll_effect", P.scrollEffect, EFFECTS); choice("drawer_scroll_effect", P.drawerEffect, EFFECTS)
             choice("searchbar_placement", P.searchBar, PLACEMENTS)
             src["qsb_style"]?.toString()?.let { v -> Regex("#[0-9a-fA-F]{8}").find(v)?.let { used += "qsb_style"; set(P.searchBarColor, color(it.value)) } }
+            str("qsb_date_format")?.takeIf(Regex("[EMdy]{1,12}")::matches)?.let { set(P.dateFormat, it); used += "qsb_date_format" }
             bar("desktop_searchbar_style", P.searchBarColor, P.searchBarRadius, P.searchBarOutline, P.searchBarShadow, P.searchBarPlain, P.searchBarButtons, P.searchBarLogo)
             bar("drawer_searchbar_style", P.drawerSearchColor, P.drawerSearchRadius, P.drawerSearchOutline, P.drawerSearchShadow, P.drawerSearchPlain, P.drawerSearchButtons, null)
 
@@ -550,7 +551,7 @@ object NovaMapper {
         /** Bookkeeping that is not a user preference. */
         private fun isInternal(k: String) = k.all(Char::isDigit) || k.startsWith("google_now_") || k.endsWith("_version") || k.endsWith("_update_time") ||
             k in setOf("system_build_prop_md5", "system_dpi", "did_quickstart", "nova_prime", "allapps_locale", "backup_location", "preset_dock_add_allapps",
-                "analytics_enabled", "first_install_version", "launcher_default_state", "launcher_default_retry_count", "smart_folder_submission_setting", "qsb_date_format", "drawer_swipe_from_dock", "advertisingId", "existing_instance_identifier", "has_been_opened", "home_screen_ad_widget_eligible", "id", "idp_grid_name", "lastSessionPauseTime", "lastVersionCodeUsed", "limit_data_sharing", "pref_icon_shape_path", "screen_shown_at", "ssml_enabled_integrations", "use_service", "wasOpenedAfterInstall", "sendId", "search_integration_items", "theme_preset_applied") ||
+                "analytics_enabled", "first_install_version", "launcher_default_state", "launcher_default_retry_count", "smart_folder_submission_setting", "drawer_swipe_from_dock", "advertisingId", "existing_instance_identifier", "has_been_opened", "home_screen_ad_widget_eligible", "id", "idp_grid_name", "lastSessionPauseTime", "lastVersionCodeUsed", "limit_data_sharing", "pref_icon_shape_path", "screen_shown_at", "ssml_enabled_integrations", "use_service", "wasOpenedAfterInstall", "sendId", "search_integration_items", "theme_preset_applied") ||
             Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}").matches(k) ||
             Regex("^(last|win_back|user_tier_status|themes_home_icon|nova_agents|nova_ai|ai_nova|nova_themes|beta|contact_actions|agent_os|nova_now|integrations|launcher_last|default_launcher)_.*|.*(_did_initial_load|_eligibility_checked|_icon_added)$").matches(k)
 

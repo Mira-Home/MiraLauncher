@@ -1047,6 +1047,7 @@
     <string name="logo_glass">عدسة مكبّرة</string>
     <string name="bar_buttons">الأزرار في شريط البحث</string>
     <string name="date">التاريخ</string>
+    <string name="date_format">تنسيق التاريخ</string>
     <string name="bar_opens">إجراء النقر على شريط البحث</string>
     <string name="dock_overlay">التمرير سريعًا للأعلى لإظهار شريط الإرساء</string>
     <string name="dock_overlay_about">يبقى شريط الإرساء مخفيًا إلى أن تمرِّر سريعًا للأعلى، ثم يظهر فوق الصفحة. مرِّر سريعًا للأعلى مرة أخرى لتنفيذ الإجراء المعتاد لهذه الإيماءة</string>

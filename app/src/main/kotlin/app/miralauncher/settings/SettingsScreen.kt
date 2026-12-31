@@ -75,6 +75,7 @@ import app.miralauncher.ui.Match
 import app.miralauncher.ui.MenuEntry
 import app.miralauncher.ui.Searches
 import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.BarDate
 import app.miralauncher.ui.OwnFeed
 import app.miralauncher.ui.Sun
 import app.miralauncher.weather.Breezy
@@ -643,6 +644,11 @@ class Page : PreferenceFragmentCompat() {
     }
 
     /** What a search bar can have at its end. The weather only once the user has agreed to fetch it. */
+    /** Each way to write the date, as it looks today. Both search bars have the same. */
+    private fun date(on: Pref<Set<String>>) = only("DATE" in p[on], str(R.string.bar_buttons)) {
+        fun now(x: String) = android.icu.text.SimpleDateFormat(BarDate.pattern(ctx, x), ctx.resources.configuration.locales[0]).format(java.util.Date())
+        choice(P.dateFormat, str(R.string.date_format), (BarDate.ALL + p[P.dateFormat]).distinct().associateWith(::now))
+    }
     private fun barButtons() = mapOf("DATE" to str(R.string.date)) + (if (WeatherFrom.chosen(ctx) != null) mapOf("WEATHER" to str(R.string.weather)) else emptyMap()) + mapOf( "VOICE" to str(R.string.action_voice_search), "ASSISTANT" to str(R.string.action_assistant), "GOOGLE" to "Google", "STORE" to str(R.string.app_store), "DRAWER" to str(R.string.action_app_drawer))
 
     private fun home(part: String) { when (part) {
@@ -662,7 +668,7 @@ class Page : PreferenceFragmentCompat() {
             surface("SEARCH_BAR", str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.searchBarRadius), "dp")
             switch(P.searchBarOutline, str(R.string.outline)); switch(P.searchBarShadow, str(R.string.shadow)); switch(P.searchBarPlain, str(R.string.bar_plain), str(R.string.bar_plain_about))
             choice(P.searchBarLogo, str(R.string.logo), mapOf("NONE" to str(R.string.none), "SEARCH" to str(R.string.logo_glass), "MIRA" to str(R.string.app_name)))
-            many(P.searchBarButtons, str(R.string.bar_buttons), barButtons())
+            many(P.searchBarButtons, str(R.string.bar_buttons), barButtons()) { reload() }; date(P.searchBarButtons)
             open(P.searchBarAction, str(R.string.bar_opens))
             weatherLink(bar = true)
         }
@@ -741,7 +747,7 @@ class Page : PreferenceFragmentCompat() {
             sample(P.drawerCell); choice(P.drawerSearch, str(R.string.search_bar_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }
             only(p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { 
                 switch(P.drawerPersistentSearch, str(R.string.open_keyboard)); slider(P.drawerSearchRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.drawerSearchRadius), "dp"); switch(P.drawerSearchOutline, str(R.string.outline)); switch(P.drawerSearchShadow, str(R.string.shadow)); switch(P.drawerSearchPlain, str(R.string.bar_plain), str(R.string.bar_plain_about))
-                many(P.drawerSearchButtons, str(R.string.bar_buttons), barButtons() - "DRAWER")
+                many(P.drawerSearchButtons, str(R.string.bar_buttons), barButtons() - "DRAWER") { reload() }; date(P.drawerSearchButtons)
             }
             many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu))) { reload() }
             only("MENU" in p[P.drawerMenu], str(R.string.drawer_buttons)) { link(str(R.string.menu_entries), DrawerEntry.used(p).joinToString { str(it.called(p)) }.ifEmpty { str(R.string.none) }) { go("drawer_menu") } }

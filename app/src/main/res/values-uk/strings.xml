@@ -1011,6 +1011,7 @@
     <string name="logo_glass">Лупа</string>
     <string name="bar_buttons">Кнопки в рядку пошуку</string>
     <string name="date">Дата</string>
+    <string name="date_format">Формат дати</string>
     <string name="bar_opens">Дія після дотику до рядка пошуку</string>
     <string name="dock_overlay">Провести вгору, щоб показати док</string>
     <string name="dock_overlay_about">Док приховано, доки ви не проведете вгору, а потім він лежить поверх сторінки. Проведіть угору ще раз, щоб виконати звичайну дію цього жесту</string>

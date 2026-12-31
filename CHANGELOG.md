@@ -41,6 +41,7 @@ lines that were added since the one before it, and a release lists all of its se
   instead of pushing it aside.
 - The feed of another app can come after Mira's own page, one more swipe away, and can be told to be light or dark.
 - Cards you make can show on certain days of the week only, and can have a map of a place, as many as you like: Settings › Cards.
+- You choose how the date in the search bar is written: Settings › Home screen › Search bar › Date format.
 - Dark mode can go from sunset to sunrise. Mira works out the times from the time zone of your phone, so it does not need your location.
 - Mira takes all of these over from Nova.
 - The arrow beside a search suggestion puts it into the search field, so that you can add to it before you search.

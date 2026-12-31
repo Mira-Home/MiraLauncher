@@ -81,6 +81,8 @@ object P {
     val searchBarPlain = pref("search_bar_one_color", false)
     val searchBarLogo = pref("search_bar_logo", "NONE")
     val searchBarButtons = pref("search_bar_buttons", emptySet<String>())
+    /** What the date in the search bars has, in Android's letters. The order and the rest is up to the language. */
+    val dateFormat = pref("search_bar_date", "EEEMMMd")
     /** What tapping the bar opens, as a serialized [Launchable]. */
     val searchBarAction = pref("search_bar_action", "action:APP_SEARCH")
 

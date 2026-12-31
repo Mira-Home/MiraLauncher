@@ -107,6 +107,7 @@ Corrections from anyone with a real backup are welcome.
 - `folder_icon_config`: field 5 as an alpha from 0 to 255 and field 6 as whether there is an outline.
 - `search_window_style`: meaning unknown, so it is reported and not imported.
 - `desktop_indicator_drawerdock_swipe` is the small arrow above the dock. `drawer_isolate_tabs` keeps swiping within a tab.
+- `qsb_date_format` is what the date in the search bar has, such as `MMMMd`, in the letters of Android's `getBestDateTimePattern`.
 - `screen_orientation`: `NOSENSOR` is "Allow Home screen rotation" turned off, `UNSPECIFIED` is on. `PORTRAIT` and `LANDSCAPE` hold it that way.
 - `night_mode`: `DEFAULT` follows the system, `NEVER`, `ALWAYS`, and `AUTO` is from sunset to sunrise.
 - `nova_now` is Nova's own page beside the home screen. If `feed_page` names a feed as well, that one comes after it. `nova_now_predictive_apps` and

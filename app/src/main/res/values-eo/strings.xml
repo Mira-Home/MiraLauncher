@@ -975,6 +975,7 @@
     <string name="logo_glass">Lupeo</string>
     <string name="bar_buttons">Butonoj en la serĉobreto</string>
     <string name="date">Dato</string>
+    <string name="date_format">Datformato</string>
     <string name="bar_opens">Ago je tuŝo de la serĉobreto</string>
     <string name="dock_overlay">Ŝovi supren por montri la dokon</string>
     <string name="dock_overlay_about">La doko estas kaŝita, ĝis vi ŝovas supren, kaj poste kuŝas super la paĝo. Ŝovu supren ankoraŭfoje por la kutima ago de tiu gesto</string>

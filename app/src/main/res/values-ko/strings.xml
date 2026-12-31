@@ -957,6 +957,7 @@
     <string name="logo_glass">돋보기</string>
     <string name="bar_buttons">검색창의 버튼</string>
     <string name="date">날짜</string>
+    <string name="date_format">날짜 형식</string>
     <string name="bar_opens">검색창을 탭할 때의 동작</string>
     <string name="dock_overlay">위로 스와이프하여 독 표시</string>
     <string name="dock_overlay_about">독은 위로 스와이프할 때까지 숨겨져 있다가 페이지 위에 겹쳐 나타납니다. 다시 위로 스와이프하면 해당 제스처의 원래 동작이 실행됩니다</string>

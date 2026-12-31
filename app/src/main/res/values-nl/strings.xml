@@ -975,6 +975,7 @@
     <string name="logo_glass">Vergrootglas</string>
     <string name="bar_buttons">Knoppen in de zoekbalk</string>
     <string name="date">Datum</string>
+    <string name="date_format">Datumnotatie</string>
     <string name="bar_opens">Actie bij tikken op de zoekbalk</string>
     <string name="dock_overlay">Omhoog vegen om het dock te tonen</string>
     <string name="dock_overlay_about">Het dock blijft uit het zicht tot je omhoog veegt, en ligt dan over de pagina. Veeg nog een keer omhoog voor wat dat gebaar normaal doet</string>

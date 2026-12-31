@@ -1161,6 +1161,7 @@
     <string name="logo_glass">Magnifying glass</string>
     <string name="bar_buttons">Search bar buttons</string>
     <string name="date">Date</string>
+    <string name="date_format">Date format</string>
     <string name="bar_opens">Search bar tap action</string>
     <string name="dock_overlay">Swipe up to show the dock</string>
     <string name="dock_overlay_about">The dock stays out of sight until you swipe up, and then lies over the page. Swipe up once more for what that gesture usually does</string>

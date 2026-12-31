@@ -94,7 +94,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Search bar colour and radius | Yes |
 | Search bar outline, shadow, logo | New |
 | Search bar in one colour, on the home screen and in the app drawer | New |
-| Buttons in the search bar: assistant, voice, app store, Google app, drawer, date | New |
+| Buttons in the search bar: assistant, voice, app store, Google app, drawer, date in several formats | New |
 | The search bar opens the Google app instead of Nova's search | New: it can open anything |
 | Weather in the search bar | Online |
 

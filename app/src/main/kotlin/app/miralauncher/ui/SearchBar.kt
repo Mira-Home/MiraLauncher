@@ -64,7 +64,7 @@ open class BarWithButtons(protected val l: LauncherActivity, private val on: Set
     fun addButtons() {
         val p = l.app.prefs; val date = "DATE" in on && !stands
         if (date) addView(TextClock(l).apply {
-            val pattern = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEMMMd")
+            val pattern = BarDate.pattern(l, p[P.dateFormat])
             format12Hour = pattern; format24Hour = pattern; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setPaddingRelative(0, 0, dp(12), 0)
             setOnClickListener { l.actions.calendar() }
         })
@@ -110,4 +110,10 @@ open class BarWithButtons(protected val l: LauncherActivity, private val on: Set
     }
 
     private companion object { const val GOOGLE = "com.google.android.googlequicksearchbox" }
+}
+
+/** The ways to write the date in a search bar. */
+object BarDate {
+    val ALL = listOf("EEEMMMd", "MMMd", "MMMMd", "EEEEMMMMd", "EEEd", "EEEE", "Md", "yMMMd")
+    fun pattern(c: android.content.Context, letters: String): String = DateFormat.getBestDateTimePattern(c.resources.configuration.locales[0], letters)
 }

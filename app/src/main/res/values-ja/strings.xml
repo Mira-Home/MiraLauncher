@@ -957,6 +957,7 @@
     <string name="logo_glass">虫めがね</string>
     <string name="bar_buttons">検索バーのボタン</string>
     <string name="date">日付</string>
+    <string name="date_format">日付の形式</string>
     <string name="bar_opens">検索バーをタップしたときの操作</string>
     <string name="dock_overlay">上にスワイプしてドックを表示</string>
     <string name="dock_overlay_about">ドックは上にスワイプするまで隠れていて、表示されるとページの上に重なります。もう一度上にスワイプすると、そのジェスチャーの通常の操作が行われます</string>

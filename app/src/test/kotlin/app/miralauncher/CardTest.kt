@@ -151,6 +151,11 @@ class CardTest {
         } finally { org.robolectric.util.ReflectionHelpers.setStaticField(BadgeService::class.java, "notices", emptyMap<String, List<Notice>>()) }
     }
 
+    @Test fun theDateInTheSearchBarIsWrittenAsChosen() {
+        phone(); p[P.searchBarButtons] = setOf("DATE"); p[P.dateFormat] = "MMMMd"; p[P.searchBar] = "DOCK_ABOVE"
+        launcher { a -> val d = a.root.all().filterIsInstance<SearchBar>().single().all().filterIsInstance<android.widget.TextClock>().single(); assertEquals("MMMM d", d.format24Hour.toString()) }
+    }
+
     @Test fun theOwnFeedCanHaveASearchBar() {
         phone(); p[P.feed] = OwnFeed.ID; p[P.feedParts] = setOf("SEARCH")
         launcher { a -> a.openFeed(); settle(); assertEquals(1, a.shown().filterIsInstance<OwnFeed>().single().all().count { it is SearchBar }) }

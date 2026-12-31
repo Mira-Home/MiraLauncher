@@ -993,6 +993,7 @@
     <string name="logo_glass">Lente</string>
     <string name="bar_buttons">Pulsanti nella barra di ricerca</string>
     <string name="date">Data</string>
+    <string name="date_format">Formato della data</string>
     <string name="bar_opens">Azione al tocco della barra di ricerca</string>
     <string name="dock_overlay">Scorri verso l\'alto per mostrare il dock</string>
     <string name="dock_overlay_about">Il dock resta nascosto finché non scorri verso l\'alto, poi si sovrappone alla pagina. Scorri ancora verso l\'alto per ciò che quel gesto fa di solito</string>

@@ -1011,6 +1011,7 @@
     <string name="logo_glass">Lupa</string>
     <string name="bar_buttons">Przyciski na pasku wyszukiwania</string>
     <string name="date">Data</string>
+    <string name="date_format">Format daty</string>
     <string name="bar_opens">Działanie po kliknięciu paska wyszukiwania</string>
     <string name="dock_overlay">Przesunięcie w górę pokazuje dok</string>
     <string name="dock_overlay_about">Dok pozostaje ukryty, dopóki nie przesuniesz palcem w górę, a wtedy nakłada się na stronę. Przesuń w górę jeszcze raz, aby wykonać zwykłe działanie tego gestu</string>

@@ -957,6 +957,7 @@
     <string name="logo_glass">放大鏡</string>
     <string name="bar_buttons">搜尋列中的按鈕</string>
     <string name="date">日期</string>
+    <string name="date_format">日期格式</string>
     <string name="bar_opens">輕觸搜尋列時的動作</string>
     <string name="dock_overlay">向上滑動以顯示 Dock</string>
     <string name="dock_overlay_about">Dock 會一直隱藏，直到你向上滑動，然後顯示在頁面上層。再次向上滑動會執行該手勢的一般動作</string>

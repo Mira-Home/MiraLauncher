@@ -993,6 +993,7 @@
     <string name="logo_glass">Loupe</string>
     <string name="bar_buttons">Boutons dans la barre de recherche</string>
     <string name="date">Date</string>
+    <string name="date_format">Format de la date</string>
     <string name="bar_opens">Action en appuyant sur la barre de recherche</string>
     <string name="dock_overlay">Balayer vers le haut pour afficher le dock</string>
     <string name="dock_overlay_about">Le dock reste caché jusqu’à ce que vous balayiez vers le haut, puis recouvre la page. Balayez encore une fois vers le haut pour l’action habituelle de ce geste</string>

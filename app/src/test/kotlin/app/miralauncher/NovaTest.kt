@@ -92,6 +92,7 @@ class NovaTest {
             "novanow.feed_theme" to "light", "lookfeel.colors.day.nova_now.background" to "#102030", "lookfeel.colors.day.nova_now.opacity" to 127)
             .has(P.feed, OwnFeed.ID).has(P.feedParts, P.feedParts.default + "SHORTCUTS").has(P.feedAppRows, 3).has(P.feedShortcutRows, 2).has(P.feedKeyboard, true).has(P.feedOver, true).has(P.feedTheme, "LIGHT").has(P.feedColor, 0x7F102030)
         for ((theirs, ours) in mapOf("NOSENSOR" to "NOSENSOR", "UNSPECIFIED" to "SENSOR", "PORTRAIT" to "PORTRAIT", "LANDSCAPE" to "LANDSCAPE")) { file("screen_orientation" to theirs).has(P.orientation, ours); export("lookfeel.orientation" to theirs.lowercase()).has(P.orientation, ours) }
+        file("qsb_date_format" to "MMMMd").has(P.dateFormat, "MMMMd")
         file("night_mode" to "AUTO").has(P.nightMode, "SUN"); export("nightmode.mode" to "auto").has(P.nightMode, "SUN")
         export("folder.window.style" to "immersive", "folder.window.card_background" to true, "folder.window.align_bottom" to true, "search.desktop_bar.monochrome" to true, "search.drawer_bar.monochrome" to true, "drawer.open.swipe_indicator" to true)
             .has(P.folderCard, true).has(P.folderLow, true).has(P.searchBarPlain, true).has(P.drawerSearchPlain, true).has(P.swipeArrow, true)
