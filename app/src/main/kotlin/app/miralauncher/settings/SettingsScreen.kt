@@ -91,6 +91,8 @@ class SettingsScreen : ShadedActivity() {
     override fun onCreate(state: Bundle?) {
         val from = left?.takeIf { state == null && intent.getStringExtra(EXTRA_GOES_ON) == it.to }; if (from != null) left = null
         val was = state ?: from?.state; closes = from?.close
+        // Android can open this without the home screen, which reads the icon pack otherwise.
+        App.of(this).icons.refresh()
         super.onCreate(was); showWallpaper()
         fitSystemBars(findViewById(android.R.id.content))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
@@ -545,6 +547,8 @@ class Page : PreferenceFragmentCompat() {
         super.onDisplayPreferenceDialog(x); parentFragmentManager.executePendingTransactions()
     }
 
+    override fun onCreateAdapter(all: PreferenceScreen): androidx.recyclerview.widget.RecyclerView.Adapter<*> = PromptAdapter(all)
+
     /** Coming from a search: brings the setting into view. */
     override fun onViewCreated(view: View, state: Bundle?) {
         super.onViewCreated(view, state); Bounce.on(listView); Sorter.on(listView); listView.itemAnimator = calm()
@@ -560,9 +564,9 @@ class Page : PreferenceFragmentCompat() {
         (same.firstOrNull { it.parent?.title?.toString() == section } ?: same.firstOrNull())?.let(::scrollToPreference)
     }
 
-    private fun sample(c: P.Cell, look: Boolean = false, older: Boolean = false, field: Boolean = false) = keep("${c.label.key}$look$older$field") {
+    private fun sample(c: P.Cell, look: Boolean = false, older: Boolean = false, field: Boolean = false, ways: Boolean = false) = keep("${c.label.key}$look$older$field$ways") {
         // Always as high as this, whatever is chosen. The settings below would move away under the finger otherwise.
-        framed(CellSample(ctx, c, look, older, field), ctx.dp((resources.configuration.screenHeightDp * .19f).coerceIn(116f, 152f) + if (field) 40 else 0))
+        framed(CellSample(ctx, c, look, older, field, ways), ctx.dp((resources.configuration.screenHeightDp * .19f).coerceIn(116f, 152f) + if (field) 40 else 0))
     }
     /** With room around it, where the page is seen. */
     private fun framed(s: Sample, high: Int = -2) = android.widget.FrameLayout(ctx).apply { setPadding(dp(12), dp(12), dp(12), dp(12)); addView(s, android.widget.FrameLayout.LayoutParams(-1, high)) }
@@ -696,7 +700,7 @@ class Page : PreferenceFragmentCompat() {
             switch(P.drawerTabs, str(R.string.show_tabs)) { again() }
             only(p[P.drawerTabs], str(R.string.show_tabs)) {
                 switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about))
-                choice(P.drawerTabStyle, str(R.string.tab_style), mapOf("PLAIN" to str(R.string.tab_plain), "CLASSIC" to str(R.string.tab_classic)))
+                choice(P.drawerTabStyle, str(R.string.tab_style), mapOf("PLAIN" to str(R.string.tab_plain), "CLASSIC" to str(R.string.tab_classic), "LINE" to str(R.string.tab_line), "BUBBLE" to str(R.string.tab_bubble), "OUTLINE" to str(R.string.outline), "DOT" to str(R.string.tab_dot)), pictures = { l -> l.map { Tabbing(ctx, it) } })
                 choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
             }
         }
@@ -723,7 +727,7 @@ class Page : PreferenceFragmentCompat() {
         "menu" -> {
             note(str(R.string.sort_about)); val now = DrawerEntry.all(p).toMap(LinkedHashMap())
             fun save(order: List<String> = now.keys.map { it.name }) { p[P.drawerEntries] = DrawerEntry.write(order.map { n -> DrawerEntry.valueOf(n).let { it to now.getValue(it) } }) }
-            val all = Sorting(::save); val tint = android.content.res.ColorStateList.valueOf(ctx.colorOf(android.R.attr.textColorSecondary))
+            val all = Sorting(moved = ::save); val tint = android.content.res.ColorStateList.valueOf(ctx.colorOf(android.R.attr.textColorSecondary))
             for ((x, on) in now.toMap()) target.addPreference(SortRow(ctx, x.name, all, str(x.label), null, { v -> v.setImageResource(x.symbol); v.imageTintList = tint; v.scaleType = android.widget.ImageView.ScaleType.CENTER }, on, { now[x] = it; save(all.rows.map { r -> r.id }) }))
         }
         "scroll" -> { switch(P.drawerFastScroll, str(R.string.fast_scrollbar)); choice(P.drawerEffect, str(R.string.scroll_effect), names(EFFECTS), pictures = playing(Motion.Kind.PAGES)); switch(P.drawerInfinite, str(R.string.infinite_scroll)); switch(P.drawerKeepPosition, str(R.string.remember_position)) }
@@ -785,15 +789,18 @@ class Page : PreferenceFragmentCompat() {
 
     private fun icons(part: String) { when (part) {
         "uncovered" -> {
-            sample(P.desktopCell, look = true); switch(P.maskUnthemed, str(R.string.style_uncovered)) { again() }
+            sample(P.desktopCell, ways = true); switch(P.maskUnthemed, str(R.string.style_uncovered)) { again() }
             only(p[P.maskUnthemed], str(R.string.style_uncovered)) {
                 var pick: (String) -> Unit = {}; fun choose(w: String) = pick(w)
                 val ways = mapOf("FILL" to str(R.string.frame_fill), "CONTINUE" to str(R.string.fill_experimental), "MATCH" to str(R.string.frame_match), "NONE" to str(R.string.frame_none), "PACK" to str(R.string.frame_pack))
+                    // Without frames in the pack, there are only two: icons are continued, or left as they would be without a pack.
+                    .let { all -> if (indexing || app.icons.framesInPack) all else all.mapValues { (w, name) -> if (w == "CONTINUE") name else str(R.string.frame_without) } }
+                val kinds = app.icons.ways; fun kind(w: String) = w.takeIf { it in kinds } ?: kinds[0]
                 if (bare) choice(P.iconFrames, str(R.string.icon_frames), ways) else section(str(R.string.icon_frames)) {
-                    val rows = ways.map { (w, name) -> w to WayRow(ctx, name, w == p[P.iconFrames]) { choose(w) }.add(name) }.toMap()
+                    val rows = ways.filterKeys { indexing || it in kinds }.map { (w, name) -> w to WayRow(ctx, name, w == kind(p[P.iconFrames])) { choose(w) }.add(name) }.toMap()
                     // The list stays as it is: building it anew would make it flash.
-                    pick = { w -> p[P.iconFrames] = w; rows.forEach { (k, r) -> r.chosen = k == w } }
-                    if (!indexing) app.icons.eachWay((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, ways.keys.toList()) { w, l -> rows[w]?.icons = l }
+                    pick = { w -> if (w != kind(p[P.iconFrames])) p[P.iconFrames] = w; rows.forEach { (k, r) -> r.chosen = k == w } }
+                    if (!indexing) app.icons.eachWay((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, kinds) { w, l -> rows[w]?.icons = l }
                     if (!indexing && !app.icons.framesInPack) LongText(ctx).add("", str(R.string.frames_none_note)) { isSelectable = false }
                 }
                 fun tune() = link(str(R.string.fill_tune), str(R.string.fill_tune_about)) { go("fill") }
@@ -1125,7 +1132,7 @@ class Page : PreferenceFragmentCompat() {
     /** All places to search in one list. The first is the main one, and the others are offered below what was found, in this order. */
     private fun engines() {
         val c = ctx; val keys = Engines.keys(c, p); val looks = PlaceIcons(c)
-        val all = Sorting { Engines.arrange(p, it); if (it.first() != keys.first()) again() }
+        val all = Sorting({ if (Engines.main(c, p) != keys.first()) again() }) { Engines.arrange(p, it) }
         fun row(k: String) {
             val e = Engine.of(p, k); val main = k == keys.first()
             val about = listOfNotNull(e?.let { Suggest.host(it.url).removePrefix("www.") }, str(R.string.kagi_account).takeIf { k == Engines.KAGI && Kagi.token(c).isEmpty() }, str(R.string.has_suggestions).takeIf { Engines.suggests(p, k).isNotEmpty() }).joinToString(" · ")

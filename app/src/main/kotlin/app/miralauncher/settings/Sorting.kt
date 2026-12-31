@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
+import androidx.preference.PromptAdapter
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import app.miralauncher.R
@@ -28,8 +29,8 @@ import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
 import kotlin.math.abs
 
-/** Things that the user puts in order, each on a [SortRow]. [moved] gets their ids in the new one. */
-class Sorting(private val moved: (List<String>) -> Unit) {
+/** Things that the user puts in order, each on a [SortRow]. [moved] gets their ids in the new one. [settled] comes after that, when none is on its way any more. */
+class Sorting(val settled: () -> Unit = {}, private val moved: (List<String>) -> Unit) {
     val rows = ArrayList<SortRow>()
     fun moved() = moved(rows.map { it.id })
     /** Only the places of the two are other ones then: what is above and below all of them stays there. */
@@ -79,8 +80,9 @@ class SortRow(c: Context, val id: String, private val all: Sorting, name: String
         val at = all.rows.indexOf(this)
         for (x in listOf(R.id.sort_up, R.id.sort_down, R.id.sort_delete)) ViewCompat.removeAccessibilityAction(box, x)
         fun offer(name: Int, f: () -> Unit) = ViewCompat.addAccessibilityAction(box, c.str(name)) { _, _ -> f(); true }
-        if (at > 0) offer(R.string.move_earlier) { all.move(this, all.rows.indexOf(this) - 1); all.moved() }
-        if (at < all.rows.size - 1) offer(R.string.move_later) { all.move(this, all.rows.indexOf(this) + 1); all.moved() }
+        fun move(by: Int) { val to = all.rows.indexOf(this) + by; if (to in all.rows.indices) { all.move(this, to); all.moved(); all.settled() } }
+        if (at > 0) offer(R.string.move_earlier) { move(-1) }
+        if (at < all.rows.size - 1) offer(R.string.move_later) { move(1) }
         delete?.let { offer(R.string.delete, it) }
     }
     private fun toggle() { val v = !(on ?: return); on = v; mark?.isChecked = v; turn(v) }
@@ -96,33 +98,45 @@ class SortRow(c: Context, val id: String, private val all: Sorting, name: String
 class Sorter private constructor(private val list: RecyclerView, private val how: How) : ItemTouchHelper(how) {
     private class How(private val list: RecyclerView) : ItemTouchHelper.Callback() {
         private fun row(h: RecyclerView.ViewHolder) = h.itemView.getTag(R.id.sort_row) as? SortRow
-        /** The list is told a moment later that two rows have changed places. Until then it would change them back. */
-        private var waits = false
-        private var order: List<String>? = null
+        /** The one that is dragged, and how they were before that. */
+        private var held: SortRow? = null
+        private var before = emptyList<String>()
+        /** Whose rows have been moved. They are seen to once none is dragged any more, as the next may be taken while the last is still on its way to its place. */
+        private var left: Sorting? = null
         private val bin = ContextCompat.getDrawable(list.context, R.drawable.ic_uninstall)!!.mutate().apply { setTint(Color.WHITE) }
         private val red = Paint().apply { color = 0xFFB3261E.toInt() }
 
         override fun getMovementFlags(l: RecyclerView, h: RecyclerView.ViewHolder) = row(h)?.let { makeMovementFlags(UP or DOWN, if (it.delete != null) LEFT or RIGHT else 0) } ?: 0
-        /** Half over another is enough. Otherwise a row would have to be dragged beyond the first place to get there. */
+        /** All rows on the screen count, not only those under the dragged one: a fast finger may be far beyond the first or the last place. */
+        override fun getBoundingBoxMargin() = list.resources.displayMetrics.heightPixels * 2
+        /** A little more than half over another is enough, or a row would have to be dragged beyond the first place to get there. Without that little, two rows would change places forever under a finger that trembles. */
         override fun chooseDropTarget(h: RecyclerView.ViewHolder, over: MutableList<RecyclerView.ViewHolder>, x: Int, y: Int): RecyclerView.ViewHolder? {
-            val v = h.itemView; fun mid(o: RecyclerView.ViewHolder) = (o.itemView.top + o.itemView.bottom) / 2
-            return if (y < v.top) over.filter { it.itemView.top < v.top && y < mid(it) }.minByOrNull(::mid) else over.filter { it.itemView.top > v.top && y + v.height > mid(it) }.maxByOrNull(::mid)
+            val v = h.itemView; val more = list.dp(4); fun mid(o: RecyclerView.ViewHolder) = (o.itemView.top + o.itemView.bottom) / 2
+            return if (y < v.top) over.filter { it.itemView.top < v.top && y < mid(it) - more }.minByOrNull(::mid) else over.filter { it.itemView.top > v.top && y + v.height > mid(it) + more }.maxByOrNull(::mid)
         }
         override fun canDropOver(l: RecyclerView, h: RecyclerView.ViewHolder, to: RecyclerView.ViewHolder) = row(h)?.sorting.let { it != null && it === row(to)?.sorting }
 
         override fun onMove(l: RecyclerView, h: RecyclerView.ViewHolder, to: RecyclerView.ViewHolder): Boolean {
-            val a = row(h) ?: return false; val b = row(to) ?: return false; if (waits) return false
-            waits = true; a.sorting.move(a, a.sorting.rows.indexOf(b)); list.post { waits = false }
+            val a = row(h) ?: return false; val b = row(to) ?: return false; val rows = l.adapter as? PromptAdapter ?: return false
+            unchanged { rows.now { a.sorting.move(a, a.sorting.rows.indexOf(b)) } }
             list.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); return true
         }
+        /** The rows are in their new places before the finger moves on or lets go, however soon that is. */
+        override fun onMoved(l: RecyclerView, h: RecyclerView.ViewHolder, from: Int, to: RecyclerView.ViewHolder, at: Int, x: Int, y: Int) {
+            super.onMoved(l, h, from, to, at, x, y)
+            l.measure(View.MeasureSpec.makeMeasureSpec(l.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(l.height, View.MeasureSpec.EXACTLY)); l.layout(l.left, l.top, l.right, l.bottom)
+        }
         override fun onSelectedChanged(h: RecyclerView.ViewHolder?, state: Int) {
-            super.onSelectedChanged(h, state); val s = h?.let(::row) ?: return
-            if (state == ACTION_STATE_DRAG) { order = s.sorting.rows.map { it.id }; h.itemView.background = Look.rounded(list.context.colorOf(android.R.attr.colorBackground), 0f); h.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
+            super.onSelectedChanged(h, state); if (h == null) letGo(); val s = h?.let(::row) ?: return
+            if (state == ACTION_STATE_DRAG) { held = s; before = s.sorting.rows.map { it.id }; h.itemView.background = Look.rounded(list.context.colorOf(android.R.attr.colorBackground), 0f); h.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
         }
         override fun clearView(l: RecyclerView, h: RecyclerView.ViewHolder) {
-            super.clearView(l, h); val s = row(h) ?: return; val was = order ?: return
-            order = null; h.itemView.background = Look.pressable(Color.TRANSPARENT, 0f); if (s.sorting.rows.map { it.id } != was) s.sorting.moved()
+            super.clearView(l, h); val s = row(h) ?: return; if (s === held) letGo(); h.itemView.background = Look.pressable(Color.TRANSPARENT, 0f)
+            // What TalkBack offers for a row depends on where it is.
+            if (held == null) left?.let { left = null; (l.adapter as? PromptAdapter)?.now {}; it.settled() }
         }
+        /** The new order holds as soon as the finger is gone. */
+        private fun letGo() { val s = held ?: return; held = null; if (s.sorting.rows.map { it.id } != before) { left = s.sorting; s.sorting.moved() } }
         override fun onSwiped(h: RecyclerView.ViewHolder, way: Int) { row(h)?.delete?.invoke() }
 
         override fun onChildDraw(c: Canvas, l: RecyclerView, h: RecyclerView.ViewHolder, x: Float, y: Float, state: Int, touched: Boolean) {

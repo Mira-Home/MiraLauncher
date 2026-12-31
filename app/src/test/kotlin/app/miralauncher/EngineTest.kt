@@ -99,6 +99,68 @@ class EngineTest {
         }
     }
 
+    private fun SettingsScreen.handle(id: String) = shownRows().first { (it.getTag(R.id.sort_row) as SortRow).id == id }.findViewById<View>(R.id.sort_handle)
+    /** What is on the screen, from top to bottom. */
+    private fun SettingsScreen.shownRows() = list.listView.let { l -> (0 until l.childCount).map(l::getChildAt) }.filter { it.getTag(R.id.sort_row) != null }.sortedBy { it.top }
+    /** A finger that is at each of these heights in turn, seen from where it went down, with this much time in between. */
+    private fun fling(a: android.app.Activity, v: View, vararg at: Float, gap: Long = 16, up: Boolean = true, between: () -> Unit = {}) {
+        val o = IntArray(2).also(v::getLocationInWindow); val x = o[0] + v.width / 2f; val y = o[1] + v.height / 2f; val t = SystemClock.uptimeMillis()
+        fun touch(what: Int, dy: Float) { val e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), what, x, y + dy, 0); a.window.decorView.dispatchTouchEvent(e); e.recycle(); if (gap > 0) shadowOf(android.os.Looper.getMainLooper()).idleFor(gap, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        // A row held at the edge scrolls the list with every frame, so frames have to take their time here.
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+        try { touch(MotionEvent.ACTION_DOWN, 0f); at.forEach { touch(MotionEvent.ACTION_MOVE, it); between() }; if (up) touch(MotionEvent.ACTION_UP, at.last()) } finally { org.robolectric.shadows.ShadowChoreographer.setPaused(false) }
+    }
+
+    /** However fast a finger is, and however far it goes beyond the last place that a row can have. */
+    @Test @Config(qualifiers = "w411dp-h1600dp-xhdpi") fun aFastFingerMovesARowToo() {
+        page { a ->
+            val was = a.ids(); val high = a.row("STORE").height.toFloat(); assertEquals("all are on the screen", was.size, a.shownRows().size)
+            fling(a, a.handle("GOOGLE"), -high, -high * 9); settle(); assertEquals("far above the list", listOf("GOOGLE") + (was - "GOOGLE"), a.ids()); assertEquals("GOOGLE", p[P.searchProvider])
+            fling(a, a.handle("GOOGLE"), high * 40); settle(); assertEquals("far below it", (was - "GOOGLE") + "GOOGLE", a.ids()); assertEquals("DUCKDUCKGO", p[P.searchProvider])
+            // Several movements before anything is drawn.
+            val now = a.ids(); fling(a, a.handle(now[8]), -high * .8f, -high * 2.9f, -high * 4.1f, -high * 5f, gap = 0); settle()
+            assertEquals("faster than the screen", now.toMutableList().apply { add(3, removeAt(8)) }, a.ids()); assertEquals("and it is kept", a.ids().joinToString("\n"), p[P.searchOrder])
+            assertEquals("the rows are where they belong", a.ids(), a.shownRows().map { (it.getTag(R.id.sort_row) as SortRow).id }); assertTrue("nothing is left beside its place", a.shownRows().all { it.translationY == 0f })
+        }
+    }
+
+    /** A finger that goes anywhere, at any speed, one row after another. */
+    @Test @Config(qualifiers = "w411dp-h700dp-xhdpi") fun anyFingerLeavesTheListInOrder() {
+        page { a ->
+            val was = a.ids().toSet(); val high = a.row("STORE").height; val by = java.util.Random(7)
+            repeat(25) { n ->
+                val rows = a.shownRows().filter { it.top >= 0 && it.bottom <= a.list.listView.height }; val v = rows[by.nextInt(rows.size)].findViewById<View>(R.id.sort_handle)
+                fling(a, v, *FloatArray(1 + by.nextInt(9)) { (by.nextInt(24) - 12) * high * by.nextFloat() }, gap = if (by.nextInt(3) == 0) 0 else 16); if (by.nextBoolean()) settle()
+                assertEquals("$n: some are gone, or there twice", was.size, a.ids().size); assertEquals("$n", was, a.ids().toSet()); assertEquals("$n: not kept", a.ids().first(), p[P.searchProvider])
+            }
+            settle(); assertEquals("the rows are not where they belong", a.shownRows().map { (it.getTag(R.id.sort_row) as SortRow).id }, a.ids().filter { id -> a.shownRows().any { (it.getTag(R.id.sort_row) as SortRow).id == id } })
+            assertTrue("one is left beside its place", a.shownRows().all { it.translationY == 0f && it.elevation == 0f }); a.window.decorView.picture("engines-after-many")
+        }
+    }
+
+    /** What is dragged stays one row on a ground of its own, and the others are not made anew for each place it passes. */
+    @Test @Config(qualifiers = "w411dp-h1600dp-xhdpi") fun rowsStayWhatTheyAreWhileOneIsDragged() {
+        page { a ->
+            val high = a.row("STORE").height.toFloat(); val v = a.handle(a.ids()[9]); val row = generateSequence(v.parent as View) { it.parent as? View }.first { it.getTag(R.id.sort_row) != null }
+            val parts = a.shownRows().associate { (it.getTag(R.id.sort_row) as SortRow).id to (it as ViewGroup).getChildAt(0) }; var ground: android.graphics.drawable.Drawable? = null
+            fling(a, v, *(1..12).map { -high * it / 2 }.toFloatArray(), up = false) { if (ground == null) ground = row.background else assertSame("its ground is gone", ground, row.background) }
+            a.window.decorView.picture("engines-while-dragged")
+            assertEquals("rows were made anew", emptyList<String>(), a.shownRows().map { (it.getTag(R.id.sort_row) as SortRow).id to (it as ViewGroup).getChildAt(0) }.filter { (id, x) -> parts[id] !== x }.map { it.first })
+        }
+    }
+
+    /** The next one is taken while the last one is still on its way to its place. */
+    @Test @Config(qualifiers = "w411dp-h1600dp-xhdpi") fun oneRowRightAfterAnother() {
+        page { a ->
+            val was = a.ids(); val high = a.row("STORE").height.toFloat()
+            fling(a, a.handle(was[4]), high, high * 2); assertEquals("the first is kept at once", a.ids().joinToString("\n"), p[P.searchOrder]); val first = a.ids(); assertNotEquals(was, first)
+            fling(a, a.handle(was[9]), high, high * 3); settle(); assertNotEquals(first, a.ids()); assertEquals("the second too", a.ids().joinToString("\n"), p[P.searchOrder])
+            // Also if the first makes another engine the main one, for which the page is built anew.
+            fling(a, a.handle(was[2]), -high, -high * 9); val main = a.ids(); assertEquals(was[2], p[P.searchProvider]); fling(a, a.handle(was[7]), high, high * 2); settle()
+            assertNotEquals(main, a.ids()); assertEquals("nor is it lost then", a.ids().joinToString("\n"), p[P.searchOrder]); assertEquals(was[2], a.ids().first()); assertEquals(was.toSet(), a.ids().toSet())
+        }
+    }
+
     @Test fun theHandleMovesAnEngine() {
         p[P.searchOwn] = setOf(wiki.write())
         page { a ->

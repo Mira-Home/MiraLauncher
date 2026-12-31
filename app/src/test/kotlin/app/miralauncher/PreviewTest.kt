@@ -14,10 +14,12 @@ import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.icons.Examples
+import app.miralauncher.icons.IconPack
 import app.miralauncher.model.P
 import app.miralauncher.settings.Hole
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
+import app.miralauncher.ui.IconView
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +55,35 @@ class PreviewTest {
             assertEquals("MATCH", p[P.iconFrames]); assertSame("the same list", adapter, list.adapter); assertSame("the same row", was, row(R.string.frame_match))
             assertTrue(a.getString(R.string.chosen) in was.contentDescription); assertNull(row(R.string.frame_fill).contentDescription)
         }
+    }
+
+    /** The names and the icons in the picture at the top, once there are four. Whatever way is chosen, all but the first have to change with it: that is one which the pack covers. */
+    private fun waysChange(pack: IconPack, see: (SettingsScreen, List<IconView>) -> Unit) {
+        TestPhone.install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc"); p[P.iconPack] = app.packageName; app.icons.refresh(); org.robolectric.util.ReflectionHelpers.setField(app.icons, "pack", pack)
+        // One fills its square, which every way shows differently. The other two look the same in most.
+        app.apps.all.first { it.label == "Cc" }.let { x -> x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, Examples.scene(app)) }
+        open("icons_uncovered") { a ->
+            fun icons() = a.findViewById<android.view.View>(R.id.sample).all().filterIsInstance<IconView>().toList()
+            wait { icons().size >= 3 }; see(a, icons())
+            val got = app.icons.ways.associateWith { w -> p[P.iconFrames] = w; settle(); a.picture("ways-top-$w-${app.icons.framesInPack}"); icons().map { it.icon!! } }
+            for (x in app.icons.ways) for (y in app.icons.ways) if (x < y) got.getValue(x).zip(got.getValue(y)).takeLast(3).forEachIndexed { i, (b, c) -> assertTrue("$x and $y, icon $i: ${differ(b, c)}", differ(b, c) > 2) }
+            p[P.maskUnthemed] = false; settle(); assertTrue("without any of it", differ(icons().last().icon!!, got.getValue("CONTINUE").last()) > 2)
+        }
+    }
+    private fun SettingsScreen.offered() = listOf(R.string.frame_fill, R.string.fill_experimental, R.string.frame_match, R.string.frame_none, R.string.frame_pack, R.string.frame_without).filter { s -> shown().any { it is TextView && it.text == getString(s) } }
+
+    @Test fun theIconsAtTheTopChangeWithEachWay() = waysChange(object : IconPack(app.packageName, app.resources) {
+        override val hasMask get() = true
+        override var scale = .6f
+        override fun back(seed: Int) = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.RECTANGLE; cornerRadius = 40f; setColor(0xFFE9E4DA.toInt()); setSize(192, 192) }
+    }) { a, l -> assertEquals(5, a.offered().size); assertFalse(R.string.frame_without in a.offered()); assertTrue("${l.map { it.label }}", l.any { it.label == "Cc" }) }
+
+    @Test fun aPackWithoutFramesLeavesTwoWays() = waysChange(IconPack(app.packageName, app.resources)) { a, l ->
+        assertEquals(listOf(R.string.fill_experimental, R.string.frame_without), a.offered()); assertTrue(a.getString(R.string.frames_none_note) in a.shown().filterIsInstance<TextView>().map { it.text.toString() })
+        assertTrue("${l.map { it.label }}", l.any { it.label == "Cc" })
+        p[P.iconFrames] = "MATCH"; settle()
+        fun tap(s: Int) { generateSequence(a.shown().first { it is TextView && it.text == a.getString(s) }) { it.parent as? android.view.View }.first { it.hasOnClickListeners() }.performClick(); settle() }
+        tap(R.string.frame_without); assertEquals("kept for a pack that has some", "MATCH", p[P.iconFrames]); tap(R.string.fill_experimental); assertEquals("CONTINUE", p[P.iconFrames]); tap(R.string.frame_without); assertEquals("FILL", p[P.iconFrames])
     }
 
     /** Before Android 12, lists glow at their end and nothing moves. */

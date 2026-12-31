@@ -78,7 +78,7 @@ object ThemeWords {
     private val spots = listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT")
     /** What there is to choose from. Anything else is a slip, or something that only a newer Mira has. */
     private val choices: Map<Pref<*>, List<String>> = mapOf<Pref<*>, List<String>>(
-        P.indicator to listOf("DOTS", "CIRCLE", "LINE", "NONE"), P.dockCorners to spots, P.drawerTabStyle to listOf("PLAIN", "CLASSIC"),
+        P.indicator to listOf("DOTS", "CIRCLE", "LINE", "NONE"), P.dockCorners to spots, P.drawerTabStyle to app.miralauncher.ui.Tabs.STYLES,
         P.folderPreview to listOf("GRID", "GRID_9", "STACK", "FAN", "LINE", "RADIAL_5", "RADIAL_9", "FIRST", "NONE"), P.folderIconShape to Shapes.names + "NONE",
         P.iconStyle to listOf("NORMAL", "GLYPH", "LIQUID", "GLASS_COLOR", "GLASS"), P.iconShape to Shapes.names, P.missingShape to Shapes.names + "SAME",
         P.iconFrames to listOf("FILL", "CONTINUE", "MATCH", "NONE", "PACK"), P.fillBorder to listOf("KEEP", "REMOVE", "CONTINUE"), P.fillGrain to listOf("NONE", "LIGHT", "FULL"), P.fillPaper to listOf("PALE", "PACK", "COLOR"),

@@ -111,9 +111,9 @@ private class Fit(c: Context, v: View, private val low: Boolean) : ViewGroup(c) 
 
 /**
  * Part of the home screen, dock, drawer or a folder. With [look], half of it are icons that an icon pack does not cover. With [older], all of it are older icons:
- * those of apps that are here, and examples. With [field], the drawer has its search field.
+ * those of apps that are here, and examples. With [ways], all but one look different in each way to make icons match the pack. With [field], the drawer has its search field.
  */
-class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false, private val field: Boolean = false) : Sample(c) {
+class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean = false, private val older: Boolean = false, private val field: Boolean = false, private val ways: Boolean = false) : Sample(c) {
     private val apps = app.sampleApps()
     private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
         ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
@@ -122,12 +122,16 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
     override fun onAttachedToWindow() { super.onAttachedToWindow(); seek() }
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) { super.onSharedPreferenceChanged(sp, key); if (key == P.iconPack.key) seek() }
     private fun seek() {
-        val pack = app.prefs[P.iconPack]; if (!look && !older || pack == barePack) return
+        val pack = app.prefs[P.iconPack]; if (!look && !older && !ways || pack == barePack) return
         val all = (app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }; fun found(l: List<AppEntry>) { if (barePack == pack) { bare = l; last[older] = pack to l; fill() } }
-        barePack = pack; bare = emptyList(); if (older) app.icons.older(all, 3, ::found) else if (pack.isNotEmpty()) app.icons.uncovered(all, 2) { l, _ -> found(l) }
+        barePack = pack; bare = emptyList()
+        if (ways) { val now = kind(); app.icons.telling(all, 3) { l -> if (kind() == now) { told = now to l; fill() } } }
+        else if (older) app.icons.older(all, 3, ::found) else if (pack.isNotEmpty()) app.icons.uncovered(all, 2) { l, _ -> found(l) }
     }
     /** Found last, so that a page which is built anew shows the same at once. */
-    private companion object { val last = HashMap<Boolean, Pair<String, List<AppEntry>>>() }
+    private companion object { val last = HashMap<Boolean, Pair<String, List<AppEntry>>>(); var told: Pair<List<Any>, List<app.miralauncher.icons.Icons.Telling>>? = null }
+    /** All that decides what those look like which are found for [ways]. */
+    private fun kind() = app.prefs.let { p -> listOf(p[P.iconPack], app.icons.ways, p[P.iconStyle], p[P.monochrome], p.shape(P.iconShape), p[P.iconShadow], p[P.fillSize], p[P.fillBorder]) }
 
     private fun icon(e: AppEntry, s: CellStyle) = IconView(context, s).apply { label = e.label; icon = app.icons.of(e) }
     private fun folder(title: String, icons: List<Bitmap>, s: CellStyle, look: Look) = app.prefs.let { p -> IconView(context, s).apply {
@@ -185,6 +189,12 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
                 }, LinearLayout.LayoutParams(0, -2, 2.6f).apply { marginStart = context.dp(6) })
             }
             older -> { val s = look.desktop(context); cells(bare.map { icon(it, s) } + List(4 - bare.size) { i -> IconView(context, s).apply { label = context.str(R.string.example); icon = app.icons.example(i) } }) }
+            ways -> {
+                val s = look.desktop(context); val seen = told?.takeIf { it.first == kind() }?.second.orEmpty()
+                // One that the pack does cover, to compare them with.
+                val mine = app.store.inBox(Box.DESKTOP, p[P.defaultPage]).sortedWith(compareBy({ it.y }, { it.x })).mapNotNull { (it.target as? Launchable.App)?.let(app.apps::find) }
+                cells(listOf((mine + apps + app.apps.visible()).firstOrNull(app.icons::covered)?.let { icon(it, s) }) + List(3) { i -> seen.getOrNull(i)?.let { t -> IconView(context, s).apply { label = t.app?.label ?: context.str(R.string.example); icon = t.icon(p[P.iconFrames].takeIf { p[P.maskUnthemed] }) } } })
+            }
             else -> {
                 val s = look.desktop(context)
                 val mine = app.store.inBox(Box.DESKTOP, p[P.defaultPage]).sortedWith(compareBy({ it.y }, { it.x })).filter { i -> bare.none { it.key == (i.target as? Launchable.App)?.let(app.apps::find)?.key } }.mapNotNull { own(it, s, look) }.take(4 - bare.size)

@@ -22,7 +22,6 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.GridLayoutManager
@@ -178,7 +177,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         column.removeAllViews()
         val bg = l.look.seen(l.look.drawer)
         setBackgroundColor(l.look.drawer)
-        val tabs = tabs(); tabsNow = tabs; accent = Shades.accent(l, bg)
+        val tabs = tabs(); tabsNow = tabs
         val cols = prefs.drawerColumns(l); val rows = prefs[if (l.wide) P.drawerRowsLand else P.drawerRows]
         val style = l.look.drawerCell(l)
         val pad = dp(prefs[P.drawerPadW])
@@ -223,15 +222,11 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         place?.back()
     }
 
-    /** Nova's older look: capitals, with a line under the current tab. */
-    private val classic get() = prefs[P.drawerTabStyle] == "CLASSIC"
-
     private fun strip(tabs: List<Tab>, bg: Int) = LinearLayout(l).apply {
         gravity = Gravity.CENTER_HORIZONTAL
         tabs.forEachIndexed { i, t ->
-            addView(TextView(l).apply {
-                text = t.title; textSize = 14f; isAllCaps = classic; gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0)
-                setTextColor(Look.textOn(bg)); background = Look.pressable(Color.TRANSPARENT, 0f); setOnClickListener { pager.goTo(firstPageOfTab[i]) }
+            addView(Tabs.Tab(l, t.title, prefs[P.drawerTabStyle], bg, Shades.accent(l, bg), l.look).apply {
+                setOnClickListener { pager.goTo(firstPageOfTab[i]) }
                 setOnLongClickListener { v ->
                     val b = l.boundsInRoot(v)
                     l.menu(listOfNotNull(
@@ -271,16 +266,10 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     /** Whether the main list is in view, not some other tab. */
     val inMain get() = tabsNow.getOrNull(firstPageOfTab.indexOfLast { it <= pager.page })?.let { t -> !t.widgets && if (t.group != null) t.group.type == GroupType.ALL_APPS else t.title == str(R.string.apps) } ?: false
 
-    /** The line under the tab in view. */
-    private var accent = Shades.ORANGE
     private fun highlight() {
         val strip = tabStrip ?: return
         val now = firstPageOfTab.indexOfLast { it <= pager.page }
-        for (i in 0 until strip.childCount) (strip.getChildAt(i) as TextView).run {
-            alpha = if (i == now) 1f else .55f; paint.isFakeBoldText = i == now; isSelected = i == now
-            foreground = if (classic && i == now) android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(accent))).apply { setLayerGravity(0, Gravity.BOTTOM); setLayerHeight(0, dp(3)) } else null
-            invalidate()
-        }
+        for (i in 0 until strip.childCount) (strip.getChildAt(i) as Tabs.Tab).isNow(i == now)
         // With more tabs than fit, keep the current one in sight.
         val at = strip.getChildAt(now) ?: return
         (strip.parent as? HorizontalScrollView)?.let { it.smoothScrollTo((at.left + at.right - it.width) / 2, 0) }

@@ -287,7 +287,7 @@ The app drawer.
 | `searchRadius` | How round its corners are | 0 to 200 | `23` |
 | `searchOutline` | A thin line around it | `true`, `false` | `false` |
 | `searchShadow` | A shadow below it | `true`, `false` | `false` |
-| `tabs` | Style of the tabs | `plain`, `classic` | `plain` |
+| `tabs` | How the open tab is marked: only by its name, by a line under capital letters, by a short line, by a filled shape, by an outline, or by a dot | `plain`, `classic`, `line`, `bubble`, `outline`, `dot` | `plain` |
 
 ### `folders`
 

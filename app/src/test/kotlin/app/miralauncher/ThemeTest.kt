@@ -553,7 +553,7 @@ class ThemeTest {
             val at = IntArray(2).also(rv::getLocationInWindow); val x = at[0] + rv.width - (76 * k).toInt(); val y = at[1] + rv.height / 3
             assertTrue("$name: the letter lies on it, ${Integer.toHexString(b.getPixel(x, y))} for ${Integer.toHexString(c)}", (0..16 step 8).all { i -> kotlin.math.abs((b.getPixel(x, y) shr i and 255) - (c shr i and 255)) < 40 })
             s.onTouchEvent(rv, touch(android.view.MotionEvent.ACTION_UP, rv.height / 3f))
-            assertEquals("$name: the line under the tab", c, a.window.decorView.all().mapNotNull { v -> (v.foreground as? android.graphics.drawable.LayerDrawable)?.getDrawable(0) as? android.graphics.drawable.ColorDrawable }.single().color)
+            assertEquals("$name: the line under the tab", c, a.window.decorView.all().filterIsInstance<app.miralauncher.ui.Tabs.Tab>().first { v -> v.isSelected }.let { v -> val t = createBitmap(v.width, v.height).also { o -> v.draw(android.graphics.Canvas(o)) }; t.getPixel(v.width / 2, v.height - 1) })
         } }; return c }
         val own = accent("mira"); assertEquals("the orange of Mira itself", 0xFFE08A3C.toInt(), own)
         val seen = listOf("Glass", "Aurora", "Neon", "Lagoon").map { n -> Themes(app).apply(Themes(app).ready().first { t -> t.name == n }.first); p[P.drawerTabs] = true; p[P.drawerTabStyle] = "CLASSIC"; p[P.drawerStyle] = "VERTICAL"; accent(n) }

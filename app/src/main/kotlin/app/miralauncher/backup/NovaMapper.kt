@@ -114,7 +114,7 @@ object NovaMapper {
     internal fun badgeSize(n: Int) = when { n >= 16 -> 115; n <= 12 -> 85; else -> 100 }
     /** Which row of the menu each pair stands for. */
     private val POPUP = listOf("UNINSTALL", "STORE", "CLOSE", "RELAUNCH", "SAVE", null, "HIDE")
-    internal val TABS = mapOf("CLASSIC" to "CLASSIC", "BUBBLE" to "PLAIN", "PLAIN" to "PLAIN")
+    internal val TABS = mapOf("CLASSIC" to "CLASSIC", "BUBBLE" to "BUBBLE", "PLAIN" to "PLAIN")
     internal fun badgeRound(dp: Float) = (dp / ROUND_BADGE * 100).roundToInt().coerceIn(0, 100)
 
     /** Google's own search, for a bar that is to open it instead of the launcher's. Null if it is not here. */
