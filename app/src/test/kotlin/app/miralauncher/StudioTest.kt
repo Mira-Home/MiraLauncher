@@ -25,6 +25,7 @@ import app.miralauncher.icons.Studio
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
 import app.miralauncher.settings.Palette
+import app.miralauncher.ui.Card as HomeCard
 import app.miralauncher.settings.Past
 import app.miralauncher.backup.Themes
 import app.miralauncher.settings.SettingsScreen
@@ -129,7 +130,7 @@ class StudioTest {
         val sample = a.findViewById<View>(R.id.sample); assertTrue("the user's own apps", sample.all().any { it.contentDescription == "Dark mode" }); sample.all().first { it.contentDescription == "Dark mode" }.performClick(); settle(); a.picture("theme-studio-2"); assertTrue(sample.all().first { it.contentDescription == "Dark mode" }.isSelected) } }
     /** Whatever comes out can be read, and nothing is touched that is no matter of taste. */
     @Test fun aSurpriseIsALookThatWorks() { val r = kotlin.random.Random(11); val p = app.prefs; p[P.iconPack] = "some.pack"; p[P.nightMode] = "SYSTEM"; p[P.desktopCell.label] = false; val seen = HashSet<Any>()
-        for (i in 1..60) { Palette.surprise(p, if (i % 2 == 0) 0xFF3A6EA5.toInt() else null, r); assertEquals("some.pack", p[P.iconPack]); assertEquals("SYSTEM", p[P.nightMode]); assertEquals(false, p[P.desktopCell.label]); seen += p.snapshot()
+        for (i in 1..60) { Palette.surprise(p, if (i % 2 == 0) 0xFF3A6EA5.toInt() else null, r); assertEquals("some.pack", p[P.iconPack]); assertEquals("SYSTEM", p[P.nightMode]); assertEquals(false, p[P.desktopCell.label]); for ((x, most) in Palette.CORNERS) assertTrue(x.key, p[x] in 0..most); seen += p.snapshot()
             for (x in P.all) x.range?.let { assertTrue(x.key, p[x] as Int in it) }
             for (night in listOf(false, true)) { val l = Look(app, p, night); for ((c, ink) in listOf(l.drawer to l.drawerCell(app).color, l.folder to l.folderCell(app).color)) { val on = ColorUtils.setAlphaComponent(l.seen(c), 255); assertTrue("$i: %08X on %08X".format(ink, on), ColorUtils.calculateContrast(ink or Color.BLACK, on) >= 3) } }
             val t = ThemeFile.read(app, ThemeFile.write(ThemeFile.of(app, ThemeFile.current(app, "S"), "s"))); assertEquals(emptyList<String>(), t.first.unknown) }
@@ -148,11 +149,15 @@ class StudioTest {
             app.prefs[P.iconTile] = 0xFF123456.toInt(); app.prefs[P.iconTile] = 0xFF654321.toInt(); settle(); on { it.picture("undo-$id") }
             press("Undo"); assertEquals("a color that is dragged is one step", two, state()); press("Undo"); assertEquals(one, state()); assertTrue(can("Redo")); press("Redo"); assertEquals(two, state()); press("Undo"); press("Undo"); assertEquals(now, state()) }
         assertEquals(id, was, state()) } }
+    /** A page that is only looked at changes nothing, whatever the look, or there would be a step back that nobody took. */
+    @Test fun lookingAtASurpriseIsNoStep() { phone(); for (i in 0..7) { Palette.surprise(app.prefs, null, kotlin.random.Random(i)); val was = state(); page("themes_studio") { }; settle(); assertEquals("$i", was, state()) } }
     /** Starting from a theme brings its look, and nothing of what is the user's. */
     @Test fun aThemeToStartFromIsTakenAndCanBeTakenBack() { phone(); app.prefs[P.iconPack] = "some.pack"; val was = state(); val t = Themes(app).ready().first { it.name == "Lagoon" }.first
         page("themes_studio") { a -> val f = a.supportFragmentManager.findFragmentById(android.R.id.content) as androidx.preference.PreferenceFragmentCompat; val x = (0 until f.preferenceScreen.preferenceCount).map(f.preferenceScreen::getPreference).filterIsInstance<androidx.preference.ListPreference>().first { it.title == "Start from" }
             x.callChangeListener(x.entryValues[x.entries.indexOf("Lagoon")]); assertEquals("some.pack", app.prefs[P.iconPack]); assertEquals(t.settings[P.drawerColor.key], app.prefs[P.drawerColor]); assertEquals(t.settings[P.iconTile.key], app.prefs[P.iconTile]) }
         Past.of(app).undo(); assertEquals(was, state()) }
+    /** The same goes for the home screen, with one card on another. */
+    @Test @Config(sdk = [36]) fun aHomeScreenThatGoesTakesItsCardsWithIt() { phone(); var a: android.app.Dialog? = null; var b: android.app.Dialog? = null; TestPhone.launcher { l -> a = HomeCard(l).setMessage("one").show(); settle(); b = HomeCard(l).setMessage("two").show(); settle(); assertTrue(a!!.isShowing && b!!.isShowing); l.recreate(); settle() }; assertFalse(a!!.isShowing); assertFalse(b!!.isShowing) }
     /** A page that starts anew takes what it asked with it, and one that is covered waits until it is seen again. */
     @Test fun aPageThatStartsAnewLeavesNoQuestionBehind() { phone(); ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes_studio")).use { s -> settle(); var first: SettingsScreen? = null
         s.onActivity { first = it; row(it, "Color palette") }; settle(); val asked = org.robolectric.shadows.ShadowDialog.getLatestDialog(); assertTrue(asked.isShowing)

@@ -176,7 +176,8 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
     /** Starts anew in its present colours. Only the page in front does: one that something else is opening over does so when it is back, see [onResume]. */
     private fun again() { if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) recreate() }
 
-    /** What is asked over this page. It goes when the page does, or its window would stay behind without anyone to answer to. */
+    /** What is asked over this page. It goes when the page does, or its window would stay behind: Android 8 could go on
+     * sending it what the user types and taps, and take Mira for frozen. */
     internal val asked = LinkedHashSet<Dialog>()
 
     /** Android puts a text on the side where its own script begins. Among Arabic lines, an English name belongs with them, and the other way round. */
@@ -222,8 +223,11 @@ fun Context.colorOf(attr: Int): Int {
 
 /** A question of the settings, in their colours. */
 class Question(c: Context) : AlertDialog.Builder(c) {
-    override fun create() = super.create().also { d -> d.shade(); context.screen?.asked?.run { removeAll { !it.isShowing }; add(d) } }
+    override fun create() = super.create().also { it.shade(); it.over(context) }
 }
+
+/** Goes when the page does that it was opened on. */
+fun <D : Dialog> D.over(c: Context): D = also { d -> c.screen?.asked?.run { removeAll { !it.isShowing }; add(d) } }
 
 /** Gives a dialog the colours of the screen below it. */
 fun Dialog.shade() {

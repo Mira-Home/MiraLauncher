@@ -658,7 +658,7 @@ class Page : PreferenceFragmentCompat() {
         "cell" -> cell(P.desktopCell)
         "bar" -> {
             choice(P.searchBar, str(R.string.placement), mapOf("WIDGET" to str(R.string.placement_widget), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below), "NONE" to str(R.string.none)))
-            surface("SEARCH_BAR", str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, 28, "dp")
+            surface("SEARCH_BAR", str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.searchBarRadius), "dp")
             switch(P.searchBarOutline, str(R.string.outline)); switch(P.searchBarShadow, str(R.string.shadow))
             choice(P.searchBarLogo, str(R.string.logo), mapOf("NONE" to str(R.string.none), "SEARCH" to str(R.string.logo_glass), "MIRA" to str(R.string.app_name)))
             many(P.searchBarButtons, str(R.string.bar_buttons), barButtons())
@@ -690,7 +690,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun dock(part: String) { when (part) {
         "cell" -> cell(P.dockCell)
-        "corners" -> { slider(P.dockRadius, str(R.string.corner_radius), 0, 48, "dp"); many(P.dockCorners, str(R.string.rounded_corners), names(CORNERS)) }
+        "corners" -> { slider(P.dockRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.dockRadius), "dp"); many(P.dockCorners, str(R.string.rounded_corners), names(CORNERS)) }
         "space" -> { slider(P.dockPadW, str(R.string.side_padding), 0, 48, "dp"); slider(P.dockPadH, str(R.string.vertical_padding), 0, 32, "dp") }
         else -> {
             sample(P.dockCell); switch(P.dockEnabled, str(R.string.show_dock)) { again() }
@@ -734,7 +734,7 @@ class Page : PreferenceFragmentCompat() {
         "search" -> {
             sample(P.drawerCell); choice(P.drawerSearch, str(R.string.search_bar_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }
             only(p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { 
-                switch(P.drawerPersistentSearch, str(R.string.open_keyboard)); slider(P.drawerSearchRadius, str(R.string.corner_radius), 0, 28, "dp"); switch(P.drawerSearchOutline, str(R.string.outline)); switch(P.drawerSearchShadow, str(R.string.shadow))
+                switch(P.drawerPersistentSearch, str(R.string.open_keyboard)); slider(P.drawerSearchRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.drawerSearchRadius), "dp"); switch(P.drawerSearchOutline, str(R.string.outline)); switch(P.drawerSearchShadow, str(R.string.shadow))
                 many(P.drawerSearchButtons, str(R.string.bar_buttons), barButtons() - "DRAWER")
             }
             many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu))) { reload() }
@@ -783,7 +783,7 @@ class Page : PreferenceFragmentCompat() {
             choice(P.folderScroll, str(R.string.scroll_direction), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal))) }
         "window" -> {
             sample(P.folderCell); surface("FOLDER", str(R.string.background_color))
-            only(p[P.folderStyle] == "WINDOW", str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, 48, "dp"); if (!p[P.glass]) switch(P.folderShadow, str(R.string.shadow)) }
+            only(p[P.folderStyle] == "WINDOW", str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.folderRadius), "dp"); if (!p[P.glass]) switch(P.folderShadow, str(R.string.shadow)) }
         }
         "name" -> { switch(P.folderTitle, str(R.string.show_name)) { again() }; only(p[P.folderTitle], str(R.string.show_name)) { choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom))) } }
         "animation" -> {
@@ -999,7 +999,7 @@ class Page : PreferenceFragmentCompat() {
         }
         section(str(R.string.look)) {
             Slider(ctx, "dp").add(str(R.string.corner_radius)) {
-                isPersistent = false; min = 0; max = 48; showSeekBarValue = true; updatesContinuously = true; summary = str(R.string.corners_about); value = Palette.CORNERS.map { p[it] }.groupingBy { it }.eachCount().maxBy { it.value }.key.coerceIn(0, 48)
+                isPersistent = false; min = 0; max = 48; showSeekBarValue = true; updatesContinuously = true; summary = str(R.string.corners_about); value = Palette.CORNERS.keys.map { p[it] }.groupingBy { it }.eachCount().maxBy { it.value }.key.coerceIn(0, 48)
                 setOnPreferenceChangeListener { _, v -> Palette.corners(p, v as Int); true }
             }
             folderPreview(); pageDots()
@@ -1028,7 +1028,7 @@ class Page : PreferenceFragmentCompat() {
 
     private fun longPress() {
         val menu = keep("menu") { MenuSample(ctx).let { m -> framed(m, ctx.dp((resources.configuration.screenHeightDp * .33f).coerceIn(190f, 250f))) } }?.getChildAt(0) as MenuSample?
-        section(str(R.string.look)) { surface("POPUP", str(R.string.background_color)); slider(P.popupRadius, str(R.string.corner_radius), 0, 32, "dp"); switch(P.popupGroup, str(R.string.group_shortcuts)) }
+        section(str(R.string.look)) { surface("POPUP", str(R.string.background_color)); slider(P.popupRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.popupRadius), "dp"); switch(P.popupGroup, str(R.string.group_shortcuts)) }
         section(str(R.string.entries)) { for (e in listOf(null) + MenuEntry.here) target.addPreference(EntryRow(ctx, e, menu) { view?.post(::reload) }.also { if (e == null) columns = it }) }
     }
 
@@ -1209,7 +1209,7 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.page_night)) {
             choice(P.nightMode, str(R.string.page_night), nights(), quiet = true) { reload() }
             fun time(x: Pref<Int>, name: String) = link(name, "%02d:%02d".format(p[x] / 60, p[x] % 60)) {
-                android.app.TimePickerDialog(ctx, { _, h, m -> p[x] = h * 60 + m; reload() }, p[x] / 60, p[x] % 60, true).show()
+                android.app.TimePickerDialog(ctx, { _, h, m -> p[x] = h * 60 + m; reload() }, p[x] / 60, p[x] % 60, true).over(ctx).show()
             }
             only(p[P.nightMode] == "TIME", str(R.string.page_night)) { time(P.nightStart, str(R.string.starts)); time(P.nightEnd, str(R.string.ends)) }
             only(p[P.nightMode] != "OFF", str(R.string.page_night)) {
@@ -1252,7 +1252,7 @@ class Page : PreferenceFragmentCompat() {
         section(str(R.string.look)) {
             choice(P.searchTab, str(R.string.before_typing), mapOf("FREQUENT" to str(R.string.frequent_apps), "RECENT" to str(R.string.action_recent_apps), "NEW" to str(R.string.new_apps), "NONE" to str(R.string.nothing))) { reload() }
             only(p[P.searchTab] != "NONE", str(R.string.before_typing)) { slider(P.searchTabRows, str(R.string.before_typing_rows), 1, 10) }
-            switch(P.searchWindow, str(R.string.search_window)) { again() }; only(p[P.searchWindow], str(R.string.search_window)) { slider(P.searchRadius, str(R.string.corner_radius), 0, 40, "dp") }; switch(P.searchCards, str(R.string.search_cards)); switch(P.searchOneRow, str(R.string.one_row))
+            switch(P.searchWindow, str(R.string.search_window)) { again() }; only(p[P.searchWindow], str(R.string.search_window)) { slider(P.searchRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.searchRadius), "dp") }; switch(P.searchCards, str(R.string.search_cards)); switch(P.searchOneRow, str(R.string.one_row))
             surface("SEARCH", str(R.string.background_color))
         }
         section(str(R.string.keyboard)) {
@@ -1529,7 +1529,7 @@ class Page : PreferenceFragmentCompat() {
                     else Question(c).setTitle(str(R.string.card_sky)).setItems(skies.map { str(it.value) }.toTypedArray()) { _, n -> save(all, i, card.copy(shown = kind, having = skies[n].key.name)) }.show()
                 } else if (kind != Card.HOURS) save(all, i, card.copy(shown = kind)) else {
                     val h24 = android.text.format.DateFormat.is24HourFormat(c)
-                    fun ask(title: Int, m: Int, then: (Int) -> Unit) = if (!isAdded) Unit else android.app.TimePickerDialog(c, { _, h, min -> then(h * 60 + min) }, m / 60, m % 60, h24).apply { setTitle(str(title)) }.show()
+                    fun ask(title: Int, m: Int, then: (Int) -> Unit) = if (!isAdded) Unit else android.app.TimePickerDialog(c, { _, h, min -> then(h * 60 + min) }, m / 60, m % 60, h24).apply { setTitle(str(title)) }.over(c).show()
                     ask(R.string.from, card.from) { a -> ask(R.string.until, card.to) { b -> save(all, i, card.copy(shown = kind, from = a, to = b)) } }
                 }
             }.show()

@@ -56,8 +56,9 @@ enum class Palette(@StringRes val title: Int, private val second: Float, private
 
     companion object {
         /** The panels that have round corners. */
-        val CORNERS = listOf(P.folderRadius, P.dockRadius, P.popupRadius, P.searchRadius, P.searchBarRadius, P.drawerSearchRadius)
-        fun corners(p: Prefs, r: Int) { p.putAll(CORNERS.associate { it.key to r }, clearFirst = false) }
+        /** What has round corners, and how round each can be at most: a bar is a half circle at its ends long before a window is. */
+        val CORNERS = mapOf(P.folderRadius to 48, P.dockRadius to 48, P.popupRadius to 32, P.searchRadius to 40, P.searchBarRadius to 28, P.drawerSearchRadius to 28)
+        fun corners(p: Prefs, r: Int) { p.putAll(CORNERS.entries.associate { (x, most) -> x.key to minOf(r, most) }, clearFirst = false) }
 
         /** A new look of things that go together. What is no matter of taste stays: the wallpaper, the icon pack, sizes, dark mode, and what is shown at all. [wall]: the main colour of the wallpaper, which it goes with half of the time. */
         fun surprise(p: Prefs, wall: Int?, r: kotlin.random.Random = kotlin.random.Random) {
@@ -65,7 +66,7 @@ enum class Palette(@StringRes val title: Int, private val second: Float, private
             val glass = r.nextInt(3) == 0; val dock = r.nextBoolean(); val out = HashMap<String, Any>(); fun <T : Any> set(x: Pref<T>, v: T) { out[x.key] = v }
             val clear = mapOf(P.drawerColor to if (glass) 0xD8 else 0xF8, P.folderBackground to if (glass) 0xA0 else 0xF8, P.popupColor to if (glass) 0xB0 else 0xFF, P.searchBarColor to if (glass) 0x90 else 0xF2, P.dockColor to if (!dock) 0 else if (glass) 0x70 else 0xE6, P.folderIconColor to if (glass) 0x90 else 0xE0)
             val palette = entries.random(r); for ((x, v) in palette.of(from) { x -> clear[x]?.shl(24) ?: 0xFF000000.toInt() }) out[x.key] = v
-            set(P.glass, glass); val corner = listOf(6, 14, 20, 28, 36).random(r); for (x in CORNERS) set(x, corner)
+            set(P.glass, glass); val corner = listOf(6, 14, 20, 28, 36).random(r); for ((x, most) in CORNERS) set(x, minOf(corner, most))
             val shape = SHAPES.random(r); set(P.iconShape, shape); set(P.folderIconShape, if (r.nextInt(3) == 0) "CIRCLE" else shape); set(P.folderPreview, listOf("GRID", "GRID", "GRID_9", "STACK", "FAN", "RADIAL_5").random(r))
             set(P.indicator, listOf("DOTS", "CIRCLE", "LINE").random(r)); val font = listOf("sans-serif-condensed", "sans-serif", "sans-serif-light", "sans-serif-medium").random(r); for (c in listOf(P.desktopCell, P.dockCell, P.drawerCell, P.folderCell)) set(c.labelFont, font)
             val kind = r.nextInt(4); set(P.monochrome, false); set(P.iconStyle, when (kind) { 0 -> "NORMAL"; 1 -> "GLYPH"; else -> Icons.STUDIO }); set(P.iconManyTiles, kind == 1 && r.nextBoolean())

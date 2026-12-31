@@ -328,6 +328,8 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        // Each gives its place back to the one below.
+        while (true) { val d = card?.takeIf { it.isShowing } ?: break; d.dismiss(); if (card === d) break }
         feed?.destroy()
         Wall.leaves(this); if (android.os.Build.VERSION.SDK_INT >= 27) WallpaperManager.getInstance(this).removeOnColorsChangedListener(onWallpaper!!)
         root.removeCallbacks(resized)
