@@ -444,8 +444,8 @@
     <string name="icon_pack">حزمة الرموز</string>
     <string name="icon_frames">طريقة المطابقة مع الحزمة</string>
     <string name="frame_fill">التكبير لملء الإطار</string>
-    <string name="frame_without">كما لو لم تكن هناك حزمة رموز</string>
-    <string name="frames_none_note">لا تتضمّن حزمة الرموز لديك إطارات، لذا لا توجد سوى هاتين الطريقتين.</string>
+    <string name="frames_none_note">لا تتضمّن حزمة الرموز لديك إطارات، لذا تأخذ الرموز شكل الرموز الذي اخترته.</string>
+    <string name="shape_fill">التكبير لملء شكل الرموز</string>
     <string name="frame_none">بلا، باستثناء الرموز القديمة</string>
     <string name="frame_match">الملء بلون واحد</string>
     <string name="frame_pack">الإطار الخاص بحزمة الرموز</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">حوالي %1$s ثانية لكل رمز على هذا الهاتف. يحدث ذلك مرة واحدة فقط، في الخلفية.</string>
     <string name="fill_kept">سبق أن تم حساب هذه الرموز، لذلك تظهر فورًا.</string>
     <string name="fill_no_icons">لا يتضمّن أي من تطبيقاتك رمزًا قديمًا غير موجود في الحزمة. تتكوّن هذه الرموز من طبقات، لذلك لا يؤثر فيها سوى حجم الرموز.</string>
+    <string name="fill_no_legacy">لا يتضمّن أي من تطبيقاتك رمزًا قديمًا. هذه أمثلة.</string>
     <string name="style_uncovered">تطبيق قناع على الرموز غير المشمولة بالمظهر</string>
     <string name="icon_shape">شكل الرموز</string>
+    <string name="reshape_how">طريقة إعادة تشكيلها</string>
     <string name="reshape_older">إعادة تشكيل الرموز القديمة</string>
     <string name="even_sizes">توحيد أحجام الرموز</string>
     <string name="themed_icons">رموز متوافقة مع المظهر</string>

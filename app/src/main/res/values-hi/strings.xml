@@ -444,8 +444,8 @@
     <string name="icon_pack">आइकॉन पैक</string>
     <string name="icon_frames">पैक से मेल बिठाने का तरीका</string>
     <string name="frame_fill">फ़्रेम भरने के लिए बड़ा करें</string>
-    <string name="frame_without">जैसा बिना आइकॉन पैक के होता है</string>
-    <string name="frames_none_note">आपके आइकॉन पैक में कोई फ़्रेम नहीं है, इसलिए सिर्फ़ यही दो तरीके हैं।</string>
+    <string name="frames_none_note">आपके आइकॉन पैक में कोई फ़्रेम नहीं है, इसलिए आइकॉन आपका चुना हुआ आइकॉन का आकार लेते हैं।</string>
+    <string name="shape_fill">आइकॉन का आकार भरने के लिए बड़ा करें</string>
     <string name="frame_none">कोई नहीं, पुराने आइकॉन को छोड़कर</string>
     <string name="frame_match">एक रंग से भरें</string>
     <string name="frame_pack">आइकॉन पैक का अपना फ़्रेम</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">इस फ़ोन पर हर आइकॉन में करीब %1$s सेकंड लगते हैं। यह बैकग्राउंड में सिर्फ़ एक बार होता है।</string>
     <string name="fill_kept">इन आइकॉन का हिसाब पहले ही लग चुका है, इसलिए ये तुरंत दिखते हैं।</string>
     <string name="fill_no_icons">आपके किसी भी ऐप में ऐसा पुराना आइकॉन नहीं है जो पैक में न हो। ये आइकॉन परतों से बने हैं, इसलिए इन पर सिर्फ़ आइकॉन के साइज़ का असर पड़ता है।</string>
+    <string name="fill_no_legacy">आपके किसी भी ऐप में पुराना आइकॉन नहीं है। ये उदाहरण हैं।</string>
     <string name="style_uncovered">बिना थीम वाले आइकॉन पर मास्क लगाएं</string>
     <string name="icon_shape">आइकॉन का आकार</string>
+    <string name="reshape_how">इनका आकार कैसे बदलें</string>
     <string name="reshape_older">पुराने आइकॉन का आकार बदलें</string>
     <string name="even_sizes">आइकॉन के साइज़ एक जैसे करें</string>
     <string name="themed_icons">थीम वाले आइकॉन</string>

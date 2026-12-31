@@ -444,8 +444,8 @@
     <string name="icon_pack">Paket ikona</string>
     <string name="icon_frames">Način usklađivanja s paketom</string>
     <string name="frame_fill">Povećano da ispuni okvir</string>
-    <string name="frame_without">Isto kao bez paketa ikona</string>
-    <string name="frames_none_note">Vaš paket ikona nema okvire, pa postoje samo ova dva načina.</string>
+    <string name="frames_none_note">Vaš paket ikona nema okvire, pa ikone dobivaju vaš oblik ikona.</string>
+    <string name="shape_fill">Povećano da ispuni oblik ikona</string>
     <string name="frame_none">Ništa, osim oko starijih ikona</string>
     <string name="frame_match">Ispuna jednom bojom</string>
     <string name="frame_pack">Vlastiti okvir paketa ikona</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Oko %1$s s za svaku ikonu na ovom telefonu. Događa se jednom, u pozadini.</string>
     <string name="fill_kept">Ove su ikone već izračunane, pa su odmah tu.</string>
     <string name="fill_no_icons">Nijedna vaša aplikacija nema stariju ikonu koja nedostaje u paketu. Ove imaju slojeve, pa ih mijenja samo veličina ikona.</string>
+    <string name="fill_no_legacy">Nijedna vaša aplikacija nema stariju ikonu. Ovo su primjeri.</string>
     <string name="style_uncovered">Izreži ikone bez teme</string>
     <string name="icon_shape">Oblik ikona</string>
+    <string name="reshape_how">Kako ih preoblikovati</string>
     <string name="reshape_older">Preoblikuj starije ikone</string>
     <string name="even_sizes">Ujednači veličine ikona</string>
     <string name="themed_icons">Tematske ikone</string>

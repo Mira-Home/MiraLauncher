@@ -47,13 +47,16 @@ class Scenery(private val name: String, private val w: Int, private val h: Int) 
 
     // ---- The net ----
 
+    /** A small picture needs fewer knots for them to be equally close. */
+    private val across = if (w < SMALL) ACROSS / 3 else ACROSS; private val down = if (w < SMALL) DOWN / 3 else DOWN
+
     /** Where the knots are, line by line. They lie so close that nothing seems to have corners. */
-    internal val points = FloatArray((ACROSS + 1) * (DOWN + 1) * 2); private var tied = Float.NaN
+    internal val points = FloatArray((across + 1) * (down + 1) * 2); private var tied = Float.NaN
     private fun net(c: Canvas, t: Float) {
         // It may be drawn more than once, for the glass that lies on it.
         if (t != tied) { tied = t; var i = 0
-            for (y in 0..DOWN) for (x in 0..ACROSS) { val fx = x / ACROSS.toFloat(); val fy = y / DOWN.toFloat(); sway(fx, fy, t); points[i++] = fx * base.width - more + dx * reach; points[i++] = fy * base.height - more + dy * reach } }
-        c.drawBitmapMesh(base, ACROSS, DOWN, points, 0, null, 0, whole)
+            for (y in 0..down) for (x in 0..across) { val fx = x / across.toFloat(); val fy = y / down.toFloat(); sway(fx, fy, t); points[i++] = fx * base.width - more + dx * reach; points[i++] = fy * base.height - more + dy * reach } }
+        c.drawBitmapMesh(base, across, down, points, 0, null, 0, whole)
     }
     private var dx = 0f; private var dy = 0f
     /** How far the point [x], [y] of the picture is from its place, in widths of a phone. At the edges, that is less than [ROOM], or there would be nothing behind it. */
@@ -138,6 +141,8 @@ class Scenery(private val name: String, private val w: Int, private val h: Int) 
         /** Those that have something to move, in the order of the themes. */
         val ALL = listOf(Wallpapers.GLASS, Wallpapers.MIRA, Wallpapers.AURORA, Wallpapers.FOREST, Wallpapers.BLOSSOM, Wallpapers.LAGOON, Wallpapers.NEON)
         internal const val ACROSS = 60; internal const val DOWN = 100
+        /** Less wide than this, in points, is small. */
+        private const val SMALL = 400
         /** For those that sway: how far at most, in widths of a phone. */
         private val ROOM = mapOf(Wallpapers.GLASS to .076f, Wallpapers.AURORA to .066f, Wallpapers.LAGOON to .03f)
         /** Where the lake of the aurora begins and ends, and how many points of the screen are between two of its lines. */

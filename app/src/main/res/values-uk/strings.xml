@@ -444,8 +444,8 @@
     <string name="icon_pack">Набір значків</string>
     <string name="icon_frames">Як узгодити з набором</string>
     <string name="frame_fill">Збільшити, щоб заповнити рамку</string>
-    <string name="frame_without">Як без набору значків</string>
-    <string name="frames_none_note">У вашому наборі значків немає рамок, тому є лише ці два способи.</string>
+    <string name="frames_none_note">У вашому наборі значків немає рамок, тому значки набувають вибраної форми значків.</string>
+    <string name="shape_fill">Збільшити, щоб заповнити форму значків</string>
     <string name="frame_none">Немає, крім старих значків</string>
     <string name="frame_match">Заливка одним кольором</string>
     <string name="frame_pack">Власна рамка набору значків</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Близько %1$s с на кожен значок на цьому телефоні. Це відбувається один раз, у фоні.</string>
     <string name="fill_kept">Ці значки вже було обчислено, тому вони з’являються одразу.</string>
     <string name="fill_no_icons">Жоден із ваших додатків не має старого значка, якого бракує в наборі. Ці складаються із шарів, тому на них впливає лише розмір значків.</string>
+    <string name="fill_no_legacy">Жоден із ваших додатків не має старого значка. Це приклади.</string>
     <string name="style_uncovered">Обрізати значки без теми</string>
     <string name="icon_shape">Форма значків</string>
+    <string name="reshape_how">Як змінювати їхню форму</string>
     <string name="reshape_older">Змінювати форму старих значків</string>
     <string name="even_sizes">Вирівнювати розміри значків</string>
     <string name="themed_icons">Тематичні значки</string>

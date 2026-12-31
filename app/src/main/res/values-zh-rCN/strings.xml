@@ -444,8 +444,8 @@
     <string name="icon_pack">图标包</string>
     <string name="icon_frames">如何与图标包匹配</string>
     <string name="frame_fill">放大以填满边框</string>
-    <string name="frame_without">与没有图标包时相同</string>
-    <string name="frames_none_note">您的图标包没有边框，因此只有这两种方式。</string>
+    <string name="frames_none_note">您的图标包没有边框，因此图标会采用您的图标形状。</string>
+    <string name="shape_fill">放大以填满图标形状</string>
     <string name="frame_none">无，旧式图标除外</string>
     <string name="frame_match">用一种颜色填充</string>
     <string name="frame_pack">图标包自带的边框</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">在此手机上，每个图标约需 %1$s 秒。此过程在后台进行，且只进行一次。</string>
     <string name="fill_kept">这些图标已经计算完成，因此会立即显示。</string>
     <string name="fill_no_icons">您的应用中没有图标包缺少的旧式图标。这些图标由图层组成，因此只有图标大小会影响它们。</string>
+    <string name="fill_no_legacy">您的应用中没有旧式图标。这些是示例。</string>
     <string name="style_uncovered">为没有主题的图标应用遮罩</string>
     <string name="icon_shape">图标形状</string>
+    <string name="reshape_how">更改形状的方式</string>
     <string name="reshape_older">更改旧式图标的形状</string>
     <string name="even_sizes">统一图标大小</string>
     <string name="themed_icons">带主题的图标</string>

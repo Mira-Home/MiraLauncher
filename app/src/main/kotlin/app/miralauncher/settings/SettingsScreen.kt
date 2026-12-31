@@ -35,6 +35,7 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.count
 import app.miralauncher.icons.IconPack
+import app.miralauncher.icons.Icons
 import app.miralauncher.icons.OwnIcon
 import app.miralauncher.model.*
 import app.miralauncher.online.Net
@@ -45,6 +46,8 @@ import app.miralauncher.online.Suggest
 import app.miralauncher.online.Place
 import app.miralauncher.apps.SmartFolders
 import app.miralauncher.alive.Film
+import app.miralauncher.alive.LiveTile
+import app.miralauncher.alive.LiveView
 import app.miralauncher.alive.Scenery
 import app.miralauncher.service.ActionService
 import app.miralauncher.service.Clock
@@ -787,28 +790,35 @@ class Page : PreferenceFragmentCompat() {
     /** The place whose icon size and names the page about icons shows. */
     private var place = 0
 
+    /** What can be done with icons that are to be made like the others: in the frame of a pack, or in the icon shape. */
+    private val framed get() = mapOf("FILL" to str(R.string.frame_fill), "CONTINUE" to str(R.string.fill_experimental), "MATCH" to str(R.string.frame_match), "NONE" to str(R.string.frame_none), "PACK" to str(R.string.frame_pack))
+    private val shaped get() = mapOf("FILL" to str(R.string.shape_fill), "CONTINUE" to str(R.string.fill_experimental), "MATCH" to str(R.string.frame_match))
+    /** One of these to choose, each with a picture. [kinds]: those that make a difference now. [alone]: there is no pack. */
+    private fun ways(title: String, ways: Map<String, String>, kinds: List<String>, alone: Boolean = false) {
+        var pick: (String) -> Unit = {}; fun choose(w: String) = pick(w)
+        fun kind(w: String) = w.takeIf { it in kinds } ?: kinds[0]
+        if (bare) choice(P.iconFrames, title, ways) else section(title) {
+            val rows = ways.filterKeys { indexing || it in kinds }.map { (w, name) -> w to WayRow(ctx, name, w == kind(p[P.iconFrames])) { choose(w) }.add(name) }.toMap()
+            // The list stays as it is: building it anew would make it flash.
+            pick = { w -> if (w != kind(p[P.iconFrames])) p[P.iconFrames] = w; rows.forEach { (k, r) -> r.chosen = k == w } }
+            if (!indexing) app.icons.eachWay((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, kinds, alone) { w, l -> rows[w]?.icons = l }
+            if (!indexing && !alone && !app.icons.framesInPack) LongText(ctx).add("", str(R.string.frames_none_note)) { isSelectable = false }
+        }
+        fun tune() = link(str(R.string.fill_tune), str(R.string.fill_tune_about)) { go("fill") }
+        if (indexing || bare) only(p[P.iconFrames] == "CONTINUE", title) { tune() }
+        else tune().let { t -> t.isVisible = p[P.iconFrames] == "CONTINUE"; val before = pick; pick = { w -> before(w); t.isVisible = w == "CONTINUE" } }
+    }
+
     private fun icons(part: String) { when (part) {
         "uncovered" -> {
             sample(P.desktopCell, ways = true); switch(P.maskUnthemed, str(R.string.style_uncovered)) { again() }
-            only(p[P.maskUnthemed], str(R.string.style_uncovered)) {
-                var pick: (String) -> Unit = {}; fun choose(w: String) = pick(w)
-                val ways = mapOf("FILL" to str(R.string.frame_fill), "CONTINUE" to str(R.string.fill_experimental), "MATCH" to str(R.string.frame_match), "NONE" to str(R.string.frame_none), "PACK" to str(R.string.frame_pack))
-                    // Without frames in the pack, there are only two: icons are continued, or left as they would be without a pack.
-                    .let { all -> if (indexing || app.icons.framesInPack) all else all.mapValues { (w, name) -> if (w == "CONTINUE") name else str(R.string.frame_without) } }
-                val kinds = app.icons.ways; fun kind(w: String) = w.takeIf { it in kinds } ?: kinds[0]
-                if (bare) choice(P.iconFrames, str(R.string.icon_frames), ways) else section(str(R.string.icon_frames)) {
-                    val rows = ways.filterKeys { indexing || it in kinds }.map { (w, name) -> w to WayRow(ctx, name, w == kind(p[P.iconFrames])) { choose(w) }.add(name) }.toMap()
-                    // The list stays as it is: building it anew would make it flash.
-                    pick = { w -> if (w != kind(p[P.iconFrames])) p[P.iconFrames] = w; rows.forEach { (k, r) -> r.chosen = k == w } }
-                    if (!indexing) app.icons.eachWay((app.apps.frequent(8) + app.apps.visible()).distinctBy { it.key }, kinds) { w, l -> rows[w]?.icons = l }
-                    if (!indexing && !app.icons.framesInPack) LongText(ctx).add("", str(R.string.frames_none_note)) { isSelectable = false }
-                }
-                fun tune() = link(str(R.string.fill_tune), str(R.string.fill_tune_about)) { go("fill") }
-                if (indexing || bare) only(p[P.iconFrames] == "CONTINUE", str(R.string.icon_frames)) { tune() }
-                else tune().let { t -> t.isVisible = p[P.iconFrames] == "CONTINUE"; val before = pick; pick = { w -> before(w); t.isVisible = w == "CONTINUE" } }
-            }
+            only(p[P.maskUnthemed], str(R.string.style_uncovered)) { ways(str(R.string.icon_frames), if (indexing || app.icons.framesInPack) framed else shaped, app.icons.ways) }
         }
-        "older" -> { sample(P.desktopCell, older = true); switch(P.reshapeLegacy, str(R.string.reshape_older)); switch(P.roundLegacy, str(R.string.prefer_round)) }
+        "older" -> {
+            sample(P.desktopCell, older = true); switch(P.reshapeLegacy, str(R.string.reshape_older)) { again() }; switch(P.roundLegacy, str(R.string.prefer_round))
+            // With a pack, that is on the page about icons which are not in it.
+            if (p[P.iconPack].isEmpty()) only(p[P.reshapeLegacy], str(R.string.reshape_older)) { ways(str(R.string.reshape_how), shaped, Icons.SHAPED, alone = true) }
+        }
         "move" -> { switch(P.iconBounce, str(R.string.icon_bounce)); switch(P.wiggle, str(R.string.wiggle)) }
         else -> {
             sample(P.desktopCell, look = true)
@@ -909,7 +919,7 @@ class Page : PreferenceFragmentCompat() {
         slider(P.fillSize, str(R.string.fill_size), 75, 100, str(R.string.percent))
         choice(P.fillBorder, str(R.string.fill_border), mapOf("KEEP" to str(R.string.fill_border_keep), "REMOVE" to str(R.string.fill_border_remove), "CONTINUE" to str(R.string.fill_border_continue)))
         choice(P.fillGrain, str(R.string.fill_grain), mapOf("NONE" to str(R.string.off), "LIGHT" to str(R.string.fill_grain_light), "FULL" to str(R.string.fill_grain_full)))
-        choice(P.fillPaper, str(R.string.fill_paper), mapOf("PALE" to str(R.string.fill_paper_pale), "PACK" to str(R.string.fill_paper_pack), "COLOR" to str(R.string.fill_paper_color))) { reload() }
+        choice(P.fillPaper, str(R.string.fill_paper), mapOf("PALE" to str(R.string.fill_paper_pale), "PACK" to str(R.string.fill_paper_pack), "COLOR" to str(R.string.fill_paper_color)).filterKeys { it != "PACK" || indexing || it == p[P.fillPaper] || p[P.iconPack].isNotEmpty() && app.icons.framesInPack }) { reload() }
         if (p[P.fillPaper] == "COLOR") color(P.fillColor, str(R.string.background_color))
         link(str(R.string.reset_defaults)) { p[P.fillSize] = P.fillSize.default; for (x in listOf(P.fillBorder, P.fillGrain, P.fillPaper)) p[x] = x.default; p[P.fillColor] = P.fillColor.default; reload() }
         note(str(R.string.fill_each_app))
@@ -935,7 +945,7 @@ class Page : PreferenceFragmentCompat() {
         })
         shelf(R.string.themes_ready, all.ready().flatMap { it.looks }.flatMap { listOfNotNull(it, it.dark) }.distinctBy { it.painted }.map { t -> Shelf.Entry(named(t), "wallpaper" to t.painted, draw = { w, h -> Wallpapers.paint(t.painted!!, w, h) }) { tryPaper { Paper.Trial(Wallpapers.forScreen(c, t.painted!!), false) } } })
         if (moves) { val now = if (Film.on(c)) Film.now(c) else null
-            fun entry(name: String, w: Film.What, draw: (Int, Int) -> Bitmap) = Shelf.Entry(name, "moving" to w, inUse = w == now, draw = draw) { alive(w) }
+            fun entry(name: String, w: Film.What, draw: (Int, Int) -> Bitmap) = Shelf.Entry(name, "moving" to w, inUse = w == now, draw = draw, moves = { x -> if (w.painted != null) LiveTile(x, w.painted) else LiveView(x, w) }) { alive(w) }
             shelf(R.string.wallpaper_moving, listOfNotNull(Film.mine(c)?.let { f -> entry(str(R.string.wallpaper_film_mine), Film.What(null, f)) { w, h -> Wallpapers.small(Film.still(f).readBytes(), w, h) } }) +
                 all.ready().flatMap { it.looks }.filter { it.painted in Scenery.ALL }.distinctBy { it.painted }.map { t -> entry(named(t), Film.What(t.painted, null)) { w, h -> Wallpapers.paint(t.painted!!, w, h) } })
         }

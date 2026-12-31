@@ -444,8 +444,8 @@
     <string name="icon_pack">Symbolpaket</string>
     <string name="icon_frames">Anpassung an das Paket</string>
     <string name="frame_fill">Vergrößert, bis der Rahmen gefüllt ist</string>
-    <string name="frame_without">Wie ohne Symbolpaket</string>
-    <string name="frames_none_note">Dein Symbolpaket bringt keine Rahmen mit, darum gibt es nur diese zwei Möglichkeiten.</string>
+    <string name="frames_none_note">Dein Symbolpaket bringt keine Rahmen mit, darum bekommen Symbole deine Symbolform.</string>
+    <string name="shape_fill">Vergrößert, bis die Symbolform gefüllt ist</string>
     <string name="frame_none">Keine, außer um ältere Symbole</string>
     <string name="frame_match">Einfarbige Füllung</string>
     <string name="frame_pack">Der eigene Rahmen des Symbolpakets</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Etwa %1$s s pro Symbol auf diesem Smartphone. Das passiert einmal, im Hintergrund.</string>
     <string name="fill_kept">Diese Symbole wurden schon berechnet und sind deshalb sofort da.</string>
     <string name="fill_no_icons">Keine deiner Apps hat ein älteres Symbol, das in deinem Paket fehlt. Diese hier bestehen aus Ebenen, deshalb ändert nur die Symbolgröße etwas an ihnen.</string>
+    <string name="fill_no_legacy">Keine deiner Apps hat ein älteres Symbol. Das hier sind Beispiele.</string>
     <string name="style_uncovered">Symbole ohne Design zuschneiden</string>
     <string name="icon_shape">Symbolform</string>
+    <string name="reshape_how">Wie sie umgeformt werden</string>
     <string name="reshape_older">Ältere Symbole umformen</string>
     <string name="even_sizes">Symbolgrößen angleichen</string>
     <string name="themed_icons">Symbole im Design</string>

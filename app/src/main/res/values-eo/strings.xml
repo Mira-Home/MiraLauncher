@@ -444,8 +444,8 @@
     <string name="icon_pack">Piktogramaro</string>
     <string name="icon_frames">Kiel akordigi kun la aro</string>
     <string name="frame_fill">Pligrandigi por plenigi la kadron</string>
-    <string name="frame_without">Same kiel sen piktogramaro</string>
-    <string name="frames_none_note">Via piktogramaro ne havas kadrojn, do ekzistas nur ĉi tiuj du manieroj.</string>
+    <string name="frames_none_note">Via piktogramaro ne havas kadrojn, do piktogramoj ricevas vian formon de piktogramoj.</string>
+    <string name="shape_fill">Pligrandigi por plenigi la formon de piktogramoj</string>
     <string name="frame_none">Neniel, krom ĉe malnovaj piktogramoj</string>
     <string name="frame_match">Plenigi per unu koloro</string>
     <string name="frame_pack">La propra kadro de la piktogramaro</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Ĉirkaŭ %1$s s por ĉiu piktogramo en ĉi tiu telefono. Tio okazas nur unufoje, fone.</string>
     <string name="fill_kept">Ĉi tiuj piktogramoj estis kalkulitaj pli frue, do ili aperas tuj.</string>
     <string name="fill_no_icons">Neniu el viaj aplikaĵoj havas malnovan piktogramon, kiu mankas en la aro. Ĉi tiuj konsistas el tavoloj, do nur la grando de piktogramoj efikas al ili.</string>
+    <string name="fill_no_legacy">Neniu el viaj aplikaĵoj havas malnovan piktogramon. Ĉi tiuj estas ekzemploj.</string>
     <string name="style_uncovered">Maski piktogramojn sen etoso</string>
     <string name="icon_shape">Formo de piktogramoj</string>
+    <string name="reshape_how">Kiel aliformigi ilin</string>
     <string name="reshape_older">Aliformigi malnovajn piktogramojn</string>
     <string name="even_sizes">Egaligi grandojn de piktogramoj</string>
     <string name="themed_icons">Etosaj piktogramoj</string>

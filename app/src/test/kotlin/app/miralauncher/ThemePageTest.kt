@@ -21,6 +21,7 @@ import app.miralauncher.backup.ThemeSet
 import app.miralauncher.backup.Themes
 import app.miralauncher.model.P
 import app.miralauncher.alive.Film
+import app.miralauncher.alive.LiveView
 import app.miralauncher.alive.MovingPaper
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.settings.Paper
@@ -28,6 +29,7 @@ import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.Shelf
 import app.miralauncher.settings.Shades
+import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.Look
 import org.junit.Assert.*
 import org.junit.Test
@@ -223,7 +225,9 @@ class ThemePageTest {
         p[P.nightMode] = "OFF"; p[P.drawerColor] = 0xFFFFF0E0.toInt(); save { d -> d.findViewById<EditText>(R.id.theme_name)!!.setText("Mine") }
         fun dark(warns: Boolean) = save { d -> d.window!!.decorView.all().filterIsInstance<RadioButton>().single { "${it.text}" == s(R.string.save_as_dark, "Mine") }.performClick(); settle(); val v = d.window!!.decorView; v.picture("theme-save-dark"); assertFalse("it needs no name", d.findViewById<EditText>(R.id.theme_name)!!.isShown); assertEquals(warns, v.all().any { it.isShown && (it as? TextView)?.text == s(R.string.save_replaces_dark) }) }
         p[P.drawerColor] = 0xFF201008.toInt(); dark(false); val t = themes.all().values.single(); assertEquals(0xFFFFF0E0.toInt(), t.first.settings[P.drawerColor.key]); assertEquals(0xFF201008.toInt(), t.first.dark!!.settings[P.drawerColor.key])
-        p[P.drawerColor] = 0xFF081020.toInt(); dark(true); assertEquals(0xFF081020.toInt(), themes.all().values.single().first.dark!!.settings[P.drawerColor.key])
+        // The drawer alone does not make a look dark.
+        for (x in listOf(P.drawerColor, P.searchColor, P.folderBackground, P.popupColor)) p[x] = 0xFF081020.toInt()
+        dark(true); assertEquals(0xFF081020.toInt(), themes.all().values.single().first.dark!!.settings[P.drawerColor.key])
         one(kept("Mine")) { now.findViewById<View>(R.id.theme_night).performClick(); rest(); assertEquals(0xFF081020.toInt(), now.shades!!.page.ground); assertTrue(now.menu().contains(s(R.string.theme_add_wallpaper))) }
     }
 
@@ -271,6 +275,23 @@ class ThemePageTest {
         // It belongs to the look, so it is saved with that.
         val t = themes.current("Mine", null, Film.shown(app)); val file = themes.keep(t); assertEquals(Wallpapers.AURORA, themes.all().getValue(file).first.painted); assertTrue(themes.all().getValue(file).first.moves)
         one(ready("mira.lagoon")) { box(R.id.theme_moves).performClick(); rest(); tap(s(R.string.theme_apply)); wait("a picture") { !Film.on(app) && hung != null }; assertFalse(asked()) }
+    }
+
+    /** Trying a theme on shows its wallpaper as it is going to be. Nothing is hung for that. */
+    @Test fun itMovesWhileItIsTriedOn() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 36)
+        live(); p[P.onboarded] = true; val none = hung; asked(); val go = Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.TRIAL)
+        fun trial(id: String, name: String, still: Boolean = false, test: (LauncherActivity, List<LiveView>) -> Unit) {
+            one(ready(id)) { if (still) { box(R.id.theme_moves).performClick(); rest() }; now.findViewById<View>(R.id.theme_try).performClick(); rest() }
+            ActivityScenario.launch<LauncherActivity>(go).use { s -> s.onActivity { a ->
+                settle(); val v = a.window.decorView.all().filterIsInstance<LiveView>().toList(); test(a, v)
+                if (v.isNotEmpty()) { v[0].visibility = View.INVISIBLE; assertFalse("it is not seen now, so the real one is", MovingPaper.covered); v[0].visibility = View.VISIBLE; assertTrue(MovingPaper.covered) }
+                a.findViewById<View>(R.id.way_back).performClick(); settle(); assertTrue(name, a.window.decorView.all().none { it is LiveView }); assertFalse("the real one goes on", MovingPaper.covered)
+            } }
+        }
+        trial("mira.lagoon", "moves") { a, v -> assertEquals(Wallpapers.LAGOON, v.single().what.painted); assertTrue("one is enough", MovingPaper.covered); assertEquals("behind everything", 0, a.findViewById<android.view.ViewGroup>(android.R.id.content).let { v.single().parent as View }.let { (it.parent as android.view.ViewGroup).indexOfChild(it) }); assertEquals(a.window.decorView.width, v.single().width) }
+        trial("mira.lagoon", "as ticked", still = true) { _, v -> assertTrue("the user wants a picture", v.isEmpty()) }
+        assertEquals("nothing is hung", none, hung); assertFalse("nothing is asked", asked())
     }
 
     @Test fun whoeverSaysNoThereGetsAPicture() {

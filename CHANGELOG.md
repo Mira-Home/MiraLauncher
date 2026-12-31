@@ -20,7 +20,7 @@ lines that were added since the one before it, and a release lists all of its se
 - You choose what the menu next to the tabs of the app drawer has, and in which order: Settings › App drawer › Search bar › What the menu has.
 - A drawer folder or tab you deleted can be brought back with "Undo".
 - Wallpapers that move: seven of Mira's own, such as falling petals in Blossom or an aurora that sways, or your own video, GIF or WebP. They only move while you
-  can see them, and stand still in battery saver. GIF and WebP need Android 9.
+  can see them, and stand still in battery saver. GIF and WebP need Android 9. They also move in the list you choose from, and behind your icons while you try a theme on.
 - Live wallpapers from other apps are listed on the wallpaper page, each with its picture.
 - Glass can bend a wallpaper that you set in another app. With "Let glass see your wallpaper", Mira hides its icons for a moment and takes a picture of
   it, whenever there is a new one. It is off at first, needs the accessibility service and Android 13, and the picture stays on your phone.
@@ -37,7 +37,9 @@ lines that were added since the one before it, and a release lists all of its se
 
 - Mira's own themes bring their wallpaper moving, if there is a moving one. Android asks you once to confirm that. If you would rather have it stand still, untick
   "Animated wallpaper" on the page of the theme.
-- "Icons not in the pack" shows icons at the top that look different with each choice. If your icon pack has no frames, you see only the two choices that make a difference.
+- "Icons not in the pack" shows icons at the top that look different with each choice. If your icon pack has no frames, you see only the choices that make a difference.
+- You don't need an icon pack for those choices anymore. Settings › Icons › Legacy icons lets you choose how older icons get your icon shape: enlarged, with
+  content-aware fill, or on a solid color. Icon packs without frames have the solid color too.
 - Other places to search are a grid of icons, like the apps above them. The app store is the first of them instead of having a place of its own. There is one line at
   first, and "More" opens the rest.
 - An address of your own for the web search is a search engine like any other now. Yours has moved into the list.
@@ -56,6 +58,9 @@ lines that were added since the one before it, and a release lists all of its se
 - On Android 14, a widget that has something to ask before you can use it, such as which account or city, could not be added.
 - On Android 12, a moving wallpaper could stand still after you set it.
 - An address you paste for a search engine of your own no longer gets a second "https://" in front.
+- A light or see-through background for the app drawer turned the settings and their windows light, even in dark mode. They now follow the rest of your colors.
+- With an icon style, icons in one color with thin lines, such as a Sudoku grid, had a glow along their lines.
+- The outline around the wallpaper or theme you use didn't quite follow its corners.
 - Waves in moving wallpapers, such as Glass, Lagoon and Aurora, could have sharp corners. They are round now.
 - Without an icon pack, a shape that was matched to it goes back to the one you had before.
 - Going back from "Folders and tabs" to the window before it flickered.

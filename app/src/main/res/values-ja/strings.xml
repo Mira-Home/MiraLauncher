@@ -444,8 +444,8 @@
     <string name="icon_pack">アイコンパック</string>
     <string name="icon_frames">パックに合わせる方法</string>
     <string name="frame_fill">枠いっぱいに拡大</string>
-    <string name="frame_without">アイコンパックなしの場合と同じ</string>
-    <string name="frames_none_note">お使いのアイコンパックには枠がないため、選べるのはこの2つだけです。</string>
+    <string name="frames_none_note">お使いのアイコンパックには枠がないため、アイコンは設定したアイコンの形になります。</string>
+    <string name="shape_fill">アイコンの形いっぱいに拡大</string>
     <string name="frame_none">なし(古いアイコンを除く)</string>
     <string name="frame_match">単色で塗りつぶす</string>
     <string name="frame_pack">アイコンパックの枠をそのまま使う</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">このデバイスでは1つのアイコンに約%1$s秒かかります。バックグラウンドで一度だけ行われます。</string>
     <string name="fill_kept">これらのアイコンは計算済みのため、すぐに表示されます。</string>
     <string name="fill_no_icons">パックにない古いアイコンを持つアプリはありません。これらはレイヤーでできているため、変わるのはアイコンのサイズだけです。</string>
+    <string name="fill_no_legacy">古いアイコンを持つアプリはありません。これらは例です。</string>
     <string name="style_uncovered">テーマのないアイコンにマスクをかける</string>
     <string name="icon_shape">アイコンの形</string>
+    <string name="reshape_how">形の変え方</string>
     <string name="reshape_older">古いアイコンの形を変える</string>
     <string name="even_sizes">アイコンの大きさをそろえる</string>
     <string name="themed_icons">テーマアイコン</string>

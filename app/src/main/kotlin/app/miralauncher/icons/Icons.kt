@@ -55,8 +55,10 @@ class Icons(private val app: App) {
         private const val RIM = .035f
         /** How long to look for an example among the apps, in milliseconds. */
         private const val LOOK = 150
-        /** Every value of [P.iconFrames], the one that takes long being the second. Without frames in the pack, the others are like the first. */
+        /** Every value of [P.iconFrames], the one that takes long being the second. */
         private val WAYS = listOf("FILL", "CONTINUE", "MATCH", "NONE", "PACK")
+        /** Those that need no frame of a pack, as the icon shape can stand in for it. */
+        val SHAPED = WAYS.take(3)
         /** For so many milliseconds, or until there are so many, icons are looked for that differ in at least so many of 100 points. */
         private const val SEARCH = 2000
         private const val ENOUGH = 6
@@ -165,7 +167,9 @@ class Icons(private val app: App) {
     fun covered(e: AppEntry) = app.store.overrides[e.key]?.icon == null && !OwnIcon.chosen(e.component) && pack?.has(e.component, app.apps.alone(e)) == true
 
     /** Whether the icon of this app is one that can be continued: an older one, which is a single picture, that the pack has none for. */
-    fun continues(e: AppEntry): Boolean = app.prefs[P.iconFrames] == "CONTINUE" && app.prefs[P.maskUnthemed] && pack != null && app.store.overrides[e.key]?.icon == null && older(e)
+    fun continues(e: AppEntry): Boolean = app.prefs[P.iconFrames] == "CONTINUE" && matched(pack) && app.store.overrides[e.key]?.icon == null && older(e)
+    /** Whether icons that [pack] has nothing for are made to match the others. Without a pack, that is only about older ones. */
+    private fun matched(pack: IconPack?) = app.prefs[if (pack == null) P.reshapeLegacy else P.maskUnthemed]
     private fun older(e: AppEntry) = pack?.icon(e.component, app.apps.alone(e)) == null && moving(e, pack) == null && layers.icon(e).let { it != null && it !is AdaptiveIconDrawable }
 
     /** Up to [most] of [apps] that the icon pack has none for, those with an older icon first: their icons show what is done with such. Found in the background. */
@@ -181,13 +185,18 @@ class Icons(private val app: App) {
     /** Up to [most] of [apps] with an older icon that neither the icon pack nor the user has replaced. Found in the background. */
     fun older(apps: List<AppEntry>, most: Int, show: (List<AppEntry>) -> Unit) = uncovered(apps, most) { l, old -> show(l.take(old)) }
 
-    /** What becomes of one of the older icons drawn as [Examples], as if an app had it. */
-    fun example(i: Int): Bitmap = cache.getOrPut("example#$i") { shaded(framed(pack, Examples.older(app, i, app.prefs[P.roundLegacy]), i, null, app.prefs[P.iconFrames])) }
+    /** What becomes of one of the older icons drawn as [Examples], as if an app had it. If that takes long, [later] is told once it is there. */
+    fun example(i: Int, later: (Bitmap) -> Unit = {}): Bitmap {
+        val into = cache; val pack = pack; val way = app.prefs[P.iconFrames]; val key = "example#$i"; into["$key done"]?.let { return it }
+        fun draw(now: Boolean) = shaded(framed(pack, Examples.older(app, i, app.prefs[P.roundLegacy]), i, "example".takeIf { now }, way, now = if (now) { _ -> } else null))
+        if (way == "CONTINUE" && matched(pack)) soon.execute { try { val b = into.getOrPut("$key done") { draw(true) }; main.post { if (cache === into) later(b) } } catch (x: RuntimeException) { android.util.Log.w("Mira", "An example cannot be continued", x) } catch (_: OutOfMemoryError) { } }
+        return into.getOrPut(key) { draw(false) }
+    }
 
     /** Whether the pack has something to put around icons. Without that, all [ways] to do so but one are the same. */
     val framesInPack get() = pack?.hasMask != false
     /** The values of [P.iconFrames] that make a difference with this pack. */
-    val ways get() = if (framesInPack) WAYS else WAYS.take(2)
+    val ways get() = if (framesInPack) WAYS else SHAPED
 
     /** An icon that looks different in each way to make it match the pack: that of an [app], or an example. */
     class Telling(val app: AppEntry?, private val seen: Map<String, Bitmap>, /** Without any of them. */ private val bare: Bitmap) { fun icon(way: String?) = if (way == null) bare else seen[way] ?: seen.getValue(WAYS[0]) }
@@ -226,25 +235,25 @@ class Icons(private val app: App) {
      * Examples of each of the [ways] to make icons match the pack: two older icons made for this, as most of today's look the same in any
      * way, and one of the [apps] that has an older one, or else Mira's own.
      */
-    fun eachWay(apps: List<AppEntry>, ways: List<String>, show: (String, List<Bitmap>) -> Unit) = uncovered(apps, 1) { l, old -> trier.execute {
-        val pack = pack ?: Examples.pack(app)
+    fun eachWay(apps: List<AppEntry>, ways: List<String>, /** In the icon shape, if there is no pack, rather than in a frame made up for it. */ shaped: Boolean = false, show: (String, List<Bitmap>) -> Unit) = uncovered(apps, 1) { l, old -> trier.execute {
+        val pack = pack ?: if (shaped) null else Examples.pack(app)
         // Made anew each time: drawing one leaves its layers where they were last.
-        fun icons() = listOfNotNull(Examples.scene(app), Examples.block(app), (if (old > 0) l.firstOrNull()?.let(::raw) else null) ?: layers.own())
+        fun icons() = listOfNotNull(Examples.scene(app), Examples.block(app), (if (old > 0) l.firstOrNull()?.let(::raw) else null) ?: if (pack == null) Examples.older(app, 0, false) else layers.own())
         // The one that takes long comes last.
         for (w in ways.sortedBy { it == "CONTINUE" }) { val all = icons().mapIndexedNotNull { i, d -> try { framed(pack, d, i, "example", w) { } } catch (_: RuntimeException) { null } catch (_: OutOfMemoryError) { null } }; main.post { show(w, all) } }
     } }
 
     private val asked = AtomicInteger()
-    /** Draws the own icons of [apps] in the frame of the pack with what is set now, one after the other. Each comes to [show] on the main thread, with how many milliseconds it took if it was worked out, and in the end null. */
-    fun tryOut(apps: List<AppEntry>, show: (AppEntry?, Bitmap?, Long) -> Unit) {
+    /** Draws the own icons of [apps] in the frame of the pack with what is set now, one after the other, and then so many of the [examples]. Each comes to [show] on the main thread, with how many milliseconds it took if it was worked out, and in the end null. */
+    fun tryOut(apps: List<AppEntry>, examples: Int = 0, show: (AppEntry?, Bitmap?, Long) -> Unit) {
         val turn = asked.incrementAndGet()
         trier.execute {
             val pack = pack
-            for (e in apps) {
+            for (e in apps + List(examples) { it }) {
                 if (turn != asked.get()) break
-                try { if (pack == null) continue; var ms = -1L
-                    val b = shaded(styled(themed(pack, raw(e)!!, e.key.hashCode(), e.key) { ms = it })); main.post { if (turn == asked.get()) show(e, b, ms) }
-                } catch (x: RuntimeException) { android.util.Log.w("Mira", "The icon of ${e.key} cannot be continued", x) } catch (_: OutOfMemoryError) { break }
+                try { var ms = -1L
+                    val b = shaded(styled(if (e is AppEntry) themed(pack, raw(e)!!, e.key.hashCode(), e.key) { ms = it } else themed(pack, Examples.older(app, e as Int, false), e, "example") { ms = it })); main.post { if (turn == asked.get()) show(e as? AppEntry, b, ms) }
+                } catch (x: RuntimeException) { android.util.Log.w("Mira", "The icon of ${(e as? AppEntry)?.key} cannot be continued", x) } catch (_: OutOfMemoryError) { break }
             }
             main.post { if (turn == asked.get()) show(null, null, -1) }
         }
@@ -516,16 +525,16 @@ class Icons(private val app: App) {
         framed(pack, raw, e.key.hashCode(), e.key.takeIf { way == "CONTINUE" && fill && moving(e, pack) == null }, way)
 
     /** [now]: a continued icon is worked out at once. */
-    private fun framed(pack: IconPack?, raw: Drawable, seed: Int, key: String?, way: String, on: Boolean = app.prefs[P.maskUnthemed], now: ((Long) -> Unit)? = null): Bitmap {
-        if (pack == null || !pack.hasMask && !shaped(raw, way) || !on || way == "NONE" && (raw is AdaptiveIconDrawable || app.prefs[P.reshapeLegacy] && filled(draw { c -> raw.fit(c) }) != null)) return shape(raw)
+    private fun framed(pack: IconPack?, raw: Drawable, seed: Int, key: String?, way: String, on: Boolean = matched(pack), now: ((Long) -> Unit)? = null): Bitmap {
+        if (pack?.hasMask != true && !shaped(pack, raw, way) || !on || way == "NONE" && (raw is AdaptiveIconDrawable || app.prefs[P.reshapeLegacy] && filled(draw { c -> raw.fit(c) }) != null)) return shape(raw)
         return styled(themed(pack, raw, seed, key.takeIf { way == "CONTINUE" }, way, now))
     }
 
-    /** Whether an icon is continued in the user's own icon shape, as the pack has no frame at all. */
-    private fun shaped(raw: Drawable, way: String) = way == "CONTINUE" && (raw !is AdaptiveIconDrawable || app.prefs[P.iconStyle] == "NORMAL" && !app.prefs[P.monochrome])
+    /** Whether an icon is put into the user's own icon shape by [way], as there is no frame at all. Those in layers have that shape already, and next to a pack they can have the size of the others. */
+    private fun shaped(pack: IconPack?, raw: Drawable, way: String) = if (raw !is AdaptiveIconDrawable) way == "CONTINUE" || way == "MATCH" else pack != null && way == "CONTINUE" && app.prefs[P.iconStyle] == "NORMAL" && !app.prefs[P.monochrome]
     /** Stands in for the frame that a pack does not have: what its mask leaves of an icon, or else the user's icon shape. */
-    private fun bare(pack: IconPack): Bitmap {
-        pack.mask()?.let { m ->
+    private fun bare(pack: IconPack?): Bitmap {
+        pack?.mask()?.let { m ->
             val left = draw { c -> c.drawColor(Color.WHITE); c.drawBitmap(draw { x -> m.fit(x) }, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }) }
             if (Frame.read(IntArray(size * size).also { left.getPixels(it, 0, size, 0, 0, size, size) }, size) != null) return left
         }
@@ -843,15 +852,15 @@ class Icons(private val app: App) {
     }
 
     /** [go]: the app whose icon is to be continued, if it is. [now]: work that out at once, and tell how long it took. */
-    private fun themed(pack: IconPack, raw: Drawable, seed: Int, go: String? = null, way: String = app.prefs[P.iconFrames], now: ((Long) -> Unit)? = null): Bitmap = draw { c ->
+    private fun themed(pack: IconPack?, raw: Drawable, seed: Int, go: String? = null, way: String = app.prefs[P.iconFrames], now: ((Long) -> Unit)? = null): Bitmap = draw { c ->
         fun pixels(m: Bitmap) = IntArray(size * size).also { m.getPixels(it, 0, size, 0, 0, size, size) }
         fun picture(px: IntArray) = createBitmap(size, size).apply { setPixels(px, 0, size, 0, 0, size, size) }
-        val back = pack.back(seed)?.let { b -> draw { x -> b.fit(x) } }
-        val kind = way; var hollow = false
+        val back = pack?.back(seed)?.let { b -> draw { x -> b.fit(x) } }
+        val kind = way; var hollow = false; val own = pack?.hasMask != true
         val frame = if (kind == "PACK") null else back?.let { Frame.read(pixels(it), size) }
             // A mere outline, behind the icon or on top of it.
-            ?: Frame.closed(pixels(draw { x -> back?.let { x.drawBitmap(it, 0f, 0f, null) }; pack.upon()?.fit(x) }), size)?.let { Frame.read(it, size) }?.also { hollow = true }
-            ?: if (kind == "CONTINUE" && back == null) Frame.read(pixels(bare(pack)), size) else null
+            ?: Frame.closed(pixels(draw { x -> back?.let { x.drawBitmap(it, 0f, 0f, null) }; pack?.upon()?.fit(x) }), size)?.let { Frame.read(it, size) }?.also { hollow = true }
+            ?: if (back == null && (kind == "CONTINUE" || own && kind == "MATCH")) Frame.read(pixels(bare(pack)), size) else null
         val ground = (raw as? AdaptiveIconDrawable)?.background
         val fill = frame != null && (kind == "FILL" || kind == "CONTINUE")
         val flat = if (fill && ground == null) draw { x -> raw.fit(x) } else null; val whole = flat?.let(::filled)
@@ -879,18 +888,19 @@ class Icons(private val app: App) {
                 c.drawBitmap(picture(px), 0f, 0f, null)
             }
         } else {
-            val tone = if (frame == null) null else Frame.edge(pixels(draw { x -> raw.fit(x) }), size) ?: if (hollow) paper else null
+            val tone = if (frame == null) null else Frame.edge(pixels(draw { x -> raw.fit(x) }), size) ?: if (hollow || own) paper else null
             (if (frame != null && tone != null) picture(frame.recolour(tone)) else back)?.let { c.drawBitmap(it, 0f, 0f, null) }
             val layer = createBitmap(size, size)
             Canvas(layer).let { l ->
-                raw.fit(l, pack.scale)
-                pack.mask()?.let { m -> // opaque mask pixels cut the icon away
+                // In the icon shape, it is as large as it would be if nothing were chosen: small enough for its corners to lie within any shape.
+                raw.fit(l, if (pack == null || own) .68f * normalize(raw) else pack.scale)
+                pack?.mask()?.let { m -> // opaque mask pixels cut the icon away
                     val mb = draw { x -> m.fit(x) }
                     l.drawBitmap(mb, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
                 }
             }
             c.drawBitmap(layer, 0f, 0f, null)
         }
-        pack.upon()?.fit(c)
+        pack?.upon()?.fit(c)
     }
 }

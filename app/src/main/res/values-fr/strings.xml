@@ -444,8 +444,8 @@
     <string name="icon_pack">Pack d’icônes</string>
     <string name="icon_frames">Comment s’accorder au pack</string>
     <string name="frame_fill">Agrandies pour remplir le cadre</string>
-    <string name="frame_without">Comme sans pack d’icônes</string>
-    <string name="frames_none_note">Votre pack d’icônes ne fournit pas de cadres, il n’y a donc que ces deux possibilités.</string>
+    <string name="frames_none_note">Votre pack d’icônes ne fournit pas de cadres, les icônes prennent donc votre forme des icônes.</string>
+    <string name="shape_fill">Agrandies pour remplir la forme des icônes</string>
     <string name="frame_none">Aucun, sauf autour des anciennes icônes</string>
     <string name="frame_match">Remplissage uni</string>
     <string name="frame_pack">Le cadre du pack d’icônes</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Environ %1$s s par icône sur ce téléphone. Cela se fait une seule fois, en arrière-plan.</string>
     <string name="fill_kept">Ces icônes ont déjà été calculées, elles s’affichent donc tout de suite.</string>
     <string name="fill_no_icons">Aucune de vos applis n’a une ancienne icône absente de votre pack. Celles-ci sont faites de calques, seule la taille des icônes les modifie donc.</string>
+    <string name="fill_no_legacy">Aucune de vos applis n’a une ancienne icône. Ce sont des exemples.</string>
     <string name="style_uncovered">Découper les icônes hors thème</string>
     <string name="icon_shape">Forme des icônes</string>
+    <string name="reshape_how">Comment les remodeler</string>
     <string name="reshape_older">Remodeler les anciennes icônes</string>
     <string name="even_sizes">Uniformiser la taille des icônes</string>
     <string name="themed_icons">Icônes à thème</string>

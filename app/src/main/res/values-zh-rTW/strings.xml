@@ -444,8 +444,8 @@
     <string name="icon_pack">圖示包</string>
     <string name="icon_frames">如何與圖示包搭配</string>
     <string name="frame_fill">放大以填滿外框</string>
-    <string name="frame_without">與沒有圖示包時相同</string>
-    <string name="frames_none_note">你的圖示包沒有外框，因此只有這兩種方式。</string>
+    <string name="frames_none_note">你的圖示包沒有外框，因此圖示會採用你的圖示形狀。</string>
+    <string name="shape_fill">放大以填滿圖示形狀</string>
     <string name="frame_none">無，舊式圖示除外</string>
     <string name="frame_match">以單一顏色填滿</string>
     <string name="frame_pack">圖示包本身的外框</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">在這支手機上，每個圖示約需 %1$s 秒。這會在背景進行，而且只進行一次。</string>
     <string name="fill_kept">這些圖示已經計算完成，因此會立即顯示。</string>
     <string name="fill_no_icons">你的應用程式中沒有圖示包缺少的舊式圖示。這些圖示由圖層組成，因此只有圖示大小會影響它們。</string>
+    <string name="fill_no_legacy">你的應用程式中沒有舊式圖示。這些是範例。</string>
     <string name="style_uncovered">為沒有主題的圖示套用遮罩</string>
     <string name="icon_shape">圖示形狀</string>
+    <string name="reshape_how">變更形狀的方式</string>
     <string name="reshape_older">變更舊式圖示的形狀</string>
     <string name="even_sizes">統一圖示大小</string>
     <string name="themed_icons">主題圖示</string>

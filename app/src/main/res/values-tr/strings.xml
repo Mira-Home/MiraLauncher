@@ -444,8 +444,8 @@
     <string name="icon_pack">Simge paketi</string>
     <string name="icon_frames">Pakete uydurma yöntemi</string>
     <string name="frame_fill">Çerçeveyi dolduracak kadar büyüt</string>
-    <string name="frame_without">Simge paketi yokmuş gibi</string>
-    <string name="frames_none_note">Simge paketinizde çerçeve yok, bu yüzden yalnızca bu iki yol var.</string>
+    <string name="frames_none_note">Simge paketinizde çerçeve yok, bu yüzden simgeler sizin simge şeklinizi alır.</string>
+    <string name="shape_fill">Simge şeklini dolduracak kadar büyüt</string>
     <string name="frame_none">Yok, eski simgeler hariç</string>
     <string name="frame_match">Tek renkle doldur</string>
     <string name="frame_pack">Simge paketinin kendi çerçevesi</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Bu telefonda simge başına yaklaşık %1$s sn. Bu işlem arka planda, yalnızca bir kez yapılır.</string>
     <string name="fill_kept">Bu simgeler zaten hesaplanmış, bu yüzden hemen görünürler.</string>
     <string name="fill_no_icons">Uygulamalarınızın hiçbirinde pakette bulunmayan eski bir simge yok. Bunlar katmanlardan oluşur, bu yüzden onları yalnızca simge boyutu etkiler.</string>
+    <string name="fill_no_legacy">Uygulamalarınızın hiçbirinde eski bir simge yok. Bunlar örnektir.</string>
     <string name="style_uncovered">Teması olmayan simgeleri maskele</string>
     <string name="icon_shape">Simge şekli</string>
+    <string name="reshape_how">Nasıl yeniden şekillendirilecekleri</string>
     <string name="reshape_older">Eski simgeleri yeniden şekillendir</string>
     <string name="even_sizes">Simge boyutlarını eşitle</string>
     <string name="themed_icons">Temalı simgeler</string>

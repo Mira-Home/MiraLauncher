@@ -17,6 +17,7 @@ import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.texts
 import app.miralauncher.alive.Film
+import app.miralauncher.alive.LiveTile
 import app.miralauncher.alive.Scenery
 import app.miralauncher.alive.MovingPaper
 import app.miralauncher.backup.Wallpapers
@@ -163,6 +164,34 @@ class AliveTest {
             cards[names[0].indexOf("Aurora")].performClick(); assertEquals(Wallpapers.AURORA, Film.now(app).painted)
             val i = shadowOf(a).nextStartedActivity; assertEquals("Android asks", WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER, i.action)
             @Suppress("DEPRECATION") assertEquals(ComponentName(app, MovingPaper::class.java), i.getParcelableExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT))
+        }
+    }
+
+    /** All that move in the list do so at once, unless nothing is to move on this phone, and only while they are seen. */
+    @Test fun theyMoveInTheList() {
+        phone(); val power = shadowOf(app.getSystemService(android.os.PowerManager::class.java)); var tiles = emptyList<LiveTile>()
+        page { a ->
+            val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().single()
+            fun there() = list.all().filterIsInstance<LiveTile>().toList()
+            for (n in 0 until list.adapter!!.itemCount) { if (there().isNotEmpty()) break; list.scrollToPosition(n); settle() }
+            tiles = there(); assertEquals(Scenery.ALL.size, tiles.size)
+            fun seen() = tiles.filter { it.getGlobalVisibleRect(android.graphics.Rect()) }
+            fun shot(v: LiveTile) = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
+            wait { seen().all { it.time > 0 } }; assertTrue("${seen().size}", seen().size > 3); assertEquals("they began together", 1, seen().map { it.time }.toSet().size)
+            val before = seen().map { it to shot(it) }; settle(); settle(); a.picture("wallpaper-tiles"); for ((v, b) in before) assertTrue("one stands still", differ(b, shot(v), 2) > .001f)
+            power.setIsPowerSaveMode(true); settle(); settle(); val was = tiles.map { it.time }; settle(); settle(); assertEquals("they spare the battery", was, tiles.map { it.time })
+            power.setIsPowerSaveMode(false); settle(); settle(); assertTrue("and go on after that", seen().first().time > was[tiles.indexOf(seen().first())])
+        }
+        val was = tiles.map { it.time }; settle(); settle(); assertEquals("nobody is there to see them", was, tiles.map { it.time })
+    }
+
+    /** The small one is the same picture as on the whole screen. */
+    @Test fun aSmallOneLooksTheSame() {
+        for (name in Scenery.ALL) for (t in listOf(0f, 5f)) {
+            fun at(w: Int, h: Int) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Scenery(name, w, h).draw(Canvas(it), t) }
+            val small = at(208, 370).also { save("small-$name-${t.toInt()}", it) }; val large = Bitmap.createScaledBitmap(at(832, 1480), 208, 370, true)
+            var sum = 0L; for (y in 0 until 370 step 3) for (x in 0 until 208 step 3) { val p = small.getPixel(x, y); val q = large.getPixel(x, y); for (s in listOf(16, 8, 0)) sum += abs((p shr s and 255) - (q shr s and 255)) }
+            val off = sum / (124 * 70 * 3f); assertTrue("$name at $t: $off", off < 6)
         }
     }
 

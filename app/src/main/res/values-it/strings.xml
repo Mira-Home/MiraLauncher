@@ -444,8 +444,8 @@
     <string name="icon_pack">Pacchetto di icone</string>
     <string name="icon_frames">Come adattarsi al pacchetto</string>
     <string name="frame_fill">Ingrandite per riempire la cornice</string>
-    <string name="frame_without">Come senza pacchetto di icone</string>
-    <string name="frames_none_note">Il tuo pacchetto di icone non include cornici, quindi ci sono solo questi due modi.</string>
+    <string name="frames_none_note">Il tuo pacchetto di icone non include cornici, quindi le icone prendono la tua forma delle icone.</string>
+    <string name="shape_fill">Ingrandite per riempire la forma delle icone</string>
     <string name="frame_none">Nessuna, tranne attorno alle icone vecchio stile</string>
     <string name="frame_match">Riempimento a tinta unita</string>
     <string name="frame_pack">La cornice del pacchetto di icone</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Circa %1$s s per ogni icona su questo telefono. Succede una volta sola, in background.</string>
     <string name="fill_kept">Queste icone sono già state calcolate, quindi appaiono subito.</string>
     <string name="fill_no_icons">Nessuna delle tue app ha un\'icona vecchio stile che manca nel tuo pacchetto. Queste sono fatte a livelli, quindi le cambiano solo le dimensioni delle icone.</string>
+    <string name="fill_no_legacy">Nessuna delle tue app ha un\'icona vecchio stile. Questi sono esempi.</string>
     <string name="style_uncovered">Ritaglia le icone senza tema</string>
     <string name="icon_shape">Forma delle icone</string>
+    <string name="reshape_how">Come rimodellarle</string>
     <string name="reshape_older">Rimodella le icone vecchio stile</string>
     <string name="even_sizes">Uniforma le dimensioni delle icone</string>
     <string name="themed_icons">Icone a tema</string>

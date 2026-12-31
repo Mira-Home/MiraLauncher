@@ -25,6 +25,7 @@ import app.miralauncher.model.P
 import app.miralauncher.service.ActionService
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.Paper
+import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.LauncherActivity
 import org.junit.After
 import org.junit.Assert.*
@@ -169,12 +170,43 @@ class WallpaperPhoneTest {
         } finally { onMain { themes.undo() } }
     }
 
+    private fun moved(a: Bitmap, b: Bitmap, from: Int = a.height / 5, to: Int = a.height / 2): Float { var n = 0; var all = 0; for (y in from until to step 7) for (x in 0 until a.width step 7) { all++; val p = a.getPixel(x, y); val q = b.getPixel(x, y); if (listOf(16, 8, 0).any { abs((p shr it and 255) - (q shr it and 255)) > 8 }) n++ }; return n / all.toFloat() }
+    private fun withAnimations(f: () -> Unit) {
+        val scale = device.executeShellCommand("settings get global animator_duration_scale").trim(); device.executeShellCommand("settings put global animator_duration_scale 1")
+        try { f() } finally { device.executeShellCommand(if (scale == "null") "settings delete global animator_duration_scale" else "settings put global animator_duration_scale $scale") }
+    }
+
+    /** A theme that is tried on shows its wallpaper moving behind the icons, and the real one stays what it is. */
+    @Test fun aThemeMovesWhileItIsTriedOn() = withAnimations {
+        assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER)); val was = m.getWallpaperId(WallpaperManager.FLAG_SYSTEM); val themes = Themes(app)
+        app.startActivity(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_READY, "${themes.ready().indexOfFirst { it.id == "mira.lagoon" }}").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        val button = By.text(app.str(R.string.theme_try)); assertTrue(device.wait(Until.hasObject(By.text(app.str(R.string.page_themes))), 15_000)); device.waitForIdle()
+        for (i in 0 until 8) { if (device.hasObject(button)) break; device.swipe(device.displayWidth / 2, device.displayHeight * 8 / 10, device.displayWidth / 2, device.displayHeight * 4 / 10, 40); device.waitForIdle() }
+        if (!device.hasObject(button)) screen("failed-try"); device.findObject(button).click()
+        assertTrue(device.wait(Until.hasObject(By.text(app.str(R.string.theme_apply)).pkg(app.packageName)), 15_000)); Thread.sleep(4000)
+        val a = screen("tried"); Thread.sleep(1500); val runs = moved(a, screen("tried-later")); assertTrue("it does not move: $runs", runs > .03f)
+        val still = Wallpapers.forScreen(app, Wallpapers.LAGOON); val p = still.getPixel(still.width / 2, still.height / 4); val q = a.getPixel(a.width / 2, a.height / 4); assertTrue("${Integer.toHexString(p)} ${Integer.toHexString(q)}", listOf(16, 8, 0).all { abs((p shr it and 255) - (q shr it and 255)) < 70 })
+        device.findObject(By.text(app.str(android.R.string.cancel)).pkg(app.packageName))?.click() ?: device.findObject(By.text(app.str(R.string.back_to_settings))).click(); device.waitForIdle(); Thread.sleep(1500)
+        assertEquals("nothing is hung for that", was, m.getWallpaperId(WallpaperManager.FLAG_SYSTEM)); assertFalse(Film.on(app))
+    }
+
+    /** Those that move do so in the list as well. */
+    @Test fun theListOfWallpapersMoves() = withAnimations {
+        assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
+        app.startActivity(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        val title = By.text(app.str(R.string.wallpaper_moving)); assertTrue(device.wait(Until.hasObject(By.pkg(app.packageName).depth(0)), 15_000)); device.waitForIdle()
+        fun high() = device.findObject(title)?.visibleBounds?.top ?: device.displayHeight
+        for (i in 0 until 12) { if (high() < device.displayHeight * 4 / 10) break; device.swipe(device.displayWidth / 2, device.displayHeight * 7 / 10, device.displayWidth / 2, device.displayHeight * 5 / 10, 40); device.waitForIdle(); Thread.sleep(300) }
+        val top = high(); assertTrue("not found", top < device.displayHeight / 2); Thread.sleep(4000)
+        val a = screen("tiles"); Thread.sleep(1500); val runs = moved(a, screen("tiles-later"), top, minOf(a.height * 9 / 10, top + a.height * 4 / 10)); assertTrue("they do not move: $runs", runs > .01f)
+        device.executeShellCommand("settings put global animator_duration_scale 0"); Thread.sleep(2500); val b = screen("tiles-calm"); Thread.sleep(1500); val calm = moved(b, screen("tiles-calm-later"), top, minOf(a.height * 9 / 10, top + a.height * 4 / 10)); assertTrue("they move although animations are off: $calm", calm < .003f)
+    }
+
     /** Mira's own live wallpaper moves, stands still in battery saver, and shows another as soon as it is chosen. */
     @Test fun mirasOwnWallpaperMoves() {
         assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
         Film.choose(app, Film.What(Wallpapers.LAGOON, null)); val scale = device.executeShellCommand("settings get global animator_duration_scale").trim(); device.executeShellCommand("settings put global animator_duration_scale 1")
         hang()
-        fun moved(a: Bitmap, b: Bitmap): Float { var n = 0; var all = 0; for (y in a.height / 5 until a.height / 2 step 7) for (x in 0 until a.width step 7) { all++; val p = a.getPixel(x, y); val q = b.getPixel(x, y); if (listOf(16, 8, 0).any { abs((p shr it and 255) - (q shr it and 255)) > 8 }) n++ }; return n / all.toFloat() }
         fun twice(name: String): Float { val a = screen(name); Thread.sleep(1500); return moved(a, screen("$name-later")) }
         val runs = twice("moving"); assertTrue("it does not move: $runs", runs > .03f)
         val still = Wallpapers.forScreen(app, Wallpapers.LAGOON); val b = screen(); val p = still.getPixel(still.width / 2, still.height / 4); val q = b.getPixel(b.width / 2, b.height / 4); assertTrue("${Integer.toHexString(p)} ${Integer.toHexString(q)}", listOf(16, 8, 0).all { abs((p shr it and 255) - (q shr it and 255)) < 70 })

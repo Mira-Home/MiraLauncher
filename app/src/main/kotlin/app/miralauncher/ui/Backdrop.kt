@@ -57,10 +57,13 @@ class Backdrop(private val app: App) {
     @Volatile var busy = false; private set
     private val main by lazy { Handler(app.mainLooper) }
 
-    /** The next frame of it. Told by the thread that draws the wallpaper. */
-    internal fun watch(s: Mirror.Shot) { busy = true; main.post { busy = false; if (watches) { live = Seen(-1, s.sharp, taken = false, stays = true, s.sharp, s.soft, s.far, wide()); moving() } } }
+    /** The next frame of it, or of what stands in for it on a [stage]. Told by the thread that draws it. */
+    internal fun watch(s: Mirror.Shot, stage: Boolean = false) { busy = true; main.post { busy = false
+        if (!watches || stage && asked == null) return@post
+        val now = Seen(-1, s.sharp, taken = false, stays = true, s.sharp, s.soft, s.far, wide()); if (stage) instead = now else live = now
+        if (stage || instead == null) moving() } }
     /** Only what can be seen has to be drawn again: this happens many times a second. */
-    private fun moving() { if (instead == null && !away) for (v in glasses.keys) if (v.isAttachedToWindow && v.isShown && near(spot(v), v)) v.invalidate() }
+    private fun moving() { if (!away) for (v in glasses.keys) if (v.isAttachedToWindow && v.isShown && near(spot(v), v)) v.invalidate() }
 
     /** How far the wallpaper has moved along with the pages, from 0 at its left to 1 at its right. */
     var moved = .5f
@@ -93,7 +96,7 @@ class Backdrop(private val app: App) {
 
     /** Another picture that is shown in place of the wallpaper for now. It fills the screen, and stays where it is. */
     fun stand(p: Bitmap?) {
-        if (Build.VERSION.SDK_INT < 33 || p == null && instead == null) return
+        if (Build.VERSION.SDK_INT < 33 || p == null && asked == null) return
         instead = null; asked = p; all(); if (p == null) return
         val main = Handler(app.mainLooper); thread(name = "glass") { val s = seen(-1, p, taken = false, stays = false); main.post { if (asked === p && s != null) { instead = s; all() } } }
     }

@@ -444,8 +444,8 @@
     <string name="icon_pack">Pacote de ícones</string>
     <string name="icon_frames">Como combinar com o pacote</string>
     <string name="frame_fill">Ampliados para preencher a moldura</string>
-    <string name="frame_without">Igual a sem pacote de ícones</string>
-    <string name="frames_none_note">Seu pacote de ícones não traz molduras, então só há estas duas maneiras.</string>
+    <string name="frames_none_note">Seu pacote de ícones não traz molduras, então os ícones assumem a sua forma dos ícones.</string>
+    <string name="shape_fill">Ampliados para preencher a forma dos ícones</string>
     <string name="frame_none">Nenhuma, exceto em ícones antigos</string>
     <string name="frame_match">Preenchimento de cor sólida</string>
     <string name="frame_pack">A moldura do pacote de ícones</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Cerca de %1$s s por ícone neste telefone. Acontece uma vez só, em segundo plano.</string>
     <string name="fill_kept">Estes ícones já foram calculados antes, por isso aparecem na hora.</string>
     <string name="fill_no_icons">Nenhum dos seus apps tem um ícone antigo que falte no seu pacote. Estes têm camadas, então só o tamanho dos ícones os altera.</string>
+    <string name="fill_no_legacy">Nenhum dos seus apps tem um ícone antigo. Estes são exemplos.</string>
     <string name="style_uncovered">Recortar ícones sem tema</string>
     <string name="icon_shape">Forma dos ícones</string>
+    <string name="reshape_how">Como dar forma a eles</string>
     <string name="reshape_older">Dar forma aos ícones antigos</string>
     <string name="even_sizes">Uniformizar o tamanho dos ícones</string>
     <string name="themed_icons">Ícones com tema</string>

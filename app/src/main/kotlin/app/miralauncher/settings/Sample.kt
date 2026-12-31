@@ -188,7 +188,7 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
                     elevation = if (p[P.folderShadow]) context.dp(6).toFloat() else 0f; cells(apps.take(3).map { icon(it, s) })
                 }, LinearLayout.LayoutParams(0, -2, 2.6f).apply { marginStart = context.dp(6) })
             }
-            older -> { val s = look.desktop(context); cells(bare.map { icon(it, s) } + List(4 - bare.size) { i -> IconView(context, s).apply { label = context.str(R.string.example); icon = app.icons.example(i) } }) }
+            older -> { val s = look.desktop(context); cells(bare.map { icon(it, s) } + List(4 - bare.size) { i -> IconView(context, s).apply { label = context.str(R.string.example); icon = app.icons.example(i) { b -> icon = b } } }) }
             ways -> {
                 val s = look.desktop(context); val seen = told?.takeIf { it.first == kind() }?.second.orEmpty()
                 // One that the pack does cover, to compare them with.

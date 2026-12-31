@@ -444,8 +444,8 @@
     <string name="icon_pack">Paquete de iconos</string>
     <string name="icon_frames">Cómo adaptarse al paquete</string>
     <string name="frame_fill">Ampliados para llenar el marco</string>
-    <string name="frame_without">Igual que sin paquete de iconos</string>
-    <string name="frames_none_note">Tu paquete de iconos no incluye marcos, así que solo hay estas dos maneras.</string>
+    <string name="frames_none_note">Tu paquete de iconos no incluye marcos, así que los iconos adoptan tu forma de los iconos.</string>
+    <string name="shape_fill">Ampliados para llenar la forma de los iconos</string>
     <string name="frame_none">Ninguno, salvo en los iconos antiguos</string>
     <string name="frame_match">Relleno de color liso</string>
     <string name="frame_pack">El marco del paquete de iconos</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Unos %1$s s por icono en este teléfono. Se hace una sola vez, en segundo plano.</string>
     <string name="fill_kept">Estos iconos ya se calcularon antes, así que aparecen al momento.</string>
     <string name="fill_no_icons">Ninguna de tus aplicaciones tiene un icono antiguo que falte en tu paquete. Estos tienen capas, así que solo les afecta el tamaño de los iconos.</string>
+    <string name="fill_no_legacy">Ninguna de tus aplicaciones tiene un icono antiguo. Estos son ejemplos.</string>
     <string name="style_uncovered">Recortar los iconos sin tema</string>
     <string name="icon_shape">Forma de los iconos</string>
+    <string name="reshape_how">Cómo darles forma</string>
     <string name="reshape_older">Dar forma a los iconos antiguos</string>
     <string name="even_sizes">Igualar el tamaño de los iconos</string>
     <string name="themed_icons">Iconos temáticos</string>

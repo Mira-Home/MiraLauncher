@@ -368,7 +368,7 @@ App icons.
 | `reshape` | Older icons are put into the shape, too | `true`, `false` | `true` |
 | `sameSize` | Icons that are drawn larger or smaller than others are evened out | `true`, `false` | `true` |
 | `maskOthers` | Apps that the icon pack does not cover are made to match it | `true`, `false` | `true` |
-| `frames` | How they are: `fill` enlarges them, `continue` paints what could lie beyond their edges, `match` puts a plain color behind them, `pack` uses the pack's own frame | `fill`, `continue`, `match`, `none`, `pack` | `fill` |
+| `frames` | How they are: `fill` enlarges them, `continue` paints what could lie beyond their edges, `match` puts a plain color behind them, `pack` uses the pack's own frame. Without an icon pack, the first three do the same for older icons, with the icon shape as their frame | `fill`, `continue`, `match`, `none`, `pack` | `fill` |
 | `fillSize` | With `continue`: size of the icon in its frame, in percent | 10 to 100 | `90` |
 | `fillBorder` | With `continue`: what becomes of a border that the icon has | `keep`, `remove`, `continue` | `keep` |
 | `fillGrain` | With `continue`: how much texture is added | `none`, `light`, `full` | `full` |

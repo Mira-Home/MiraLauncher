@@ -17,8 +17,10 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import app.miralauncher.App
 import app.miralauncher.R
+import app.miralauncher.alive.LiveTile
 import app.miralauncher.backup.ThemeSet
 import app.miralauncher.count
+import app.miralauncher.model.P
 import app.miralauncher.str
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
@@ -30,7 +32,7 @@ import java.util.concurrent.Executors
 /** Themes or wallpapers side by side, each a small screen with its name below. */
 class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
     /** Those with the same [key] look the same. [about] is said below the name, and stands out if this is the one [inUse]. */
-    class Entry(val name: String, val key: Any, val about: String? = null, val inUse: Boolean = false, /** Said on the picture. */ val sign: String? = null, val kind: Int = R.id.theme_card, /** Not on the main thread. Null for a place where something can be added. */ val draw: ((Int, Int) -> Bitmap)?, val open: () -> Unit)
+    class Entry(val name: String, val key: Any, val about: String? = null, val inUse: Boolean = false, /** Said on the picture. */ val sign: String? = null, val kind: Int = R.id.theme_card, /** Not on the main thread. Null for a place where something can be added. */ val draw: ((Int, Int) -> Bitmap)?, /** Lies on the picture, and moves. */ val moves: ((Context) -> View)? = null, val open: () -> Unit)
     init { layoutResource = R.layout.shelf; isSelectable = false }
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
@@ -55,10 +57,11 @@ class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
             }, LinearLayout.LayoutParams(w, tall)) else addView(Hole(context).apply {
                 part = null; addView(android.widget.FrameLayout(context).apply {
                     addView(ImageView(context).apply { show(e, w, tall) }, android.widget.FrameLayout.LayoutParams(-1, -1))
+                    if (e.moves != null) addView(e.moves.invoke(context), android.widget.FrameLayout.LayoutParams(-1, -1))
                     if (e.sign != null) addView(TextView(context).apply { text = e.sign; textSize = 11f; setTextColor(android.graphics.Color.WHITE); setPadding(context.dp(8), context.dp(3), context.dp(8), context.dp(3)); background = Look.rounded(0xC0101624.toInt(), context.dp(10).toFloat()) },
                         android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = context.dp(8); marginEnd = context.dp(8); marginStart = context.dp(8) })
                 }, LinearLayout.LayoutParams(-1, -1))
-                foreground = GradientDrawable().apply { cornerRadius = radius; if (e.inUse) setStroke(context.dp(3), accent) else setStroke(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF) }
+                if (e.inUse) ring(context.dp(3), accent) else ring(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF)
             }, LinearLayout.LayoutParams(w, tall))
             fun line(s: String, size: Float, color: Int, most: Int = 1) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = most; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
             line(e.name, 14f, context.colorOf(android.R.attr.textColorPrimary), 2)
@@ -91,7 +94,7 @@ class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
          */
         fun left() { main.removeCallbacks(gone); main.postDelayed(gone, STAY) }
         fun entered() = main.removeCallbacks(gone)
-        private val gone = Runnable { keep = false; drawn.clear() }
+        private val gone = Runnable { keep = false; drawn.clear(); LiveTile.forget() }
         internal const val STAY = 60_000L
     }
 }
@@ -195,7 +198,7 @@ class PackRow(c: Context, private val pack: String, name: String, chosen: Boolea
 /** Shows whether a row is the chosen one. The row itself stays, so that nothing flickers. */
 private fun Preference.marked(chosen: Boolean, hole: Hole?, line: TextView?, word: Int) {
     val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
-    hole?.run { foreground = if (chosen) GradientDrawable().apply { cornerRadius = radius; setStroke(context.dp(3), accent) } else null }
+    hole?.run { if (chosen) ring(context.dp(3), accent) else foreground = null }
     line?.run { setTextColor(if (chosen) accent else context.colorOf(android.R.attr.textColorPrimary)); contentDescription = if (chosen) "$title, ${context.str(word)}" else null }
 }
 
@@ -230,16 +233,18 @@ class ViewRow(c: Context, private val view: View) : Preference(c) {
     override fun onBindViewHolder(h: PreferenceViewHolder) { super.onBindViewHolder(h); val box = h.itemView as ViewGroup; if (view.parent !== box) { box.removeAllViews(); (view.parent as? ViewGroup)?.removeView(view); box.addView(view) } }
 }
 
-/** Some of the user's icons, continued with what is set now, and how long that takes on this phone. Those that need it most come first: older ones, then others that the pack does not cover, then any. */
+/** Some of the user's icons, continued with what is set now, and how long that takes on this phone. Those that need it most come first: older ones, then others that the pack does not cover, then any. Without a pack, only older ones are continued, so the rest are examples. */
 @android.annotation.SuppressLint("ViewConstructor")
 class FillSample(c: Context) : LinearLayout(c), android.content.SharedPreferences.OnSharedPreferenceChangeListener {
     private val app = App.of(c)
     private val apps = app.apps.visible().let { all -> (app.apps.frequent(8) + all).distinctBy { it.key } }
+    private val alone = app.prefs[P.iconPack].isEmpty(); private val none = c.str(if (alone) R.string.fill_no_legacy else R.string.fill_no_icons)
     private var chosen: List<app.miralauncher.apps.AppEntry>? = null; private var older = 0; private var here = false
     /** What the icons were made with, as it takes a while to make them. */
     private var with: List<Any?>? = null
     private fun set() = app.prefs.sp.all.filterKeys { it.startsWith("icon_") }.toSortedMap().toList()
-    private val icons = LinkedHashMap<app.miralauncher.apps.AppEntry, Bitmap>(); private val times = ArrayList<Long>(); private var ended = false
+    /** By app, or else by the number of the example. */
+    private val icons = LinkedHashMap<Any, Bitmap>(); private val times = ArrayList<Long>(); private var ended = false
     private val hole = Hole(c).apply { gravity = Gravity.CENTER; minimumHeight = dp(96); setPadding(dp(8), dp(8), dp(8), dp(8)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
     private val line = TextView(c).apply { id = R.id.fill_time; textSize = 13f; setTextColor(c.colorOf(android.R.attr.textColorSecondary)); setPadding(dp(2), dp(8), dp(2), 0) }
 
@@ -249,7 +254,7 @@ class FillSample(c: Context) : LinearLayout(c), android.content.SharedPreference
     /** The line has room for all it may say from the start. What is below would move otherwise, as soon as the icons are there. */
     override fun onMeasure(w: Int, h: Int) {
         val room = MeasureSpec.getSize(w) - paddingLeft - paddingRight - line.paddingLeft - line.paddingRight
-        if (room > 0) listOf(took(88.88), context.str(R.string.fill_kept), context.str(R.string.fill_no_icons)).maxOf { android.text.StaticLayout.Builder.obtain(it, 0, it.length, line.paint, room).build().lineCount }.let { if (line.minLines != it) line.minLines = it }
+        if (room > 0) listOf(took(88.88), context.str(R.string.fill_kept), none).maxOf { android.text.StaticLayout.Builder.obtain(it, 0, it.length, line.paint, room).build().lineCount }.let { if (line.minLines != it) line.minLines = it }
         super.onMeasure(w, h)
     }
     private fun took(s: Double) = context.str(R.string.fill_time, java.text.NumberFormat.getInstance().apply { maximumFractionDigits = 2; minimumFractionDigits = 2 }.format(s))
@@ -259,10 +264,11 @@ class FillSample(c: Context) : LinearLayout(c), android.content.SharedPreference
     private val start = Runnable { work() }
 
     private fun work() {
-        val apps = chosen ?: return app.icons.uncovered(apps, SHOWN) { l, n -> chosen = (l + (this.apps - l.toSet())).take(SHOWN); older = n; if (here) work() }
+        val apps = chosen ?: return app.icons.uncovered(apps, SHOWN) { l, n -> chosen = if (alone) l.take(n) else (l + (this.apps - l.toSet())).take(SHOWN); older = n; if (here) work() }
         ended = false; times.clear(); with = set()
         // Those from before stay until their turn comes, so that nothing flickers.
-        app.icons.tryOut(apps) { e, b, ms -> if (e == null || b == null) ended = true else { icons[e] = b; if (ms >= 0) times += ms }; fill() }
+        var n = 0
+        app.icons.tryOut(apps, if (alone) minOf(4, SHOWN - apps.size) else 0) { e, b, ms -> if (b == null) ended = true else { icons[e ?: n++] = b; if (ms >= 0) times += ms }; fill() }
         fill()
     }
 
@@ -270,9 +276,9 @@ class FillSample(c: Context) : LinearLayout(c), android.content.SharedPreference
         val s = Look(context, app.prefs).desktop(context); hole.removeAllViews()
         // As many places as there may be icons, so that they do not move about.
         val all = icons.entries.toList()
-        for (i in 0 until if (ended) maxOf(1, all.size) else SHOWN) hole.addView(IconView(context, s).apply { label = all.getOrNull(i)?.key?.label.orEmpty(); icon = all.getOrNull(i)?.value }, LinearLayout.LayoutParams(0, -2, 1f))
+        for (i in 0 until if (ended) maxOf(1, all.size) else SHOWN) hole.addView(IconView(context, s).apply { label = all.getOrNull(i)?.key?.let { k -> (k as? app.miralauncher.apps.AppEntry)?.label ?: context.str(R.string.example) }.orEmpty(); icon = all.getOrNull(i)?.value }, LinearLayout.LayoutParams(0, -2, 1f))
         line.text = when {
-            ended && older == 0 -> context.str(R.string.fill_no_icons)
+            ended && older == 0 -> none
             times.isNotEmpty() -> took(times.average() / 1000)
             else -> context.str(R.string.fill_kept).takeIf { ended }.orEmpty()
         }

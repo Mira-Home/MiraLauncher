@@ -565,8 +565,8 @@
     <string name="icon_frames">How to match the pack</string>
     <string name="frame_fill">Enlarged to fill the frame</string>
     <!-- Older icons cannot fill a shape, and keep their frame -->
-    <string name="frame_without">Same as without an icon pack</string>
-    <string name="frames_none_note">Your icon pack brings no frames, so there are only these two ways.</string>
+    <string name="frames_none_note">Your icon pack brings no frames, so icons take on your icon shape.</string>
+    <string name="shape_fill">Enlarged to fill the icon shape</string>
     <string name="frame_none">None, except around older icons</string>
     <string name="frame_match">Solid colour fill</string>
     <string name="frame_pack">The icon pack\'s own frame</string>
@@ -595,8 +595,10 @@
     <string name="fill_time">About %1$s s for each icon on this phone. It happens once, in the background.</string>
     <string name="fill_kept">These icons were worked out before, so they are there at once.</string>
     <string name="fill_no_icons">None of your apps has an older icon that your pack does not cover. These have layers, so only the icon size changes them.</string>
+    <string name="fill_no_legacy">None of your apps has a legacy icon. These are examples.</string>
     <string name="style_uncovered">Mask unthemed icons</string>
     <string name="icon_shape">Icon shape</string>
+    <string name="reshape_how">How to reshape them</string>
     <string name="reshape_older">Reshape legacy icons</string>
     <string name="even_sizes">Normalise icon sizes</string>
     <string name="themed_icons">Themed icons</string>

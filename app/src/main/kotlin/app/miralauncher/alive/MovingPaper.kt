@@ -53,12 +53,11 @@ class MovingPaper : WallpaperService() {
             end(); if (wide <= 0 || tall <= 0) return
             val c = applicationContext; val w = Film.now(c); val s = surfaceHolder.surface; if (!s.isValid) return
             val glass = if (isPreview) null else App.of(c).backdrop
-            play = if (w.painted != null) Drawn(s, wide, tall, glass) { Scenery(w.painted, wide, tall).let { m -> { to: Canvas, t: Float -> m.draw(to, t) } } }
-                else if (Film.runs(w.file!!)) Shown(s, w.file) else Drawn(s, wide, tall, glass) { loop(w.file, wide, tall) }
+            play = play(w, s, wide, tall, glass)
             go(); if (Build.VERSION.SDK_INT >= 27) notifyColorsChanged()
         }
         private fun end() { play?.end(); play = null }
-        fun go() { play?.run(seen || front != null && !isPreview, !calm(applicationContext)) }
+        fun go() { play?.run((seen || front != null && !isPreview) && (isPreview || !covered), !calm(applicationContext)) }
 
         override fun onComputeColors(): WallpaperColors? = if (Build.VERSION.SDK_INT < 27) null else {
             val w = Film.now(applicationContext)
@@ -67,7 +66,7 @@ class MovingPaper : WallpaperService() {
     }
 
     /** Something that can be on the screen. */
-    private interface Play {
+    internal interface Play {
         /** [seen]: whether anyone can see it. [moves]: whether it may move. */
         fun run(seen: Boolean, moves: Boolean)
         /** After this, nothing touches the surface any more. */
@@ -75,7 +74,7 @@ class MovingPaper : WallpaperService() {
     }
 
     /** Drawn by Mira, frame by frame. [make] may take a while. What it returns draws the moment that it is given, in seconds. */
-    private class Drawn(private val to: Surface, private val w: Int, private val h: Int, /** The glass that lies on it. */ private val glass: Backdrop?, make: () -> ((Canvas, Float) -> Unit)?) : Play {
+    private class Drawn(private val to: Surface, private val w: Int, private val h: Int, /** The glass that lies on it. */ private val glass: Backdrop?, /** It only stands in for the wallpaper. */ private val stage: Boolean, make: () -> ((Canvas, Float) -> Unit)?) : Play {
         private val thread = HandlerThread("moving wallpaper").apply { start() }; private val on = Handler(thread.looper); private val lock = Any()
         private var ended = false; private var draw: ((Canvas, Float) -> Unit)? = null
         /** How long it has moved so far, and since when it does. */
@@ -104,7 +103,7 @@ class MovingPaper : WallpaperService() {
             if (Build.VERSION.SDK_INT < 33 || glass == null) return
             if (!glass.watches) { mirror?.end(); mirror = null; return }
             if (moves && glass.busy) return
-            try { (mirror ?: Backdrop.mirror(glass, w, h).also { mirror = it }).take { d(it, t) }?.let(glass::watch) } catch (e: RuntimeException) { android.util.Log.w("Mira", "Glass cannot see the wallpaper move", e) }
+            try { (mirror ?: Backdrop.mirror(glass, w, h).also { mirror = it }).take { d(it, t) }?.let { glass.watch(it, stage) } } catch (e: RuntimeException) { android.util.Log.w("Mira", "Glass cannot see the wallpaper move", e) }
         }
         override fun end() { synchronized(lock) { ended = true }; on.removeCallbacksAndMessages(null); on.post { if (Build.VERSION.SDK_INT >= 33) mirror?.end(); mirror = null }; thread.quitSafely() }
     }
@@ -135,6 +134,14 @@ class MovingPaper : WallpaperService() {
         /** Glass wants to see it from now on. If it stands still, there would be no other frame. */
         fun again() = all.toList().forEach { it.go() }
 
+        /** Shows [w] on [s]. Whoever does so says when it can be seen, and when it ends. */
+        internal fun play(w: Film.What, s: Surface, wide: Int, tall: Int, glass: Backdrop?, stage: Boolean = false): Play =
+            if (w.painted != null) Drawn(s, wide, tall, glass, stage) { Scenery(w.painted, wide, tall).let { m -> { to: Canvas, t: Float -> m.draw(to, t) } } }
+            else if (Film.runs(w.file!!)) Shown(s, w.file) else Drawn(s, wide, tall, glass, stage) { loop(w.file, wide, tall) }
+
+        /** While something else lies on all of it. */
+        internal var covered = false; set(v) { if (field != v) { field = v; again() } }
+
         private var front: Any? = null
         /**
          * Mira's home screen, [who], can be seen from now on, or not any more. Then so can the wallpaper behind it, whatever Android says: Android 12 tells
@@ -142,7 +149,8 @@ class MovingPaper : WallpaperService() {
          */
         fun behind(who: Any, on: Boolean) { val now = if (on) who else front.takeIf { it !== who }; if (now !== front) { front = now; again() } }
 
-        private fun calm(c: Context) = c.getSystemService(PowerManager::class.java).isPowerSaveMode || Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        /** Whether nothing is to move now. */
+        internal fun calm(c: Context) = c.getSystemService(PowerManager::class.java).isPowerSaveMode || Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
         /** A GIF or WebP that fills the screen. It keeps its own time, so it only has to be drawn often enough. */
         private fun loop(f: File, w: Int, h: Int): ((Canvas, Float) -> Unit)? {

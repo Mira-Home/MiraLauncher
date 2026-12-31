@@ -70,21 +70,49 @@ class PreviewTest {
             p[P.maskUnthemed] = false; settle(); assertTrue("without any of it", differ(icons().last().icon!!, got.getValue("CONTINUE").last()) > 2)
         }
     }
-    private fun SettingsScreen.offered() = listOf(R.string.frame_fill, R.string.fill_experimental, R.string.frame_match, R.string.frame_none, R.string.frame_pack, R.string.frame_without).filter { s -> shown().any { it is TextView && it.text == getString(s) } }
+    private fun SettingsScreen.offered() = listOf(R.string.frame_fill, R.string.fill_experimental, R.string.frame_match, R.string.frame_none, R.string.frame_pack, R.string.shape_fill).filter { s -> shown().any { it is TextView && it.text == getString(s) } }
 
     @Test fun theIconsAtTheTopChangeWithEachWay() = waysChange(object : IconPack(app.packageName, app.resources) {
         override val hasMask get() = true
         override var scale = .6f
         override fun back(seed: Int) = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.RECTANGLE; cornerRadius = 40f; setColor(0xFFE9E4DA.toInt()); setSize(192, 192) }
-    }) { a, l -> assertEquals(5, a.offered().size); assertFalse(R.string.frame_without in a.offered()); assertTrue("${l.map { it.label }}", l.any { it.label == "Aa" }) }
+    }) { a, l -> assertEquals(5, a.offered().size); assertFalse(R.string.shape_fill in a.offered()); assertTrue("${l.map { it.label }}", l.any { it.label == "Aa" }) }
 
-    @Test fun aPackWithoutFramesLeavesTwoWays() = waysChange(IconPack(app.packageName, app.resources)) { a, l ->
-        assertEquals(listOf(R.string.fill_experimental, R.string.frame_without), a.offered()); assertTrue(a.getString(R.string.frames_none_note) in a.shown().filterIsInstance<TextView>().map { it.text.toString() })
+    /** The icon shape stands in for the frame, so those ways are left that need none of the pack's own. */
+    @Test fun aPackWithoutFramesLeavesThreeWays() = waysChange(IconPack(app.packageName, app.resources)) { a, l ->
+        assertEquals(listOf(R.string.fill_experimental, R.string.frame_match, R.string.shape_fill), a.offered()); assertTrue(a.getString(R.string.frames_none_note) in a.shown().filterIsInstance<TextView>().map { it.text.toString() })
         assertTrue("${l.map { it.label }}", l.any { it.label == "Aa" })
-        p[P.iconFrames] = "MATCH"; settle()
+        p[P.iconFrames] = "NONE"; settle()
         fun tap(s: Int) { generateSequence(a.shown().first { it is TextView && it.text == a.getString(s) }) { it.parent as? android.view.View }.first { it.hasOnClickListeners() }.performClick(); settle() }
-        tap(R.string.frame_without); assertEquals("kept for a pack that has some", "MATCH", p[P.iconFrames]); tap(R.string.fill_experimental); assertEquals("CONTINUE", p[P.iconFrames]); tap(R.string.frame_without); assertEquals("FILL", p[P.iconFrames])
+        tap(R.string.shape_fill); assertEquals("kept for a pack that has some", "NONE", p[P.iconFrames]); tap(R.string.fill_experimental); assertEquals("CONTINUE", p[P.iconFrames]); tap(R.string.shape_fill); assertEquals("FILL", p[P.iconFrames])
     }
+
+    /** Whoever has no icon pack chooses the same for older icons, on the page about those. */
+    @Test fun olderIconsHaveTheSameChoiceWithoutAPack() {
+        TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); val ways = listOf(R.string.fill_experimental, R.string.frame_match, R.string.shape_fill)
+        fun SettingsScreen.tap(s: Int) { generateSequence(shown().first { it is TextView && it.text == getString(s) }) { it.parent as? android.view.View }.first { it.hasOnClickListeners() }.performClick(); settle() }
+        fun SettingsScreen.says(s: Int) = shown().any { it is TextView && it.text == getString(s) }
+        open("icons_older") { a ->
+            assertEquals(ways, a.offered()); assertFalse("there is no pack", a.says(R.string.frames_none_note)); assertFalse(a.says(R.string.fill_tune))
+            wait { a.shown().filterIsInstance<Hole>().drop(1).take(3).all { h -> h.childCount == 3 && h.getChildAt(0) is ImageView } }; a.picture("ways-older")
+            fun top() = a.findViewById<android.view.View>(R.id.sample).all().filterIsInstance<IconView>().map { it.icon!! }.toList()
+            val fill = top(); assertEquals(4, fill.size)
+            a.tap(R.string.frame_match); assertEquals("MATCH", p[P.iconFrames]); val match = top(); assertTrue(differ(fill[1], match[1]) > 2); a.picture("ways-older-match")
+            a.tap(R.string.fill_experimental); assertEquals("CONTINUE", p[P.iconFrames]); wait { differ(top()[1], match[1]) > 2 && differ(top()[1], fill[1]) > 2 }; assertTrue("it can be adjusted", a.says(R.string.fill_tune)); a.picture("ways-older-continue")
+            a.tap(R.string.reshape_older); assertFalse(p[P.reshapeLegacy]); assertEquals("nothing is done with them", emptyList<Int>(), a.offered())
+        }
+        p[P.reshapeLegacy] = true; p[P.iconPack] = app.packageName; app.icons.refresh(); open("icons_older") { a -> assertEquals("with a pack, that is on another page", emptyList<Int>(), a.offered()) }
+    }
+
+    /** The outline around what is chosen ends where the picture ends, also at its corners. */
+    @Test fun nothingIsSeenOutsideOfARing() { open("wallpaper") { a ->
+        val h = Hole(a).apply { ring(9, Color.RED); layout(0, 0, 200, 300) }; val b = Bitmap.createBitmap(200, 300, Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(b); val r = h.radius
+        // As Android does it: everything is cut to the outline.
+        c.clipPath(android.graphics.Path().apply { addRoundRect(0f, 0f, 200f, 300f, r, r, android.graphics.Path.Direction.CW) }); c.drawColor(Color.BLUE); h.foreground.apply { setBounds(0, 0, 200, 300); draw(c) }
+        val from = r - r * kotlin.math.sqrt(.5f); val step = kotlin.math.sqrt(.5f)
+        for (k in 1..8) { val i = (from + k * step).toInt(); assertEquals("$k from the corner", Color.RED, b.getPixel(i, i)); assertEquals(Color.RED, b.getPixel(199 - i, 299 - i)); assertEquals("$k from the side", Color.RED, b.getPixel(k - 1, 150)) }
+        val i = (from + 11 * step).toInt(); assertEquals("equally wide all round", Color.BLUE, b.getPixel(i, i)); assertEquals(Color.BLUE, b.getPixel(10, 150))
+    } }
 
     /** Before Android 12, lists glow at their end and nothing moves. */
     private fun pull(steps: Boolean) = if (android.os.Build.VERSION.SDK_INT < 31) Unit else open("icons_uncovered") { a ->

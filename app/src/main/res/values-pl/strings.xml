@@ -444,8 +444,8 @@
     <string name="icon_pack">Pakiet ikon</string>
     <string name="icon_frames">Sposób dopasowania do pakietu</string>
     <string name="frame_fill">Powiększone, aby wypełnić ramkę</string>
-    <string name="frame_without">Tak samo jak bez pakietu ikon</string>
-    <string name="frames_none_note">Twój pakiet ikon nie ma ramek, więc są tylko te dwa sposoby.</string>
+    <string name="frames_none_note">Twój pakiet ikon nie ma ramek, więc ikony przyjmują wybrany kształt ikon.</string>
+    <string name="shape_fill">Powiększone, aby wypełnić kształt ikon</string>
     <string name="frame_none">Brak, z wyjątkiem starszych ikon</string>
     <string name="frame_match">Wypełnienie jednolitym kolorem</string>
     <string name="frame_pack">Własna ramka pakietu ikon</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Około %1$s s na każdą ikonę na tym telefonie. Dzieje się to raz, w tle.</string>
     <string name="fill_kept">Te ikony obliczono już wcześniej, więc pojawiają się od razu.</string>
     <string name="fill_no_icons">Żadna z Twoich aplikacji nie ma starszej ikony, której brakuje w pakiecie. Te składają się z warstw, więc zmienia je tylko rozmiar ikon.</string>
+    <string name="fill_no_legacy">Żadna z Twoich aplikacji nie ma starszej ikony. To są przykłady.</string>
     <string name="style_uncovered">Przycinaj ikony bez motywu</string>
     <string name="icon_shape">Kształt ikon</string>
+    <string name="reshape_how">Jak zmieniać ich kształt</string>
     <string name="reshape_older">Zmieniaj kształt starszych ikon</string>
     <string name="even_sizes">Wyrównaj rozmiary ikon</string>
     <string name="themed_icons">Ikony z motywem</string>

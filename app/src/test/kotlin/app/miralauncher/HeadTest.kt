@@ -58,11 +58,13 @@ class HeadTest {
     }
 
     /** It takes a moment to work the icons out, and only then is there something to say about it. The list must not move for that. */
-    private fun growing() { apps(); page("fill") { a ->
+    private fun growing() { apps(); for (pack in listOf("", "some.pack")) { p[P.iconPack] = pack; page("fill") { a ->
         val v = a.shown().first { it.javaClass.simpleName == "FillSample" }; val line = a.findViewById<TextView>(R.id.fill_time)
-        val said = listOf("", a.getString(R.string.fill_time, "0.25"), a.getString(R.string.fill_kept), a.getString(R.string.fill_no_icons)).map { line.text = it; settle(); v.height to a.list.height }
-        assertEquals("$said", 1, said.toSet().size); assertTrue(line.lineCount >= 2)
-    } }
+        // What it is still working on would take the place of what is written here.
+        var same = 0; var last: CharSequence = ""; for (i in 0 until 400) { settle(); Thread.sleep(10); if (line.text.isNotEmpty() && line.text.toString() == last.toString()) same++ else same = 0; last = line.text; if (same > 5) break }
+        val said = listOf("", a.getString(R.string.fill_time, "0.25"), a.getString(R.string.fill_kept), a.getString(if (pack.isEmpty()) R.string.fill_no_legacy else R.string.fill_no_icons)).map { line.text = it; settle(); v.height to a.list.height }
+        assertEquals("$said", 1, said.toSet().size); if (pack.isNotEmpty()) assertTrue(line.lineCount >= 2)
+    } } }
     @Test fun theListStaysWhenTheIconsAreReady() = growing()
     @Test @Config(fontScale = 1.5f) fun theListStaysWhenTheIconsAreReadyInLargeText() = growing()
 

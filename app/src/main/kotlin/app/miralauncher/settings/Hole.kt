@@ -12,6 +12,8 @@ import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -78,6 +80,9 @@ open class Hole @JvmOverloads constructor(c: Context, attrs: AttributeSet? = nul
         setWillNotDraw(false); clipToOutline = true; descendantFocusability = FOCUS_BLOCK_DESCENDANTS
         outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) { o.setRoundRect(0, 0, v.width, v.height, radius); o.alpha = 0f } }
     }
+
+    /** A line of [wide] along the edge. It goes on outside of that, where it is cut off together with what is in here: else some of that would be seen around its corners. */
+    fun ring(wide: Int, color: Int) { foreground = InsetDrawable(GradientDrawable().apply { cornerRadius = radius; setStroke(2 * wide, color) }, -wide) }
 
     /** What is in here is only a picture: a tap on it is one on the row that it belongs to. */
     override fun onInterceptTouchEvent(e: MotionEvent) = true

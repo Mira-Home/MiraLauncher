@@ -444,8 +444,8 @@
     <string name="icon_pack">Paket ikon</string>
     <string name="icon_frames">Cara menyesuaikan dengan paket</string>
     <string name="frame_fill">Perbesar hingga memenuhi bingkai</string>
-    <string name="frame_without">Sama seperti tanpa paket ikon</string>
-    <string name="frames_none_note">Paket ikon Anda tidak memiliki bingkai, jadi hanya ada dua cara ini.</string>
+    <string name="frames_none_note">Paket ikon Anda tidak memiliki bingkai, jadi ikon mengikuti bentuk ikon Anda.</string>
+    <string name="shape_fill">Perbesar hingga memenuhi bentuk ikon</string>
     <string name="frame_none">Tidak ada, kecuali untuk ikon lama</string>
     <string name="frame_match">Isi dengan satu warna</string>
     <string name="frame_pack">Bingkai bawaan paket ikon</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Sekitar %1$s dtk per ikon di ponsel ini. Hal ini hanya terjadi sekali, di latar belakang.</string>
     <string name="fill_kept">Ikon ini sudah dihitung sebelumnya, jadi langsung muncul.</string>
     <string name="fill_no_icons">Tidak ada aplikasi Anda yang memiliki ikon lama yang tidak ada dalam paket. Ikon ini terdiri dari beberapa lapisan, sehingga hanya ukuran ikon yang memengaruhinya.</string>
+    <string name="fill_no_legacy">Tidak ada aplikasi Anda yang memiliki ikon lama. Ini adalah contoh.</string>
     <string name="style_uncovered">Terapkan mask pada ikon tanpa tema</string>
     <string name="icon_shape">Bentuk ikon</string>
+    <string name="reshape_how">Cara mengubah bentuknya</string>
     <string name="reshape_older">Ubah bentuk ikon lama</string>
     <string name="even_sizes">Samakan ukuran ikon</string>
     <string name="themed_icons">Ikon bertema</string>

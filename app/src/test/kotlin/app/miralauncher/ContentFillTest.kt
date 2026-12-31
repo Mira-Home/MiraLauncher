@@ -125,7 +125,8 @@ class ContentFillTest {
         TestPhone.install("t.a" to "Aa", "t.b" to "Bb"); app.prefs[P.iconFrames] = "CONTINUE"
         val c = Robolectric.buildActivity(SettingsScreen::class.java, Intent().putExtra(SettingsScreen.EXTRA_PAGE, "fill")).setup(); val a = c.get(); settle()
         assertTrue("${a.texts()}", a.texts().any { it.startsWith("Experimental") })
-        assertTrue("no older icons", a.texts().any { it == a.getString(R.string.fill_no_icons) } || run { Thread.sleep(500); settle(); a.getString(R.string.fill_no_icons) in a.texts() })
+        assertTrue("no older icons", a.texts().any { it == a.getString(R.string.fill_no_legacy) } || run { Thread.sleep(500); settle(); a.getString(R.string.fill_no_legacy) in a.texts() })
+        val end = System.currentTimeMillis() + 20_000; while (a.shown().filterIsInstance<app.miralauncher.ui.IconView>().count { it.icon != null && it.label == a.getString(R.string.example) } < 4) { assertTrue("examples instead", System.currentTimeMillis() < end); Thread.sleep(30); settle() }
         app.prefs[P.fillSize] = 80; app.prefs[P.fillGrain] = "NONE"
         a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first().let { it.scrollToPosition(it.adapter!!.itemCount - 1) }; settle()
         a.press(R.string.reset_defaults); assertEquals(90, app.prefs[P.fillSize]); assertEquals("FULL", app.prefs[P.fillGrain]); c.close()
@@ -195,6 +196,21 @@ class ContentFillTest {
         fun wait(files: Int) { val end = System.currentTimeMillis() + 20_000; while (dir.list().orEmpty().count { !it.endsWith(".new") } < files) { assertTrue("in time", System.currentTimeMillis() < end); Thread.sleep(20) }; settle() }
         wait(1); val large = px(); app.prefs[P.fillSize] = 75; px(); wait(2); assertFalse("follows the size", px().contentEquals(large))
         val n = kotlin.math.sqrt(large.size.toFloat()).toInt(); assertEquals("a circle has no corners", 0, Color.alpha(large[n / 12 * n + n / 12])); assertTrue("filled to its edge", near(orange, large[n / 2 + n * (n / 14)]))
+    }
+
+    /** The icon shape is all there is without a pack. Those in layers have it already. */
+    @Test fun olderIconsNeedNoPackForThat() {
+        TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!; app.prefs[P.iconShape] = "CIRCLE"; val dir = File(app.cacheDir, "fill")
+        val old = raw(); fun now() = app.icons.framed(null, old, e).px()
+        val layers = { android.graphics.drawable.AdaptiveIconDrawable(android.graphics.drawable.ColorDrawable(blue), GradientDrawable().apply { setColor(orange) }) }; fun modern() = app.icons.framed(null, layers(), e).px()
+        app.prefs[P.iconFrames] = "FILL"; val enlarged = now(); val as0 = modern(); val n = kotlin.math.sqrt(enlarged.size.toFloat()).toInt(); fun IntArray.at(x: Double, y: Double) = this[(x * n).toInt() + n * (y * n).toInt()]
+        app.prefs[P.iconFrames] = "MATCH"; val match = now(); assertEquals("a circle", 0, Color.alpha(match.at(.1, .1))); assertEquals("filled to its edge", 255, Color.alpha(match.at(.5, .08)))
+        assertFalse("smaller than one that fills it", match.contentEquals(enlarged)); assertTrue("all of it is there: the ground at its lower corners", listOf(.25, .75).all { near(black, match.at(it, .8)) }); assertTrue(modern().contentEquals(as0))
+        app.prefs[P.iconFrames] = "CONTINUE"; assertTrue("until then, as it would be without", now().contentEquals(enlarged)); assertTrue(modern().contentEquals(as0))
+        val end = System.currentTimeMillis() + 20_000; while (dir.list().orEmpty().none { !it.endsWith(".new") }) { assertTrue("in time", System.currentTimeMillis() < end); Thread.sleep(20) }; settle()
+        val more = now(); assertFalse(more.contentEquals(enlarged)); assertFalse(more.contentEquals(match)); assertEquals(0, Color.alpha(more.at(.1, .1))); assertEquals(255, Color.alpha(more.at(.5, .08)))
+        app.prefs[P.maskUnthemed] = false; assertTrue("that is about packs", now().contentEquals(more))
+        app.prefs[P.reshapeLegacy] = false; assertEquals("nothing is to be reshaped", 255, Color.alpha(now().at(.12, .12))); assertFalse(app.icons.continues(e))
     }
 
     @Test fun aWiderBorderIsABorderToo() {

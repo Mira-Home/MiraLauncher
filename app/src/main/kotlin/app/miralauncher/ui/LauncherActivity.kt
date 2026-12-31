@@ -55,6 +55,10 @@ import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.count
 import app.miralauncher.alive.MovingPaper
+import app.miralauncher.alive.Film
+import app.miralauncher.alive.LiveView
+import app.miralauncher.alive.Scenery
+import app.miralauncher.settings.Alive
 import app.miralauncher.str
 import app.miralauncher.weather.WeatherFrom
 
@@ -948,7 +952,8 @@ class LauncherActivity : AppCompatActivity() {
         val paper = Paper.trying.takeIf { page == PAPER }; val tried = Themes.trying.takeIf { page == TRIAL }; lookedFrom = at
         endPreview(); closeAll()
         val w = root.width.coerceAtLeast(1); val h = root.height.coerceAtLeast(1)
-        val instead = paper?.picture ?: tried?.takeIf { it.wallpaper }?.run { theme.half(Themes(app).isDark(theme, dark)) }?.let { t -> t.painted?.let { Wallpapers.paint(it, w, h) } ?: t.wallpaper?.let { Wallpapers.fit(it, w, h) } }
+        val hangs = tried?.takeIf { it.wallpaper }?.run { theme.half(Themes(app).isDark(theme, dark)) }
+        val instead = paper?.picture ?: hangs?.let { t -> t.painted?.let { Wallpapers.paint(it, w, h) } ?: t.wallpaper?.let { Wallpapers.fit(it, w, h) } }
         if (instead != null) standIn(PaperView.small(instead, w, h))
         if (dirty) rebuild()
         val place = page.substringBefore('_')
@@ -995,8 +1000,11 @@ class LauncherActivity : AppCompatActivity() {
             app.backdrop.away = true; val v = PaperView(this, paper.picture); stage = v; v.rested = { v.small()?.let(::standIn) }; root.addView(v, 0, FrameLayout.LayoutParams(MATCH, MATCH))
             if (paper.loose) handle = PaperView.Handle(this, v).apply { contentDescription = str(R.string.wallpaper_move) }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         }
-        if (tried?.wallpaper == true) stage = android.widget.ImageView(this).apply {
-            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; setImageBitmap(instead)
+        if (tried != null && hangs != null) stage = FrameLayout(this).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(android.widget.ImageView(context).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; setImageBitmap(instead) }, FrameLayout.LayoutParams(MATCH, MATCH))
+            // It moves as it is going to. The real one stays what it is until the user has decided.
+            if (tried.moves && tried.theme.moves && hangs.painted in Scenery.ALL && Alive.works(context)) addView(LiveView(context, Film.What(hangs.painted, null), app.backdrop), FrameLayout.LayoutParams(MATCH, MATCH))
         }.also { root.addView(it, 0, FrameLayout.LayoutParams(MATCH, MATCH)); app.backdrop.stand(instead) }
         root.addView(wayBox, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL or if (below) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = insets.top + dp(12); bottomMargin = insets.bottom + dp(12) })
     }

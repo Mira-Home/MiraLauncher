@@ -444,8 +444,8 @@
     <string name="icon_pack">Gói biểu tượng</string>
     <string name="icon_frames">Cách làm cho hợp với gói</string>
     <string name="frame_fill">Phóng to để lấp đầy khung</string>
-    <string name="frame_without">Giống như khi không có gói biểu tượng</string>
-    <string name="frames_none_note">Gói biểu tượng của bạn không có khung nên chỉ có hai cách này.</string>
+    <string name="frames_none_note">Gói biểu tượng của bạn không có khung nên biểu tượng dùng hình dạng biểu tượng bạn đã chọn.</string>
+    <string name="shape_fill">Phóng to để lấp đầy hình dạng biểu tượng</string>
     <string name="frame_none">Không có, trừ biểu tượng cũ</string>
     <string name="frame_match">Lấp đầy bằng một màu</string>
     <string name="frame_pack">Khung riêng của gói biểu tượng</string>
@@ -470,8 +470,10 @@
     <string name="fill_time">Khoảng %1$s giây cho mỗi biểu tượng trên điện thoại này. Việc này chỉ diễn ra một lần, ở chế độ nền.</string>
     <string name="fill_kept">Các biểu tượng này đã được tính toán từ trước nên xuất hiện ngay.</string>
     <string name="fill_no_icons">Không có ứng dụng nào của bạn dùng biểu tượng cũ mà gói còn thiếu. Những biểu tượng này gồm nhiều lớp nên chỉ có kích thước biểu tượng ảnh hưởng đến chúng.</string>
+    <string name="fill_no_legacy">Không có ứng dụng nào của bạn dùng biểu tượng cũ. Đây là các ví dụ.</string>
     <string name="style_uncovered">Áp mặt nạ cho biểu tượng không có chủ đề</string>
     <string name="icon_shape">Hình dạng biểu tượng</string>
+    <string name="reshape_how">Cách đổi hình dạng</string>
     <string name="reshape_older">Đổi hình dạng biểu tượng cũ</string>
     <string name="even_sizes">Cân bằng kích thước biểu tượng</string>
     <string name="themed_icons">Biểu tượng theo chủ đề</string>
