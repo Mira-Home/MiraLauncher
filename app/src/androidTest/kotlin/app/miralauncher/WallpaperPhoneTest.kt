@@ -138,7 +138,10 @@ class WallpaperPhoneTest {
         try { f() } finally { device.executeShellCommand(if (scale == "null") "settings delete global animator_duration_scale" else "settings put global animator_duration_scale $scale") }
     }
 
-    /** While Android keeps all frames of the wallpaper, as it does when the home screen begins anew at the same time, everything else is still drawn. */
+    /**
+     * While nobody takes the frames of the wallpaper, everything else is still drawn, and it can end. This is not the hang of Android 15 itself, where Android
+     * kept them while the home screen began anew: that only came about once in some hundred times, and never on a surface like the one here.
+     */
     @Test fun aWallpaperThatWaitsStopsNothingElse() {
         assumeTrue("the drawing thread is only spared since Android 13", Build.VERSION.SDK_INT >= 33)
         moving { FullScreen.check() }
@@ -249,11 +252,10 @@ private object FullScreen {
         // Nobody ever takes a frame from this one.
         val full = reader(); val play = MovingPaper.play(Film.What(Wallpapers.MIRA, null), full.surface, 90, 160, null); play.run(true, true); Thread.sleep(3000)
         val other = reader(); val chip = HardwareRenderer().apply { setSurface(other.surface); setContentRoot(RenderNode("other").apply { setPosition(0, 0, 90, 160); beginRecording().drawColor(Color.RED); endRecording() }) }
-        // Android gives up on a frame after some seconds and lets something else be drawn, until the next frame waits. So one time is not enough.
         val done = CountDownLatch(6); val began = SystemClock.uptimeMillis()
         thread(isDaemon = true) { repeat(6) { chip.createRenderRequest().setWaitForPresent(true).syncAndDraw(); other.acquireLatestImage()?.close(); done.countDown(); Thread.sleep(50) } }
-        val all = done.await(60, TimeUnit.SECONDS); val took = SystemClock.uptimeMillis() - began; android.util.Log.i("MiraHang", "six others took $took ms")
-        val ends = SystemClock.uptimeMillis(); play.end(); val ended = SystemClock.uptimeMillis() - ends; android.util.Log.i("MiraHang", "it ended in $ended ms")
+        val all = done.await(60, TimeUnit.SECONDS); val took = SystemClock.uptimeMillis() - began
+        val ends = SystemClock.uptimeMillis(); play.end(); val ended = SystemClock.uptimeMillis() - ends
         assertTrue("others are drawn after $took ms", all && took < 4000); assertTrue("it took $ended ms to end", ended < 2000)
         assertNotNull("it has drawn nothing", full.acquireLatestImage()); chip.destroy(); other.close(); full.close()
     }
