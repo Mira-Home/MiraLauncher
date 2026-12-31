@@ -27,7 +27,10 @@ def restore(name):
     else: say('  not quite as it was', bad)
     now_state, dirty = name, False
 VALUE = re.compile(r'[-\d.,]+ ?(%|dp|sp|°|x)?')
-SKIP = re.compile(r'(?i).*(reset|erase|contact support|thanks|discord|twitter|default launcher|purchase|upgrade|sign in|rate |share nova|restart|nova agents|ai widgets|quick actions|manage subscription|help improve|usage reporting|data & privacy|faq|send code).*|back|navigate up|more options|clear query|decrease|increase|search settings|dismiss')
+SKIP = re.compile(r'(?i).*(force landscape|reset|erase|contact support|thanks|discord|twitter|default launcher|purchase|upgrade|sign in|rate |share nova|restart|nova agents|ai widgets|quick actions|manage subscription|help improve|usage reporting|data & privacy|faq|send code).*|back|navigate up|more options|clear query|decrease|increase|search settings|dismiss')
+ALSO = re.compile('(?i)themes( / .*)?|settings|style' + ('|icon style( / .*)?' if PATH == ['Look & feel'] else '')); _S = SKIP
+class SKIP:
+    fullmatch = staticmethod(lambda x: _S.fullmatch(x) or ALSO.fullmatch(x))
 def title(r):
     T = texts(r)
     for k in ('Back', 'Navigate up'):

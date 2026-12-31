@@ -6,10 +6,10 @@ jobs:
   walk:
     strategy:
       fail-fast: false
-      max-parallel: 7
+      max-parallel: 11
       matrix:
         nova: [9]
-        part: ["touch start", "touch home", "touch icons", "touch drawer", "touch search", "touch widgets"]
+        part: ["Look & feel|0/2", "Look & feel|1/2", "Look & feel > Icon style|0/2", "Look & feel > Icon style|1/2", "Feed page|0/2", "Feed page|1/2", "TAB Style|0/3", "TAB Style|1/3", "TAB Style|2/3", "Cards", "Beta features"]
     runs-on: ubuntu-latest
     timeout-minutes: 200
     steps:

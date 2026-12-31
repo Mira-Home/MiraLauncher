@@ -106,6 +106,10 @@ def go(path):
     sh(f'am start --activity-clear-task -n {N}/.preferences.SettingsActivity'); time.sleep(1.5)
     for p in path:
         old = None
+        if p.startswith('TAB '): # at the lower end of the settings
+            n = [n for n in mine(tree()) if label(n) == p[4:] and box(n)[3] > H * .88]
+            if not n: say('  cannot reach', p); return False
+            d.click(*mid(box(n[-1]))); time.sleep(1.2); continue
         for _ in range(16):
             r = tree(); b = see(p, r)
             if b: d.click(*mid(b)); time.sleep(1.1); break
