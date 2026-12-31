@@ -387,19 +387,19 @@ How icons are drawn with `"style": "studio"` in [`icons`](#icons). The colors `t
 | `symbol` | Color of the symbol: `own` keeps all of its colors, `main` is only the icon's main one, `color` is `glyph`, `tile` that of the background | `own`, `main`, `color`, `tile` | `color` |
 | `outline` | Only the outline of the symbol is drawn | `true`, `false` | `false` |
 | `outlineWidth` | How thick it is | 2 to 16 | `7` |
-| `symbolSize` | In percent | 60 to 160 | `100` |
+| `symbolSize` | In percent | 50 to 160 | `100` |
 | `relief` | `carved` is cut into the background | `flat`, `raised`, `carved`, `glow` | `flat` |
-| `reliefDepth` | How deep that is, or how far it glows | 5 to 100 | `40` |
+| `reliefDepth` | How deep that is, or how far it glows | 0 to 100 | `50` |
 | `edge` | What the background has around it | `none`, `line`, `glow` | `none` |
 | `edgeWidth` | How thick it is | 1 to 12 | `4` |
 | `edgeColor` | Its color. `auto` is that of the symbol | a color, `"auto"` | `auto` |
 | `texture` | What the icon is made of. `wallpaper` cuts it out of the wallpaper | `none`, `paper`, `leather`, `fabric`, `wood`, `metal`, `stone`, `wallpaper` | `none` |
 | `textureOn` | What has the texture | `both`, `tile`, `symbol` | `both` |
 | `textureSize` | How large the grain is | 0 to 100 | `50` |
-| `textureStrength` | How much of it can be seen | 5 to 100 | `60` |
+| `textureStrength` | How much of it can be seen | 0 to 100 | `60` |
 | `filter` | What happens to the colors at the end | `none`, `pastel`, `vivid`, `mono`, `invert`, `vintage`, `sunset`, `forest`, `ice`, `candy` | `none` |
 | `filterOn` | What it happens to | `both`, `tile`, `symbol` | `both` |
-| `filterStrength` | In percent | 10 to 100 | `100` |
+| `filterStrength` | In percent | 0 to 100 | `100` |
 
 ### `widgets`
 

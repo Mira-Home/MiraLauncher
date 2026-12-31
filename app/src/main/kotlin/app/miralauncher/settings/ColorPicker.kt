@@ -59,7 +59,7 @@ internal class ColorPicker(private val c: Context, title: String, set: Int, auto
     private val square = Square()
     private val hue = Bar(R.string.hue, 360) { w -> LinearGradient(0f, 0f, w, 0f, IntArray(7) { Color.HSVToColor(floatArrayOf(it * 60f % 360, 1f, 1f)) }, null, Shader.TileMode.CLAMP) }
     private val opacity = Bar(R.string.opacity, 255) { w -> LinearGradient(0f, 0f, w, 0f, color and 0xFFFFFF, color or (255 shl 24), Shader.TileMode.CLAMP) }
-    private val hex = TextField(c).apply { id = R.id.color_hex; setSingleLine(); textSize = 16f; background = null; setPadding(c.dp(10), 0, c.dp(4), 0); minHeight = c.dp(48); textDirection = View.TEXT_DIRECTION_LTR; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
+    private val hex = TextField(c).apply { id = R.id.color_hex; setSingleLine(); textSize = 16f; background = null; setPaddingRelative(c.dp(10), 0, c.dp(4), 0); minHeight = c.dp(48); textDirection = View.TEXT_DIRECTION_LTR; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
     private val patch = View(c).apply { background = Patch(c, c.dp(7).toFloat()) }
     private val presets = Presets()
 
@@ -76,7 +76,7 @@ internal class ColorPicker(private val c: Context, title: String, set: Int, auto
         val code = LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL; if (crowded) orientation = LinearLayout.VERTICAL
             addView(LinearLayout(c).apply {
-                gravity = Gravity.CENTER_VERTICAL; background = Look.rounded(sheet, c.dp(14).toFloat()); setPadding(c.dp(12), 0, 0, 0); layoutDirection = View.LAYOUT_DIRECTION_LTR // as the code itself, in every language
+                gravity = Gravity.CENTER_VERTICAL; background = Look.rounded(sheet, c.dp(14).toFloat()); setPaddingRelative(c.dp(12), 0, 0, 0); layoutDirection = View.LAYOUT_DIRECTION_LTR // as the code itself, in every language
                 addView(patch, LinearLayout.LayoutParams(c.dp(28), c.dp(28))); addView(hex, LinearLayout.LayoutParams(0, -2, 1f))
             }, if (crowded) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(0, -2, 1f))
             addView(keys, LinearLayout.LayoutParams(if (crowded) -1 else -2, -2).apply { if (crowded) topMargin = c.dp(8) })

@@ -427,7 +427,9 @@ class SettingsTest {
     @Test fun britishSpellingIsForEveryoneWhoSpeaksEnglishOutsideTheUnitedStates() {
         fun colour(tag: String) = words(tag).getString(R.string.colour)
         for (tag in listOf("en-US", "en-US-u-mu-celsius", "nb-NO", "el-GR")) assertEquals(tag, "Color", colour(tag))
-        for (tag in listOf("en-GB", "en-AU", "en-NZ", "en-IE", "en-IN", "en-ZA", "nb-NO,en-AU")) assertEquals(tag, "Colour", colour(tag))
+        for (tag in listOf("en-GB", "en-AU", "en-NZ", "en-IE", "en-IN", "en-ZA")) assertEquals(tag, "Colour", colour(tag))
+        // As a second language. Below Android 9, Robolectric does not know which languages an app has, so there it is only tried on emulators: see SupportTest.
+        if (android.os.Build.VERSION.SDK_INT >= 28) assertEquals("Colour", colour("nb-NO,en-AU"))
     }
 
     /** Whoever speaks a language gets it, also in countries that have no texts of their own. */

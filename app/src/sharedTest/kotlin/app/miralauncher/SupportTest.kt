@@ -87,4 +87,13 @@ class SupportTest {
         assertEquals("every version once", all[1].size, all[1].map { it.title }.distinct().size)
         assertTrue(all[1].size >= 12)
     }
+
+    /** American English is the base. Whoever has another English among their languages still reads British spelling, on every Android version. */
+    @Test fun aSecondLanguageCounts() {
+        // Below Android 9, Robolectric does not know which languages an app has. The emulators do.
+        org.junit.Assume.assumeFalse(android.os.Build.FINGERPRINT == "robolectric" && android.os.Build.VERSION.SDK_INT < 28)
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        fun colour(tags: String) = c.createConfigurationContext(android.content.res.Configuration(c.resources.configuration).apply { setLocales(android.os.LocaleList.forLanguageTags(tags)) }).getString(R.string.colour)
+        for ((tags, word) in listOf("nb-NO,en-AU" to "Colour", "en-AU" to "Colour", "en-US" to "Color", "nb-NO" to "Color", "nb-NO,de-DE" to "Farbe")) org.junit.Assert.assertEquals(tags, word, colour(tags))
+    }
 }
