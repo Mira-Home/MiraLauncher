@@ -312,7 +312,8 @@ class LauncherTest {
 
     /** An icon that was just picked is there when the window comes back, before it is closed. */
     @Test fun aPickedIconIsSeenAtOnce() {
-        val e = onMain { app.apps.visible().minByOrNull { it.label.lowercase() }!! }
+        // Not one whose icon tells the time or the date, as that is another picture a minute later. The app with the tests has such a clock.
+        val e = onMain { app.apps.visible().filter { x -> x.component.packageName.let { it != ins.context.packageName && "clock" !in it && "calendar" !in it } }.minByOrNull { it.label.lowercase() }!! }
         fun seen(): List<Int> {
             val r = on(By.res(ins.targetContext.packageName, "edit_icon")) { it.visibleBounds }; val b = ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
             return (r.left + r.width() / 4 until r.right - r.width() / 4 step 2).flatMap { x -> (r.top + r.height() / 4 until r.bottom - r.height() / 4 step 2).map { y -> b.getPixel(x, y) } }
