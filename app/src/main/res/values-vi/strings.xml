@@ -345,6 +345,8 @@
     <string name="lock_about">Bạn không thể di chuyển, thêm hay gỡ bỏ biểu tượng và tiện ích cho đến khi mở khóa bố cục</string>
     <string name="auto_add">Thêm ứng dụng mới vào màn hình chính</string>
     <string name="search_bar">Thanh tìm kiếm</string>
+    <string name="bar_plain">Một màu</string>
+    <string name="bar_plain_about">Biểu trưng và mọi nút dùng màu của chữ</string>
     <string name="search_bar_position">Vị trí thanh tìm kiếm</string>
     <string name="placement">Vị trí</string>
     <string name="placement_widget">Chỉ dưới dạng tiện ích</string>
@@ -446,6 +448,8 @@
     <string name="window">Cửa sổ</string>
     <string name="open_folder">Thư mục đang mở</string>
     <string name="full_screen">Toàn màn hình</string>
+    <string name="folder_card">Hiện trên thẻ</string>
+    <string name="folder_low">Thấp hơn trên màn hình</string>
     <string name="name_position">Vị trí tên thư mục</string>
     <string name="show_name">Hiện tên thư mục</string>
     <string name="vertical">Dọc</string>
@@ -896,6 +900,8 @@
     <string name="gesture_swipe_left">Vuốt sang trái ở trang cuối cùng</string>
     <string name="gesture_swipe_right">Vuốt sang phải ở trang đầu tiên</string>
     <string name="swipe_vibrate">Rung khi vuốt</string>
+    <string name="swipe_arrow">Mũi tên phía trên thanh dock</string>
+    <string name="swipe_arrow_about">Cho biết bạn có thể vuốt lên</string>
     <string name="sideways_about">“Cuộn vô tận” phải tắt thì mới dùng được thao tác vuốt sang trái hoặc phải. Nếu có bảng tin, bảng tin sẽ thay cho thao tác vuốt sang phải.</string>
     <string name="match_home_size">Theo kích thước biểu tượng trên màn hình chính</string>
     <string name="widget_radius">Bán kính góc của tiện ích</string>

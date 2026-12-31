@@ -345,6 +345,8 @@
     <string name="lock_about">Düzenin kilidini açana kadar simgeler ve widget’lar taşınamaz, eklenemez veya kaldırılamaz</string>
     <string name="auto_add">Yeni uygulamaları ana ekrana ekle</string>
     <string name="search_bar">Arama çubuğu</string>
+    <string name="bar_plain">Tek renk</string>
+    <string name="bar_plain_about">Logo ve tüm düğmeler metnin rengini alır</string>
     <string name="search_bar_position">Arama çubuğu konumu</string>
     <string name="placement">Konum</string>
     <string name="placement_widget">Yalnızca widget olarak</string>
@@ -446,6 +448,8 @@
     <string name="window">Pencere</string>
     <string name="open_folder">Açık klasör</string>
     <string name="full_screen">Tam ekran</string>
+    <string name="folder_card">Kart üzerinde göster</string>
+    <string name="folder_low">Ekranda daha aşağıda</string>
     <string name="name_position">Klasör adının konumu</string>
     <string name="show_name">Klasör adını göster</string>
     <string name="vertical">Dikey</string>
@@ -914,6 +918,8 @@
     <string name="gesture_swipe_left">Son sayfada sola kaydırma</string>
     <string name="gesture_swipe_right">İlk sayfada sağa kaydırma</string>
     <string name="swipe_vibrate">Kaydırınca titreşim</string>
+    <string name="swipe_arrow">Rıhtımın üstünde ok</string>
+    <string name="swipe_arrow_about">Yukarı kaydırabileceğinizi gösterir</string>
     <string name="sideways_about">Sola veya sağa kaydırabilmek için “Sonsuz kaydırma” kapalı olmalıdır. Akış varsa sağa kaydırmanın yerini alır.</string>
     <string name="match_home_size">Ana ekrandaki simge boyutuna uydur</string>
     <string name="widget_radius">Widget köşe yarıçapı</string>

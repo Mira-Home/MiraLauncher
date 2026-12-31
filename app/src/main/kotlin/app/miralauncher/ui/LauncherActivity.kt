@@ -452,6 +452,9 @@ class LauncherActivity : AppCompatActivity() {
         if (p[P.searchBar] == "TOP") column.addView(searchBar(true), bar)
         column.addView(workspace, LinearLayout.LayoutParams(MATCH, 0, 1f))
         column.addView(indicator, LinearLayout.LayoutParams(MATCH, dp(if (p[P.indicator] == "NONE") 0 else 16)))
+        if (p[P.swipeArrow] && !stands) column.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_up); setColorFilter(look.dots); contentDescription = str(R.string.action_app_drawer); setOnClickListener { openDrawer() }
+        }, LinearLayout.LayoutParams(dp(48), dp(20)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         if (p[P.searchBar] == "DOCK_ABOVE" && !stands) column.addView(searchBar(true), bar)
         val bars = listOf("DOCK_ABOVE", "DOCK_BELOW").associateWith { if (stands && p[P.searchBar] == it) SearchBar(this, stands = true).also(::ownMenu) else null }
         val high = LinearLayout.LayoutParams(dp(48), MATCH).apply { setMargins(dp(4), dp(8), dp(4), dp(8)) }

@@ -80,7 +80,7 @@ internal object NovaJson {
         private fun online(k: String) = k.startsWith("novanow.") || ".nova_now" in k || k.startsWith("misc.media.") || k.startsWith("misc.games_card.") || k in setOf("desktop.widgets.ai", "misc.search.ai_mode", "misc.search.ask_agent")
         /** What Mira does anyway, or what makes no difference in it. */
         private val NORMAL = mapOf<String, Any>("dock.background.corner_shape" to "round", "folder.icon.clip_to_background" to true, "folder.window.card_background" to true, "lookfeel.popup.card_background" to true,
-            "search.results.folders" to true, "search.desktop_bar.assistant" to "google_assistant", "search.desktop_bar.monochrome" to true, "search.drawer_bar.monochrome" to true)
+            "search.results.folders" to true, "search.desktop_bar.assistant" to "google_assistant")
 
         private fun <T : Any> set(k: String, p: Pref<T>, x: T?) { if (x != null) { used += k; out[p.key] = x } }
         private fun bool(k: String, p: Pref<Boolean>) = set(k, p, v.opt(k) as? Boolean)
@@ -115,7 +115,7 @@ internal object NovaJson {
             bool("drawer.suggested_shortcuts", P.drawerShortcuts)
             (v.opt("drawer.pull_to_search") as? Boolean)?.let { set("drawer.pull_to_search", P.drawerPull, if (it) "SEARCH" else "CLOSE") }
             word("drawer.tabs.position")?.let { set("drawer.tabs.position", P.drawerTabs, it != "NONE") }; choice("drawer.tabs.position", P.drawerTabPosition, "TOP", "BOTTOM")
-            choice("drawer.tabs.style", P.drawerTabStyle, NovaMapper.TABS); bool("drawer.tabs.isolate", P.drawerIsolate)
+            choice("drawer.tabs.style", P.drawerTabStyle, NovaMapper.TABS); bool("drawer.tabs.isolate", P.drawerIsolate); bool("drawer.open.swipe_indicator", P.swipeArrow)
             // What else a swipe does is not in this file. If it does something else here, that stays.
             (v.opt("drawer.open.swipe") as? Boolean)?.let { on ->
                 val up = P.gestures.getValue(Gesture.SWIPE_UP); val drawer = Launchable.Do(Action.APP_DRAWER).serialize()
@@ -130,12 +130,13 @@ internal object NovaJson {
             choice("folder.icon.preview", P.folderPreview, NovaMapper.PREVIEWS); choice("folder.icon.shape", P.folderIconShape, NovaMapper.FOLDER_SHAPES)
             bool("folder.icon.outline", P.folderIconOutline); choice("folder.window.style", P.folderStyle, "WINDOW", "IMMERSIVE")
             bool("folder.window.shadow", P.folderShadow); num("folder.window.corner_radius", P.folderRadius, 0..64); bool("folder.window.show_name", P.folderTitle)
+            bool("folder.window.align_bottom", P.folderLow); if (word("folder.window.style") == "IMMERSIVE") bool("folder.window.card_background", P.folderCard)
             num("folder.window.grid.rows", P.folderRows, 1..9); num("folder.window.grid.columns", P.folderCols, 1..9)
             choice("folder.window.scroll_direction", P.folderScroll, "HORIZONTAL", "VERTICAL")
 
             choice("search.desktop_bar.placement", P.searchBar, NovaMapper.PLACEMENTS); num("search.desktop_bar.corner_radius", P.searchBarRadius, 0..28)
             choice("search.drawer_bar.position", P.drawerSearch, "TOP", "BOTTOM", "NONE")
-            bool("search.desktop_bar.wireframe", P.searchBarOutline); bool("search.desktop_bar.shadow", P.searchBarShadow)
+            bool("search.desktop_bar.wireframe", P.searchBarOutline); bool("search.desktop_bar.shadow", P.searchBarShadow); bool("search.desktop_bar.monochrome", P.searchBarPlain); bool("search.drawer_bar.monochrome", P.drawerSearchPlain)
             bool("search.drawer_bar.wireframe", P.drawerSearchOutline); bool("search.drawer_bar.shadow", P.drawerSearchShadow); num("search.drawer_bar.corner_radius", P.drawerSearchRadius, 0..28)
             // Nova rounds a bar off entirely at a number that would leave some of Mira's straight.
             for (p in listOf(P.searchBarRadius, P.drawerSearchRadius)) if ((out[p.key] as? Int ?: 0) >= NovaMapper.ROUND_BAR) out[p.key] = p.default

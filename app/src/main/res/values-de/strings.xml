@@ -345,6 +345,8 @@
     <string name="lock_about">Symbole und Widgets lassen sich erst nach dem Entsperren verschieben, hinzufügen oder entfernen</string>
     <string name="auto_add">Neue Apps zum Startbildschirm hinzufügen</string>
     <string name="search_bar">Suchleiste</string>
+    <string name="bar_plain">Eine Farbe</string>
+    <string name="bar_plain_about">Das Logo und alle Schaltflächen haben die Farbe des Textes</string>
     <string name="search_bar_position">Position der Suchleiste</string>
     <string name="placement">Position</string>
     <string name="placement_widget">Nur als Widget</string>
@@ -446,6 +448,8 @@
     <string name="window">Fenster</string>
     <string name="open_folder">Geöffneter Ordner</string>
     <string name="full_screen">Vollbild</string>
+    <string name="folder_card">Auf einer Karte zeigen</string>
+    <string name="folder_low">Weiter unten auf dem Bildschirm</string>
     <string name="name_position">Position des Ordnernamens</string>
     <string name="show_name">Ordnernamen zeigen</string>
     <string name="vertical">Vertikal</string>
@@ -914,6 +918,8 @@
     <string name="gesture_swipe_left">Auf der letzten Seite nach links wischen</string>
     <string name="gesture_swipe_right">Auf der ersten Seite nach rechts wischen</string>
     <string name="swipe_vibrate">Beim Wischen vibrieren</string>
+    <string name="swipe_arrow">Pfeil über dem Dock</string>
+    <string name="swipe_arrow_about">Zeigt, dass du nach oben wischen kannst</string>
     <string name="sideways_about">Für das Wischen nach links oder rechts muss „Endlos scrollen“ aus sein. Gibt es einen Feed, ersetzt er das Wischen nach rechts.</string>
     <string name="match_home_size">Symbolgröße des Startbildschirms übernehmen</string>
     <string name="widget_radius">Eckenradius der Widgets</string>

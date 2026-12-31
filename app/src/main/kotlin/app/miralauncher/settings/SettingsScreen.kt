@@ -659,7 +659,7 @@ class Page : PreferenceFragmentCompat() {
         "bar" -> {
             choice(P.searchBar, str(R.string.placement), mapOf("WIDGET" to str(R.string.placement_widget), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below), "NONE" to str(R.string.none)))
             surface("SEARCH_BAR", str(R.string.colour)); slider(P.searchBarRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.searchBarRadius), "dp")
-            switch(P.searchBarOutline, str(R.string.outline)); switch(P.searchBarShadow, str(R.string.shadow))
+            switch(P.searchBarOutline, str(R.string.outline)); switch(P.searchBarShadow, str(R.string.shadow)); switch(P.searchBarPlain, str(R.string.bar_plain), str(R.string.bar_plain_about))
             choice(P.searchBarLogo, str(R.string.logo), mapOf("NONE" to str(R.string.none), "SEARCH" to str(R.string.logo_glass), "MIRA" to str(R.string.app_name)))
             many(P.searchBarButtons, str(R.string.bar_buttons), barButtons())
             open(P.searchBarAction, str(R.string.bar_opens))
@@ -674,7 +674,7 @@ class Page : PreferenceFragmentCompat() {
             only(p[P.feed].isNotEmpty(), str(R.string.feed_from)) { switch(P.feedAnywhere, str(R.string.feed_anywhere), str(R.string.feed_anywhere_about)) }
             val own = p[P.feed] == OwnFeed.ID
             only(own, str(R.string.feed_from)) {
-                many(P.feedParts, str(R.string.feed_shows), mapOf("CLOCK" to str(R.string.feed_clock), "CARDS" to str(R.string.page_cards), "APPS" to str(R.string.frequent_apps), "NOTICES" to str(R.string.notifications))) { reload() }
+                many(P.feedParts, str(R.string.feed_shows), mapOf("CLOCK" to str(R.string.feed_clock), "SEARCH" to str(R.string.search_bar), "CARDS" to str(R.string.page_cards), "APPS" to str(R.string.frequent_apps), "NOTICES" to str(R.string.notifications))) { reload() }
                 val on = p[P.feedParts]
                 only("CARDS" in on, str(R.string.feed_shows)) { link(str(R.string.page_cards), str(R.string.page_cards_about)) { go("cards") } }
                 if ("NOTICES" in on && !BadgeService.enabled(ctx)) link(str(R.string.allow_notifications), str(R.string.allow_notifications_about)) { ask(Access.NOTIFICATIONS) }
@@ -734,7 +734,7 @@ class Page : PreferenceFragmentCompat() {
         "search" -> {
             sample(P.drawerCell); choice(P.drawerSearch, str(R.string.search_bar_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom), "NONE" to str(R.string.none))) { reload() }
             only(p[P.drawerSearch] != "NONE", str(R.string.search_bar_position)) { 
-                switch(P.drawerPersistentSearch, str(R.string.open_keyboard)); slider(P.drawerSearchRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.drawerSearchRadius), "dp"); switch(P.drawerSearchOutline, str(R.string.outline)); switch(P.drawerSearchShadow, str(R.string.shadow))
+                switch(P.drawerPersistentSearch, str(R.string.open_keyboard)); slider(P.drawerSearchRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.drawerSearchRadius), "dp"); switch(P.drawerSearchOutline, str(R.string.outline)); switch(P.drawerSearchShadow, str(R.string.shadow)); switch(P.drawerSearchPlain, str(R.string.bar_plain), str(R.string.bar_plain_about))
                 many(P.drawerSearchButtons, str(R.string.bar_buttons), barButtons() - "DRAWER")
             }
             many(P.drawerMenu, str(R.string.drawer_buttons), mapOf("SEARCH" to str(R.string.search), "STORE" to str(R.string.app_store), "MENU" to str(R.string.menu))) { reload() }
@@ -783,7 +783,8 @@ class Page : PreferenceFragmentCompat() {
             choice(P.folderScroll, str(R.string.scroll_direction), mapOf("VERTICAL" to str(R.string.vertical), "HORIZONTAL" to str(R.string.style_horizontal))) }
         "window" -> {
             sample(P.folderCell); surface("FOLDER", str(R.string.background_color))
-            only(p[P.folderStyle] == "WINDOW", str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.folderRadius), "dp"); if (!p[P.glass]) switch(P.folderShadow, str(R.string.shadow)) }
+            only(p[P.folderStyle] == "IMMERSIVE", str(R.string.popup_style)) { switch(P.folderCard, str(R.string.folder_card)) { again() }; switch(P.folderLow, str(R.string.folder_low)) }
+            only(p[P.folderStyle] == "WINDOW" || p[P.folderCard], str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.folderRadius), "dp"); if (!p[P.glass]) switch(P.folderShadow, str(R.string.shadow)) }
         }
         "name" -> { switch(P.folderTitle, str(R.string.show_name)) { again() }; only(p[P.folderTitle], str(R.string.show_name)) { choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom))) } }
         "animation" -> {
@@ -1235,7 +1236,8 @@ class Page : PreferenceFragmentCompat() {
         fun row(g: Gesture) = open(P.gestures.getValue(g), str(g.label))
         section(str(R.string.buttons)) { row(Gesture.HOME); switch(P.homeOnlyOnDefault, str(R.string.home_only_default)); row(Gesture.LONG_MENU).apply { summary = "$summary\n${str(R.string.gesture_menu_about)}" } }
         section(str(R.string.gestures)) { note(str(R.string.sideways_about)); Gesture.entries.filter { it != Gesture.HOME && it != Gesture.LONG_MENU }.forEach(::row)
-            many(P.swipeVibrate, str(R.string.swipe_vibrate), mapOf("UP" to str(R.string.gesture_swipe_up), "DOWN" to str(R.string.gesture_swipe_down))) }
+            many(P.swipeVibrate, str(R.string.swipe_vibrate), mapOf("UP" to str(R.string.gesture_swipe_up), "DOWN" to str(R.string.gesture_swipe_down)))
+            switch(P.swipeArrow, str(R.string.swipe_arrow), str(R.string.swipe_arrow_about)) }
     }
 
     private fun search() {

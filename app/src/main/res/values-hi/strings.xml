@@ -345,6 +345,8 @@
     <string name="lock_about">लेआउट अनलॉक करने तक आइकॉन और विजेट को न तो खिसकाया जा सकता है, न जोड़ा या हटाया जा सकता है</string>
     <string name="auto_add">नए ऐप होम स्क्रीन पर जोड़ें</string>
     <string name="search_bar">खोज बार</string>
+    <string name="bar_plain">एक ही रंग</string>
+    <string name="bar_plain_about">लोगो और सभी बटन टेक्स्ट का रंग लेते हैं</string>
     <string name="search_bar_position">खोज बार की जगह</string>
     <string name="placement">जगह</string>
     <string name="placement_widget">सिर्फ़ विजेट के तौर पर</string>
@@ -446,6 +448,8 @@
     <string name="window">विंडो</string>
     <string name="open_folder">खुला हुआ फ़ोल्डर</string>
     <string name="full_screen">फ़ुल स्क्रीन</string>
+    <string name="folder_card">कार्ड पर दिखाएँ</string>
+    <string name="folder_low">स्क्रीन पर नीचे की ओर</string>
     <string name="name_position">फ़ोल्डर के नाम की जगह</string>
     <string name="show_name">फ़ोल्डर का नाम दिखाएं</string>
     <string name="vertical">ऊपर से नीचे</string>
@@ -914,6 +918,8 @@
     <string name="gesture_swipe_left">आखिरी पेज पर बाईं ओर स्वाइप करना</string>
     <string name="gesture_swipe_right">पहले पेज पर दाईं ओर स्वाइप करना</string>
     <string name="swipe_vibrate">स्वाइप करने पर वाइब्रेट करें</string>
+    <string name="swipe_arrow">डॉक के ऊपर तीर</string>
+    <string name="swipe_arrow_about">दिखाता है कि आप ऊपर स्वाइप कर सकते हैं</string>
     <string name="sideways_about">बाईं या दाईं ओर स्वाइप करने के लिए, “कभी न खत्म होने वाला स्क्रोल” बंद होना चाहिए। अगर फ़ीड है, तो वह दाईं ओर स्वाइप करने की जगह ले लेता है।</string>
     <string name="match_home_size">होम स्क्रीन के आइकॉन के साइज़ से मिलाएं</string>
     <string name="widget_radius">विजेट के कोनों की गोलाई</string>

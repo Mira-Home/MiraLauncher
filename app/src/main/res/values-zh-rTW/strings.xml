@@ -345,6 +345,8 @@
     <string name="lock_about">解鎖版面配置之前，無法移動、新增或移除圖示和小工具</string>
     <string name="auto_add">將新應用程式新增至主畫面</string>
     <string name="search_bar">搜尋列</string>
+    <string name="bar_plain">單一顏色</string>
+    <string name="bar_plain_about">標誌和所有按鈕都使用文字的顏色</string>
     <string name="search_bar_position">搜尋列位置</string>
     <string name="placement">位置</string>
     <string name="placement_widget">僅作為小工具</string>
@@ -446,6 +448,8 @@
     <string name="window">視窗</string>
     <string name="open_folder">開啟的資料夾</string>
     <string name="full_screen">全螢幕</string>
+    <string name="folder_card">顯示在卡片上</string>
+    <string name="folder_low">在螢幕上靠下顯示</string>
     <string name="name_position">資料夾名稱位置</string>
     <string name="show_name">顯示資料夾名稱</string>
     <string name="vertical">垂直</string>
@@ -896,6 +900,8 @@
     <string name="gesture_swipe_left">在最後一頁向左滑動</string>
     <string name="gesture_swipe_right">在第一頁向右滑動</string>
     <string name="swipe_vibrate">滑動時震動</string>
+    <string name="swipe_arrow">Dock 上方的箭頭</string>
+    <string name="swipe_arrow_about">提示你可以向上滑動</string>
     <string name="sideways_about">如要使用向左或向右滑動，必須關閉「無限捲動」。如果有動態消息，它會取代向右滑動。</string>
     <string name="match_home_size">與主畫面圖示大小一致</string>
     <string name="widget_radius">小工具圓角半徑</string>

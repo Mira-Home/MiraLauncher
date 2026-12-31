@@ -345,6 +345,8 @@
     <string name="lock_about">Finché non lo sblocchi, icone e widget non si possono spostare, aggiungere o rimuovere</string>
     <string name="auto_add">Aggiungi le nuove app alla schermata Home</string>
     <string name="search_bar">Barra di ricerca</string>
+    <string name="bar_plain">Un solo colore</string>
+    <string name="bar_plain_about">Il logo e tutti i pulsanti prendono il colore del testo</string>
     <string name="search_bar_position">Posizione della barra di ricerca</string>
     <string name="placement">Posizione</string>
     <string name="placement_widget">Solo come widget</string>
@@ -446,6 +448,8 @@
     <string name="window">Finestra</string>
     <string name="open_folder">Cartella aperta</string>
     <string name="full_screen">Schermo intero</string>
+    <string name="folder_card">Mostra su una scheda</string>
+    <string name="folder_low">Più in basso sullo schermo</string>
     <string name="name_position">Posizione del nome della cartella</string>
     <string name="show_name">Mostra il nome della cartella</string>
     <string name="vertical">Verticale</string>
@@ -932,6 +936,8 @@
     <string name="gesture_swipe_left">Scorri verso sinistra sull\'ultima pagina</string>
     <string name="gesture_swipe_right">Scorri verso destra sulla prima pagina</string>
     <string name="swipe_vibrate">Vibrazione quando scorri</string>
+    <string name="swipe_arrow">Freccia sopra il dock</string>
+    <string name="swipe_arrow_about">Mostra che puoi scorrere verso l\'alto</string>
     <string name="sideways_about">Per scorrere verso sinistra o destra, “Scorrimento infinito” deve essere disattivato. Il feed, se c\'è, prende il posto dello scorrimento verso destra.</string>
     <string name="match_home_size">Stesse dimensioni delle icone della schermata Home</string>
     <string name="widget_radius">Raggio degli angoli dei widget</string>

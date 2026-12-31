@@ -77,6 +77,8 @@ object P {
     val searchBarRadius = pref("search_bar_radius", 28, SPACE)
     val searchBarOutline = pref("search_bar_outline", false)
     val searchBarShadow = pref("search_bar_shadow", false)
+    /** Even what has colours of its own takes that of the words. */
+    val searchBarPlain = pref("search_bar_one_color", false)
     val searchBarLogo = pref("search_bar_logo", "NONE")
     val searchBarButtons = pref("search_bar_buttons", emptySet<String>())
     /** What tapping the bar opens, as a serialized [Launchable]. */
@@ -126,6 +128,7 @@ object P {
     val drawerSearchRadius = pref("drawer_search_radius", 23, SPACE)
     val drawerSearchOutline = pref("drawer_search_outline", false)
     val drawerSearchShadow = pref("drawer_search_shadow", false)
+    val drawerSearchPlain = pref("drawer_search_one_color", false)
     val drawerSearchButtons = pref("drawer_search_buttons", emptySet<String>())
     val drawerPersistentSearch = pref("drawer_search_autofocus", false)
     val drawerTabs = pref("drawer_tabs", true)
@@ -196,6 +199,9 @@ object P {
     val folderRows = pref("folder_rows", 3, GRID)
     val folderBackground = pref("folder_background", 0xF5FFFFFF.toInt())
     val folderRadius = pref("folder_corner_radius", 24, SPACE)
+    /** Only for folders that fill the screen: whether they lie on a card with the home screen behind it, and whether they are near its lower end. */
+    val folderCard = pref("folder_card", false)
+    val folderLow = pref("folder_low", false)
     val folderShadow = pref("folder_shadow", true)
     val folderTitle = pref("folder_show_title", true)
     /** Where in the window the name is: TOP or BOTTOM. */
@@ -379,6 +385,8 @@ object P {
     val gestures: Map<Gesture, Pref<String>> =
         Gesture.entries.associateWith { pref("gesture_${it.name.lowercase()}", it.default) }
     /** Which swipes on the home screen can be felt: UP and DOWN. */
+    /** A small arrow above the dock, for those who may not know that there is something to swipe up. */
+    val swipeArrow = pref("swipe_arrow", false)
     val swipeVibrate = pref("swipe_vibrate", emptySet<String>())
     val homeOnlyOnDefault = pref("home_button_default_page_only", true)
 

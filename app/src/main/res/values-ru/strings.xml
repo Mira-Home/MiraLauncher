@@ -345,6 +345,8 @@
     <string name="lock_about">Значки и виджеты нельзя перемещать, добавлять и убирать, пока вы не разблокируете макет</string>
     <string name="auto_add">Добавлять новые приложения на главный экран</string>
     <string name="search_bar">Строка поиска</string>
+    <string name="bar_plain">Один цвет</string>
+    <string name="bar_plain_about">Логотип и все кнопки принимают цвет текста</string>
     <string name="search_bar_position">Положение строки поиска</string>
     <string name="placement">Положение</string>
     <string name="placement_widget">Только как виджет</string>
@@ -446,6 +448,8 @@
     <string name="window">Окно</string>
     <string name="open_folder">Открытая папка</string>
     <string name="full_screen">Весь экран</string>
+    <string name="folder_card">Показывать на карточке</string>
+    <string name="folder_low">Ниже на экране</string>
     <string name="name_position">Положение названия папки</string>
     <string name="show_name">Показывать название папки</string>
     <string name="vertical">По вертикали</string>
@@ -950,6 +954,8 @@
     <string name="gesture_swipe_left">Провести влево на последней странице</string>
     <string name="gesture_swipe_right">Провести вправо на первой странице</string>
     <string name="swipe_vibrate">Вибрация при проведении</string>
+    <string name="swipe_arrow">Стрелка над доком</string>
+    <string name="swipe_arrow_about">Показывает, что можно провести вверх</string>
     <string name="sideways_about">Чтобы проводить влево или вправо, «Бесконечная прокрутка» должна быть выключена. Если есть лента, она занимает место проведения вправо.</string>
     <string name="match_home_size">Размер значков как на главном экране</string>
     <string name="widget_radius">Радиус углов виджетов</string>

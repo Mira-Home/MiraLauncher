@@ -79,4 +79,6 @@
     <string name="palette_three">Three colours</string>
     <string name="palette_soft">Soft colours</string>
     <string name="palette_deep">Dark colours</string>
+    <string name="bar_plain">One colour</string>
+    <string name="bar_plain_about">The logo and every button take the colour of the text</string>
 </resources>

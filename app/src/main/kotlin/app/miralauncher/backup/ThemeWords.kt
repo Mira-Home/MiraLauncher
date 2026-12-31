@@ -43,15 +43,15 @@ object ThemeWords {
 
     val all: List<Word> = group("home") {
         cell(P.desktopCell); "pageDots" to P.indicator; color("pageDotsColor", P.indicatorColor)
-        color("searchBarColor", P.searchBarColor); "searchBarRadius" to P.searchBarRadius; "searchBarOutline" to P.searchBarOutline; "searchBarShadow" to P.searchBarShadow
+        color("searchBarColor", P.searchBarColor); "searchBarRadius" to P.searchBarRadius; "searchBarOutline" to P.searchBarOutline; "searchBarShadow" to P.searchBarShadow; "searchBarOneColor" to P.searchBarPlain
     } + group("dock") {
         cell(P.dockCell); color("color", P.dockColor); "radius" to P.dockRadius; "corners" to P.dockCorners; "shadow" to P.dockShadow
     } + group("drawer") {
         cell(P.drawerCell); color("color", P.drawerColor); "card" to P.drawerCards; "cardForEach" to P.drawerCardEach; color("cardColor", P.drawerCardColor)
-        auto("searchColor", P.drawerSearchColor); "searchRadius" to P.drawerSearchRadius; "searchOutline" to P.drawerSearchOutline; "searchShadow" to P.drawerSearchShadow; "tabs" to P.drawerTabStyle
+        auto("searchColor", P.drawerSearchColor); "searchRadius" to P.drawerSearchRadius; "searchOutline" to P.drawerSearchOutline; "searchShadow" to P.drawerSearchShadow; "searchOneColor" to P.drawerSearchPlain; "tabs" to P.drawerTabStyle
     } + group("folders") {
         cell(P.folderCell); "preview" to P.folderPreview; "shape" to P.folderIconShape; dials(P.folderDials); color("iconColor", P.folderIconColor); "iconLikeWindow" to P.folderMatch; "iconOutline" to P.folderIconOutline; "iconOutlineWidth" to P.folderIconLine; "iconKeepsInside" to P.folderInside
-        color("color", P.folderBackground); "radius" to P.folderRadius; "shadow" to P.folderShadow
+        color("color", P.folderBackground); "radius" to P.folderRadius; "shadow" to P.folderShadow; "onCard" to P.folderCard
     } + group("icons") {
         PACK to P.iconPack; "style" to P.iconStyle; "themed" to P.monochrome; "themeEveryApp" to P.themeAll
         color("tile", P.iconTile); color("glyph", P.iconGlyph); "manyTiles" to P.iconManyTiles; P.iconTiles.forEachIndexed { i, p -> color("tile${i + 1}", p) }

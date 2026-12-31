@@ -345,6 +345,8 @@
     <string name="lock_about">Los iconos y widgets no se pueden mover, añadir ni quitar hasta que lo desbloquees</string>
     <string name="auto_add">Añadir las aplicaciones nuevas a la pantalla de inicio</string>
     <string name="search_bar">Barra de búsqueda</string>
+    <string name="bar_plain">Un solo color</string>
+    <string name="bar_plain_about">El logotipo y todos los botones toman el color del texto</string>
     <string name="search_bar_position">Posición de la barra de búsqueda</string>
     <string name="placement">Posición</string>
     <string name="placement_widget">Solo como widget</string>
@@ -446,6 +448,8 @@
     <string name="window">Ventana</string>
     <string name="open_folder">Carpeta abierta</string>
     <string name="full_screen">Pantalla completa</string>
+    <string name="folder_card">Mostrar en una tarjeta</string>
+    <string name="folder_low">Más abajo en la pantalla</string>
     <string name="name_position">Posición del nombre de la carpeta</string>
     <string name="show_name">Mostrar el nombre de la carpeta</string>
     <string name="vertical">Vertical</string>
@@ -932,6 +936,8 @@
     <string name="gesture_swipe_left">Deslizar a la izquierda en la última página</string>
     <string name="gesture_swipe_right">Deslizar a la derecha en la primera página</string>
     <string name="swipe_vibrate">Vibrar al deslizar</string>
+    <string name="swipe_arrow">Flecha encima del dock</string>
+    <string name="swipe_arrow_about">Muestra que puedes deslizar hacia arriba</string>
     <string name="sideways_about">Para deslizar a la izquierda o a la derecha, «Desplazamiento infinito» debe estar desactivado. Si hay un feed, ocupa el lugar de deslizar a la derecha.</string>
     <string name="match_home_size">Igualar el tamaño de los iconos de la pantalla de inicio</string>
     <string name="widget_radius">Radio de las esquinas de los widgets</string>

@@ -345,6 +345,8 @@
     <string name="lock_about">Dopóki nie odblokujesz układu, ikon i widżetów nie można przenosić, dodawać ani usuwać</string>
     <string name="auto_add">Dodawaj nowe aplikacje do ekranu głównego</string>
     <string name="search_bar">Pasek wyszukiwania</string>
+    <string name="bar_plain">Jeden kolor</string>
+    <string name="bar_plain_about">Logo i wszystkie przyciski przyjmują kolor tekstu</string>
     <string name="search_bar_position">Położenie paska wyszukiwania</string>
     <string name="placement">Położenie</string>
     <string name="placement_widget">Tylko jako widżet</string>
@@ -446,6 +448,8 @@
     <string name="window">Okno</string>
     <string name="open_folder">Otwarty folder</string>
     <string name="full_screen">Pełny ekran</string>
+    <string name="folder_card">Pokaż na karcie</string>
+    <string name="folder_low">Niżej na ekranie</string>
     <string name="name_position">Położenie nazwy folderu</string>
     <string name="show_name">Pokaż nazwę folderu</string>
     <string name="vertical">Pionowo</string>
@@ -950,6 +954,8 @@
     <string name="gesture_swipe_left">Przesunięcie w lewo na ostatniej stronie</string>
     <string name="gesture_swipe_right">Przesunięcie w prawo na pierwszej stronie</string>
     <string name="swipe_vibrate">Wibracja przy przesuwaniu</string>
+    <string name="swipe_arrow">Strzałka nad dokiem</string>
+    <string name="swipe_arrow_about">Pokazuje, że można przesunąć palcem w górę</string>
     <string name="sideways_about">Aby działały przesunięcia w lewo lub w prawo, „Przewijanie bez końca” musi być wyłączone. Jeśli jest kanał, zastępuje on przesunięcie w prawo.</string>
     <string name="match_home_size">Rozmiar ikon jak na ekranie głównym</string>
     <string name="widget_radius">Promień rogów widżetów</string>

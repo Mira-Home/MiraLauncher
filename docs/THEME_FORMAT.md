@@ -245,6 +245,7 @@ The home screen.
 | `searchBarRadius` | How round its corners are | 0 to 200 | `28` |
 | `searchBarOutline` | A thin line around it | `true`, `false` | `false` |
 | `searchBarShadow` | A shadow below it | `true`, `false` | `false` |
+| `searchBarOneColor` | Its logo and every button take the color of its text | `true`, `false` | `false` |
 
 ### `dock`
 
@@ -287,6 +288,7 @@ The app drawer.
 | `searchRadius` | How round its corners are | 0 to 200 | `23` |
 | `searchOutline` | A thin line around it | `true`, `false` | `false` |
 | `searchShadow` | A shadow below it | `true`, `false` | `false` |
+| `searchOneColor` | Every button in it takes the color of its text | `true`, `false` | `false` |
 | `tabs` | How the open tab is marked: only by its name, by a line under capital letters, by a short line, by a filled shape, by an outline, or by a dot | `plain`, `classic`, `line`, `bubble`, `outline`, `dot` | `plain` |
 
 ### `folders`
@@ -325,6 +327,7 @@ Folders.
 | `color` | Color of an open folder | a color | `#F5FFFFFF` |
 | `radius` | How round its corners are | 0 to 200 | `24` |
 | `shadow` | A shadow below it | `true`, `false` | `true` |
+| `onCard` | A folder that fills the screen lies on a card, with the home screen behind it | `true`, `false` | `false` |
 
 ### `icons`
 

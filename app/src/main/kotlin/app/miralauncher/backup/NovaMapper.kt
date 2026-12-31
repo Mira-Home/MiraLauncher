@@ -447,8 +447,8 @@ object NovaMapper {
             choice("scroll_effect", P.scrollEffect, EFFECTS); choice("drawer_scroll_effect", P.drawerEffect, EFFECTS)
             choice("searchbar_placement", P.searchBar, PLACEMENTS)
             src["qsb_style"]?.toString()?.let { v -> Regex("#[0-9a-fA-F]{8}").find(v)?.let { used += "qsb_style"; set(P.searchBarColor, color(it.value)) } }
-            bar("desktop_searchbar_style", P.searchBarColor, P.searchBarRadius, P.searchBarOutline, P.searchBarShadow, P.searchBarButtons, P.searchBarLogo)
-            bar("drawer_searchbar_style", P.drawerSearchColor, P.drawerSearchRadius, P.drawerSearchOutline, P.drawerSearchShadow, P.drawerSearchButtons, null)
+            bar("desktop_searchbar_style", P.searchBarColor, P.searchBarRadius, P.searchBarOutline, P.searchBarShadow, P.searchBarPlain, P.searchBarButtons, P.searchBarLogo)
+            bar("drawer_searchbar_style", P.drawerSearchColor, P.drawerSearchRadius, P.drawerSearchOutline, P.drawerSearchShadow, P.drawerSearchPlain, P.drawerSearchButtons, null)
 
             choice("drawer_style", P.drawerStyle, "VERTICAL", "HORIZONTAL", "LIST")
             (src["drawer_menu_action_set"] as? Set<*>)?.let { s ->
@@ -463,7 +463,7 @@ object NovaMapper {
             bool("drawer_persistent_search", P.drawerPersistentSearch); bool("drawer_show_keyboard_by_default", P.drawerPersistentSearch)
             bool("drawer_predictive_apps", P.drawerFrequent); bool("drawer_predictive_shortcuts", P.drawerShortcuts)
             (src["drawer_user_reset"] as? Boolean)?.let { used += "drawer_user_reset"; set(P.drawerKeepPosition, !it) }
-            choice("drawer_tab_style", P.drawerTabStyle, TABS)
+            choice("drawer_tab_style", P.drawerTabStyle, TABS); bool("drawer_isolate_tabs", P.drawerIsolate); bool("desktop_indicator_drawerdock_swipe", P.swipeArrow); bool("search_app_shortcuts", P.searchShortcuts)
             bool("icon_normalization_shadows", P.iconShadow) // whatever its name says, it is the switch for shadows
             bool("drawer_work_tab", P.drawerWorkTab); bool("drawer_autoclose", P.drawerCloseOnLaunch)
             bool("drawer_folders_before_apps", P.drawerFoldersFirst); bool("drawer_cards", P.drawerCards)
@@ -537,7 +537,9 @@ object NovaMapper {
                 if (t != null || "#Intent" !in v) { used += k; set(P.gestures.getValue(g), t?.serialize().orEmpty()) }
             }
             bool("home_button_action_default_page_only", P.homeOnlyOnDefault)
-            feed(c, src["nova_now"] == true, src["feed_page"] == "GOOGLE_FEED")?.let { set(P.feed, it); used += "feed_page" }
+            feed(c, src["nova_now"] == true, src["feed_page"] == "GOOGLE_FEED")?.let { set(P.feed, it); used += setOf("feed_page", "nova_now")
+                // `there at all:roundness:shadow`. It looks like the one on the home screen here.
+                if (it == OwnFeed.ID && str("feed_page_searchbar_config")?.startsWith("true") == true) set(P.feedParts, P.feedParts.default + "SEARCH") }
             weather(); within(); schemes()
 
             return stored.filter { (k, v) -> k !in used && !isInternal(k) && !(v == false && k !in ALWAYS) && NORMAL[k] != v }.mapValues { it.value.toString() }
@@ -615,13 +617,14 @@ object NovaMapper {
         private fun felt(k: String, way: String) { used += k; if (src[k] == true) { @Suppress("UNCHECKED_CAST") set(P.swipeVibrate, (out[P.swipeVibrate.key] as? Set<String>).orEmpty() + way) } }
 
         /** `{only an outline:shadow:#colour:roundness}:one colour:{what the picture does}:{buttons}` */
-        private fun bar(k: String, color: Pref<Int>, radius: Pref<Int>, outline: Pref<Boolean>, shadow: Pref<Boolean>, buttons: Pref<Set<String>>, logo: Pref<String>?) {
+        private fun bar(k: String, color: Pref<Int>, radius: Pref<Int>, outline: Pref<Boolean>, shadow: Pref<Boolean>, plain: Pref<Boolean>, buttons: Pref<Set<String>>, logo: Pref<String>?) {
             val f = NovaColors.parts(str(k) ?: return); val look = NovaColors.parts(NovaColors.inside(f[0]))
             if (look.size < 4) { used -= k; Regex("#[0-9a-fA-F]{8}").find(src[k].toString())?.let { used += k; set(color, color(it.value)) }; return }
             val bare = look[0] == "true"; set(outline, bare); set(shadow, look[1] == "true")
             color(look[2])?.let { set(color, if (bare) NovaColors.set(it and 0xFFFFFF) else it) }
             look[3].toFloatOrNull()?.let { set(radius, if (it > .99f) radius.default else (it * ROUND_BAR).roundToInt().coerceIn(0, ROUND_BAR)) }
             if (logo != null) set(logo, "SEARCH")
+            set(plain, f.getOrNull(1)?.toBooleanStrictOrNull())
             f.getOrNull(3)?.let { b -> set(buttons, Regex("[A-Z_]+").findAll(b).mapNotNull { BUTTONS[it.value] }.toSet()) }
         }
 
@@ -659,7 +662,7 @@ object NovaMapper {
             return if (n in 1..0xFFFFFF && s.length < 7 && src["night_mode"].toString() in setOf("ALWAYS", "ON")) src["night_mode_bg_color"] as? Int ?: 0xFF121212.toInt() else null
         }
 
-        /** `style:alpha:color:radius:cards:title:rows:cols:scroll:shadow[:...]` */
+        /** `style:alpha:color:radius:on a card:title:rows:cols:scroll:shadow:low:…` */
         private fun folderWindow() {
             val f = str("folder_window_config")?.split(':') ?: return
             f.getOrNull(0)?.let { set(P.folderStyle, if (it == "IMMERSIVE") "IMMERSIVE" else "WINDOW") }
@@ -672,6 +675,8 @@ object NovaMapper {
             set(P.folderCols, f.getOrNull(7)?.toIntOrNull()?.coerceIn(1, 9))
             f.getOrNull(8)?.let { if (it == "HORIZONTAL" || it == "VERTICAL") set(P.folderScroll, it) }
             set(P.folderShadow, f.getOrNull(9)?.toBooleanStrictOrNull())
+            if (f[0] == "IMMERSIVE") set(P.folderCard, f.getOrNull(4)?.toBooleanStrictOrNull())
+            set(P.folderLow, f.getOrNull(10)?.toBooleanStrictOrNull())
         }
 
         /** `there at all:{{radius:shape}:…}:a margin at the sides:behind the navigation bar`, with the corners from the top left on. */

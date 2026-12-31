@@ -30,7 +30,7 @@ A `.novabackup` file is a zip holding `nova.db` (SQLite) and `nova.xml` (Android
   Nova 8 and 9 store their own defaults from the start and take away what is set to "None", so a gesture that is missing is off. Some names are not
   what the settings call them: `SCREEN_OFF` locks the screen, `EXPAND_STATUS_SETTINGS_BAR` opens the quick settings.
 - Cell specs are `scale:label:size:color:shadow:font:singleLine:…`.
-- `folder_window_config` is `style:alpha:color:radius:cards:title:rows:cols:scroll:shadow`, with two more at the end.
+- `folder_window_config` is `style:alpha:color:radius:on a card:title:rows:cols:scroll:shadow:low on the screen`, with one more at the end.
 - `folder_icon_config` is `shape:preview:clip:color:alpha:outline:first`.
   With more apps than the preview has room for, it is the top left corner of the open folder: three by three places, or two by two for `GRID`.
 
@@ -105,4 +105,6 @@ Corrections from anyone with a real backup are welcome.
   settings not carried over", with the folder it was in.
 - `drawer_menu_action_set`: a set of `MARKET`, `SEARCH` and `MENU`, shown as buttons beside the drawer's search bar.
 - `folder_icon_config`: field 5 as an alpha from 0 to 255 and field 6 as whether there is an outline.
-- `search_window_style` and `desktop_indicator_drawerdock_swipe`: meaning unknown, so they are reported and not imported.
+- `search_window_style`: meaning unknown, so it is reported and not imported.
+- `desktop_indicator_drawerdock_swipe` is the small arrow above the dock. `drawer_isolate_tabs` keeps swiping within a tab.
+- `feed_page_searchbar_config` is `there at all:roundness:shadow`, for the search bar on the page beside the home screen.

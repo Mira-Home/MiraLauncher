@@ -345,6 +345,8 @@
     <string name="lock_about">在您解锁布局之前，无法移动、添加或移除图标和微件</string>
     <string name="auto_add">将新应用添加到主屏幕</string>
     <string name="search_bar">搜索栏</string>
+    <string name="bar_plain">单一颜色</string>
+    <string name="bar_plain_about">徽标和所有按钮都使用文字的颜色</string>
     <string name="search_bar_position">搜索栏位置</string>
     <string name="placement">位置</string>
     <string name="placement_widget">仅作为微件</string>
@@ -446,6 +448,8 @@
     <string name="window">窗口</string>
     <string name="open_folder">打开的文件夹</string>
     <string name="full_screen">全屏</string>
+    <string name="folder_card">显示在卡片上</string>
+    <string name="folder_low">在屏幕上靠下显示</string>
     <string name="name_position">文件夹名称位置</string>
     <string name="show_name">显示文件夹名称</string>
     <string name="vertical">垂直</string>
@@ -896,6 +900,8 @@
     <string name="gesture_swipe_left">在最后一页向左滑动</string>
     <string name="gesture_swipe_right">在第一页向右滑动</string>
     <string name="swipe_vibrate">滑动时振动</string>
+    <string name="swipe_arrow">停靠栏上方的箭头</string>
+    <string name="swipe_arrow_about">提示您可以向上滑动</string>
     <string name="sideways_about">如需使用向左或向右滑动，必须关闭“无限滚动”。如果有信息流，它会取代向右滑动。</string>
     <string name="match_home_size">与主屏幕图标大小一致</string>
     <string name="widget_radius">微件圆角半径</string>

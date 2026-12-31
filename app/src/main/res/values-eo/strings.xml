@@ -345,6 +345,8 @@
     <string name="lock_about">Piktogramojn kaj fenestraĵojn oni ne povas movi, aldoni aŭ forigi, ĝis vi malŝlosos la aranĝon</string>
     <string name="auto_add">Aldoni novajn aplikaĵojn al la hejmekrano</string>
     <string name="search_bar">Serĉobreto</string>
+    <string name="bar_plain">Unu koloro</string>
+    <string name="bar_plain_about">La emblemo kaj ĉiuj butonoj havas la koloron de la teksto</string>
     <string name="search_bar_position">Loko de la serĉobreto</string>
     <string name="placement">Loko</string>
     <string name="placement_widget">Nur kiel fenestraĵo</string>
@@ -446,6 +448,8 @@
     <string name="window">Fenestro</string>
     <string name="open_folder">Malfermita dosierujo</string>
     <string name="full_screen">Tuta ekrano</string>
+    <string name="folder_card">Montri sur karto</string>
+    <string name="folder_low">Pli malsupre sur la ekrano</string>
     <string name="name_position">Loko de la nomo de dosierujo</string>
     <string name="show_name">Montri nomon de dosierujo</string>
     <string name="vertical">Vertikala</string>
@@ -914,6 +918,8 @@
     <string name="gesture_swipe_left">Ŝovi maldekstren en la lasta paĝo</string>
     <string name="gesture_swipe_right">Ŝovi dekstren en la unua paĝo</string>
     <string name="swipe_vibrate">Vibri ĉe glitoj</string>
+    <string name="swipe_arrow">Sago super la doko</string>
+    <string name="swipe_arrow_about">Montras, ke vi povas ŝovi supren</string>
     <string name="sideways_about">Por ŝovi maldekstren aŭ dekstren, “Senfina rulumado” devas esti malŝaltita. La fluo, se ĝi ekzistas, anstataŭas la dekstren-ŝovon.</string>
     <string name="match_home_size">Sama grando kiel sur la hejmekrano</string>
     <string name="widget_radius">Radiuso de anguloj de fenestraĵoj</string>

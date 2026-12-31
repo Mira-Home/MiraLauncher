@@ -345,6 +345,8 @@
     <string name="lock_about">Iconen en widgets kunnen niet worden verplaatst, toegevoegd of verwijderd tot je de indeling ontgrendelt</string>
     <string name="auto_add">Nieuwe apps aan het startscherm toevoegen</string>
     <string name="search_bar">Zoekbalk</string>
+    <string name="bar_plain">Eén kleur</string>
+    <string name="bar_plain_about">Het logo en alle knoppen krijgen de kleur van de tekst</string>
     <string name="search_bar_position">Positie van de zoekbalk</string>
     <string name="placement">Positie</string>
     <string name="placement_widget">Alleen als widget</string>
@@ -446,6 +448,8 @@
     <string name="window">Venster</string>
     <string name="open_folder">Geopende map</string>
     <string name="full_screen">Volledig scherm</string>
+    <string name="folder_card">Op een kaart tonen</string>
+    <string name="folder_low">Lager op het scherm</string>
     <string name="name_position">Positie van de mapnaam</string>
     <string name="show_name">Mapnaam tonen</string>
     <string name="vertical">Verticaal</string>
@@ -914,6 +918,8 @@
     <string name="gesture_swipe_left">Naar links vegen op de laatste pagina</string>
     <string name="gesture_swipe_right">Naar rechts vegen op de eerste pagina</string>
     <string name="swipe_vibrate">Trillen bij vegen</string>
+    <string name="swipe_arrow">Pijl boven het dock</string>
+    <string name="swipe_arrow_about">Laat zien dat je omhoog kunt vegen</string>
     <string name="sideways_about">Om naar links of rechts te vegen moet “Oneindig scrollen” uit staan. Als er een feed is, komt die in de plaats van naar rechts vegen.</string>
     <string name="match_home_size">Zelfde icoongrootte als het startscherm</string>
     <string name="widget_radius">Hoekradius van widgets</string>

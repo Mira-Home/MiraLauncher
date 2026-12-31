@@ -345,6 +345,8 @@
     <string name="lock_about">Ikone i widgeti ne mogu se premještati, dodavati ni uklanjati dok ne otključate raspored</string>
     <string name="auto_add">Dodaj nove aplikacije na početni zaslon</string>
     <string name="search_bar">Traka za pretraživanje</string>
+    <string name="bar_plain">Jedna boja</string>
+    <string name="bar_plain_about">Logotip i svi gumbi preuzimaju boju teksta</string>
     <string name="search_bar_position">Položaj trake za pretraživanje</string>
     <string name="placement">Položaj</string>
     <string name="placement_widget">Samo kao widget</string>
@@ -446,6 +448,8 @@
     <string name="window">Prozor</string>
     <string name="open_folder">Otvorena mapa</string>
     <string name="full_screen">Cijeli zaslon</string>
+    <string name="folder_card">Prikaži na kartici</string>
+    <string name="folder_low">Niže na zaslonu</string>
     <string name="name_position">Položaj naziva mape</string>
     <string name="show_name">Prikaži naziv mape</string>
     <string name="vertical">Okomito</string>
@@ -932,6 +936,8 @@
     <string name="gesture_swipe_left">Povlačenje ulijevo na zadnjoj stranici</string>
     <string name="gesture_swipe_right">Povlačenje udesno na prvoj stranici</string>
     <string name="swipe_vibrate">Vibriraj pri povlačenju prstom</string>
+    <string name="swipe_arrow">Strelica iznad doka</string>
+    <string name="swipe_arrow_about">Pokazuje da možete povući prstom prema gore</string>
     <string name="sideways_about">Za povlačenje ulijevo ili udesno „Beskonačno pomicanje” mora biti isključeno. Ako postoji feed, on zamjenjuje povlačenje udesno.</string>
     <string name="match_home_size">Ista veličina ikona kao na početnom zaslonu</string>
     <string name="widget_radius">Polumjer kutova widgeta</string>

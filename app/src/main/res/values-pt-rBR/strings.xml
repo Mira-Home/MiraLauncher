@@ -345,6 +345,8 @@
     <string name="lock_about">Ícones e widgets não podem ser movidos, adicionados ou removidos até você desbloquear</string>
     <string name="auto_add">Adicionar novos apps à tela inicial</string>
     <string name="search_bar">Barra de pesquisa</string>
+    <string name="bar_plain">Uma só cor</string>
+    <string name="bar_plain_about">O logotipo e todos os botões usam a cor do texto</string>
     <string name="search_bar_position">Posição da barra de pesquisa</string>
     <string name="placement">Posição</string>
     <string name="placement_widget">Só como widget</string>
@@ -446,6 +448,8 @@
     <string name="window">Janela</string>
     <string name="open_folder">Pasta aberta</string>
     <string name="full_screen">Tela cheia</string>
+    <string name="folder_card">Mostrar em um cartão</string>
+    <string name="folder_low">Mais abaixo na tela</string>
     <string name="name_position">Posição do nome da pasta</string>
     <string name="show_name">Mostrar o nome da pasta</string>
     <string name="vertical">Vertical</string>
@@ -932,6 +936,8 @@
     <string name="gesture_swipe_left">Deslizar para a esquerda na última página</string>
     <string name="gesture_swipe_right">Deslizar para a direita na primeira página</string>
     <string name="swipe_vibrate">Vibrar ao deslizar</string>
+    <string name="swipe_arrow">Seta acima do dock</string>
+    <string name="swipe_arrow_about">Mostra que você pode deslizar para cima</string>
     <string name="sideways_about">Para deslizar para a esquerda ou direita, a “Rolagem infinita” precisa estar desativada. Se houver um feed, ele toma o lugar do deslize para a direita.</string>
     <string name="match_home_size">Igualar o tamanho dos ícones da tela inicial</string>
     <string name="widget_radius">Raio dos cantos dos widgets</string>

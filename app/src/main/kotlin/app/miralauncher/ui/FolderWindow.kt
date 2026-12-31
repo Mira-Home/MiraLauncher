@@ -24,6 +24,8 @@ class FolderWindow(
     private val prefs = l.app.prefs
     private val look = l.look
     private val immersive = prefs[P.folderStyle] == "IMMERSIVE"
+    /** It fills the screen, but what is in it lies on a card. */
+    private val card = immersive && prefs[P.folderCard]
     val panel = LinearLayout(l)
     private val views = ArrayList<Pair<Item, View>>()
     private var perPage = 1
@@ -70,7 +72,7 @@ class FolderWindow(
         panel.gravity = Gravity.CENTER_HORIZONTAL
         panel.isClickable = true
         panel.setPadding(dp(12), dp(12), dp(12), dp(12))
-        if (immersive) setBackgroundColor(color) else { panel.background = look.panel(color, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l, ink, 5f), .15f); if (look.glassy(color)) panel.elevation = dp(20).toFloat() else if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
+        if (card) setBackgroundColor(0x66000000); if (immersive && !card) setBackgroundColor(color) else { panel.background = look.panel(color, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l, ink, 5f), .15f); if (look.glassy(color)) panel.elevation = dp(20).toFloat() else if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
         var heading: View? = null; var headingSize: LinearLayout.LayoutParams? = null
         if (prefs[P.folderTitle]) {
         val name = TextField(l).apply {
@@ -108,7 +110,7 @@ class FolderWindow(
         if (!above) heading?.let { panel.addView(it, headingSize) }
         panel.isFocusableInTouchMode = true
 
-        addView(panel, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        addView(panel, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (immersive && prefs[P.folderLow]) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER).apply { if (immersive && prefs[P.folderLow]) bottomMargin = dp(32) })
         if (!immersive) post { place(anchor) }
         if (was == null) animateIn(anchor)
         else post { panel.x = was.panel.x; panel.y = was.panel.y; (body as? PagedView)?.jumpTo((was.body as? PagedView)?.page ?: 0); body.scrollY = was.body.scrollY }

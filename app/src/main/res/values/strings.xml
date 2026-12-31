@@ -452,6 +452,8 @@
     <string name="lock_about">Icons and widgets cannot be moved, added or removed until you unlock it</string>
     <string name="auto_add">Add new apps to the home screen</string>
     <string name="search_bar">Search bar</string>
+    <string name="bar_plain">One color</string>
+    <string name="bar_plain_about">The logo and every button take the color of the text</string>
     <string name="search_bar_position">Search bar position</string>
     <string name="placement">Position</string>
     <string name="placement_widget">Only as a widget</string>
@@ -564,6 +566,8 @@
     <string name="window">Window</string>
     <string name="open_folder">Open folder</string>
     <string name="full_screen">Full screen</string>
+    <string name="folder_card">Show on a card</string>
+    <string name="folder_low">Lower on the screen</string>
     <string name="name_position">Folder name position</string>
     <string name="show_name">Show folder name</string>
     <string name="vertical">Vertical</string>
@@ -1100,6 +1104,8 @@
     <string name="gesture_swipe_left">Swipe left on the last page</string>
     <string name="gesture_swipe_right">Swipe right on the first page</string>
     <string name="swipe_vibrate">Vibrate on swipes</string>
+    <string name="swipe_arrow">Arrow above the dock</string>
+    <string name="swipe_arrow_about">Shows that you can swipe up</string>
     <string name="sideways_about">Swiping left or right needs infinite scroll to be off. The feed, if there is one, takes the place of swiping right.</string>
     <string name="match_home_size">Match home screen icon size</string>
     <string name="widget_radius">Widget corner radius</string>

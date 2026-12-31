@@ -2,6 +2,8 @@ package app.miralauncher.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.Gravity
@@ -22,7 +24,7 @@ import app.miralauncher.weather.WeatherFrom
 
 /** The search bar on the home screen: a logo, the words, and buttons. One that [stands] beside the dock has no room for words. */
 @SuppressLint("ViewConstructor")
-class SearchBar(l: LauncherActivity, stands: Boolean = false) : BarWithButtons(l, l.app.prefs[P.searchBarButtons], Look.textOn(l.look.seen(l.look.searchBar)), stands) {
+class SearchBar(l: LauncherActivity, stands: Boolean = false) : BarWithButtons(l, l.app.prefs[P.searchBarButtons], Look.textOn(l.look.seen(l.look.searchBar)), stands, l.app.prefs[P.searchBarPlain]) {
     init {
         val p = l.app.prefs; val bg = l.look.searchBar
         orientation = if (stands) VERTICAL else HORIZONTAL; gravity = if (stands) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL; isClickable = true; contentDescription = str(R.string.search)
@@ -30,7 +32,7 @@ class SearchBar(l: LauncherActivity, stands: Boolean = false) : BarWithButtons(l
         dress(android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 40)), l.look.panel(bg, radius, l.app.backdrop.wallpaper.takeIf { Backdrop.shows(bg) }), Look.rounded(Color.WHITE, radius)), radius, p[P.searchBarOutline], p[P.searchBarShadow])
         setOnClickListener { l.actions.open(Launchable.parse(p[P.searchBarAction]) ?: Launchable.Do(Action.APP_SEARCH)) }
         val logo = when (p[P.searchBarLogo]) { "SEARCH" -> R.drawable.ic_search; "MIRA" -> R.drawable.ic_fg; else -> if (stands) R.drawable.ic_search else 0 }
-        if (logo != 0) addView(ImageView(l).apply { setImageResource(logo); if (logo == R.drawable.ic_search) setColorFilter(ink) }, LayoutParams(dp(24), dp(24)).apply { if (stands) topMargin = dp(16) else marginStart = dp(16) })
+        if (logo != 0) addView(ImageView(l).apply { setImageResource(logo); if (plain || logo == R.drawable.ic_search) setColorFilter(ink) }, LayoutParams(dp(24), dp(24)).apply { if (stands) topMargin = dp(16) else marginStart = dp(16) })
         if (stands) addView(View(l), LayoutParams(1, 0, 1f)) else addView(TextView(l).apply { text = str(R.string.search); textSize = 16f; setTextColor(ink); setPaddingRelative(dp(if (logo == 0) 20 else 12), 0, dp(8), 0); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addButtons()
         // Only the main colour of the wallpaper is known, and the bar may lie on another part of it. So the words bring something along to stand out from.
@@ -42,7 +44,7 @@ class SearchBar(l: LauncherActivity, stands: Boolean = false) : BarWithButtons(l
 
 /** A bar with what the user wants at its end: the date, the weather and buttons. */
 @SuppressLint("ViewConstructor")
-open class BarWithButtons(protected val l: LauncherActivity, private val on: Set<String>, protected val ink: Int, protected val stands: Boolean = false) : LinearLayout(l) {
+open class BarWithButtons(protected val l: LauncherActivity, private val on: Set<String>, protected val ink: Int, protected val stands: Boolean = false, /** Nothing keeps colours of its own. */ protected val plain: Boolean = false) : LinearLayout(l) {
     /** [outline] is a line around it, in the colour of the words. */
     fun dress(ground: android.graphics.drawable.Drawable, radius: Float, outline: Boolean, shadow: Boolean) {
         background = ground
@@ -77,7 +79,7 @@ open class BarWithButtons(protected val l: LauncherActivity, private val on: Set
         fun button(key: String, icon: Int, name: Int, act: () -> Unit) { if (key in on) add(ImageView(l).apply { setImageResource(icon); setColorFilter(ink) }, str(name), act) }
         button("VOICE", R.drawable.ic_mic, R.string.action_voice_search) { l.actions.run(Launchable.Do(Action.VOICE_SEARCH)) }
         button("ASSISTANT", R.drawable.ic_assistant, R.string.action_assistant) { l.actions.run(Launchable.Do(Action.ASSISTANT)) }
-        if ("GOOGLE" in on) l.app.apps.all.firstOrNull { it.component.packageName == GOOGLE }?.let { g -> add(ImageView(l).apply { setImageBitmap(l.app.icons.of(g)) }, g.label) { l.actions.open(g.target) } }
+        if ("GOOGLE" in on) l.app.apps.all.firstOrNull { it.component.packageName == GOOGLE }?.let { g -> add(ImageView(l).apply { setImageBitmap(l.app.icons.of(g)); if (plain) colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) }) }, g.label) { l.actions.open(g.target) } }
         button("STORE", R.drawable.ic_store, R.string.app_store) { l.actions.openStore() }
         button("DRAWER", R.drawable.ic_page_drawer, R.string.action_app_drawer) { l.openDrawer() }
         if (on.any { it != "DATE" }) if (stands) setPadding(0, 0, 0, dp(6)) else setPaddingRelative(0, 0, dp(6), 0)

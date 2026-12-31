@@ -31,6 +31,11 @@ lines that were added since the one before it, and a release lists all of its se
 - Choosing a color is easier: drag on a square of shades, slide through the hues, or pick a preset, such as a color you already use or one from
   your wallpaper. You can also copy a color and paste it elsewhere.
 - The menus of the app drawer and its tabs have icons.
+- Folders that fill the screen can lie on a card, and lower on the screen, where your thumb reaches them: Settings › Folders › Background.
+- A small arrow above the dock can show that there is something to swipe up: Settings › Gestures and inputs › Arrow above the dock.
+- The search bars on the home screen and in the app drawer can be in one color, with the logo and every button in the color of the text.
+- Mira's own page beside the home screen can have a search bar: Settings › Home screen › Feed.
+- Mira takes all of these over from Nova.
 - A drawer folder or tab you deleted can be brought back with "Undo".
 - Wallpapers that move: seven of Mira's own, such as falling petals in Blossom or an aurora that sways, or your own video, GIF or WebP. They only move while you
   can see them, and stand still in battery saver. GIF and WebP need Android 9. They also move in the list you choose from, and behind your icons while you try a theme on.

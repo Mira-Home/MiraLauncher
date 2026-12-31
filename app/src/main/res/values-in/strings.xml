@@ -345,6 +345,8 @@
     <string name="lock_about">Ikon dan widget tidak dapat dipindahkan, ditambahkan, atau disingkirkan sebelum Anda membuka kunci tata letak</string>
     <string name="auto_add">Tambahkan aplikasi baru ke layar utama</string>
     <string name="search_bar">Kotak penelusuran</string>
+    <string name="bar_plain">Satu warna</string>
+    <string name="bar_plain_about">Logo dan semua tombol mengikuti warna teks</string>
     <string name="search_bar_position">Posisi kotak penelusuran</string>
     <string name="placement">Posisi</string>
     <string name="placement_widget">Hanya sebagai widget</string>
@@ -446,6 +448,8 @@
     <string name="window">Jendela</string>
     <string name="open_folder">Folder yang terbuka</string>
     <string name="full_screen">Layar penuh</string>
+    <string name="folder_card">Tampilkan di kartu</string>
+    <string name="folder_low">Lebih ke bawah di layar</string>
     <string name="name_position">Posisi nama folder</string>
     <string name="show_name">Tampilkan nama folder</string>
     <string name="vertical">Vertikal</string>
@@ -896,6 +900,8 @@
     <string name="gesture_swipe_left">Geser ke kiri di halaman terakhir</string>
     <string name="gesture_swipe_right">Geser ke kanan di halaman pertama</string>
     <string name="swipe_vibrate">Bergetar saat menggeser</string>
+    <string name="swipe_arrow">Panah di atas dok</string>
+    <string name="swipe_arrow_about">Menunjukkan bahwa Anda dapat menggeser ke atas</string>
     <string name="sideways_about">“Scroll tanpa batas” harus nonaktif agar geser ke kiri atau ke kanan dapat digunakan. Feed, jika ada, menggantikan geser ke kanan.</string>
     <string name="match_home_size">Samakan dengan ukuran ikon layar utama</string>
     <string name="widget_radius">Radius sudut widget</string>

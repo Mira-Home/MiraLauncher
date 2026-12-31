@@ -345,6 +345,8 @@
     <string name="lock_about">レイアウトのロックを解除するまで、アイコンとウィジェットの移動、追加、削除はできません</string>
     <string name="auto_add">新しいアプリをホーム画面に追加</string>
     <string name="search_bar">検索バー</string>
+    <string name="bar_plain">1色にする</string>
+    <string name="bar_plain_about">ロゴとすべてのボタンが文字の色になります</string>
     <string name="search_bar_position">検索バーの位置</string>
     <string name="placement">位置</string>
     <string name="placement_widget">ウィジェットとしてのみ</string>
@@ -446,6 +448,8 @@
     <string name="window">ウィンドウ</string>
     <string name="open_folder">開いたフォルダ</string>
     <string name="full_screen">全画面</string>
+    <string name="folder_card">カードの上に表示</string>
+    <string name="folder_low">画面の下寄りに表示</string>
     <string name="name_position">フォルダ名の位置</string>
     <string name="show_name">フォルダ名を表示</string>
     <string name="vertical">縦</string>
@@ -896,6 +900,8 @@
     <string name="gesture_swipe_left">最後のページで左にスワイプ</string>
     <string name="gesture_swipe_right">最初のページで右にスワイプ</string>
     <string name="swipe_vibrate">スワイプ時に振動</string>
+    <string name="swipe_arrow">ドックの上の矢印</string>
+    <string name="swipe_arrow_about">上にスワイプできることを示します</string>
     <string name="sideways_about">左右のスワイプを使うには、「無限スクロール」をOFFにする必要があります。フィードがある場合は、右スワイプの代わりにフィードが開きます。</string>
     <string name="match_home_size">ホーム画面のアイコン サイズに合わせる</string>
     <string name="widget_radius">ウィジェットの角の丸み</string>

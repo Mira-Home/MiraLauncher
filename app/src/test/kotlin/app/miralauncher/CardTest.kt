@@ -26,9 +26,11 @@ import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.SetupActivity
 import app.miralauncher.ui.CardsView
 import app.miralauncher.ui.AppDrawer
+import app.miralauncher.ui.FolderWindow
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.ui.OwnFeed
+import app.miralauncher.ui.SearchBar
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -135,6 +137,28 @@ class CardTest {
             for (x in all) assertEquals(listOf(x), on(x)); for (x in all) assertEquals(all - x, on(*(all - x).toTypedArray()))
             assertEquals("nothing chosen", listOf(more), on()); p[P.cards] = ""; assertEquals("cards, but there are none", listOf(more), on("CARDS"))
         } finally { org.robolectric.util.ReflectionHelpers.setStaticField(BadgeService::class.java, "notices", emptyMap<String, List<Notice>>()) }
+    }
+
+    @Test fun theOwnFeedCanHaveASearchBar() {
+        phone(); p[P.feed] = OwnFeed.ID; p[P.feedParts] = setOf("SEARCH")
+        launcher { a -> a.openFeed(); settle(); assertEquals(1, a.shown().filterIsInstance<OwnFeed>().single().all().count { it is SearchBar }) }
+    }
+
+    /** A folder that fills the screen can lie on a card, and near the lower end of the screen. */
+    @Test fun aFullScreenFolderOnACard() {
+        phone(); val f = Item(type = ItemType.FOLDER, title = "Trip", x = 0f, y = 0f).also(app.store::save); for ((r, n) in listOf("t.pod", "t.map").withIndex()) app.store.save(Item(title = n, customTitle = true, target = target(n), container = f.id, rank = r))
+        p[P.folderStyle] = "IMMERSIVE"
+        fun open(name: String): Pair<Int, Boolean> { var at = 0 to false
+            launcher { a -> a.openFolder(app.store.items.first { it.id == f.id }, null); settle(); val w = a.shown().filterIsInstance<FolderWindow>().single()
+                a.picture(name); at = w.panel.bottom to (w.panel.background != null) }
+            return at }
+        val (middle, bare) = open("folder-full"); assertFalse(bare); p[P.folderCard] = true; assertTrue(open("folder-card").second)
+        p[P.folderLow] = true; assertTrue(open("folder-low").first > middle)
+    }
+
+    @Test fun anArrowShowsThatOneCanSwipeUp() {
+        phone(); p[P.swipeArrow] = true
+        launcher { a -> a.picture("swipe-arrow"); a.shown().single { it.contentDescription == app.getString(R.string.action_app_drawer) }.performClick(); settle(); assertTrue(a.shown().any { it is AppDrawer }) }
     }
 
     @Test fun anEmptyCardIsNotShown() {

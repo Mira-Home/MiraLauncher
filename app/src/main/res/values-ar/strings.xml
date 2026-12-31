@@ -345,6 +345,8 @@
     <string name="lock_about">لا يمكن نقل الرموز والتطبيقات المصغّرة أو إضافتها أو إزالتها إلى أن تلغي قفل التنسيق</string>
     <string name="auto_add">إضافة التطبيقات الجديدة إلى الشاشة الرئيسية</string>
     <string name="search_bar">شريط البحث</string>
+    <string name="bar_plain">لون واحد</string>
+    <string name="bar_plain_about">يأخذ الشعار وكل الأزرار لون النص</string>
     <string name="search_bar_position">موضع شريط البحث</string>
     <string name="placement">الموضع</string>
     <string name="placement_widget">كتطبيق مصغّر فقط</string>
@@ -446,6 +448,8 @@
     <string name="window">النافذة</string>
     <string name="open_folder">المجلّد المفتوح</string>
     <string name="full_screen">ملء الشاشة</string>
+    <string name="folder_card">العرض على بطاقة</string>
+    <string name="folder_low">أسفل الشاشة</string>
     <string name="name_position">موضع اسم المجلّد</string>
     <string name="show_name">إظهار اسم المجلّد</string>
     <string name="vertical">عمودي</string>
@@ -986,6 +990,8 @@
     <string name="gesture_swipe_left">التمرير سريعًا لليسار في الصفحة الأخيرة</string>
     <string name="gesture_swipe_right">التمرير سريعًا لليمين في الصفحة الأولى</string>
     <string name="swipe_vibrate">الاهتزاز عند التمرير السريع</string>
+    <string name="swipe_arrow">سهم فوق شريط الإرساء</string>
+    <string name="swipe_arrow_about">يوضح أنه يمكنك التمرير سريعًا للأعلى</string>
     <string name="sideways_about">يجب إيقاف “تمرير لا نهائي” ليعمل التمرير السريع لليسار أو اليمين. وإذا كانت هناك خلاصة، تحلّ محل التمرير السريع لليمين.</string>
     <string name="match_home_size">مطابقة حجم رموز الشاشة الرئيسية</string>
     <string name="widget_radius">نصف قطر زوايا التطبيقات المصغّرة</string>

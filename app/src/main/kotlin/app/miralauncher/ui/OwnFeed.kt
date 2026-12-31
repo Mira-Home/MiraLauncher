@@ -68,6 +68,7 @@ class OwnFeed(private val l: LauncherActivity, private val onProgress: (Float) -
         })
         val date = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEEMMMMd")
         if ("CLOCK" in parts) { clock("h:mm", "H:mm", 52f, 24); clock(date, date, 18f, 0) }
+        if ("SEARCH" in parts) column.addView(SearchBar(l), LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(dp(16), dp(16), dp(16), 0) })
         val cards = if ("CARDS" in parts) CardsView(l, bg) else null
         if (cards != null) column.addView(cards, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
         fun heading(s: String) = TextView(l).apply { text = s; textSize = 13f; setTextColor(fg); alpha = .7f; setPadding(dp(24), dp(16), dp(24), dp(4)) }.also(column::addView)

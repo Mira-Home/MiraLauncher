@@ -80,6 +80,13 @@ class NovaTest {
     @Test fun switches() {
         file("adaptive_icon_anim" to true, "icon_normalization_shadows" to true, "dock_show_shadow" to true, "show_drop_targets" to false, "save_search_history" to true, "gesture_swipe_down_haptic" to true, "immersive_drawer_search" to true)
             .has(P.wiggle, true).has(P.iconShadow, true).has(P.edgeShadow, true).has(P.dockShadow, false).has(P.dropTargets, false).has(P.searchHistory, true).has(P.swipeVibrate, setOf("DOWN")).has(P.searchWindow, false).has(P.iconBounce, P.iconBounce.default)
+        file("drawer_isolate_tabs" to true, "desktop_indicator_drawerdock_swipe" to true, "search_app_shortcuts" to false).has(P.drawerIsolate, true).has(P.swipeArrow, true).has(P.searchShortcuts, false)
+        file("desktop_searchbar_style" to "{false:true:#ffdde2f9:1.0}:true:{APP_SEARCH}:{ASSIST}", "drawer_searchbar_style" to "{false:true:#ffdae2ff:1.0}:true:{APP_SEARCH}:").has(P.searchBarPlain, true).has(P.drawerSearchPlain, true)
+        file("folder_window_config" to "IMMERSIVE:255:#ffffffff:24:true:true:3:4:HORIZONTAL:true:true:true").has(P.folderCard, true).has(P.folderLow, true)
+        file("folder_window_config" to "WINDOW:255:#ffffffff:24:true:true:3:4:HORIZONTAL:true:false:true").has(P.folderLow, false)
+        file("nova_now" to true, "feed_page_searchbar_config" to "true:0.25:false").has(P.feedParts, P.feedParts.default + "SEARCH")
+        export("folder.window.style" to "immersive", "folder.window.card_background" to true, "folder.window.align_bottom" to true, "search.desktop_bar.monochrome" to true, "search.drawer_bar.monochrome" to true, "drawer.open.swipe_indicator" to true)
+            .has(P.folderCard, true).has(P.folderLow, true).has(P.searchBarPlain, true).has(P.drawerSearchPlain, true).has(P.swipeArrow, true)
         file("drawer_swipe_haptic" to true, "gesture_swipe_down_haptic" to true).has(P.swipeVibrate, setOf("UP", "DOWN"))
         file("theme_icon_pack" to "System:BUILTIN:com.teslacoilsw.launcher:false").has(P.iconPack, "")
         file("nova_search_inline_providers" to setOf("BRANCH", "GOOGLE")).has(P.searchCalculator, false).has(P.searchUnits, false).has(P.searchParcels, false); file("nova_search_inline_providers" to setOf("MICRO")).has(P.searchCalculator, true)
