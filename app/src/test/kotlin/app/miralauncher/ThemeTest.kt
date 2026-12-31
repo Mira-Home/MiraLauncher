@@ -294,7 +294,39 @@ class ThemeTest {
         }
     }
 
+    private fun save(name: String, b: Bitmap) { System.getenv("PICTURES")?.let { d -> File(d, "icon-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
     private fun Bitmap.map(f: (Int) -> Int) = copy(Bitmap.Config.ARGB_8888, true).also { b -> for (y in 0 until height) for (x in 0 until width) b.setPixel(x, y, f(getPixel(x, y))) }
+
+    /** Where something ends sharply, what is beside it stays as even as it was, whichever way round the tile is. It used to glow there. */
+    @Test fun nothingGlowsAlongAnEdge() {
+        val n = 200; val shape = IconShapes.path("SQUIRCLE", n.toFloat()); val q = Paint(); val edge = 110
+        // A face of many tones, with a dark coat, on a sky that hardly changes: no drawing in a few colours, and no tile.
+        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); val c = Canvas(b)
+        for (y in 0 until n) { q.color = Color.rgb(150 + y / 10, 180 + y / 20, 226); c.drawRect(0f, y.toFloat(), n.toFloat(), y + 1f, q) }
+        for (x in 0..8) for (y in 0..19) { val l = 30 + (x * 7 + y * 5) % 9 * 4; q.color = Color.rgb(l + 20, l, l + 8); c.drawRect(edge + x * 10f, y * 10f, edge + x * 10f + 10, y * 10f + 10, q) }
+        for ((tile, ink) in listOf(0xFFD8648F.toInt() to Color.WHITE, 0xFF102040.toInt() to 0xFFA6FFD9.toInt(), 0xFFDCEBDA.toInt() to 0xFF1F4436.toInt())) {
+            val g = IconStyle.glyph(b, null, null, shape, tile, ink, .7f); save("edge-${"%08X".format(tile)}", g)
+            fun light(x: Int, y: Int) = ColorUtils.calculateLuminance(g.getPixel(x, y)).toFloat()
+            val range = abs(ColorUtils.calculateLuminance(tile) - ColorUtils.calculateLuminance(ink)).toFloat()
+            for (y in listOf(60, 100, 140)) { val row = (50 until edge - 2).map { light(it, y) }; assertTrue("${Integer.toHexString(tile)}, row $y: ${row.min()} to ${row.max()} of $range", row.max() - row.min() < .06f * range); assertTrue("the coat is another tone", abs(light(80, y) - light(edge + 15, y)) > .2f * range) }
+        }
+    }
+
+    /** A grid in a few flat colours is a drawing, also if the app only has it small, so that it is soft once it is enlarged. */
+    @Test fun aGridIsADrawingHoweverSoft() {
+        fun grid(n: Int) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b); val s = n.toFloat(); val q = Paint(Paint.ANTI_ALIAS_FLAG); c.drawColor(0xFFF4F4F4.toInt()); q.color = 0xFFB4B4B4.toInt(); c.drawRect(0f, 0f, s / 3, s / 3, q); c.drawRect(s / 3, s * 2 / 3, s * 2 / 3, s, q)
+            q.color = 0xFF505050.toInt(); for (k in 1..2) { c.drawRect(s * k / 3 - s * .02f, 0f, s * k / 3 + s * .02f, s, q); c.drawRect(0f, s * k / 3 - s * .02f, s, s * k / 3 + s * .02f, q) }
+            q.style = Paint.Style.STROKE; q.strokeWidth = s * .035f; c.drawCircle(s * .84f, s / 2, s * .08f, q); c.drawCircle(s * .16f, s * .16f, s * .08f, q); c.drawLine(s / 2, s * .75f, s / 2, s * .92f, q)
+        }
+        val n = 180; val shape = IconShapes.path("SQUIRCLE", n.toFloat())
+        fun cut(small: Bitmap) = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).also { val c = Canvas(it); c.clipPath(shape); c.drawBitmap(small, null, android.graphics.Rect(0, 0, n, n), Paint(Paint.FILTER_BITMAP_FLAG)) }
+        for (size in listOf(180, 96, 72, 48)) for ((tile, ink) in listOf(0xFFD8648F.toInt() to Color.WHITE, 0xFF102040.toInt() to 0xFFA6FFD9.toInt(), 0xFFDCEBDA.toInt() to 0xFF1F4436.toInt())) {
+            val g = IconStyle.glyph(cut(grid(size)), null, null, shape, tile, ink, .7f); save("grid-$size-${"%08X".format(tile)}", g)
+            for (y in 72..108 step 4) for (x in 72..108 step 4) assertEquals("$size: plain at $x, $y", tile, g.getPixel(x, y))
+            for ((x, y) in listOf(60 to 90, 90 to 60)) assertTrue("$size: the line at $x, $y", listOf(16, 8, 0).all { abs((ink shr it and 255) - (g.getPixel(x, y) shr it and 255)) < 6 })
+        }
+    }
 
     /** The board of a game: its edge is as even as that of a tile, but hardly any of it can be seen between the fields. */
     @Test fun aPictureThatFillsTheIconKeepsItsLightAndDark() {

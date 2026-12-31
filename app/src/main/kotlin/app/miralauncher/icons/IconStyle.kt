@@ -108,7 +108,7 @@ object IconStyle {
         val even = told > .75f
         val own = back != null
         if (!own && solid < .5f * px.size) return Parts(FloatArray(px.size) { Color.alpha(px[it]) / 255f }, null, false)
-        val plain = if (own || even) null else same("plain") { common(px) }
+        val plain = if (own || even) null else same("plain") { common(px, w) }
         if (!own && !even && plain == null) return photo(px, rim)
         val off = IntArray(px.size) { i -> if (Color.alpha(px[i]) < 128) 0 else apart(px[i], if (own && Color.alpha(back[i]) > 200) back[i] else plain ?: ground?.at((i % w).toFloat() / w - .5f, (i / w).toFloat() / h - .5f) ?: rim) }
         // A picture that fills the whole icon can have an even edge too. A tile can be seen around the picture on it.
@@ -135,10 +135,15 @@ object IconStyle {
      * What a drawing in a few flat colours is on, even if parts of it go beyond the edge of the icon, as the lines of a grid do: the colour that
      * at least half of it has. Null for anything else.
      */
-    private fun common(px: IntArray): Int? {
-        if (few(px, FloatArray(px.size) { Color.alpha(px[it]) / 255f }) < DRAWN) return null; val solid = px.filter { Color.alpha(it) > 200 }
-        val most = solid.groupBy { it shr 12 and 0xF00 or (it shr 8 and 0xF0) or (it shr 4 and 0xF) }.maxBy { it.value.size }.value.let { l -> mean(l) }
-        return most.takeIf { c -> solid.count { apart(it, c) <= UNEVEN } >= .5f * solid.size }
+    private fun common(px: IntArray, w: Int): Int? {
+        val solid = px.indices.filter { Color.alpha(px[it]) > 200 }; val by = maxOf(1, w / 60)
+        // Where one colour goes over into another says nothing about how many there are. There is a lot of that in an icon that was enlarged.
+        fun between(i: Int): Boolean { val x = i % w; val y = i / w
+            return x >= by && x < w - by && apart(px[i - by], px[i + by]) > 2 * UNEVEN || y >= by && y < px.size / w - by && apart(px[i - by * w], px[i + by * w]) > 2 * UNEVEN }
+        val even = solid.filter { !between(it) }; if (even.size < .5f * solid.size) return null
+        val part = FloatArray(px.size); for (i in even) part[i] = 1f; if (few(px, part) < DRAWN) return null
+        val most = even.groupBy { px[it].let { c -> c shr 12 and 0xF00 or (c shr 8 and 0xF0) or (c shr 4 and 0xF) } }.maxBy { it.value.size }.value.let { l -> mean(l.map { px[it] }) }
+        return most.takeIf { c -> even.count { apart(px[it], c) <= UNEVEN } >= .5f * even.size }
     }
 
     /** What is further from the edge of the icon than a line along it would be. */
@@ -372,21 +377,49 @@ object IconStyle {
      * [a]: how much of the ink there is at each point. [solid]: how much of the point there is at all, which comes out with it.
      */
     private fun lean(a: FloatArray, solid: FloatArray, w: Int): FloatArray {
-        val broad = FloatArray(a.size) { a[it] * solid[it] }; val near = solid.copyOf(); val r = maxOf(1, w / 26)
-        repeat(2) { smooth(broad, w, r); smooth(near, w, r) }
-        for (i in broad.indices) broad[i] = if (near[i] > .001f) (broad[i] / near[i]).coerceIn(0f, 1f) else 0f
+        val r = maxOf(1, w / 26); val near = solid.copyOf(); repeat(2) { smooth(near, w, r) }
+        /** What there is of [x] around each point. */
+        fun around(x: (Int) -> Float) = FloatArray(a.size) { x(it) * solid[it] }.also { o -> repeat(2) { smooth(o, w, r) }; for (i in o.indices) o[i] = if (near[i] > .001f) o[i] / near[i] else 0f }
+        // Where it is about even, the broad tone is the mean around a point. Where something ends sharply, it ends there too: a mean of both sides would leave a glow along the edge.
+        val mean = around { a[it] }; val square = around { a[it] * a[it] }
+        val ends = FloatArray(a.size) { val by = (square[it] - mean[it] * mean[it]).coerceAtLeast(0f); by / (by + SHARP) }
+        val keeps = same("keeps") { around { ends[it] } }; val level = same("level") { around { mean[it] * (1 - ends[it]) } }
+        val broad = FloatArray(a.size) { (keeps[it] * a[it] + level[it]).coerceIn(0f, 1f) }
         // Where there is much that is fine, it needs room to both sides, or a pale word on a pale tile would be gone.
-        val fine = FloatArray(a.size) { abs(a[it] - broad[it]) * solid[it] }; repeat(2) { smooth(fine, w, r) }
-        return leant(a, solid, same("broad") { broad }, same("fine") { fine })
+        return leant(a, solid, broad, same("wide") { wide(a, w, maxOf(1, w / THIN)) }, same("fine") { FloatArray(a.size) { abs(a[it] - broad[it]) * solid[it] }.also { o -> repeat(2) { smooth(o, w, r) } } })
     }
-    private fun leant(a: FloatArray, solid: FloatArray, broad: FloatArray, fine: FloatArray): FloatArray {
+    /** How much the light has to differ around a point, squared, for something to end there. */
+    private const val SHARP = .01f
+    private fun leant(a: FloatArray, solid: FloatArray, broad: FloatArray, wide: FloatArray, fine: FloatArray): FloatArray {
         val many = DoubleArray(1024); var all = 0.0
         for (i in a.indices) { many[(broad[i] * 1023).toInt()] += solid[i].toDouble(); all += solid[i] }
         // The more there is of the other colour, the more it takes. One that leans that way by itself stays as it is.
-        var low = 1.0; var high = 4.0
+        var low = 1.0; var high = MOST
         repeat(12) { val by = (low + high) / 2; if ((0..1023).sumOf { many[it] * (it / 1023.0).pow(by) } > all / 3) low = by else high = by }
         val curve = FloatArray(1024) { (it / 1023.0).pow(low).toFloat() }
-        return FloatArray(a.size) { (maxOf(curve[(broad[it] * 1023).toInt()], minOf(broad[it], 1.6f * fine[it])) + 1.3f * (a[it] - broad[it])).coerceIn(0f, 1f) * solid[it] }
+        return FloatArray(a.size) {
+            val v = (maxOf(curve[(broad[it] * 1023).toInt()], minOf(broad[it], 1.6f * fine[it])) + 1.3f * (a[it] - broad[it])).coerceIn(0f, 1f)
+            // Writing, or the leaves of a tree, are not to go under with what they are on.
+            (v + (a[it] - wide[it]).coerceIn(0f, 1f) * (1 - v)) * solid[it]
+        }
+    }
+    /** More than this, and what is dark on grey would be gone with it. */
+    private const val MOST = 2.5
+    /** Which part of an icon is thin. */
+    private const val THIN = 40
+
+    /** [a] without what is bright and thinner than about twice [r]. The edges of all else stay where they are. */
+    private fun wide(a: FloatArray, w: Int, r: Int): FloatArray {
+        val h = a.size / w; var from = a.copyOf(); var to = FloatArray(a.size)
+        fun go(least: Boolean, across: Boolean) {
+            for (y in 0 until h) for (x in 0 until w) {
+                var v = from[y * w + x]; val at = if (across) x else y; val n = if (across) w else h; val step = if (across) 1 else w; val i = y * w + x
+                for (k in maxOf(-r, -at)..minOf(r, n - 1 - at)) { val o = from[i + k * step]; if (if (least) o < v else o > v) v = o }
+                to[i] = v
+            }
+            val x = from; from = to; to = x
+        }
+        go(true, true); go(true, false); go(false, true); go(false, false); return from
     }
 
     /** Each point becomes the mean of those up to [r] away, first along the rows, then along the columns. */
