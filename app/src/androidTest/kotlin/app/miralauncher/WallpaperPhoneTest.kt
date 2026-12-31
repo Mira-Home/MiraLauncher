@@ -19,10 +19,11 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import app.miralauncher.alive.Film
 import app.miralauncher.alive.MovingPaper
+import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.P
 import app.miralauncher.service.ActionService
-import app.miralauncher.settings.Alive
+import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.ui.LauncherActivity
 import org.junit.After
@@ -98,18 +99,23 @@ class WallpaperPhoneTest {
 
     /** Makes Mira's own live wallpaper the present one. */
     private fun hang() {
+        if (Build.VERSION.SDK_INT < 29) app.startActivity(Film.ask(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        confirm(); home(); Thread.sleep(3000)
+    }
+    /** What the button on Android's own screen does. */
+    private fun confirm() {
         // Only Android's own screen may do this, or the shell, which lends that to nobody before Android 10. There, the screen is used as by hand.
         val it = ComponentName(app, MovingPaper::class.java)
         if (Build.VERSION.SDK_INT >= 29) {
             eyes.adoptShellPermissionIdentity("android.permission.SET_WALLPAPER_COMPONENT")
             try { WallpaperManager::class.java.getMethod("setWallpaperComponent", ComponentName::class.java).invoke(m, it) } finally { eyes.dropShellPermissionIdentity() }
         } else {
-            app.startActivity(Alive.set(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); fun button(name: String) = By.text(Pattern.compile("$name.*", Pattern.CASE_INSENSITIVE))
+            fun button(name: String) = By.text(Pattern.compile("$name.*", Pattern.CASE_INSENSITIVE))
             val set = device.wait(Until.findObject(button("set wallpaper")), 15_000); if (set == null) screen("failed-chooser"); assertNotNull("Android's screen has no button", set); set.click()
             // Some ask where to.
             device.wait(Until.findObject(button("home screen")), 4_000)?.click()
         }
-        wait("it is not the wallpaper") { Film.on(app) }; home(); Thread.sleep(3000)
+        wait("it is not the wallpaper") { Film.on(app) }
     }
     /** Android turns this down by itself while tests run. */
     private fun moving(f: () -> Unit) {
@@ -135,6 +141,30 @@ class WallpaperPhoneTest {
             assertTrue("the glass stands still: $n of ${was.size}", n > was.size / 10)
             onMain { app.prefs[P.glass] = false; app.changed() }; wait("it looks although there is no glass") { !app.backdrop.watches && behind() == null }
         }
+    }
+
+    /** A theme brings its wallpaper moving. Android asks about that once, on its own screen, and whoever says no there gets the same as a picture. */
+    @Test fun aThemeBringsItsWallpaperMoving() {
+        assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
+        val asked = File(app.filesDir, "asked-wallpaper"); val themes = Themes(app)
+        fun inMira() = onMain { ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).any { it is ImportActivity } }
+        fun use(id: String) {
+            app.startActivity(Intent(app, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_READY, "${themes.ready().indexOfFirst { it.id == id }}").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            val button = By.text(app.str(R.string.theme_apply)); assertTrue(device.wait(Until.hasObject(By.text(app.str(R.string.page_themes))), 15_000)); device.waitForIdle()
+            for (i in 0 until 8) { if (device.hasObject(button)) break; device.swipe(device.displayWidth / 2, device.displayHeight * 8 / 10, device.displayWidth / 2, device.displayHeight * 4 / 10, 40); device.waitForIdle() }
+            if (!device.hasObject(button)) screen("failed-theme-$id"); device.findObject(button).click()
+        }
+        fun back() { for (i in 0 until 4) { device.pressBack(); for (n in 0 until 15) { if (inMira()) return; Thread.sleep(200) } }; screen("failed-back"); fail("not back in Mira") }
+        try {
+            val was = m.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+            use("mira.glass"); wait("Android does not ask") { asked.exists() && !inMira() }; Thread.sleep(4000); screen("asked"); assertEquals("nothing is hung before the answer", was, m.getWallpaperId(WallpaperManager.FLAG_SYSTEM))
+            back(); wait("no picture although the answer was no") { !asked.exists() && m.getWallpaperId(WallpaperManager.FLAG_SYSTEM) != was }; assertFalse(Film.on(app))
+            use("mira.glass"); wait("Android does not ask again") { asked.exists() && !inMira() }; Thread.sleep(2000); confirm(); if (!inMira()) back()
+            wait("it has not noticed") { !asked.exists() }; Thread.sleep(4000); assertEquals("it moves, and stays", Wallpapers.GLASS, Film.shown(app))
+            use("mira.lagoon"); wait("the next one does not come by itself") { Film.shown(app) == Wallpapers.LAGOON }; assertTrue("Android asks once more", inMira()); assertFalse(asked.exists())
+            home(); Thread.sleep(3000); val still = Wallpapers.forScreen(app, Wallpapers.LAGOON); val b = screen("theme-lagoon"); val p = still.getPixel(still.width / 2, still.height / 8); val q = b.getPixel(b.width / 2, b.height / 8)
+            assertTrue("${Integer.toHexString(p)} ${Integer.toHexString(q)}", listOf(16, 8, 0).all { abs((p shr it and 255) - (q shr it and 255)) < 60 })
+        } finally { onMain { themes.undo() } }
     }
 
     /** Mira's own live wallpaper moves, stands still in battery saver, and shows another as soon as it is chosen. */

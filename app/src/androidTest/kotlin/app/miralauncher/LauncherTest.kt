@@ -87,7 +87,7 @@ class LauncherTest {
     private fun gone(name: String) = assertTrue("$name is still on screen", device.wait(Until.gone(By.desc(name)), LONG))
     private fun text(id: Int) = ins.targetContext.getString(id)
 
-    private fun drag(from: Point, to: Point) {
+    private fun drag(from: Point, to: Point, steps: Int = 60, pause: Long = 5) {
         val began = android.os.SystemClock.uptimeMillis()
         fun touch(action: Int, x: Float, y: Float) = android.view.MotionEvent.obtain(began, android.os.SystemClock.uptimeMillis(), action, x, y, 0).let { e ->
             e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
@@ -96,7 +96,7 @@ class LauncherTest {
         touch(android.view.MotionEvent.ACTION_DOWN, from.x.toFloat(), from.y.toFloat())
         // Moving before the long press is over is a swipe, not a drag. Whoever waits that long must be able to drag at once.
         Thread.sleep(android.view.ViewConfiguration.getLongPressTimeout() + 50L)
-        for (i in 1..60) { touch(android.view.MotionEvent.ACTION_MOVE, from.x + (to.x - from.x) * i / 60f, from.y + (to.y - from.y) * i / 60f); Thread.sleep(5) }
+        for (i in 1..steps) { touch(android.view.MotionEvent.ACTION_MOVE, from.x + (to.x - from.x) * i / steps.toFloat(), from.y + (to.y - from.y) * i / steps.toFloat()); Thread.sleep(pause) }
         touch(android.view.MotionEvent.ACTION_UP, to.x.toFloat(), to.y.toFloat())
         device.waitForIdle(); Thread.sleep(700)
     }
@@ -229,6 +229,19 @@ class LauncherTest {
             assertEquals(if (from == "Wikipedia") "WIKIPEDIA" else if (main == "GOOGLE") "GOOGLE" else "DUCKDUCKGO", main)
         }
         assertEquals("the others stay in order", listOf("WIKIPEDIA", "DUCKDUCKGO", "GOOGLE"), app.prefs[P.searchOrder].lines().filter { it in setOf("WIKIPEDIA", "DUCKDUCKGO", "GOOGLE") })
+    }
+
+    /** The finger is there before the list has made room, and goes further than the list does. */
+    @Test fun aFastFingerTakesTheRowAlong() {
+        ins.targetContext.startActivity(Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "search_engines").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        see(By.text("Google")); device.waitForIdle(); val x = on(By.res(ins.targetContext.packageName, "sort_handle")) { it.visibleCenter.x }
+        fun y(name: String) = on(By.text(name)) { it.visibleCenter.y }
+        val end = y("Google") - h / 12
+        for (steps in listOf(1, 2, 3, 5, 8)) for (name in listOf("Wikipedia", "DuckDuckGo")) {
+            drag(Point(x, y(name)), Point(x, end), steps, 8); device.waitForIdle()
+            assertEquals("$name in $steps steps\n${screen()}", name.uppercase(), app.prefs[P.searchProvider])
+            val high = y(text(R.string.suggestions)); assertEquals("only one is above the others", listOf(name), listOf("Google", "DuckDuckGo", "Wikipedia").filter { y(it) < high })
+        }
     }
 
     @Test fun fromSettingsToTheRealThingAndBack() {
