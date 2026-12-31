@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        include: [{ part: "hang fill old", api: 35 }, { part: "hang fill new", api: 35 }, { part: "hang fill new", api: 33 }, { part: "hang 1", api: 35 }, { part: "hang 2", api: 35 }, { part: "hang 3", api: 35 }, { part: "hang 4", api: 35 }, { part: "hang glass 1", api: 35 }, { part: "hang glass 2", api: 35 }, { part: "hang glass 1", api: 36 }, { part: "hang glass 1", api: 33 }]
+        include: [{ part: "hang fill old", api: 35 }, { part: "hang fill old", api: 33 }, { part: "hang fill old", api: 36 }, { part: "hang fill new", api: 35 }, { part: "hang fill new", api: 33 }, { part: "hang fill new", api: 28 }]
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:

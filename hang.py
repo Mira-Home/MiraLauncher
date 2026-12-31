@@ -9,7 +9,7 @@ log = open('out/hang.txt', 'w')
 def say(*a): print(*a, flush=True); print(*a, file=log, flush=True)
 adb('root'); time.sleep(4); adb('wait-for-device'); say(adb('install', '-r', '-g', apk).strip(), adb('install', '-r', '-g', 'tests.apk').strip()); sh('logcat -G 8M')
 if 'fill' in part:
-    for i in range(3): say(part, sh(f'am instrument -w -e class {P}.WallpaperPhoneTest#aWallpaperThatWaitsStopsNothingElse {P}.test/androidx.test.runner.AndroidJUnitRunner', t=180)[-900:])
+    for i in range(3): say(part, sh(f'am instrument -w -e class {P}.WallpaperPhoneTest#aWallpaperThatWaitsStopsNothingElse {P}.test/androidx.test.runner.AndroidJUnitRunner', t=240)[-900:], sh('logcat -d -s MiraHang')[-400:])
     sys.exit()
 begin = time.time(); hung = runs = 0
 while time.time() - begin < 38 * 60:
