@@ -12,6 +12,7 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 
 /** How the tabs of the drawer show which of them is open, by the value of [app.miralauncher.model.P.drawerTabStyle]. */
 object Tabs {
@@ -46,6 +47,8 @@ object Tabs {
         private val ink = Look.textOn(bg)
         /** A bubble of glass has what is behind it in it, and so the same words on it as there are beside it. */
         private val glass = if (style == "BUBBLE" && look.glassy(GLASS)) look.panel(if (ink == Color.WHITE) GLASS else 0x99FFFFFF.toInt(), c.dp(22 - EDGE).toFloat()) else null
+        /** Small words need more than the edge of a button does: white is hard to read on Mira's own orange. */
+        private val inside = Look.textOn(accent).let { if (ColorUtils.calculateContrast(it, accent or Color.BLACK) >= 3) it else Look.textOn(Color.WHITE) }
         private val mark = Mark(c, style, accent, resources.displayMetrics.density, glass)
         init {
             text = title; textSize = 14f; isAllCaps = style == "CLASSIC"; gravity = Gravity.CENTER; maxLines = 1
@@ -56,7 +59,7 @@ object Tabs {
         }
         fun isNow(on: Boolean) {
             mark.on = on; isSelected = on; paint.isFakeBoldText = on; alpha = if (on) 1f else .55f
-            setTextColor(if (on && style == "BUBBLE" && glass == null) Look.textOn(accent) else ink); invalidate()
+            setTextColor(if (on && style == "BUBBLE" && glass == null) inside else ink); invalidate()
         }
     }
     private const val SIDE = 4

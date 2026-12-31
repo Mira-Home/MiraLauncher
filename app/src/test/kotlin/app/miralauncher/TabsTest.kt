@@ -58,7 +58,9 @@ class TabsTest {
     @Test fun wordsOnABubbleCanBeRead() {
         for (n in listOf("Lagoon", "Neon", "Blossom", "Chalk", "Retro")) { Themes(app).apply(Themes(app).ready().first { t -> t.name == n }.first)
             val look = Look(app, p); val bg = look.seen(look.drawer); val t = Tabs.Tab(app, "Aa", "BUBBLE", bg, Shades.accent(app, bg), look)
-            if (!p[P.glass]) { t.isNow(true); assertTrue(n, androidx.core.graphics.ColorUtils.calculateContrast(t.currentTextColor, t.accent or 0xFF000000.toInt()) >= 2.5); t.isNow(false); assertEquals(Look.textOn(bg), t.currentTextColor) } }
+            if (!p[P.glass]) { t.isNow(true); assertTrue(n, androidx.core.graphics.ColorUtils.calculateContrast(t.currentTextColor, t.accent or 0xFF000000.toInt()) >= 3); t.isNow(false); assertEquals(Look.textOn(bg), t.currentTextColor) } }
+        // Mira's own orange, a pale and a dark one.
+        p.sp.edit().clear().commit(); for (accent in listOf(Shades.ORANGE, 0xFFFFD0B0.toInt(), 0xFF9C4A00.toInt())) Tabs.Tab(app, "Aa", "BUBBLE", Color.WHITE, accent, Look(app, p)).let { t -> t.isNow(true); assertTrue(Integer.toHexString(accent), androidx.core.graphics.ColorUtils.calculateContrast(t.currentTextColor, accent) >= 3) }
     }
 
     @Test fun theQuestionShowsEachStyle() {
