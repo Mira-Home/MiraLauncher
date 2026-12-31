@@ -172,7 +172,12 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = !s.bar.dark
         return true
     }
-    private val anew = Runnable { if (!isFinishing && !isDestroyed) recreate() }
+    private val anew = Runnable { again() }
+    /** Starts anew in its present colours. Only the page in front does: one that something else is opening over does so when it is back, see [onResume]. */
+    private fun again() { if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) recreate() }
+
+    /** What is asked over this page. It goes when the page does, or its window would stay behind without anyone to answer to. */
+    internal val asked = LinkedHashSet<Dialog>()
 
     /** Android puts a text on the side where its own script begins. Among Arabic lines, an English name belongs with them, and the other way round. */
     private fun inLine(v: View) {
@@ -184,7 +189,7 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
         v.gravity = Gravity.CENTER; v.gravity = side
     }
 
-    override fun onDestroy() { App.of(this).prefs.sp.unregisterOnSharedPreferenceChangeListener(this); super.onDestroy() }
+    override fun onDestroy() { asked.toList().forEach { if (it.isShowing) it.dismiss() }; asked.clear(); App.of(this).prefs.sp.unregisterOnSharedPreferenceChangeListener(this); super.onDestroy() }
 
     override fun onStart() { super.onStart(); open++; Shelf.entered() }
     /** One page starts before the other stops, so there is none left only when the user has gone elsewhere. */
@@ -193,7 +198,7 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
 
     // Something set on this page or, before it came back, on another.
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) { window.decorView.run { removeCallbacks(check); post(check) } }
-    private val check = Runnable { if (!isFinishing && !isDestroyed && colours(this) != shades) recreate() }
+    private val check = Runnable { if (!isFinishing && !isDestroyed && colours(this) != shades) again() }
     override fun onResume() { super.onResume(); App.of(this).turn(); window.decorView.post(check) }
 }
 
@@ -217,7 +222,7 @@ fun Context.colorOf(attr: Int): Int {
 
 /** A question of the settings, in their colours. */
 class Question(c: Context) : AlertDialog.Builder(c) {
-    override fun create() = super.create().also { it.shade() }
+    override fun create() = super.create().also { d -> d.shade(); context.screen?.asked?.run { removeAll { !it.isShowing }; add(d) } }
 }
 
 /** Gives a dialog the colours of the screen below it. */

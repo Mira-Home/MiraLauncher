@@ -153,6 +153,11 @@ class StudioTest {
         page("themes_studio") { a -> val f = a.supportFragmentManager.findFragmentById(android.R.id.content) as androidx.preference.PreferenceFragmentCompat; val x = (0 until f.preferenceScreen.preferenceCount).map(f.preferenceScreen::getPreference).filterIsInstance<androidx.preference.ListPreference>().first { it.title == "Start from" }
             x.callChangeListener(x.entryValues[x.entries.indexOf("Lagoon")]); assertEquals("some.pack", app.prefs[P.iconPack]); assertEquals(t.settings[P.drawerColor.key], app.prefs[P.drawerColor]); assertEquals(t.settings[P.iconTile.key], app.prefs[P.iconTile]) }
         Past.of(app).undo(); assertEquals(was, state()) }
+    /** A page that starts anew takes what it asked with it, and one that is covered waits until it is seen again. */
+    @Test fun aPageThatStartsAnewLeavesNoQuestionBehind() { phone(); ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes_studio")).use { s -> settle(); var first: SettingsScreen? = null
+        s.onActivity { first = it; row(it, "Color palette") }; settle(); val asked = org.robolectric.shadows.ShadowDialog.getLatestDialog(); assertTrue(asked.isShowing)
+        s.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); app.prefs[P.nightMode] = "ALWAYS"; settle(); assertFalse("it is covered", first!!.isDestroyed); assertTrue(asked.isShowing)
+        s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); settle(); assertTrue(first!!.isDestroyed); assertFalse(asked.isShowing) } }
     @Test fun theIconShapeIsInTheStudio() { Looks.LEATHER.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; page("icons_studio") { a -> assertTrue("Icon shape" in names(a)); a.picture("studio-shape") }; app.prefs[P.studioTile] = "NONE"; page("icons_studio") { a -> assertFalse("there is nothing that has it", "Icon shape" in names(a)) } }
     private fun names(a: SettingsScreen): List<String> { val f = a.supportFragmentManager.findFragmentById(android.R.id.content) as androidx.preference.PreferenceFragmentCompat; fun all(g: androidx.preference.PreferenceGroup): List<String> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) all(it) else listOf(it.title.toString()) }
         return all(f.preferenceScreen) }

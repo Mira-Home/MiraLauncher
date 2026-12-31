@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.core.graphics.createBitmap
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -198,11 +199,13 @@ class WallpaperPhoneTest {
     @Test fun theListOfWallpapersMoves() = withAnimations {
         assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
         app.startActivity(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        val title = By.text(app.str(R.string.wallpaper_moving)); assertTrue(device.wait(Until.hasObject(By.pkg(app.packageName).depth(0)), 15_000)); device.waitForIdle()
+        assertTrue(device.wait(Until.hasObject(By.pkg(app.packageName).depth(0)), 15_000)); device.waitForIdle()
         fun list(v: View): RecyclerView? = if (v is RecyclerView) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { list(g.getChildAt(it)) } }
         val rows = onMain { list(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single { it is SettingsScreen }.window.decorView)!! }
         fun to(n: Int) { onMain { (rows.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(n, 0) }; device.waitForIdle() }
-        val n = (0 until onMain { rows.adapter!!.itemCount }).firstOrNull { to(it); device.hasObject(title) }; if (n == null) screen("failed-tiles"); to(n!! + 1); Thread.sleep(4000)
+        // Asked of the page itself: what Android tells of a page that has just been scrolled can be of a moment ago.
+        val words = app.str(R.string.wallpaper_moving); fun said(v: View): Boolean = (v as? TextView)?.text?.toString() == words || v is ViewGroup && (0 until v.childCount).any { said(v.getChildAt(it)) }
+        val n = (0 until onMain { rows.adapter!!.itemCount }).firstOrNull { to(it); onMain { said(rows) } }; if (n == null) screen("failed-tiles"); to(n!! + 1); Thread.sleep(4000)
         // Whatever the size of the screen, some of them are in this part of it.
         fun part(a: Bitmap, b: Bitmap) = moved(a, b, a.height / 4, a.height * 9 / 10)
         val a = screen("tiles"); Thread.sleep(1500); val runs = part(a, screen("tiles-later")); assertTrue("they do not move: $runs", runs > .01f)
