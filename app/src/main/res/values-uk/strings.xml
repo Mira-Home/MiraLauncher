@@ -444,7 +444,8 @@
     <string name="icon_pack">Набір значків</string>
     <string name="icon_frames">Як узгодити з набором</string>
     <string name="frame_fill">Збільшити, щоб заповнити рамку</string>
-    <string name="frames_none_note">У вашому наборі значків немає рамок. Із ним щось змінює лише заповнення з урахуванням вмісту. На зображеннях показано приклад рамки.</string>
+    <string name="frame_without">Як без набору значків</string>
+    <string name="frames_none_note">У вашому наборі значків немає рамок, тому є лише ці два способи.</string>
     <string name="frame_none">Немає, крім старих значків</string>
     <string name="frame_match">Заливка одним кольором</string>
     <string name="frame_pack">Власна рамка набору значків</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Стиль вкладок</string>
     <string name="tab_plain">Простий</string>
     <string name="tab_classic">Класичний, з підкресленням</string>
+    <string name="tab_line">Коротка лінія</string>
+    <string name="tab_bubble">Бульбашка</string>
+    <string name="tab_dot">Крапка</string>
     <string name="search_original">Показувати початкові назви перейменованих додатків</string>
     <string name="search_original_about">Якщо вимкнено, перейменовані додатки мають назви, які ви їм дали. Пошук у будь-якому разі знаходить їх за обома назвами</string>
     <string name="include_phone">Включати налаштування телефона</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Головний додаток за умовчанням</string>
     <string name="theme_widgets">Оформити віджети під тему</string>
     <string name="theme_wallpaper">Установити й шпалери</string>
+    <string name="theme_moves">Рухомі шпалери</string>
+    <string name="theme_moves_about">Android один раз попросить вас це підтвердити. Вони рухаються, лише поки ви можете їх бачити.</string>
     <string name="theme_wallpaper_about">Скасування не поверне теперішні шпалери. На заблокованому екрані залишаються свої.</string>
     <string name="theme_own_icon_shape">Залишити мою форму значків</string>
     <string name="theme_own_folder_shape">Залишити мою форму папок</string>

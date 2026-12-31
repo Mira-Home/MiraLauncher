@@ -444,7 +444,8 @@
     <string name="icon_pack">Icoonpakket</string>
     <string name="icon_frames">Hoe iconen bij het pakket passen</string>
     <string name="frame_fill">Vergroot om het kader te vullen</string>
-    <string name="frames_none_note">Je icoonpakket heeft geen kaders. Daarmee maakt alleen de vulling op basis van de inhoud verschil. De afbeeldingen tonen een voorbeeldkader.</string>
+    <string name="frame_without">Hetzelfde als zonder icoonpakket</string>
+    <string name="frames_none_note">Je icoonpakket heeft geen kaders, dus zijn er alleen deze twee manieren.</string>
     <string name="frame_none">Geen, behalve rond oudere iconen</string>
     <string name="frame_match">Effen vulkleur</string>
     <string name="frame_pack">Het kader van het icoonpakket zelf</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Tabbladstijl</string>
     <string name="tab_plain">Eenvoudig</string>
     <string name="tab_classic">Klassiek, onderstreept</string>
+    <string name="tab_line">Korte lijn</string>
+    <string name="tab_bubble">Bubbel</string>
+    <string name="tab_dot">Stip</string>
     <string name="search_original">Oorspronkelijke namen van hernoemde apps tonen</string>
     <string name="search_original_about">Als dit uit staat, hebben hernoemde apps de namen die jij ze hebt gegeven. Zoeken vindt ze hoe dan ook op beide namen</string>
     <string name="include_phone">Telefooninstellingen meenemen</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Standaard startscherm-app</string>
     <string name="theme_widgets">Widgets laten passen bij het thema</string>
     <string name="theme_wallpaper">Ook de achtergrondfoto instellen</string>
+    <string name="theme_moves">Bewegende achtergrond</string>
+    <string name="theme_moves_about">Android vraagt je één keer om dit te bevestigen. Hij beweegt alleen als je hem kunt zien.</string>
     <string name="theme_wallpaper_about">Ongedaan maken kan je huidige achtergrondfoto niet terugbrengen. Het vergrendelscherm houdt zijn eigen foto.</string>
     <string name="theme_own_icon_shape">Mijn icoonvorm behouden</string>
     <string name="theme_own_folder_shape">Mijn mapvorm behouden</string>

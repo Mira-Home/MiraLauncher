@@ -30,9 +30,14 @@ lines that were added since the one before it, and a release lists all of its se
   for the app of that service, even if you don't have the app.
 - Glass moves along with Mira's own moving wallpapers and with a GIF or WebP of yours. Videos and live wallpapers from other apps can't be seen through glass while they move.
 - Mira is there when a photo app asks what to use a picture as. You see it behind your icons first.
+- Four more styles for the tabs of the app drawer: a short line, a bubble, an outline and a dot. You choose the style and the position from small pictures of them.
+  If you import from Nova and had the bubble there, you have it here too.
 
 ### Changed
 
+- Mira's own themes bring their wallpaper moving, if there is a moving one. Android asks you once to confirm that. If you would rather have it stand still, untick
+  "Animated wallpaper" on the page of the theme.
+- "Icons not in the pack" shows icons at the top that look different with each choice. If your icon pack has no frames, you see only the two choices that make a difference.
 - Other places to search are a grid of icons, like the apps above them. The app store is the first of them instead of having a place of its own. There is one line at
   first, and "More" opens the rest.
 - An address of your own for the web search is a search engine like any other now. Yours has moved into the list.

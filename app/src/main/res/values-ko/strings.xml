@@ -444,7 +444,8 @@
     <string name="icon_pack">아이콘 팩</string>
     <string name="icon_frames">팩에 맞추는 방법</string>
     <string name="frame_fill">프레임을 채우도록 확대</string>
-    <string name="frames_none_note">사용 중인 아이콘 팩에는 프레임이 없습니다. 이 팩에서는 내용 인식 채우기만 변화를 줍니다. 그림은 프레임의 예입니다.</string>
+    <string name="frame_without">아이콘 팩이 없을 때와 동일</string>
+    <string name="frames_none_note">사용 중인 아이콘 팩에는 프레임이 없으므로 이 두 가지 방법만 있습니다.</string>
     <string name="frame_none">없음(오래된 아이콘 제외)</string>
     <string name="frame_match">한 가지 색으로 채우기</string>
     <string name="frame_pack">아이콘 팩의 자체 프레임</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">탭 스타일</string>
     <string name="tab_plain">단순</string>
     <string name="tab_classic">클래식, 밑줄 있음</string>
+    <string name="tab_line">짧은 선</string>
+    <string name="tab_bubble">말풍선</string>
+    <string name="tab_dot">점</string>
     <string name="search_original">이름을 바꾼 앱의 원래 이름 표시</string>
     <string name="search_original_about">끄면 이름을 바꾼 앱이 직접 지은 이름으로 표시됩니다. 어느 쪽이든 두 이름 모두로 검색할 수 있습니다</string>
     <string name="include_phone">휴대전화 설정 포함</string>
@@ -642,6 +646,8 @@
     <string name="access_home">기본 홈 앱</string>
     <string name="theme_widgets">위젯도 테마에 맞추기</string>
     <string name="theme_wallpaper">배경화면도 설정</string>
+    <string name="theme_moves">움직이는 배경화면</string>
+    <string name="theme_moves_about">Android에서 한 번 확인을 요청합니다. 볼 수 있을 때만 움직입니다.</string>
     <string name="theme_wallpaper_about">실행취소해도 현재 배경화면은 되돌아오지 않습니다. 잠금 화면 배경화면은 그대로 유지됩니다.</string>
     <string name="theme_own_icon_shape">내 아이콘 모양 유지</string>
     <string name="theme_own_folder_shape">내 폴더 모양 유지</string>

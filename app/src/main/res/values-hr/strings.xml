@@ -444,7 +444,8 @@
     <string name="icon_pack">Paket ikona</string>
     <string name="icon_frames">Način usklađivanja s paketom</string>
     <string name="frame_fill">Povećano da ispuni okvir</string>
-    <string name="frames_none_note">Vaš paket ikona nema okvire. Uz njega samo ispuna prema sadržaju nešto mijenja. Slike prikazuju primjer okvira.</string>
+    <string name="frame_without">Isto kao bez paketa ikona</string>
+    <string name="frames_none_note">Vaš paket ikona nema okvire, pa postoje samo ova dva načina.</string>
     <string name="frame_none">Ništa, osim oko starijih ikona</string>
     <string name="frame_match">Ispuna jednom bojom</string>
     <string name="frame_pack">Vlastiti okvir paketa ikona</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Stil kartica</string>
     <string name="tab_plain">Obično</string>
     <string name="tab_classic">Klasično, podcrtano</string>
+    <string name="tab_line">Kratka crta</string>
+    <string name="tab_bubble">Mjehurić</string>
+    <string name="tab_dot">Točka</string>
     <string name="search_original">Prikaži izvorne nazive preimenovanih aplikacija</string>
     <string name="search_original_about">Kad je isključeno, preimenovane aplikacije imaju nazive koje ste im dali. Pretraživanje ih u svakom slučaju pronalazi po oba naziva</string>
     <string name="include_phone">Uključi postavke telefona</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Zadana aplikacija početnog zaslona</string>
     <string name="theme_widgets">Uskladi widgete s temom</string>
     <string name="theme_wallpaper">Postavi i pozadinsku sliku</string>
+    <string name="theme_moves">Animirana pozadinska slika</string>
+    <string name="theme_moves_about">Android vas jednom pita da to potvrdite. Pomiče se samo dok je možete vidjeti.</string>
     <string name="theme_wallpaper_about">Poništavanje ne može vratiti sadašnju pozadinsku sliku. Zaključani zaslon zadržava svoju.</string>
     <string name="theme_own_icon_shape">Zadrži moj oblik ikona</string>
     <string name="theme_own_folder_shape">Zadrži moj oblik mapa</string>

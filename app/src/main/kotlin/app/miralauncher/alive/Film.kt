@@ -42,6 +42,8 @@ object Film {
     private fun part(c: Context) = ComponentName(c, MovingPaper::class.java)
     /** Whether Mira's live wallpaper is the present one. */
     fun on(c: Context) = Alive.now(c) == part(c)
+    /** Which of the painted ones moves behind the icons now, if any. */
+    fun shown(c: Context) = if (on(c)) now(c).painted else null
     /** Android's own screen, where the user turns on Mira's live wallpaper. That is only needed once. */
     fun ask(c: Context) = Alive.set(part(c))
 

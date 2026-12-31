@@ -444,7 +444,8 @@
     <string name="icon_pack">Gói biểu tượng</string>
     <string name="icon_frames">Cách làm cho hợp với gói</string>
     <string name="frame_fill">Phóng to để lấp đầy khung</string>
-    <string name="frames_none_note">Gói biểu tượng của bạn không có khung. Với gói này, chỉ tính năng lấp đầy theo nội dung mới tạo ra khác biệt. Hình ảnh cho thấy một khung ví dụ.</string>
+    <string name="frame_without">Giống như khi không có gói biểu tượng</string>
+    <string name="frames_none_note">Gói biểu tượng của bạn không có khung nên chỉ có hai cách này.</string>
     <string name="frame_none">Không có, trừ biểu tượng cũ</string>
     <string name="frame_match">Lấp đầy bằng một màu</string>
     <string name="frame_pack">Khung riêng của gói biểu tượng</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Kiểu thẻ</string>
     <string name="tab_plain">Đơn giản</string>
     <string name="tab_classic">Cổ điển, có gạch chân</string>
+    <string name="tab_line">Đường kẻ ngắn</string>
+    <string name="tab_bubble">Bong bóng</string>
+    <string name="tab_dot">Dấu chấm</string>
     <string name="search_original">Hiện tên gốc của ứng dụng đã đổi tên</string>
     <string name="search_original_about">Khi tắt, ứng dụng đã đổi tên mang tên bạn đặt. Dù bật hay tắt, bạn vẫn tìm được chúng bằng cả hai tên</string>
     <string name="include_phone">Bao gồm phần cài đặt của điện thoại</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Ứng dụng màn hình chính mặc định</string>
     <string name="theme_widgets">Đổi tiện ích cho hợp chủ đề</string>
     <string name="theme_wallpaper">Đặt cả hình nền</string>
+    <string name="theme_moves">Hình nền chuyển động</string>
+    <string name="theme_moves_about">Android sẽ yêu cầu bạn xác nhận một lần. Hình nền chỉ chuyển động khi bạn có thể nhìn thấy.</string>
     <string name="theme_wallpaper_about">Hoàn tác không thể khôi phục hình nền hiện tại của bạn. Màn hình khóa giữ nguyên hình nền riêng.</string>
     <string name="theme_own_icon_shape">Giữ hình dạng biểu tượng của tôi</string>
     <string name="theme_own_folder_shape">Giữ hình dạng thư mục của tôi</string>

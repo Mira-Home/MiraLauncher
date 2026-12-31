@@ -21,6 +21,7 @@
     <item name="theme_name" type="id" />
     <item name="theme_picture" type="id" />
     <item name="theme_wallpaper" type="id" />
+    <item name="theme_moves" type="id" />
     <item name="theme_own_icon_shape" type="id" />
     <item name="theme_own_folder_shape" type="id" />
     <item name="theme_own_icons" type="id" />

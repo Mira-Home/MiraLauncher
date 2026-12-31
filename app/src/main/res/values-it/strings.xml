@@ -444,7 +444,8 @@
     <string name="icon_pack">Pacchetto di icone</string>
     <string name="icon_frames">Come adattarsi al pacchetto</string>
     <string name="frame_fill">Ingrandite per riempire la cornice</string>
-    <string name="frames_none_note">Il tuo pacchetto di icone non include cornici. Con questo, solo il riempimento in base al contenuto fa differenza. Le immagini mostrano una cornice di esempio.</string>
+    <string name="frame_without">Come senza pacchetto di icone</string>
+    <string name="frames_none_note">Il tuo pacchetto di icone non include cornici, quindi ci sono solo questi due modi.</string>
     <string name="frame_none">Nessuna, tranne attorno alle icone vecchio stile</string>
     <string name="frame_match">Riempimento a tinta unita</string>
     <string name="frame_pack">La cornice del pacchetto di icone</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Stile delle schede</string>
     <string name="tab_plain">Semplice</string>
     <string name="tab_classic">Classico, sottolineato</string>
+    <string name="tab_line">Linea corta</string>
+    <string name="tab_bubble">Bolla</string>
+    <string name="tab_dot">Punto</string>
     <string name="search_original">Mostra i nomi originali delle app rinominate</string>
     <string name="search_original_about">Se disattivato, le app rinominate hanno i nomi che hai dato loro. La ricerca le trova comunque con entrambi i nomi</string>
     <string name="include_phone">Includi le impostazioni del telefono</string>
@@ -642,6 +646,8 @@
     <string name="access_home">App Home predefinita</string>
     <string name="theme_widgets">Adatta i widget al tema</string>
     <string name="theme_wallpaper">Imposta anche lo sfondo</string>
+    <string name="theme_moves">Sfondo animato</string>
+    <string name="theme_moves_about">Android ti chiede di confermarlo una sola volta. Si muove solo mentre puoi vederlo.</string>
     <string name="theme_wallpaper_about">Annullando non si può ripristinare lo sfondo attuale. La schermata di blocco mantiene il suo.</string>
     <string name="theme_own_icon_shape">Mantieni la forma delle mie icone</string>
     <string name="theme_own_folder_shape">Mantieni la forma delle mie cartelle</string>

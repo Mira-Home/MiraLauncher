@@ -444,7 +444,8 @@
     <string name="icon_pack">Symbolpaket</string>
     <string name="icon_frames">Anpassung an das Paket</string>
     <string name="frame_fill">Vergrößert, bis der Rahmen gefüllt ist</string>
-    <string name="frames_none_note">Dein Symbolpaket bringt keine Rahmen mit. Nur die inhaltsbasierte Füllung ändert damit etwas. Die Bilder zeigen einen Beispielrahmen.</string>
+    <string name="frame_without">Wie ohne Symbolpaket</string>
+    <string name="frames_none_note">Dein Symbolpaket bringt keine Rahmen mit, darum gibt es nur diese zwei Möglichkeiten.</string>
     <string name="frame_none">Keine, außer um ältere Symbole</string>
     <string name="frame_match">Einfarbige Füllung</string>
     <string name="frame_pack">Der eigene Rahmen des Symbolpakets</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Tab-Stil</string>
     <string name="tab_plain">Schlicht</string>
     <string name="tab_classic">Klassisch, unterstrichen</string>
+    <string name="tab_line">Kurze Linie</string>
+    <string name="tab_bubble">Blase</string>
+    <string name="tab_dot">Punkt</string>
     <string name="search_original">Originalnamen umbenannter Apps zeigen</string>
     <string name="search_original_about">Wenn aus, haben umbenannte Apps die Namen, die du ihnen gegeben hast. Die Suche findet sie immer unter beiden Namen</string>
     <string name="include_phone">Telefoneinstellungen einbeziehen</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Standard-Launcher</string>
     <string name="theme_widgets">Widgets passend gestalten</string>
     <string name="theme_wallpaper">Auch das Hintergrundbild festlegen</string>
+    <string name="theme_moves">Bewegtes Hintergrundbild</string>
+    <string name="theme_moves_about">Android lässt dich das einmal bestätigen. Es bewegt sich nur, solange du es sehen kannst.</string>
     <string name="theme_wallpaper_about">Dein jetziges Hintergrundbild lässt sich mit „Rückgängig“ nicht zurückholen. Der Sperrbildschirm behält sein eigenes.</string>
     <string name="theme_own_icon_shape">Meine Symbolform behalten</string>
     <string name="theme_own_folder_shape">Meine Ordnerform behalten</string>

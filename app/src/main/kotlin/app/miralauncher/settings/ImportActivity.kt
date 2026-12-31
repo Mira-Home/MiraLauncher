@@ -172,17 +172,20 @@ class ImportActivity : ShadedActivity() {
         val restyle = if (picked.isEmpty() || (t.settings[P.iconStyle.key] ?: "NORMAL") == "NORMAL" && !(Support.themedIcons && t.settings[P.monochrome.key] == true)) null else tick(R.id.theme_own_icons, R.string.style_own_icons, was?.restyle ?: app.prefs[P.styleOwnIcons])
         val widgets = if (!themes.dresses(t)) null else tick(R.id.theme_widgets, R.string.theme_widgets, was == null || P.widgetStyle !in was.mine)
         val wall = if (!t.hasWallpaper || !Paper.settable(this)) null else tick(R.id.theme_wallpaper, R.string.theme_wallpaper, was?.wallpaper ?: true)
-        if (wall != null) text(str(R.string.theme_wallpaper_about), 13f)
+        val moves = if (wall == null || !t.moves || !Alive.works(this)) null else tick(R.id.theme_moves, R.string.theme_moves, was?.moves ?: true)
+        val moving = if (moves == null) null else { text(str(R.string.theme_moves_about), 13f); box.getChildAt(box.childCount - 1) }
+        fun still() { for (v in listOfNotNull(moves, moving)) v.visibility = if (wall?.isChecked == true) View.VISIBLE else View.GONE }
+        still(); if (wall != null) text(str(R.string.theme_wallpaper_about), 13f)
         val saveFirst = tick(R.id.theme_save_first, R.string.save_look_first, was?.saveFirst == true)
-        choice = { Choice(set, look, keep && other == null, stays.filterValues { it.isChecked }.keys.toList() + listOfNotNull(P.widgetStyle.takeIf { widgets?.isChecked == false }), restyle?.isChecked, saveFirst.isChecked, wall?.isChecked == true, dark) }
+        choice = { Choice(set, look, keep && other == null, stays.filterValues { it.isChecked }.keys.toList() + listOfNotNull(P.widgetStyle.takeIf { widgets?.isChecked == false }), restyle?.isChecked, saveFirst.isChecked, wall?.isChecked == true, moves?.isChecked ?: was?.moves ?: true, dark) }
         page = Shown(set, look, dark, { choice() }, colours)
         fun draw() = choice().let { c -> picture.setImageBitmap(ThemePicture.draw(this, themes.with(t, c.mine), dp(200), dp(360), clear = true, hang = c.wallpaper, own = picked.take(3), restyle = c.restyle == true, dark = dark)) }
         (stays.values + listOfNotNull(restyle, wall)).forEach { it.setOnCheckedChangeListener { _, _ -> draw() } }; draw()
         // Some colours come from the wallpaper.
-        wall?.setOnCheckedChangeListener { _, _ -> if (worn(this, t, dark, choice()) == shades) draw() else theme(set, look, choice(), dark) }
+        wall?.setOnCheckedChangeListener { _, _ -> still(); if (worn(this, t, dark, choice()) == shades) draw() else theme(set, look, choice(), dark) }
         // What is ticked for one of the looks holds for the others, except where they have nothing of the kind. Names have as much room in large letters.
         val grown = (android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14f, resources.displayMetrics) / dp(14)).coerceIn(1f, 2f)
-        variants?.run { val wide = (72 * grown).toInt(); set.looks.indices.forEach { i -> addView(Shelf.card(context, Shelf.variant(context, set, i, i == look, dark) { if (i != look) theme(set, i, choice().let { c -> Choice(set, i, c.keep, c.mine, c.restyle, c.saveFirst, wall?.isChecked ?: true) }, dark) }, dp(wide), dp(wide * 16 / 9)), ViewGroup.LayoutParams(dp(wide), -2)) } }
+        variants?.run { val wide = (72 * grown).toInt(); set.looks.indices.forEach { i -> addView(Shelf.card(context, Shelf.variant(context, set, i, i == look, dark) { if (i != look) theme(set, i, choice().let { c -> Choice(set, i, c.keep, c.mine, c.restyle, c.saveFirst, wall?.isChecked ?: true, c.moves) }, dark) }, dp(wide), dp(wide * 16 / 9)), ViewGroup.LayoutParams(dp(wide), -2)) } }
         tryIt.setOnClickListener {
             Themes.trying = choice(); themes.tryOn(choice())
             // The way back opens this page anew, on top of the settings.
@@ -193,7 +196,7 @@ class ImportActivity : ShadedActivity() {
             val c = choice()
             try { themes.use(c) } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
             dressed()
-            if (c.wallpaper) thread { if (!themes.hang(t)) runOnUiThread { if (!isDestroyed) toast(str(R.string.theme_wallpaper_failed)) } }
+            if (c.wallpaper) themes.hang(c, ::startActivity, ::hung)
         }
         fun kept(new: ThemeSet) = themes.keep(new).let { themes.all().getValue(it) }
         fun attempt(f: () -> Unit) = try { f() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
@@ -202,12 +205,12 @@ class ImportActivity : ShadedActivity() {
             button(str(if (ThemeFile.later(set.version, other.version)) R.string.theme_update else R.string.theme_replace)) { attempt {
                 val worn = themes.wears(other); val new = ThemeFile.update(this, other, set); val now = kept(ThemeSet(new.doc, new.pictures, new.looks, other.file))
                 // One that is in use changes at once.
-                if (worn != null) themes.again(now, maxOf(0, now.looks.indexOfFirst { it.variant == other.looks[worn].variant })).let { c -> themes.use(c); if (c.wallpaper) thread { themes.hang(c.theme) } }
+                if (worn != null) themes.again(now, maxOf(0, now.looks.indexOfFirst { it.variant == other.looks[worn].variant })).let { c -> themes.use(c); if (c.wallpaper) themes.hang(c, ::startActivity) {} }
                 toast(str(R.string.theme_replaced)); finish()
             } }
         } else if (keep && file == null) button(str(R.string.theme_keep)) { attempt { themes.keep(set); finish() } }
         /** Keeps [new] in the place of this one and goes on with it. */
-        fun change(new: ThemeSet, to: Int = look) = attempt { val c = choice(); theme(kept(new), to, Choice(new, to.coerceAtMost(new.looks.size - 1), c.keep, c.mine, c.restyle, c.saveFirst, c.wallpaper || !t.hasWallpaper), dark) }
+        fun change(new: ThemeSet, to: Int = look) = attempt { val c = choice(); theme(kept(new), to, Choice(new, to.coerceAtMost(new.looks.size - 1), c.keep, c.mine, c.restyle, c.saveFirst, c.wallpaper || !t.hasWallpaper, c.moves), dark) }
         val name = set.name.ifEmpty { str(R.string.unnamed_theme) }
         more = listOfNotNull(
             if (file == null) null else R.string.theme_details to { ask(R.string.theme_details, listOf(Triple(R.id.theme_name, R.string.theme_name, set.name), Triple(R.id.theme_author, R.string.theme_author, set.author), Triple(R.id.theme_version, R.string.theme_version_name, set.version))) { (n, a, v) -> change(ThemeFile.details(this, set, n.ifEmpty { set.name }, a, v.ifEmpty { set.version })) } },
@@ -226,7 +229,8 @@ class ImportActivity : ShadedActivity() {
     }
     /** What to look at anew once the user is back from the app store. */
     private var waits: (() -> Unit)? = null
-    override fun onResume() { super.onResume(); waits?.invoke() }
+    override fun onResume() { super.onResume(); waits?.invoke(); Themes(App.of(this)).answered({ lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) }, ::hung) }
+    private fun hung(ok: Boolean) { if (!ok && !isDestroyed) toast(str(R.string.theme_wallpaper_failed)) }
     private fun get(pkg: String) {
         for (at in listOf("market://details?id=", "https://play.google.com/store/apps/details?id=")) try { return startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(at + pkg))) } catch (_: android.content.ActivityNotFoundException) { } catch (_: SecurityException) { }
         toast(str(R.string.no_app_opens))

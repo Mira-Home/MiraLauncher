@@ -444,7 +444,8 @@
     <string name="icon_pack">Piktogramaro</string>
     <string name="icon_frames">Kiel akordigi kun la aro</string>
     <string name="frame_fill">Pligrandigi por plenigi la kadron</string>
-    <string name="frames_none_note">Via piktogramaro ne havas kadron. Kun ĝi nur enhavkonscia plenigo ŝanĝas ion. La bildoj montras ekzemplan kadron.</string>
+    <string name="frame_without">Same kiel sen piktogramaro</string>
+    <string name="frames_none_note">Via piktogramaro ne havas kadrojn, do ekzistas nur ĉi tiuj du manieroj.</string>
     <string name="frame_none">Neniel, krom ĉe malnovaj piktogramoj</string>
     <string name="frame_match">Plenigi per unu koloro</string>
     <string name="frame_pack">La propra kadro de la piktogramaro</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Stilo de langetoj</string>
     <string name="tab_plain">Simpla</string>
     <string name="tab_classic">Klasika, substrekita</string>
+    <string name="tab_line">Mallonga linio</string>
+    <string name="tab_bubble">Veziko</string>
+    <string name="tab_dot">Punkto</string>
     <string name="search_original">Montri originalajn nomojn de renomitaj aplikaĵoj</string>
     <string name="search_original_about">Kiam malŝaltita, renomitaj aplikaĵoj havas la nomojn, kiujn vi donis al ili. La serĉo ĉiukaze trovas ilin per ambaŭ nomoj</string>
     <string name="include_phone">Inkluzivi agordojn de la telefono</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Apriora hejmaplikaĵo</string>
     <string name="theme_widgets">Adapti fenestraĵojn al la etoso</string>
     <string name="theme_wallpaper">Apliki ankaŭ la ekranfonon</string>
+    <string name="theme_moves">Moviĝanta ekranfono</string>
+    <string name="theme_moves_about">Android petas vin unufoje konfirmi tion. Ĝi moviĝas nur dum vi povas vidi ĝin.</string>
     <string name="theme_wallpaper_about">Malfaro ne povas revenigi vian nunan ekranfonon. La ŝlosekrano konservas sian propran.</string>
     <string name="theme_own_icon_shape">Konservi mian formon de piktogramoj</string>
     <string name="theme_own_folder_shape">Konservi mian formon de dosierujoj</string>

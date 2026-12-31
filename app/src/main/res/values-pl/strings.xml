@@ -444,7 +444,8 @@
     <string name="icon_pack">Pakiet ikon</string>
     <string name="icon_frames">Sposób dopasowania do pakietu</string>
     <string name="frame_fill">Powiększone, aby wypełnić ramkę</string>
-    <string name="frames_none_note">Twój pakiet ikon nie ma ramek. W jego przypadku tylko wypełnianie na podstawie zawartości coś zmienia. Obrazki pokazują przykładową ramkę.</string>
+    <string name="frame_without">Tak samo jak bez pakietu ikon</string>
+    <string name="frames_none_note">Twój pakiet ikon nie ma ramek, więc są tylko te dwa sposoby.</string>
     <string name="frame_none">Brak, z wyjątkiem starszych ikon</string>
     <string name="frame_match">Wypełnienie jednolitym kolorem</string>
     <string name="frame_pack">Własna ramka pakietu ikon</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Styl kart</string>
     <string name="tab_plain">Zwykły</string>
     <string name="tab_classic">Klasyczny, podkreślony</string>
+    <string name="tab_line">Krótka linia</string>
+    <string name="tab_bubble">Bąbelek</string>
+    <string name="tab_dot">Kropka</string>
     <string name="search_original">Pokazuj oryginalne nazwy aplikacji o zmienionej nazwie</string>
     <string name="search_original_about">Gdy wyłączone, aplikacje mają nadane przez Ciebie nazwy. Wyszukiwanie zawsze znajduje je pod obiema nazwami</string>
     <string name="include_phone">Uwzględniaj ustawienia telefonu</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Domyślna aplikacja ekranu głównego</string>
     <string name="theme_widgets">Dopasuj widżety do motywu</string>
     <string name="theme_wallpaper">Ustaw też tapetę</string>
+    <string name="theme_moves">Ruchoma tapeta</string>
+    <string name="theme_moves_about">Android raz poprosi Cię o potwierdzenie. Porusza się tylko wtedy, gdy możesz ją zobaczyć.</string>
     <string name="theme_wallpaper_about">Cofnięcie nie przywróci obecnej tapety. Ekran blokady zachowuje własną.</string>
     <string name="theme_own_icon_shape">Zachowaj mój kształt ikon</string>
     <string name="theme_own_folder_shape">Zachowaj mój kształt folderów</string>

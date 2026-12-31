@@ -444,7 +444,8 @@
     <string name="icon_pack">आइकॉन पैक</string>
     <string name="icon_frames">पैक से मेल बिठाने का तरीका</string>
     <string name="frame_fill">फ़्रेम भरने के लिए बड़ा करें</string>
-    <string name="frames_none_note">आपके आइकॉन पैक में कोई फ़्रेम नहीं है। इसके साथ सिर्फ़ सामग्री के मुताबिक भरने से फ़र्क पड़ता है। इमेज में फ़्रेम का एक उदाहरण दिखता है।</string>
+    <string name="frame_without">जैसा बिना आइकॉन पैक के होता है</string>
+    <string name="frames_none_note">आपके आइकॉन पैक में कोई फ़्रेम नहीं है, इसलिए सिर्फ़ यही दो तरीके हैं।</string>
     <string name="frame_none">कोई नहीं, पुराने आइकॉन को छोड़कर</string>
     <string name="frame_match">एक रंग से भरें</string>
     <string name="frame_pack">आइकॉन पैक का अपना फ़्रेम</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">टैब का स्टाइल</string>
     <string name="tab_plain">सादा</string>
     <string name="tab_classic">क्लासिक, अंडरलाइन के साथ</string>
+    <string name="tab_line">छोटी लाइन</string>
+    <string name="tab_bubble">बबल</string>
+    <string name="tab_dot">बिंदु</string>
     <string name="search_original">नाम बदले गए ऐप के असली नाम दिखाएं</string>
     <string name="search_original_about">बंद होने पर, नाम बदले गए ऐप पर आपके दिए हुए नाम दिखते हैं। दोनों ही स्थितियों में वे खोज में दोनों नामों से मिलते हैं</string>
     <string name="include_phone">फ़ोन की सेटिंग शामिल करें</string>
@@ -642,6 +646,8 @@
     <string name="access_home">डिफ़ॉल्ट होम ऐप</string>
     <string name="theme_widgets">विजेट को थीम के अनुरूप बनाएँ</string>
     <string name="theme_wallpaper">वॉलपेपर भी सेट करें</string>
+    <string name="theme_moves">चलता हुआ वॉलपेपर</string>
+    <string name="theme_moves_about">Android एक बार आपसे इसकी पुष्टि करने को कहता है। यह सिर्फ़ तब चलता है, जब आप इसे देख सकते हैं।</string>
     <string name="theme_wallpaper_about">पहले जैसा करने पर आपका मौजूदा वॉलपेपर वापस नहीं आ सकता। लॉक स्क्रीन का अपना वॉलपेपर बना रहता है।</string>
     <string name="theme_own_icon_shape">मेरे आइकॉन का आकार रहने दें</string>
     <string name="theme_own_folder_shape">मेरे फ़ोल्डर का आकार रहने दें</string>

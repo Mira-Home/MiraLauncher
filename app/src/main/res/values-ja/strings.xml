@@ -444,7 +444,8 @@
     <string name="icon_pack">アイコンパック</string>
     <string name="icon_frames">パックに合わせる方法</string>
     <string name="frame_fill">枠いっぱいに拡大</string>
-    <string name="frames_none_note">お使いのアイコンパックには枠がありません。このパックで変化があるのは「コンテンツに応じた塗りつぶし」だけです。画像は枠の一例です。</string>
+    <string name="frame_without">アイコンパックなしの場合と同じ</string>
+    <string name="frames_none_note">お使いのアイコンパックには枠がないため、選べるのはこの2つだけです。</string>
     <string name="frame_none">なし(古いアイコンを除く)</string>
     <string name="frame_match">単色で塗りつぶす</string>
     <string name="frame_pack">アイコンパックの枠をそのまま使う</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">タブのスタイル</string>
     <string name="tab_plain">シンプル</string>
     <string name="tab_classic">クラシック(下線付き)</string>
+    <string name="tab_line">短い線</string>
+    <string name="tab_bubble">バブル</string>
+    <string name="tab_dot">点</string>
     <string name="search_original">名前を変えたアプリの元の名前を表示</string>
     <string name="search_original_about">OFFにすると、名前を変えたアプリは自分で付けた名前で表示されます。どちらの場合も、検索では両方の名前で見つかります</string>
     <string name="include_phone">デバイスの設定を含める</string>
@@ -642,6 +646,8 @@
     <string name="access_home">デフォルトのホームアプリ</string>
     <string name="theme_widgets">ウィジェットもテーマに合わせる</string>
     <string name="theme_wallpaper">壁紙も設定する</string>
+    <string name="theme_moves">動く壁紙</string>
+    <string name="theme_moves_about">初回のみ、Android の確認画面が表示されます。壁紙は見えている間だけ動きます。</string>
     <string name="theme_wallpaper_about">元に戻しても、現在の壁紙は戻りません。ロック画面の壁紙は変わりません。</string>
     <string name="theme_own_icon_shape">アイコンの形を変えない</string>
     <string name="theme_own_folder_shape">フォルダの形を変えない</string>

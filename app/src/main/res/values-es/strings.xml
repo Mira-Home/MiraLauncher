@@ -444,7 +444,8 @@
     <string name="icon_pack">Paquete de iconos</string>
     <string name="icon_frames">Cómo adaptarse al paquete</string>
     <string name="frame_fill">Ampliados para llenar el marco</string>
-    <string name="frames_none_note">Tu paquete de iconos no incluye marcos. Con él, solo el relleno según el contenido cambia algo. Las imágenes muestran un marco de ejemplo.</string>
+    <string name="frame_without">Igual que sin paquete de iconos</string>
+    <string name="frames_none_note">Tu paquete de iconos no incluye marcos, así que solo hay estas dos maneras.</string>
     <string name="frame_none">Ninguno, salvo en los iconos antiguos</string>
     <string name="frame_match">Relleno de color liso</string>
     <string name="frame_pack">El marco del paquete de iconos</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Estilo de las pestañas</string>
     <string name="tab_plain">Sencillo</string>
     <string name="tab_classic">Clásico, subrayado</string>
+    <string name="tab_line">Línea corta</string>
+    <string name="tab_bubble">Burbuja</string>
+    <string name="tab_dot">Punto</string>
     <string name="search_original">Mostrar el nombre original de las aplicaciones renombradas</string>
     <string name="search_original_about">Si está desactivado, las aplicaciones renombradas tienen el nombre que les diste. La búsqueda las encuentra por ambos nombres en cualquier caso</string>
     <string name="include_phone">Incluir ajustes del teléfono</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Aplicación de inicio predeterminada</string>
     <string name="theme_widgets">Adaptar los widgets al tema</string>
     <string name="theme_wallpaper">Aplicar también el fondo de pantalla</string>
+    <string name="theme_moves">Fondo de pantalla animado</string>
+    <string name="theme_moves_about">Android te pide confirmarlo una vez. Solo se mueve mientras puedes verlo.</string>
     <string name="theme_wallpaper_about">Deshacer no puede recuperar tu fondo de pantalla actual. La pantalla de bloqueo conserva el suyo.</string>
     <string name="theme_own_icon_shape">Conservar la forma de mis iconos</string>
     <string name="theme_own_folder_shape">Conservar la forma de mis carpetas</string>

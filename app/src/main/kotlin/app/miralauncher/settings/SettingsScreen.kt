@@ -701,7 +701,7 @@ class Page : PreferenceFragmentCompat() {
             only(p[P.drawerTabs], str(R.string.show_tabs)) {
                 switch(P.drawerWorkTab, str(R.string.work_tab), str(R.string.work_tab_about)); switch(P.drawerWidgets, str(R.string.widgets_tab), str(R.string.widgets_tab_about))
                 choice(P.drawerTabStyle, str(R.string.tab_style), mapOf("PLAIN" to str(R.string.tab_plain), "CLASSIC" to str(R.string.tab_classic), "LINE" to str(R.string.tab_line), "BUBBLE" to str(R.string.tab_bubble), "OUTLINE" to str(R.string.outline), "DOT" to str(R.string.tab_dot)), pictures = { l -> l.map { Tabbing(ctx, it) } })
-                choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)))
+                choice(P.drawerTabPosition, str(R.string.tab_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom)), pictures = { l -> l.map { Tabbing(ctx, p[P.drawerTabStyle], it) } })
             }
         }
         "rows" -> { switch(P.drawerFrequent, str(R.string.frequent_row)); switch(P.drawerShortcuts, str(R.string.shortcuts_row)) }
@@ -1001,7 +1001,7 @@ class Page : PreferenceFragmentCompat() {
     private fun wear(to: Choice) {
         val all = Themes(app); val app = this.app
         try { all.use(to) } catch (e: IOException) { return toast(str(R.string.import_stopped, e.message.orEmpty())) }
-        if (to.wallpaper) kotlin.concurrent.thread { if (!all.hang(to.theme)) android.os.Handler(app.mainLooper).post { toast(app.str(R.string.theme_wallpaper_failed)) } }
+        if (to.wallpaper) all.hang(to, ::startActivity) { if (!it) toast(app.str(R.string.theme_wallpaper_failed)) }
         reload()
     }
 
@@ -1009,7 +1009,7 @@ class Page : PreferenceFragmentCompat() {
     private fun saveLook() {
         val c = ctx; val all = Themes(app); val mine = all.all().values.toList()
         val field = TextField(c).apply { id = R.id.theme_name; setSingleLine(); hint = str(R.string.theme_name) }
-        val paper = Paper.copy(c); val still = Paper.still(c)
+        val moving = Film.shown(c); val paper = Paper.copy(c); val still = Paper.still(c)
         val wall = android.widget.CheckBox(c).apply { id = R.id.theme_wallpaper; text = str(R.string.save_wallpaper); isChecked = true }
         val warn = android.widget.TextView(c).apply { text = str(R.string.save_replaces); textSize = 13f; visibility = View.GONE; setPadding(c.dp(4), 0, c.dp(4), c.dp(6)) }
         // First a theme of its own, then a variant of each that there is, then the dark half of each.
@@ -1034,17 +1034,17 @@ class Page : PreferenceFragmentCompat() {
         val box = android.widget.LinearLayout(c).apply {
             orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(24), c.dp(8), c.dp(24), 0); addView(field)
             if (mine.isNotEmpty()) addView(kinds); addView(warn)
-            // One that moves is an app, not a picture.
-            if (still) addView(wall)
+            // One that moves is an app, not a picture, unless it is one of Mira's.
+            if (still || moving != null) addView(wall)
             if (still && paper == null) addView(android.widget.TextView(c).apply { text = str(R.string.save_wallpaper_choose); textSize = 13f; wall.setOnCheckedChangeListener { _, on -> visibility = if (on) View.VISIBLE else View.GONE } })
         }
         Question(c).setTitle(str(R.string.save_look)).setView(android.widget.ScrollView(c).apply { addView(box) }).setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(str(R.string.save)) { _, _ ->
                 try {
-                    val with = still && wall.isChecked; val set = to()
-                    val t = all.current(name().ifEmpty { str(R.string.my_theme, LocalDate.now().toString()) }, paper.takeIf { with }); val dim = dim()
+                    val with = (still || moving != null) && wall.isChecked; val set = to()
+                    val t = all.current(name().ifEmpty { str(R.string.my_theme, LocalDate.now().toString()) }, paper.takeIf { with }, moving.takeIf { with }); val dim = dim()
                     val file = if (set == null) all.keep(t) else all.keep(if (dim) ThemeFile.dim(c, set, t.half(Look.isNight(p))) else ThemeFile.add(c, set, t, t.name)); reload()
-                    if (with && paper == null && isAdded) { arguments?.putString(HANG, file); arguments?.putInt(HANG_LOOK, if (dim) DIM else set?.looks?.size ?: 0); picture.ask(c, "image/*") }
+                    if (with && paper == null && moving == null && isAdded) { arguments?.putString(HANG, file); arguments?.putInt(HANG_LOOK, if (dim) DIM else set?.looks?.size ?: 0); picture.ask(c, "image/*") }
                 } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
             }.show()
     }

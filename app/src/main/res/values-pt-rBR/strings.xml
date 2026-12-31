@@ -444,7 +444,8 @@
     <string name="icon_pack">Pacote de ícones</string>
     <string name="icon_frames">Como combinar com o pacote</string>
     <string name="frame_fill">Ampliados para preencher a moldura</string>
-    <string name="frames_none_note">Seu pacote de ícones não traz molduras. Com ele, só o preenchimento com base no conteúdo faz diferença. As imagens mostram uma moldura de exemplo.</string>
+    <string name="frame_without">Igual a sem pacote de ícones</string>
+    <string name="frames_none_note">Seu pacote de ícones não traz molduras, então só há estas duas maneiras.</string>
     <string name="frame_none">Nenhuma, exceto em ícones antigos</string>
     <string name="frame_match">Preenchimento de cor sólida</string>
     <string name="frame_pack">A moldura do pacote de ícones</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Estilo das guias</string>
     <string name="tab_plain">Simples</string>
     <string name="tab_classic">Clássico, sublinhado</string>
+    <string name="tab_line">Linha curta</string>
+    <string name="tab_bubble">Bolha</string>
+    <string name="tab_dot">Ponto</string>
     <string name="search_original">Mostrar os nomes originais dos apps renomeados</string>
     <string name="search_original_about">Quando desativado, os apps renomeados têm os nomes que você deu. A pesquisa os encontra pelos dois nomes de qualquer forma</string>
     <string name="include_phone">Incluir configurações do telefone</string>
@@ -642,6 +646,8 @@
     <string name="access_home">App de início padrão</string>
     <string name="theme_widgets">Combinar os widgets com o tema</string>
     <string name="theme_wallpaper">Definir também o plano de fundo</string>
+    <string name="theme_moves">Plano de fundo animado</string>
+    <string name="theme_moves_about">O Android pede que você confirme uma única vez. Ele só se move enquanto você pode vê-lo.</string>
     <string name="theme_wallpaper_about">Desfazer não traz de volta seu plano de fundo atual. A tela de bloqueio mantém o dela.</string>
     <string name="theme_own_icon_shape">Manter a forma dos meus ícones</string>
     <string name="theme_own_folder_shape">Manter a forma das minhas pastas</string>

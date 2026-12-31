@@ -444,7 +444,8 @@
     <string name="icon_pack">圖示包</string>
     <string name="icon_frames">如何與圖示包搭配</string>
     <string name="frame_fill">放大以填滿外框</string>
-    <string name="frames_none_note">你的圖示包沒有外框。對它來說，只有內容感知填滿會帶來變化。圖片顯示的是一個外框範例。</string>
+    <string name="frame_without">與沒有圖示包時相同</string>
+    <string name="frames_none_note">你的圖示包沒有外框，因此只有這兩種方式。</string>
     <string name="frame_none">無，舊式圖示除外</string>
     <string name="frame_match">以單一顏色填滿</string>
     <string name="frame_pack">圖示包本身的外框</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">分頁樣式</string>
     <string name="tab_plain">簡潔</string>
     <string name="tab_classic">經典，加底線</string>
+    <string name="tab_line">短線</string>
+    <string name="tab_bubble">泡泡</string>
+    <string name="tab_dot">圓點</string>
     <string name="search_original">顯示重新命名的應用程式原本的名稱</string>
     <string name="search_original_about">如果關閉，重新命名的應用程式會使用你取的名稱。無論如何，搜尋時兩個名稱都能找到它們</string>
     <string name="include_phone">包含手機設定</string>
@@ -642,6 +646,8 @@
     <string name="access_home">預設主畫面應用程式</string>
     <string name="theme_widgets">讓小工具配合主題</string>
     <string name="theme_wallpaper">一併設定桌布</string>
+    <string name="theme_moves">動態桌布</string>
+    <string name="theme_moves_about">Android 會請你確認一次。桌布只在你看得到時才會動。</string>
     <string name="theme_wallpaper_about">復原操作無法恢復目前的桌布。螢幕鎖定畫面會保留自己的桌布。</string>
     <string name="theme_own_icon_shape">保留我的圖示形狀</string>
     <string name="theme_own_folder_shape">保留我的資料夾形狀</string>

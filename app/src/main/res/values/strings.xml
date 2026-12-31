@@ -787,6 +787,8 @@
     <string name="access_home">Default home app</string>
     <string name="theme_widgets">Restyle widgets to match</string>
     <string name="theme_wallpaper">Set the wallpaper too</string>
+    <string name="theme_moves">Animated wallpaper</string>
+    <string name="theme_moves_about">Android asks you once to confirm it. It only moves while you can see it.</string>
     <string name="theme_wallpaper_about">Undo cannot bring your present wallpaper back. The lock screen keeps its own.</string>
     <string name="theme_own_icon_shape">Keep my icon shape</string>
     <string name="theme_own_folder_shape">Keep my folder shape</string>

@@ -69,6 +69,11 @@ class TabsTest {
             for (i in seen.indices) for (j in 0 until i) assertTrue("${Tabs.STYLES[i]} and ${Tabs.STYLES[j]}", differ(seen[i], seen[j]) > .1)
             all.first().show(1f); assertTrue("it goes from one to the other", differ(seen[0], all.first().seen()) > 1)
             root.all().first { v -> v.tag == "BUBBLE" }.performClick(); settle(); assertEquals("BUBBLE", p[P.drawerTabStyle])
+            // Where they are is shown in the same way, in the style that was chosen.
+            a.press(R.string.tab_position); val next = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView; next.picture("tab-positions"); val (top, low) = next.all().filterIsInstance<Tabbing>().toList().also { l -> assertEquals(2, l.size) }.map { v -> v.show(0f); v.seen() }
+            fun marked(b: Bitmap, from: Int) = b.px().slice(from * b.width until (from + b.height / 5) * b.width).count { x -> x == Shades.accent(a, Look(a, p).run { seen(drawer) }) } > 50
+            assertTrue("at the top", marked(top, 0) && !marked(top, top.height * 4 / 5)); assertTrue("at the bottom", marked(low, low.height * 4 / 5) && !marked(low, 0))
+            next.all().first { v -> v.tag == "BOTTOM" }.performClick(); settle(); assertEquals("BOTTOM", p[P.drawerTabPosition])
         } }
     }
 }

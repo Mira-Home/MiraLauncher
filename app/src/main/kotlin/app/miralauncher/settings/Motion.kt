@@ -225,15 +225,15 @@ internal class Turning(c: Context, private val style: String, color: Int) : View
     private companion object { const val PAGES = 3 }
 }
 
-/** The drawer with two tabs in this [style], going from one to the other. */
+/** The drawer with two tabs in this [style], going from one to the other. [at]: where they are, which takes the whole of it to show. */
 @SuppressLint("ViewConstructor")
-internal class Tabbing(c: Context, private val style: String) : View(c) {
+internal class Tabbing(c: Context, private val style: String, private val at: String? = null) : View(c) {
     private val app = App.of(c); private val icons = app.sampleApps().map { small(app.icons.of(it)) }; private val look = Look(c, app.prefs); private val ground = look.seen(look.drawer)
     private val tabs = listOf(R.string.apps, R.string.menu_widgets).map { Tabs.Tab(c, c.str(it), style, ground, Shades.accent(c, ground), look) }
     private val strip = android.widget.LinearLayout(c).apply { layoutDirection = resources.configuration.layoutDirection; tabs.forEach { addView(it, android.widget.LinearLayout.LayoutParams(-2, dp(44))) } }
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); private var clock: ValueAnimator? = null; private val low = app.prefs[P.drawerTabPosition] != "TOP"
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); private var clock: ValueAnimator? = null; private val low = (at ?: app.prefs[P.drawerTabPosition]) != "TOP"; private val rows = if (at == null) 1 else 3
     init {
-        minimumWidth = dp(((resources.configuration.screenWidthDp * .84f - 32) / 2 - 16).coerceIn(76f, 132f)); minimumHeight = dp(80); show(0f)
+        minimumWidth = dp(((resources.configuration.screenWidthDp * .84f - 32) / 2 - 16).coerceIn(76f, 132f)); minimumHeight = dp(if (at == null) 80 else 148); show(0f)
         clipToOutline = true; outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(12).toFloat()) }
         MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED).let { strip.measure(it, it) }; strip.layout(0, 0, strip.measuredWidth, strip.measuredHeight)
     }
@@ -246,8 +246,10 @@ internal class Tabbing(c: Context, private val style: String) : View(c) {
         tabs.forEachIndexed { i, v -> v.isNow(i == if (pos < .5f) 0 else 1) }; invalidate()
     }
     override fun onDraw(c: Canvas) {
-        c.drawColor(ground); val w = width.toFloat(); val h = height.toFloat(); val k = minOf(.82f, w * .94f / strip.width); val high = strip.height * k; val s = minOf(dp(24).toFloat(), w * .2f); val y = (h - high) / 2 + if (low) 0f else high
-        for (page in 0..1) { val d = page - pos; if (icons.isNotEmpty() && d > -1 && d < 1) for (i in 0..2) { val x = (if (layoutDirection == LAYOUT_DIRECTION_RTL) -d else d) * w + w * (i + .5f) / 3; c.drawBitmap(icons[(3 * page + i) % icons.size], null, RectF(x - s / 2, y - s / 2, x + s / 2, y + s / 2), paint) } }
+        c.drawColor(ground); val w = width.toFloat(); val h = height.toFloat(); val k = minOf(.82f, w * .94f / strip.width); val high = strip.height * k; val s = minOf(dp(24).toFloat(), w * .2f)
+        for (page in 0..1) { val d = page - pos; if (icons.isNotEmpty() && d > -1 && d < 1) for (n in 0 until 3 * rows) {
+            val x = (if (layoutDirection == LAYOUT_DIRECTION_RTL) -d else d) * w + w * (n % 3 + .5f) / 3; val y = (if (low) 0f else high) + (h - high) * (n / 3 + .5f) / rows
+            c.drawBitmap(icons[(3 * page + n) % icons.size], null, RectF(x - s / 2, y - s / 2, x + s / 2, y + s / 2), paint) } }
         c.save(); c.translate((w - strip.width * k) / 2, if (low) h - high else 0f); c.scale(k, k); strip.draw(c); c.restore()
     }
 }

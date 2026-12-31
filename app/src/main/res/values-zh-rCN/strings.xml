@@ -444,7 +444,8 @@
     <string name="icon_pack">图标包</string>
     <string name="icon_frames">如何与图标包匹配</string>
     <string name="frame_fill">放大以填满边框</string>
-    <string name="frames_none_note">您的图标包没有边框。对它来说，只有内容感知填充会带来变化。图片展示的是一个边框示例。</string>
+    <string name="frame_without">与没有图标包时相同</string>
+    <string name="frames_none_note">您的图标包没有边框，因此只有这两种方式。</string>
     <string name="frame_none">无，旧式图标除外</string>
     <string name="frame_match">用一种颜色填充</string>
     <string name="frame_pack">图标包自带的边框</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">标签页样式</string>
     <string name="tab_plain">简洁</string>
     <string name="tab_classic">经典，带下划线</string>
+    <string name="tab_line">短线</string>
+    <string name="tab_bubble">气泡</string>
+    <string name="tab_dot">圆点</string>
     <string name="search_original">显示已重命名应用的原名称</string>
     <string name="search_original_about">如果关闭，已重命名的应用会使用您取的名称。无论如何，搜索时两个名称都能找到它们</string>
     <string name="include_phone">包含手机设置</string>
@@ -642,6 +646,8 @@
     <string name="access_home">默认主屏幕应用</string>
     <string name="theme_widgets">让微件与主题一致</string>
     <string name="theme_wallpaper">同时设置壁纸</string>
+    <string name="theme_moves">动态壁纸</string>
+    <string name="theme_moves_about">Android 会请您确认一次。壁纸只在您能看到时才会动。</string>
     <string name="theme_wallpaper_about">撤消操作无法恢复当前壁纸。锁定屏幕会保留自己的壁纸。</string>
     <string name="theme_own_icon_shape">保留我的图标形状</string>
     <string name="theme_own_folder_shape">保留我的文件夹形状</string>

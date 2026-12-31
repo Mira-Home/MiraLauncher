@@ -20,6 +20,10 @@ import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.ThemeSet
 import app.miralauncher.backup.Themes
 import app.miralauncher.model.P
+import app.miralauncher.alive.Film
+import app.miralauncher.alive.MovingPaper
+import app.miralauncher.backup.Wallpapers
+import app.miralauncher.settings.Paper
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.Shelf
@@ -225,5 +229,55 @@ class ThemePageTest {
 
     @Test @Config(qualifiers = "ar-w320dp-h2600dp-xhdpi") fun itFitsTheOtherWayRound() {
         themes.use(Choice(themes.ready().first { it.id == "mira.neon" }, 1)); list { drawn(now); now.picture("themes-ar"); val row = now.named(R.id.theme_worn).single(); val at = IntArray(2); for (v in now.named(R.id.theme_variant)) { v.getLocationInWindow(at); assertTrue(at[0] >= 0 && at[0] + v.width <= row.width + row.left + 100); assertEquals(1, (v as TextView).lineCount) } }
+    }
+
+    // ---- Wallpapers that move ----
+
+    private fun live() {
+        val pm = shadowOf(app.packageManager); pm.setSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER, true)
+        val i = android.content.pm.ActivityInfo().apply { packageName = "w.picker"; name = "w.picker.Preview"; exported = true; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "w.picker"; flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED } }
+        pm.addOrUpdateActivity(i); pm.addIntentFilterForActivity(android.content.ComponentName("w.picker", i.name), android.content.IntentFilter(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply { addCategory(Intent.CATEGORY_DEFAULT) })
+    }
+    /** What the user does on Android's own screen. */
+    private fun turnOn() {
+        shadowOf(app).grantPermissions("android.permission.SET_WALLPAPER_COMPONENT")
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod<Any?>(android.app.WallpaperManager.getInstance(app), "setWallpaperComponent", org.robolectric.util.ReflectionHelpers.ClassParameter.from(android.content.ComponentName::class.java, android.content.ComponentName(app, MovingPaper::class.java)))
+        assertTrue("the simulated phone shows it", Film.on(app))
+    }
+    private fun wait(what: String, until: () -> Boolean) { for (i in 0 until 400) { settle(); if (until()) return; Thread.sleep(20) }; fail(what) }
+    private fun Here<ImportActivity>.box(id: Int) = now.findViewById<android.widget.CheckBox>(id)
+    private fun asked() = generateSequence { shadowOf(app).nextStartedActivity }.any { it.action == android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER }
+    private val hung get() = Paper.present(app)
+
+    @Test fun aThemeOffersToHaveItsWallpaperMove() {
+        one(ready("mira.glass")) { assertNull("this phone has no live wallpapers", box(R.id.theme_moves)) }
+        live(); one(ready("mira.glass")) {
+            assertTrue("on by itself", box(R.id.theme_moves).isChecked && box(R.id.theme_moves).isShown); now.picture("theme-moves")
+            box(R.id.theme_wallpaper).performClick(); rest(); assertFalse("no wallpaper, nothing to move", box(R.id.theme_moves).isShown); assertFalse(s(R.string.theme_moves_about) in now.texts())
+            box(R.id.theme_wallpaper).performClick(); rest(); assertTrue(box(R.id.theme_moves).isShown); box(R.id.theme_moves).performClick(); rest(); assertFalse(box(R.id.theme_moves).isChecked)
+        }
+        one(ready("mira.retro")) { assertNull("this one has nothing that moves", box(R.id.theme_moves)); assertTrue(box(R.id.theme_wallpaper).isShown) }
+    }
+
+    @Test fun androidIsAskedOnce() {
+        live(); val none = hung; asked()
+        one(ready("mira.glass")) {
+            tap(s(R.string.theme_apply)); assertTrue("Android's own screen", asked()); assertEquals(Wallpapers.GLASS, Film.now(app).painted); assertEquals("nothing else is hung meanwhile", none, hung)
+            // The screen before that can come to the front for a moment, and the user can take their time.
+            of.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); of.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); of.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); Thread.sleep(3500); settle(); assertEquals("not while they are away", none, hung)
+            turnOn(); of.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); wait("noted") { !File(app.filesDir, "asked-wallpaper").exists() }; Thread.sleep(200); settle(); assertTrue(Film.on(app)); assertEquals(Wallpapers.GLASS, Film.shown(app))
+        }
+        one(ready("mira.aurora")) { tap(s(R.string.theme_apply)); wait("the next one is there at once") { Film.shown(app) == Wallpapers.AURORA }; assertFalse("without a question", asked()); assertTrue(Film.on(app)) }
+        // It belongs to the look, so it is saved with that.
+        val t = themes.current("Mine", null, Film.shown(app)); val file = themes.keep(t); assertEquals(Wallpapers.AURORA, themes.all().getValue(file).first.painted); assertTrue(themes.all().getValue(file).first.moves)
+        one(ready("mira.lagoon")) { box(R.id.theme_moves).performClick(); rest(); tap(s(R.string.theme_apply)); wait("a picture") { !Film.on(app) && hung != null }; assertFalse(asked()) }
+    }
+
+    @Test fun whoeverSaysNoThereGetsAPicture() {
+        live(); val none = hung; asked()
+        one(ready("mira.neon")) {
+            tap(s(R.string.theme_apply)); assertTrue(asked()); of.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); of.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            wait("the picture is hung") { hung != none && hung != null }; assertFalse(Film.on(app)); assertFalse(File(app.filesDir, "asked-wallpaper").exists())
+        }
     }
 }

@@ -444,7 +444,8 @@
     <string name="icon_pack">Paket ikon</string>
     <string name="icon_frames">Cara menyesuaikan dengan paket</string>
     <string name="frame_fill">Perbesar hingga memenuhi bingkai</string>
-    <string name="frames_none_note">Paket ikon Anda tidak memiliki bingkai. Dengan paket ini, hanya isian peka konten yang membuat perbedaan. Gambar menunjukkan contoh bingkai.</string>
+    <string name="frame_without">Sama seperti tanpa paket ikon</string>
+    <string name="frames_none_note">Paket ikon Anda tidak memiliki bingkai, jadi hanya ada dua cara ini.</string>
     <string name="frame_none">Tidak ada, kecuali untuk ikon lama</string>
     <string name="frame_match">Isi dengan satu warna</string>
     <string name="frame_pack">Bingkai bawaan paket ikon</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Gaya tab</string>
     <string name="tab_plain">Polos</string>
     <string name="tab_classic">Klasik, bergaris bawah</string>
+    <string name="tab_line">Garis pendek</string>
+    <string name="tab_bubble">Gelembung</string>
+    <string name="tab_dot">Titik</string>
     <string name="search_original">Tampilkan nama asli aplikasi yang diganti namanya</string>
     <string name="search_original_about">Jika nonaktif, aplikasi yang diganti namanya memakai nama yang Anda berikan. Penelusuran tetap menemukannya dengan kedua nama</string>
     <string name="include_phone">Sertakan setelan ponsel</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Aplikasi layar utama default</string>
     <string name="theme_widgets">Sesuaikan widget dengan tema</string>
     <string name="theme_wallpaper">Pasang juga wallpaper</string>
+    <string name="theme_moves">Wallpaper bergerak</string>
+    <string name="theme_moves_about">Android meminta Anda mengonfirmasinya satu kali. Wallpaper hanya bergerak saat Anda dapat melihatnya.</string>
     <string name="theme_wallpaper_about">Mengurungkan tidak dapat mengembalikan wallpaper Anda saat ini. Layar kunci mempertahankan wallpapernya sendiri.</string>
     <string name="theme_own_icon_shape">Pertahankan bentuk ikon saya</string>
     <string name="theme_own_folder_shape">Pertahankan bentuk folder saya</string>

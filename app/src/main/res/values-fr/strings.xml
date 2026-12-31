@@ -444,7 +444,8 @@
     <string name="icon_pack">Pack d’icônes</string>
     <string name="icon_frames">Comment s’accorder au pack</string>
     <string name="frame_fill">Agrandies pour remplir le cadre</string>
-    <string name="frames_none_note">Votre pack d’icônes ne fournit pas de cadres. Avec lui, seul le remplissage d’après le contenu change quelque chose. Les images montrent un cadre d’exemple.</string>
+    <string name="frame_without">Comme sans pack d’icônes</string>
+    <string name="frames_none_note">Votre pack d’icônes ne fournit pas de cadres, il n’y a donc que ces deux possibilités.</string>
     <string name="frame_none">Aucun, sauf autour des anciennes icônes</string>
     <string name="frame_match">Remplissage uni</string>
     <string name="frame_pack">Le cadre du pack d’icônes</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Style des onglets</string>
     <string name="tab_plain">Sobre</string>
     <string name="tab_classic">Classique, souligné</string>
+    <string name="tab_line">Ligne courte</string>
+    <string name="tab_bubble">Bulle</string>
+    <string name="tab_dot">Point</string>
     <string name="search_original">Afficher les noms d’origine des applis renommées</string>
     <string name="search_original_about">Si l’option est désactivée, les applis renommées portent les noms que vous leur avez donnés. Dans tous les cas, la recherche les trouve sous les deux noms</string>
     <string name="include_phone">Inclure les paramètres du téléphone</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Appli d’accueil par défaut</string>
     <string name="theme_widgets">Assortir les widgets au thème</string>
     <string name="theme_wallpaper">Appliquer aussi le fond d’écran</string>
+    <string name="theme_moves">Fond d’écran animé</string>
+    <string name="theme_moves_about">Android vous demande une seule fois de confirmer. Il ne bouge que lorsque vous pouvez le voir.</string>
     <string name="theme_wallpaper_about">L’annulation ne peut pas rétablir votre fond d’écran actuel. L’écran de verrouillage garde le sien.</string>
     <string name="theme_own_icon_shape">Garder ma forme d’icônes</string>
     <string name="theme_own_folder_shape">Garder ma forme de dossiers</string>

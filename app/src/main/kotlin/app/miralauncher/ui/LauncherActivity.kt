@@ -298,7 +298,7 @@ class LauncherActivity : AppCompatActivity() {
         super.onResume()
         // Once is enough for each: starting anew is no use if that does not help.
         languages(this).let { l -> if (l != null && l != toldOf) { toldOf = l; recreate() } else if (l == null) toldOf = null }
-        inFront = true; app.turn()
+        inFront = true; app.turn(); Themes(app).answered({ inFront }, ::hung)
         // Only one home screen hears of new apps and of badges. Another one, there for a moment, may have taken this one's place.
         app.apps.onInstalled = added
         if (BadgeService.onChange !== heard) { BadgeService.onChange = heard; BadgeService.deaf++; bindBadges() }
@@ -1045,8 +1045,9 @@ class LauncherActivity : AppCompatActivity() {
         val themes = Themes(app)
         try { themes.use(c) } catch (e: java.io.IOException) { return toast(str(R.string.import_stopped, e.message.orEmpty())) }
         toast(str(R.string.theme_applied)); Themes.trying = null
-        if (c.wallpaper) kotlin.concurrent.thread { if (!themes.hang(c.theme)) root.post { toast(str(R.string.theme_wallpaper_failed)) } }
+        if (c.wallpaper) themes.hang(c, ::startActivity, ::hung)
     }
+    private fun hung(ok: Boolean) { if (!ok && !isDestroyed) toast(str(R.string.theme_wallpaper_failed)) }
     private fun endPreview() {
         if (wayBack == null) return
         app.backdrop.away = false; app.backdrop.stand(null)

@@ -1,6 +1,7 @@
 package app.miralauncher.backup
 
 import app.miralauncher.App
+import app.miralauncher.alive.Film
 import app.miralauncher.settings.Paper
 import org.json.JSONArray
 import org.json.JSONException
@@ -40,9 +41,11 @@ internal class Halves(private val app: App) {
     }
 
     /** Whether the wallpaper that the theme brought is still there. */
-    val hung get() = read()?.let { it.has("hung") && it.getInt("hung") == Paper.present(app) } == true
+    val hung get() = read()?.let { it.has("hung") && it.get("hung").toString() == present() } == true
+    /** What tells the wallpaper there is now from others: its number, or for Mira's live one what that shows. */
+    private fun present() = if (Film.on(app)) Film.now(app).run { painted ?: file!!.name } else Paper.present(app)?.toString()
     /** Notes that the theme's wallpaper hangs now. Without that, the wallpaper is the user's business. */
-    fun hangs() = synchronized(LOCK) { read()?.let { o -> if (o.has("dayPaper")) Paper.present(app)?.let { write(o.put("hung", it)) } } }
+    fun hangs() = synchronized(LOCK) { read()?.let { o -> if (o.has("dayPaper")) present()?.let { write(o.put("hung", it)) } } }
 
     /**
      * Goes over to the other half if it is time for it. [note] is what a theme has changed, for going back, as [Themes] keeps it: it is told about

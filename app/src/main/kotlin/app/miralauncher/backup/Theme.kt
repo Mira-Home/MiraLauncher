@@ -5,6 +5,8 @@ import android.graphics.Color
 import androidx.core.graphics.ColorUtils
 import app.miralauncher.App
 import app.miralauncher.R
+import app.miralauncher.alive.Film
+import app.miralauncher.alive.Scenery
 import app.miralauncher.backup.NovaReader.readLimited
 import app.miralauncher.icons.IconPack
 import app.miralauncher.model.P
@@ -12,6 +14,7 @@ import app.miralauncher.model.Pref
 import app.miralauncher.model.Prefs
 import app.miralauncher.model.Support
 import app.miralauncher.str
+import app.miralauncher.settings.Alive
 import app.miralauncher.settings.Paper
 import app.miralauncher.ui.Look
 import org.json.JSONArray
@@ -31,6 +34,8 @@ class Theme(val name: String, val author: String, val settings: Map<String, Any>
     /** Which of the looks of a theme this is, and what it is called there. */ val variant: String = "", val variantName: String = "", /** The icon pack it is made for, installed or not. */ val pack: Pack? = null,
     /** What it is in the dark, with all of its settings, if that is more than what dark mode itself does. */ val dark: Theme? = null) {
     val hasWallpaper: Boolean get() = wallpaper != null || painted != null || dark?.hasWallpaper == true
+    /** Whether Mira can have its wallpaper move, by day and in the dark. */
+    val moves: Boolean get() = wallpaper == null && painted in Scenery.ALL && dark?.moves != false
     fun copy(settings: Map<String, Any> = this.settings, wallpaper: ByteArray? = this.wallpaper, dark: Theme? = this.dark, name: String = this.name) = Theme(name, author, settings, wallpaper, unknown, if (wallpaper === this.wallpaper) painted else null, variant, variantName, pack, dark)
     /** What it is by day, or in the dark. */
     fun half(night: Boolean) = if (night) dark ?: this else this
@@ -48,7 +53,7 @@ class ThemeSet(val doc: JSONObject, val pictures: Map<String, ByteArray>, /** Th
 
 /** A theme together with what the user has ticked for it. */
 class Choice(val set: ThemeSet, /** Which of its looks. */ val look: Int = 0, /** Off for Mira's own, which are always there. */ val keep: Boolean = !set.own,
-    /** Settings of the user that stay. */ val mine: List<Pref<String>> = emptyList(), val restyle: Boolean? = null, val saveFirst: Boolean = false, val wallpaper: Boolean = false, /** Which half is being looked at. Null: the one that would be on now. */ val dark: Boolean? = null) {
+    /** Settings of the user that stay. */ val mine: List<Pref<String>> = emptyList(), val restyle: Boolean? = null, val saveFirst: Boolean = false, val wallpaper: Boolean = false, /** Whether that is to move, where it can: see [Theme.moves]. */ val moves: Boolean = false, /** Which half is being looked at. Null: the one that would be on now. */ val dark: Boolean? = null) {
     val theme get() = set.looks[look]
 }
 
@@ -261,7 +266,7 @@ object ThemeFile {
         // Whatever can be seen now is what it is to be, whether it comes from the settings for the day or from those for the night.
         val s = first.settings + t.settings.filterKeys { it !in Themes.MODE } + P.nightOwn.keys.plus("SEARCH").associate { eyes.source(it).key to eyes.set(it) }.let { now -> Look.pairs.flatMap { (p, own) -> (now[own.key] ?: now[p.key] ?: t.settings[p.key])?.let { v -> listOf(p.key to v, own.key to v) }.orEmpty() } }
         val palette = set.doc.optJSONObject("palette")?.let { p -> p.keys().asSequence().mapNotNull { k -> ThemeWords.color(p.optString(k))?.let { k to it } }.toMap() }.orEmpty()
-        val (dark, more) = dark(first.copy(dark = Theme(t.name, "", s, t.wallpaper ?: first.wallpaper, painted = if (t.wallpaper == null) first.painted else null, pack = t.pack)), "wallpaper-dark-" + Integer.toHexString(s.hashCode()), palette, set.pictures)
+        val (dark, more) = dark(first.copy(dark = Theme(t.name, "", s, t.wallpaper ?: first.wallpaper, painted = if (t.wallpaper == null) t.painted ?: first.painted else null, pack = t.pack)), "wallpaper-dark-" + Integer.toHexString(s.hashCode()), palette, set.pictures)
         return edit(c, set, set.pictures + more) {
             if (dark == null) remove(DARK) else put(DARK, dark)
             // It would never be seen otherwise.
@@ -394,12 +399,12 @@ class Themes(private val app: App) {
         val same = named(t.name)
         return keep(if (same == null) ThemeFile.of(app, t, newId()) else ThemeFile.of(app, Theme(t.name, t.author.ifEmpty { same.author }, t.settings, t.wallpaper, t.unknown, t.painted, pack = t.pack, dark = t.dark), same.id, ThemeFile.next(same.version), same.file))
     }
-    /** The look as it is now, with [paper] as its wallpaper. If the theme in use has another half, that goes along. */
-    fun current(name: String, paper: ByteArray?): Theme {
-        val now = ThemeFile.current(app, name).copy(wallpaper = paper); val (dark, differs) = halves.other() ?: return now
-        val picture = if (paper == null) null to null else halves.paper(dark); val s = now.settings + differs.mapNotNull { (k, v) -> (v ?: P.byKey(k)?.default)?.let { k to it } }
+    /** The look as it is now, with [paper] as its wallpaper, or the [painted] one. If the theme in use has another half, that goes along. */
+    fun current(name: String, paper: ByteArray?, painted: String? = null): Theme {
+        val now = ThemeFile.current(app, name).run { Theme(name, author, settings, paper, unknown, painted.takeIf { paper == null }, pack = pack) }; val (dark, differs) = halves.other() ?: return now
+        val picture = if (paper == null && painted == null) null to null else halves.paper(dark); val s = now.settings + differs.mapNotNull { (k, v) -> (v ?: P.byKey(k)?.default)?.let { k to it } }
         val pack = (s[P.iconPack.key] as String).takeIf { it.isNotEmpty() }?.let { Pack(it, IconPack.installed(app)[it] ?: it) }
-        val other = Theme(name, "", s, picture.second ?: paper.takeIf { picture.first == null }, painted = picture.first, pack = pack)
+        val other = Theme(name, "", s, picture.second ?: paper.takeIf { picture.first == null }, painted = picture.first ?: painted.takeIf { picture.second == null && paper == null }, pack = pack)
         return if (dark) now.copy(dark = other) else other.copy(dark = now)
     }
     fun named(name: String) = all().values.firstOrNull { it.name == name }
@@ -419,15 +424,39 @@ class Themes(private val app: App) {
     fun use(c: Choice) {
         endTrial()
         val name = c.theme.name.ifEmpty { app.str(R.string.unnamed_theme) }
-        if (c.saveFirst) keep(current(app.str(R.string.look_before, name, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))), Paper.copy(app)))
+        if (c.saveFirst) keep(current(app.str(R.string.look_before, name, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))), Paper.copy(app), Film.shown(app)))
         if (c.keep && c.set.file == null) keep(c.set)
         c.restyle?.let { app.prefs[P.styleOwnIcons] = it }
-        apply(with(c.theme, c.mine)) { put("id", c.set.id).put("variant", c.theme.variant).put("mine", JSONArray(c.mine.map { it.key })).put("hung", c.wallpaper) }
+        apply(with(c.theme, c.mine)) { put("id", c.set.id).put("variant", c.theme.variant).put("mine", JSONArray(c.mine.map { it.key })).put("hung", c.wallpaper).put("moves", c.wallpaper && c.moves && c.theme.moves) }
     }
 
-    /** Makes the theme's picture the wallpaper of the home screen: the one of the half that is on. Not for the main thread. */
-    fun hang(t: Theme): Boolean = put(t.half(isDark(t))).also { if (it) halves.hangs() }
-    private fun put(t: Theme): Boolean {
+    /** Makes the theme's picture the wallpaper of the home screen: the one of the half that is on. [moves]: as Mira's live wallpaper, if that is on. Not for the main thread. */
+    fun hang(t: Theme, moves: Boolean = false): Boolean = put(t.half(isDark(t)), moves && t.moves).also { if (it) halves.hangs() }
+    /**
+     * The same for [c], and in the background. If it is to move, and Mira's live wallpaper is not on yet, only
+     * the user can turn that on, on Android's own screen, which [ask] is to open. What becomes of that is seen to in [answered].
+     */
+    fun hang(c: Choice, ask: (android.content.Intent) -> Unit, done: (Boolean) -> Unit) {
+        val to = android.os.Handler(app.mainLooper); asked.delete()
+        if (c.moves && c.theme.moves && Alive.works(app) && !Film.on(app)) try {
+            Film.choose(app, Film.What(c.theme.half(isDark(c.theme)).painted, null)); asked.writeText(""); return ask(Film.ask(app))
+        } catch (_: android.content.ActivityNotFoundException) { asked.delete() } catch (_: SecurityException) { asked.delete() }
+        kotlin.concurrent.thread(name = "wallpaper") { val ok = hang(c.theme, c.moves); to.post { done(ok) } }
+    }
+    private val asked = File(app.filesDir, "asked-wallpaper")
+    /** To be called when the user may be back from Android's screen. If they are [here] and did not want a wallpaper that moves, they get the same one as a picture. */
+    fun answered(here: () -> Boolean, done: (Boolean) -> Unit) {
+        if (!asked.exists()) return; asked.delete(); val to = android.os.Handler(app.mainLooper)
+        kotlin.concurrent.thread(name = "wallpaper") {
+            // It takes a moment until it is on.
+            val end = android.os.SystemClock.uptimeMillis() + PATIENCE; while (!Film.on(app) && android.os.SystemClock.uptimeMillis() < end) Thread.sleep(50)
+            // They have not even seen it yet, or are looking at it once more.
+            if (!Film.on(app) && !here()) { asked.writeText(""); return@thread }
+            val ok = Film.on(app) || put(Theme("", "", emptyMap(), painted = Film.now(app).painted)); if (ok) halves.hangs(); to.post { done(ok) }
+        }
+    }
+    private fun put(t: Theme, moves: Boolean = false): Boolean {
+        if (moves && t.painted in Scenery.ALL && Film.on(app)) { Film.choose(app, Film.What(t.painted, null)); return true }
         if (t.wallpaper != null) return Paper.hang(app, t.wallpaper)
         return t.painted == null || Paper.hang(app, Wallpapers.forScreen(app, t.painted))
     }
@@ -482,7 +511,7 @@ class Themes(private val app: App) {
         halves.pack(dark)?.let { awaited.delete(); if (lacks(it)) await(it) }
         app.changed()
         // The user may have chosen another wallpaper since. Then it stays.
-        if (halves.hung) kotlin.concurrent.thread(name = "wallpaper") { val (painted, picture) = halves.paper(dark); if ((painted != null || picture != null) && put(Theme("", "", emptyMap(), picture, painted = painted))) halves.hangs() }
+        if (halves.hung) kotlin.concurrent.thread(name = "wallpaper") { val (painted, picture) = halves.paper(dark); if ((painted != null || picture != null) && put(Theme("", "", emptyMap(), picture, painted = painted), Film.on(app))) halves.hangs() }
     }
     /** What there is to know about the theme in use, for a backup, and the same put back. Without anything, no theme is in use. */
     fun state(): Map<String, ByteArray> = (if (canUndo) mapOf(before.name to before.readBytes()) else emptyMap()) + halves.keep()
@@ -546,7 +575,7 @@ class Themes(private val app: App) {
         // The user may have another wallpaper by now, so only one that is new counts.
         fun differ(a: Theme?, b: Theme?) = a?.painted != b?.painted || !(a?.wallpaper contentEquals b?.wallpaper)
         val other = now == null || differ(now, t) || differ(now.dark ?: now, t.dark ?: t) || halves.hung
-        return Choice(set, look, keep = false, mine = (takes(t) + P.widgetStyle).filter { it.key in keys }, wallpaper = o?.optBoolean("hung") == true && other && t.hasWallpaper)
+        return Choice(set, look, keep = false, mine = (takes(t) + P.widgetStyle).filter { it.key in keys }, wallpaper = o?.optBoolean("hung") == true && other && t.hasWallpaper, moves = o?.optBoolean("moves") == true && Film.on(app))
     }
 
     /** What the settings that a theme has changed go back to. */
@@ -564,6 +593,9 @@ class Themes(private val app: App) {
     companion object {
         /** What is being tried on, for the page it came from to go on with. */
         var trying: Choice? = null
+
+        /** Milliseconds until a live wallpaper that the user has turned on has to be there. */
+        private const val PATIENCE = 3000L
 
         /** When it is dark, which is the same for both halves of a theme. */
         val MODE = setOf(P.nightMode.key, P.nightStart.key, P.nightEnd.key)

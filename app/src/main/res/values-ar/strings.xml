@@ -444,7 +444,8 @@
     <string name="icon_pack">حزمة الرموز</string>
     <string name="icon_frames">طريقة المطابقة مع الحزمة</string>
     <string name="frame_fill">التكبير لملء الإطار</string>
-    <string name="frames_none_note">لا تتضمّن حزمة الرموز لديك إطارًا. ومعها لا يُحدث فرقًا سوى الملء حسب المحتوى. تعرض الصور مثالاً على إطار.</string>
+    <string name="frame_without">كما لو لم تكن هناك حزمة رموز</string>
+    <string name="frames_none_note">لا تتضمّن حزمة الرموز لديك إطارات، لذا لا توجد سوى هاتين الطريقتين.</string>
     <string name="frame_none">بلا، باستثناء الرموز القديمة</string>
     <string name="frame_match">الملء بلون واحد</string>
     <string name="frame_pack">الإطار الخاص بحزمة الرموز</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">نمط علامات التبويب</string>
     <string name="tab_plain">بسيط</string>
     <string name="tab_classic">كلاسيكي، مع خط سفلي</string>
+    <string name="tab_line">خط قصير</string>
+    <string name="tab_bubble">فقاعة</string>
+    <string name="tab_dot">نقطة</string>
     <string name="search_original">إظهار الأسماء الأصلية للتطبيقات المعاد تسميتها</string>
     <string name="search_original_about">عند الإيقاف، تحمل التطبيقات المعاد تسميتها الأسماء التي اخترتها. وفي كلتا الحالتين، يعثر عليها البحث بأي من الاسمين</string>
     <string name="include_phone">تضمين إعدادات الهاتف</string>
@@ -642,6 +646,8 @@
     <string name="access_home">تطبيق الشاشة الرئيسية التلقائي</string>
     <string name="theme_widgets">مواءمة التطبيقات المصغّرة مع السمة</string>
     <string name="theme_wallpaper">ضبط خلفية الشاشة أيضًا</string>
+    <string name="theme_moves">خلفية متحركة</string>
+    <string name="theme_moves_about">يطلب منك Android تأكيد ذلك مرة واحدة. لا تتحرك الخلفية إلا عندما يمكنك رؤيتها.</string>
     <string name="theme_wallpaper_about">لا يمكن للتراجع استعادة خلفيتك الحالية. تحتفظ شاشة القفل بخلفيتها الخاصة.</string>
     <string name="theme_own_icon_shape">الاحتفاظ بشكل الرموز لديّ</string>
     <string name="theme_own_folder_shape">الاحتفاظ بشكل المجلّدات لديّ</string>

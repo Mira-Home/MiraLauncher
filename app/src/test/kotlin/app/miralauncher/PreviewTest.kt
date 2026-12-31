@@ -60,8 +60,8 @@ class PreviewTest {
     /** The names and the icons in the picture at the top, once there are four. Whatever way is chosen, all but the first have to change with it: that is one which the pack covers. */
     private fun waysChange(pack: IconPack, see: (SettingsScreen, List<IconView>) -> Unit) {
         TestPhone.install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc"); p[P.iconPack] = app.packageName; app.icons.refresh(); org.robolectric.util.ReflectionHelpers.setField(app.icons, "pack", pack)
-        // One fills its square, which every way shows differently. The other two look the same in most.
-        app.apps.all.first { it.label == "Cc" }.let { x -> x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, Examples.scene(app)) }
+        // One fills its square, which every way shows differently. The other two look the same in most. It is the first, as the search does not go on for long.
+        app.apps.all.first { it.label == "Aa" }.let { x -> x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, Examples.scene(app)) }
         open("icons_uncovered") { a ->
             fun icons() = a.findViewById<android.view.View>(R.id.sample).all().filterIsInstance<IconView>().toList()
             wait { icons().size >= 3 }; see(a, icons())
@@ -76,11 +76,11 @@ class PreviewTest {
         override val hasMask get() = true
         override var scale = .6f
         override fun back(seed: Int) = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.RECTANGLE; cornerRadius = 40f; setColor(0xFFE9E4DA.toInt()); setSize(192, 192) }
-    }) { a, l -> assertEquals(5, a.offered().size); assertFalse(R.string.frame_without in a.offered()); assertTrue("${l.map { it.label }}", l.any { it.label == "Cc" }) }
+    }) { a, l -> assertEquals(5, a.offered().size); assertFalse(R.string.frame_without in a.offered()); assertTrue("${l.map { it.label }}", l.any { it.label == "Aa" }) }
 
     @Test fun aPackWithoutFramesLeavesTwoWays() = waysChange(IconPack(app.packageName, app.resources)) { a, l ->
         assertEquals(listOf(R.string.fill_experimental, R.string.frame_without), a.offered()); assertTrue(a.getString(R.string.frames_none_note) in a.shown().filterIsInstance<TextView>().map { it.text.toString() })
-        assertTrue("${l.map { it.label }}", l.any { it.label == "Cc" })
+        assertTrue("${l.map { it.label }}", l.any { it.label == "Aa" })
         p[P.iconFrames] = "MATCH"; settle()
         fun tap(s: Int) { generateSequence(a.shown().first { it is TextView && it.text == a.getString(s) }) { it.parent as? android.view.View }.first { it.hasOnClickListeners() }.performClick(); settle() }
         tap(R.string.frame_without); assertEquals("kept for a pack that has some", "MATCH", p[P.iconFrames]); tap(R.string.fill_experimental); assertEquals("CONTINUE", p[P.iconFrames]); tap(R.string.frame_without); assertEquals("FILL", p[P.iconFrames])

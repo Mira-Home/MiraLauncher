@@ -444,7 +444,8 @@
     <string name="icon_pack">Simge paketi</string>
     <string name="icon_frames">Pakete uydurma yöntemi</string>
     <string name="frame_fill">Çerçeveyi dolduracak kadar büyüt</string>
-    <string name="frames_none_note">Simge paketinizde çerçeve yok. Bu pakette yalnızca içeriğe duyarlı dolgu fark yaratır. Resimler örnek bir çerçeve gösterir.</string>
+    <string name="frame_without">Simge paketi yokmuş gibi</string>
+    <string name="frames_none_note">Simge paketinizde çerçeve yok, bu yüzden yalnızca bu iki yol var.</string>
     <string name="frame_none">Yok, eski simgeler hariç</string>
     <string name="frame_match">Tek renkle doldur</string>
     <string name="frame_pack">Simge paketinin kendi çerçevesi</string>
@@ -557,6 +558,9 @@
     <string name="tab_style">Sekme stili</string>
     <string name="tab_plain">Sade</string>
     <string name="tab_classic">Klasik, altı çizili</string>
+    <string name="tab_line">Kısa çizgi</string>
+    <string name="tab_bubble">Baloncuk</string>
+    <string name="tab_dot">Nokta</string>
     <string name="search_original">Yeniden adlandırılan uygulamaların özgün adlarını göster</string>
     <string name="search_original_about">Kapalıyken, yeniden adlandırılan uygulamalar sizin verdiğiniz adları taşır. Arama her iki durumda da onları iki adla da bulur</string>
     <string name="include_phone">Telefon ayarlarını dahil et</string>
@@ -642,6 +646,8 @@
     <string name="access_home">Varsayılan ana ekran uygulaması</string>
     <string name="theme_widgets">Widget’ları temaya uydur</string>
     <string name="theme_wallpaper">Duvar kağıdını da ayarla</string>
+    <string name="theme_moves">Hareketli duvar kağıdı</string>
+    <string name="theme_moves_about">Android bunu bir kez onaylamanızı ister. Yalnızca siz görebildiğiniz sürece hareket eder.</string>
     <string name="theme_wallpaper_about">Geri almak, geçerli duvar kağıdınızı geri getiremez. Kilit ekranı kendi duvar kağıdını korur.</string>
     <string name="theme_own_icon_shape">Simge şeklim kalsın</string>
     <string name="theme_own_folder_shape">Klasör şeklim kalsın</string>
