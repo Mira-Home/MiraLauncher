@@ -63,7 +63,7 @@ class Hands(val hour: Int, val minute: Int, val second: Int, val atHour: Int, va
 enum class Tick { NONE, APART, DRAWN }
 
 /** An icon that shows the date, the time or the weather. Every kind has a [name], which stands in place of a picture where the user has chosen it for something. */
-class Moving(val name: String, private val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, /** Whether it has a hand for the seconds. */ val ticks: Boolean, /** For one that shows the weather: what it is now. */ private val weather: (() -> Any)? = null, private val apart: Boolean = false, private val make: (LocalDateTime, Tick) -> Drawable?) {
+class Moving(val name: String, val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, /** Whether it has a hand for the seconds. */ val ticks: Boolean, /** For one that shows the weather: what it is now. */ private val weather: (() -> Any)? = null, private val apart: Boolean = false, private val make: (LocalDateTime, Tick) -> Drawable?) {
     /** [seconds]: with the hand for them, if it has one. */
     fun draw(t: LocalDateTime, seconds: Boolean = false) = make(t, if (seconds && ticks) Tick.DRAWN else if (seconds && apart) Tick.APART else Tick.NONE)
     /** The same one without its hand for the seconds. [apart]: as that is drawn on it. */

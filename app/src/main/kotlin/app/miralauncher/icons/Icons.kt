@@ -302,7 +302,7 @@ class Icons(private val app: App) {
             main.post { turning[b] = hand; movers.toList().forEach { it(setOf(b)) } }
         } catch (x: IllegalArgumentException) {
             android.util.Log.i("Mira", "The clock of ${a.key} is drawn anew each second: ${x.message}")
-            main.post { alive[b]?.let { x -> if (x.whole != null) alive[b] = Alive(x.key, whole, x.at, x.make, x.shown) } }
+            val few = first.lasting(); main.post { alive[b]?.let { x -> if (x.whole != null) alive[b] = Alive(x.key, whole, x.at, { m, t -> IconStyle.alike(few) { x.make(m, t) } }, x.shown) } }
         } catch (_: RuntimeException) { } catch (_: OutOfMemoryError) { } // Whatever is wrong with another app's files, it is a clock without that hand.
     }
     /** Clocks get that hand now, or lose it. */
@@ -359,7 +359,7 @@ class Icons(private val app: App) {
     }
 
     /** One of these in the look of the others. [style] is off for those that stay as the user picked them. */
-    @androidx.annotation.VisibleForTesting internal fun picture(m: Moving, t: LocalDateTime, style: Boolean, cut: String = app.prefs.shape(P.iconShape)): Bitmap? = m.draw(t, seconds())?.let { d -> if (m.packed) draw { c -> d.fit(c, normalize(d)) }.let { if (style) styled(it) else it } else if (style) shape(d) else plain(d, cut) }
+    @androidx.annotation.VisibleForTesting internal fun picture(m: Moving, t: LocalDateTime, style: Boolean, cut: String = app.prefs.shape(P.iconShape)): Bitmap? = IconStyle.clock(m.clock) { m.draw(t, seconds())?.let { d -> if (m.packed) draw { c -> d.fit(c, normalize(d)) }.let { if (style) styled(it) else it } else if (style) shape(d) else plain(d, cut) } }
 
     /** An icon for where a plain picture is shown, such as in a list. If it is a clock, its hand for the seconds moves there too. */
     fun image(b: Bitmap): Drawable = turning.Picture(app.resources, b)

@@ -62,18 +62,18 @@ object Studio {
         val texture = if (d.texture == "NONE" || d.strength == 0) null else Textures.of(d.texture, w, d.grain, paper); val much = d.strength / 100f
         val ground = pixels(createBitmap(w, h).also { b -> Canvas(b).drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG)) })
         if (d.tile == "KEEP") {
-            val px = pixels(icon); val main = main(px, null, null)
+            val px = pixels(icon); val main = IconStyle.same("main") { main(px, null, null) }
             for (i in px.indices) { val a = Color.alpha(px[i]); if (a == 0) continue; var c = px[i]; if (texture != null) c = texture.on(c, i, much); if (d.filter != "NONE") c = filter(c); px[i] = ColorUtils.setAlphaComponent(c, a) }
             return bitmap(px, w, h).also { edge(it, shape, d, filter, d.edgeColor.takeIf { c -> c != 0 } ?: main) }
         }
-        val own = symbol(null); val main = main(own.px, own.amount, own.tile)
+        val own = symbol(null); val main = IconStyle.same("main") { main(own.px, own.amount, own.tile) }
         val tile: Int = when (d.tile) {
-            "NONE" -> 0; "MANY" -> IconStyle.closest(icon, d.tiles); "OWN" -> main; "SAME" -> (own.tile?.takeIf { Color.alpha(it) > 0 } ?: main) or Color.BLACK; "DEEP" -> tone(main, .13f, .75f); "PALE" -> tone(main, .86f, .8f); else -> d.tileColor
+            "NONE" -> 0; "MANY" -> IconStyle.same("closest") { IconStyle.closest(icon, d.tiles) }; "OWN" -> main; "SAME" -> (own.tile?.takeIf { Color.alpha(it) > 0 } ?: main) or Color.BLACK; "DEEP" -> tone(main, .13f, .75f); "PALE" -> tone(main, .86f, .8f); else -> d.tileColor
         }
         val bare = Color.alpha(tile) < 40
         val alone: Int = when (d.ink) { "COLOR" -> if (d.tile == "MANY") IconStyle.inkOn(tile, d.inkColor) else d.inkColor; "TILE" -> if (bare) d.inkColor else if (d.relief == "RAISED" || d.relief == "CARVED") tile else shaded(tile, if (ColorUtils.calculateLuminance(tile or Color.BLACK) > .18) -.22f else .22f); else -> if (bare) lifted(main) else standing(main, tile) }
         // Its own colours may be those of the new tile: white on what is white now.
-        val keeps = d.ink == "OWN" && (own.photo || bare || clear(d) || stands(own, tile))
+        val keeps = d.ink == "OWN" && (own.photo || bare || clear(d) || IconStyle.same("stands") { stands(own, tile) })
         val s = if (keeps) own else symbol(ColorUtils.calculateLuminance(alone or Color.BLACK) > .5)
         var a = s.amount; if (d.lines && !s.photo) a = outline(a, w, d.line * w / 160f)
         val known = HashMap<Int, Int>()
@@ -198,15 +198,21 @@ object Studio {
 
     /** All symbols as large as each other, whatever room they had on their own tile. A photo fills the shape as before. */
     private fun placed(front: IntArray, a: FloatArray, w: Int, h: Int, photo: Boolean, bare: Boolean, size: Float, shape: Path): IntArray {
+        val m = IconStyle.same("place") { place(a, w, h, photo, bare, size) } ?: return front
+        return pixels(createBitmap(w, h).also { o -> Canvas(o).run { if (photo && !bare) clipPath(shape); drawBitmap(bitmap(front, w, h), m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)) } })
+    }
+    /** How a symbol comes to the middle in the size that it is to have, or null if there is none. */
+    private fun place(a: FloatArray, w: Int, h: Int, photo: Boolean, bare: Boolean, size: Float): Matrix? {
         val most = a.max(); var l = w; var r = -1; var t = h; var b = -1; for (i in a.indices) if (a[i] > .3f * most) { val x = i % w; val y = i / w; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y }
-        if (r < 0) return front
-        val room = w * (1 - 2 * Icons.MARGIN); val bw = r - l + 1f; val bh = b - t + 1f
+        if (r < 0) return null
+        val room = w * (1 - 2 * Icons.MARGIN); var bw = r - l + 1f; var bh = b - t + 1f; var x = (l + r + 1) / 2f; var y = (t + b + 1) / 2f; var full = -1f
+        // The hands of a clock point elsewhere every minute. So what counts is how far it reaches from the middle, which it turns around, in whatever direction.
+        if (IconStyle.turning) { var far = 0f; for (i in a.indices) if (a[i] > .3f * most) far = max(far, kotlin.math.hypot(i % w + .5f - w / 2f, i / w + .5f - h / 2f)); bw = 2 * far; bh = bw; x = w / 2f; y = h / 2f; full = .5f }
         val s = if (photo) (if (bare) 1f else .72f) * size.coerceAtMost(if (bare) 1.05f else 1.3f) else {
             // What is square looks larger than what is round or thin.
-            val full = (0 until front.size).count { a[it] > .5f * most } / (bw * bh); val fit = (if (bare) .9f else .6f) * (1.06f - .16f * full); (room * fit * size / max(bw, bh)).coerceAtMost(2.6f)
+            if (full < 0) full = a.count { it > .5f * most } / (bw * bh); val fit = (if (bare) .9f else .6f) * (1.06f - .16f * full); (room * fit * size / max(bw, bh)).coerceAtMost(2.6f)
         }
-        val m = Matrix().apply { postTranslate(-(l + r + 1) / 2f, -(t + b + 1) / 2f); postScale(s, s); postTranslate(w / 2f, h / 2f) }
-        return pixels(createBitmap(w, h).also { o -> Canvas(o).run { if (photo && !bare) clipPath(shape); drawBitmap(bitmap(front, w, h), m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)) } })
+        return Matrix().apply { postTranslate(-x, -y); postScale(s, s); postTranslate(w / 2f, h / 2f) }
     }
 
     // ---- Light --------------------------------------------------------------------------------------------------------

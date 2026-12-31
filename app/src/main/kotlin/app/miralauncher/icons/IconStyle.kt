@@ -23,14 +23,25 @@ object IconStyle {
     private class Parts(val part: FloatArray, val tile: Int?, val photo: Boolean, /** How much each point stands out from the tile, from 0 to 1. */ val depth: FloatArray? = null)
 
     /** What was found out about an icon as a whole, such as which colour its tile has. */
-    class Findings { private val all = HashMap<String, Any?>(); @Suppress("UNCHECKED_CAST") fun <T> once(what: String, find: () -> T): T { if (what !in all) all[what] = find(); return all[what] as T } }
+    class Findings private constructor(private val all: HashMap<String, Any?>, /** Nothing is added any more. */ val done: Boolean) {
+        constructor() : this(HashMap(), false)
+        @Suppress("UNCHECKED_CAST") fun <T> once(what: String, find: () -> T): T { if (what !in all) { if (done) return find(); all[what] = find() }; return all[what] as T }
+        /** The few of them that a clock keeps for as long as it is around. Those about each point would take too much memory. */
+        fun lasting() = Findings(HashMap(all.filterKeys { it in LASTING }), true)
+    }
+    /** See [Studio]: what it makes of an icon as a whole. */
+    private val LASTING = setOf("main", "closest", "stands", "place")
     private val findings = ThreadLocal<Findings>()
     /** While [draw] runs, all that is found out about the first icon goes for the others too. So the dial of a clock looks the same wherever its hand is. */
     fun <T> alike(first: Findings, draw: () -> T): T { findings.set(first); try { return draw() } finally { findings.remove() } }
+    private val turns = ThreadLocal<Boolean>()
+    /** Whether what is drawn now is a clock. */
+    val turning get() = turns.get() == true
+    fun <T> clock(yes: Boolean, draw: () -> T): T { if (!yes) return draw(); turns.set(true); try { return draw() } finally { turns.remove() } }
     fun <T> same(what: String, find: () -> T): T = findings.get().let { if (it == null) find() else it.once(what, find) }
     /** [a] with what the first icon has wherever that looks the same. */
     private fun same(what: String, px: IntArray, a: FloatArray): FloatArray {
-        val f = findings.get() ?: return a; val before = f.once("points") { px }; val was = f.once(what) { a.copyOf() }
+        val f = findings.get()?.takeIf { !it.done } ?: return a; val before = f.once("points") { px }; val was = f.once(what) { a.copyOf() }
         if (before !== px) for (i in a.indices) if (px[i] == before[i]) a[i] = was[i]; return a
     }
 

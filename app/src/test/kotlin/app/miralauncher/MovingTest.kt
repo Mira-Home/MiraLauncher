@@ -13,6 +13,8 @@ import app.miralauncher.TestPhone.settle
 import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.Hand
 import app.miralauncher.icons.Hands
+import app.miralauncher.icons.Looks
+import app.miralauncher.icons.Studio
 import app.miralauncher.icons.Icons
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.Moving
@@ -276,6 +278,45 @@ class MovingTest {
             save(turned, "dial-$n-$style-$red")
         }
         assertEquals(emptyList<String>(), bad)
+    }
+
+    /** The studio takes colors, the size and the place of a symbol from the icon. With a red hand all of a white clock was red to it, so its outline went around with that hand. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "xxhdpi") fun aHandDoesNotChangeWhatTheStudioMakes() {
+        val six = LocalDateTime.of(2026, 1, 1, 6, 0); val bad = ArrayList<String>(); app.prefs[P.iconStyle] = Icons.STUDIO; val r = kotlin.random.Random(5)
+        val designs = Looks.entries.map { l -> l.name to { l.put(app.prefs) } } + Studio.TILES.filter { it != "NONE" }.map { t -> "edge $t" to { Looks.INK.put(app.prefs); app.prefs[P.studioTile] = t; app.prefs[P.studioInk] = "OWN"; app.prefs[P.studioEdge] = "LINE" } } + (1..12).map { n -> "mix $n" to { Looks.surprise(app.prefs, r) } }
+        for ((name, put) in designs) { put(); app.icons.refresh()
+            for (m in listOf(Moving.own("clock-light"), Moving.own("clock-dark"), cut(true), redOnWhite)) {
+                val first = IconStyle.Findings(); fun at(s: Int, x: Moving = m) = IconStyle.alike(first) { app.icons.picture(x, six.withSecond(s), true)!! }
+                val bare = at(0, m.calm(true)); val n = bare.width; val all = listOf(Hand.AT, Hand.AGAIN, Hand.ASKEW).map { it to at(it) }
+                for ((s, b) in all) { val a = (s / 60.0 - .25) * 2 * Math.PI
+                    val far = each(bare, b).withIndex().count { (i, d) -> d > 24 && Math.abs((i / n - n / 2) * Math.cos(a) - (i % n - n / 2) * Math.sin(a)) > n * .13 }; if (far > 0) { bad += "$name ${m.name} $s: $far points far from the hand"; save(b, "studio-$name-${m.name}-$s") } }
+                runCatching { Hand.find(bare, all[0].second, all[1].second, all[2].second) }.getOrNull()?.let { h -> val turned = bare.copy(Bitmap.Config.ARGB_8888, true).also { h.draw(android.graphics.Canvas(it), android.graphics.RectF(0f, 0f, n.toFloat(), n.toFloat()), 38, android.graphics.Paint(3)) }
+                    val a = (38 / 60.0 - .25) * 2 * Math.PI; val far = each(bare, turned).withIndex().count { (i, d) -> d > 24 && Math.abs((i / n - n / 2) * Math.cos(a) - (i % n - n / 2) * Math.sin(a)) > n * .13 }; if (far > 0) { bad += "$name ${m.name} turned: $far"; save(turned, "studio-$name-${m.name}-turned") } }
+            } }
+        assertEquals(emptyList<String>(), bad)
+    }
+    /** Where light falls on it, all of a clock is drawn once a second. Its colors are those that it has without that hand, and so the same each time. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "xxhdpi") fun aClockThatIsDrawnAnewKeepsItsColors() {
+        Looks.PAPER.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; app.icons.refresh(); val m = Moving.own("clock-light"); val calm = m.calm(true); val t = LocalDateTime.of(2026, 1, 1, 15, 20)
+        app.prefs[P.clockSeconds] = true; app.icons.seconds(); settle(); val b = app.icons.follow("test paper", m) { x, at -> app.icons.picture(x, at, true)!! }; @Suppress("UNCHECKED_CAST") val cache = Icons::class.java.getDeclaredField("cache").apply { isAccessible = true }.get(app.icons) as MutableMap<String, Bitmap>; cache["test paper"] = b; until("it is drawn anew") { b in app.icons.ticking() }
+        val still = app.icons.picture(calm, t, true)!!
+        fun tint(x: Bitmap) = look(x).filter { it ushr 24 == 255 }.map { (it shr 16 and 255) - (it and 255) }.average()
+        for (s in listOf(3, 24, 48)) { app.icons.tick(t.withSecond(s)); until("$s") { look(b) != look(still) }; Thread.sleep(150); settle(); save(b, "paper-$s"); assertEquals("$s", tint(still), tint(b), 2.0) }
+    }
+    /** Dark hands and grey marks on white, and a red hand for the seconds: the only color there is. */
+    private val redOnWhite = Moving("red on white", true, false, true) { t, s -> Moving.layered(android.graphics.drawable.ColorDrawable(0xFFFBFBF8.toInt()), Moving.Sketch { c, p -> p.strokeCap = android.graphics.Paint.Cap.ROUND
+        fun ray(turn: Double, from: Float, to: Float, wide: Float, color: Int) { val a = (turn - .25) * 2 * Math.PI; val x = Math.cos(a).toFloat(); val y = Math.sin(a).toFloat(); p.color = color; p.strokeWidth = wide; c.drawLine(54 + from * x, 54 + from * y, 54 + to * x, 54 + to * y, p) }
+        for (i in 0 until 12) ray(i / 12.0, 26f, 28f, 1.6f, 0xFF888888.toInt()); ray((t.hour % 12 + t.minute / 60.0) / 12, 0f, 13f, 2.6f, 0xFF20222A.toInt()); ray(t.minute / 60.0, 0f, 21f, 2.6f, 0xFF20222A.toInt()); if (s == Tick.DRAWN) ray(t.second / 60.0, -5f, 22f, 1.2f, 0xFFD85040.toInt()) }, null) }
+
+    /** A clock that has nothing but hands stays where it is and as large as it is, wherever they point. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "xxhdpi") fun aClockOfHandsStaysInTheMiddle() {
+        Looks.PASTEL.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; app.icons.refresh(); val pin = 0xFF00C040.toInt()
+        val m = Moving("only hands", true, false, true) { t, _ -> Moving.layered(android.graphics.drawable.ColorDrawable(-1), Moving.Sketch { c, p -> p.strokeCap = android.graphics.Paint.Cap.ROUND; p.strokeWidth = 5f; p.color = 0xFF3060D0.toInt()
+            for ((turn, to) in listOf((t.hour % 12 + t.minute / 60.0) / 12 to 14f, t.minute / 60.0 to 24f)) { val a = (turn - .25) * 2 * Math.PI; c.drawLine(54f, 54f, 54 + (to * Math.cos(a)).toFloat(), 54 + (to * Math.sin(a)).toFloat(), p) }; p.color = pin; c.drawCircle(54f, 54f, 5f, p) }, null) }.calm(true)
+        val seen = listOf(3 to 0, 6 to 0, 7 to 35, 10 to 10, 1 to 5).map { (h, min) -> val b = app.icons.picture(m, LocalDateTime.of(2026, 1, 1, h, min), true)!!; save(b, "hands-$h-$min"); val n = b.width
+            val on = look(b).withIndex().filter { (_, c) -> (c shr 8 and 255) > (c and 255) + 30 && (c shr 8 and 255) > (c shr 16 and 255) + 30 }.map { it.index }; Triple(on.map { it % n }.average(), on.map { it / n }.average(), on.size) }
+        val n = app.icons.picture(m, LocalDateTime.of(2026, 1, 1, 3, 0), true)!!.width
+        for ((x, y, much) in seen) { assertEquals("$seen", n / 2.0, x, n * .012); assertEquals("$seen", n / 2.0, y, n * .012); assertEquals("$seen", seen[0].third.toDouble(), much.toDouble(), seen[0].third * .08) }
     }
 
     /** Only the hand for the seconds is turned. That looks as if all of the clock were drawn anew, in any style. */
