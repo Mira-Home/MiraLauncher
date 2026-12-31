@@ -30,7 +30,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Folders inside folders | Tested |
 | Apps in several folders | Tested |
 | Folders in several folders | Tested |
-| Folder previews, full-screen style, tap opens first app | Built (grid preview tested) |
+| Folder previews, full-screen style (also on a card or lower on the screen), tap opens first app | Built (grid preview tested) |
 | Icon shapes | Squircle tested; the rest: Built |
 | Icons that show the date or the time | Unit tests, and a test with an app that has them |
 | Icon packs, per-app icons and names, themed icons, also for apps that bring none | Built; icons stored in a Nova backup: Tested |

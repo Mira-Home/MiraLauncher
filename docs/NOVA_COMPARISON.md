@@ -47,6 +47,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Search bar and tab bar position | Yes |
 | Tab style: plain, bubble, classic | Yes, and three more |
 | Isolate tabs: swiping stays within a tab | New |
+| Swipe indicator: a small arrow above the dock | New |
 | Look of the search bar in the drawer, and its buttons | New |
 | What the menu beside the tabs has | New: which entries, and their order |
 | Frequently used apps | Yes |
@@ -69,6 +70,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Nova | Mira |
 |---|---|
 | Window or full screen, radius, name, grid, scroll direction | Yes |
+| Full screen: icons on a card, lower on the screen | New |
 | Shadow on or off; same icon size as the home screen | New |
 | Icon layouts: grid, radial, stack, fan, line | Yes |
 | Background shape and colour | Yes |
@@ -84,12 +86,14 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Unit conversion, web addresses | New |
 | Parcel tracking numbers | New: UPS, FedEx, USPS, DHL and international post |
 | One row of apps, private keyboard | New |
+| Put a suggestion into the search field, to add to it | New |
 | Remembering searches | New: off until turned on, and only on the phone |
 | More providers | New, and your own, in one list that you sort. Any can be the main one |
 | Search in a window, with adjustable corners; cards for results | New |
 | Web suggestions; Spotify, Slack, GitHub and other accounts | Online |
 | Search bar colour and radius | Yes |
 | Search bar outline, shadow, logo | New |
+| Search bar in one colour, on the home screen and in the app drawer | New |
 | Buttons in the search bar: assistant, voice, app store, Google app, drawer, date | New |
 | The search bar opens the Google app instead of Nova's search | New: it can open anything |
 | Weather in the search bar | Online |
@@ -139,6 +143,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Holding the menu button, on phones that have one | Yes |
 | Feed page | Yes, see `FEATURES.md` for Google Discover; edge swipe: New |
 | Nova Now, a feed page of its own with cards | New: time, cards, notifications and frequent apps, and weather and a map if you turn them on |
+| A search bar on that page | New; it looks like the one on the home screen |
 | Sesame shortcuts | No: Sesame turns down launchers that are not on its own list, see `FEATURES.md` |
 | Backup and restore | Yes |
 | Share a backup in one step | New |
