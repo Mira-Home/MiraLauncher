@@ -85,6 +85,12 @@ object TestPhone {
         ActivityScenario.launch(LauncherActivity::class.java).use { s -> s.onActivity { settle(); test(it) } }
     }
 
+    /** Changes the language of the phone. Android tells an app about that, and Robolectric does not. The home screen goes by what Mira was told. */
+    fun speak(language: String) {
+        RuntimeEnvironment.setQualifiers("+$language"); app.onConfigurationChanged(app.resources.configuration)
+        org.junit.Assert.assertEquals(app.resources.configuration.locales.toLanguageTags(), app.languages)
+    }
+
     /** Turns the phone, which Robolectric does not do for the size of the window. */
     fun turn(a: app.miralauncher.ui.LauncherActivity, way: String) {
         RuntimeEnvironment.setQualifiers(way); val c = a.resources.configuration

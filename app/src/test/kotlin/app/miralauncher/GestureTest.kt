@@ -175,7 +175,7 @@ class GestureTest {
     }
 
     @Test fun pagesRunBackwardsInRightToLeftLanguages() {
-        RuntimeEnvironment.setQualifiers("+ar"); setUp()
+        TestPhone.speak("ar"); setUp()
         swipe(200f, 900f, 900f, 900f); assertEquals(1, pager.page)
         assertEquals("and it fills the screen", 0f, pager.getChildAt(1).translationX, .5f)
         swipe(200f, 900f, 900f, 900f); assertEquals(2, pager.page)

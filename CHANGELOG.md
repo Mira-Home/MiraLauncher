@@ -18,6 +18,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Outlines of folders and badges can be thicker or thinner.
 - Small icons can reach over the border of their folder: Settings › Folders › Shape and color › Keep icons inside the border.
 - You choose what the menu next to the tabs of the app drawer has, and in which order: Settings › App drawer › Search bar › What the menu has.
+- The menus of the app drawer and its tabs have icons.
 - A drawer folder or tab you deleted can be brought back with "Undo".
 - Wallpapers that move: seven of Mira's own, such as falling petals in Blossom or an aurora that sways, or your own video, GIF or WebP. They only move while you
   can see them, and stand still in battery saver. GIF and WebP need Android 9. They also move in the list you choose from, and behind your icons while you try a theme on.
@@ -61,6 +62,8 @@ lines that were added since the one before it, and a release lists all of its se
 - An address you paste for a search engine of your own no longer gets a second "https://" in front.
 - A light or see-through background for the app drawer turned the settings and their windows light, even in dark mode. They now follow the rest of your colors.
 - With an icon style, icons in one color with thin lines, such as a Sudoku grid, had a glow along their lines.
+  In some icon shapes the same icons looked like a photo instead, with their light and dark the wrong way round.
+- With an icon style and a slim icon shape, such as the one of Blossom, older icons were nothing but a blank shape.
 - The outline around the wallpaper or theme you use didn't quite follow its corners.
 - Waves in moving wallpapers, such as Glass, Lagoon and Aurora, could have sharp corners. They are round now.
 - Without an icon pack, a shape that was matched to it goes back to the one you had before.

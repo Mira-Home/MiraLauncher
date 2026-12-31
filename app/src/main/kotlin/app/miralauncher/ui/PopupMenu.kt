@@ -124,8 +124,12 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
         fun wide(i: Int) = columns?.let { it[i % it.size] } ?: needs[i]
         // The names of shortcuts get the room they need too, but not every long message, which would make it as wide as the screen.
         val words = TextView(c).apply { textSize = if (glassy) 16f else 15f }.paint
-        val rowNeeds = rows.filter { it !in strip }.maxOfOrNull { r -> ceil(words.measureText(r.label)).toInt() + dp(2) + (if (r.symbol != 0 || r.icon != null) dp(40) else 0) + if (r.drag != null) dp(64) else dp(28) } ?: 0
-        val width = minOf(maxOf(dp(230), (parts.maxOfOrNull { p -> p.sumOf(::wide) } ?: 0) + dp(if (glassy) 16 else 8), minOf(rowNeeds, (dp(280) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())), room)
+        val most = (dp(280) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt()
+        val rowNeeds = rows.filter { it !in strip }.maxOfOrNull { r ->
+            val need = ceil(words.measureText(r.label)).toInt() + dp(2) + (if (r.symbol != 0 || r.icon != null) dp(40) else 0) + if (r.drag != null) dp(64) else dp(28)
+            if (r.symbol != 0) need else minOf(need, most) // what has a symbol is Mira's own, and no message
+        } ?: 0
+        val width = minOf(maxOf(dp(230), (parts.maxOfOrNull { p -> p.sumOf(::wide) } ?: 0) + dp(if (glassy) 16 else 8), rowNeeds), room)
         for (part in parts) col.addView(LinearLayout(c).apply {
             setBackgroundColor(tint); dp(if (glassy) 8 else 4).let { setPadding(it, 0, it, 0) }
             for (i in part) { val row = strip[i]; addView(LinearLayout(c).apply {
@@ -138,14 +142,15 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
         val rest = rows.filter { it !in strip }; if (glassy && strip.isNotEmpty() && rest.isNotEmpty()) part()
         for ((i, row) in rest.withIndex()) {
           if (glassy && i > 0 && (row.symbol == 0) != (rest[i - 1].symbol == 0)) part()
-          val ink = ink
+          // On a narrow screen or in large letters, what Mira itself offers may need a second line.
+          val ink = ink; val own = row.symbol != 0; val high = dp(if (glassy) LINE else 48)
           col.addView(LinearLayout(c).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPaddingRelative(dp(if (glassy) 12 else 14), 0, dp(if (row.drag != null) 6 else 14), 0)
+            gravity = Gravity.CENTER_VERTICAL; minimumHeight = high; setPaddingRelative(dp(if (glassy) 12 else 14), 0, dp(if (row.drag != null) 6 else 14), 0)
             background = Look.pressable(ColorUtils.setAlphaComponent(bg, 0), if (glassy) maxOf(round - dp(INSET), dp(8).toFloat()) else 0f)
             val icon = ImageView(c).apply { setImageDrawable(row.icon?.let(App.of(c).icons::image)) }
             if (row.symbol != 0) { icon.setImageResource(row.symbol); icon.imageTintList = ColorStateList.valueOf(ink); if (glassy) icon.setPadding(dp(2), dp(2), dp(2), dp(2)); addView(icon, LinearLayout.LayoutParams(dp(if (glassy) 26 else 24), dp(if (glassy) 26 else 24)).apply { marginEnd = dp(if (glassy) 12 else 16) }) }
             else if (row.icon != null) addView(icon, LinearLayout.LayoutParams(dp(if (glassy) 26 else 28), dp(if (glassy) 26 else 28)).apply { marginEnd = dp(12) })
-            addView(TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = row.label; textSize = if (glassy) 16f else 15f; setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(TextView(c).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START; text = row.label; textSize = if (glassy) 16f else 15f; setTextColor(ink); maxLines = if (own) 2 else 1; if (own) setPadding(0, dp(6), 0, dp(6)); ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
             row.drag?.let { drag ->
                 addView(ImageView(c).apply {
                     setImageResource(R.drawable.ic_handle); imageTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 110)); setPadding(dp(12), dp(12), dp(12), dp(12)); contentDescription = c.str(R.string.drag_to_home)
@@ -154,7 +159,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
                 setOnLongClickListener { drag(icon); true }
             }
             setOnClickListener { close(); row.act() }
-          }, if (glassy) LinearLayout.LayoutParams(width - 2 * dp(INSET), dp(LINE)).apply { marginStart = dp(INSET); marginEnd = dp(INSET) } else LinearLayout.LayoutParams(width, dp(48)))
+          }, if (glassy) LinearLayout.LayoutParams(width - 2 * dp(INSET), if (own) -2 else high).apply { marginStart = dp(INSET); marginEnd = dp(INSET) } else LinearLayout.LayoutParams(width, if (own) -2 else high))
         }
         card.addView(col)
     }

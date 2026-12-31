@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CompoundButton
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
@@ -41,6 +42,7 @@ import app.miralauncher.settings.SortRow
 import app.miralauncher.ui.Actions
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.ui.PopupMenu
 import app.miralauncher.ui.PlaceIcons
 import app.miralauncher.ui.drawerColumns
 import org.junit.Assert.*
@@ -368,7 +370,10 @@ class EngineTest {
     @Test fun theMenuOfTheDrawerIsUpToTheUser() {
         assumeTrue(android.os.Build.VERSION.SDK_INT >= 36); install("t.a" to "One"); p[P.onboarded] = true
         fun menu(a: LauncherActivity): List<String> { a.openDrawer(); settle(); val before = a.texts(); a.shown().first { it.contentDescription == a.getString(R.string.more) }.performClick(); settle(); a.picture("drawer-menu"); return a.texts() - before.toSet() }
-        launcher { a -> assertEquals(listOf(R.string.drawer_settings, R.string.tabs_and_folders, R.string.menu_settings).map(a::getString), menu(a)) }
+        launcher { a -> assertEquals(listOf(R.string.drawer_settings, R.string.tabs_and_folders, R.string.menu_settings).map(a::getString), menu(a))
+            // Each with the symbol that it has where it is chosen.
+            fun symbols() = a.shown().filterIsInstance<PopupMenu>().single().all().filterIsInstance<ImageView>().map { shadowOf(it.drawable).createdFromResId }
+            assertEquals(listOf(R.drawable.ic_page_drawer, R.drawable.ic_folders, R.drawable.ic_settings), symbols()) }
         page("drawer_menu") { a ->
             a.window.decorView.picture("drawer-menu-settings"); assertEquals(listOf("DRAWER", "GROUPS", "SETTINGS", "NEW", "HIDDEN", "SEARCH", "STORE"), a.ids())
             a.row("NEW").performClick(); a.row("DRAWER").performClick(); settle(); drag(a, a.row("NEW").findViewById(R.id.sort_handle), 0f, -a.row("NEW").height * 3.2f)

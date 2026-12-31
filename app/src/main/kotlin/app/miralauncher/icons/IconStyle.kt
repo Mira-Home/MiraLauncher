@@ -89,7 +89,7 @@ object IconStyle {
     private fun apart(a: Int, b: Int) = maxOf(abs(Color.red(a) - Color.red(b)), abs(Color.green(a) - Color.green(b)), abs(Color.blue(a) - Color.blue(b)))
     private fun mean(of: List<Int>) = Color.rgb(of.sumOf { Color.red(it) } / of.size, of.sumOf { Color.green(it) } / of.size, of.sumOf { Color.blue(it) } / of.size)
 
-    private fun parts(px: IntArray, layers: Layers?, w: Int): Parts {
+    private fun parts(px: IntArray, layers: Layers?, w: Int, shape: Path): Parts {
         val back = layers?.takeIf { same("own") { it.tile(px, w) != null } }?.let { pixels(it.back) }
         val h = px.size / w
         val solid = same("solid") { px.count { Color.alpha(it) > 200 } }
@@ -107,12 +107,18 @@ object IconStyle {
         val (ground, _, told) = same("ground") { listOf(sides, ends, sides + ends).map { it.tile() }.maxBy { it.second } }
         val even = told > .75f
         val own = back != null
-        if (!own && solid < .5f * px.size) return Parts(FloatArray(px.size) { Color.alpha(px[it]) / 255f }, null, false)
-        val plain = if (own || even) null else same("plain") { common(px, w) }
+        // A symbol without a tile covers little of the icon. So does a whole icon in a slim shape, but that covers all of its shape.
+        if (!own && solid < .5f * px.size && !same("fills") { fills(px, w, shape) }) return Parts(FloatArray(px.size) { Color.alpha(px[it]) / 255f }, null, false)
+        fun off(plain: Int?) = IntArray(px.size) { i -> if (Color.alpha(px[i]) < 128) 0 else apart(px[i], if (own && Color.alpha(back[i]) > 200) back[i] else plain ?: ground?.at((i % w).toFloat() / w - .5f, (i / w).toFloat() / h - .5f) ?: rim) }
+        fun bare(off: IntArray) = px.indices.count { Color.alpha(px[it]) > 200 && off[it] <= UNEVEN }
+        val edge = if (own || even) off(null) else null; val seen = if (own) 0 else same("bare") { edge?.let(::bare) ?: 0 }
+        // Where a drawing goes beyond the edge, the edge can look like a tile that goes from one of its colours to another, and that hardly any of it has.
+        // It has to reach the edge all the same, or it is only the largest thing in the picture.
+        val plain = if (own || seen >= .5f * solid) null else same("plain") { common(px, w)?.takeIf { c -> (sides + ends).colors.let { l -> l.count { apart(it, c) <= 2 * UNEVEN } > .4f * l.size } && (edge == null || bare(off(c)) > 1.5f * seen) } }
         if (!own && !even && plain == null) return photo(px, rim)
-        val off = IntArray(px.size) { i -> if (Color.alpha(px[i]) < 128) 0 else apart(px[i], if (own && Color.alpha(back[i]) > 200) back[i] else plain ?: ground?.at((i % w).toFloat() / w - .5f, (i / w).toFloat() / h - .5f) ?: rim) }
+        val off = if (plain == null && edge != null) edge else off(plain)
         // A picture that fills the whole icon can have an even edge too. A tile can be seen around the picture on it.
-        if (!own && same("filled") { px.indices.count { Color.alpha(px[it]) > 200 && off[it] <= UNEVEN } < .24f * solid }) return photo(px, rim)
+        if (!own && same("filled") { bare(off) < .24f * solid }) return photo(px, rim)
         // How many points stand out by how much.
         val many = IntArray(256); for (o in off) many[o]++
         val clear = same("clear") { (25..255).sumOf { many[it] } }
@@ -129,6 +135,12 @@ object IconStyle {
         unlined(part, inside, w)
         faint(part, depth, off, px, inside, most, w)
         return Parts(same("part", px, part), tile, false, same("depth", px, depth))
+    }
+
+    /** Whether there is something wherever [shape] is, so that the icon was cut to it. */
+    private fun fills(px: IntArray, w: Int, shape: Path): Boolean {
+        val all = pixels(createBitmap(w, px.size / w).also { Canvas(it).drawPath(shape, Paint()) }); val of = all.count { Color.alpha(it) > 200 }
+        return of > 0 && px.indices.count { Color.alpha(all[it]) > 200 && Color.alpha(px[it]) > 200 } > .95f * of
     }
 
     /**
@@ -191,10 +203,9 @@ object IconStyle {
         // Without lines and single points.
         val core = BooleanArray(px.size) { i -> if (!weak[i]) false else { var all = true; near(i, r) { if (!weak[it] && Color.alpha(px[it]) >= 128) all = false }; all } }
         fun middle(many: IntArray): Int { var left = many.sum() / 2; for (o in many.indices) { left -= many[o]; if (left < 0) return o }; return 0 }
-        pieces(core, w) { at, n ->
-            if (n < .004f * px.size || (0 until n).none { inside[at[it]] }) return@pieces
-            val many = IntArray(256); for (k in 0 until n) many[off[at[k]]]++
-            val usual = middle(many); if (usual < .2f * most) return@pieces
+        val small = ArrayList<IntArray>(); val tones = ArrayList<Int>()
+        fun usual(at: IntArray, n: Int): Int { val many = IntArray(256); for (k in 0 until n) many[off[at[k]]]++; return middle(many) }
+        fun smooth(at: IntArray, n: Int, usual: Int) {
             val whole = BooleanArray(px.size); for (k in 0 until n) near(at[k], r) { if (weak[it]) whole[it] = true }
             // Next to the tile, a shape that ends sharply is as strong as everywhere else.
             val edge = IntArray(256); var ends = 0
@@ -202,7 +213,8 @@ object IconStyle {
                 var bare = false; near(i, 1) { if (off[it] <= UNEVEN && Color.alpha(px[it]) >= 128) bare = true }
                 if (bare) { var top = 0; near(i, 2 + r) { if (whole[it] && off[it] > top) top = off[it] }; edge[top]++; ends++ }
             }
-            if (ends > 8 && middle(edge) < .75f * usual) return@pieces
+            if (ends > 8 && middle(edge) < .75f * usual) return
+            tones += usual
             for (i in px.indices) {
                 if (Color.alpha(px[i]) < 128) continue
                 // How much of the point and those around it is covered, by this or by something else.
@@ -212,6 +224,15 @@ object IconStyle {
                 val tone = (.15f + sum / of / most) * if (own == 0) 1f else full / 9f
                 if (whole[i] || part[i] * (.3f + .7f * depth[i]) < tone) { part[i] = tone; depth[i] = 1f }
             }
+        }
+        pieces(core, w) { at, n ->
+            if (n < .004f * px.size || (0 until n).none { inside[at[it]] }) { if (part[at[0]] > 0) small += at.copyOf(n); return@pieces }
+            val usual = usual(at, n); if (usual >= .2f * most) smooth(at, n, usual)
+        }
+        // What a digit cuts off from the rest of its square, for one, is as strong as that. By itself it would say nothing.
+        for (tone in tones.distinct()) {
+            val like = small.filter { abs(usual(it, it.size) - tone) <= UNEVEN / 2 }.ifEmpty { continue }; small -= like.toSet()
+            smooth(like.reduce { x, y -> x + y }, like.sumOf { it.size }, tone)
         }
     }
 
@@ -322,7 +343,7 @@ object IconStyle {
         var found: Parts? = null
         val px = pixels(icon); val brought = mono?.let { brought(it, px, w) }
         val amount = brought ?: run {
-            val x = parts(px, layers, w); found = x; val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5
+            val x = parts(px, layers, w, shape); found = x; val pale = ColorUtils.calculateLuminance(ink or Color.BLACK) > .5
             // A photo keeps its light and dark, but there is more of the tile than of the other colour.
             if (x.photo) lean(natural(px, x.part, pale), x.part, w) else tones(px, x, w, pale, shaded, flat)
         }
@@ -443,7 +464,7 @@ object IconStyle {
         val w = icon.width; val h = icon.height; val px = pixels(icon)
         val colored = kind == "GLASS_COLOR"; val smoky = kind == "GLASS"
         val brought = if (colored) null else mono?.let { brought(it, px, w) }
-        val x = if (brought != null) Parts(brought, 0, false) else parts(px, layers, w)
+        val x = if (brought != null) Parts(brought, 0, false) else parts(px, layers, w, shape)
         // White alone would leave nothing but the outline of a camera, so light stays light in there and dark stays dark.
         val much = when {
             colored || brought != null -> x.part

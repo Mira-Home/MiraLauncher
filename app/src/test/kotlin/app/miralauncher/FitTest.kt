@@ -16,6 +16,7 @@ import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
+import app.miralauncher.ui.DrawerEntry
 import app.miralauncher.ui.GestureLayer
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
@@ -24,7 +25,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 
@@ -42,6 +42,7 @@ class FitTest(private val language: String) {
 
     private fun check(v: View, where: String) {
         v.viewTreeObserver.dispatchOnPreDraw(); settle(); v.picture("fit-$language-$where")
+        assertEquals("the language that is seen", language.substringBefore("-").let { if (it == "in") "id" else it }, v.resources.configuration.locales[0].language)
         val bad = v.all().filter { it.isShown }.filterIsInstance<TextView>().mapNotNull { t ->
             val l = t.layout ?: return@mapNotNull null; val s = t.text
             when {
@@ -55,12 +56,12 @@ class FitTest(private val language: String) {
     }
 
     @Test fun settingsFit() {
-        RuntimeEnvironment.setQualifiers("+$language"); val app = TestPhone.app
+        TestPhone.speak(language); val app = TestPhone.app
         for (page in PAGES) ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); check(it.window.decorView, page) } }
     }
 
     /** Names, and two columns with names of their own next to them. */
-    private fun columns(where: String) { RuntimeEnvironment.setQualifiers("+$language"); ActivityScenario.launch<SettingsScreen>(Intent(TestPhone.app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "menu")).use { s -> s.onActivity { a ->
+    private fun columns(where: String) { TestPhone.speak(language); ActivityScenario.launch<SettingsScreen>(Intent(TestPhone.app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "menu")).use { s -> s.onActivity { a ->
         settle(); val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
         var part = 0
         do { check(if (part == 0) a.window.decorView else list, "menu, $where ${part++}"); val more = list.canScrollVertically(1); list.scrollBy(0, list.height / 2) } while (more)
@@ -70,7 +71,7 @@ class FitTest(private val language: String) {
     @Test @Config(fontScale = 1.5f) fun theMenuPageFitsInLargeText() = columns("large")
 
     private fun home(f: (LauncherActivity) -> Unit) {
-        RuntimeEnvironment.setQualifiers("+$language"); TestPhone.install("t.a" to "Aa")
+        TestPhone.speak(language); TestPhone.install("t.a" to "Aa")
         TestPhone.launcher { a ->
             val app = TestPhone.app; app.store.items.toList().forEach(app.store::delete)
             app.store.save(Item(title = "Mail", customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), x = 2f, y = 3f)); app.changed(); settle(); f(a)
@@ -82,14 +83,14 @@ class FitTest(private val language: String) {
     @Test fun thePageOfAThemeFits() = themes("usual")
     @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun thePageOfAThemeFitsOnANarrowScreen() = themes("narrow")
     @Test @Config(fontScale = 1.5f) fun thePageOfAThemeFitsInLargeText() = themes("large")
-    private fun themes(name: String) { RuntimeEnvironment.setQualifiers("+$language"); for (t in listOf("theme, light and dark", "theme with variants")) Screens.all.getValue(t).invoke { check(it, "$t, $name") } }
+    private fun themes(name: String) { TestPhone.speak(language); for (t in listOf("theme, light and dark", "theme with variants")) Screens.all.getValue(t).invoke { check(it, "$t, $name") } }
 
     /** Two buttons above the icons, while a wallpaper or a theme is looked at: next to each other, but on a narrow screen or with large letters below each other. */
     @Test fun theButtonsOfALookFit() = buttons("usual", true)
     @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun theButtonsOfALookFitOnANarrowScreen() = buttons("narrow")
     @Test @Config(fontScale = 1.5f) fun theButtonsOfALookFitInLargeText() = buttons("large")
     private fun buttons(name: String, roomy: Boolean = false) {
-        RuntimeEnvironment.setQualifiers("+$language"); TestPhone.install("t.a" to "Aa"); val app = TestPhone.app; app.prefs[P.onboarded] = true
+        TestPhone.speak(language); TestPhone.install("t.a" to "Aa"); val app = TestPhone.app; app.prefs[P.onboarded] = true
         for (page in listOf(LauncherActivity.PAPER, LauncherActivity.TRIAL)) try {
             Paper.trying = Paper.Trial(android.graphics.Bitmap.createBitmap(90, 90, android.graphics.Bitmap.Config.ARGB_8888), true); Themes.trying = Choice(Themes(app).ready()[0])
             ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, page)).use { s -> s.onActivity { a ->
@@ -108,5 +109,13 @@ class FitTest(private val language: String) {
         val icon = a.shown().filterIsInstance<IconView>().first { it.label == "Mail" }; icon.performLongClick(); settle(); check(a.window.decorView, "press-$where")
         fun middle(v: View) = IntArray(2).also(v::getLocationInWindow)[0] + v.width / 2f
         assertEquals("whichever way the language runs", middle(icon), middle(a.shown().filterIsInstance<PopupMenu>().first()), 2f)
+    }
+
+    @Test fun theMenuOfTheDrawerFits() = drawerMenu("usual")
+    @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun theMenuOfTheDrawerFitsOnANarrowScreen() = drawerMenu("narrow")
+    @Test @Config(fontScale = 1.5f) fun theMenuOfTheDrawerFitsInLargeText() = drawerMenu("large")
+    private fun drawerMenu(where: String) = home { a ->
+        val p = TestPhone.app.prefs; p[P.drawerEntries] = DrawerEntry.write(DrawerEntry.entries.map { it to true }); a.openDrawer(); settle()
+        a.shown().first { it.contentDescription == a.getString(R.string.more) }.performClick(); settle(); check(a.shown().filterIsInstance<PopupMenu>().single(), "drawer-menu-$where")
     }
 }

@@ -31,6 +31,7 @@ import app.miralauncher.model.GroupType
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
+import app.miralauncher.model.Shapes
 import app.miralauncher.settings.ThemePicture
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.ImportActivity
@@ -326,6 +327,62 @@ class ThemeTest {
             for (y in 72..108 step 4) for (x in 72..108 step 4) assertEquals("$size: plain at $x, $y", tile, g.getPixel(x, y))
             for ((x, y) in listOf(60 to 90, 90 to 60)) assertTrue("$size: the line at $x, $y", listOf(16, 8, 0).all { abs((ink shr it and 255) - (g.getPixel(x, y) shr it and 255)) < 6 })
         }
+    }
+
+    /**
+     * The white and the grey squares of a grid both reach the edge. Depending on where it is cut off, the edge alone could pass for a tile that goes from white
+     * to grey. Hardly anything in it has such a colour, and it was taken for a photo: pale with dark lines in one icon shape, and dark with pale lines in another.
+     */
+    @Test fun aGridIsADrawingWhereverItIsCut() {
+        val n = 180; val tile = 0xFFD8648F.toInt()
+        for (name in listOf("SQUIRCLE", "ROUNDED", "PEBBLE", "CIRCLE", "FLOWER")) for (white in listOf(0xFFF5F5F5.toInt(), Color.WHITE)) for (zoom in listOf(1f, 1.04f, 1.08f)) for (aside in listOf(-4f, 0f, 2f)) {
+            val shape = IconShapes.path(name, n.toFloat()); val s = n * zoom; val l = (n - s) / 2 + aside; val t = (n - s) / 2; val q = Paint(Paint.ANTI_ALIAS_FLAG); val b = createBitmap(n, n); val c = Canvas(b); c.clipPath(shape); c.drawColor(white)
+            fun box(x1: Float, y1: Float, x2: Float, y2: Float) = c.drawRect(l + s * x1, t + s * y1, l + s * x2, t + s * y2, q)
+            q.color = 0xFFB7B7B7.toInt(); box(0f, 0f, 1 / 3f, 1 / 3f); box(1 / 3f, 2 / 3f, 2 / 3f, 1f)
+            q.color = 0xFF505050.toInt(); for (k in 1..2) { box(k / 3f - .01f, 0f, k / 3f + .01f, 1f); box(0f, k / 3f - .01f, 1f, k / 3f + .01f) }; box(.47f, .74f, .53f, .93f); box(.8f, .42f, .86f, .58f); box(.14f, .08f, .2f, .25f)
+            val what = "$name, ${Integer.toHexString(white)}, $zoom, $aside"; val g = IconStyle.glyph(b, null, null, shape, tile, Color.WHITE, .7f, flat = true); val glass = IconStyle.glass(b, null, null, shape, "LIQUID")
+            fun at(b: Bitmap, x: Float, y: Float) = b.getPixel((l + s * x).toInt(), (t + s * y).toInt())
+            for ((x, y) in listOf(.5f to .5f, .5f to .2f, .2f to .5f)) { assertEquals("$what: the square at $x, $y", tile, at(g, x, y)); assertTrue("$what: glass at $x, $y", Color.alpha(at(glass, x, y)) < 110) }
+            for ((x, y) in listOf(1 / 3f to .5f, .5f to 1 / 3f)) { assertTrue("$what: the line at $x, $y", Color.green(at(g, x, y)) > 240); assertTrue("$what: the line on glass at $x, $y", Color.alpha(at(glass, x, y)) > 220) }
+            // A grey square is between the two, and what is written in it can be read.
+            val grey = Color.green(at(g, .4f, .85f)); assertTrue("$what: grey is $grey", grey in 130..225); assertTrue("$what: the digit in it", Color.green(at(g, .5f, .85f)) > grey + 25)
+        }
+    }
+
+    /** What a digit cuts off from its square at the edge of the icon has the tone of that square, not that of the digit. */
+    @Test fun aCutOffDigitCanStillBeRead() {
+        val n = 252; val shape = IconShapes.path("CIRCLE", n.toFloat()); val q = Paint(Paint.ANTI_ALIAS_FLAG); val b = createBitmap(n, n); val c = Canvas(b); c.clipPath(shape); c.drawColor(Color.WHITE)
+        q.color = 0xFFB7B7B7.toInt(); c.drawRect(0f, 0f, 84f, 84f, q); c.drawRect(84f, 168f, 168f, 252f, q)
+        q.color = 0xFF505050.toInt(); for (k in 1..2) { c.drawRect(84f * k - 2, 0f, 84f * k + 2, 252f, q); c.drawRect(0f, 84f * k - 2, 252f, 84f * k + 2, q) }; c.drawRect(26f, 20f, 42f, 84f, q)
+        val g = IconStyle.glyph(b, null, null, shape, 0xFFD8648F.toInt(), Color.WHITE, .7f, flat = true); save("cut-off", g)
+        val beside = Color.green(g.getPixel(18, 76)); val digit = Color.green(g.getPixel(34, 70)); val square = Color.green(g.getPixel(62, 60))
+        assertTrue("beside it $beside, itself $digit, its square $square", digit > 240 && abs(beside - square) < 12 && beside < digit - 25)
+    }
+
+    /** An icon without layers in a slim shape covers less than half of the square around it. That made it a symbol without a tile, all in one colour. */
+    @Test fun aWholeIconIsNoSymbolInAnyShape() {
+        val n = 180; val tile = 0xFFD8648F.toInt(); val names = Shapes.names - setOf("DEFAULT", "CUSTOM", "PACK"); assertTrue("$names", "FLOWER" in names && "SQUIRCLE" in names)
+        for (name in names) {
+            val inset = n / 15f; val shape = IconShapes.path(name, n - 2 * inset).apply { offset(inset, inset) }; val q = Paint()
+            val b = createBitmap(n, n); val c = Canvas(b); c.clipPath(shape)
+            for (x in 0..17) for (y in 0..17) { q.color = Color.HSVToColor(floatArrayOf((x * 37 + y * 53) % 360f, .5f, .3f + (x * 5 + y * 3) % 8 * .09f)); c.drawRect(x * 10f, y * 10f, x * 10f + 10, y * 10f + 10, q) }
+            for ((how, g) in listOf("glyph" to IconStyle.glyph(b, null, null, shape, tile, Color.WHITE, .7f, flat = true), "glass" to IconStyle.glass(b, null, null, shape, "LIQUID"))) {
+                val tones = (4..13).flatMap { x -> (4..13).map { y -> g.getPixel(x * 10 + 5, y * 10 + 5).let { if (how == "glass") Color.alpha(it) else Color.green(it) } / 12 } }.toSet()
+                assertTrue("$name, $how: only ${tones.size} tones", tones.size > 5)
+            }
+            // One that has no tile gets one, whatever the shape, and is in one colour on it.
+            val loose = createBitmap(n, n); q.color = 0xFF2060D0.toInt(); Canvas(loose).apply { drawRect(80f, 40f, 100f, 140f, q); drawRect(40f, 80f, 140f, 100f, q) }
+            val g = IconStyle.glyph(loose, null, null, shape, tile, Color.WHITE, .7f, flat = true)
+            assertEquals("$name: the symbol", Color.WHITE, g.getPixel(90, 90)); assertEquals("$name: beside it", tile, g.getPixel(76, 76)); assertEquals("$name: it is smaller", tile, g.getPixel(90, 53))
+        }
+    }
+
+    /** White is what this has most of, but it is a face in the middle, and no tile: that would reach the edge. */
+    @Test fun theLargestThingInAPictureIsNoTile() {
+        val n = 200; val shape = IconShapes.path("CIRCLE", n.toFloat()); val q = Paint(Paint.ANTI_ALIAS_FLAG); val b = createBitmap(n, n); val c = Canvas(b); c.clipPath(shape)
+        c.drawColor(0xFF10D0F8.toInt()); q.color = 0xFF041410.toInt(); c.drawCircle(100f, 100f, 88f, q); q.color = Color.WHITE; c.drawCircle(100f, 100f, 76f, q); q.color = 0xFF041410.toInt(); c.drawCircle(72f, 100f, 14f, q); c.drawCircle(128f, 100f, 14f, q)
+        val g = IconStyle.glyph(b, null, null, shape, 0xFFD8648F.toInt(), Color.WHITE, .7f, flat = true); save("face", g)
+        assertTrue("the face ${Color.green(g.getPixel(100, 60))}, an eye ${Color.green(g.getPixel(72, 100))}", Color.green(g.getPixel(100, 60)) > Color.green(g.getPixel(72, 100)) + 60)
     }
 
     /** The board of a game: its edge is as even as that of a tile, but hardly any of it can be seen between the fields. */

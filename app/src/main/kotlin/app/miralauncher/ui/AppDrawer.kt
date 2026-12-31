@@ -230,9 +230,9 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
                 setOnLongClickListener { v ->
                     val b = l.boundsInRoot(v)
                     l.menu(listOfNotNull(
-                        t.group?.let { g -> MenuRow(str(R.string.edit_tab)) { l.editGroup(g) } },
-                        MenuRow(str(R.string.tabs_and_folders)) { l.startActivity(Intent(l, GroupsActivity::class.java)) },
-                        MenuRow(str(R.string.drawer_settings)) { l.openSettings("drawer") },
+                        t.group?.let { g -> MenuRow(str(R.string.edit_tab), symbol = R.drawable.ic_edit, line = true) { l.editGroup(g) } },
+                        MenuRow(str(R.string.tabs_and_folders), symbol = DrawerEntry.GROUPS.symbol, line = true) { l.startActivity(Intent(l, GroupsActivity::class.java)) },
+                        MenuRow(str(R.string.drawer_settings), symbol = DrawerEntry.DRAWER.symbol, line = true) { l.openSettings("drawer") },
                     ), b.centerX(), b.top, b.bottom)
                     true
                 }
@@ -257,7 +257,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
             button("STORE", R.drawable.ic_store, R.string.app_store) { l.actions.openStore() }
             button("MENU", R.drawable.ic_more, R.string.more) { v ->
                 val b = l.boundsInRoot(v)
-                l.menu(DrawerEntry.used(prefs).map { x -> MenuRow(str(x.label)) { x.act(l) } }, b.centerX(), b.top, b.bottom)
+                l.menu(DrawerEntry.used(prefs).map { x -> MenuRow(str(x.label), symbol = x.symbol, line = true) { x.act(l) } }, b.centerX(), b.top, b.bottom)
             }
         }
     }
