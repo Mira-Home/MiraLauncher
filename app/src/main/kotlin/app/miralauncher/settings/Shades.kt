@@ -97,18 +97,23 @@ data class Shades(val page: Ink, val bar: Ink) {
         const val ORANGE = 0xFFE08A3C.toInt()
 
         /** Whether anything that the settings take their colours from is different from how Mira comes. */
-        private fun touched(p: Prefs, look: Look) = look.drawer != P.drawerColor.default || listOf(P.drawerCell.labelColor, P.folderBackground).any { p[it] != it.default }
+        private fun touched(p: Prefs, look: Look) = look.drawer != P.drawerColor.default || look.night && look.search != P.searchColor.default || listOf(P.drawerCell.labelColor, P.folderBackground).any { p[it] != it.default }
 
         private fun stands(c: Int, on: Int) = ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(c, 255), on)
         private fun mine(app: App, p: Prefs, look: Look): Shades {
             // Names on a card go by that, but the settings lie on what is behind it.
             val label = look.drawerCell(app, onCard = false).color
-            // Nothing but the wallpaper would be left of a drawer that can be seen through, and it is not behind the settings.
-            val ground = if (Color.alpha(look.drawer) >= 0x60) ColorUtils.setAlphaComponent(look.drawer, 255) else if (Look.textOn(label) == Color.WHITE) 0xFFF6F6F8.toInt() else 0xFF17181D.toInt()
-            val dark = Look.textOn(ground) == Color.WHITE
+            fun dark(c: Int) = Look.textOn(c) == Color.WHITE
+            // Most of the look decides, not the drawer alone: a drawer of another colour would turn everything here from dark to light. In most looks, the search is like the drawer.
+            val others = listOf(look.search, look.folder, look.popup).filter { Color.alpha(it) > 0 }
+            val dark = if (others.isEmpty()) !dark(label) else others.count(::dark) * 2 > others.size
+            // Nothing but the wallpaper would be left of what can be seen through, and it is not behind the settings.
+            val ground = (listOf(look.drawer) + others).firstOrNull { Color.alpha(it) >= 0x60 && dark(it) == dark }?.let { ColorUtils.setAlphaComponent(it, 255) } ?: if (dark) 0xFF17181D.toInt() else 0xFFF6F6F8.toInt()
+            // Names on a drawer of another kind would be hard to read here.
+            val text = label.takeIf { stands(it, ground) >= 3 } ?: Look.textOn(ground)
             // The folders' colour goes with the drawer's in most themes. Where it does not, or cannot be told from it, a shade of the drawer's does.
             val folder = ColorUtils.compositeColors(look.folder, ground)
-            val bar = folder.takeIf { (Look.textOn(it) == Color.WHITE) == dark && ColorUtils.calculateContrast(it, ground) >= 1.08 } ?: ColorUtils.blendARGB(ground, if (dark) Color.WHITE else Color.BLACK, .07f)
+            val bar = folder.takeIf { dark(it) == dark && ColorUtils.calculateContrast(it, ground) >= 1.08 } ?: ColorUtils.blendARGB(ground, if (dark) Color.WHITE else Color.BLACK, .07f)
             val accent = when {
                 // The symbols' colour, unless that is lost on this ground: theirs is the tile.
                 p[P.iconStyle] == "GLYPH" -> p[P.iconGlyph].takeIf { stands(it, ground) >= 3 } ?: listOf(p[P.iconGlyph], p[if (p[P.iconManyTiles]) P.iconTiles.first() else P.iconTile]).maxBy { stands(it, ground) }
@@ -116,7 +121,7 @@ data class Shades(val page: Ink, val bar: Ink) {
                 look.glass -> 0xFF3C6FB0.toInt()
                 else -> ORANGE
             }
-            return Shades(Ink(ground, label, accent), Ink(bar, label, accent))
+            return Shades(Ink(ground, text, accent), Ink(bar, text, accent))
         }
     }
 }

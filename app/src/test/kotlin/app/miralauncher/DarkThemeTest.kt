@@ -4,6 +4,7 @@ import android.app.WallpaperManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import app.miralauncher.TestPhone.settle
+import androidx.core.graphics.ColorUtils
 import app.miralauncher.backup.Choice
 import app.miralauncher.backup.MiraBackup
 import app.miralauncher.backup.Pack
@@ -168,5 +169,26 @@ class DarkThemeTest {
             val here = Shades.of(app, Prefs(app, themes.then(l)), themes.isDark(l)); themes.use(Choice(t, i, keep = false)); assertEquals("${t.name} ${l.variantName} $mode $on", Shades.of(app), here); if (mode == "THEME") seen += here; themes.undo()
         }
         assertTrue("they do not all look the same: ${seen.size}", seen.size > 10)
+    }
+
+    /** The settings are as light or dark as the look is. Another colour for the app drawer does not turn all of them around, nor does one that can be seen through. */
+    @Test fun theDrawersColourAloneDoesNotTurnTheSettings() {
+        fun check(name: String) {
+            val at = Look(app, p).source("DRAWER"); val was = p[at]; val before = Shades.of(app)?.page ?: return
+            for (c in listOf(0xFFFFFFFF, 0xF5FFFFFF, 0xFFF3E5AB, 0xFF101010, 0x80FFFFFF, 0x80000000, 0x30FFFFFF, 0x01000000, 0x00FFFFFF, 0x00000000)) {
+                p[at] = c.toInt(); val now = Shades.of(app)!!; val what = "$name with ${"%08X".format(c)}"
+                // Where a setting for the night has nothing in it, it stands for the usual colour.
+                assertEquals("$what: the page", before.dark, now.page.dark); assertEquals("$what: the bar", before.dark, now.bar.dark)
+                if (c ushr 24 == 0L && c != 0L) assertTrue("$what: about as before", ColorUtils.calculateContrast(before.ground, now.page.ground) < 1.2)
+                val even = ColorUtils.calculateContrast(now.page.text, if (before.dark) Color.WHITE else Color.BLACK); assertTrue("$what: words as clear as they can be: $even", even < 4)
+            }
+            p[at] = was
+        }
+        for (t in themes.ready()) for (i in t.looks.indices) for (on in listOf(false, true)) {
+            p.putAll(mapOf(P.nightMode.key to "TIME"), clearFirst = true); night(on); themes.use(Choice(t, i, keep = false)); check("${t.name} ${t.looks[i].variantName} $on"); themes.undo()
+        }
+        p.putAll(mapOf(P.nightMode.key to "TIME"), clearFirst = true); night(true); assertTrue("dark mode as Mira comes", Shades.of(app)!!.page.dark); check("Mira at night")
+        // A look that is dark in all but its drawer.
+        night(false); for (x in listOf(P.searchColor, P.folderBackground, P.popupColor)) p[x] = 0xFF1A2447.toInt(); p[P.drawerColor] = 0x00FFFFFF; assertTrue(Shades.of(app)!!.page.dark); check("dark by hand")
     }
 }
