@@ -88,13 +88,19 @@ def row_list(r):
         t = [x for bb, x in T if bb[0] >= b[0] and bb[1] >= b[1] and bb[2] <= b[2] and bb[3] <= b[3]]
         c = [m.get('checked') for m in ns if m.get('checkable') == 'true' and box(m)[1] >= b[1] and box(m)[3] <= b[3]]
         if t: out.append((t[0], ' / '.join(t), b, c[0] if c else None))
+    # A gear within a row leads to more about that row. There are several on a page, so each is named after its own.
+    for i, x in enumerate(out):
+        if x[1] == 'Settings' and x[2][2] - x[2][0] < W // 3:
+            y = (x[2][1] + x[2][3]) // 2; of = next((z for z in out if z[0] != 'Settings' and z[2][1] <= y <= z[2][3] and z[2][2] - z[2][0] > W // 2), None)
+            if of: out[i] = ('GEAR ' + of[0], 'GEAR ' + of[0], x[2], x[3])
     return out
-def see(p, r, low=150):
+def see(p, r, low=150, loose=False):
     """The row p on this screen: by all of its text, else by its name alone."""
     L = [x for x in row_list(r) if x[2][3] <= H - low and x[2][1] > 60] # above the navigation keys
     for f in (lambda x: x[1] == p, lambda x: x[0] == p, lambda x: x[0] == p.split(' / ')[0]):
         m = [x for x in L if f(x)]
         if m: return m[0][2]
+    if not loose: return None # the preview at the top has apps that are called like some settings
     n = find(re.escape(p.split(' / ')[0]), r); return box(n) if n is not None and box(n)[3] < H - low else None
 def go(path):
     sh(f'am start --activity-clear-task -n {N}/.preferences.SettingsActivity'); time.sleep(1.5)

@@ -124,11 +124,11 @@ def page(path, state, trail, only=None, depth=0, split=False):
     rows, slides, words = scan(name if only is None else None)
     say('\n######## PAGE', name, '| title', here); 
     for x in rows: say('  row', repr(x[1][:160]), {'true': 'ON', 'false': 'OFF', None: ''}[x[3]])
-    say('  sliders', slides); known = {x[0] for x in rows}; pages = []
+    say('  sliders', slides); known = {x[0] for x in rows}; also = {y for x in rows for y in x[1].split(' / ')[1:]} - known; pages = []
     if only is not None: rows = [x for x in rows if x[0] in only[0]]; slides = [s for s in slides if s in only[1]]
     def follow(change, got):
         """Rows that were not there before."""
-        new = [x[0] for x in got[0] if x[0] not in known]; ns = [s for s in got[1] if s not in slides_all]
+        new = [x[0] for x in got[0] if x[0] not in known and x[0] not in also]; ns = [s for s in got[1] if s not in slides_all]
         new = [n for n in new if (here, n) not in done]; ns = [s for s in ns if (here, s) not in done]
         if (new or ns) and depth < 3:
             say('     NEW HERE', new, ns); child = 's' + hashlib.md5(' '.join([state, change]).encode()).hexdigest()[:8]; save(child); global_dirty()
@@ -145,9 +145,9 @@ def page(path, state, trail, only=None, depth=0, split=False):
             if not at(path): continue
             b = seek(whole) or seek(t)
             if not b: say('  *', t, '=> not found again'); continue
-            old = prefs(); d.click(*mid(b)); time.sleep(1.2); r = tree(); f = focus(); T = texts(r)
+            own_words = set(whole.split(' / ')); old = prefs(); d.click(*mid(b)); time.sleep(1.2); r = tree(); f = focus(); T = texts(r)
             if N not in f and 'Pop-Up' not in f: say('  *', t, '=> OPENS', f); record(f'{name}, {t}', wait=0); d.press('back'); dirty = True; continue
-            opts = [x for x in row_list(r) if x[0] not in known and not re.fullmatch('(?i)cancel|ok|done|back|close|navigate up|decrease|increase', x[0]) and not VALUE.fullmatch(x[0])]
+            opts = [x for x in row_list(r) if x[0] not in known and x[0] not in also - own_words and not SKIP.fullmatch(x[0]) and not re.fullmatch('(?i)cancel|ok|done|back|close|navigate up|decrease|increase', x[0]) and not VALUE.fullmatch(x[0])]
             me = next((x for x in row_list(r) if x[0] == t), None)
             if me and ck is not None and me[3] not in (None, ck):
                 say('  *', t, '=> SWITCH, was', ck); got = after(f'{name} - {t} = {me[3]}', path, state, words, old); follow(f'{t}={me[3]}', got); continue
@@ -163,7 +163,7 @@ def page(path, state, trail, only=None, depth=0, split=False):
             for _ in range(6): # a longer list than fits
                 d.swipe(W//2, int(H*.62), W//2, int(H*.42), .3); time.sleep(.5); q = tree(); c = texts(q)
                 if c == a: break
-                a = c; more += [x for x in row_list(q) if x[0] not in known and x[0] not in [y[0] for y in more] and not re.fullmatch('(?i)cancel|ok|done|back|close|navigate up|decrease|increase', x[0]) and not VALUE.fullmatch(x[0])]
+                a = c; more += [x for x in row_list(q) if x[0] not in known and x[0] not in also - own_words and not SKIP.fullmatch(x[0]) and x[0] not in [y[0] for y in more] and not re.fullmatch('(?i)cancel|ok|done|back|close|navigate up|decrease|increase', x[0]) and not VALUE.fullmatch(x[0])]
             was = next((x[0] for x in more if x[3] == 'true'), None); say('  *', t, '=> CHOICES', [x[0] for x in more], 'was', was)
             for o in more[:16]:
                 if o[0] == was: continue
@@ -174,7 +174,7 @@ def page(path, state, trail, only=None, depth=0, split=False):
                 if not b: break
                 old = prefs(); d.click(*mid(b)); time.sleep(1.1); q = None
                 for _ in range(6):
-                    q = see(o[1], tree())
+                    q = see(o[1], tree(), loose=True)
                     if q: break
                     d.swipe(W//2, int(H*.62), W//2, int(H*.42), .3); time.sleep(.5)
                 if not q: say('     ', o[0], 'not found'); dirty = True; continue
