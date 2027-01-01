@@ -1096,6 +1096,9 @@
     <string name="new_card_about">항목 하나를 열며, 다른 항목을 위한 버튼을 6개까지 넣을 수 있습니다</string>
     <string name="previous_track">이전</string>
     <string name="next_track">다음</string>
+    <string name="player_smaller">플레이어 작게 하기</string>
+    <string name="player_larger">플레이어 크게 하기</string>
+    <string name="track_position">트랙 재생 위치</string>
     <string name="play">재생</string>
     <string name="pause">일시중지</string>
     <string name="page_permissions">권한</string>

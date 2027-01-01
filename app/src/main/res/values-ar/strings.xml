@@ -1201,6 +1201,9 @@
     <string name="new_card_about">تفتح عنصرًا واحدًا، ويمكن أن تضم حتى ستة أزرار لعناصر أخرى</string>
     <string name="previous_track">السابق</string>
     <string name="next_track">التالي</string>
+    <string name="player_smaller">تصغير المشغّل</string>
+    <string name="player_larger">تكبير المشغّل</string>
+    <string name="track_position">الموضع في المقطع</string>
     <string name="play">تشغيل</string>
     <string name="pause">إيقاف مؤقت</string>
     <string name="page_permissions">الأذونات</string>

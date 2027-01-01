@@ -52,10 +52,13 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     private var seen = false
     private val onWeather = ::refresh
     private val callback = object : MediaController.Callback() {
-        /** Some apps report how far they are every second, which no card shows. */
-        override fun onPlaybackStateChanged(state: PlaybackState?) { if (players.map(::plays) != shown) refresh() }
+        /** Some apps report how far they are every second. Only the bar has to know. */
+        override fun onPlaybackStateChanged(state: PlaybackState?) { if (players.map(::plays) != shown) refresh() else track?.follow() }
         override fun onMetadataChanged(data: MediaMetadata?) = refresh()
     }
+
+    /** How far the track is, if the card that is there shows that. */
+    private var track: Track? = null
 
     /** Whether each player played, paused or was quiet when the cards were made. */
     private var shown = emptyList<Boolean?>()
@@ -85,7 +88,7 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
     }
 
     fun refresh() {
-        removeAllViews(); shown = players.map(::plays)
+        removeAllViews(); track = null; shown = players.map(::plays)
         // What plays comes before what is paused. A player can stop at any moment, so each is asked only once.
         if (p[P.cardMedia]) players.zip(shown).filter { it.second != null }.sortedBy { it.second != true }.firstNotNullOfOrNull { (c, on) -> c.metadata?.let { Triple(c, it, on == true) } }?.let { (c, m, on) -> media(c, m, on) }
         weather(); map()
@@ -114,13 +117,15 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
         val by = (m.getText(MediaMetadata.METADATA_KEY_ARTIST) ?: m.getText(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: m.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: "").toString()
         val what = listOf(title, by).filter { it.isNotBlank() }.joinToString(" – ")
         setOnClickListener { l.app.apps.all.firstOrNull { it.component.packageName == c.packageName }?.let { l.actions.open(it.target) } }
+        // A small card keeps its room for the name of the track. The arrow brings the other buttons back.
+        val extras = if (small && resources.configuration.screenWidthDp < 480) emptySet() else p[P.cardMediaButtons]
         val controls: LinearLayout.() -> Unit = {
             val s = if (small) 40 else 48
-            if ("SHARE" in p[P.cardMediaButtons]) button(R.drawable.ic_share, R.string.share, s) { l.actions.open(Launchable.Launch(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, what), null), "")) }
+            if ("SHARE" in extras) button(R.drawable.ic_share, R.string.share, s) { l.actions.open(Launchable.Launch(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, what), null), "")) }
             if (!small) button(R.drawable.ic_previous, R.string.previous_track, s) { c.transportControls.skipToPrevious() }
             button(if (playing) R.drawable.ic_pause else R.drawable.ic_play, if (playing) R.string.pause else R.string.play, s) { c.transportControls.run { if (playing) pause() else play() } }
             button(R.drawable.ic_next, R.string.next_track, s) { c.transportControls.skipToNext() }
-            if ("SEARCH" in p[P.cardMediaButtons]) button(R.drawable.ic_search, R.string.search, s) { l.actions.webSearch(what) }
+            if ("SEARCH" in extras) button(R.drawable.ic_search, R.string.search, s) { l.actions.searchIn(c.packageName, what) }
         }
         addView(LinearLayout(l).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -130,7 +135,11 @@ class CardsView(private val l: LauncherActivity, private val bg: Int) : LinearLa
             addView(ImageView(l).apply { setImageBitmap(art); scaleType = ImageView.ScaleType.CENTER_CROP; background = Look.rounded(Color.TRANSPARENT, dp(10).toFloat()); clipToOutline = true }, LayoutParams(side, side).apply { marginEnd = dp(12) })
             addView(LinearLayout(l).apply { orientation = VERTICAL; addView(words(title, 16f)); if (by.isNotBlank()) addView(words(by, 13f, true)) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             if (small) controls()
+            button(R.drawable.ic_up, if (small) R.string.player_larger else R.string.player_smaller, 40) { p[P.cardMediaCompact] = !small; refresh() }
+            if (small) getChildAt(childCount - 1).rotation = 180f
         })
+        val long = m.getLong(MediaMetadata.METADATA_KEY_DURATION)
+        if (!small && long > 0) Track(l, c, long, fg).let { track = it; addView(it) }
         if (!small) addView(LinearLayout(l).apply { gravity = Gravity.CENTER; controls() })
     }
 

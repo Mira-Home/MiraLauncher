@@ -1117,6 +1117,9 @@
     <string name="new_card_about">Malfermas unu aferon, kaj havas ĝis ses butonojn por aliaj</string>
     <string name="previous_track">Antaŭa</string>
     <string name="next_track">Sekva</string>
+    <string name="player_smaller">Malgrandigi la ludilon</string>
+    <string name="player_larger">Grandigi la ludilon</string>
+    <string name="track_position">Pozicio en la trako</string>
     <string name="play">Ludi</string>
     <string name="pause">Paŭzigi</string>
     <string name="page_permissions">Permesoj</string>

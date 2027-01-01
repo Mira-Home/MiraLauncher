@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.View
 import android.widget.Toast
@@ -158,6 +159,17 @@ class Actions(private val l: LauncherActivity) {
         return false
     }
 
+    /** Looks for [q] in the app [pkg] itself, such as a music player. Not every app can be asked. The web is next. */
+    fun searchIn(pkg: String, q: String) {
+        val ways = listOf(Intent(Intent.ACTION_SEARCH), Intent(MediaStore.INTENT_ACTION_MEDIA_SEARCH)).map { it.putExtra(SearchManager.QUERY, q) } +
+            listOfNotNull(PLAYERS[pkg]).map { Intent(Intent.ACTION_VIEW, Uri.parse(it + Uri.encode(q))) }
+        for (i in ways) {
+            val to = l.packageManager.resolveActivity(i.setPackage(pkg), 0)?.activityInfo ?: continue
+            if (to.exported && to.permission == null) try { return l.startActivity(i.setClassName(pkg, to.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: ActivityNotFoundException) { } catch (_: SecurityException) { }
+        }
+        webSearch(q)
+    }
+
     fun webSearch(q: String) = search(Engines.main(l, prefs), q)
 
     /** Looks for [q] at one of the [Engines]. With nothing to look for, it opens what one can type it into. */
@@ -232,6 +244,8 @@ class Actions(private val l: LauncherActivity) {
     }
 
     companion object {
+        /** Players that open their own search for an address of theirs. */
+        private val PLAYERS = mapOf("com.google.android.apps.youtube.music" to "https://music.youtube.com/search?q=", "com.spotify.music" to "https://open.spotify.com/search/")
         /** One file as it is; several as a zip, which is what an .apks file is. */
         internal fun copyApk(files: List<File>, out: java.io.OutputStream) {
             if (files.size == 1) { files[0].inputStream().use { it.copyTo(out) }; return }

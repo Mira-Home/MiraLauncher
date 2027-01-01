@@ -1159,6 +1159,9 @@
     <string name="new_card_about">Открывает что-то одно и имеет до шести кнопок для другого</string>
     <string name="previous_track">Назад</string>
     <string name="next_track">Вперёд</string>
+    <string name="player_smaller">Уменьшить плеер</string>
+    <string name="player_larger">Увеличить плеер</string>
+    <string name="track_position">Позиция в треке</string>
     <string name="play">Воспроизвести</string>
     <string name="pause">Пауза</string>
     <string name="page_permissions">Разрешения</string>

@@ -1138,6 +1138,9 @@
     <string name="new_card_about">Apre una cosa, e ha fino a sei pulsanti per altre</string>
     <string name="previous_track">Precedente</string>
     <string name="next_track">Successivo</string>
+    <string name="player_smaller">Riduci il lettore</string>
+    <string name="player_larger">Ingrandisci il lettore</string>
+    <string name="track_position">Posizione nel brano</string>
     <string name="play">Riproduci</string>
     <string name="pause">Pausa</string>
     <string name="page_permissions">Autorizzazioni</string>

@@ -1096,6 +1096,9 @@
     <string name="new_card_about">1つのものを開くカードです。その他のもの用に、ボタンを6個まで付けられます</string>
     <string name="previous_track">前へ</string>
     <string name="next_track">次へ</string>
+    <string name="player_smaller">プレーヤーを小さくする</string>
+    <string name="player_larger">プレーヤーを大きくする</string>
+    <string name="track_position">曲の再生位置</string>
     <string name="play">再生</string>
     <string name="pause">一時停止</string>
     <string name="page_permissions">権限</string>

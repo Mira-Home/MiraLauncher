@@ -1117,6 +1117,9 @@
     <string name="new_card_about">Tek bir şeyi açar ve başka şeyler için en fazla altı düğmesi olur</string>
     <string name="previous_track">Önceki</string>
     <string name="next_track">Sonraki</string>
+    <string name="player_smaller">Oynatıcıyı küçült</string>
+    <string name="player_larger">Oynatıcıyı büyüt</string>
+    <string name="track_position">Parçadaki konum</string>
     <string name="play">Oynat</string>
     <string name="pause">Duraklat</string>
     <string name="page_permissions">İzinler</string>

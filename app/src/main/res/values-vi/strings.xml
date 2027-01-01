@@ -1096,6 +1096,9 @@
     <string name="new_card_about">Mở một mục, và có tối đa sáu nút cho những mục khác</string>
     <string name="previous_track">Trước</string>
     <string name="next_track">Tiếp theo</string>
+    <string name="player_smaller">Thu nhỏ trình phát</string>
+    <string name="player_larger">Phóng to trình phát</string>
+    <string name="track_position">Vị trí trong bản nhạc</string>
     <string name="play">Phát</string>
     <string name="pause">Tạm dừng</string>
     <string name="page_permissions">Quyền</string>

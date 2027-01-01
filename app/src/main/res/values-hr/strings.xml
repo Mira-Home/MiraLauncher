@@ -1138,6 +1138,9 @@
     <string name="new_card_about">Otvara jednu stvar i ima do šest gumba za druge</string>
     <string name="previous_track">Prethodno</string>
     <string name="next_track">Sljedeće</string>
+    <string name="player_smaller">Smanji player</string>
+    <string name="player_larger">Povećaj player</string>
+    <string name="track_position">Položaj u pjesmi</string>
     <string name="play">Reproduciraj</string>
     <string name="pause">Pauziraj</string>
     <string name="page_permissions">Dopuštenja</string>

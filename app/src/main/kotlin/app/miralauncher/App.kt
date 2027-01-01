@@ -36,7 +36,8 @@ class App : Application() {
         if (key == P.iconPack.key) { if (prefs[P.iconPack].isEmpty()) prefs.packGone(); icons.changePack() } else if (key == P.packShape.key) Unit // found out by the icons themselves
         else if (key == null || key.startsWith("icon_") || key.startsWith("studio_") || key.startsWith("night_") || key == P.folderIconShape.key || key == P.glass.key) icons.refresh()
         if (key == null || key in Themes.MODE) main.run { removeCallbacks(turning); post(turning) }
-        if (key != P.clockHidden.key) edited() // that one notes what is, not what the user wants
+        // The first notes what is, not what the user wants. The second is changed on the card itself, which sees to it.
+        if (key != P.clockHidden.key && key != P.cardMediaCompact.key) edited()
     }
 
     private val main = android.os.Handler(android.os.Looper.getMainLooper())

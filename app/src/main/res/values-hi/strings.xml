@@ -1117,6 +1117,9 @@
     <string name="new_card_about">एक चीज़ खोलता है और दूसरी चीज़ों के लिए इसमें छह तक बटन हो सकते हैं</string>
     <string name="previous_track">पिछला</string>
     <string name="next_track">अगला</string>
+    <string name="player_smaller">प्लेयर छोटा करें</string>
+    <string name="player_larger">प्लेयर बड़ा करें</string>
+    <string name="track_position">ट्रैक में स्थिति</string>
     <string name="play">चलाएं</string>
     <string name="pause">रोकें</string>
     <string name="page_permissions">अनुमतियां</string>

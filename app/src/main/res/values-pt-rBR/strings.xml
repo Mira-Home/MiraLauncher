@@ -1138,6 +1138,9 @@
     <string name="new_card_about">Abre uma coisa e tem até seis botões para outras</string>
     <string name="previous_track">Anterior</string>
     <string name="next_track">Próxima</string>
+    <string name="player_smaller">Diminuir o player</string>
+    <string name="player_larger">Aumentar o player</string>
+    <string name="track_position">Posição na faixa</string>
     <string name="play">Reproduzir</string>
     <string name="pause">Pausar</string>
     <string name="page_permissions">Permissões</string>

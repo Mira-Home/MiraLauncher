@@ -1117,6 +1117,9 @@
     <string name="new_card_about">Öffnet eine Sache und hat bis zu sechs Schaltflächen für andere</string>
     <string name="previous_track">Zurück</string>
     <string name="next_track">Weiter</string>
+    <string name="player_smaller">Player verkleinern</string>
+    <string name="player_larger">Player vergrößern</string>
+    <string name="track_position">Position im Titel</string>
     <string name="play">Wiedergabe</string>
     <string name="pause">Pause</string>
     <string name="page_permissions">Berechtigungen</string>

@@ -120,6 +120,73 @@ class CardTest {
         }
     }
 
+    private fun plays(pkg: String, long: Long, actions: Long, state: Int = PlaybackState.STATE_PLAYING): android.media.session.MediaController {
+        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", ComponentName(app, BadgeService::class.java).flattenToString())
+        return MediaSession(app, "test").controller.also { c ->
+            shadowOf(c).apply {
+                setPackageName(pkg); setPlaybackState(PlaybackState.Builder().setState(state, 65_000, 1f, android.os.SystemClock.elapsedRealtime()).setActions(actions).build())
+                setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "A song").putString(MediaMetadata.METADATA_KEY_ARTIST, "A band").putLong(MediaMetadata.METADATA_KEY_DURATION, long).build())
+            }
+            shadowOf(app.getSystemService(MediaSessionManager::class.java)).addController(c)
+        }
+    }
+    private fun android.app.Activity.bar() = shown().filterIsInstance<android.widget.SeekBar>().singleOrNull()
+    private fun android.app.Activity.named(name: Int) = shown().firstOrNull { it.contentDescription == getString(name) }
+
+    @Test fun theBarShowsHowFarTheTrackIs() {
+        phone(); p[P.cards] = ""; p[P.cardPlaces] = setOf("DRAWER"); val c = plays("t.music", 245_000, PlaybackState.ACTION_SEEK_TO)
+        launcher { a ->
+            a.openDrawer(); settle(); a.picture("media-bar"); val bar = a.bar()!!
+            assertEquals(245, bar.max); assertTrue("${bar.progress}", bar.progress in 65..70); assertTrue("${a.texts()}", "04:05" in a.texts()); assertTrue(bar.isEnabled)
+            val was = bar.progress; shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(5)); assertEquals("goes on by itself", was + 5, bar.progress)
+            shadowOf(c).executeOnPlaybackStateChanged(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 200_000, 1f, android.os.SystemClock.elapsedRealtime()).setActions(0).build().also { shadowOf(c).setPlaybackState(it) }); settle()
+            assertSame("the same card", bar, a.bar()); assertTrue("${bar.progress}", bar.progress in 200..202); assertFalse("this player cannot be moved", bar.isEnabled)
+            a.closeDrawer(); settle(); val off = bar.progress; shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(5)); assertEquals("nobody sees it", off, bar.progress)
+        }
+    }
+
+    @Test fun pausedStaysWhereItIsAndARadioHasNoBar() {
+        phone(); p[P.cards] = ""; p[P.cardPlaces] = setOf("DRAWER"); val c = plays("t.music", 245_000, PlaybackState.ACTION_SEEK_TO, PlaybackState.STATE_PAUSED)
+        launcher { a -> a.openDrawer(); settle(); shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(5)); assertEquals(65, a.bar()!!.progress) }
+        shadowOf(c).setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Live").putLong(MediaMetadata.METADATA_KEY_DURATION, -1).build())
+        launcher { a -> a.openDrawer(); settle(); assertTrue("Live" in a.texts()); assertNull(a.bar()) }
+    }
+
+    /** Also on the feed page, which another look for the home screen would close. */
+    @Test fun theArrowMakesTheCardSmallerAndLargerAgain() {
+        phone(); p[P.cards] = ""; p[P.feed] = OwnFeed.ID; p[P.cardMediaButtons] = setOf("SHARE", "SEARCH"); plays("t.music", 245_000, PlaybackState.ACTION_SEEK_TO)
+        launcher { a ->
+            a.openFeed(); settle(); val feed = a.shown().filterIsInstance<OwnFeed>().single(); assertNotNull(a.bar()); a.picture("media-feed")
+            a.named(R.string.player_smaller)!!.performClick(); settle(); a.picture("media-feed-small")
+            assertTrue(p[P.cardMediaCompact]); assertNull(a.bar()); assertEquals("still open", 1f, feed.progress); assertSame(feed, a.shown().filterIsInstance<OwnFeed>().single()); assertNull("no room", a.named(R.string.share))
+            a.named(R.string.player_larger)!!.performClick(); settle(); assertFalse(p[P.cardMediaCompact]); assertNotNull(a.bar()); assertNotNull(a.named(R.string.share))
+        }
+    }
+
+    @Test fun draggingTheBarDoesNotSwipeThePageAway() {
+        phone(); p[P.cards] = ""; p[P.feed] = OwnFeed.ID; plays("t.music", 245_000, PlaybackState.ACTION_SEEK_TO, PlaybackState.STATE_PAUSED)
+        launcher { a ->
+            a.openFeed(); settle(); val feed = a.shown().filterIsInstance<OwnFeed>().single(); val bar = a.bar()!!
+            val at = IntArray(2).also(bar::getLocationInWindow); val y = at[1] + bar.height / 2f; val t = android.os.SystemClock.uptimeMillis()
+            fun finger(what: Int, x: Float, ms: Long) = a.window.decorView.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + ms, what, x, y, 0))
+            finger(android.view.MotionEvent.ACTION_DOWN, at[0] + bar.width * .9f, 0)
+            for (i in 1..8) finger(android.view.MotionEvent.ACTION_MOVE, at[0] + bar.width * (.9f - .1f * i), i * 30L)
+            assertEquals("the page stays", 1f, feed.progress); assertTrue("${bar.progress}", bar.progress < 50)
+            finger(android.view.MotionEvent.ACTION_UP, at[0] + bar.width * .1f, 300); assertEquals(1f, feed.progress)
+        }
+    }
+
+    @Test fun theSearchButtonAsksThePlayerFirst() {
+        phone(); p[P.cards] = ""; p[P.cardPlaces] = setOf("DRAWER"); p[P.cardMediaButtons] = setOf("SEARCH"); plays("t.music", 0, 0)
+        launcher { a ->
+            a.openDrawer(); settle(); a.named(R.string.search)!!.performClick(); settle()
+            assertEquals("this one cannot be asked", android.content.Intent.ACTION_VIEW, shadowOf(a).nextStartedActivity.action)
+            val name = ComponentName("t.music", "t.music.Find"); shadowOf(app.packageManager).run { addActivityIfNotPresent(name).exported = true; addIntentFilterForActivity(name, android.content.IntentFilter(android.content.Intent.ACTION_SEARCH)) }
+            a.openDrawer(); settle(); a.named(R.string.search)!!.performClick(); settle()
+            shadowOf(a).nextStartedActivity.let { assertEquals(name, it.component); assertEquals("A song – A band", it.getStringExtra("query")) }
+        }
+    }
+
     @Test fun theOwnFeedOpensAndCloses() {
         phone(); p[P.feed] = OwnFeed.ID; app.store.recordLaunch(key("t.music"))
         launcher { a ->

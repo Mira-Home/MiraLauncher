@@ -1096,6 +1096,9 @@
     <string name="new_card_about">Membuka satu hal, dan memiliki hingga enam tombol untuk hal lain</string>
     <string name="previous_track">Sebelumnya</string>
     <string name="next_track">Berikutnya</string>
+    <string name="player_smaller">Perkecil pemutar</string>
+    <string name="player_larger">Perbesar pemutar</string>
+    <string name="track_position">Posisi di lagu</string>
     <string name="play">Putar</string>
     <string name="pause">Jeda</string>
     <string name="page_permissions">Izin</string>

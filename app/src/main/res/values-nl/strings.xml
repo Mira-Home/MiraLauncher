@@ -1117,6 +1117,9 @@
     <string name="new_card_about">Opent één ding, en heeft maximaal zes knoppen voor andere</string>
     <string name="previous_track">Vorige</string>
     <string name="next_track">Volgende</string>
+    <string name="player_smaller">Speler kleiner maken</string>
+    <string name="player_larger">Speler groter maken</string>
+    <string name="track_position">Positie in het nummer</string>
     <string name="play">Afspelen</string>
     <string name="pause">Pauzeren</string>
     <string name="page_permissions">Rechten</string>

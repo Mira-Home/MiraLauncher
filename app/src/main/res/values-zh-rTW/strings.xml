@@ -1096,6 +1096,9 @@
     <string name="new_card_about">開啟一個項目，並可為其他項目設定最多六個按鈕</string>
     <string name="previous_track">上一首</string>
     <string name="next_track">下一首</string>
+    <string name="player_smaller">縮小播放器</string>
+    <string name="player_larger">放大播放器</string>
+    <string name="track_position">曲目播放位置</string>
     <string name="play">播放</string>
     <string name="pause">暫停</string>
     <string name="page_permissions">權限</string>

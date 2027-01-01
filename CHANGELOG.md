@@ -7,6 +7,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Added
 
+- The media card shows how far the track is, and you can drag the bar to another place. An arrow on the card makes it smaller or larger.
 - All search engines are in one list: Settings › Search › Search engines. The one at the top is your main search engine, so drag up the one you want there, or tap it
   and choose "Make main search engine". Tick those you want below the results. Swipe one you added to the side to delete it. "Undo" brings it back.
 - Any search engine you add can have an address for suggestions, and the list shows which ones have suggestions.
@@ -62,6 +63,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- The search button on the media card opens the search of the app that plays, if that app allows it. Otherwise it searches the web, as before.
+- The small media card leaves out the buttons for sharing and searching on narrow screens, so that the name of the track has room. Tap the arrow to see them.
 - Mira's own themes bring their wallpaper moving, if there is a moving one. Android asks you once to confirm that. If you would rather have it stand still, untick
   "Animated wallpaper" on the page of the theme.
 - "Icons not in the pack" shows icons at the top that look different with each choice. If your icon pack has no frames, you see only the choices that make a difference.

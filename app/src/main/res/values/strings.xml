@@ -1311,6 +1311,9 @@
     <string name="new_card_about">Opens one thing, and has up to six buttons for others</string>
     <string name="previous_track">Previous</string>
     <string name="next_track">Next</string>
+    <string name="player_smaller">Make the player smaller</string>
+    <string name="player_larger">Make the player larger</string>
+    <string name="track_position">Position in the track</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="page_permissions">Permissions</string>

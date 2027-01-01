@@ -1138,6 +1138,9 @@
     <string name="new_card_about">Ouvre une chose, et a jusqu’à six boutons pour d’autres</string>
     <string name="previous_track">Précédent</string>
     <string name="next_track">Suivant</string>
+    <string name="player_smaller">Réduire le lecteur</string>
+    <string name="player_larger">Agrandir le lecteur</string>
+    <string name="track_position">Position dans le titre</string>
     <string name="play">Lire</string>
     <string name="pause">Pause</string>
     <string name="page_permissions">Autorisations</string>

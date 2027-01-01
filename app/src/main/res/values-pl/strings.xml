@@ -1159,6 +1159,9 @@
     <string name="new_card_about">Otwiera jedną rzecz i ma do sześciu przycisków dla innych</string>
     <string name="previous_track">Poprzedni</string>
     <string name="next_track">Następny</string>
+    <string name="player_smaller">Zmniejsz odtwarzacz</string>
+    <string name="player_larger">Powiększ odtwarzacz</string>
+    <string name="track_position">Pozycja w utworze</string>
     <string name="play">Odtwórz</string>
     <string name="pause">Wstrzymaj</string>
     <string name="page_permissions">Uprawnienia</string>
