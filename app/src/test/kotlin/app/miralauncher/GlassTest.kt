@@ -278,7 +278,7 @@ class GlassTest {
     @Test fun theSettingsTellHowToBendTheWallpaper() {
         val words = app.getString(R.string.glass_paper); val m = android.app.WallpaperManager.getInstance(app); m.setBitmap(createBitmap(90, 200))
         fun shown(): Boolean { var there = false; androidx.test.core.app.ActivityScenario.launch<SettingsScreen>(android.content.Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { s ->
-            val id = Paper.present(app)!!; s.onActivity { a -> until("the wallpaper") { Paper.now?.id == id }; settle(); val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
+            val id = Paper.present(app)!!; s.onActivity { a -> until("the wallpaper, and not what was known of it before") { Paper.now?.let { it.id == id && (it.picture == null) == Paper.unseen(app, false) } == true }; settle(); val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
                 (list.adapter as androidx.preference.PreferenceGroupAdapter).run { there = (0 until itemCount).any { getItem(it)?.title == words } } } }; return there }
         app.prefs[P.glass] = false; assertFalse("without glass", shown()); app.prefs[P.glass] = true; assertTrue("not known", shown())
         val paper = Wallpapers.paint(Wallpapers.LAGOON, 90, 200); m.setBitmap(paper); Paper.keep(app, Paper.present(app)!!, Wallpapers.file(paper, Bitmap.CompressFormat.PNG, 100)); assertFalse("known", shown())

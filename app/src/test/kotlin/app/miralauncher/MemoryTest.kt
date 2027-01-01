@@ -74,7 +74,7 @@ class MemoryTest {
         val beans = Class.forName("java.lang.management.ManagementFactory").getMethod("getPlatformMBeanServer").invoke(null)!!; val name = Class.forName("javax.management.ObjectName")
         val said = Class.forName("javax.management.MBeanServer").getMethod("invoke", name, String::class.java, Array<Any>::class.java, Array<String>::class.java)
             .invoke(beans, name.getConstructor(String::class.java).newInstance("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram", arrayOf<Any?>(null), arrayOf("[Ljava.lang.String;")) as String
-        val out = HashMap<String, Int>(); for (l in said.lines()) l.trim().split(Regex("\\s+")).let { if (it.size > 3 && OURS.any(it[3]::startsWith)) out.merge(it[3], it[1].toInt(), Int::plus) }
+        val out = HashMap<String, Int>(); for (l in said.lines()) l.trim().split(Regex("\\s+")).let { if (it.size > 3 && OURS.any(it[3]::startsWith) && !it[3].startsWith("androidx.test.")) out.merge(it[3], it[1].toInt(), Int::plus) }
         return out
     }
     /** Pictures keep their points outside of the memory that [used] sees, so they are counted. */
@@ -157,7 +157,10 @@ class MemoryTest {
                 val t = System.currentTimeMillis(); fun again() { repeat(TIMES, act); settle(); ShadowDialog.reset() } // The simulated phone holds on to every dialog it has ever shown.
                 repeat(3, act); settle(); ShadowDialog.reset(); val a = things(); again(); val b = things(); again(); val c = things()
                 // Something that is made ahead or kept for the next time does not grow with each time.
-                val more = c.keys.filter { k -> val x = a[k] ?: 0; val y = b[k] ?: 0; y - x >= TIMES * 2 / 3 && c.getValue(k) - y >= TIMES * 2 / 3 }.map { "$it ${a[it] ?: 0} ${b[it]} ${c[it]}" }
+                fun grew(x: Map<String, Int>, y: Map<String, Int>, k: String, times: Int) = (y[k] ?: 0) - (x[k] ?: 0) >= times * 2 / 3
+                var more = c.keys.filter { grew(a, b, it, TIMES) && grew(b, c, it, TIMES) }
+                // Other tests have left things of their own, and icons may still be on their way. What really stays goes on growing.
+                if (more.isNotEmpty()) { rest(); val d = things(); repeat(3) { again() }; rest(); val e = things(); more = more.filter { grew(d, e, it, 3 * TIMES) }.map { "$it ${a[it] ?: 0} ${b[it]} ${c[it]}, ${d[it]} ${e[it]}" } }
                 println("Closed: $name, ${System.currentTimeMillis() - t} ms $more"); if (more.isNotEmpty()) bad += "$name: $more"
             }
             assertTrue(bad.joinToString("\n"), bad.isEmpty())
