@@ -51,7 +51,7 @@ internal class LiveTile(c: Context, private val name: String) : View(c), Beat.Mo
     private var film: Scenery? = null; private var failed = false
     override val waits get() = film == null && !failed && width > 0
     /** The moment that is shown, in seconds. It stands still while nobody sees it. */
-    var time = 0f; private set
+    var time = clock; private set
     private var last = 0L; private var looked = 0L; private var calm = true
 
     // Also told when it is put on a screen. One that is left costs nothing.
@@ -69,7 +69,7 @@ internal class LiveTile(c: Context, private val name: String) : View(c), Beat.Mo
     override fun beat(now: Long): Boolean {
         if (looked == 0L || now - looked > Beat.LOOK) { looked = now; calm = MovingPaper.calm(context) }
         val since = if (last == 0L) 0 else now - last; last = now; if (calm || film == null || !seen()) return false
-        time += since.coerceAtMost(100) / 1000f; invalidate(); return true
+        time += since.coerceAtMost(100) / 1000f; clock = maxOf(clock, time); invalidate(); return true
     }
     override fun onDraw(c: Canvas) { if (time > 0) film?.draw(c, time) }
 
@@ -77,7 +77,9 @@ internal class LiveTile(c: Context, private val name: String) : View(c), Beat.Mo
         private val painter = ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, LinkedBlockingQueue()).apply { allowCoreThreadTimeOut(true) }
         private val made = ConcurrentHashMap<Any, SoftReference<Scenery>>()
         /** Nobody is going to look at them for a while. */
-        fun forget() = made.clear()
+        fun forget() { made.clear(); clock = 0f }
+        /** How far they are. Those on a page that is built anew go on from here. */
+        private var clock = 0f
     }
 }
 

@@ -153,6 +153,11 @@ class AliveTest {
         val i = ActivityInfo().apply { packageName = "w.picker"; name = "w.picker.Preview"; exported = true; applicationInfo = ApplicationInfo().apply { packageName = "w.picker"; flags = ApplicationInfo.FLAG_INSTALLED } }
         shadowOf(app.packageManager).addOrUpdateActivity(i); shadowOf(app.packageManager).addIntentFilterForActivity(ComponentName("w.picker", i.name), android.content.IntentFilter(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply { addCategory(Intent.CATEGORY_DEFAULT) })
     }
+    /** As if the user had let Mira be the live wallpaper. */
+    private fun inUse() {
+        shadowOf(app).grantPermissions("android.permission.SET_WALLPAPER_COMPONENT")
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod<Any?>(WallpaperManager.getInstance(app), "setWallpaperComponent", org.robolectric.util.ReflectionHelpers.ClassParameter.from(ComponentName::class.java, ComponentName(app, MovingPaper::class.java)))
+    }
     private fun page(f: (SettingsScreen) -> Unit) { ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper")).use { s -> s.onActivity { settle(); f(it) } } }
 
     @Test fun aMovingOneIsChosen() {
@@ -183,6 +188,26 @@ class AliveTest {
             power.setIsPowerSaveMode(false); settle(); settle(); assertTrue("and go on after that", seen().first().time > was[tiles.indexOf(seen().first())])
         }
         val was = tiles.map { it.time }; settle(); settle(); assertEquals("nobody is there to see them", was, tiles.map { it.time })
+    }
+
+    /** Only the outline goes to the one that is picked. None of them starts over, not even if the page is built anew. */
+    @Test fun pickingOneDoesNotStartThemOver() {
+        phone(); inUse(); Film.choose(app, Film.What(Scenery.ALL[0], null))
+        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper")).use { s ->
+            fun there(a: SettingsScreen): List<LiveTile> {
+                val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().single(); fun now() = list.all().filterIsInstance<LiveTile>().toList()
+                for (n in 0 until list.adapter!!.itemCount) { if (now().isNotEmpty()) break; list.scrollToPosition(n); settle() }; return now()
+            }
+            fun card(v: android.view.View): android.view.View { var x = v; while (x.id != R.id.theme_card) x = x.parent as android.view.View; return x }
+            var far = 0f; settle()
+            s.onActivity { a ->
+                val tiles = there(a); wait { tiles.any { it.time > 1 } }; val was = tiles.map { it.time }; val old = tiles.indices.single { card(tiles[it]).isSelected }; val k = (old + 2) % tiles.size
+                card(tiles[k]).performClick(); settle(); settle(); a.picture("wallpaper-picked"); assertNotEquals(Scenery.ALL[0], Film.now(app).painted)
+                val now = there(a); assertEquals("the same ones", tiles, now); assertEquals(listOf(k), now.indices.filter { card(now[it]).isSelected })
+                for ((i, v) in now.withIndex()) assertTrue("$i: ${was[i]} ${v.time}", v.time >= was[i]); far = now.maxOf { it.time }; assertTrue(far > was.max())
+            }
+            s.recreate(); settle(); s.onActivity { a -> assertTrue("after the page is built anew", there(a).all { it.time >= far }) }
+        }
     }
 
     /** The small one is the same picture as on the whole screen. */

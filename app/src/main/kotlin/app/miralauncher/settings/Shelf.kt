@@ -32,24 +32,28 @@ import java.util.concurrent.Executors
 /** Themes or wallpapers side by side, each a small screen with its name below. */
 class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
     /** Those with the same [key] look the same. [about] is said below the name, and stands out if this is the one [inUse]. */
-    class Entry(val name: String, val key: Any, val about: String? = null, val inUse: Boolean = false, /** Said on the picture. */ val sign: String? = null, val kind: Int = R.id.theme_card, /** Not on the main thread. Null for a place where something can be added. */ val draw: ((Int, Int) -> Bitmap)?, /** Lies on the picture, and moves. */ val moves: ((Context) -> View)? = null, val open: () -> Unit)
+    class Entry(val name: String, val key: Any, val about: String? = null, var inUse: Boolean = false, /** Said on the picture. */ val sign: String? = null, val kind: Int = R.id.theme_card, /** Not on the main thread. Null for a place where something can be added. */ val draw: ((Int, Int) -> Bitmap)?, /** Lies on the picture, and moves. */ val moves: ((Context) -> View)? = null, val open: () -> Unit)
     init { layoutResource = R.layout.shelf; isSelectable = false }
+
+    private val cards = ArrayList<Pair<Entry, View>>()
+    /** The one with this [key] is in use now. Only the outline goes there: made anew, all that moves would start over. False if there is none. */
+    fun use(key: Any): Boolean { all.forEach { it.inUse = it.key == key }; cards.forEach { (e, v) -> v.mark(e) }; return all.any { it.inUse } }
 
     override fun onBindViewHolder(h: PreferenceViewHolder) {
         super.onBindViewHolder(h)
-        val box = h.itemView as ViewGroup; box.removeAllViews()
+        val box = h.itemView as ViewGroup; box.removeAllViews(); cards.clear()
         val room = context.resources.configuration.screenWidthDp - 32; val n = (room / 108).coerceIn(2, 6); val gap = 12
         val w = context.dp((room - gap * (n - 1)) / n.toFloat()); val tall = w * 16 / 9
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }; box.addView(column)
         for (row in all.chunked(n)) column.addView(LinearLayout(context).apply {
-            row.forEachIndexed { i, e -> addView(card(context, e, w, tall), LinearLayout.LayoutParams(w, -2).apply { if (i > 0) marginStart = context.dp(gap) }) }
+            row.forEachIndexed { i, e -> addView(card(context, e, w, tall).also { cards += e to it }, LinearLayout.LayoutParams(w, -2).apply { if (i > 0) marginStart = context.dp(gap) }) }
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = context.dp(14) })
     }
 
     companion object {
         /** One of them on its own, with a picture of [w] by [tall]. */
         fun card(c: Context, e: Entry, w: Int, tall: Int) = LinearLayout(c).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = e.kind; isSelected = e.inUse
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = e.kind
             val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
             if (e.draw == null) addView(ImageView(context).apply {
                 setImageResource(R.drawable.ic_plus); scaleType = ImageView.ScaleType.CENTER; imageTintList = android.content.res.ColorStateList.valueOf(context.colorOf(android.R.attr.textColorSecondary))
@@ -61,12 +65,16 @@ class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
                     if (e.sign != null) addView(TextView(context).apply { text = e.sign; textSize = 11f; setTextColor(android.graphics.Color.WHITE); setPadding(context.dp(8), context.dp(3), context.dp(8), context.dp(3)); background = Look.rounded(0xC0101624.toInt(), context.dp(10).toFloat()) },
                         android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = context.dp(8); marginEnd = context.dp(8); marginStart = context.dp(8) })
                 }, LinearLayout.LayoutParams(-1, -1))
-                if (e.inUse) ring(context.dp(3), accent) else ring(context.dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF)
             }, LinearLayout.LayoutParams(w, tall))
             fun line(s: String, size: Float, color: Int, most: Int = 1) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = most; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
             line(e.name, 14f, context.colorOf(android.R.attr.textColorPrimary), 2)
             if (e.about != null) line(e.about, 12f, if (e.inUse) accent else context.colorOf(android.R.attr.textColorSecondary))
-            isClickable = true; setOnClickListener { e.open() }
+            isClickable = true; setOnClickListener { e.open() }; mark(e)
+        }
+        /** Shows whether it is in use. */
+        private fun View.mark(e: Entry) {
+            isSelected = e.inUse; val h = (this as ViewGroup).getChildAt(0) as? Hole ?: return
+            if (e.inUse) h.ring(dp(3), context.colorOf(androidx.appcompat.R.attr.colorAccent)) else h.ring(dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF)
         }
 
         /** One that was drawn before is there at once. The page does not wait for the others, as a wallpaper takes a moment to paint. */

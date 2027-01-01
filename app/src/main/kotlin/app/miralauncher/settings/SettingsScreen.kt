@@ -1081,7 +1081,8 @@ class Page : PreferenceFragmentCompat() {
         // Mira's own live wallpaper needs a phone that has any.
         val moves = Alive.works(c)
         if (moves) link(str(if (android.os.Build.VERSION.SDK_INT >= 28) R.string.wallpaper_film else R.string.wallpaper_video), str(R.string.wallpaper_film_about)) { film.ask(c, if (android.os.Build.VERSION.SDK_INT >= 28) arrayOf("video/*", "image/gif", "image/webp") else arrayOf("video/*")) }
-        fun shelf(title: Int, list: List<Shelf.Entry>) { if (list.isNotEmpty()) section(str(title)) { target.addPreference(Shelf(c, list)) } }
+        shelves.clear()
+        fun shelf(title: Int, list: List<Shelf.Entry>) { if (list.isNotEmpty()) section(str(title)) { target.addPreference(Shelf(c, list).also { shelves += it }) } }
         // Two looks can share one.
         fun named(t: Theme) = t.name.ifEmpty { str(R.string.unnamed_theme) }
         shelf(R.string.themes_mine, all.all().values.flatMap { it.looks }.flatMap { listOfNotNull(it, it.dark) }.filter { it.wallpaper != null }.distinctBy { it.wallpaper.contentHashCode() }.map { t ->
@@ -1107,8 +1108,11 @@ class Page : PreferenceFragmentCompat() {
 
     /** Android asks once whether Mira may be the live wallpaper. From then on, another one is there at once. */
     private fun alive(w: Film.What) {
-        val c = ctx; Film.choose(c, w); if (!Film.on(c)) return settings(Film.ask(c)); toast(str(R.string.wallpaper_done)); reload()
+        val c = ctx; Film.choose(c, w); if (!Film.on(c)) return settings(Film.ask(c)); toast(str(R.string.wallpaper_done))
+        if (shelves.count { it.use("moving" to w) } > 0) builtWith = shows() else reload()
     }
+    /** What there is to choose from on the page with the wallpapers. */
+    private val shelves = ArrayList<Shelf>()
     private val film = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null && !reading) {
         val a = app; reading = true; toast(str(R.string.wallpaper_film_copies))
         kotlin.concurrent.thread(name = "wallpaper") {

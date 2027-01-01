@@ -79,6 +79,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- The moving wallpapers in the list no longer start over when you pick one.
 - Mira could run out of memory and crash while you moved a slider that changes icons, such as the one for the icon shape, if
   "Content-aware fill" is on. After a crash, Android may also set your phone's own launcher as the default again.
 - On Android 15, the home screen could stop for good right after you set one of Mira's own moving wallpapers.
