@@ -2,8 +2,9 @@
 Each is tapped where it is seen, a number of steps down from the top of its page, so nothing has to be looked up by name."""
 import re
 src = open('nine.py').read().split("\nbegin(); save('start')")[0]; exec(src)
+ev = open('every.py').read(); MANY = 4; exec(ev[ev.index("_rows = common.row_list"):ev.index("_at = at")]) # gears named after what they belong to
 PATH = ['Cards']; LIMIT = common.LIMIT = 100 * 60
-PAGES = {'0': [['Cards', 'GEAR Media controls'], ['Home screen', 'Dock'], ['Folders', 'Folder icon appearance'], ['Folders'], ['Integrations']],
+PAGES = {'2': [['Cards', 'GEAR Media controls']], '0': [['Cards', 'GEAR Media controls'], ['Home screen', 'Dock'], ['Folders', 'Folder icon appearance'], ['Folders'], ['Integrations']],
          '1': [['Home screen'], ['Home screen', 'GEAR Search bar placement'], ['Search'], ['App drawer']]}[PART.split(':')[1]]
 def spots(r):
     """Buttons with no words in them, and rows whose words are there more than once. Named after what stands above."""
@@ -47,4 +48,23 @@ for path in PAGES:
                 say('  *', name, b[:2], '=>', 'OPENS ' + f if N not in f and 'Pop-Up' not in f else 'PAGE ' + title(q) if title(q) != here else 'here', 'new words', [x for x in texts(q) if x not in t][:14], 'stored', differ_prefs(old, prefs()))
                 record(f'{" > ".join(path)} {step_} {name[:40]}', wait=0)
             except Exception: say('FAILED', name, traceback.format_exc()[-400:]); dirty = True
+def themes():
+    """Each theme that comes with Nova: what it offers, what it changes, and what holding it brings up."""
+    for t in ('Midnight', 'Linen', 'Glass', 'Bloom', 'Mono', 'Paper'):
+        def one():
+            global dirty
+            restore('start'); dirty = True
+            if not at(['Themes']): return
+            b = seek(t)
+            if not b: say('  no theme', t); return
+            d.long_click(*mid(b), .9); time.sleep(1.2); record(f'{t} held'); d.press('back'); time.sleep(.8)
+            at(['Themes']); b = seek(t); d.click(*mid(b)); time.sleep(2.5); r = record(f'{t} opened', wait=0); say('THEME', t, [(x[1][:90], x[3]) for x in row_list(r)][:9])
+            if find('Theme details') is not None: tap('Theme details'); time.sleep(1.2); record(f'{t} details'); d.press('back'); time.sleep(1)
+            if find('Apply theme') is None: at(['Themes']); d.click(*mid(seek(t))); time.sleep(2.5)
+            old = prefs(); tap('Apply theme'); time.sleep(6); record(f'{t} applied, at once', wait=0); say('  changed', differ_prefs(old, prefs()))
+            home(); record(f'{t} home'); drawer(); record(f'{t} drawer'); at(['Themes']); record(f'{t} themes page afterwards')
+            b = seek(t)
+            if b: d.long_click(*mid(b), .9); time.sleep(1.2); record(f'{t} held once in use'); d.press('back')
+        step(one)
+if PART.endswith(':2'): themes()
 say('minutes', round((time.time() - T0) / 60, 1))
