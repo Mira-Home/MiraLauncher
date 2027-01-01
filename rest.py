@@ -1,79 +1,50 @@
-"""Every switch and box on every page, tapped where it is, with what Nova's own files then hold. Quicker than keys.py, and it misses none further down."""
-import html
-from common import *
-D = f'/data/data/{N}'; subprocess.run(['adb', 'root']); time.sleep(5)
-part, parts = map(int, PART.split('/')); LIMIT = 40 * 60
-def prefs():
-    time.sleep(.8); out = {}
-    for m in re.finditer(r'<(boolean|int|long|float|string|set) name="([^"]+)"(?: value="([^"]*)"\s*/>|\s*/>|>(.*?)</\1>)', sh(f'cat {D}/shared_prefs/*.xml'), re.S):
-        out[m[2]] = html.unescape(m[3] if m[3] is not None else m[4] or '')
-    return out
-NOISE = re.compile('last|_count$|timestamp|millis|session|_time$|agent|user_tier|^id$|screen_shown|advertisingId')
-SKIP = re.compile(r'(?i).*(reset|erase|contact support|thanks|discord|default launcher|purchase|upgrade|sign in|rate |share nova|restart|system settings|accessibility|connect ).*')
-def diff(what, a):
-    b = prefs(); c = {k: (a.get(k, '-'), b.get(k, '-')) for k in {*a, *b} if a.get(k) != b.get(k) and not NOISE.search(k)}
-    say('KEY', what, '=>', c or 'nothing stored'); return b
-def boxes(r):
-    """Each thing that can be on or off, with the words of its row and, in a table, of its column."""
-    ns = mine(r); T = [(box(n), label(n)) for n in ns if label(n)]; out = []
+"""What the walk could not tell apart or find again: switches with the same words on one page, and buttons without a name.
+Each is tapped where it is seen, a number of steps down from the top of its page, so nothing has to be looked up by name."""
+import re
+src = open('nine.py').read().split("\nbegin(); save('start')")[0]; exec(src)
+PATH = ['Cards']; LIMIT = common.LIMIT = 100 * 60
+PAGES = {'0': [['Cards', 'GEAR Media controls'], ['Home screen', 'Dock'], ['Folders', 'Folder icon appearance'], ['Folders'], ['Integrations']],
+         '1': [['Home screen'], ['Home screen', 'GEAR Search bar placement'], ['Search'], ['App drawer']]}[PART.split(':')[1]]
+def spots(r):
+    """Buttons with no words in them, and rows whose words are there more than once. Named after what stands above."""
+    ns = mine(r); T = [(box(n), label(n)) for n in ns if label(n) and box(n)[3] > box(n)[1]]; out = []; L = []
     for n in ns:
-        if n.get('checkable') != 'true': continue
+        if n.get('clickable') != 'true' and n.get('checkable') != 'true': continue
         b = box(n)
-        if b[3] <= b[1] or b[1] < 120 or b[3] > H - 60: continue
-        own = label(n); y = (b[1] + b[3]) / 2; row = [t for bb, t in T if bb[1] - 20 <= y <= bb[3] + 20 and t != own]
-        up = max([bb for bb, t in T if bb[3] <= b[1]], key=lambda q: q[3], default=None); near = [t for bb, t in T if up and bb == up]
-        out.append((own or ' / '.join(row[:2]) or ' / '.join(near), b, n.get('checked')))
+        if b[1] < 280 or b[3] > H - 150 or b[3] - b[1] < 30 or b[3] - b[1] > H * .6 or 'EditText' in n.get('class', '') or any(x[0] == b for x in L): continue
+        inside = [t for t, in [(t,) for c, t in T if c[0] >= b[0] and c[1] >= b[1] and c[2] <= b[2] and c[3] <= b[3]]]
+        beside = [t for c, t in T if c[1] - 30 <= (b[1] + b[3]) // 2 <= c[3] + 30 and not (c[0] >= b[0] and c[2] <= b[2])]
+        above = [t for c, t in sorted(T) if c[3] <= b[1] + 5]; above = [t for c, t in sorted(T, key=lambda z: z[0][3]) if c[3] <= b[1] + 5][-2:]
+        L.append((b, inside, beside, above))
+    names = [x[1][0] for x in L if x[1]]
+    for b, inside, beside, above in L:
+        if not inside or names.count(inside[0]) > 1: out.append((b, f'{(inside or ["no words"])[0]!r} beside {beside[:2]} below {above}'))
     return out
-def title(r): return tuple(label(n) for n in mine(r) if label(n))[:2]
-def choices(path, x):
-    """What a row offers, each picked once."""
-    r = tree(); opts = [t for t in texts(r) if not re.fullmatch('(?i)cancel|ok|done|back|navigate up', t)]; record(f'choices {x}', r, wait=0); say('CHOICES', path, x, opts[:20]); a = prefs()
-    for o in [n for n in row_list(r) if not re.fullmatch('(?i)cancel|ok|done|back|navigate up|increase|decrease', n[0])][:14]:
-        if time.time() - T0 > LIMIT or not go(path + [x]): return
-        n = see(o[1], tree())
-        if not n: continue
-        d.click(*mid(n)); time.sleep(.6)
-        if find('OK') is not None: tap('OK')
-        a = diff(f'{path} {x} = {o[1]}', a)
-def page(path, depth):
-    if time.time() - T0 > LIMIT: return say('OUT OF TIME before', path)
-    if not go(path): return
-    record(' > '.join(path) or 'settings', wait=.3); done, below, last = set(), [], None; a = prefs()
-    for _ in range(18):
+begin(); save('start')
+for _ in range(2):
+    was = prefs(); restore('start'); at(PATH[:1]); own |= set(differ_prefs(was, prefs())); dirty = True
+save('start')
+for path in PAGES:
+    restore('start'); tried = set()
+    if not at(path): continue
+    say('\n######## PAGE', ' > '.join(path)); last = None
+    for step_ in range(14):
+        restore('start')
+        if not at(path): break
+        for _ in range(step_): down()
         r = tree(); t = texts(r)
         if t == last: break
-        for name, b, on in boxes(r):
-            if name in done or SKIP.fullmatch(name): continue
-            done.add(name); head = title(r); d.click(*mid(b)); time.sleep(.5)
-            a = diff(f'{path} {name} was {on}', a)
-            now = tree()
-            if title(now) != head:
-                record(f'after {name}', now, wait=0)
-                for ok in ('OK', 'Allow', 'Continue', 'Cancel', 'Not now'):
-                    if find(ok, now) is not None: tap(ok); break
-                if title(tree()) != head: d.press('back'); time.sleep(.8)
-                a = diff(f'{path} {name}, answered', a)
-        for x in row_list(tree()):
-            if x[3] is None and x[1] not in below and x[2][1] > 120 and x[0] not in ('Decrease', 'Increase', 'Back', 'Navigate up', 'Settings', 'Style', 'More options') and not SKIP.fullmatch(x[1]) and not re.fullmatch(r'[\d.]+(%|dp|°)?', x[0]): below.append(x[1])
-        last = t; d.swipe(W//2, int(H*.75), W//2, int(H*.45), .4); time.sleep(.7)
-    say('PAGE', path, sorted(done), 'BELOW', below)
-    for x in below if depth < 2 else []:
-        if time.time() - T0 > LIMIT: return say('OUT OF TIME before', path, x)
-        try:
-            if not go(path + [x]) or N not in focus(): continue
-            now = {b[0] for b in boxes(tree())}
-            if now and x not in path and not now & done: page(path + [x], depth + 1)
-            elif not now & done: choices(path, x)
-        except Exception: say('FAILED', path, x, traceback.format_exc()[-300:])
-back_to_start()
-sh(f'am start --activity-clear-task -n {N}/.preferences.SettingsActivity'); time.sleep(2)
-P = [['Home screen'], ['Home screen', 'Dock'], ['App drawer'], ['Folders'], ['Look & feel'], ['Look & feel', 'Popup menu'], [], ['Gestures & inputs'], ['Search'], ['Notification badges'], ['Search', 'Desktop search bar'], ['Search', 'Drawer search bar'], ['Look & feel', 'Icon style']]
-for i, p in enumerate(P):
-    if i % parts != part: continue
-    if p: page(p, 0 if len(p) == 1 and p != ['Look & feel'] else 1)
-    else:
-        go([])
-        for _ in range(4): record('settings'); d.swipe(W//2, int(H*.75), W//2, int(H*.3), .4)
-        for n in ('Night mode', 'Night mode.*', 'Nova Now', 'Integrations'):
-            if go([n.replace('.*', '')]): page([n.replace('.*', '')], 0)
-say('at last', prefs()); say('minutes', round((time.time() - T0) / 60, 1))
+        last = t; record(f'{" > ".join(path)} at {step_}', wait=0); here = title(r)
+        for b, name in spots(r):
+            key = (re.sub(r'below .*', '', name) if 'no words' not in name else name, b[0], name.split('below')[-1])
+            if key in tried: continue
+            tried.add(key)
+            try:
+                restore('start')
+                if not at(path): continue
+                for _ in range(step_): down()
+                old = prefs(); d.click(*mid(b)); time.sleep(1.5); q = tree(); f = focus(); dirty = True
+                say('  *', name, b[:2], '=>', 'OPENS ' + f if N not in f and 'Pop-Up' not in f else 'PAGE ' + title(q) if title(q) != here else 'here', 'new words', [x for x in texts(q) if x not in t][:14], 'stored', differ_prefs(old, prefs()))
+                record(f'{" > ".join(path)} {step_} {name[:40]}', wait=0)
+            except Exception: say('FAILED', name, traceback.format_exc()[-400:]); dirty = True
+say('minutes', round((time.time() - T0) / 60, 1))

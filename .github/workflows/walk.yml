@@ -9,7 +9,7 @@ jobs:
       max-parallel: 8
       matrix:
         nova: [9]
-        part: ["use:play"]
+        part: ["rest:0", "rest:1"]
     runs-on: ubuntu-latest
     timeout-minutes: 200
     steps:
@@ -28,7 +28,7 @@ jobs:
             echo "b91acf36964cb91ba641acb49a306841d53bd9073fb8aa9f732135b9a87b6a2a  nova.apk" | sha256sum -c --status || { echo "Nova 9 is not in a draft release, or is another version"; exit 1; }
           fi
           pip install -q uiautomator2 pillow
-          case "$PART" in touch*) echo "SCRIPT=walk.py";; use*) echo "SCRIPT=use.py";; *) echo "SCRIPT=every.py";; esac >> "$GITHUB_ENV"
+          case "$PART" in touch*) echo "SCRIPT=walk.py";; use*) echo "SCRIPT=use.py";; rest*) echo "SCRIPT=rest.py";; *) echo "SCRIPT=every.py";; esac >> "$GITHUB_ENV"
           echo "NAME=$(echo "$PART" | tr -c 'A-Za-z0-9\n' _)" >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
