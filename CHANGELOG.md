@@ -7,6 +7,9 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Added
 
+- You can sort what is in a folder of the app drawer by dragging it, also in folders inside folders. Drop an app on a folder in there to put it inside, or drag it out of
+  an inner folder into the one around it. To take it to the home screen, drag it out of the folder.
+- Long folders scroll or turn the page when you drag something to their edge, in the app drawer and on the home screen.
 - The media card shows how far the track is, and you can drag the bar to another place. An arrow on the card makes it smaller or larger.
 - All search engines are in one list: Settings › Search › Search engines. The one at the top is your main search engine, so drag up the one you want there, or tap it
   and choose "Make main search engine". Tick those you want below the results. Swipe one you added to the side to delete it. "Undo" brings it back.

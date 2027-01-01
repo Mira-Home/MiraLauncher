@@ -675,11 +675,13 @@ class LauncherActivity : AppCompatActivity() {
         showFolder(f)
     }
 
-    fun openGroup(g: Group, anchor: View?, was: FolderWindow? = null): Unit =
-        showFolder(FolderWindow(this, g.title, drawer.itemsIn(g), null, anchor, null, { v ->
+    fun openGroup(g: Group, anchor: View?, was: FolderWindow? = null) {
+        val inside = drawer.namedIn(g)
+        showFolder(FolderWindow(this, g.title, inside.map { it.second }, null, anchor, null, { v ->
             val locked = app.prefs[P.desktopLock]
             folderMenu(v, if (locked) null else ({ editFolder(g) }), if (locked) null else ({ nestGroup(g) }))
-        }, was).also { it.again = { was -> openGroup(g, null, was) } })
+        }, was, g, inside.map { it.first }).also { it.again = { was -> openGroup(app.store.groups.firstOrNull { x -> x.id == g.id } ?: g, null, was) } })
+    }
 
     private fun folderMenu(v: View, edit: (() -> Unit)?, places: (() -> Unit)?) {
         val b = boundsInRoot(v)
@@ -1232,9 +1234,28 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
+    /** Something that is held over the drawer folders that are open: the one it comes from, and what that calls it. */
+    class Taken(val from: Long, val key: String)
+
+    /** Puts what was [taken] from a drawer folder where the finger is in the one that is open now, or into a folder in there. */
+    private fun sort(taken: Taken, item: Item, x: Float, y: Float) {
+        val s = app.store; val f = folder ?: return; val to = s.groups.firstOrNull { it.id == f.group?.id } ?: return; val from = s.groups.firstOrNull { it.id == taken.from } ?: return
+        val key = taken.key; val id = Group.refId(key); val tree = GroupTree(s.groups)
+        val sub = f.itemAt(x, y)?.takeIf { it !== item }?.let(::groupOf)?.takeIf { id == null || !tree.wouldLoop(it.id, id) }
+        val end = sub ?: to
+        if (sub != null) { if (key !in sub.apps) sub.apps += key }
+        else {
+            val at = f.indexAt(x, y, item) ?: return; if (id != null && from !== to && tree.wouldLoop(to.id, id)) return
+            to.apps = Group.arranged(to.apps, (f.keys - key).toMutableList().apply { add(at.coerceAtMost(size), key) })
+        }
+        if (from !== end) { from.apps -= key; s.save(from) }
+        s.save(end)
+    }
+
     /** Places [item] at a drop point. Returns false if there is no room. */
     private fun drop(item: Item, x: Float, y: Float): Boolean {
         val s = app.store
+        root.taken?.let { sort(it, item, x, y); return true }
         folder?.let { f ->
             val into = f.folder ?: return@let
             val i = f.indexAt(x, y, item) ?: return@let
@@ -1390,6 +1411,8 @@ class LauncherActivity : AppCompatActivity() {
         private var item: Item? = null
         private var source: View? = null
         private var isNew = false
+        /** Set for as long as something from a drawer folder stays in there, or in one around it. */
+        var taken: Taken? = null; private set
         private var downX = 0f
         private var downY = 0f
         private var wiggle: android.animation.ValueAnimator? = null
@@ -1418,7 +1441,7 @@ class LauncherActivity : AppCompatActivity() {
         private fun hover(x: Float, y: Float) {
             val i = item ?: return
             val f = folder
-            if (f?.folder != null) {
+            if (f != null && (f.folder != null || taken != null)) {
                 val over = f.itemAt(x, y)
                 f.makeWay(if (over != null && over !== i && over.type == ItemType.FOLDER) null else f.indexAt(x, y, i), i, look.ms(180))
                 return leave()
@@ -1484,18 +1507,16 @@ class LauncherActivity : AppCompatActivity() {
         private fun start(e: MotionEvent) {
             val i = item ?: return; val v = source ?: return
             cancelBelow(e); closePopup(now = true); dragging = true
-            if (isNew) { item = i.copy(id = 0); closeSearch(false); closeWidgets(); drawer.close(); fadeHome(true); if (folder?.folder == null) closeFolders() }
+            taken = if (isNew) folder?.let { f -> f.keyOf(i)?.let { Taken(f.group!!.id, it) } } else null; val goes = isNew && taken == null
+            if (goes) goHome()
             val b = createBitmap(maxOf(1, v.width), maxOf(1, v.height)).also { Canvas(it).let { c -> if (v is IconView) v.drawAtRest(c) else v.draw(c) } }
             shadow = ImageView(context).apply {
                 setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat()
                 // As large as it will be on the home screen, and lifted a little towards the finger.
-                if (v is IconView) { val s = LIFT * if (isNew) look.desktop(context).iconSize / v.iconBounds().width() else 1f; scaleX = s; scaleY = s }
+                if (v is IconView) { val s = if (goes) lifted(v) else LIFT; scaleX = s; scaleY = s }
             }.also { addView(it, LayoutParams(b.width, b.height, Gravity.TOP or Gravity.LEFT)) }
-            v.alpha = if (isNew) .25f else 0f
-            if (app.prefs[P.wiggle] && look.ms(100) > 0) wiggle = android.animation.ValueAnimator.ofFloat(-1f, 1f).apply {
-                duration = 130; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.REVERSE
-                addUpdateListener { a -> eachIcon { n, icon -> icon.rotation = (a.animatedValue as Float) * if (n % 2 == 0) 1.8f else -1.8f } }; start()
-            }
+            v.alpha = if (goes) .25f else 0f
+            if (taken == null) wiggles()
             if (!app.prefs[P.dropTargets]) return
             val rows = ArrayList<Pair<String, (Item) -> Unit>>()
             rows += (if (isNew) str(R.string.cancel_drag) else str(R.string.remove)) to { x -> if (!isNew) removeItem(x) }
@@ -1510,11 +1531,36 @@ class LauncherActivity : AppCompatActivity() {
             }.also { addView(it, LayoutParams(width - before - after, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.LEFT).apply { leftMargin = before }) } // the same side in every language
         }
 
+        private fun wiggles() {
+            if (app.prefs[P.wiggle] && look.ms(100) > 0) wiggle = android.animation.ValueAnimator.ofFloat(-1f, 1f).apply {
+                duration = 130; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.REVERSE
+                addUpdateListener { a -> eachIcon { n, icon -> icon.rotation = (a.animatedValue as Float) * if (n % 2 == 0) 1.8f else -1.8f } }; start()
+            }
+        }
+
+        /** What is held is on its way to the home screen, so all that covers that closes. */
+        private fun goHome() { item = item?.copy(id = 0); closeSearch(false); closeWidgets(); drawer.close(); fadeHome(true); if (folder?.folder == null) closeFolders() }
+        /** How large something from the drawer is drawn while it is held, for it to be as large as on the home screen. */
+        private fun lifted(v: IconView) = LIFT * look.desktop(context).iconSize / v.iconBounds().width()
+
+        /** Goes on through a long folder while the finger is at its edge. */
+        private var rolling = false
+        private val roll: Runnable = Runnable {
+            rolling = false; val f = folder ?: return@Runnable; val way = if (dragging) f.rollAt(lastX, lastY) else 0
+            if (way != 0) { f.roll(way); hover(lastX, lastY); rolls(f, 900) }
+        }
+        private fun rolls(f: FolderWindow, wait: Long) { if (rolling || f.rollAt(lastX, lastY) == 0) return; rolling = true; if (f.turnsPages) postDelayed(roll, wait) else postOnAnimation(roll) }
+
         private fun moved(x: Float, y: Float) {
             shadow?.let { it.x = x - it.width / 2f; it.y = y - it.height / 2f }
             bar?.let { b -> for (i in 0 until b.childCount) b.getChildAt(i).run { setBackgroundColor(if (boundsInRoot(this).contains(x.toInt(), y.toInt())) 0xCCB3261E.toInt() else 0) } }
             // Leaving an open folder closes it, so the item can go anywhere on the home screen.
-            folder?.let { if (it.folder != null && it.indexAt(x, y, item!!) == null) closeFolder() }
+            folder?.let { if ((it.folder != null || taken != null) && it.indexAt(x, y, item!!) == null) closeFolder() }
+            if (taken != null && folder?.group == null) {
+                taken = null; goHome(); wiggles()
+                (source as? IconView)?.let(::lifted)?.let { s -> shadow?.animate()?.scaleX(s)?.scaleY(s)?.setDuration(look.ms(150)) }
+            }
+            folder?.let { rolls(it, 550) }
             val near = when (dockAt) { DockSide.RIGHT -> x > width - insets.right - dp(24); DockSide.LEFT -> x < insets.left + dp(24); DockSide.BOTTOM -> y > height - insets.bottom - dp(24) }
             fun left() = boundsInRoot(dock).let { d -> when (dockAt) { DockSide.RIGHT -> x < d.left - dp(96); DockSide.LEFT -> x > d.right + dp(96); DockSide.BOTTOM -> y < d.top - dp(96) } }
             if (dockWaits && near) showDock(true) else if (dockOut && left()) showDock(false)
@@ -1544,11 +1590,11 @@ class LauncherActivity : AppCompatActivity() {
             @Suppress("UNCHECKED_CAST")
             if (zone != null) (zone.tag as (Item) -> Unit)(i)
             else if (!drop(i, x, y)) toast(str(R.string.no_room))
-            val open = if (zone == null) folders.filter { it.folder != null } else emptyList()
+            val open = if (zone == null || taken != null) folders.filter { it.folder != null || taken != null } else emptyList()
             val connect = i.takeIf { zone == null && isNew && (it.type == ItemType.WIDGET || Makers.of(context, it) != null) && it.id != 0L }
             reset(); rebuild()
             // Sorting a folder usually takes more than one move, so it stays open.
-            open.forEach { if (it.folder in app.store.items) openFolder(it.folder!!, null, it) }
+            open.forEach { if (it.group != null) it.again!!(it) else if (it.folder in app.store.items) openFolder(it.folder!!, null, it) }
             connect?.let { if (it.type == ItemType.WIDGET) widgets.connect(it) else widgets.make(it) }
         }
 
@@ -1556,7 +1602,7 @@ class LauncherActivity : AppCompatActivity() {
 
         private fun reset() {
             wiggle?.cancel(); wiggle = null; if (dragging) eachIcon { _, v -> v.rotation = 0f }
-            removeCallbacks(edge); edgeSide = 0; leave()
+            removeCallbacks(edge); edgeSide = 0; leave(); removeCallbacks(roll); rolling = false; taken = null
             shadow?.let(::removeView); shadow = null; bar?.let(::removeView); bar = null
             source?.alpha = 1f; source = null; item = null; dragging = false
         }

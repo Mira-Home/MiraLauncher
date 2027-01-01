@@ -97,6 +97,8 @@ data class Group(
         private const val PREFIX = "folder:"
         fun ref(id: Long) = "$PREFIX$id"
         fun refId(s: String): Long? = if (s.startsWith(PREFIX)) s.removePrefix(PREFIX).toLongOrNull() else null
+        /** [apps] with those that are [shown] in this order. All others, such as an app that is not installed right now, keep their places. */
+        fun arranged(apps: List<String>, shown: List<String>): List<String> { val all = (apps + shown).distinct(); val set = shown.toSet(); val next = shown.distinct().iterator(); return all.map { if (it in set) next.next() else it } }
     }
 }
 

@@ -17,6 +17,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Widgets of other apps in the look of the theme or as clear or coloured glass, with their weather pictures, for all of them or for single ones | Unit tests, and emulators with real widgets |
 | Widget list by app, with previews | Tested; live previews (Android 12+): Built |
 | Icons move aside while dragging, on pages and in folders | Tested |
+| Sorting folders by dragging, at any depth, on the home screen and in the drawer | Unit tests |
 | Widgets that other apps ask to pin | Tested |
 | Shortcuts that other apps make, chosen from the list of widgets | Unit tests |
 | Search bar on the home screen | Tested; dock placement: Built |

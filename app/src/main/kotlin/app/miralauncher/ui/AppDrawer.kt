@@ -83,18 +83,21 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
     fun invalidateContent() { built = false; if (isOpen) build() }
 
     /** Contents of a tab or folder in order, with folders at any depth. Folders with nothing to show are left out. */
-    private fun contents(g: Group, tree: GroupTree): List<Entry> = g.apps.mapNotNull { k ->
+    private fun contents(g: Group, tree: GroupTree): List<Entry> = named(g, tree).map { it.second }
+    /** The same with what [g] calls each of them. */
+    private fun named(g: Group, tree: GroupTree): List<Pair<String, Entry>> = g.apps.mapNotNull { k ->
         val id = Group.refId(k)
-        if (id != null) tree[id]?.takeIf { f -> tree.appsIn(f.id).any(::here) }?.let { Entry.F(it) }
-        else l.app.apps.find(k)?.let(Entry::A) ?: if (l.app.apps.offers(k)) Entry.M(k) else null
-    }.distinctBy { when (it) { is Entry.A -> it.app.key; is Entry.M -> it.key.substringBefore('/'); is Entry.F, is Entry.S -> it } }
+        (if (id != null) tree[id]?.takeIf { f -> tree.appsIn(f.id).any(::here) }?.let { Entry.F(it) }
+        else l.app.apps.find(k)?.let(Entry::A) ?: if (l.app.apps.offers(k)) Entry.M(k) else null)?.let { k to it }
+    }.distinctBy { (_, it) -> when (it) { is Entry.A -> it.app.key; is Entry.M -> it.key.substringBefore('/'); is Entry.F, is Entry.S -> it } }
 
     /** Hiding an app takes it out of the main list. In folders and tabs it was put on purpose, so there it stays. */
     private fun here(key: String) = l.app.apps.find(key) != null || l.app.apps.offers(key)
 
     /** The same contents as items, for a folder window. */
-    fun itemsIn(g: Group): List<Item> = contents(g, GroupTree(l.app.store.groups)).map { e ->
-        when (e) { is Entry.A -> appItem(e.app); is Entry.F -> groupItem(e.group); is Entry.M -> missingItem(e.key); is Entry.S -> shortcutItem(e.shortcut) }
+    fun itemsIn(g: Group): List<Item> = namedIn(g).map { it.second }
+    fun namedIn(g: Group): List<Pair<String, Item>> = named(g, GroupTree(l.app.store.groups)).map { (k, e) ->
+        k to when (e) { is Entry.A -> appItem(e.app); is Entry.F -> groupItem(e.group); is Entry.M -> missingItem(e.key); is Entry.S -> shortcutItem(e.shortcut) }
     }
 
     fun groupItem(g: Group) = Item(type = ItemType.FOLDER, title = g.title, container = 0, link = -g.id)

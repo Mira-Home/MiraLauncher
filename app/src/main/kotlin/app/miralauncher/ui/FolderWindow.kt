@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import app.miralauncher.R
+import app.miralauncher.model.Group
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.str
@@ -20,6 +21,7 @@ import app.miralauncher.str
 @SuppressLint("ViewConstructor")
 class FolderWindow(
     private val l: LauncherActivity, title: String, items: List<Item>, val folder: Item?, anchor: View?, private val onRename: ((String) -> Unit)?, private val more: (View) -> Unit, private val was: FolderWindow? = null,
+    /** The drawer folder that this is, and what that calls each of the [items]. */ val group: Group? = null, val keys: List<String> = emptyList(),
 ) : FrameLayout(l) {
     private val prefs = l.app.prefs
     private val look = l.look
@@ -185,9 +187,22 @@ class FolderWindow(
     /** What is under the middle of an icon at root coordinates, if anything. */
     fun itemAt(x: Float, y: Float): Item? = views.firstOrNull { (_, v) -> v.isShown && l.boundsInRoot(v).apply { inset(width() / 5, height() / 5) }.contains(x.toInt(), y.toInt()) }?.first
 
+    /** What the drawer folder calls [item], if that is one of those in here. */
+    fun keyOf(item: Item): String? = keys.getOrNull(views.indexOfFirst { it.first === item })
+
+    /** Which way to go on from root coordinates at the edge of what can be seen of a long folder: -1 back, 1 on. 0 if they are not there, or there is nothing more. */
+    fun rollAt(x: Float, y: Float): Int {
+        val b = l.boundsInRoot(body); val p = l.boundsInRoot(panel); if (!p.contains(x.toInt(), y.toInt())) return 0
+        if (body is PagedView) return (if (x < b.left + dp(16)) -1 else if (x > b.right - dp(16)) 1 else 0).let { if (rtl) -it else it }.takeIf { body.page + it in 0 until body.childCount } ?: 0
+        return (if (y < b.top + dp(28)) -1 else if (y > b.bottom - dp(28)) 1 else 0).takeIf { it != 0 && body.canScrollVertically(it) } ?: 0
+    }
+    val turnsPages get() = body is PagedView
+    fun roll(way: Int) { if (body is PagedView) { if (way > 0) body.next() else body.previous() } else body.scrollBy(0, way * dp(5)) }
+
     /** Index at which something dropped at root coordinates should be inserted, or null if outside the panel. */
     fun indexAt(x: Float, y: Float, moving: Item): Int? {
-        if (!l.boundsInRoot(panel).contains(x.toInt(), y.toInt())) return null
+        // Leaving a drawer folder closes the drawer as well, so that takes a little more than a finger that slips over the border.
+        if (!l.boundsInRoot(panel).apply { if (group != null) inset(-dp(20), -dp(20)) }.contains(x.toInt(), y.toInt())) return null
         val others = views.filter { it.first !== moving }
         val near = others.filter { it.second.isShown }.minByOrNull { (_, v) -> home(v).let { b -> Math.hypot((b.centerX() - x).toDouble(), (b.centerY() - y).toDouble()) } } ?: return others.size
         val i = others.indexOf(near)
