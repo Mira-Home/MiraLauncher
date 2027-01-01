@@ -167,6 +167,16 @@ class MemoryTest {
         }
     }
 
+    /** A clock that changes gets a new second hand. The old ones go along with their pictures, without waiting for a clock to be drawn. */
+    @Test fun noSecondHandOutlivesItsClock() {
+        phone(3); app.prefs[P.clockSeconds] = true
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            settle(); val hand = "app.miralauncher.icons.Hand"; val before = things()[hand] ?: 0
+            repeat(30) { s.onActivity { app.icons.forget("t.a1"); app.changed() }; settle() }
+            rest(); val after = things()[hand] ?: 0; println("Hands: $before, $after"); assertTrue("second hands: $before, then $after", after < before + 5)
+        }
+    }
+
     private companion object {
         val PICKED = listOf("own|clock-dark", "own|calendar-light", "weather|sky")
         /** What is counted. */

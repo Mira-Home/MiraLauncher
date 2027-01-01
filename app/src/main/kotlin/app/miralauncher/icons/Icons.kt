@@ -285,6 +285,7 @@ class Icons(private val app: App) {
     private val alive: MutableMap<Bitmap, Alive> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
     /** Those of them that are in use and that [which] says yes to. */
     private inline fun living(which: (Bitmap, Alive) -> Boolean = { _, _ -> true }): Map<Bitmap, Alive> {
+        turning.tidy(); signs.size; panes.size // These, too, let go of what belongs to pictures that are gone only when asked for something.
         var all: HashMap<Bitmap, Alive>? = null
         synchronized(alive) { for ((b, a) in alive) if (cache[a.key] === b && which(b, a)) (all ?: HashMap<Bitmap, Alive>().also { all = it })[b] = a }
         return all.orEmpty()

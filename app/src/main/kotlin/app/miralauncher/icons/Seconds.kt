@@ -142,6 +142,8 @@ class Seconds(private val on: () -> Boolean) {
     private val hands: MutableMap<Bitmap, Hand> = Collections.synchronizedMap(WeakHashMap())
     operator fun get(clock: Bitmap): Hand? = hands[clock]
     operator fun set(clock: Bitmap, hand: Hand) { hands[clock] = hand }
+    /** Lets go of the hands of clocks that are gone. Such a map does that only when it is asked for something. */
+    fun tidy() { hands.size }
 
     /** What such a hand was drawn on, and where it stood then. */
     private val views = WeakHashMap<View, Int>()
