@@ -144,6 +144,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Holding the menu button, on phones that have one | Yes |
 | Feed page | Yes, see `FEATURES.md` for Google Discover; also behind Mira's own page, light or dark, sliding over the home screen; edge swipe: New |
 | Nova Now, a feed page of its own with cards | New: time, cards, notifications, frequent apps and shortcuts in as many rows as you like, a search bar and a color of its own, and weather and a map if you turn them on |
+| A Games card for the feed page and search, which opens Google's GameSnacks website with its ads | Won't do |
 | A search bar on that page | New; it looks like the one on the home screen |
 | Sesame shortcuts | No: Sesame turns down launchers that are not on its own list, see `FEATURES.md` |
 | Backup and restore | Yes |
