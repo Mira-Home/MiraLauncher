@@ -204,14 +204,16 @@ class LauncherActivity : AppCompatActivity() {
         // Only Android itself can send any of these.
         registerReceiver(time, android.content.IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_DATE_CHANGED) })
         app.icons.movers += onMoved; app.icons.tick(); root.removeCallbacks(second); second.run(); if (app.icons.late.isNotEmpty()) { onMoved(app.icons.late); app.icons.late.clear() }
-        root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean { root.viewTreeObserver.removeOnPreDrawListener(this); 
-                // It is there once it is drawn, which takes longest after a while away.
-                if (android.os.Build.VERSION.SDK_INT >= 29 && root.isHardwareAccelerated) root.viewTreeObserver.registerFrameCommitCallback { root.post { Report.cameHome(began) } } else Report.cameHome(began)
-                return true
-            }
-        })
+        seenFirst = android.view.ViewTreeObserver.OnPreDrawListener {
+            notSeen()
+            // It is there once it is drawn, which takes longest after a while away.
+            if (android.os.Build.VERSION.SDK_INT >= 29 && root.isHardwareAccelerated) root.viewTreeObserver.registerFrameCommitCallback { root.post { Report.cameHome(began) } } else Report.cameHome(began)
+            true
+        }.also(root.viewTreeObserver::addOnPreDrawListener)
     }
+    /** Waits for the first frame after coming home. The screen may go off before there is one. */
+    private var seenFirst: android.view.ViewTreeObserver.OnPreDrawListener? = null
+    private fun notSeen() { seenFirst?.let(root.viewTreeObserver::removeOnPreDrawListener); seenFirst = null }
 
     /** The width, height and density that everything was last laid out for. */
     private var builtFor = Triple(0, 0, 0)
@@ -294,7 +296,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         look(root); return seen
     }
-    override fun onStop() { MovingPaper.behind(this, false); unregisterReceiver(time); root.removeCallbacks(second); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); app.weatherWidget.leave(this); feed?.onStop(); super.onStop() }
+    override fun onStop() { MovingPaper.behind(this, false); notSeen(); unregisterReceiver(time); root.removeCallbacks(second); app.icons.movers -= onMoved; endPreview(); endUndo(); if (app.prefs[P.dockAutoClose]) showDock(false); widgets.stop(); app.weatherWidget.leave(this); feed?.onStop(); super.onStop() }
     override fun onAttachedToWindow() {
         super.onAttachedToWindow(); feed?.attach()
         // Android moves the wallpaper only when told, and could still have it where the screen before this one was.

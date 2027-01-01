@@ -15,10 +15,21 @@ import androidx.preference.SeekBarPreference
 import androidx.test.core.app.ActivityScenario
 import app.miralauncher.TestPhone.app
 import app.miralauncher.TestPhone.settle
+import app.miralauncher.TestPhone.press
+import app.miralauncher.TestPhone.shown
+import app.miralauncher.model.Group
+import app.miralauncher.model.GroupType
+import app.miralauncher.model.Item
+import app.miralauncher.model.ItemType
 import app.miralauncher.model.P
+import app.miralauncher.settings.GroupsActivity
+import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.LauncherActivity
+import app.miralauncher.service.Badge
+import app.miralauncher.service.BadgeService
+import app.miralauncher.ui.IconView
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +38,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.lang.ref.WeakReference
 import java.util.Random
 import java.util.concurrent.TimeUnit
@@ -53,13 +65,16 @@ class MemoryTest {
     private fun collect() = repeat(3) { Runtime.getRuntime().gc(); Thread.sleep(40) }
     /** What is in use, in MB. */
     private fun used(): Int { collect(); return Runtime.getRuntime().run { (totalMemory() - freeMemory() shr 20).toInt() } }
-    /** Pictures keep their points outside of the memory that [used] sees, so they are counted. */
-    private fun pictures(): Int {
+    /** How many there are of everything that is Mira's own or that Android shows for it. */
+    private fun things(): Map<String, Int> {
         collect(); val beans = Class.forName("java.lang.management.ManagementFactory").getMethod("getPlatformMBeanServer").invoke(null)!!; val name = Class.forName("javax.management.ObjectName")
         val said = Class.forName("javax.management.MBeanServer").getMethod("invoke", name, String::class.java, Array<Any>::class.java, Array<String>::class.java)
             .invoke(beans, name.getConstructor(String::class.java).newInstance("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram", arrayOf<Any?>(null), arrayOf("[Ljava.lang.String;")) as String
-        return said.lines().filter { it.trim().split(Regex("\\s+")).getOrNull(3) == "android.graphics.Bitmap" }.sumOf { it.trim().split(Regex("\\s+"))[1].toInt() }
+        val out = HashMap<String, Int>(); for (l in said.lines()) l.trim().split(Regex("\\s+")).let { if (it.size > 3 && OURS.any(it[3]::startsWith)) out.merge(it[3], it[1].toInt(), Int::plus) }
+        return out
     }
+    /** Pictures keep their points outside of the memory that [used] sees, so they are counted. */
+    private fun pictures() = things()["android.graphics.Bitmap"] ?: 0
     private fun moment() = shadowOf(Looper.getMainLooper()).idleFor(30, TimeUnit.MILLISECONDS)
     /** Until nothing is being drawn any more. */
     private fun rest() { var last = -1; var same = 0; val end = System.currentTimeMillis() + 60_000; while (same < 4 && System.currentTimeMillis() < end) { settle(); Thread.sleep(150); val n = Thread.getAllStackTraces().count { (t, s) -> t.name in setOf("icons", "examples", "fill") && s.none { it.methodName == "getTask" } }; same = if (n == 0 && last == 0) same + 1 else 0; last = n } }
@@ -98,7 +113,55 @@ class MemoryTest {
         } }
     }
 
+    /** Each part of Mira is opened and closed again and again. Whatever there is more of each time stays behind. */
+    @Test fun whatIsClosedIsGone() {
+        phone(12); val p = app.prefs; p[P.onboarded] = true; p[P.iconFrames] = "FILL"; p[P.badgeStyle] = "COUNT"; val keys = (1..12).map { TestPhone.key("t.a$it") }
+        app.store.save(Group(1, "Inner", GroupType.FOLDER, 1, apps = keys.take(3))); app.store.save(Group(2, "Outer", GroupType.FOLDER, 2, apps = keys.drop(3).take(4) + Group.ref(1)))
+        app.store.save(Item(title = "App 1", target = app.apps[keys[0]]!!.target)); app.store.save(Item(type = ItemType.FOLDER, title = "Outer", link = -2, x = 1f))
+        fun page(c: Class<out Activity>, more: (Intent) -> Unit = {}, then: (Activity) -> Unit = {}) = ActivityScenario.launch<Activity>(Intent(app, c).also(more)).use { s -> s.onActivity { settle(); then(it); settle() } }
+        fun settings(name: String, then: (Activity) -> Unit = {}) = page(SettingsScreen::class.java, { it.putExtra(SettingsScreen.EXTRA_PAGE, name) }, then)
+        /** Opens what has to be chosen there, and closes it again. */
+        fun asks(name: String, row: Int) = settings(name) { a -> val x = (a as SettingsScreen).supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().flatMap { it.preferenceScreen.all() }.first { it.title == a.getString(row) }; x.performClick(); settle(); ShadowDialog.getLatestDialog()!!.also { assertTrue("$row", it.isShowing) }.dismiss() }
+        fun told(vararg pkg: String) { org.robolectric.util.ReflectionHelpers.setStaticField(BadgeService::class.java, "badges", pkg.associate { "$it#-1" to Badge(1, null) }); BadgeService.onChange?.invoke() }
+        fun LauncherActivity.icon(name: String) = shown().filterIsInstance<IconView>().first { it.label == name }
+        fun LauncherActivity.edit(name: String) { icon(name).performLongClick(); settle(); press(R.string.edit); ShadowDialog.getLatestDialog()!!.dismiss() }
+        ActivityScenario.launch(LauncherActivity::class.java).use { s ->
+            fun home(f: (LauncherActivity) -> Unit): (Int) -> Unit = { s.onActivity { a -> f(a); settle() } }
+            val parts = linkedMapOf<String, (Int) -> Unit>(
+                "the app drawer" to home { it.openDrawer(); settle(); it.closeDrawer() },
+                "a folder in a folder" to home { a -> a.openFolder(app.store.items.first { it.type == ItemType.FOLDER }, null); settle(); a.icon("Inner").performClick(); settle(); a.closeFolders() },
+                "the menu of an app" to home { it.icon("App 1").performLongClick(); settle(); it.closePopup() },
+                "the menu of a folder" to home { it.icon("Outer").performLongClick(); settle(); it.closePopup() },
+                "editing an app" to home { it.edit("App 1") }, "editing a folder" to home { it.edit("Outer") },
+                "search" to home { a -> a.openSearch(); for (q in listOf("a", "ap", "app")) { a.shown().filterIsInstance<android.widget.EditText>().first().setText(q); settle() }; a.closeSearch() },
+                "the pages" to home { it.openPreviews(); settle(); it.closePreviews() }, "the widgets" to home { it.openWidgets(); settle(); it.closeWidgets() },
+                "building the home screen" to home { it.rebuild() }, "notifications" to home { told("t.a1", "t.a4"); settle(); told() },
+                "turning the phone" to home { TestPhone.turn(it, "w720dp-h360dp-land"); TestPhone.turn(it, "w360dp-h720dp-port") },
+                "being away" to { _ -> s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); settle() },
+                "beginning anew" to { _ -> s.recreate(); settle() },
+                "dark mode" to home { p[P.nightMode] = "ALWAYS"; settle(); p[P.nightMode] = "OFF" },
+                "an app that changes" to home { app.icons.forget("t.a1"); app.changed() },
+                "settings" to { i -> settings(Page.TITLES.keys.elementAt(i % 6)) }, "the icon style" to { _ -> asks("icons", R.string.icon_style) }, "the icon shape" to { _ -> asks("icons", R.string.icon_shape) },
+                "the scroll effect" to { _ -> asks("home_scroll", R.string.scroll_effect) }, "the wallpapers" to { _ -> settings("wallpaper") }, "the studio" to { _ -> settings("themes_studio") },
+                "tabs and folders" to { _ -> page(GroupsActivity::class.java) }, "a theme" to { i -> page(ImportActivity::class.java, { it.putExtra(ImportActivity.EXTRA_READY, "${i % 3}") }) },
+            )
+            val bad = ArrayList<String>()
+            for ((name, act) in parts) {
+                val t = System.currentTimeMillis(); fun again() { repeat(TIMES, act); settle(); ShadowDialog.reset() } // The simulated phone holds on to every dialog it has ever shown.
+                repeat(3, act); settle(); ShadowDialog.reset(); val a = things(); again(); val b = things(); again(); val c = things()
+                // Something that is made ahead or kept for the next time does not grow with each time.
+                val more = c.keys.filter { k -> val x = a[k] ?: 0; val y = b[k] ?: 0; y - x >= TIMES * 2 / 3 && c.getValue(k) - y >= TIMES * 2 / 3 }.map { "$it ${a[it] ?: 0} ${b[it]} ${c[it]}" }
+                println("Closed: $name, ${System.currentTimeMillis() - t} ms $more"); if (more.isNotEmpty()) bad += "$name: $more"
+            }
+            assertTrue(bad.joinToString("\n"), bad.isEmpty())
+        }
+    }
+
     private companion object {
+        /** What is counted. */
+        val OURS = listOf("app.miralauncher.", "android.view.", "android.widget.", "android.app.", "android.graphics.Bitmap", "androidx.")
+        /** So often each part is opened between two counts. */
+        const val TIMES = 9
         /** So many times each slider moves. */
         const val STEPS = 8
         /** So many MB may wait at a time. */

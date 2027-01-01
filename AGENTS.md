@@ -57,7 +57,8 @@ GitHub then runs all the simulated versions, and emulators too. The tests alone 
 - What can be seen has to be looked at. Take a picture (`picture("name")` in a unit test, or an emulator) in light and dark, in landscape, with
   large text and from right to left.
 - Before each release, `leaks.py` on the branch `claude/mira-walkthrough-2` looks for memory that is not given back. `MemoryTest` runs with all other tests: it drags every slider
-  in the settings and fails if work piles up in memory or a closed page stays there.
+  in the settings, opens and closes each part of Mira again and again, and fails if work piles up or something stays. Add new parts to its list. It cannot see
+  what Android or the graphics chip keeps for Mira, which is what `leaks.py` is for.
   A push to that branch runs the parts that its `walk.yml` lists.
 
 ## What Mira should be like
