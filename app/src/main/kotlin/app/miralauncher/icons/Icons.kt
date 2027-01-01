@@ -36,6 +36,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -122,12 +123,15 @@ class Icons(private val app: App) {
     // ---- Icons that are continued past their edges ----
 
     /** Takes long, so it is done once for each icon, on its own, and kept. Until then the icon is there as it would be without. */
-    private fun one() = Executors.newSingleThreadExecutor { r -> Thread({ android.os.Process.setThreadPriority(9); r.run() }, "fill").apply { isDaemon = true } }
-    private val filler = one()
+    private fun one() = Executors.newSingleThreadExecutor(::slowly)
+    private fun slowly(r: Runnable) = Thread({ android.os.Process.setThreadPriority(9); r.run() }, "fill").apply { isDaemon = true }
+    private val filler = java.util.concurrent.ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, java.util.concurrent.LinkedBlockingQueue(), ::slowly)
     /** For the page where the user tries things out, so that it does not wait for all the others. */
     private val trier by lazy(::one)
-    /** The pictures still to be worked out, and which apps wait for each. */
-    private val waiting = HashMap<String, MutableSet<String>>()
+    /** The apps whose icon is still to be worked out, and for which [era]. */
+    private val waiting = ConcurrentHashMap<String, Int>()
+    /** Goes up whenever all icons are to look different. Whatever still waits to be worked out for the one before is of no use to anyone. */
+    @Volatile private var era = 0
     private val filled by lazy { Kept(java.io.File(app.cacheDir, "fill"), size, KEPT) }
     /** Pictures that became others while the home screen was not in front. */
     val late = HashSet<Bitmap>()
@@ -143,20 +147,25 @@ class Icons(private val app: App) {
     private fun kept(name: String): IntArray? = filled[name]?.let { b -> IntArray(size * size).also { b.getPixels(it, 0, size, 0, 0, size, size) } }
     private fun keep(name: String, px: IntArray) { filled[name] = createBitmap(size, size).apply { setPixels(px, 0, size, 0, 0, size, size) } }
 
-    /** The inside of a frame with [raw] continued in it, or null if that has yet to be worked out. Then [key] is drawn again once it is. */
-    private fun continued(raw: Drawable, flat: Bitmap, frame: Frame.Filled, key: String, now: ((Long) -> Unit)?): IntArray? {
+    /** The inside of a frame with [raw] continued in it. Null if that has yet to be worked out, unless it is to be done [now]. */
+    private fun continued(raw: Drawable, flat: Bitmap, frame: Frame.Filled, now: ((Long) -> Unit)?): IntArray? {
         val px = IntArray(size * size).also { flat.getPixels(it, 0, size, 0, 0, size, size) }
         val hole = ContentFill.Hole(size, android.graphics.RectF(frame.inside), frame.cover); val o = options(); val name = nameOf(px, hole, o)
         kept(name)?.let { return it }
-        fun work(): IntArray { val t = android.os.SystemClock.elapsedRealtime(); return ContentFill.fill(px, hole, o) { c -> raw.fit(c) }.also { keep(name, it); now?.invoke(android.os.SystemClock.elapsedRealtime() - t) } }
-        if (now != null) return work()
-        val first = synchronized(waiting) { (name !in waiting).also { waiting.getOrPut(name) { HashSet() } += key } }
-        if (first) filler.execute {
-            // Meanwhile the user may have chosen something else.
-            val done = try { (options() == o && app.prefs[P.iconFrames] == "CONTINUE").also { if (it) work() } } catch (x: RuntimeException) { android.util.Log.w("Mira", "The icon of $key cannot be continued", x); false } catch (_: OutOfMemoryError) { false }
-            val keys = synchronized(waiting) { waiting.remove(name) }.orEmpty(); if (done) keys.forEach { again(it) }
+        if (now == null) return null
+        val t = android.os.SystemClock.elapsedRealtime(); return ContentFill.fill(px, hole, o) { c -> raw.fit(c) }.also { keep(name, it); now(android.os.SystemClock.elapsedRealtime() - t) }
+    }
+
+    /**
+     * Has the icon of the app [key] continued by [work] and then drawn again. What waits here holds no pictures of its own: with many apps those would
+     * fill the memory. For the same reason all of it is dropped once icons look different, such as at each step of a slider.
+     */
+    private fun later(key: String, work: () -> Unit) {
+        val mine = era; if (waiting.put(key, mine) == mine) return
+        filler.execute {
+            val done = try { (mine == era && app.prefs[P.iconFrames] == "CONTINUE").also { if (it) work() } } catch (x: RuntimeException) { android.util.Log.w("Mira", "The icon of $key cannot be continued", x); false } catch (_: OutOfMemoryError) { false }
+            waiting.remove(key, mine); if (done) again(key)
         }
-        return null
     }
 
     /** Draws the icon of an app anew into the picture that everything shows already. */
@@ -194,7 +203,7 @@ class Icons(private val app: App) {
     fun example(i: Int, later: (Bitmap) -> Unit = {}): Bitmap {
         val into = cache; val pack = pack; val way = app.prefs[P.iconFrames]; val key = "example#$i"; into["$key done"]?.let { return it }
         fun draw(now: Boolean) = shaded(framed(pack, Examples.older(app, i, app.prefs[P.roundLegacy]), i, "example".takeIf { now }, way, now = if (now) { _ -> } else null))
-        if (way == "CONTINUE" && matched(pack)) soon.execute { try { val b = into.getOrPut("$key done") { draw(true) }; main.post { if (cache === into) later(b) } } catch (x: RuntimeException) { android.util.Log.w("Mira", "An example cannot be continued", x) } catch (_: OutOfMemoryError) { } }
+        if (way == "CONTINUE" && matched(pack)) soon.execute { if (cache === into) try { val b = into.getOrPut("$key done") { draw(true) }; main.post { if (cache === into) later(b) } } catch (x: RuntimeException) { android.util.Log.w("Mira", "An example cannot be continued", x) } catch (_: OutOfMemoryError) { } }
         return into.getOrPut(key) { draw(false) }
     }
 
@@ -295,7 +304,8 @@ class Icons(private val app: App) {
     val turning: Seconds = Seconds(::seconds)
     private val signs: MutableMap<Bitmap, () -> Bitmap?> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
     /** Finds the hand of the clock [b]. If that is not something that can be turned, all of the clock has to be drawn once a second. */
-    private fun seek(b: Bitmap, a: Alive) = workers.execute {
+    private fun seek(b: Bitmap, a: Alive) { val mine = era; workers.execute {
+        if (mine != era) return@execute // Nobody sees that one any more.
         val six = LocalDate.of(2026, 1, 1).atTime(6, 0); val whole = a.whole!!; val first = IconStyle.Findings()
         fun make(m: Moving, second: Int) = IconStyle.alike(first) { a.make(m, six.withSecond(second)) }
         try {
@@ -305,7 +315,7 @@ class Icons(private val app: App) {
             android.util.Log.i("Mira", "The clock of ${a.key} is drawn anew each second: ${x.message}")
             val few = first.lasting(); main.post { alive[b]?.let { x -> if (x.whole != null) alive[b] = Alive(x.key, whole, x.at, { m, t -> IconStyle.alike(few) { x.make(m, t) } }, x.shown) } }
         } catch (_: RuntimeException) { } catch (_: OutOfMemoryError) { } // Whatever is wrong with another app's files, it is a clock without that hand.
-    }
+    } }
     /** Clocks get that hand now, or lose it. */
     private fun turned() {
         // The rest of a clock may look different with it, such as the hand for the minutes.
@@ -469,7 +479,7 @@ class Icons(private val app: App) {
     private fun night() = "DRAWER_ICON" in app.prefs[P.nightTargets] && Look(app, app.prefs).night
 
     fun forget(pkg: String?) = start(if (pkg == null) emptyMap() else cache.filterKeys { !it.startsWith("$pkg/") })
-    fun forgetAll() = start(emptyMap())
+    fun forgetAll() { era++; filler.queue.clear(); waiting.clear(); start(emptyMap()) }
     /** Waits a moment, as changes often come one after another. */
     private fun start(with: Map<String, Bitmap>) { cache = ConcurrentHashMap(with); main.removeCallbacks(begin); main.postDelayed(begin, 150) }
 
@@ -887,7 +897,8 @@ class Icons(private val app: App) {
         val ground = (raw as? AdaptiveIconDrawable)?.background
         val fill = frame != null && (kind == "FILL" || kind == "CONTINUE")
         val flat = if (fill && ground == null) draw { x -> raw.fit(x) } else null; val whole = flat?.let(::filled)
-        val more = if (go == null || frame == null || flat == null || app.prefs[P.fillPaper] == "PACK" && !ContentFill.hasGround(pixels(flat), size)) null else continued(raw, flat, frame, go, now)
+        val more = if (go == null || frame == null || flat == null || app.prefs[P.fillPaper] == "PACK" && !ContentFill.hasGround(pixels(flat), size)) null
+            else continued(raw, flat, frame, now).also { if (it == null) later(go) { themed(pack, raw, seed, go, way) { } } }
         // An outline has no colour of its own to show where an icon has gaps.
         val paper by lazy { backgroundFor(flat ?: draw { x -> raw.fit(x) }) }
         fun under(x: Canvas) { if (hollow) x.drawColor(paper) }

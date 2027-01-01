@@ -198,6 +198,20 @@ class ContentFillTest {
         val n = kotlin.math.sqrt(large.size.toFloat()).toInt(); assertEquals("a circle has no corners", 0, Color.alpha(large[n / 12 * n + n / 12])); assertTrue("filled to its edge", near(orange, large[n / 2 + n * (n / 14)]))
     }
 
+    /** A slider has many steps, and each is another shape. What was asked for on the way would fill the memory, and nobody would ever see it. */
+    @org.robolectric.annotation.Config(qualifiers = "+560dpi") @Test fun onlyTheShapeThatIsLeftInTheEndIsWorkedOut() {
+        val names = ('a'..'t').map { "t.$it" }; TestPhone.install(*names.map { it to it }.toTypedArray()); val all = names.map { app.apps[TestPhone.key(it)]!! }; val dir = File(app.cacheDir, "fill"); val dice = java.util.Random(1)
+        // Every app has a picture of its own, and a busy one takes longer.
+        val old = all.map { BitmapDrawable(app.resources, icon(orange) { c, p -> repeat(60) { p.color = dice.nextInt() or (255 shl 24); c.drawCircle(dice.nextInt(n).toFloat(), dice.nextInt(n).toFloat(), 4f + dice.nextInt(16), p) } }) }
+        app.prefs[P.iconShape] = "TEARDROP"; app.prefs[P.iconFrames] = "CONTINUE"; val dial = P.iconDials.getValue("TEARDROP"); val steps = (10..50 step 2).toList()
+        fun now() = all.mapIndexed { i, e -> app.icons.framed(null, old[i], e).px() }
+        fun used() = Runtime.getRuntime().run { repeat(3) { gc(); Thread.sleep(50) }; totalMemory() - freeMemory() shr 20 }
+        app.prefs[P.iconFrames] = "FILL"; app.prefs[dial] = steps.last(); val enlarged = now(); app.prefs[P.iconFrames] = "CONTINUE"
+        val before = used(); for (x in steps) { app.prefs[dial] = x; now() }; val more = used() - before; assertTrue("$more MB", more < 40)
+        val end = System.currentTimeMillis() + 120_000; while (now().zip(enlarged).any { (a, b) -> a.contentEquals(b) }) { assertTrue("in time", System.currentTimeMillis() < end); Thread.sleep(50) }
+        val made = dir.list()!!.size; assertTrue("$made of ${steps.size * all.size}", made < steps.size * all.size / 2)
+    }
+
     /** The icon shape is all there is without a pack. Those in layers have it already. */
     @Test fun olderIconsNeedNoPackForThat() {
         TestPhone.install("t.a" to "Aa"); val e = app.apps[TestPhone.key("t.a")]!!; app.prefs[P.iconShape] = "CIRCLE"; val dir = File(app.cacheDir, "fill")

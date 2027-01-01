@@ -77,8 +77,12 @@ object Report {
 
     private fun outline(e: Throwable): String {
         val chain = generateSequence(e) { it.cause }.take(4).toList()
-        return chain.withIndex().joinToString("\n") { (i, x) -> (if (i == 0) "" else "caused by ") + x.javaClass.name + x.stackTrace.take(LINES / chain.size).joinToString("") { "\n  ${it.className}.${it.methodName}:${it.lineNumber}" } }
+        return chain.withIndex().joinToString("\n") { (i, x) -> (if (i == 0) "" else "caused by ") + x.javaClass.name + room(x) + x.stackTrace.take(LINES / chain.size).joinToString("") { "\n  ${it.className}.${it.methodName}:${it.lineNumber}" } }
     }
+
+    /** How much memory there was when it ran out. Android's own words for that hold nothing but numbers. */
+    private fun room(x: Throwable) = if (x is OutOfMemoryError) ", ${used()}${x.message?.filter { it.code in 32..126 }?.take(300)?.let { "\n  $it" }.orEmpty()}" else ""
+    private fun used() = Runtime.getRuntime().run { "${totalMemory() - freeMemory() shr 20} of ${maxMemory() shr 20} MB in use" }
 
     private fun crashes(c: Context) = file(c).takeIf { it.exists() }?.readText().orEmpty().split("\n\n").filter { it.isNotBlank() }
 
@@ -139,7 +143,7 @@ object Report {
         val info = app.packageManager.getPackageInfo(app.packageName, 0); val night = app.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         fun day(t: Long) = java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
         return listOf(
-            "System: ${Build.DISPLAY}", "Memory: ${memory.totalMem shr 20} MB${if (app.getSystemService(ActivityManager::class.java).isLowRamDevice) ", a phone with little" else ""}",
+            "System: ${Build.DISPLAY}", "Memory: ${memory.totalMem shr 20} MB${if (app.getSystemService(ActivityManager::class.java).isLowRamDevice) ", a phone with little" else ""}", "Mira's own memory: ${used()}",
             "Screen updates: ${app.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY)?.refreshRate?.toInt()} per second",
             "Navigation: ${when (android.provider.Settings.Secure.getInt(app.contentResolver, "navigation_mode", -1)) { 0 -> "three buttons"; 1 -> "two buttons"; 2 -> "gestures"; else -> "unknown" }}",
             "Dark mode: ${if (night == android.content.res.Configuration.UI_MODE_NIGHT_YES) "yes" else "no"}", "Battery saver: ${if (app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode) "yes" else "no"}",

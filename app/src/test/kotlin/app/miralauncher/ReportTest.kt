@@ -68,6 +68,11 @@ class ReportTest {
         assertTrue("gesture_home: set" in Report.write(app)); assertTrue("search_bar_action: set" in Report.write(app))
     }
 
+    @Test fun whenMemoryRunsOutItSaysHowMuchThereWas() {
+        File(app.filesDir, "crashes.txt").delete(); Report.keep(app, OutOfMemoryError("Failed to allocate a 32 byte allocation with 1024 free bytes"))
+        val r = Report.write(app).substringAfter("\nCrashes\n"); assertTrue(r, Regex("OutOfMemoryError, \\d+ of \\d+ MB in use\n\\s+Failed to allocate a 32 byte").containsMatchIn(r)); File(app.filesDir, "crashes.txt").delete()
+    }
+
     @Test fun whatHelpsIsThere() {
         fill(); File(app.filesDir, "crashes.txt").delete()
         app.prefs[P.desktopCols] = 7; app.prefs[P.dockColor] = 0x33ABCDEF

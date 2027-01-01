@@ -79,6 +79,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Mira could run out of memory and crash while you moved a slider that changes icons, such as the one for the icon shape, if
+  "Content-aware fill" is on. After a crash, Android may also set your phone's own launcher as the default again.
 - On Android 15, the home screen could stop for good right after you set one of Mira's own moving wallpapers.
 - An app that had a clock, calendar or weather icon and got its own icon back no longer turns into the clock again when you come home. The same goes for a new
   icon pack without such an icon. Icons that got stuck are right again after the update.
