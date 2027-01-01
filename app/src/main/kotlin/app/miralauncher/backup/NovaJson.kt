@@ -123,6 +123,9 @@ internal object NovaJson {
                 val up = P.gestures.getValue(Gesture.SWIPE_UP); val drawer = Launchable.Do(Action.APP_DRAWER).serialize()
                 used += "drawer.open.swipe"; if (on) out[up.key] = drawer else if (app.miralauncher.App.of(c).prefs[up] == drawer) out[up.key] = ""
             }
+            bool("misc.media.compact", P.cardMediaCompact)
+            // Nova has a switch for each place, Mira has one for the card.
+            if (v.opt("novanow.cards.media") == false) out[P.cardMedia.key] = false
             if (v.opt("misc.media.in_drawer") == true) { out[P.cardMedia.key] = true; out[P.cardPlaces.key] = app.miralauncher.App.of(c).prefs[P.cardPlaces] + "DRAWER" }
             val felt = mapOf("drawer.open.haptic" to "UP", "gestures.swipe_down.haptic" to "DOWN")
             if (felt.keys.any(v::has)) { used += felt.keys; out[P.swipeVibrate.key] = felt.filterKeys(v::optBoolean).values.toSet() }

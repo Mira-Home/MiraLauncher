@@ -79,6 +79,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Imports from Nova take over the settings of the media card: whether it shows, its compact view, and its buttons for sharing and searching.
 - The moving wallpapers in the list no longer start over when you pick one.
 - Mira could run out of memory and crash while you moved a slider that changes icons, such as the one for the icon shape, if
   "Content-aware fill" is on. After a crash, Android may also set your phone's own launcher as the default again.

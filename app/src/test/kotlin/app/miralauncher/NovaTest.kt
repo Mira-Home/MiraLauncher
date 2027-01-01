@@ -116,6 +116,13 @@ class NovaTest {
         app.prefs[P.cardPlaces] = setOf("SEARCH"); export("misc.media.in_drawer" to true).has(P.cardPlaces, setOf("SEARCH", "DRAWER")).has(P.cardMedia, true)
     }
 
+    @Test fun theCardForWhatIsPlaying() {
+        file("preference_version" to 90000).has(P.cardMediaButtons, setOf("SHARE", "SEARCH")); assertNull(file("night_mode" to "AUTO").snapshot.prefs[P.cardMediaButtons.key])
+        file("media_lite_in_nova_now" to false, "media_lite_prefer_small_view" to true, "media_card_actions" to setOf("SHARE")).has(P.cardMedia, false).has(P.cardMediaCompact, true).has(P.cardMediaButtons, setOf("SHARE"))
+        export("misc.media.compact" to true, "novanow.cards.media" to false).has(P.cardMediaCompact, true).has(P.cardMedia, false)
+        export("novanow.cards.media" to false, "misc.media.in_drawer" to true).has(P.cardMedia, true)
+    }
+
     @Test fun weatherOfAPlace() {
         val a = file("weather_fixed_location" to "123:Springfield:Oregon:US:44.046:-123.022:false", "weather_units" to "FAHRENHEIT").has(P.weatherUnit, "FAHRENHEIT")
         assertEquals(Place("Springfield, Oregon", 44.046, -123.022), Place.read(a[P.weatherPlace]))

@@ -543,7 +543,7 @@ object NovaMapper {
             }
             if (out[P.feed.key] == OwnFeed.ID) own()
             choice("google_now_theme", P.feedTheme, mapOf("LIGHT" to "LIGHT", "DARK" to "DARK", "FOLLOW_NIGHT_MODE" to "MODE"))
-            weather(); within(); schemes()
+            weather(); within(); playing(); schemes()
 
             return stored.filter { (k, v) -> k !in used && !isInternal(k) && !(v == false && k !in ALWAYS) && NORMAL[k] != v }.mapValues { it.value.toString() }
         }
@@ -637,6 +637,13 @@ object NovaMapper {
             val f = str("weather_fixed_location")?.split(':')?.takeIf { it.size >= 6 } ?: return
             val at = Place(listOf(f[1], f[2]).filter(String::isNotBlank).joinToString(", "), f[4].toDoubleOrNull() ?: return, f[5].toDoubleOrNull() ?: return)
             if (Place.read(at.write()) != null) set(P.weatherPlace, at.write())
+        }
+
+        /** The card for what is playing. In Nova it has both buttons until one is turned off. */
+        private fun playing() {
+            bool("media_lite_in_nova_now", P.cardMedia); bool("media_lite_prefer_small_view", P.cardMediaCompact)
+            val on = src["media_card_actions"] as? Set<*>; used += "media_card_actions"
+            if (on != null || known) set(P.cardMediaButtons, setOf("SHARE", "SEARCH").filterTo(HashSet()) { on == null || it in on })
         }
 
         /** What Nova works out right in the search. Its suggestions from the web are not taken over: Mira asks before it sends anything. */
