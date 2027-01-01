@@ -47,6 +47,22 @@ def everywhere(tag):
     step(lambda: (drawer(), tap('Search apps|Search'), d.send_keys('game', clear=True), record(tag + ' search for game', wait=3)))
     step(lambda: (sh(f'am start -n {N}/.NovaLauncher'), d.press('home'), time.sleep(1), d.press('home'), record(tag + ' home twice', wait=2)))
     home(); say('STORED', stored())
+def steady():
+    """Full screen games turn the screen and ask about it. After them, touches go through Android's own command."""
+    for g in GAMES: sh(f'am force-stop {g}')
+    sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0'); d.press('home'); time.sleep(2)
+    d.swipe = lambda a, b, c, e, t=.3: sh(f'input swipe {int(a)} {int(b)} {int(c)} {int(e)} {int(t * 1000)}')
+    d.click = lambda a, b: sh(f'input tap {int(a)} {int(b)}'); d.long_click = lambda a, b, t=.9: sh(f'input swipe {int(a)} {int(b)} {int(a)} {int(b)} {int(t * 1000)}')
+    say('  screen now', d.window_size(), sh('dumpsys window | grep -E "mCurrentFocus|ImmersiveMode" | head -5').strip())
+def all_on(card):
+    """Every switch behind the gear on, and left like that."""
+    for i in range(12):
+        go(['Cards']); p = spot(card)
+        if not p: return
+        d.click(W - 94, p[1]); time.sleep(1.5); off = [x for x in row_list(tree()) if x[3] == 'false']
+        if not off: break
+        say('  on:', off[0][1]); d.click(*mid(off[0][2])); time.sleep(1.5); record(f'{card} switched on {off[0][0]}', wait=0)
+    record(f'{card} gear, all on'); say('STORED', stored())
 def gear(card, tag):
     """The gear of a card: every switch and row on that page, one after the other."""
     def reach():
@@ -83,15 +99,11 @@ back_to_start()
 for p in ('READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS', 'READ_CALENDAR', 'BLUETOOTH_CONNECT'): sh(f'pm grant {N} android.permission.{p}')
 sh(f'appops set {N} GET_USAGE_STATS allow; cmd notification allow_listener {N}/com.teslacoilsw.launcher.NotificationListener')
 if WHAT == 'games':
+    sh('settings put secure immersive_mode_confirmations confirmed')
+    step(lambda: (feed(), down(), down(), tap('Dismiss'), record('the welcome is gone')))
+    say('######## the gear'); gear('Games', 'fresh'); step(lambda: all_on('Games'))
     say('######## without a game'); everywhere('no games')
-    for g, v in GAMES.items(): get(f'{g}_{v}.apk')
-    say('  games by their own word', sh('dumpsys package | grep -E "^  Package \\[|category=" | grep -B1 category=0')[:600]); home(); time.sleep(5)
-    say('######## installed, not played'); everywhere('installed')
-    for g in GAMES:
-        sh(f'monkey -p {g} -c android.intent.category.LAUNCHER 1'); time.sleep(14); record('playing ' + g.split('.')[-1], wait=0); d.click(W // 2, H // 2); time.sleep(6); d.press('home'); time.sleep(2)
-    sh(f'am force-stop {N}'); d.press('home'); time.sleep(5)
-    say('######## played'); everywhere('played'); gear('Games', 'played')
-    for w in ('cards page', 'feed', 'drawer'): touch('Games|.*instant games.*', w, 'played')
+    for w in ('cards page', 'feed', 'drawer'): touch('Games|.*instant games.*', w, 'no games')
     say('######## in the page that the card opens')
     def inside():
         feed(); p = spot('Games|.*instant games.*') or (go(['Cards']) and spot('Games'))
@@ -100,6 +112,13 @@ if WHAT == 'games':
         if L: d.click(*mid(L[len(L) // 2][2])); follow('a game from the card', 8); d.press('back'); record('back once'); d.press('back'); record('back twice'); d.press('home')
         feed(); record('feed after playing from the card', wait=2); say('STORED', stored())
     step(inside)
+    for g, v in GAMES.items(): get(f'{g}_{v}.apk')
+    home(); time.sleep(5); say('######## installed, not played'); everywhere('installed')
+    for g in GAMES:
+        sh(f'monkey -p {g} -c android.intent.category.LAUNCHER 1'); time.sleep(14); record('playing ' + g.split('.')[-1], wait=0); sh(f'input tap {W // 2} {H // 2}'); time.sleep(6); d.press('home'); time.sleep(2)
+    steady(); sh(f'am force-stop {N}'); d.press('home'); time.sleep(5)
+    say('######## played'); everywhere('played'); gear('Games', 'played')
+    for w in ('cards page', 'feed'): touch('Games|.*instant games.*', w, 'played')
 else:
     from PIL import Image as I
     for i, c in enumerate(('teal', 'orange', 'purple', 'olive')): I.new('RGB', (900, 1200), c).save(f'/tmp/p{i}.jpg')

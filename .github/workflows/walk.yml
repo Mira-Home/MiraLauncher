@@ -9,7 +9,7 @@ jobs:
       max-parallel: 8
       matrix:
         nova: [9]
-        part: ["use:games", "Cards|0/2", "Cards|1/2", "use:cards/0/2", "use:cards/1/2", "Feed page|0/2", "Feed page|1/2", "Home screen|0/3", "Home screen|1/3", "Home screen|2/3", "Home screen > Dock|0/1", "App drawer|0/3", "App drawer|1/3", "App drawer|2/3", "Folders|0/1", "Look & feel|0/2", "Look & feel|1/2", "Gestures & inputs|0/2", "Gestures & inputs|1/2", "Search|0/2", "Search|1/2", "Notification badges|0/1", "Integrations|0/1", "Backup & restore|0/1", "Advanced|0/2", "Advanced|1/2", "About|0/1", "Beta features|0/1", "Themes|0/1", "TAB Style|0/2", "TAB Style|1/2", "top"]
+        part: ["use:games"]
     runs-on: ubuntu-latest
     timeout-minutes: 200
     steps:
