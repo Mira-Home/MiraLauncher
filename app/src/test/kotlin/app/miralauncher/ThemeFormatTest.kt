@@ -96,7 +96,7 @@ class ThemeFormatTest {
     @Test fun everySettingOfALookComesBackAsItWas() {
         for (w in ThemeWords.all) for (v in others(w)) for (whole in listOf(false, true)) {
             val s = (if (whole) P.all.filter { it.key in ThemeFile.keys }.associate { it.key to it.default } else emptyMap()) + (w.pref.key to v)
-            val t = again(ThemeFile.of(app, Theme("T", "", s), "t")).first; assertEquals("${w.full} = $v", emptyList<String>(), t.unknown); assertEquals("${w.full} = $v", v, t.settings[w.pref.key])
+            val t = again(ThemeFile.of(Theme("T", "", s), "t")).first; assertEquals("${w.full} = $v", emptyList<String>(), t.unknown); assertEquals("${w.full} = $v", v, t.settings[w.pref.key])
             if (whole) assertEquals("${w.full} = $v", s, t.settings)
         }
         // Everything that a setting can be is known: whatever the user can choose can be saved.
@@ -170,7 +170,7 @@ class ThemeFormatTest {
         val red = png(Color.RED); val blue = png(Color.BLUE)
         fun radius(t: ThemeSet) = t.looks.map { it.settings[P.dockRadius.key] }
         fun paper(t: ThemeSet) = t.looks.map { l -> l.wallpaper?.let { if (it.contentEquals(red)) "red" else "blue" } }
-        var t = ThemeFile.of(app, ThemeFile.current(app, "Mine").copy(wallpaper = red), "my-1"); fun look(r: Int, w: ByteArray?) = ThemeFile.current(app, "x").let { it.copy(it.settings + (P.dockRadius.key to r), w) }
+        var t = ThemeFile.of(ThemeFile.current(app, "Mine").copy(wallpaper = red), "my-1"); fun look(r: Int, w: ByteArray?) = ThemeFile.current(app, "x").let { it.copy(it.settings + (P.dockRadius.key to r), w) }
         t = again(ThemeFile.add(app, t, look(5, red), "Five")); t = again(ThemeFile.add(app, t, look(6, blue), "Six")); t = again(ThemeFile.add(app, t, look(7, null), "Seven"))
         assertEquals(listOf(0, 5, 6, 7), radius(t)); assertEquals(listOf("red", "red", "blue", null), paper(t)); assertEquals("each picture is in there once", 2, t.pictures.size); assertEquals(4, t.looks.map { it.variant }.distinct().size)
         assertEquals("only what is different is written", 1, t.doc.getJSONArray("variants").getJSONObject(0).getJSONObject("look").length())
@@ -225,7 +225,7 @@ class ThemeFormatTest {
 
     /** What the user has now, with the pack that they have now, even if they have no longer got it when they come back to it. */
     @Test fun aSavedLookKnowsItsPack() {
-        installPack("pack.lines"); p[P.iconPack] = "pack.lines"; val t = again(ThemeFile.of(app, ThemeFile.current(app, "Mine"), "m")); assertEquals("Lines", t.first.pack!!.name); assertEquals("pack.lines", t.first.settings[P.iconPack.key])
+        installPack("pack.lines"); p[P.iconPack] = "pack.lines"; val t = again(ThemeFile.of(ThemeFile.current(app, "Mine"), "m")); assertEquals("Lines", t.first.pack!!.name); assertEquals("pack.lines", t.first.settings[P.iconPack.key])
         assertEquals("pack.lines", t.doc.getJSONObject("look").getJSONObject("icons").getJSONObject("pack").getString("package"))
         for (bad in listOf("Lines", "../x", "a b.c", "")) assertNull(bad, ThemeWords.pack(bad)); assertEquals("pack.lines", ThemeWords.pack("pack.lines")!!.pkg)
     }
@@ -244,8 +244,8 @@ class ThemeFormatTest {
     @Test fun itReadsWell() {
         val s = String(unzip(ThemeFile.write(themes.ready().first { it.id == "mira.neon" })).getValue("theme.json")); val order = listOf("\"help\"", "\"format\"", "\"id\"", "\"name\"", "\"author\"", "\"version\"", "\"wallpaper\"", "\"palette\"", "\"look\"", "\"variants\"").map(s::indexOf)
         assertEquals("in the order one would look for them", order.sorted(), order); assertTrue(order.all { it > 0 }); assertFalse("no address with strokes in it", "\\/" in s); assertTrue(s.lines().all { it.length < 160 })
-        val dock = ThemeFile.text(ThemeFile.of(app, Theme("D", "", mapOf(P.dockCorners.key to setOf("TOP_LEFT", "TOP_RIGHT"), P.drawerColor.key to 5, P.nightColor.key to 5)), "d").doc); assertTrue(dock, "\"corners\": [\"top-left\", \"top-right\"]" in dock); assertTrue("a colour in two places has a name", "\"paper\": \"#00000005\"" in dock || "\$paper" in dock || "\"#00000005\"" in dock)
-        assertEquals(JSONObject(dock).toString(), ThemeFile.of(app, Theme("D", "", mapOf(P.dockCorners.key to setOf("TOP_LEFT", "TOP_RIGHT"), P.drawerColor.key to 5, P.nightColor.key to 5)), "d").doc.toString())
+        val dock = ThemeFile.text(ThemeFile.of(Theme("D", "", mapOf(P.dockCorners.key to setOf("TOP_LEFT", "TOP_RIGHT"), P.drawerColor.key to 5, P.nightColor.key to 5)), "d").doc); assertTrue(dock, "\"corners\": [\"top-left\", \"top-right\"]" in dock); assertTrue("a colour in two places has a name", "\"paper\": \"#00000005\"" in dock || "\$paper" in dock || "\"#00000005\"" in dock)
+        assertEquals(JSONObject(dock).toString(), ThemeFile.of(Theme("D", "", mapOf(P.dockCorners.key to setOf("TOP_LEFT", "TOP_RIGHT"), P.drawerColor.key to 5, P.nightColor.key to 5)), "d").doc.toString())
     }
 
     /** Two of one name are two themes, unless they are the same one. */

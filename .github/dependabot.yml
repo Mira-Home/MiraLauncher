@@ -1,11 +1,14 @@
-# Suggests library and workflow updates once a month, as pull requests that go through all the tests.
+# Suggests library and workflow updates once a month, as pull requests that go through all the tests. They are at least a week old by then,
+# which is mostly enough for others to notice a bad one.
 version: 2
 updates:
   - package-ecosystem: gradle
     directory: /
     schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
     groups: { libraries: { patterns: ["*"] } }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
     groups: { actions: { patterns: ["*"] } }

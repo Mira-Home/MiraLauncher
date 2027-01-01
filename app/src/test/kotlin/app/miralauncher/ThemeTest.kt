@@ -115,7 +115,7 @@ class ThemeTest {
         val (file, set) = themes.all().entries.single(); val t = set.first; assertEquals("saved twice", "2", set.version)
         assertEquals("Mine", t.name); assertEquals(0xFF102030.toInt(), t.settings[P.drawerColor.key]); assertEquals(setOf("TOP_LEFT"), t.settings[P.dockCorners.key])
         assertFalse("the layout is no part of it", P.desktopRows.key in t.settings)
-        val shared = ThemeFile.read(app, ThemeFile.write(ThemeFile.of(app, t.copy(wallpaper = png(Color.RED)), "x"))).first; assertEquals(t.settings.toSortedMap(), shared.settings.toSortedMap()); assertNotNull(shared.wallpaper)
+        val shared = ThemeFile.read(app, ThemeFile.write(ThemeFile.of(t.copy(wallpaper = png(Color.RED)), "x"))).first; assertEquals(t.settings.toSortedMap(), shared.settings.toSortedMap()); assertNotNull(shared.wallpaper)
         themes.drop(file); assertTrue(themes.all().isEmpty())
         for (r in themes.ready().flatMap { it.looks }) { assertEquals(r.name, emptyList<String>(), r.unknown); assertTrue(r.name, ThemeFile.keys.containsAll(r.settings.keys)); for ((k, v) in r.settings) assertEquals("$k in ${r.name}", P.byKey(k)!!.default is Set<*>, v is Set<*>) }
     }
@@ -124,10 +124,10 @@ class ThemeTest {
     @Test fun pureBlackIsPartOfALook() {
         val themes = Themes(app); val green = 0xFF103020.toInt(); fun seen() = Look(app, p).run { listOf(drawer, folder, popup, search) }
         val black = List(4) { Color.BLACK }
-        p[P.nightMode] = "ALWAYS"; val before = ThemeFile.of(app, ThemeFile.current(app, "Before").run { Theme(name, author, settings - P.nightBlack.key - P.blackExcept.key, null) }, "b"); val was = seen()
+        p[P.nightMode] = "ALWAYS"; val before = ThemeFile.of(ThemeFile.current(app, "Before").run { Theme(name, author, settings - P.nightBlack.key - P.blackExcept.key, null) }, "b"); val was = seen()
         p[P.nightBlack] = true; assertEquals(black, seen())
         p[P.folderBackground] = green; p[P.nightOwn.getValue("FOLDER")] = green; p[P.blackExcept] = setOf(P.nightOwn.getValue("FOLDER").key); val mixed = seen(); assertEquals(listOf(Color.BLACK, green, Color.BLACK, Color.BLACK), mixed)
-        val mine = ThemeFile.read(app, ThemeFile.write(ThemeFile.of(app, ThemeFile.current(app, "Mine"), "m"))).first
+        val mine = ThemeFile.read(app, ThemeFile.write(ThemeFile.of(ThemeFile.current(app, "Mine"), "m"))).first
         themes.apply(ThemeFile.read(app, nova(coal, null)).first); assertEquals("Coal", 0xFF050505.toInt(), Look(app, p).drawer); themes.undo(); assertEquals("and back", mixed, seen())
         themes.apply(themes.ready().map { it.first }.first { it.settings[P.nightMode.key] == "ALWAYS" }); assertFalse(Color.BLACK == Look(app, p).folder); themes.undo(); assertEquals("and back", mixed, seen())
         themes.apply(ThemeFile.read(app, ThemeFile.write(before)).first); assertFalse(p[P.nightBlack]); assertEquals("one from before there was this", was, seen())
@@ -512,7 +512,7 @@ class ThemeTest {
         TestPhone.install("t.a" to "One"); p[P.onboarded] = true
         for ((w, h) in listOf(7000 to 6000, 30000 to 1200)) {
             val t = Theme("Huge", "", mapOf(P.iconShape.key to "HEXAGON"), large(w, h)); assertEquals(w to h, android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true; android.graphics.BitmapFactory.decodeByteArray(t.wallpaper!!, 0, t.wallpaper!!.size, this) }.let { it.outWidth to it.outHeight })
-            val themes = Themes(app); val c = Choice(ThemeFile.of(app, t, "huge"), wallpaper = true); Themes.trying = c; themes.tryOn(c)
+            val themes = Themes(app); val c = Choice(ThemeFile.of(t, "huge"), wallpaper = true); Themes.trying = c; themes.tryOn(c)
             ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.TRIAL)).use { s -> s.onActivity { a ->
                 settle(); val shown = a.window.decorView.all().filterIsInstance<android.widget.ImageView>().mapNotNull { (it.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap }.maxBy { it.byteCount }
                 assertTrue("${shown.width}×${shown.height}", shown.width >= 640 && shown.height >= 300 && shown.byteCount < 100_000_000); assertEquals(0xFF606060.toInt(), shown.getPixel(5, 5))

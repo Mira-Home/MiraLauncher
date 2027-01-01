@@ -72,7 +72,7 @@ class DarkThemeTest {
         // One put together from settings, with pictures, colours of dark mode that differ from the day's, and some that do not.
         val own = P.nightOwn; val day = mapOf(P.drawerColor.key to rgb("#FFFFFF"), P.folderBackground.key to rgb("#EEEEEE"), P.dockColor.key to 0, own.getValue("DRAWER").key to rgb("#111111"), own.getValue("FOLDER").key to 0, P.dockRadius.key to 4, P.nightMode.key to "TIME")
         val dark = day + mapOf(P.drawerColor.key to rgb("#0000FF"), P.folderBackground.key to rgb("#00FF00"), own.getValue("FOLDER").key to rgb("#00FF00"), P.dockColor.key to rgb("#123456"), own.getValue("DOCK").key to rgb("#654321"), P.dockRadius.key to 5)
-        val x = Theme("X", "", day, png(Color.WHITE), dark = Theme("X", "", dark, png(Color.BLACK))); val set = ThemeFile.of(app, x, "x")
+        val x = Theme("X", "", day, png(Color.WHITE), dark = Theme("X", "", dark, png(Color.BLACK))); val set = ThemeFile.of(x, "x")
         val back = ThemeFile.read(app, ThemeFile.write(set)); assertEquals(2, back.pictures.size); same(back.first.dark!!, x.dark!!, "in the dark"); assertFalse("no more than needed is written", "folders\":" in "${set.doc.getJSONObject("inDark").getJSONObject("look").getJSONObject("dark")}")
         val both = ThemeFile.read(app, ThemeFile.write(ThemeFile.add(app, t, x, "X"))); both.looks.last().let { same(it.dark!!, Theme("", "", t.first.settings.filterKeys { k -> k !in dark } + dark + mapOf(P.nightMode.key to "TIME"), x.dark.wallpaper), "as a variant") }
         ThemeFile.add(app, t, Theme("Y", "", day, null), "Y").looks.last().let { assertNull("the theme's own dark side is not for this one", it.dark) }
@@ -113,7 +113,7 @@ class DarkThemeTest {
 
     @Test fun theWallpaperGoesAlong() {
         assumeTrue(Paper.settable(app)); p[P.nightMode] = "TIME"; night(false)
-        val t = ThemeFile.of(app, Theme("W", "", mapOf(P.dockRadius.key to 4), png(Color.YELLOW), dark = Theme("W", "", mapOf(P.dockRadius.key to 5), png(Color.BLUE))), "w")
+        val t = ThemeFile.of(Theme("W", "", mapOf(P.dockRadius.key to 4), png(Color.YELLOW), dark = Theme("W", "", mapOf(P.dockRadius.key to 5), png(Color.BLUE))), "w")
         themes.use(Choice(t, wallpaper = true)); assertTrue(themes.hang(t.first)); if (hung() == null) return // this version of Android in the tests has no wallpaper
         assertEquals(Color.YELLOW, hung()!!.getPixel(5, 5)); night(true); assertEquals(5, p[P.dockRadius]); wait("the other wallpaper") { hung()?.getPixel(5, 5) == Color.BLUE }
         wait("noted") { app.filesDir.resolve("theme-halves/halves.json").let { it.exists() && JSONObject(it.readText()).optInt("hung") == Paper.present(app) } }
@@ -125,7 +125,7 @@ class DarkThemeTest {
     @Test fun aLookWithTwoHalvesIsSavedWhole() {
         p[P.nightMode] = "TIME"; night(false); val t = read(sample); themes.use(Choice(t))
         for (on in listOf(false, true)) { night(on); val now = themes.current("Mine", null); assertEquals("CIRCLE", now.settings[P.iconShape.key]); assertEquals("HEXAGON", now.dark!!.settings[P.iconShape.key]); assertEquals(P.badgeColor.default, now.settings[P.badgeColor.key]); assertEquals(Color.RED, now.dark.settings[P.badgeColor.key])
-            val kept = keep(ThemeFile.of(app, now, "mine")).first; assertEquals(now.dark.settings.filterKeys { it in ThemeFile.keys }, kept.dark!!.settings) }
+            val kept = keep(ThemeFile.of(now, "mine")).first; assertEquals(now.dark.settings.filterKeys { it in ThemeFile.keys }, kept.dark!!.settings) }
         // With their wallpapers, if those are wanted.
         themes.current("Mine", byteArrayOf(1)).let { assertEquals("AURORA", it.half(false).run { painted ?: "AURORA" }); assertNotNull(it.wallpaper ?: it.painted ?: it.dark!!.wallpaper) }
         themes.undo(); assertNull(themes.current("Mine", null).dark)
@@ -133,7 +133,7 @@ class DarkThemeTest {
 
     /** Somebody has set up Mira for the day and saved that, and then for the night. */
     @Test fun aLookBecomesTheDarkOne() {
-        p[P.nightMode] = "OFF"; p[P.drawerColor] = Color.WHITE; p[P.iconShape] = "CIRCLE"; var t = keep(ThemeFile.of(app, themes.current("Two", png(Color.YELLOW)), "two"))
+        p[P.nightMode] = "OFF"; p[P.drawerColor] = Color.WHITE; p[P.iconShape] = "CIRCLE"; var t = keep(ThemeFile.of(themes.current("Two", png(Color.YELLOW)), "two"))
         p[P.drawerColor] = rgb("#101010"); p[P.popupColor] = rgb("#202020"); p[P.iconShape] = "SQUARE"; t = keep(ThemeFile.dim(app, t, themes.current("", png(Color.BLUE))))
         assertEquals("CIRCLE", t.first.settings[P.iconShape.key]); val d = t.first.dark!!; assertEquals("SQUARE", d.settings[P.iconShape.key]); assertEquals(2, t.pictures.size)
         assertEquals("otherwise it would never be seen", if (android.os.Build.VERSION.SDK_INT >= 29) "SYSTEM" else "TIME", t.first.settings[P.nightMode.key])

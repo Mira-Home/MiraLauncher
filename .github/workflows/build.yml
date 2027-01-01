@@ -4,6 +4,7 @@
 # without testing it a second time. With [release 0.4.0] or [release 0.4.0-rc.1] it is published as just that.
 # When all of that passes, a push to main publishes a pre-release and a tag such as v0.2.0 publishes a release
 # (v0.2.0-beta.1: a pre-release).
+# What others wrote is used at an exact commit, so that it cannot change unnoticed. Dependabot suggests newer ones.
 # See docs/DEVELOPING.md.
 name: Build
 
@@ -16,6 +17,11 @@ on:
 
 permissions:
   contents: read
+
+# Said out loud, bash also stops when something fails whose output goes on to another command.
+defaults:
+  run:
+    shell: bash
 
 concurrency:
   group: build-${{ github.ref }}
@@ -34,7 +40,7 @@ jobs:
       android: ${{ steps.look.outputs.android }}
       run: ${{ steps.look.outputs.run }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: look
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,14 +59,14 @@ jobs:
       matrix:
         api: ["26,27,28", "29,30,31", "32,33,34", "35,36"]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21" # needed to act as Android 16
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - run: ./gradlew testDebugUnitTest -Pandroid=${{ matrix.api }} --stacktrace
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: unit-test-reports-${{ strategy.job-index }}
@@ -76,12 +82,12 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       signed: ${{ steps.key.outputs.signed }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Load the signing key, if one is set up
         id: key
@@ -128,7 +134,7 @@ jobs:
           if [ "$(printf '%s' "$arch" | grep -c .)" != 1 ]; then arch=universal; fi
           cp "$apk" "dist/mira-launcher-${{ steps.version.outputs.version }}-$arch.apk"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mira-launcher-apk
           path: dist/*.apk
@@ -144,18 +150,18 @@ jobs:
             name="mira-launcher-${{ steps.version.outputs.version }}"; [ $zoom = true ] || name="$name-without-zoom"
             mv app/build/outputs/bundle/release/app-release.aab "play/$name.aab"
           done
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: google-play-bundles
           path: play/*.aab
           retention-days: ${{ github.ref_type == 'tag' && 90 || 3 }}
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: device-tests-apk
           path: app/build/outputs/apk/androidTest/debug/*.apk
           retention-days: 3
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: reports
@@ -172,12 +178,12 @@ jobs:
       matrix:
         api: ${{ fromJSON(needs.tested.outputs.android) }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: mira-launcher-apk
           path: apk
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: device-tests-apk
           path: apk-tests
@@ -185,7 +191,7 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: ReactiveCircus/android-emulator-runner@v2
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api }}
           target: default
@@ -194,7 +200,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash .github/device-tests.sh
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: android-${{ matrix.api }}-results
@@ -209,14 +215,15 @@ jobs:
       (github.ref == 'refs/heads/main' && github.event_name == 'push' && (needs.tested.outputs.run != '' || needs.build.outputs.signed == 'true')))
     needs: [tested, unit, build, device]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       actions: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: mira-launcher-apk
           path: apk

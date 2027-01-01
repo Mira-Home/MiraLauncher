@@ -137,95 +137,150 @@ class ImportActivity : ShadedActivity() {
     /** What a theme looks like and what it changes: its look number [at], out of those it has. [was] is what was ticked before. */
     private fun theme(given: ThemeSet, at: Int = 0, was: Choice? = null, /** What it is in the dark, or by day. Null: whatever it would be now. */ dark: Boolean? = null) {
         shown = true; title = str(R.string.page_themes)
-        val app = App.of(this); val themes = Themes(app)
+        val themes = Themes(App.of(this))
         // A file of a theme that the user keeps already, or of another state of that.
         val mine = if (given.file != null || given.own) null else themes.all().values.firstOrNull { it.id == given.id && given.id.isNotEmpty() }
         val set = mine?.takeIf { it.doc.toString() == given.doc.toString() } ?: given; val other = mine.takeIf { set === given }
-        look = at.coerceIn(set.looks.indices); val t = set.looks[look]; val file = set.file; val keep = !set.own; val night = themes.isDark(t, dark)
-        val colours = worn(this, t, dark, was); page = Shown(set, look, dark, { was }, colours); if (!wear(colours)) return
-        box.removeAllViews()
-        text(t.name.ifEmpty { str(R.string.unnamed_theme) }, 22f)
-        listOfNotNull(t.author.takeIf { it.isNotEmpty() }?.let { str(R.string.theme_by, it) }, if (set.own || set.doc.optString("version").isEmpty()) null else str(R.string.theme_version, set.version)).joinToString(" · ").let { if (it.isNotEmpty()) text(it, 14f) }
-        ThemeWords.text(this, set.doc, "about").let { if (it.isNotEmpty()) text(it, 14f) }
-        val picture = android.widget.ImageView(this).apply { id = R.id.theme_picture; contentDescription = str(R.string.theme_preview) }
-        // Whatever goes with dark mode can be seen both ways.
-        if (themes.changes(t)) box.addView(Lines(this, middle = true).apply {
-            for ((name, words, on) in listOf(Triple(R.id.theme_day, R.string.light_mode, !night), Triple(R.id.theme_night, R.string.page_night, night))) addView(chip(context, name, str(words), on) { theme(set, look, page?.ticked?.invoke(), name == R.id.theme_night) })
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        box.addView(Hole(this).apply { part = null; addView(picture, LinearLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
-        val variants = if (set.looks.size > 1) Lines(this).also { box.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }) } else null
-        val tryIt = pill(str(R.string.theme_try)) {}.apply { id = R.id.theme_try }
-        box.addView(tryIt, LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL })
-        text(str(R.string.theme_changes), 14f)
-        val lacks = themes.missing(t); lateinit var choice: () -> Choice
-        if (lacks != null) {
-            text(str(R.string.theme_pack_missing, lacks.name), 14f)
-            button(str(R.string.theme_pack_get)) { waits = { if (themes.missing(t) == null) { waits = null; theme(set, look, choice(), dark) } }; get(lacks.pkg) }
-        } else if (t.pack != null) text(str(R.string.name_and_value, str(R.string.icon_pack), t.pack.name), 14f)
-        fun tick(name: Int, words: Int, on: Boolean) = CheckBox(this).apply { id = name; text = str(words); isChecked = on }.also(box::addView)
-        // A look that the user keeps is put on as it is, unless they say otherwise. One from elsewhere leaves what they have chosen alone.
-        val stays = themes.takes(t).associateWith { p ->
-            val (name, words) = when { p === P.iconShape -> R.id.theme_own_icon_shape to R.string.theme_own_icon_shape; p === P.iconPack -> R.id.theme_own_pack to R.string.theme_own_pack; else -> R.id.theme_own_folder_shape to R.string.theme_own_folder_shape }
-            tick(name, words, if (was != null) p in was.mine else file == null)
+        look = at.coerceIn(set.looks.indices)
+        val colours = worn(this, set.looks[look], dark, was); page = Shown(set, look, dark, { was }, colours); if (!wear(colours)) return
+        box.removeAllViews(); OneLook(set, other, dark, was, colours).show()
+    }
+
+    /** The page of the look of [set] that is being looked at. [other]: what the user keeps of the same theme, if that is not just this. For the rest see [theme]. */
+    private inner class OneLook(private val set: ThemeSet, private val other: ThemeSet?, private val dark: Boolean?, private val was: Choice?, private val colours: Shades?) {
+        private val a = this@ImportActivity; private val app = App.of(a); private val themes = Themes(app)
+        private val t = set.looks[look]; private val file = set.file; private val keep = !set.own; private val night = themes.isDark(t, dark)
+        private val name = set.name.ifEmpty { str(R.string.unnamed_theme) }
+        private val picture = android.widget.ImageView(a).apply { id = R.id.theme_picture; contentDescription = str(R.string.theme_preview) }
+
+        // What can be ticked. Null: this look has nothing of the kind.
+        private var stays: Map<Pref<String>, CheckBox> = emptyMap()
+        private var restyle: CheckBox? = null; private var widgets: CheckBox? = null; private var wall: CheckBox? = null; private var moves: CheckBox? = null
+        private lateinit var saveFirst: CheckBox
+        /** Icons that the user has chosen by hand. */
+        private val picked = (app.store.items.filter { it.customIcon }.mapNotNull { it.icon } + app.store.overrides.filter { '/' in it.key }.mapNotNull { it.value.icon }).distinctBy { it.contentHashCode() }
+        private fun choice() = Choice(set, look, keep && other == null, stays.filterValues { it.isChecked }.keys.toList() + listOfNotNull(P.widgetStyle.takeIf { widgets?.isChecked == false }), restyle?.isChecked, saveFirst.isChecked, wall?.isChecked == true, moves?.isChecked ?: was?.moves ?: true, dark)
+
+        fun show() {
+            head(); dayOrNight()
+            box.addView(Hole(a).apply { part = null; addView(picture, LinearLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(dp(200), dp(360)).apply { topMargin = dp(10); bottomMargin = dp(10); gravity = android.view.Gravity.CENTER_HORIZONTAL })
+            val variants = if (set.looks.size > 1) Lines(a).also { box.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }) } else null
+            box.addView(pill(str(R.string.theme_try)) { tryOn() }.apply { id = R.id.theme_try }, LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL })
+            text(str(R.string.theme_changes), 14f); pack(); ticks()
+            page = Shown(set, look, dark, ::choice, colours); draw()
+            variants?.let(::fill)
+            if (t.unknown.isNotEmpty()) { text(str(R.string.theme_unknown), 13f); text(t.unknown.joinToString("\n") { "     $it" }, 12f) }
+            button(str(R.string.theme_apply), true) { use() }
+            if (other != null) replaces(other) else if (keep && file == null) button(str(R.string.theme_keep)) { attempt { themes.keep(set); finish() } }
+            more = options()
         }
-        val picked = (app.store.items.filter { it.customIcon }.mapNotNull { it.icon } + app.store.overrides.filter { '/' in it.key }.mapNotNull { it.value.icon }).distinctBy { it.contentHashCode() }
-        val restyle = if (picked.isEmpty() || (t.settings[P.iconStyle.key] ?: "NORMAL") == "NORMAL" && !(Support.themedIcons && t.settings[P.monochrome.key] == true)) null else tick(R.id.theme_own_icons, R.string.style_own_icons, was?.restyle ?: app.prefs[P.styleOwnIcons])
-        val widgets = if (!themes.dresses(t)) null else tick(R.id.theme_widgets, R.string.theme_widgets, was == null || P.widgetStyle !in was.mine)
-        val wall = if (!t.hasWallpaper || !Paper.settable(this)) null else tick(R.id.theme_wallpaper, R.string.theme_wallpaper, was?.wallpaper ?: true)
-        val moves = if (wall == null || !t.moves || !Alive.works(this)) null else tick(R.id.theme_moves, R.string.theme_moves, was?.moves ?: true)
-        val moving = if (moves == null) null else { text(str(R.string.theme_moves_about), 13f); box.getChildAt(box.childCount - 1) }
-        fun still() { for (v in listOfNotNull(moves, moving)) v.visibility = if (wall?.isChecked == true) View.VISIBLE else View.GONE }
-        still(); if (wall != null) text(str(R.string.theme_wallpaper_about), 13f)
-        val saveFirst = tick(R.id.theme_save_first, R.string.save_look_first, was?.saveFirst == true)
-        choice = { Choice(set, look, keep && other == null, stays.filterValues { it.isChecked }.keys.toList() + listOfNotNull(P.widgetStyle.takeIf { widgets?.isChecked == false }), restyle?.isChecked, saveFirst.isChecked, wall?.isChecked == true, moves?.isChecked ?: was?.moves ?: true, dark) }
-        page = Shown(set, look, dark, { choice() }, colours)
-        fun draw() = choice().let { c -> picture.setImageBitmap(ThemePicture.draw(this, themes.with(t, c.mine), dp(200), dp(360), clear = true, hang = c.wallpaper, own = picked.take(3), restyle = c.restyle == true, dark = dark)) }
-        (stays.values + listOfNotNull(restyle, wall)).forEach { it.setOnCheckedChangeListener { _, _ -> draw() } }; draw()
-        // Some colours come from the wallpaper.
-        wall?.setOnCheckedChangeListener { _, _ -> still(); if (worn(this, t, dark, choice()) == shades) draw() else theme(set, look, choice(), dark) }
-        // What is ticked for one of the looks holds for the others, except where they have nothing of the kind. Names have as much room in large letters.
-        val grown = (android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14f, resources.displayMetrics) / dp(14)).coerceIn(1f, 2f)
-        variants?.run { val wide = (72 * grown).toInt(); set.looks.indices.forEach { i -> addView(Shelf.card(context, Shelf.variant(context, set, i, i == look, dark) { if (i != look) theme(set, i, choice().let { c -> Choice(set, i, c.keep, c.mine, c.restyle, c.saveFirst, wall?.isChecked ?: true, c.moves) }, dark) }, dp(wide), dp(wide * 16 / 9)), ViewGroup.LayoutParams(dp(wide), -2)) } }
-        tryIt.setOnClickListener {
+
+        private fun head() {
+            text(t.name.ifEmpty { str(R.string.unnamed_theme) }, 22f)
+            listOfNotNull(t.author.takeIf { it.isNotEmpty() }?.let { str(R.string.theme_by, it) }, if (set.own || set.doc.optString("version").isEmpty()) null else str(R.string.theme_version, set.version)).joinToString(" · ").let { if (it.isNotEmpty()) text(it, 14f) }
+            ThemeWords.text(a, set.doc, "about").let { if (it.isNotEmpty()) text(it, 14f) }
+        }
+
+        /** Whatever goes with dark mode can be seen both ways. */
+        private fun dayOrNight() {
+            if (themes.changes(t)) box.addView(Lines(a, middle = true).apply {
+                for ((name, words, on) in listOf(Triple(R.id.theme_day, R.string.light_mode, !night), Triple(R.id.theme_night, R.string.page_night, night))) addView(chip(context, name, str(words), on) { theme(set, look, page?.ticked?.invoke(), name == R.id.theme_night) })
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        }
+
+        /** The icon pack that this look is made for. */
+        private fun pack() {
+            val lacks = themes.missing(t)
+            if (lacks != null) {
+                text(str(R.string.theme_pack_missing, lacks.name), 14f)
+                button(str(R.string.theme_pack_get)) { waits = { if (themes.missing(t) == null) { waits = null; theme(set, look, choice(), dark) } }; get(lacks.pkg) }
+            } else if (t.pack != null) text(str(R.string.name_and_value, str(R.string.icon_pack), t.pack.name), 14f)
+        }
+
+        private fun tick(name: Int, words: Int, on: Boolean) = CheckBox(a).apply { id = name; text = str(words); isChecked = on }.also(box::addView)
+        private fun ticks() {
+            // A look that the user keeps is put on as it is, unless they say otherwise. One from elsewhere leaves what they have chosen alone.
+            stays = themes.takes(t).associateWith { p ->
+                val (name, words) = when { p === P.iconShape -> R.id.theme_own_icon_shape to R.string.theme_own_icon_shape; p === P.iconPack -> R.id.theme_own_pack to R.string.theme_own_pack; else -> R.id.theme_own_folder_shape to R.string.theme_own_folder_shape }
+                tick(name, words, if (was != null) p in was.mine else file == null)
+            }
+            val styled = (t.settings[P.iconStyle.key] ?: "NORMAL") != "NORMAL" || Support.themedIcons && t.settings[P.monochrome.key] == true
+            if (picked.isNotEmpty() && styled) restyle = tick(R.id.theme_own_icons, R.string.style_own_icons, was?.restyle ?: app.prefs[P.styleOwnIcons])
+            if (themes.dresses(t)) widgets = tick(R.id.theme_widgets, R.string.theme_widgets, was == null || P.widgetStyle !in was.mine)
+            if (t.hasWallpaper && Paper.settable(a)) wallpaper()
+            saveFirst = tick(R.id.theme_save_first, R.string.save_look_first, was?.saveFirst == true)
+            (stays.values + listOfNotNull(restyle)).forEach { it.setOnCheckedChangeListener { _, _ -> draw() } }
+        }
+        private fun wallpaper() {
+            val wall = tick(R.id.theme_wallpaper, R.string.theme_wallpaper, was?.wallpaper ?: true).also { wall = it }; val first = box.childCount
+            if (t.moves && Alive.works(a)) { moves = tick(R.id.theme_moves, R.string.theme_moves, was?.moves ?: true); text(str(R.string.theme_moves_about), 13f) }
+            val moving = (first until box.childCount).map(box::getChildAt)
+            fun still() = moving.forEach { it.visibility = if (wall.isChecked) View.VISIBLE else View.GONE }
+            still(); text(str(R.string.theme_wallpaper_about), 13f)
+            // Some colours come from the wallpaper.
+            wall.setOnCheckedChangeListener { _, _ -> still(); if (worn(a, t, dark, choice()) == shades) draw() else theme(set, look, choice(), dark) }
+        }
+
+        private fun draw() = choice().let { c -> picture.setImageBitmap(ThemePicture.draw(a, themes.with(t, c.mine), dp(200), dp(360), clear = true, hang = c.wallpaper, own = picked.take(3), restyle = c.restyle == true, dark = dark)) }
+
+        /** Shows all looks of the theme in [row]. What is ticked for one of them holds for the others, except where they have nothing of the kind. */
+        private fun fill(row: ViewGroup) {
+            // Names have as much room in large letters.
+            val grown = (android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14f, resources.displayMetrics) / dp(14)).coerceIn(1f, 2f); val wide = (72 * grown).toInt()
+            fun go(i: Int) { if (i != look) theme(set, i, choice().let { c -> Choice(set, i, c.keep, c.mine, c.restyle, c.saveFirst, wall?.isChecked ?: true, c.moves) }, dark) }
+            for (i in set.looks.indices) row.addView(Shelf.card(a, Shelf.variant(a, set, i, i == look, dark) { go(i) }, dp(wide), dp(wide * 16 / 9)), ViewGroup.LayoutParams(dp(wide), -2))
+        }
+
+        private fun tryOn() {
             Themes.trying = choice(); themes.tryOn(choice())
             // The way back opens this page anew, on top of the settings.
-            startActivity(Intent(this, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.TRIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finishAffinity()
+            startActivity(Intent(a, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.TRIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finishAffinity()
         }
-        if (t.unknown.isNotEmpty()) { text(str(R.string.theme_unknown), 13f); text(t.unknown.joinToString("\n") { "     $it" }, 12f) }
-        button(str(R.string.theme_apply), true) {
+        private fun use() {
             val c = choice()
-            try { themes.use(c) } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return@button }
+            try { themes.use(c) } catch (e: IOException) { text(str(R.string.import_stopped, e.message.orEmpty())); return }
             dressed()
             if (c.wallpaper) themes.hang(c, ::startActivity, ::hung)
         }
-        fun kept(new: ThemeSet) = themes.keep(new).let { themes.all().getValue(it) }
-        fun attempt(f: () -> Unit) = try { f() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
-        if (other != null) {
+
+        // ---- What the user keeps
+        private fun kept(new: ThemeSet) = themes.keep(new).let { themes.all().getValue(it) }
+        private fun attempt(f: () -> Unit) = try { f() } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
+        /** Keeps [new] in the place of this one and goes on with it. */
+        private fun change(new: ThemeSet, to: Int = look) = attempt { val c = choice(); theme(kept(new), to, Choice(new, to.coerceAtMost(new.looks.size - 1), c.keep, c.mine, c.restyle, c.saveFirst, c.wallpaper || !t.hasWallpaper, c.moves), dark) }
+        /** Offers to put this in the place of [other]. */
+        private fun replaces(other: ThemeSet) {
             text(str(R.string.theme_have, other.version, set.version))
             button(str(if (ThemeFile.later(set.version, other.version)) R.string.theme_update else R.string.theme_replace)) { attempt {
-                val worn = themes.wears(other); val new = ThemeFile.update(this, other, set); val now = kept(ThemeSet(new.doc, new.pictures, new.looks, other.file))
+                val worn = themes.wears(other); val new = ThemeFile.update(a, other, set); val now = kept(ThemeSet(new.doc, new.pictures, new.looks, other.file))
                 // One that is in use changes at once.
                 if (worn != null) themes.again(now, maxOf(0, now.looks.indexOfFirst { it.variant == other.looks[worn].variant })).let { c -> themes.use(c); if (c.wallpaper) themes.hang(c, ::startActivity) {} }
                 toast(str(R.string.theme_replaced)); finish()
             } }
-        } else if (keep && file == null) button(str(R.string.theme_keep)) { attempt { themes.keep(set); finish() } }
-        /** Keeps [new] in the place of this one and goes on with it. */
-        fun change(new: ThemeSet, to: Int = look) = attempt { val c = choice(); theme(kept(new), to, Choice(new, to.coerceAtMost(new.looks.size - 1), c.keep, c.mine, c.restyle, c.saveFirst, c.wallpaper || !t.hasWallpaper, c.moves), dark) }
-        val name = set.name.ifEmpty { str(R.string.unnamed_theme) }
-        more = listOfNotNull(
-            if (file == null) null else R.string.theme_details to { ask(R.string.theme_details, listOf(Triple(R.id.theme_name, R.string.theme_name, set.name), Triple(R.id.theme_author, R.string.theme_author, set.author), Triple(R.id.theme_version, R.string.theme_version_name, set.version))) { (n, a, v) -> change(ThemeFile.details(this, set, n.ifEmpty { set.name }, a, v.ifEmpty { set.version })) } },
-            if (file == null || set.looks.size < 2) null else R.string.variant_rename to { ask(R.string.variant_rename, listOf(Triple(R.id.theme_name, R.string.theme_name, Shelf.name(this, set, look)))) { (n) -> if (n.isNotEmpty()) change(ThemeFile.call(this, set, look, n)) } },
-            if (file == null || set.looks.size < 2) null else R.string.variant_delete to { change(ThemeFile.drop(this, set, look), maxOf(0, look - 1)) },
-            if (file == null) null else (if (t.half(night).run { wallpaper != null || painted != null }) R.string.theme_change_wallpaper else R.string.theme_add_wallpaper) to { decorated = file; decoratedDark = night && t.dark != null; image.ask(this, "image/*") },
-            if (file == null || t.half(night).run { wallpaper == null && painted == null }) null else R.string.theme_remove_wallpaper to { change(ThemeFile.hang(this, set, look, null, night && t.dark != null)) },
-            if (keep && file == null) null else R.string.theme_copy to { attempt { val twin = ThemeFile.twin(this, set, str(R.string.theme_copy_name, name), themes.newId()); theme(kept(twin), look) } },
-            if (keep && file == null) null else R.string.share to { attempt {
-                val f = File(cacheDir, "shared").run { deleteRecursively(); mkdirs(); File(this, fileName(name)) }; f.writeBytes(ThemeFile.write(set))
-                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
-            } },
-            if (keep && file == null) null else R.string.theme_export to { exported = set; export.ask(this, fileName(name)) },
-            if (file == null) null else R.string.theme_delete to { themes.drop(file); finish() },
+        }
+
+        /** What is in the menu: first what changes a theme that the user keeps, then what makes another of it. */
+        private fun options(): List<Pair<Int, () -> Unit>> = (if (file != null) changes(file) else emptyList()) + (if (keep && file == null) emptyList() else copies()) +
+            (if (file != null) listOf(R.string.theme_delete to { themes.drop(file); finish() }) else emptyList())
+        private fun changes(file: String): List<Pair<Int, () -> Unit>> {
+            val several = set.looks.size > 1; val hangs = t.half(night).run { wallpaper != null || painted != null }; val inDark = night && t.dark != null
+            return listOfNotNull(
+                R.string.theme_details to { ask(R.string.theme_details, listOf(Triple(R.id.theme_name, R.string.theme_name, set.name), Triple(R.id.theme_author, R.string.theme_author, set.author), Triple(R.id.theme_version, R.string.theme_version_name, set.version))) { (n, by, v) -> change(ThemeFile.details(a, set, n.ifEmpty { set.name }, by, v.ifEmpty { set.version })) } },
+                if (!several) null else R.string.variant_rename to { ask(R.string.variant_rename, listOf(Triple(R.id.theme_name, R.string.theme_name, Shelf.name(a, set, look)))) { (n) -> if (n.isNotEmpty()) change(ThemeFile.call(a, set, look, n)) } },
+                if (!several) null else R.string.variant_delete to { change(ThemeFile.drop(a, set, look), maxOf(0, look - 1)) },
+                (if (hangs) R.string.theme_change_wallpaper else R.string.theme_add_wallpaper) to { decorated = file; decoratedDark = inDark; image.ask(a, "image/*") },
+                if (!hangs) null else R.string.theme_remove_wallpaper to { change(ThemeFile.hang(a, set, look, null, inDark)) },
+            )
+        }
+        private fun copies(): List<Pair<Int, () -> Unit>> = listOf(
+            R.string.theme_copy to { attempt { val twin = ThemeFile.twin(a, set, str(R.string.theme_copy_name, name), themes.newId()); theme(kept(twin), look) } },
+            R.string.share to { attempt { share() } },
+            R.string.theme_export to { exported = set; export.ask(a, fileName(name)) },
         )
+        private fun share() {
+            val to = File(cacheDir, "shared"); to.deleteRecursively(); to.mkdirs(); val f = File(to, fileName(name)); f.writeBytes(ThemeFile.write(set))
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(a, "$packageName.files", f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+        }
     }
     /** What to look at anew once the user is back from the app store. */
     private var waits: (() -> Unit)? = null

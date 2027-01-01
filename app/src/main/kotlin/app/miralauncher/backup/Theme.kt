@@ -108,16 +108,17 @@ object ThemeFile {
         if (at.endsWith(OLD)) {
             if (o.getInt("version") > 1) throw BackupException(context.str(R.string.error_newer_theme))
             old(context, o, picture(o.optString("wallpaper")), file)
-        } else if (o.has("formatVersion") || listOf("format", "look", "variants", DARK).none(o::has)) of(context, Nova(o).read(context, picture(o.optJSONObject("wallpaper")?.optString("file"))), "nova:" + o.optString("id").ifEmpty { o.optString("name") }, file = file)
+        } else if (o.has("formatVersion") || listOf("format", "look", "variants", DARK).none(o::has)) of(Nova(o).read(context, picture(o.optJSONObject("wallpaper")?.optString("file"))), "nova:" + o.optString("id").ifEmpty { o.optString("name") }, file = file)
         else {
             if (o.optInt("format", FORMAT) > FORMAT) throw BackupException(context.str(R.string.error_newer_theme))
             val names = pictures(o)
             parse(context, o, if (zip) entries(b, context) { it.removePrefix(folder) in names }.mapKeys { it.key.removePrefix(folder) } else emptyMap(), file)
         }
     } catch (e: BackupException) { throw e
-    } catch (e: Exception) { if (e is JSONException || e is IOException || e is IllegalArgumentException) throw BackupException(context.str(R.string.error_theme_damaged), e) else throw e
+    } catch (e: JSONException) { throw damaged(context, e) } catch (e: IOException) { throw damaged(context, e) } catch (e: IllegalArgumentException) { throw damaged(context, e)
     // One thing inside another a hundred thousand times over is no theme.
-    } catch (e: StackOverflowError) { throw BackupException(context.str(R.string.error_theme_damaged), e) }
+    } catch (e: StackOverflowError) { throw damaged(context, e) }
+    private fun damaged(c: Context, e: Throwable) = BackupException(c.str(R.string.error_theme_damaged), e)
 
     /** The names of the pictures that are used somewhere in there. */
     private fun pictures(o: JSONObject) = (listOf(o) + variants(o)).flatMap { listOfNotNull(it, it.optJSONObject(DARK)) }.map { it.optString("wallpaper") }.toSet()
@@ -184,11 +185,11 @@ object ThemeFile {
             if (k !in keys) unknown += k else if (v is Int || v is Boolean || v is String || v is Set<*>) out[k] = v
         }
         val pack = (out[P.iconPack.key] as? String)?.takeIf { it.isNotEmpty() }
-        return of(context, Theme(o.optString("name"), o.optString("author"), settled(out), picture, unknown, pack = pack?.let { Pack(it, IconPack.installed(context)[it] ?: it) }), "old:" + o.optString("name"), file = file)
+        return of(Theme(o.optString("name"), o.optString("author"), settled(out), picture, unknown, pack = pack?.let { Pack(it, IconPack.installed(context)[it] ?: it) }), "old:" + o.optString("name"), file = file)
     }
 
     /** A theme with this look alone. */
-    fun of(context: Context, t: Theme, id: String, version: String = "1", file: String? = null): ThemeSet {
+    fun of(t: Theme, id: String, version: String = "1", file: String? = null): ThemeSet {
         val plain = P.all.filter { it.key in keys }
         // A whole look is told by what is unlike Mira's own, which is far less to read. One saved by an older Mira lacks what came later.
         val whole = plain.count { it.key in t.settings } > plain.size * 3 / 4; val said = if (whole) t.settings - plain.filter { t.settings[it.key] == it.default }.map { it.key }.toSet() else t.settings
@@ -281,7 +282,7 @@ object ThemeFile {
     fun drop(c: Context, t: ThemeSet, look: Int): ThemeSet {
         if (look > 0) return edit(c, t) { put("variants", JSONArray(variants(this).filterIndexed { i, _ -> i != look - 1 })) }
         val next = t.looks[1]; val left = t.looks.drop(2); val here = variants(t.doc).filter { it.optBoolean(HERE) }.map { it.optString("id") }; val said = t.looks.zip(listOf(t.doc.opt("variant")) + variants(t.doc).map { it.opt("name") }) { l, n -> l.variant to (n ?: "") }.toMap()
-        val new = of(c, next, t.id, t.version).let { s -> edit(c, ThemeSet(s.doc, s.pictures, s.looks, t.file)) { put("variant", said[next.variant]); for (k in listOf("name", "about")) t.doc.opt(k)?.let { put(k, it) } } }
+        val new = of(next, t.id, t.version).let { s -> edit(c, ThemeSet(s.doc, s.pictures, s.looks, t.file)) { put("variant", said[next.variant]); for (k in listOf("name", "about")) t.doc.opt(k)?.let { put(k, it) } } }
         return left.fold(new) { s, l -> add(c, s, l, said.getValue(l.variant), l.variant, l.variant in here) }
     }
 
@@ -397,7 +398,7 @@ class Themes(private val app: App) {
     /** Keeps a look that the user has now under its name. One of theirs that has the same name is replaced by the next version of it. */
     fun keep(t: Theme): String {
         val same = named(t.name)
-        return keep(if (same == null) ThemeFile.of(app, t, newId()) else ThemeFile.of(app, Theme(t.name, t.author.ifEmpty { same.author }, t.settings, t.wallpaper, t.unknown, t.painted, pack = t.pack, dark = t.dark), same.id, ThemeFile.next(same.version), same.file))
+        return keep(if (same == null) ThemeFile.of(t, newId()) else ThemeFile.of(Theme(t.name, t.author.ifEmpty { same.author }, t.settings, t.wallpaper, t.unknown, t.painted, pack = t.pack, dark = t.dark), same.id, ThemeFile.next(same.version), same.file))
     }
     /** The look as it is now, with [paper] as its wallpaper, or the [painted] one. If the theme in use has another half, that goes along. */
     fun current(name: String, paper: ByteArray?, painted: String? = null): Theme {

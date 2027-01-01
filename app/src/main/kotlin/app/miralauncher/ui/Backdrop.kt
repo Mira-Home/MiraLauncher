@@ -207,7 +207,7 @@ class Backdrop(private val app: App) {
     /** Draws what is seen through a panel that is part of [v], at [b] there, with these corners as [Glass.Frame] takes them. Whether it could. */
     fun under(c: Canvas, v: View, b: RectF, round: FloatArray, words: Pair<Boolean, Float>? = null): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept && words == null) return false
-        return (if (words == null) programs!!.panel else programs!!.words).draw(c, s, tone(s), at, v.dp(if (words == null) 16 else 22).toFloat(), v.dp(if (words == null) 30 else 48).toFloat()) { p ->
+        return (if (words == null) programs!!.panel else programs!!.words).draw(s, tone(s), at, v.dp(if (words == null) 16 else 22).toFloat(), v.dp(if (words == null) 30 else 48).toFloat()) { p ->
             if (words != null) { setFloatUniform("dark", if (words.first) 1f else 0f); setFloatUniform("bound", words.second); setFloatUniform("only", 0f) }
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setFloatUniform("corners", round); val r = round.max()
             if (round.all { it == r }) c.drawRoundRect(b, r, r, p) else c.drawPath(Path().apply { addRoundRect(b, FloatArray(8) { round[it / 2] }, Path.Direction.CW) }, p)
@@ -218,7 +218,7 @@ class Backdrop(private val app: App) {
     fun under(c: Canvas, v: View, b: RectF, shape: Path, key: Any): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept) return false
         val f = fields.get(key) ?: field(shape, b).also { fields.put(key, it) }
-        return programs!!.small.draw(c, s, tone(s), at, b.width() * .21f, b.width() * .39f) { p ->
+        return programs!!.small.draw(s, tone(s), at, b.width() * .21f, b.width() * .39f) { p ->
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setInputBuffer("field", BitmapShader(f, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }); c.drawPath(shape, p)
         }
     }
@@ -226,7 +226,7 @@ class Backdrop(private val app: App) {
     /** The same for a picture made of glass. */
     fun under(c: Canvas, v: View, b: RectF, cast: Cast): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept) return false
-        return programs!!.small.draw(c, s, tone(s), at, b.width() * .21f, b.width() * .39f) { p ->
+        return programs!!.small.draw(s, tone(s), at, b.width() * .21f, b.width() * .39f) { p ->
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setInputBuffer("field", BitmapShader(cast.field, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR })
             c.saveLayer(b, null); c.drawRect(b, p); c.drawBitmap(cast.mask, null, b, Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }); c.restore()
         }
@@ -282,7 +282,7 @@ class Backdrop(private val app: App) {
 
     @RequiresApi(33) private class Lens(code: String, private val far: Boolean = false) {
         private val program = RuntimeShader((if (far) PAPER.replace("rgb, much)", "rgb, much * .45)") else PAPER) + BEND + code); private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private var of: Seen? = null
-        fun draw(c: Canvas, s: Seen, tone: ColorFilter?, at: FloatArray, rim: Float, depth: Float, how: RuntimeShader.(Paint) -> Unit): Boolean {
+        fun draw(s: Seen, tone: ColorFilter?, at: FloatArray, rim: Float, depth: Float, how: RuntimeShader.(Paint) -> Unit): Boolean {
             if (of !== s) {
                 fun input(b: Bitmap) = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
                 val soft = if (far) s.far else s.soft

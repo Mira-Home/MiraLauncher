@@ -116,7 +116,7 @@ class StudioTest {
         assertTrue("$n", n >= 7); var k = 0; do { a.picture("studio-page-${k++}"); val more = list.canScrollVertically(1); list.scrollBy(0, list.height * 3 / 4); settle() } while (more)
     } }
 
-    @Test fun aThemeBringsTheDesign() { Looks.NEON.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; app.prefs[P.oneColor] = 0xFF8040C0.toInt(); val file = ThemeFile.write(ThemeFile.of(app, ThemeFile.current(app, "Mine"), "mine")); val was = Studio.design { app.prefs[it] }; app.prefs.sp.edit().clear().commit()
+    @Test fun aThemeBringsTheDesign() { Looks.NEON.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; app.prefs[P.oneColor] = 0xFF8040C0.toInt(); val file = ThemeFile.write(ThemeFile.of(ThemeFile.current(app, "Mine"), "mine")); val was = Studio.design { app.prefs[it] }; app.prefs.sp.edit().clear().commit()
         val t = ThemeFile.read(app, file).looks[0]; assertEquals(Icons.STUDIO, t.settings[P.iconStyle.key]); assertEquals(was, Studio.design { t.settings[it.key] ?: it.default }); assertEquals(0xFF8040C0.toInt(), t.settings[P.oneColor.key]) }
 
     @Test fun oneColorIsInEverySurface() { val p = app.prefs; p[P.oneColor] = 0xFFD02020.toInt(); for (night in listOf(false, true)) { val l = Look(app, p, night); for (c in listOf(l.drawer, l.folder, l.popup, l.search)) assertTrue("$night %08X".format(c), Color.red(c) > Color.blue(c) + 12 && Color.red(c) > Color.green(c) + 12) }
@@ -133,7 +133,7 @@ class StudioTest {
         for (i in 1..60) { Palette.surprise(p, if (i % 2 == 0) 0xFF3A6EA5.toInt() else null, r); assertEquals("some.pack", p[P.iconPack]); assertEquals("SYSTEM", p[P.nightMode]); assertEquals(false, p[P.desktopCell.label]); for ((x, most) in Palette.CORNERS) assertTrue(x.key, p[x] in 0..most); seen += p.snapshot()
             for (x in P.all) x.range?.let { assertTrue(x.key, p[x] as Int in it) }
             for (night in listOf(false, true)) { val l = Look(app, p, night); for ((c, ink) in listOf(l.drawer to l.drawerCell(app).color, l.folder to l.folderCell(app).color)) { val on = ColorUtils.setAlphaComponent(l.seen(c), 255); assertTrue("$i: %08X on %08X".format(ink, on), ColorUtils.calculateContrast(ink or Color.BLACK, on) >= 3) } }
-            val t = ThemeFile.read(app, ThemeFile.write(ThemeFile.of(app, ThemeFile.current(app, "S"), "s"))); assertEquals(emptyList<String>(), t.first.unknown) }
+            val t = ThemeFile.read(app, ThemeFile.write(ThemeFile.of(ThemeFile.current(app, "S"), "s"))); assertEquals(emptyList<String>(), t.first.unknown) }
         assertTrue("${seen.size}", seen.size > 55) }
     @Test fun surprisesInPictures() { phone(); app.prefs[P.nightMode] = "OFF"; val r = kotlin.random.Random(3); for (i in 1..9) { Palette.surprise(app.prefs, 0xFF3A4668.toInt(), r); page("themes_studio") { a -> wait(a.findViewById(R.id.sample)); a.picture("surprise-$i") } } }
     @Test fun palettesAreKnownAgainAndKeepWhatIsSeeThrough() { val p = app.prefs; p[P.folderBackground] = 0x80FFFFFF.toInt(); p[P.dockColor] = 0; for (x in Palette.entries) for (from in listOf(0xFF3A6EA5.toInt(), 0xFF808080.toInt(), 0xFFFFE000.toInt())) { x.put(p, from); assertTrue(x.on(p, from)); assertEquals(0x80, Color.alpha(p[P.folderBackground])); assertEquals(0, Color.alpha(p[P.dockColor])); val l = Look(app, p, false); assertTrue("$x", ColorUtils.calculateContrast(l.drawerCell(app).color or Color.BLACK, ColorUtils.setAlphaComponent(l.drawer, 255)) > 4.5) } }

@@ -127,7 +127,7 @@ class ShadeTest {
         for ((ground, mine, behind) in listOf(Triple(day, brown, night), Triple(night, pale, day))) {
             p[P.desktopCell.labelColor] = Color.WHITE; p[P.indicatorColor] = Color.WHITE
             val png = java.io.ByteArrayOutputStream().also { bitmap(ground).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-            val c = Choice(ThemeFile.of(app, Theme("X", "", mapOf(P.desktopCell.labelColor.key to mine, P.indicatorColor.key to mine), png), "x"), wallpaper = true); val themes = Themes(app); Themes.trying = c; themes.tryOn(c)
+            val c = Choice(ThemeFile.of(Theme("X", "", mapOf(P.desktopCell.labelColor.key to mine, P.indicatorColor.key to mine), png), "x"), wallpaper = true); val themes = Themes(app); Themes.trying = c; themes.tryOn(c)
             preview(LauncherActivity.TRIAL) { a ->
                 assertEquals(mine, a.ink()); assertEquals(mine, a.dots()); a.picture("tried-${Integer.toHexString(ground)}")
                 a.wallpaperIs(WallpaperColors(Color.valueOf(behind), null, null)); settle(); assertEquals("the one behind is not seen", mine, a.ink()); assertEquals(mine, a.dots())
