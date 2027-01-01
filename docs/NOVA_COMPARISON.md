@@ -63,6 +63,7 @@ What that showed about the names in a backup is in `NOVA_FORMAT.md`. Options mar
 | Close after opening an app, remember position | Yes |
 | Cards: weather, map locations, each with a schedule of its own | New: a map can be on any card you make; each asks before it goes online. The weather can also come from another app |
 | Cards: media controls, with a compact view, search and share buttons, and a list of apps to leave out | New |
+| Cards: media controls that show more from Spotify and Deezer, such as what was played recently | No |
 | Own cards: one app, shortcut or widget and up to six actions, shown by time, Wi-Fi network, Bluetooth device or weather | New: an app, shortcut, action or widget, shown by time and day of the week, headphones, a certain audio device, charging, Wi-Fi or the weather. Not a certain Wi-Fi network, as Android tells its name only to apps that may see where you are |
 
 ## Folders

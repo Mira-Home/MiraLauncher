@@ -114,7 +114,8 @@ Corrections from anyone with a real backup are welcome.
   `nova_now_predictive_shortcuts` are what it shows, `nova_now_predictive_shortcuts_rows` in how many rows, and `nova_now_show_keyboard` opens the search at once.
   `google_now_theme` (`LIGHT`, `DARK`, `FOLLOW_NIGHT_MODE`) is for the feed. The readable export has the same as `novanow.*`, and `novanow.feed_transition` (`page`,
   `overlay`).
-- The card for what is playing: `media_lite_in_nova_now` shows it on Nova's own page, `media_lite_prefer_small_view` is the compact view, and `media_card_actions` has
+- The card for what is playing: `media_lite` shows it in the app drawer, `media_lite_in_nova_now` on Nova's own
+  page, `media_lite_prefer_small_view` is the compact view, and `media_card_actions` has
   the buttons that are on, `SHARE` and `SEARCH`. Both are on if it is missing. The readable export has `novanow.cards.media`, `misc.media.in_drawer` and
   `misc.media.compact`, but not the buttons.
 - `feed_page_searchbar_config` is `there at all:roundness:shadow`, for the search bar on the page beside the home screen.

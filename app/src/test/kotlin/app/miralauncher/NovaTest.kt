@@ -119,6 +119,7 @@ class NovaTest {
     @Test fun theCardForWhatIsPlaying() {
         file("preference_version" to 90000).has(P.cardMediaButtons, setOf("SHARE", "SEARCH")); assertNull(file("night_mode" to "AUTO").snapshot.prefs[P.cardMediaButtons.key])
         file("media_lite_in_nova_now" to false, "media_lite_prefer_small_view" to true, "media_card_actions" to setOf("SHARE")).has(P.cardMedia, false).has(P.cardMediaCompact, true).has(P.cardMediaButtons, setOf("SHARE"))
+        file("media_lite" to true, "media_lite_in_nova_now" to false).has(P.cardMedia, true).has(P.cardPlaces, setOf("DRAWER"))
         export("misc.media.compact" to true, "novanow.cards.media" to false).has(P.cardMediaCompact, true).has(P.cardMedia, false)
         export("novanow.cards.media" to false, "misc.media.in_drawer" to true).has(P.cardMedia, true)
     }

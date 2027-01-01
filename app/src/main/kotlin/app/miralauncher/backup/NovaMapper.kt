@@ -6,6 +6,7 @@ import android.content.Intent
 import java.net.URISyntaxException
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.count
 import app.miralauncher.model.*
@@ -642,6 +643,8 @@ object NovaMapper {
         /** The card for what is playing. In Nova it has both buttons until one is turned off. */
         private fun playing() {
             bool("media_lite_in_nova_now", P.cardMedia); bool("media_lite_prefer_small_view", P.cardMediaCompact)
+            // Nova has a switch for each place, Mira has one for the card. This one is for the app drawer.
+            used += "media_lite"; if (src["media_lite"] == true) { set(P.cardMedia, true); set(P.cardPlaces, App.of(c).prefs[P.cardPlaces] + "DRAWER") }
             val on = src["media_card_actions"] as? Set<*>; used += "media_card_actions"
             if (on != null || known) set(P.cardMediaButtons, setOf("SHARE", "SEARCH").filterTo(HashSet()) { on == null || it in on })
         }
