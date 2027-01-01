@@ -9,7 +9,7 @@ jobs:
       max-parallel: 8
       matrix:
         nova: [9]
-        part: ["use:games"]
+        part: ["use:play"]
     runs-on: ubuntu-latest
     timeout-minutes: 200
     steps:

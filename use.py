@@ -98,7 +98,46 @@ def touch(card, where, tag):
 back_to_start()
 for p in ('READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS', 'READ_CALENDAR', 'BLUETOOTH_CONNECT'): sh(f'pm grant {N} android.permission.{p}')
 sh(f'appops set {N} GET_USAGE_STATS allow; cmd notification allow_listener {N}/com.teslacoilsw.launcher.NotificationListener')
-if WHAT == 'games':
+if WHAT == 'play':
+    step(lambda: (feed(), down(), down(), tap('Dismiss'))); step(lambda: all_on('Games'))
+    def card(): feed(); return spot('Games')
+    def corner(name, x):
+        p = card()
+        if p: d.click(x, p[1]); r = record(f'card, {name}', wait=2); say('  there', [x[1] for x in row_list(r)], focus()); return r
+    def menu():
+        r = corner('three dots', 969); T = [x for x in texts(r) if x not in ('Games', 'Search apps', 'Add card', 'Nova Settings')]; say('  MENU', T)
+        names = [label(n) for n in mine(r) if n.get('clickable') == 'true' and label(n)] + [x[0] for x in row_list(r)]
+        for t in dict.fromkeys(names):
+            if t in ('Nova Settings', 'Add card', 'Search apps') or 'Nova Plus' in t: continue
+            def one():
+                corner('three dots again', 969)
+                if tap(re.escape(t)): record(f'card, three dots, {t}', wait=2); d.press('back'); feed(); long_look(f'feed after {t}', 3); say('STORED', stored())
+            step(one)
+    step(lambda: (corner('clock', 844), long_look('behind the clock', 3)))
+    def find_by_search(tag):
+        drawer(); tap('Search apps|Search'); d.send_keys('game', clear=True); record(f'search for game {tag}', wait=3)
+    step(lambda: (find_by_search('a'), tap('.*instant games.*'), outside('from search')))
+    def game(name, tag, n=8):
+        p = card()
+        if not p: return
+        d.click(W // 2, p[1] + 170); time.sleep(5); tap('Got it'); time.sleep(3)
+        if not tap(name):
+            down()
+            if not tap(name): return
+        for i in range(n):
+            time.sleep(6); r = record(f'{tag} {i}', wait=0)
+            b = next((n_ for n_ in mine(r) if re.fullmatch('(?i)play|start|tap to play|close|close ad|skip ad', label(n_))), None)
+            d.click(*(mid(box(b)) if b is not None else (W // 2, int(H * .6))))
+        say('  activities', sh('dumpsys activity activities | grep -E "topResumed|Hist " | head -4').strip())
+        for i in range(3): d.press('back'); record(f'{tag}, back {i + 1}', wait=2)
+        d.press('home')
+    step(lambda: game('Word Pics', 'Word Pics')); step(lambda: game('Fruit Chef', 'Fruit Chef'))
+    step(lambda: (feed(), long_look('feed after two games', 4), find_by_search('after two games')))
+    step(lambda: (corner('clock', 844), long_look('behind the clock after two games', 3)))
+    def offline(): sh('svc wifi disable; svc data disable'); time.sleep(4); p = card(); p and d.click(W // 2, p[1] + 170); record('without internet', wait=8); sh('svc wifi enable; svc data enable'); time.sleep(6); d.press('home')
+    step(offline); step(menu)
+    step(lambda: (find_by_search('b'), (lambda r: d.click(W - 84, mid(box(find('Games', r)))[1]))(tree()), record('the gear of the card in search', wait=2)))
+elif WHAT == 'games':
     sh('settings put secure immersive_mode_confirmations confirmed')
     step(lambda: (feed(), down(), down(), tap('Dismiss'), record('the welcome is gone')))
     say('######## the gear'); gear('Games', 'fresh'); step(lambda: all_on('Games'))
