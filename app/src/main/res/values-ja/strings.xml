@@ -711,6 +711,7 @@
     <string name="style_own_icons">自分で選んだアイコンにもスタイルを適用</string>
     <string name="style_own_icons_about">自分で選んだアイコンにもスタイルを適用します。OFFにすると、選んだときのままになります</string>
     <string name="own_icons_reset">自分で選んだアイコンをリセット</string>
+    <string name="own_icons_question">すべてのアプリとフォルダが元のアイコンに戻ります。自分で選んだアイコンは失われます。</string>
     <string name="own_icons_gone">アイコンをリセットしました</string>
     <string name="own_icon">Miraのアイコン</string>
     <string name="own_icon_custom">自分のアイコン</string>
@@ -1264,6 +1265,7 @@
     <string name="theme_studio">テーマスタジオ</string>
     <string name="theme_studio_about">自分だけの見た目を作り、テーマとして保存できます</string>
     <string name="redo">やり直す</string>
+    <string name="undo_all">すべての変更を元に戻す</string>
     <string name="theme_start_about">テーマの見た目をもとに、自由に変更できます。壁紙とアイコンパックはそのままです。</string>
     <string name="theme_surprise_about">調和する色、形、アイコンを組み合わせます。壁紙はそのままです。もう一度タップすると別の組み合わせになります。</string>
     <string name="palette">カラーパレット</string>

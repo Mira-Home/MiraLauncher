@@ -713,6 +713,7 @@
     <string name="style_own_icons">Aplicar o estilo aos ícones personalizados</string>
     <string name="style_own_icons_about">Os ícones que você escolheu à mão também recebem o estilo. Quando desativado, eles ficam como você os escolheu</string>
     <string name="own_icons_reset">Redefinir ícones personalizados</string>
+    <string name="own_icons_question">Todos os apps e pastas voltam a ter o ícone de sempre. Os ícones que você escolheu à mão serão perdidos.</string>
     <string name="own_icons_gone">Ícones personalizados redefinidos</string>
     <string name="own_icon">Ícone do Mira</string>
     <string name="own_icon_custom">O seu</string>
@@ -1310,6 +1311,7 @@
     <string name="theme_studio">Estúdio de temas</string>
     <string name="theme_studio_about">Monte um visual só seu e salve como tema</string>
     <string name="redo">Refazer</string>
+    <string name="undo_all">Desfazer todas as alterações</string>
     <string name="theme_start_about">A aparência de um tema, para você mudar. Seu papel de parede e seu pacote de ícones ficam.</string>
     <string name="theme_surprise_about">Mistura cores, formas e ícones que combinam. Seu papel de parede fica. Toque de novo para outra mistura.</string>
     <string name="palette">Paleta de cores</string>

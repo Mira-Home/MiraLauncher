@@ -712,6 +712,7 @@
     <string name="style_own_icons">Stijl toepassen op eigen iconen</string>
     <string name="style_own_icons_about">Iconen die je zelf hebt gekozen, krijgen de stijl ook. Als dit uit staat, blijven ze zoals je ze hebt gekozen</string>
     <string name="own_icons_reset">Eigen iconen herstellen</string>
+    <string name="own_icons_question">Alle apps en mappen krijgen hun gewone icoon terug. De iconen die je zelf hebt gekozen, gaan verloren.</string>
     <string name="own_icons_gone">Eigen iconen hersteld</string>
     <string name="own_icon">Mira\'s icoon</string>
     <string name="own_icon_custom">Je eigen icoon</string>
@@ -1287,6 +1288,7 @@
     <string name="theme_studio">Themastudio</string>
     <string name="theme_studio_about">Stel je eigen look samen en bewaar die als thema</string>
     <string name="redo">Opnieuw</string>
+    <string name="undo_all">Alle wijzigingen ongedaan maken</string>
     <string name="theme_start_about">Het uiterlijk van een thema, dat je kunt aanpassen. Je achtergrond en icoonpakket blijven.</string>
     <string name="theme_surprise_about">Mengt kleuren, vormen en pictogrammen die bij elkaar passen. Je achtergrond blijft. Tik nog eens voor een andere mix.</string>
     <string name="palette">Kleurenpalet</string>

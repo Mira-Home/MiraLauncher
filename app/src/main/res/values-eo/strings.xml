@@ -712,6 +712,7 @@
     <string name="style_own_icons">Apliki la stilon ankaŭ al propraj piktogramoj</string>
     <string name="style_own_icons_about">Ankaŭ piktogramoj, kiujn vi mem elektis, ricevas la stilon. Kiam malŝaltita, ili restas, kiel vi elektis ilin</string>
     <string name="own_icons_reset">Restarigi proprajn piktogramojn</string>
+    <string name="own_icons_question">Ĉiuj aplikaĵoj kaj dosierujoj rericevas sian kutiman piktogramon. La piktogramoj, kiujn vi mem elektis, perdiĝos.</string>
     <string name="own_icons_gone">Propraj piktogramoj restarigitaj</string>
     <string name="own_icon">Piktogramo de Mira</string>
     <string name="own_icon_custom">Via propra</string>
@@ -1287,6 +1288,7 @@
     <string name="theme_studio">Etosa studio</string>
     <string name="theme_studio_about">Kunmetu propran aspekton kaj konservu ĝin kiel etoson</string>
     <string name="redo">Refari</string>
+    <string name="undo_all">Malfari ĉiujn ŝanĝojn</string>
     <string name="theme_start_about">La aspekto de etoso, kiun vi povas ŝanĝi. Viaj ekranfono kaj piktograma pako restas.</string>
     <string name="theme_surprise_about">Miksas kolorojn, formojn kaj piktogramojn, kiuj kongruas. Via ekranfono restas. Frapetu denove por alia miksaĵo.</string>
     <string name="palette">Kolorpaletro</string>

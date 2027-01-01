@@ -186,7 +186,7 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
     private val apps = app.sampleApps()
     private val name = app.store.groups.firstOrNull { it.type == GroupType.FOLDER }?.title
         ?: app.store.items.firstOrNull { it.type == ItemType.FOLDER && it.title.isNotEmpty() }?.title ?: c.str(R.string.folder_word).replaceFirstChar(Char::uppercase)
-    private var bare = last[older]?.takeIf { (look || older) && it.first == app.prefs[P.iconPack] }?.second.orEmpty(); private var barePack: String? = if (bare.isEmpty()) null else last[older]?.first
+    private var bare = last[older]?.takeIf { (look || older) && it.first == app.prefs[P.iconPack] && it.second.all { e -> app.apps[e.key] === e } }?.second.orEmpty(); private var barePack: String? = if (bare.isEmpty()) null else last[older]?.first
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); seek() }
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) { super.onSharedPreferenceChanged(sp, key); if (key == P.iconPack.key) seek() }
@@ -197,7 +197,7 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
         if (ways) { val now = kind(); app.icons.telling(all, 3) { l -> if (kind() == now) { told = now to l; fill() } } }
         else if (older) app.icons.older(all, 3, ::found) else if (pack.isNotEmpty()) app.icons.uncovered(all, 2) { l, _ -> found(l) }
     }
-    /** Found last, so that a page which is built anew shows the same at once. */
+    /** Found last, so that a page which is built anew shows the same at once. Not if one of them is gone or has changed since. */
     private companion object { val last = HashMap<Boolean, Pair<String, List<AppEntry>>>(); var told: Pair<List<Any>, List<app.miralauncher.icons.Icons.Telling>>? = null }
     /** All that decides what those look like which are found for [ways]. */
     private fun kind() = app.prefs.let { p -> listOf(p[P.iconPack], app.icons.ways, p[P.iconStyle], P.studio.map { p[it] }, p[P.iconTile], p[P.iconGlyph], p[P.monochrome], p.shape(P.iconShape), p[P.iconShadow], p[P.fillSize], p[P.fillBorder]) }

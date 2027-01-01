@@ -713,6 +713,7 @@
     <string name="style_own_icons">Appliquer le style aux icônes personnalisées</string>
     <string name="style_own_icons_about">Les icônes que vous avez choisies reçoivent aussi le style. Si l’option est désactivée, elles restent telles quelles</string>
     <string name="own_icons_reset">Réinitialiser les icônes personnalisées</string>
+    <string name="own_icons_question">Toutes les applis et tous les dossiers retrouvent leur icône habituelle. Les icônes que vous avez choisies seront perdues.</string>
     <string name="own_icons_gone">Icônes personnalisées réinitialisées</string>
     <string name="own_icon">Icône de Mira</string>
     <string name="own_icon_custom">La vôtre</string>
@@ -1310,6 +1311,7 @@
     <string name="theme_studio">Studio de thèmes</string>
     <string name="theme_studio_about">Composez votre propre look et enregistrez-le comme thème</string>
     <string name="redo">Rétablir</string>
+    <string name="undo_all">Annuler toutes les modifications</string>
     <string name="theme_start_about">L’apparence d’un thème, que vous pouvez modifier. Votre fond d’écran et votre pack d’icônes restent.</string>
     <string name="theme_surprise_about">Mélange des couleurs, des formes et des icônes qui vont ensemble. Votre fond d’écran reste. Touchez à nouveau pour un autre mélange.</string>
     <string name="palette">Palette de couleurs</string>

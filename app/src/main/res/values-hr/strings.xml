@@ -713,6 +713,7 @@
     <string name="style_own_icons">Primijeni stil na prilagođene ikone</string>
     <string name="style_own_icons_about">Ikone koje ste sami odabrali također dobivaju stil. Kad je isključeno, ostaju kakve ste ih odabrali</string>
     <string name="own_icons_reset">Vrati izvorne ikone</string>
+    <string name="own_icons_question">Sve aplikacije i mape ponovno dobivaju svoju uobičajenu ikonu. Ikone koje ste sami odabrali bit će izgubljene.</string>
     <string name="own_icons_gone">Izvorne ikone vraćene</string>
     <string name="own_icon">Ikona Mire</string>
     <string name="own_icon_custom">Vaša vlastita</string>
@@ -1310,6 +1311,7 @@
     <string name="theme_studio">Studio tema</string>
     <string name="theme_studio_about">Složite vlastiti izgled i spremite ga kao temu</string>
     <string name="redo">Ponovi</string>
+    <string name="undo_all">Poništi sve promjene</string>
     <string name="theme_start_about">Izgled teme koji možete mijenjati. Vaša pozadina i paket ikona ostaju.</string>
     <string name="theme_surprise_about">Miješa boje, oblike i ikone koji se slažu. Vaša pozadina ostaje. Dodirnite ponovno za drugu mješavinu.</string>
     <string name="palette">Paleta boja</string>

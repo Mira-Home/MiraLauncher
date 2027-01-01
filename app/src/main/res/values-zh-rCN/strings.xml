@@ -711,6 +711,7 @@
     <string name="style_own_icons">对自选图标应用样式</string>
     <string name="style_own_icons_about">您自己选择的图标也会采用该样式。如果关闭，它们会保持您选择时的样子</string>
     <string name="own_icons_reset">重置自选图标</string>
+    <string name="own_icons_question">所有应用和文件夹都会恢复原来的图标。您自己选择的图标将会丢失。</string>
     <string name="own_icons_gone">自选图标已重置</string>
     <string name="own_icon">Mira 的图标</string>
     <string name="own_icon_custom">您自己的</string>
@@ -1264,6 +1265,7 @@
     <string name="theme_studio">主题工作室</string>
     <string name="theme_studio_about">搭配您自己的外观并保存为主题</string>
     <string name="redo">重做</string>
+    <string name="undo_all">撤销所有更改</string>
     <string name="theme_start_about">以某个主题的外观为起点，供您更改。您的壁纸和图标包保持不变。</string>
     <string name="theme_surprise_about">混合彼此协调的颜色、形状和图标。您的壁纸保持不变。再次点按可换一种搭配。</string>
     <string name="palette">调色板</string>

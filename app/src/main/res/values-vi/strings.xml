@@ -711,6 +711,7 @@
     <string name="style_own_icons">Áp dụng kiểu cho biểu tượng tự chọn</string>
     <string name="style_own_icons_about">Biểu tượng bạn tự chọn cũng nhận kiểu này. Khi tắt, chúng giữ nguyên như lúc bạn chọn</string>
     <string name="own_icons_reset">Đặt lại biểu tượng tự chọn</string>
+    <string name="own_icons_question">Mọi ứng dụng và thư mục sẽ có lại biểu tượng thông thường. Các biểu tượng bạn tự chọn sẽ bị mất.</string>
     <string name="own_icons_gone">Đã đặt lại biểu tượng tự chọn</string>
     <string name="own_icon">Biểu tượng của Mira</string>
     <string name="own_icon_custom">Của riêng bạn</string>
@@ -1264,6 +1265,7 @@
     <string name="theme_studio">Xưởng chủ đề</string>
     <string name="theme_studio_about">Tự tạo giao diện của bạn và lưu thành chủ đề</string>
     <string name="redo">Làm lại</string>
+    <string name="undo_all">Hoàn tác mọi thay đổi</string>
     <string name="theme_start_about">Giao diện của một chủ đề để bạn thay đổi. Hình nền và gói biểu tượng của bạn vẫn giữ nguyên.</string>
     <string name="theme_surprise_about">Kết hợp màu sắc, hình dạng và biểu tượng hài hòa. Hình nền của bạn vẫn giữ nguyên. Nhấn lần nữa để có kiểu khác.</string>
     <string name="palette">Bảng màu</string>

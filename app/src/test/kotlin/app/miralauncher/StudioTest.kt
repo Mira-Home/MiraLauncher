@@ -147,7 +147,9 @@ class StudioTest {
             fun press(name: String) = on { a -> (menu(a, name) as androidx.appcompat.view.menu.MenuItemImpl).invoke() }
             on { }; val now = state(); on { row(it, "Surprise me") }; val one = state(); assertNotEquals(now, one); assertTrue(id, can("Undo")); assertFalse(id, can("Redo")); on { row(it, "Surprise me") }; val two = state(); assertNotEquals(one, two)
             app.prefs[P.iconTile] = 0xFF123456.toInt(); app.prefs[P.iconTile] = 0xFF654321.toInt(); settle(); on { it.picture("undo-$id") }
-            press("Undo"); assertEquals("a color that is dragged is one step", two, state()); press("Undo"); assertEquals(one, state()); assertTrue(can("Redo")); press("Redo"); assertEquals(two, state()); press("Undo"); press("Undo"); assertEquals(now, state()) }
+            press("Undo"); assertEquals("a color that is dragged is one step", two, state()); press("Undo"); assertEquals(one, state()); assertTrue(can("Redo")); press("Redo"); assertEquals(two, state()); press("Undo"); press("Undo"); assertEquals(now, state())
+            assertFalse("nothing is different", can("Undo all changes")); on { row(it, "Surprise me") }; on { row(it, "Surprise me") }; val more = state(); s.recreate(); assertTrue(can("Undo all changes")); on { it.picture("undo-all-$id") }
+            press("Undo all changes"); assertEquals("as it was when the page was opened", now, state()); assertFalse(can("Undo all changes")); press("Undo"); assertEquals("even that can be undone", more, state()); press("Undo all changes"); assertEquals(now, state()) }
         assertEquals(id, was, state()) } }
     /** A page that is only looked at changes nothing, whatever the look, or there would be a step back that nobody took. */
     @Test fun lookingAtASurpriseIsNoStep() { phone(); for (i in 0..7) { Palette.surprise(app.prefs, null, kotlin.random.Random(i)); val was = state(); page("themes_studio") { }; settle(); assertEquals("$i", was, state()) } }

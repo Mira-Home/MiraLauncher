@@ -716,6 +716,7 @@
     <string name="style_own_icons">تطبيق النمط على الرموز التي اخترتها</string>
     <string name="style_own_icons_about">تحصل الرموز التي اخترتها بنفسك على النمط أيضًا. عند الإيقاف، تبقى كما اخترتها</string>
     <string name="own_icons_reset">إعادة تعيين الرموز التي اخترتها</string>
+    <string name="own_icons_question">تستعيد كل التطبيقات والمجلدات رموزها المعتادة. ستفقد الرموز التي اخترتها بنفسك.</string>
     <string name="own_icons_gone">تمت إعادة تعيين الرموز</string>
     <string name="own_icon">رمز Mira</string>
     <string name="own_icon_custom">رمز من اختيارك</string>
@@ -1379,6 +1380,7 @@
     <string name="theme_studio">استوديو السمات</string>
     <string name="theme_studio_about">كوّن مظهرك الخاص واحفظه كسمة</string>
     <string name="redo">إعادة</string>
+    <string name="undo_all">التراجع عن كل التغييرات</string>
     <string name="theme_start_about">مظهر سمة يمكنك تغييره. تبقى خلفيتك وحزمة أيقوناتك.</string>
     <string name="theme_surprise_about">يمزج ألوانًا وأشكالًا وأيقونات متناسقة. تبقى خلفيتك. انقر مرة أخرى للحصول على مزيج آخر.</string>
     <string name="palette">لوحة الألوان</string>

@@ -148,7 +148,7 @@ class Moving(val name: String, val clock: Boolean, /** Drawn like any icon of a 
             // The first is how Google's calendar says it, the second the way that Nova has laid down for all calendar apps and launchers.
             val days = own?.run { getInt("$pkg.dynamic_icons", 0).takeIf { it != 0 } ?: getInt("com.teslacoilsw.launcher.calendarIconArray", 0) } ?: 0
             if (days != 0) return Moving(name, false, false, false) { t, _ ->
-                try { res.obtainTypedArray(days).run { try { picture(getResourceId(t.dayOfMonth - 1, 0)) } finally { recycle() } } } catch (_: RuntimeException) { null } // Whatever is wrong with another app's files.
+                try { res.obtainTypedArray(days).run { try { if (t.dayOfMonth > length()) null else picture(getResourceId(t.dayOfMonth - 1, 0)) } finally { recycle() } } } catch (_: RuntimeException) { null } // Whatever is wrong with another app's files.
             }
             val clock = whole?.getInt("${CLOCK}LEVEL_PER_TICK_ICON_ROUND", 0) ?: 0
             if (clock == 0) return null

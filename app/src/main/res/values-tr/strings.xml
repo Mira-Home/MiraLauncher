@@ -712,6 +712,7 @@
     <string name="style_own_icons">Stili kendi simgelerime de uygula</string>
     <string name="style_own_icons_about">Kendi seçtiğiniz simgeler de bu stili alır. Kapalıyken, seçtiğiniz gibi kalırlar</string>
     <string name="own_icons_reset">Kendi simgelerimi sıfırla</string>
+    <string name="own_icons_question">Tüm uygulamalar ve klasörler her zamanki simgelerine döner. Kendi seçtiğiniz simgeler kaybolur.</string>
     <string name="own_icons_gone">Simgeler sıfırlandı</string>
     <string name="own_icon">Mira’nın simgesi</string>
     <string name="own_icon_custom">Kendi simgeniz</string>
@@ -1287,6 +1288,7 @@
     <string name="theme_studio">Tema stüdyosu</string>
     <string name="theme_studio_about">Kendi görünümünüzü oluşturup tema olarak kaydedin</string>
     <string name="redo">Yinele</string>
+    <string name="undo_all">Tüm değişiklikleri geri al</string>
     <string name="theme_start_about">Değiştirebileceğiniz bir tema görünümü. Duvar kağıdınız ve simge paketiniz kalır.</string>
     <string name="theme_surprise_about">Birbirine uyan renkleri, şekilleri ve simgeleri karıştırır. Duvar kağıdınız kalır. Başka bir karışım için yeniden dokunun.</string>
     <string name="palette">Renk paleti</string>

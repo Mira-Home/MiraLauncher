@@ -711,6 +711,7 @@
     <string name="style_own_icons">내 아이콘에도 스타일 적용</string>
     <string name="style_own_icons_about">직접 고른 아이콘에도 스타일을 적용합니다. 끄면 고른 그대로 유지됩니다</string>
     <string name="own_icons_reset">내 아이콘 초기화</string>
+    <string name="own_icons_question">모든 앱과 폴더가 원래 아이콘으로 돌아갑니다. 직접 고른 아이콘은 사라집니다.</string>
     <string name="own_icons_gone">내 아이콘을 초기화했습니다</string>
     <string name="own_icon">Mira 아이콘</string>
     <string name="own_icon_custom">내 아이콘</string>
@@ -1264,6 +1265,7 @@
     <string name="theme_studio">테마 스튜디오</string>
     <string name="theme_studio_about">나만의 모양을 만들고 테마로 저장하세요</string>
     <string name="redo">다시 실행</string>
+    <string name="undo_all">모든 변경 실행 취소</string>
     <string name="theme_start_about">바꿔 볼 수 있는 테마의 모양입니다. 배경화면과 아이콘 팩은 그대로입니다.</string>
     <string name="theme_surprise_about">서로 어울리는 색상, 모양, 아이콘을 섞습니다. 배경화면은 그대로입니다. 다시 탭하면 다른 조합이 나옵니다.</string>
     <string name="palette">색상 팔레트</string>

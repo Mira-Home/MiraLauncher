@@ -26,7 +26,7 @@ lines that were added since the one before it, and a release lists all of its se
   surprise you. A theme you save or share brings its design along.
 - Theme studio: Settings › Colors and themes › Theme studio. Put a look together on one page, next to a preview with your own apps. Start from any theme, pick a color
   palette made from your wallpaper or any other color, set the corners of everything at once, or let Mira surprise you. Your wallpaper stays.
-- Both studios have arrows at the top to undo and redo what you changed.
+- Both studios have arrows at the top to undo and redo what you changed, and a button that takes back everything since you opened the studio.
 - One color can set the app drawer, folders, menus and search at once: Theme studio › One color for everything.
 - Choosing a color is easier: drag on a square of shades, slide through the hues, or pick a preset, such as a color you already use or one from
   your wallpaper. You can also copy a color and paste it elsewhere.
@@ -34,7 +34,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Folders that fill the screen can lie on a card, and lower on the screen, where your thumb reaches them: Settings › Folders › Background.
 - A small arrow above the dock can show that there is something to swipe up: Settings › Gestures and inputs › Arrow above the dock.
 - The status bar clock can be hidden on the default page only, or on the home screen but not in the app drawer.
-- "Reset custom icons" under Settings › Icons gives every app and folder its usual icon again. "Undo" brings yours back.
+- "Reset custom icons" under Settings › Icons gives every app and folder its usual icon again. Mira asks first, and "Undo" brings yours back.
 - The search bars on the home screen and in the app drawer can be in one color, with the logo and every button in the color of the text.
 - Mira's own page beside the home screen can have a search bar: Settings › Home screen › Feed.
 - That page can also show your most used shortcuts, one to four rows of apps, and a color of its own. It can open the search right away, and slide over the home screen

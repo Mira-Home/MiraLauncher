@@ -24,6 +24,7 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.model.Store
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.LauncherActivity
@@ -74,7 +75,16 @@ class MovingTest {
         assertNotNull(clock.draw(now)); assertNotEquals(clock.moment(now), clock.moment(now.plusMinutes(1)))
         val day = of(Bundle().apply { putInt("t.x.dynamic_icons", R.string.app_name) }, null)!!
         val nova = of(Bundle().apply { putInt("com.teslacoilsw.launcher.calendarIconArray", R.string.app_name) }, null)!!; assertNotEquals(nova.moment(now), nova.moment(now.plusDays(1)))
-        assertNull("not a list of pictures", day.draw(now)); assertEquals(day.moment(now.withHour(1)), day.moment(now.withHour(2)))
+        for (d in 1..31) assertNull("not a list of pictures, on day $d", day.draw(now.withMonth(1).withDayOfMonth(d))); assertEquals(day.moment(now.withHour(1)), day.moment(now.withHour(2)))
+    }
+
+    /** A clock, a calendar and the weather stay what they are when another year begins, and after Mira has started again. */
+    @Test fun theyStayAsTheYearTurns() {
+        app.prefs[P.clockSeconds] = false; val names = listOf("own|clock-dark", "own|calendar-light", "weather|sky"); TestPhone.install(*names.indices.map { "t.a$it" to "App $it" }.toTypedArray())
+        val all = names.indices.map { app.apps[TestPhone.key("t.a$it")]!! }; val stock = all.map { look(app.icons.of(it)) }
+        all.zip(names).forEach { (e, n) -> app.store.setOverride(AppOverride(e.key, null, Moving.of(app, n)!!.bytes())) }; app.icons.forgetAll()
+        val shown = all.map(app.icons::of); for (t in listOf(LocalDateTime.of(2026, 12, 31, 23, 59), LocalDateTime.of(2027, 1, 1, 0, 0), LocalDateTime.of(2027, 1, 1, 9, 59))) { tick(t); shown.zip(stock).forEachIndexed { i, (b, s) -> assertNotEquals("${names[i]} at $t", s, look(b)) } }
+        val again = Store(app); names.forEachIndexed { i, n -> assertEquals(n, again.overrides[all[i].key]?.icon?.let { Moving.read(app, it) }?.name) }
     }
 
     @Test fun anyAppCanHaveOne() {

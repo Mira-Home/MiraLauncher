@@ -143,7 +143,7 @@ object Report {
         val info = app.packageManager.getPackageInfo(app.packageName, 0); val night = app.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         fun day(t: Long) = java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
         return listOf(
-            "System: ${Build.DISPLAY}", "Memory: ${memory.totalMem shr 20} MB${if (app.getSystemService(ActivityManager::class.java).isLowRamDevice) ", a phone with little" else ""}", "Mira's own memory: ${used()}",
+            "System: ${Build.DISPLAY}", "Memory: ${memory.totalMem shr 20} MB${if (app.getSystemService(ActivityManager::class.java).isLowRamDevice) ", a phone with little" else ""}", "Of that for Mira at most: ${Runtime.getRuntime().maxMemory() shr 20} MB",
             "Screen updates: ${app.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY)?.refreshRate?.toInt()} per second",
             "Navigation: ${when (android.provider.Settings.Secure.getInt(app.contentResolver, "navigation_mode", -1)) { 0 -> "three buttons"; 1 -> "two buttons"; 2 -> "gestures"; else -> "unknown" }}",
             "Dark mode: ${if (night == android.content.res.Configuration.UI_MODE_NIGHT_YES) "yes" else "no"}", "Battery saver: ${if (app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode) "yes" else "no"}",

@@ -714,6 +714,7 @@
     <string name="style_own_icons">Применять стиль к своим значкам</string>
     <string name="style_own_icons_about">Значки, которые вы выбрали сами, тоже получают стиль. Если выключено, они остаются такими, какими вы их выбрали</string>
     <string name="own_icons_reset">Сбросить свои значки</string>
+    <string name="own_icons_question">Все приложения и папки снова получат свои обычные значки. Значки, которые вы выбрали сами, будут потеряны.</string>
     <string name="own_icons_gone">Свои значки сброшены</string>
     <string name="own_icon">Значок Mira</string>
     <string name="own_icon_custom">Свой</string>
@@ -1333,6 +1334,7 @@
     <string name="theme_studio">Студия тем</string>
     <string name="theme_studio_about">Соберите собственный вид и сохраните его как тему</string>
     <string name="redo">Повторить</string>
+    <string name="undo_all">Отменить все изменения</string>
     <string name="theme_start_about">Вид темы, который вы можете изменить. Ваши обои и набор значков останутся.</string>
     <string name="theme_surprise_about">Смешивает цвета, формы и значки, которые сочетаются. Ваши обои останутся. Нажмите ещё раз, чтобы увидеть другой вариант.</string>
     <string name="palette">Цветовая палитра</string>

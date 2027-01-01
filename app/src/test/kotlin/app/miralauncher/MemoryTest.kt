@@ -17,6 +17,8 @@ import app.miralauncher.TestPhone.app
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.press
 import app.miralauncher.TestPhone.shown
+import app.miralauncher.icons.Moving
+import app.miralauncher.model.AppOverride
 import app.miralauncher.model.Group
 import app.miralauncher.model.GroupType
 import app.miralauncher.model.Item
@@ -30,6 +32,7 @@ import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.service.Badge
 import app.miralauncher.service.BadgeService
 import app.miralauncher.ui.IconView
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,7 +70,8 @@ class MemoryTest {
     private fun used(): Int { collect(); return Runtime.getRuntime().run { (totalMemory() - freeMemory() shr 20).toInt() } }
     /** How many there are of everything that is Mira's own or that Android shows for it. */
     private fun things(): Map<String, Int> {
-        collect(); val beans = Class.forName("java.lang.management.ManagementFactory").getMethod("getPlatformMBeanServer").invoke(null)!!; val name = Class.forName("javax.management.ObjectName")
+        collect(); app.icons.behind(); collect() // Pictures that are gone are only crossed off the list of clocks when somebody looks at it.
+        val beans = Class.forName("java.lang.management.ManagementFactory").getMethod("getPlatformMBeanServer").invoke(null)!!; val name = Class.forName("javax.management.ObjectName")
         val said = Class.forName("javax.management.MBeanServer").getMethod("invoke", name, String::class.java, Array<Any>::class.java, Array<String>::class.java)
             .invoke(beans, name.getConstructor(String::class.java).newInstance("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram", arrayOf<Any?>(null), arrayOf("[Ljava.lang.String;")) as String
         val out = HashMap<String, Int>(); for (l in said.lines()) l.trim().split(Regex("\\s+")).let { if (it.size > 3 && OURS.any(it[3]::startsWith)) out.merge(it[3], it[1].toInt(), Int::plus) }
@@ -85,7 +89,10 @@ class MemoryTest {
     private fun phone(apps: Int) {
         TestPhone.install(*(1..apps).map { "t.a$it" to "App $it" }.toTypedArray())
         app.prefs[P.iconFrames] = "CONTINUE"; app.prefs[P.iconShape] = "TEARDROP"
+        for ((i, m) in PICKED.withIndex()) app.store.setOverride(AppOverride(TestPhone.key("t.a${i + 1}"), null, Moving.of(app, m)!!.bytes()))
     }
+    /** No setting takes away what was picked by hand. */
+    private fun picked() = PICKED.forEachIndexed { i, m -> assertEquals(m, app.store.overrides[TestPhone.key("t.a${i + 1}")]?.icon?.let { Moving.read(app, it) }?.name) }
 
     @Test fun slidersLeaveNothingBehind() {
         phone(40); val gone = ArrayList<Pair<String, WeakReference<Activity>>>(); val most = ArrayList<Pair<Int, String>>(); var moved = 0
@@ -98,7 +105,7 @@ class MemoryTest {
         }
         val worst = most.sortedByDescending { it.first }.take(5); println("Sliders: $moved, MB while they were dragged: $worst")
         assertTrue("sliders were found: $moved", moved > 30); assertTrue("MB that piled up: $worst", worst.first().first < PILE)
-        rest(); collect(); val left = gone.filter { it.second.get() != null }.map { it.first }; assertTrue("closed, but still in memory: $left", left.size < 2) // Android itself may hold on to the last one.
+        picked(); rest(); collect(); val left = gone.filter { it.second.get() != null }.map { it.first }; assertTrue("closed, but still in memory: $left", left.size < 2) // Android itself may hold on to the last one.
     }
 
     @Test fun looksLeaveNothingBehind() {
@@ -109,7 +116,7 @@ class MemoryTest {
             // The first time, things are made that stay for good.
             round(); rest(); val before = used(); val seen = pictures(); round(); val during = used(); rest(); val after = used(); val now = pictures()
             println("Looks: $before, $during and then $after MB, $seen and then $now pictures")
-            assertTrue("MB that piled up: $before, $during", during - before < PILE); assertTrue("MB that stayed: $before, $after", after - before < 10); assertTrue("pictures that stayed: $seen, $now", now - seen < app.apps.all.size / 2)
+            picked(); assertTrue("MB that piled up: $before, $during", during - before < PILE); assertTrue("MB that stayed: $before, $after", after - before < 10); assertTrue("pictures that stayed: $seen, $now", now - seen < app.apps.all.size / 2)
         } }
     }
 
@@ -158,6 +165,7 @@ class MemoryTest {
     }
 
     private companion object {
+        val PICKED = listOf("own|clock-dark", "own|calendar-light", "weather|sky")
         /** What is counted. */
         val OURS = listOf("app.miralauncher.", "android.view.", "android.widget.", "android.app.", "android.graphics.Bitmap", "androidx.")
         /** So often each part is opened between two counts. */

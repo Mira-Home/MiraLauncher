@@ -15,6 +15,9 @@ class Past private constructor(private val app: App) : SharedPreferences.OnShare
     private val back = ArrayDeque<Map<String, Any?>>(); private val forth = ArrayDeque<Map<String, Any?>>(); private var now = read()
     private val main = Handler(Looper.getMainLooper()); private val soon = Runnable { note() }
     private var told: (() -> Unit)? = null
+    /** What it was when the user came to the studio. */
+    private var start = now
+    val canReset get() = now != start
     val canUndo get() = back.isNotEmpty(); val canRedo get() = forth.isNotEmpty()
 
     /** Follows what is changed from now on. What was changed elsewhere since the last time is a step as well. [f] is told whenever there is another one. */
@@ -27,6 +30,10 @@ class Past private constructor(private val app: App) : SharedPreferences.OnShare
     fun note() { main.removeCallbacks(soon); val n = read(); if (n == now) return; back += now; if (back.size > MOST) back.removeFirst(); forth.clear(); now = n; told?.invoke() }
     fun undo() = go(back, forth)
     fun redo() = go(forth, back)
+    /** The user has just come to a studio. Whatever was changed before that stays when all is taken back. */
+    fun begin() { note(); start = now }
+    /** All is as it was when the user came. That is one step too, so it can be undone. */
+    fun reset() { note(); if (now == start) return; app.prefs.restore(start); app.icons.refresh(); note() }
     private fun go(from: ArrayDeque<Map<String, Any?>>, to: ArrayDeque<Map<String, Any?>>) {
         note(); val n = from.removeLastOrNull() ?: return; to += now; now = n; app.prefs.restore(n); app.icons.refresh(); main.removeCallbacks(soon); told?.invoke()
     }

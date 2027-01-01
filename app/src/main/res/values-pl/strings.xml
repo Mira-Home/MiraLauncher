@@ -714,6 +714,7 @@
     <string name="style_own_icons">Stosuj styl do własnych ikon</string>
     <string name="style_own_icons_about">Ikony wybrane przez Ciebie też otrzymują styl. Gdy wyłączone, pozostają takie, jak je wybrano</string>
     <string name="own_icons_reset">Zresetuj własne ikony</string>
+    <string name="own_icons_question">Wszystkie aplikacje i foldery odzyskają swoje zwykłe ikony. Ikony wybrane przez Ciebie przepadną.</string>
     <string name="own_icons_gone">Własne ikony zresetowane</string>
     <string name="own_icon">Ikona Miry</string>
     <string name="own_icon_custom">Twoja własna</string>
@@ -1333,6 +1334,7 @@
     <string name="theme_studio">Studio motywów</string>
     <string name="theme_studio_about">Ułóż własny wygląd i zapisz go jako motyw</string>
     <string name="redo">Ponów</string>
+    <string name="undo_all">Cofnij wszystkie zmiany</string>
     <string name="theme_start_about">Wygląd motywu, który możesz zmienić. Tapeta i pakiet ikon zostają.</string>
     <string name="theme_surprise_about">Miesza kolory, kształty i ikony, które do siebie pasują. Tapeta zostaje. Dotknij ponownie, aby zobaczyć inną mieszankę.</string>
     <string name="palette">Paleta kolorów</string>

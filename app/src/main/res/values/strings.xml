@@ -869,6 +869,7 @@
     <string name="style_own_icons">Apply style to custom icons</string>
     <string name="style_own_icons_about">Icons you picked by hand get the style too. When off, they stay as you picked them</string>
     <string name="own_icons_reset">Reset custom icons</string>
+    <string name="own_icons_question">All apps and folders get their usual icon again. Icons you picked by hand will be lost.</string>
     <string name="own_icons_gone">Custom icons reset</string>
     <!-- The icon of this app itself, which the user can change -->
     <string name="own_icon">Mira\'s icon</string>
@@ -1500,6 +1501,7 @@
     <string name="theme_studio">Theme studio</string>
     <string name="theme_studio_about">Put together a look of your own and save it as a theme</string>
     <string name="redo">Redo</string>
+    <string name="undo_all">Undo all changes</string>
     <string name="theme_start_about">The look of a theme, for you to change. Your wallpaper and icon pack stay.</string>
     <string name="theme_surprise_about">Mixes colors, shapes and icons that go together. Your wallpaper stays. Tap again for another one.</string>
     <string name="palette">Color palette</string>

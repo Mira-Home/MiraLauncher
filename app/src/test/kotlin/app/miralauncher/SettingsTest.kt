@@ -149,6 +149,19 @@ class SettingsTest {
         ActivityScenario.launch<SettingsScreen>(i).use { s -> s.onActivity { settle(); f(it) } }
     }
 
+    /** It is right below the sliders, where a tap is easily made by mistake. */
+    @Test fun iconsPickedByHandAreOnlyResetAfterAQuestion() {
+        TestPhone.install("t.a" to "Aa"); val s = TestPhone.app.store; s.setOverride(app.miralauncher.model.AppOverride(TestPhone.key("t.a"), null, app.miralauncher.icons.Moving.own("clock-dark").bytes()))
+        page("icons") { a ->
+            fun all(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) all(it) else listOf(it) }
+            fun row() = all(a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first().preferenceScreen).first { it.title == a.getString(R.string.own_icons_reset) }
+            fun ask() = row().run { performClick(); settle(); org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog }
+            val d = ask(); d.window!!.decorView.picture("reset-icons"); assertTrue(s.ownIcons); d.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick(); settle(); assertTrue("still there", s.ownIcons)
+            ask().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle(); assertFalse(s.ownIcons)
+            a.press(R.string.undo); assertTrue("back again", s.ownIcons)
+        }
+    }
+
     @Test fun eachFontIsWrittenInItself() = page("home_names") { a ->
         a.press(R.string.label_font); settle()
         val d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); val rows = d.window!!.decorView.all().filterIsInstance<android.widget.CheckedTextView>().toList()

@@ -127,7 +127,10 @@ class SettingsScreen : ShadedActivity() {
     private fun titleFits(): Boolean {
         val t = findHeading() ?: return true; val l = t.layout ?: return true
         if (t.maxLines != 1 || (0 until l.lineCount).none { l.getEllipsisCount(it) > 0 }) return true
-        t.isSingleLine = false; t.maxLines = 2; t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, minOf(headingSize * .8f, dp(19).toFloat())); return false
+        val size = minOf(headingSize * .8f, dp(19).toFloat()); val room = t.width - t.totalPaddingLeft - t.totalPaddingRight
+        // One long word, as in German or Dutch, cannot go over two lines, so it gets smaller still.
+        val longest = android.text.TextPaint(t.paint).apply { textSize = size }.let { p -> t.text.split(' ').maxOf { p.measureText(it) } }
+        t.isSingleLine = false; t.maxLines = 2; t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, if (longest > room && room > 0) maxOf(size * room / longest * .98f, size * .6f) else size); return false
     }
 
     private val page get() = supportFragmentManager.findFragmentById(android.R.id.content) as? Page
@@ -137,7 +140,7 @@ class SettingsScreen : ShadedActivity() {
         val id = page?.arguments?.getString("page")
         fun tint() = android.content.res.ColorStateList.valueOf(shades?.bar?.text ?: android.graphics.Color.WHITE)
         if (id in Page.STUDIOS) { val past = Past.of(App.of(this))
-            for ((name, icon, can, go) in listOf(Step(R.string.undo, R.drawable.ic_undo, past.canUndo, past::undo), Step(R.string.redo, R.drawable.ic_redo, past.canRedo, past::redo)))
+            for ((name, icon, can, go) in listOf(Step(R.string.undo, R.drawable.ic_undo, past.canUndo, past::undo), Step(R.string.redo, R.drawable.ic_redo, past.canRedo, past::redo), Step(R.string.undo_all, R.drawable.ic_restart, past.canReset, past::reset)))
                 m.add(name).setIcon(icon).setIconTintList(tint().let { if (can) it else it.withAlpha(90) }).setEnabled(can).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS).setOnMenuItemClickListener { go(); true }
         }
         if (id != null && id.substringBefore('_') in Page.SHOWN) m.add(R.string.full_preview).setIcon(R.drawable.ic_eye).setIconTintList(tint()).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
@@ -329,6 +332,8 @@ class Page : PreferenceFragmentCompat() {
         pendingCard = state?.getIntArray("card"); pendingOwn = state?.getBoolean("own") == true
         state?.getString("part")?.let { part = MiraBackup.Part.valueOf(it) }
         preferenceManager.sharedPreferencesName = Prefs.FILE
+        // Not if the page is only there again, such as in the colors of another look or after a preview.
+        if (inStudio && state == null && (arguments?.getInt("at", -1) ?: -1) < 0) past.begin()
         reload()
     }
 
@@ -855,8 +860,11 @@ class Page : PreferenceFragmentCompat() {
                 corners()
                 iconStyle()
                 only(app.store.ownIcons, str(R.string.own_icons_reset)) { link(str(R.string.own_icons_reset)) {
-                    val back = app.store.resetIcons(); fun show() { app.icons.forgetAll(); app.changed(); reload() }
-                    show(); activity?.let { Undo(it).offer(str(R.string.own_icons_gone)) { back(); show() } }
+                    // It is close to the sliders, and picking all of them again would take long.
+                    Question(ctx).setTitle(str(R.string.own_icons_reset)).setMessage(str(R.string.own_icons_question)).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.reset)) { _, _ ->
+                        val back = app.store.resetIcons(); fun show() { app.icons.forgetAll(); app.changed(); reload() }
+                        show(); activity?.let { Undo(it).offer(str(R.string.own_icons_gone)) { back(); show() } }
+                    }.show()
                 } }
             }
             section(str(R.string.size_and_names)) {

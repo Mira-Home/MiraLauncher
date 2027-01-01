@@ -712,6 +712,7 @@
     <string name="style_own_icons">Stil auf eigene Symbole anwenden</string>
     <string name="style_own_icons_about">Symbole, die du selbst ausgesucht hast, bekommen den Stil auch. Wenn aus, bleiben sie, wie du sie ausgesucht hast</string>
     <string name="own_icons_reset">Eigene Symbole zurücksetzen</string>
+    <string name="own_icons_question">Alle Apps und Ordner bekommen wieder ihr übliches Symbol. Die Symbole, die du selbst ausgesucht hast, gehen verloren.</string>
     <string name="own_icons_gone">Eigene Symbole zurückgesetzt</string>
     <string name="own_icon">Miras Symbol</string>
     <string name="own_icon_custom">Eigenes</string>
@@ -1287,6 +1288,7 @@
     <string name="theme_studio">Design-Studio</string>
     <string name="theme_studio_about">Stelle dir einen eigenen Look zusammen und speichere ihn als Design</string>
     <string name="redo">Wiederholen</string>
+    <string name="undo_all">Alle Änderungen zurücknehmen</string>
     <string name="theme_start_about">Das Aussehen eines Themes, das du ändern kannst. Dein Hintergrundbild und dein Icon-Paket bleiben.</string>
     <string name="theme_surprise_about">Mischt Farben, Formen und Icons, die zusammenpassen. Dein Hintergrundbild bleibt. Tippe noch einmal für eine andere Mischung.</string>
     <string name="palette">Farbpalette</string>
