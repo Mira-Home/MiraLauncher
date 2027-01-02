@@ -90,9 +90,17 @@ class PickTest {
         fun wait(ms: Long) = shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms))
         fun tap(part: Float) { val t = android.os.SystemClock.uptimeMillis(); for (k in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) MotionEvent.obtain(t, t + 10, k, table.width * part, table.height / 2f, 0).let { table.dispatchTouchEvent(it); it.recycle() } }
         val names = List(5) { i -> if (i > 0) { key(KeyEvent.KEYCODE_DPAD_RIGHT); settle() }; name }; assertEquals(5, names.toSet().size)
-        repeat(4) { key(KeyEvent.KEYCODE_DPAD_LEFT); wait(20) }; settle(); assertEquals("four keys at once", names[0], name)
-        repeat(3) { tap(.96f); wait(20) }; settle(); assertEquals("three taps at once", names[3], name)
-        tap(.04f); wait(20); tap(.5f); settle(); assertEquals("a tap in the middle lets it arrive", names[2], name); assertTrue("and opens nothing", !a.isFinishing)
+        // It only takes its time with animations on, which the simulated phone does not begin with.
+        fun speed(x: Float) = org.robolectric.util.ReflectionHelpers.callStaticMethod<Any?>(android.animation.ValueAnimator::class.java, "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(Float::class.javaPrimitiveType, x))
+        val was = org.robolectric.util.ReflectionHelpers.callStaticMethod<Float>(android.animation.ValueAnimator::class.java, "getDurationScale"); speed(1f)
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+        try {
+        // One wait is one picture here, however long it is.
+        fun arrive() = repeat(30) { wait(20) }
+        repeat(4) { key(KeyEvent.KEYCODE_DPAD_LEFT); wait(20) }; arrive(); assertEquals("four keys at once", names[0], name)
+        repeat(3) { tap(.96f); wait(20) }; arrive(); assertEquals("three taps at once", names[3], name)
+        tap(.04f); wait(20); tap(.5f); arrive(); assertEquals("a tap in the middle lets it arrive", names[2], name); assertTrue("and opens nothing", !a.isFinishing)
+        } finally { org.robolectric.shadows.ShadowChoreographer.setPaused(false); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(1)); speed(was) }
     }
 
     @Test fun swipesLeadFromOneToTheNext() = open(false) {
