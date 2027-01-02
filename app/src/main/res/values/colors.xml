@@ -3,4 +3,5 @@
     <color name="card">#FCFCFD</color>
     <!-- Orange that can be read on white -->
     <color name="card_accent">#A4550F</color>
+    <color name="pick_ground">#12151C</color>
 </resources>

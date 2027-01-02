@@ -106,12 +106,14 @@ class SettingsScreen : ShadedActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         if (was == null) {
             val id = intent.getStringExtra(EXTRA_PAGE)?.let { Page.MOVED[it] ?: it }?.takeIf { it in Page.TITLES }; val at = intent.getIntExtra(EXTRA_AT, -1)
+            // From elsewhere straight to one of those, there is nothing of this to come back to.
+            if (id in Page.PICKS) { startActivity(PickActivity.intent(this, id == "wallpaper", back = at >= 0)); if (at < 0) return finish() }
             fun page(id: String?) = Page().apply { arguments = Bundle().apply { putString("page", id); putInt("at", at); putString("find", intent.getStringExtra(EXTRA_FIND)) } }
             // Back from a preview, the way out is through the list of pages again.
-            supportFragmentManager.beginTransaction().replace(android.R.id.content, page(if (at < 0) id else null)).commit()
+            supportFragmentManager.beginTransaction().replace(android.R.id.content, page(if (at < 0 && id !in Page.PICKS) id else null)).commit()
             val above = id?.substringBefore('_')
-            if (at >= 0 && above != id) supportFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", above) } }).addToBackStack(above).commit()
-            if (at >= 0 && id != null) supportFragmentManager.beginTransaction().replace(android.R.id.content, page(id)).addToBackStack(id).commit()
+            if (at >= 0 && above != id && id !in Page.PICKS) supportFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", above) } }).addToBackStack(above).commit()
+            if (at >= 0 && id != null && id !in Page.PICKS) supportFragmentManager.beginTransaction().replace(android.R.id.content, page(id)).addToBackStack(id).commit()
         }
         supportFragmentManager.addOnBackStackChangedListener { retitle() }
     }
@@ -268,14 +270,8 @@ class Page : PreferenceFragmentCompat() {
     }
     /** The picture of the present wallpaper, for the theme that was just saved. */
     private val picture = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        val file = arguments?.getString(HANG); val look = arguments?.getInt(HANG_LOOK) ?: 0; val app = this.app
-        if (uri != null && file != null) kotlin.concurrent.thread {
-            val failed = try {
-                val b = Wallpapers.read(app.contentResolver, uri, app.resources.displayMetrics.run { maxOf(widthPixels, heightPixels) })
-                Themes(app).run { all()[file]?.let { keep(ThemeFile.hang(app, it, if (look == DIM) 0 else look.coerceAtMost(it.looks.size - 1), b, dark = look == DIM)) } }; try { Paper.adopt(app, b) } catch (_: RuntimeException) { }; null
-            } catch (e: IOException) { e.message.orEmpty() } catch (e: RuntimeException) { e.message.orEmpty() }
-            android.os.Handler(android.os.Looper.getMainLooper()).post { if (failed != null) toast(str(R.string.backup_failed, failed)); reload() }
-        }
+        val file = arguments?.getString(HANG); val look = arguments?.getInt(HANG_LOOK) ?: 0
+        if (uri != null && file != null) SaveLook.hang(app, uri, file, look) { failed -> if (failed != null) toast(str(R.string.backup_failed, failed)); reload() }
     }
     private val saveReport = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) try {
@@ -339,8 +335,6 @@ class Page : PreferenceFragmentCompat() {
     /** Which theme waits for its picture. */
     private val HANG = "hang"
     private val HANG_LOOK = "hang_look"
-    /** Not one of the looks, but what the first is in the dark. */
-    private val DIM = -1
     /** Whether the list holds results of a search. */
     private var found = false
 
@@ -351,7 +345,7 @@ class Page : PreferenceFragmentCompat() {
         when (page?.substringBefore('_')) { "home" -> return home(part); "dock" -> return dock(part); "drawer" -> return drawer(part); "folders" -> return folders(part); "icons" -> return icons(part) }
         when (page) {
             null -> menu()
-            "themes" -> themes(); "themes_night" -> nightColours(); "themes_studio" -> themeStudio(); "bars" -> bars(); "menu" -> longPress(); "wallpaper" -> wallpapers()
+            "themes" -> themes(); "themes_night" -> nightColours(); "themes_studio" -> themeStudio(); "bars" -> bars(); "menu" -> longPress(); in PICKS -> picks(page!!)
             "gestures" -> gestures(); "search" -> search(); "search_engines" -> engines();  "badges" -> badges(); "cards" -> cards(); "weather" -> weather(); "packs" -> packs(); "fill" -> fill()
             "setup_icons" -> setupIcons(); "setup_search" -> setupSearch(); "setup_drawer" -> setupDrawer(); "permissions" -> permissions(); "setup_permissions" -> permissions(setup = true); "backup" -> backup(); "report" -> report(); "about" -> about(); "versions" -> versions()
         }
@@ -478,7 +472,7 @@ class Page : PreferenceFragmentCompat() {
     private var bare = false
 
     private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about) { go(id) }.apply { setIcon(ICONS.getValue(id)); isIconSpaceReserved = true }
-    private fun go(id: String, find: String? = null, section: String? = null, bar: Boolean = false) = parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find); putString("section", section); putBoolean("bar", bar) } }).addToBackStack(id).commit()
+    private fun go(id: String, find: String? = null, section: String? = null, bar: Boolean = false): Any = if (id in PICKS) startActivity(PickActivity.intent(ctx, id == "wallpaper")) else parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find); putString("section", section); putBoolean("bar", bar) } }).addToBackStack(id).commit()
 
     // ---- Finding a setting ----------------------------------------------------------------------------------------
 
@@ -625,7 +619,7 @@ class Page : PreferenceFragmentCompat() {
         val home = ctx.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
         if (home != ctx.packageName) link(str(R.string.set_default), str(R.string.set_default_about)) { settings(Intent(Settings.ACTION_HOME_SETTINGS)) }
         section(str(R.string.menu_screens)) { page("home", str(R.string.page_home_about)); page("dock", str(R.string.page_dock_about)); page("drawer", str(R.string.page_drawer_about)); page("folders", str(R.string.page_folders_about)) }
-        section(str(R.string.menu_appearance)) { page("icons", str(R.string.page_icons_about)); page("themes", str(R.string.page_colours_about)); if (Paper.settable(ctx)) page("wallpaper", str(R.string.page_wallpaper_about)); page("bars", str(R.string.page_bars_about)) }
+        section(str(R.string.menu_appearance)) { page("icons", str(R.string.page_icons_about)); page("looks", str(R.string.page_themes_about)); if (Paper.settable(ctx)) page("wallpaper", str(R.string.page_wallpaper_about)); page("themes", str(R.string.page_colours_about)); page("bars", str(R.string.page_bars_about)) }
         section(str(R.string.menu_using)) { page("gestures", str(R.string.page_gestures_about)); page("search", str(R.string.page_search_about)); page("menu", str(R.string.page_menu_about)); page("badges", str(R.string.page_badges_about)); page("cards", str(R.string.page_cards_about)) }
         section(str(R.string.app_name)) { page("backup", str(R.string.page_backup_about)); page("permissions", str(R.string.page_permissions_about)); page("about", str(R.string.page_help_about)) }
     }
@@ -1056,145 +1050,21 @@ class Page : PreferenceFragmentCompat() {
         for ((pkg, name) in mapOf("" to str(R.string.none)) + IconPack.installed(ctx)) rows[pkg] = PackRow(ctx, pkg, name, pkg == p[P.iconPack]) { p[P.iconPack] = pkg; rows.forEach { (k, r) -> r.chosen = k == pkg } }.also(target::addPreference)
     }
 
-    /** Whatever can become the wallpaper. It is seen behind the user's icons before it does. */
-    private fun wallpapers() {
-        val c = ctx; val all = Themes(app)
-        link(str(R.string.wallpaper_photo), str(R.string.wallpaper_photo_about)) { photo.ask(c, "image/*") }
-        // Mira's own live wallpaper needs a phone that has any.
-        val moves = Alive.works(c)
-        if (moves) link(str(if (android.os.Build.VERSION.SDK_INT >= 28) R.string.wallpaper_film else R.string.wallpaper_video), str(R.string.wallpaper_film_about)) { film.ask(c, if (android.os.Build.VERSION.SDK_INT >= 28) arrayOf("video/*", "image/gif", "image/webp") else arrayOf("video/*")) }
-        shelves.clear()
-        fun shelf(title: Int, list: List<Shelf.Entry>) { if (list.isNotEmpty()) section(str(title)) { target.addPreference(Shelf(c, list).also { shelves += it }) } }
-        // Two looks can share one.
-        fun named(t: Theme) = t.name.ifEmpty { str(R.string.unnamed_theme) }
-        shelf(R.string.themes_mine, all.all().values.flatMap { it.looks }.flatMap { listOfNotNull(it, it.dark) }.filter { it.wallpaper != null }.distinctBy { it.wallpaper.contentHashCode() }.map { t ->
-            Shelf.Entry(named(t), "wallpaper" to t.wallpaper.contentHashCode(), draw = { w, h -> Wallpapers.small(t.wallpaper!!, w, h) }) { tryPaper { Paper.Trial(Wallpapers.upright(c).let { (w, h) -> Wallpapers.photo(t.wallpaper!!, w, h) }, true) } }
-        })
-        shelf(R.string.themes_ready, all.ready().flatMap { it.looks }.flatMap { listOfNotNull(it, it.dark) }.distinctBy { it.painted }.map { t -> Shelf.Entry(named(t), "wallpaper" to t.painted, draw = { w, h -> Wallpapers.paint(t.painted!!, w, h) }) { tryPaper { Paper.Trial(Wallpapers.forScreen(c, t.painted!!), false) } } })
-        if (moves) { val now = if (Film.on(c)) Film.now(c) else null
-            fun entry(name: String, w: Film.What, draw: (Int, Int) -> Bitmap) = Shelf.Entry(name, "moving" to w, inUse = w == now, draw = draw, moves = { x -> if (w.painted != null) LiveTile(x, w.painted) else LiveView(x, w) }) { alive(w) }
-            shelf(R.string.wallpaper_moving, listOfNotNull(Film.mine(c)?.let { f -> entry(str(R.string.wallpaper_film_mine), Film.What(null, f)) { w, h -> Wallpapers.small(Film.still(f).readBytes(), w, h) } }) +
-                all.ready().flatMap { it.looks }.filter { it.painted in Scenery.ALL }.distinctBy { it.painted }.map { t -> entry(named(t), Film.What(t.painted, null)) { w, h -> Wallpapers.paint(t.painted!!, w, h) } })
-        }
-        val pm = c.packageManager; val moving = Alive.all(c)
-        shelf(R.string.wallpaper_live, moving.map { a -> Shelf.Entry(a.name, "live" to a.what, inUse = a.what == Alive.now(c), draw = { w, h -> Alive.picture(c, a, w, h) }) { settings(Alive.set(a.what)) } })
-        fun apps(what: String) = pm.queryIntentActivities(Intent(what), 0).filter { it.activityInfo.packageName != c.packageName && it.activityInfo.exported }.map { what to it }
-        // Those that move have a list of their own, which on some phones belongs to an app that has the others too.
-        val others = apps(Intent.ACTION_SET_WALLPAPER).let { l -> l + apps(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).filter { x -> l.none { it.second.activityInfo.packageName == x.second.activityInfo.packageName } } }
-        if (others.isNotEmpty()) section(str(R.string.wallpaper_apps)) {
-            // Once each: some apps have several ways in with the same name, and some phones have the same one twice, from Android and from Google.
-            val named = others.map { (what, x) -> Triple(what, x, x.loadLabel(pm).toString()) }.distinctBy { (_, x, name) -> x.activityInfo.packageName to name }.distinctBy { (_, x, name) -> x.activityInfo.name to name }
-            for ((what, x, name) in named.sortedBy { it.third.lowercase() }) link(name) { settings(Intent(what).setClassName(x.activityInfo.packageName, x.activityInfo.name)) }.apply { icon = x.loadIcon(pm); isIconSpaceReserved = true }
-        }
-    }
+    /** What there is to find on the two pages that are screens of their own: see [PickActivity]. */
+    private fun picks(page: String) { if (page == "wallpaper") for (x in listOf(R.string.wallpaper_add, R.string.wallpaper_photo, R.string.wallpaper_moving)) link(str(x)) { go(page) } else for (x in listOf(R.string.themes_ready, R.string.themes_mine, R.string.import_theme)) link(str(x)) { go(page) } }
 
-    /** Android asks once whether Mira may be the live wallpaper. From then on, another one is there at once. */
-    private fun alive(w: Film.What) {
-        val c = ctx; Film.choose(c, w); if (!Film.on(c)) return settings(Film.ask(c)); toast(str(R.string.wallpaper_done))
-        if (shelves.count { it.use("moving" to w) } > 0) builtWith = shows() else reload()
-    }
-    /** What there is to choose from on the page with the wallpapers. */
-    private val shelves = ArrayList<Shelf>()
-    private val film = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null && !reading) {
-        val a = app; reading = true; toast(str(R.string.wallpaper_film_copies))
-        kotlin.concurrent.thread(name = "wallpaper") {
-            val (f, why) = try { Film.take(a, uri) to 0 } catch (_: Film.Large) { null to R.string.wallpaper_film_large } catch (_: Film.Still) { null to R.string.wallpaper_film_still } catch (_: IOException) { null to R.string.file_not_read } catch (_: RuntimeException) { null to R.string.file_not_read } catch (_: OutOfMemoryError) { null to R.string.file_not_read }
-            android.os.Handler(a.mainLooper).post { reading = false; if (isAdded) { if (f == null) toast(str(why)) else if (!isStateSaved) { alive(Film.What(null, f)); reload() } } }
-        }
-    } }
-
-    private val photo = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) app.let { a -> tryPaper(place = true) { Paper.Trial(Wallpapers.upright(a).let { (w, h) -> Wallpapers.photo(a.contentResolver, uri, w, h) }, true) } } }
-
-    /** Shows the home screen with this behind it. Reading a photo or painting takes a moment. */
-    private fun tryPaper(/** Whether the user chooses first which part of it is to be seen. */ place: Boolean = false, read: () -> Paper.Trial) {
-        val at = if (view == null) 0 else (listView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.findFirstVisibleItemPosition()?.coerceAtLeast(0) ?: 0; if (reading) return; reading = true
-        kotlin.concurrent.thread(name = "wallpaper") {
-            val t = try { read() } catch (_: IOException) { null } catch (_: RuntimeException) { null } catch (_: OutOfMemoryError) { null }
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                reading = false; if (t == null) return@post toast(str(R.string.file_not_read)); if (!isAdded || isStateSaved) return@post
-                if (place) { FitActivity.start(ctx, t, at); return@post requireActivity().finish() }
-                Paper.trying = t
-                startActivity(Intent(ctx, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.PAPER).putExtra(LauncherActivity.EXTRA_AT, at).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); requireActivity().finish()
-            }
-        }
-    }
-    private var reading = false
-
-    /** Everything about themes is on this page. */
+    /** All of the look that is not about icons. Themes set it as well. */
     private fun themes() {
-        val all = Themes(app); val c = ctx; val mine = all.all().values.toList(); val ready = all.ready()
-        fun open(t: ThemeSet, look: Int = 0) { ImportActivity.comes(c, t, look); startActivity(Intent(c, ImportActivity::class.java).apply { if (t.file != null) putExtra(ImportActivity.EXTRA_THEME, t.file) else putExtra(ImportActivity.EXTRA_READY, ready.indexOf(t).toString()) }.putExtra(ImportActivity.EXTRA_LOOK, look)) }
-        val now = (mine + ready).firstNotNullOfOrNull { t -> all.wears(t)?.let { t to it } }
-        if (now != null) now.let { (t, look) ->
-            val worn = all.with(t.looks[look], all.again(t, look).mine); val screen = c.applicationContext
-            target.addPreference(WornRow(c, t, look, { w, h -> ThemePicture.draw(screen, worn, w, h, clear = true) }, { open(t, look) }) { i -> wear(all.again(t, i)) })
-        }
         link(str(R.string.theme_studio), str(R.string.theme_studio_about)) { go("themes_studio") }
-        if (all.canUndo) link(str(R.string.undo_theme), str(R.string.undo_theme_about)) { all.undo(); reload() }
-        fun shown(t: ThemeSet): Shelf.Entry { val worn = now?.takeIf { it.first === t }?.second; return Shelf.theme(c, t, worn) { open(t, worn ?: 0) } }
-        section(str(R.string.themes_mine)) {
-            target.addPreference(Shelf(c, mine.map(::shown) + Shelf.Entry(str(R.string.save_this_look), "add", kind = R.id.theme_add, draw = null) { saveLook() }))
-            link(str(R.string.import_theme), str(R.string.import_theme_about)) { startActivity(Intent(c, ImportActivity::class.java)) }
-        }
-        section(str(R.string.themes_ready)) { target.addPreference(Shelf(c, ready.map(::shown))) }
         colours()
     }
 
-    private fun wear(to: Choice) {
-        val all = Themes(app); val app = this.app
-        try { all.use(to) } catch (e: IOException) { return toast(str(R.string.import_stopped, e.message.orEmpty())) }
-        if (to.wallpaper) all.hang(to, ::startActivity) { if (!it) toast(app.str(R.string.theme_wallpaper_failed)) }
-        reload()
-    }
-
-    /** Asks what the look that the user has now is to be called, and whether it is a theme of its own or a variant of one that they have. */
-    private fun saveLook() {
-        val c = ctx; val all = Themes(app); val mine = all.all().values.toList()
-        val field = TextField(c).apply { id = R.id.theme_name; setSingleLine(); hint = str(R.string.theme_name) }
-        val moving = Film.shown(c); val paper = Paper.copy(c); val still = Paper.still(c)
-        val wall = android.widget.CheckBox(c).apply { id = R.id.theme_wallpaper; text = str(R.string.save_wallpaper); isChecked = true }
-        val warn = android.widget.TextView(c).apply { text = str(R.string.save_replaces); textSize = 13f; visibility = View.GONE; setPadding(c.dp(4), 0, c.dp(4), c.dp(6)) }
-        // First a theme of its own, then a variant of each that there is, then the dark half of each.
-        val kinds = android.widget.RadioGroup(c).apply { setPadding(0, c.dp(4), 0, c.dp(4)) }
-        val ways = (listOf(str(R.string.save_as_new)) + listOf(R.string.save_as_variant, R.string.save_as_dark).flatMap { w -> mine.map { str(w, it.name.ifEmpty { str(R.string.unnamed_theme) }) } })
-            .map { words -> android.widget.RadioButton(c).apply { id = View.generateViewId(); text = words }.also { kinds.addView(it, -1, -2) } }
-        ways.first().isChecked = true
-        fun way() = ways.indexOfFirst { it.isChecked }
-        fun name() = field.text.toString().trim()
-        /** For the dark, a look needs no name. */
-        fun dim() = way() > mine.size
-        fun to() = (way() - 1).let { if (it < 0) null else mine[it % mine.size] }
-        fun look() {
-            val again = to() == null && mine.any { it.name == name() && name().isNotEmpty() }; val dark = dim() && to()!!.first.dark != null
-            warn.visibility = if (again || dark) View.VISIBLE else View.GONE; if (dark) warn.text = str(R.string.save_replaces_dark) else warn.text = str(R.string.save_replaces); field.visibility = if (dim()) View.GONE else View.VISIBLE
-        }
-        field.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, n: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, n: Int) = Unit
-            override fun afterTextChanged(s: android.text.Editable?) = look()
-        }); kinds.setOnCheckedChangeListener { _, _ -> look() }
-        val box = android.widget.LinearLayout(c).apply {
-            orientation = android.widget.LinearLayout.VERTICAL; setPadding(c.dp(24), c.dp(8), c.dp(24), 0); addView(field)
-            if (mine.isNotEmpty()) addView(kinds); addView(warn)
-            // One that moves is an app, not a picture, unless it is one of Mira's.
-            if (still || moving != null) addView(wall)
-            if (still && paper == null) addView(android.widget.TextView(c).apply { text = str(R.string.save_wallpaper_choose); textSize = 13f; wall.setOnCheckedChangeListener { _, on -> visibility = if (on) View.VISIBLE else View.GONE } })
-        }
-        Question(c).setTitle(str(R.string.save_look)).setView(android.widget.ScrollView(c).apply { addView(box) }).setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(str(R.string.save)) { _, _ ->
-                try {
-                    val with = (still || moving != null) && wall.isChecked; val set = to()
-                    val t = all.current(name().ifEmpty { str(R.string.my_theme, LocalDate.now().toString()) }, paper.takeIf { with }, moving.takeIf { with }); val dim = dim()
-                    val file = if (set == null) all.keep(t) else all.keep(if (dim) ThemeFile.dim(c, set, t.half(Look.isNight(p))) else ThemeFile.add(c, set, t, t.name)); reload()
-                    if (with && paper == null && moving == null && isAdded) { arguments?.putString(HANG, file); arguments?.putInt(HANG_LOOK, if (dim) DIM else set?.looks?.size ?: 0); picture.ask(c, "image/*") }
-                } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
-            }.show()
-    }
+    private fun saveLook() = SaveLook.ask(ctx, { reload() }) { file, look -> if (isAdded) { arguments?.putString(HANG, file); arguments?.putInt(HANG_LOOK, look); picture.ask(ctx, "image/*") } }
 
     /** What this page was built from, as far as that can change elsewhere: in Android's settings, or on a page that was opened from here. */
     private fun shows(): List<Any?> = Access.state(ctx) + when (arguments?.getString("page")) {
         null, "report", "fill" -> emptyList()
-        "themes" -> listOf(p.snapshot(), Themes(app).run { listOf(worn, kept()) }, unbent())
+        "themes" -> listOf(p.snapshot(), unbent())
         // Found out by the icons themselves, at any time.
         else -> listOf(p.snapshot() - P.packShape.key)
     }
@@ -1208,7 +1078,6 @@ class Page : PreferenceFragmentCompat() {
     /** Glass can only bend a wallpaper that is known. */
     private fun unbent() = p[P.glass] && android.os.Build.VERSION.SDK_INT >= 33 && Paper.settable(ctx) && Paper.now.let { it != null && it.picture == null }
 
-    /** At the end of the page about themes, as a theme sets all of it. */
     private fun colours() {
         section(str(R.string.colours)) {
             if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about)) { p[P.wallpaperExcept] = emptySet(); p[P.oneColor] = 0; again() }
@@ -1792,7 +1661,7 @@ class Page : PreferenceFragmentCompat() {
         val SHOWN = setOf("home", "dock", "drawer", "folders", "icons", "packs", "fill", "themes", "bars", "gestures", "search", "menu", "badges", "cards")
         /** All pages. Those within another have its name before theirs. */
         val TITLES = mapOf(
-            "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "icons" to R.string.icons, "themes" to R.string.page_colours, "wallpaper" to R.string.menu_wallpaper, "bars" to R.string.page_bars,
+            "home" to R.string.page_home, "dock" to R.string.page_dock, "drawer" to R.string.action_app_drawer, "folders" to R.string.folders, "icons" to R.string.icons, "looks" to R.string.page_themes, "themes" to R.string.page_colours, "wallpaper" to R.string.menu_wallpaper, "bars" to R.string.page_bars,
             "gestures" to R.string.page_gestures, "search" to R.string.search, "menu" to R.string.long_press_menu, "badges" to R.string.page_badges, "cards" to R.string.page_cards, "weather" to R.string.weather, "backup" to R.string.page_backup, "permissions" to R.string.page_permissions, "about" to R.string.page_help,
             "packs" to R.string.icon_pack, "fill" to R.string.fill, "report" to R.string.page_report, "versions" to R.string.page_versions,
             "home_grid" to R.string.grid, "home_edges" to R.string.edges, "home_widgets" to R.string.menu_widgets, "home_cell" to R.string.icons_and_labels, "home_names" to R.string.name_style, "home_bar" to R.string.search_bar, "home_scroll" to R.string.scrolling, "home_indicator" to R.string.page_indicator, "home_feed" to R.string.feed,
@@ -1801,6 +1670,8 @@ class Page : PreferenceFragmentCompat() {
             "folders_icon" to R.string.shape_and_colour, "folders_grid" to R.string.grid, "folders_window" to R.string.background, "folders_name" to R.string.folder_name, "folders_cell" to R.string.icons_and_labels, "folders_names" to R.string.name_style, "folders_animation" to R.string.animation,
             "icons_uncovered" to R.string.uncovered_icons, "icons_older" to R.string.older_icons, "icons_move" to R.string.movement, "themes_night" to R.string.night_colours, "icons_studio" to R.string.icon_studio, "themes_studio" to R.string.theme_studio,
         )
+        /** Those that are screens of their own: see [PickActivity]. */
+        val PICKS = setOf("looks", "wallpaper")
         /** Pages that became part of another. */
         val MOVED = mapOf("look" to "icons", "night" to "themes")
         /** What a page was called before, so that a search for it still finds what was there. */
@@ -1809,7 +1680,7 @@ class Page : PreferenceFragmentCompat() {
         private val CELLS = mapOf("home" to P.desktopCell, "dock" to P.dockCell, "drawer" to P.drawerCell, "folders" to P.folderCell)
         private val CHIPS = setOf(P.drawerStyle, P.folderStyle, P.nightMode, P.badgeStyle)
         private val ICONS = mapOf("packs" to R.drawable.ic_page_look, "fill" to R.drawable.ic_page_look,
-            "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "icons" to R.drawable.ic_page_look, "themes" to R.drawable.ic_page_themes, "wallpaper" to R.drawable.ic_page_wallpaper, "bars" to R.drawable.ic_page_bars,
+            "home" to R.drawable.ic_page_home, "dock" to R.drawable.ic_page_dock, "drawer" to R.drawable.ic_page_drawer, "folders" to R.drawable.ic_page_folders, "icons" to R.drawable.ic_page_look, "looks" to R.drawable.ic_page_themes, "themes" to R.drawable.ic_page_night, "wallpaper" to R.drawable.ic_page_wallpaper, "bars" to R.drawable.ic_page_bars,
             "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "menu" to R.drawable.ic_page_menu, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "weather" to R.drawable.ic_cloud, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade, R.string.effect_flip_vertical, R.string.effect_in_and_out)).toMap()

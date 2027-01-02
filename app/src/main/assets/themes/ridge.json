@@ -1,0 +1,79 @@
+{
+  "help": "https://github.com/Mira-Home/MiraLauncher/blob/main/docs/THEME_FORMAT.md",
+  "format": 2,
+  "id": "mira.ridge",
+  "name": "Ridge",
+  "author": "Mira",
+  "version": "1",
+  "wallpaper": "mira:ridge",
+  "palette": {
+    "paper": "#21142B",
+    "card": "#3A2547",
+    "field": "#4A2F58",
+    "ink": "#FFE6D2",
+    "glyph": "#FFC59A"
+  },
+  "look": {
+    "home": {
+      "labelColor": "$ink",
+      "labelShadow": true,
+      "pageDotsColor": "$ink",
+      "searchBarColor": "$card",
+      "searchBarOutline": false
+    },
+    "dock": {
+      "labelColor": "$ink",
+      "labelShadow": true,
+      "color": "#00000000"
+    },
+    "drawer": {
+      "labelColor": "$ink",
+      "color": "$card",
+      "searchColor": "$field",
+      "searchOutline": false
+    },
+    "folders": {
+      "labelColor": "$ink",
+      "shape": "circle",
+      "iconColor": "#4A2F58",
+      "color": "$card"
+    },
+    "icons": {
+      "style": "glyph",
+      "tile": "#4A2F58",
+      "glyph": "$glyph",
+      "manyTiles": false,
+      "shape": "circle"
+    },
+    "menus": {
+      "color": "$card"
+    },
+    "search": {
+      "color": "$paper",
+      "darkColor": "$paper"
+    },
+    "badges": {
+      "color": "#F0805A",
+      "colorOfIcon": false,
+      "textColor": "auto",
+      "outlineColor": "auto"
+    },
+    "dark": {
+      "mode": "always",
+      "color": "$paper",
+      "black": false,
+      "dock": "auto",
+      "searchBar": "$card",
+      "drawer": "$card",
+      "drawerCard": "auto",
+      "drawerSearch": "$field",
+      "folderIcon": "auto",
+      "folders": "$card",
+      "menus": "$card"
+    },
+    "all": {
+      "glass": false,
+      "wallpaperColors": false
+    }
+  }
+}

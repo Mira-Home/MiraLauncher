@@ -22,6 +22,8 @@ import app.miralauncher.icons.Depth
 import app.miralauncher.icons.Fit
 import app.miralauncher.model.AppOverride
 import app.miralauncher.model.P
+import app.miralauncher.settings.PickActivity
+import app.miralauncher.settings.Mine
 import app.miralauncher.settings.FitActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.PickerActivity
@@ -140,12 +142,18 @@ class CropTest {
 
     @Test fun aWallpaperIsPlacedAndThenSeen() {
         TestPhone.install("t.a" to "Aa"); app.prefs[P.onboarded] = true; val (w, h) = Wallpapers.upright(app)
-        Paper.trying = Paper.Trial(quarters(900, 900), true); val c = Robolectric.buildActivity(FitActivity::class.java, Intent(app, FitActivity::class.java).putExtra(LauncherActivity.EXTRA_AT, 3)).setup(); val a = c.get(); settle(); Thread.sleep(500); settle()
+        Paper.trying = Paper.Trial(quarters(900, 900), true); val c = Robolectric.buildActivity(FitActivity::class.java, Intent(app, FitActivity::class.java).putExtra(LauncherActivity.EXTRA_AT, LauncherActivity.ELSEWHERE)).setup(); val a = c.get(); settle(); Thread.sleep(500); settle()
         assertNull(Paper.trying); a.picture("crop-wallpaper"); a.window.decorView.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == a.getString(R.string.wallpaper_lock) }.performClick(); settle(); a.picture("crop-lock")
         a.drag(a.findViewById(R.id.fit_stage), 2000f, 0f); a.findViewById<View>(R.id.fit_use).performClick(); repeat(40) { if (Paper.trying == null) { Thread.sleep(50); settle() } }
         val t = Paper.trying!!; assertTrue(t.loose); assertEquals(0f, t.seen!!.left, 2f); assertEquals(h / w.toFloat(), t.seen!!.height() / t.seen!!.width(), .01f)
-        val to = shadowOf(a).nextStartedActivity; assertEquals(LauncherActivity.PAPER, to.getStringExtra(LauncherActivity.EXTRA_PREVIEW)); assertEquals(3, to.getIntExtra(LauncherActivity.EXTRA_AT, 0)); c.close()
+        val to = shadowOf(a).nextStartedActivity; assertEquals(LauncherActivity.PAPER, to.getStringExtra(LauncherActivity.EXTRA_PREVIEW)); assertEquals(LauncherActivity.ELSEWHERE, to.getIntExtra(LauncherActivity.EXTRA_AT, 0)); c.close()
         ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtras(to)).use { s -> s.onActivity { l -> settle(); val v = l.window.decorView.all().filterIsInstance<PaperView>().single(); assertEquals("the same part behind the icons", t.seen!!.left, v.seen.left, 2f); assertEquals(t.seen!!.width(), v.seen.width(), t.seen!!.width() * .06f) } }
+    }
+
+    @Test fun aPhotoIsAddedToTheUsersOwn() {
+        Paper.trying = Paper.Trial(quarters(900, 900), true); val c = Robolectric.buildActivity(FitActivity::class.java, Intent(app, FitActivity::class.java).putExtra(LauncherActivity.EXTRA_AT, FitActivity.MINE)).setup(); val a = c.get(); settle(); Thread.sleep(500); settle()
+        assertTrue(a.window.decorView.all().filterIsInstance<android.widget.TextView>().any { it.text.toString() == a.getString(R.string.fit_add) }); a.findViewById<View>(R.id.fit_use).performClick(); repeat(40) { if (!a.isFinishing) { Thread.sleep(50); settle() } }
+        assertTrue(a.isFinishing); assertNull("straight back to the others", shadowOf(a).nextStartedActivity); val own = Mine.all(app).single(); assertEquals("photo:" + own.file.name, PickActivity.want); PickActivity.want = null; c.close()
     }
 
     private companion object { val COLOURS = listOf(0xFFD02020.toInt(), 0xFF20B040.toInt(), 0xFF2040D0.toInt(), 0xFFE0D020.toInt()) }

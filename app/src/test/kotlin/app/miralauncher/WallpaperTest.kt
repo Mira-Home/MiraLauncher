@@ -30,6 +30,7 @@ import app.miralauncher.model.Action
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.settings.PickActivity
 import app.miralauncher.settings.FitActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
@@ -56,7 +57,7 @@ import kotlin.math.abs
 class WallpaperTest {
     @After fun forget() { Paper.trying = null }
 
-    private fun page(f: (SettingsScreen) -> Unit) { ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper")).use { s -> s.onActivity { settle(); f(it) } } }
+    private fun page(f: PickTest.Page.() -> Unit) { ActivityScenario.launch<PickActivity>(PickActivity.intent(app, walls = true)).use { PickTest.Page(it).run { rest(); f() } } }
     private fun preview(f: (LauncherActivity) -> Unit) { ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.PAPER)).use { s -> s.onActivity { settle(); f(it) } } }
     private fun wait(until: () -> Boolean) { for (i in 0 until 200) { settle(); if (until()) return; Thread.sleep(25) }; fail("nothing happened") }
     private val manager get() = WallpaperManager.getInstance(app)
@@ -76,35 +77,34 @@ class WallpaperTest {
         other("w.photos", "Pictures", Intent.ACTION_SET_WALLPAPER, part = "w.Second"); for (from in listOf("w.android", "w.google")) other(from, "Style", Intent.ACTION_SET_WALLPAPER, part = "w.Style")
         for (n in 1..2) other("w.space$n", "Space", Intent.ACTION_SET_WALLPAPER)
         Themes(app).run { keep(ThemeFile.current(app, "Mine").copy(wallpaper = Wallpapers.file(chart(90, 180), Bitmap.CompressFormat.PNG, 100))); keep(ThemeFile.current(app, "Bare")) }
-        page { a ->
-            assertEquals(a.getString(R.string.menu_wallpaper), a.title); a.picture("wallpaper-page")
-            val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().single(); val said = ArrayList<String>(); val names = ArrayList<String>()
-            for (n in 0 until list.adapter!!.itemCount) { list.scrollToPosition(n); settle(); said += a.texts(); names += a.window.decorView.all().filter { it.id == R.id.theme_card }.map { c -> c.all().filterIsInstance<TextView>().first().text.toString() } }
-            assertTrue("$said", a.getString(R.string.wallpaper_photo) in said)
-            assertEquals("one of the user's own, and each of Mira's once", (listOf("Mine") + Themes(app).ready().map { it.first }.distinctBy { it.painted }.map { it.name }).sorted(), names.distinct().sorted())
-            fun rows(name: String) = generateSequence(0) { it + 1 }.take(list.adapter!!.itemCount).count { n -> list.scrollToPosition(n); settle(); list.findViewHolderForAdapterPosition(n)?.itemView?.findViewById<TextView>(android.R.id.title)?.text?.toString() == name }
-            assertEquals(listOf(1, 1, 2), listOf("Pictures", "Style", "Space").map(::rows))
-            assertTrue("Pictures" in said); assertTrue("Moving ones" in said); assertFalse("the app is there already", "Twice" in said); assertFalse("not for others", "Locked" in said)
-            a.press("Moving ones"); val i = shadowOf(a).nextStartedActivity; assertEquals(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER, i.action); assertEquals("w.live", i.component!!.packageName)
+        page {
+            assertEquals(a.getString(R.string.menu_wallpaper), a.title.toString()); menu(R.string.see_all); rest(); a.picture("wallpaper-page")
+            assertEquals("the user's own, a place for more, and each of Mira's once", listOf("Mine", s(R.string.wallpaper_add_own)) + Themes(app).ready().map { it.first }.distinctBy { it.painted }.map { it.name }, cards().map { it.second })
+            a.onBackPressedDispatcher.onBackPressed(); settle(); assertFalse("back to the one in the middle", a.isFinishing)
+            menu(R.string.wallpaper_add); assertEquals(listOf(R.string.wallpaper_photo, R.string.wallpaper_from_app).map(::s), asked()); pick(1)
+            assertEquals("each once, and not those that are not for others", listOf("Moving ones", "Pictures", "Space", "Space", "Style"), ask.listView.run { (0 until adapter.count).map { (adapter.getView(it, null, this) as TextView).text.toString() } }); ask.window!!.decorView.picture("wallpaper-apps")
+            pick(0); val i = shadowOf(a).nextStartedActivity; assertEquals(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER, i.action); assertEquals("w.live", i.component!!.packageName)
         }
     }
+    private fun s(id: Int) = app.getString(id)
 
-    @Test fun oneOfMirasIsSeenFirst(): Unit = page { a ->
-        val card = a.window.decorView.all().first { it.id == R.id.theme_card }; card.performClick(); wait { Paper.trying != null }
+    @Test fun oneOfMirasIsSeenFirst(): Unit = page {
+        to(s(R.string.theme_neon)); table.performClick(); wait { Paper.trying != null }
         val i = shadowOf(a).nextStartedActivity; assertEquals(LauncherActivity.PAPER, i.getStringExtra(LauncherActivity.EXTRA_PREVIEW)); assertTrue(a.isFinishing)
         val t = Paper.trying!!; assertFalse("it was made for this screen", t.loose); assertEquals(Wallpapers.upright(app), t.picture.width to t.picture.height)
     }
 
-    @Test fun aPhotoIsReadAndSeen(): Unit = page { a ->
-        val f = file(chart(400, 300)); a.press(R.string.wallpaper_photo); val asked = shadowOf(a).nextStartedActivityForResult; assertEquals("image/*", asked.intent.type)
-        shadowOf(a).receiveResult(asked.intent, android.app.Activity.RESULT_OK, Intent().setData(Uri.fromFile(f))); wait { Paper.trying != null }
+    /** As if the user had chosen that file. */
+    private fun PickTest.Page.choose(f: File) { to(s(R.string.wallpaper_add_own)); use.performClick(); settle(); pick(0); val asked = shadowOf(a).nextStartedActivityForResult; assertEquals("image/*", asked.intent.type); shadowOf(a).receiveResult(asked.intent, android.app.Activity.RESULT_OK, Intent().setData(Uri.fromFile(f))) }
+
+    @Test fun aPhotoIsReadAndPlaced(): Unit = page {
+        choose(file(chart(400, 300))); wait { Paper.trying != null }
         assertTrue(Paper.trying!!.loose); assertEquals(400 to 300, Paper.trying!!.picture.run { width to height })
-        assertEquals("it is placed first", FitActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
+        val i = shadowOf(a).nextStartedActivity; assertEquals("it is placed first", FitActivity::class.java.name, i.component!!.className); assertEquals(FitActivity.MINE, i.getIntExtra(LauncherActivity.EXTRA_AT, 0))
     }
 
-    @Test fun whatIsNoPhotoIsSaid(): Unit = page { a ->
-        val f = File(app.cacheDir, "x.png").apply { writeText("no picture") }; a.press(R.string.wallpaper_photo); val asked = shadowOf(a).nextStartedActivityForResult
-        shadowOf(a).receiveResult(asked.intent, android.app.Activity.RESULT_OK, Intent().setData(Uri.fromFile(f))); wait { ShadowToast.getTextOfLatestToast() != null }
+    @Test fun whatIsNoPhotoIsSaid(): Unit = page {
+        choose(File(app.cacheDir, "x.png").apply { writeText("no picture") }); wait { ShadowToast.getTextOfLatestToast() != null }
         assertEquals(app.getString(R.string.file_not_read), ShadowToast.getTextOfLatestToast()); assertNull(Paper.trying); assertFalse(a.isFinishing)
     }
 

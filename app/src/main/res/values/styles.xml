@@ -8,6 +8,13 @@
         <item name="colorAccent">#E08A3C</item>
         <item name="alertDialogTheme">@style/Theme.Mira.Alert</item>
     </style>
+    <!-- Themes and wallpapers to choose from: dark at any time, with a bar of its own -->
+    <style name="Theme.Mira.Pick" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:importantForAutofill">noExcludeDescendants</item>
+        <item name="colorAccent">#E08A3C</item>
+        <item name="alertDialogTheme">@style/Theme.Mira.Alert</item>
+        <item name="android:windowBackground">@color/pick_ground</item>
+    </style>
     <!-- Questions in the settings -->
     <style name="Theme.Mira.Alert" parent="Theme.AppCompat.DayNight.Dialog.Alert">
         <item name="colorAccent">@color/card_accent</item>

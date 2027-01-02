@@ -18,6 +18,9 @@ import app.miralauncher.icons.FaceKind
 import app.miralauncher.icons.Icons
 import app.miralauncher.icons.Looks
 import app.miralauncher.model.P
+import app.miralauncher.backup.ThemeFile
+import app.miralauncher.settings.Mine
+import app.miralauncher.settings.PickActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.DrawerEntry
@@ -40,7 +43,7 @@ class FitTest(private val language: String) {
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun languages() = File("src/main/res").list().orEmpty().filter { it.startsWith("values-") && File("src/main/res/$it/strings.xml").exists() }.sorted().map { arrayOf(it.removePrefix("values-")) }
         /** The pages with the longest names and those with choices side by side. */
-        private val PAGES = listOf("bars", "menu", "badges", "cards", "versions", "themes", "drawer", "folders", "icons", "fill", "backup", "drawer_missing", "icons_uncovered", "themes_night", "wallpaper", "icons_studio", "themes_studio")
+        private val PAGES = listOf("bars", "menu", "badges", "cards", "versions", "themes", "drawer", "folders", "icons", "fill", "backup", "drawer_missing", "icons_uncovered", "themes_night", "icons_studio", "themes_studio")
         private val ANYWHERE = setOf("ja", "zh-rCN", "zh-rTW", "ko") // may start a new line within a word
     }
 
@@ -106,6 +109,16 @@ class FitTest(private val language: String) {
             a.setup(); settle(); check(a.get().window.decorView, "crop ${if (icon) "icon" else "photo"}, $where") } finally { a.close() } }
         at(app.miralauncher.settings.PickerActivity::class.java, true); at(app.miralauncher.settings.FitActivity::class.java, false)
     }
+
+    @Test fun choosingThemesAndWallpapersFits() = pick("usual")
+    @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun choosingThemesAndWallpapersFitsOnANarrowScreen() = pick("narrow")
+    @Test @Config(fontScale = 1.5f) fun choosingThemesAndWallpapersFitsInLargeText() = pick("large")
+    @Test @Config(qualifiers = "w720dp-h360dp-land-xhdpi") fun choosingThemesAndWallpapersFitsInLandscape() = pick("land")
+    private fun pick(where: String) { TestPhone.speak(language); val app = TestPhone.app; Themes(app).keep(ThemeFile.current(app, "A")); Mine.add(app, android.graphics.Bitmap.createBitmap(90, 180, android.graphics.Bitmap.Config.ARGB_8888), android.graphics.RectF(0f, 0f, 90f, 180f))
+        for (walls in listOf(false, true)) ActivityScenario.launch<PickActivity>(PickActivity.intent(app, walls)).use { s -> PickTest.Page(s).run { settle()
+            for (i in 0 until if (walls) 3 else 2) { check(a.window.decorView, "pick ${if (walls) "wallpaper" else "theme"} $i, $where"); val body = v<android.widget.ScrollView>(R.id.pick_body); assertEquals("$language, $where: buttons and all are there", false, where == "usual" && body.canScrollVertically(1))
+                table.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent(0, 22)); settle() }
+            a.openAll(); settle(); check(a.window.decorView, "pick all ${if (walls) "wallpapers" else "themes"}, $where") } } }
 
     private fun home(f: (LauncherActivity) -> Unit) {
         TestPhone.speak(language); TestPhone.install("t.a" to "Aa")

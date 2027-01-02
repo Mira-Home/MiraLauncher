@@ -32,6 +32,7 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
 import app.miralauncher.model.Shapes
+import app.miralauncher.settings.PickActivity
 import app.miralauncher.settings.ThemePicture
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.ImportActivity
@@ -421,10 +422,7 @@ class ThemeTest {
             a.findViewById<CheckBox>(R.id.theme_wallpaper).isChecked = false; press(a, R.string.theme_apply); settle()
             assertEquals("GLASS", p[P.iconStyle])
         } }
-        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a ->
-            settle(); a.picture("page-themes"); val t = texts(a)
-            assertTrue("$t", "Icy" in t && a.getString(R.string.theme_in_use) in t && a.getString(R.string.undo_theme) in t)
-        } }
+        ActivityScenario.launch<PickActivity>(PickActivity.intent(app, walls = false)).use { PickTest.Page(it).run { rest(); a.picture("page-themes"); assertEquals("Icy", name); assertTrue("${texts()}", a.getString(R.string.theme_in_use) in texts()); assertTrue(a.getString(R.string.undo_theme) in menu()) } }
     }
 
     @Test fun ownShapesAndIconsCanStay() {
@@ -522,8 +520,7 @@ class ThemeTest {
     }
 
     /** Opens the question that saves the look, and answers it. */
-    private fun saveLook(name: String, check: (android.view.View) -> Unit) = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a ->
-        settle(); a.findViewById<android.view.View>(R.id.theme_add).performClick(); settle()
+    private fun saveLook(name: String, check: (android.view.View) -> Unit) = ActivityScenario.launch<PickActivity>(PickActivity.intent(app, walls = false)).use { s -> PickTest.Page(s).run { rest(); menu(R.string.save_this_look)
         val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
         d.findViewById<android.widget.EditText>(R.id.theme_name)!!.setText(name); check(d.window!!.decorView); d.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle()
     } }
@@ -612,8 +609,8 @@ class ThemeTest {
 
     /** The pictures of the themes come one after the other, and are there at once the next time. */
     @Test @org.robolectric.annotation.Config(qualifiers = "w320dp-h3000dp") fun themesAreShownOnceTheyAreDrawn() {
-        fun open(f: (List<ImageView>) -> Unit) = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { s -> s.onActivity { a -> settle()
-            f(a.window.decorView.all().filter { it.id == R.id.theme_card }.map { c -> c.all().filterIsInstance<ImageView>().first() }); TestPhone.run { a.picture("themes-page") } } }
+        fun open(f: (List<ImageView>) -> Unit) = ActivityScenario.launch<PickActivity>(PickActivity.intent(app, walls = false)).use { s -> PickTest.Page(s).run { settle(); menu(R.string.see_all)
+            f(a.window.decorView.all().filter { c -> c.id == R.id.theme_card && c.all().any { it is ImageView } }.map { c -> c.all().filterIsInstance<ImageView>().first() }); TestPhone.run { a.picture("themes-page") } } }
         val n = Themes(app).ready().size; assertTrue(n > 3)
         open { all -> assertEquals(n, all.size); val end = System.currentTimeMillis() + 20_000; while (all.any { it.drawable == null } && System.currentTimeMillis() < end) { Thread.sleep(30); settle() }
             val looks = all.map { v -> (v.drawable as android.graphics.drawable.BitmapDrawable).bitmap.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList() } }; assertEquals("each has its own", n, looks.toSet().size) }

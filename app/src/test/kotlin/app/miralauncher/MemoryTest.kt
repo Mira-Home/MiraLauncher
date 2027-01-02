@@ -27,6 +27,7 @@ import app.miralauncher.model.GroupType
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.P
+import app.miralauncher.settings.PickActivity
 import app.miralauncher.settings.MovingPage
 import app.miralauncher.settings.FitActivity
 import app.miralauncher.settings.Paper
@@ -137,6 +138,7 @@ class MemoryTest {
         fun settings(name: String, then: (Activity) -> Unit = {}) = page(SettingsScreen::class.java, { it.putExtra(SettingsScreen.EXTRA_PAGE, name) }, then)
         /** Opens what has to be chosen there, and closes it again. */
         fun asks(name: String, row: Int) = settings(name) { a -> val x = (a as SettingsScreen).supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().flatMap { it.preferenceScreen.all() }.first { it.title == a.getString(row) }; x.performClick(); settle(); ShadowDialog.getLatestDialog()!!.also { assertTrue("$row", it.isShowing) }.dismiss() }
+        fun swipes(a: Activity, i: Int) = repeat(2 + i % 3) { a.findViewById<android.view.View>(R.id.pick_table).onKeyDown(22, android.view.KeyEvent(0, 22)); settle(); Thread.sleep(30) }
         fun told(vararg pkg: String) { org.robolectric.util.ReflectionHelpers.setStaticField(BadgeService::class.java, "badges", pkg.associate { "$it#-1" to Badge(1, null) }); BadgeService.onChange?.invoke() }
         fun LauncherActivity.icon(name: String) = shown().filterIsInstance<IconView>().first { it.label == name }
         fun LauncherActivity.edit(name: String) { icon(name).performLongClick(); settle(); press(R.string.edit); ShadowDialog.getLatestDialog()!!.dismiss() }
@@ -165,7 +167,8 @@ class MemoryTest {
                 "dark mode" to home { p[P.nightMode] = "ALWAYS"; settle(); p[P.nightMode] = "OFF" },
                 "an app that changes" to home { app.icons.forget("t.a1"); app.changed() },
                 "settings" to { i -> settings(Page.TITLES.keys.elementAt(i % 6)) }, "the icon style" to { _ -> asks("icons", R.string.icon_style) }, "the icon shape" to { _ -> asks("icons", R.string.icon_shape) },
-                "the scroll effect" to { _ -> asks("home_scroll", R.string.scroll_effect) }, "the wallpapers" to { _ -> settings("wallpaper") }, "the studio" to { _ -> settings("themes_studio") },
+                "the scroll effect" to { _ -> asks("home_scroll", R.string.scroll_effect) }, "the wallpapers" to { i -> page(PickActivity::class.java, { it.putExtras(PickActivity.intent(app, walls = true)) }) { a -> swipes(a, i) } },
+                "the themes" to { i -> page(PickActivity::class.java, { it.putExtras(PickActivity.intent(app, walls = false)) }) { a -> swipes(a, i); (a as PickActivity).openAll(); settle() } }, "the studio" to { _ -> settings("themes_studio") },
                 "a moving icon that is being made" to { i -> page(PickerActivity::class.java, { it.putExtra("mode", "icon").putExtra("now", Face.ready(FaceKind.entries[i % 4])[0].moving(app).bytes()) }) { a ->
                     val root = a.window.decorView; root.all().filterIsInstance<android.widget.ListView>().first().let { it.performItemClick(null, 0, 0) }; settle(); val page = root.all().filterIsInstance<MovingPage>().single()
                     page.all().first { v -> v.contentDescription == "#1F8A8A" }.performClick(); Thread.sleep(30) } },

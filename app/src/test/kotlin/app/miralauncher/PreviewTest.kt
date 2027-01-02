@@ -105,7 +105,7 @@ class PreviewTest {
     }
 
     /** The outline around what is chosen ends where the picture ends, also at its corners. */
-    @Test fun nothingIsSeenOutsideOfARing() { open("wallpaper") { a ->
+    @Test fun nothingIsSeenOutsideOfARing() { open("dock") { a ->
         val h = Hole(a).apply { ring(9, Color.RED); layout(0, 0, 200, 300) }; val b = Bitmap.createBitmap(200, 300, Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(b); val r = h.radius
         // As Android does it: everything is cut to the outline.
         c.clipPath(android.graphics.Path().apply { addRoundRect(0f, 0f, 200f, 300f, r, r, android.graphics.Path.Direction.CW) }); c.drawColor(Color.BLUE); h.foreground.apply { setBounds(0, 0, 200, 300); draw(c) }

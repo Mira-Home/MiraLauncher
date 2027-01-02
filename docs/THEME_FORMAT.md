@@ -18,7 +18,7 @@ what can be in there. You don't need to know any of it to use themes: you can al
 
 ## Change a theme in three steps
 
-1. In Mira, go to Settings › Colors and themes and tap a theme, then the menu at the top right, then **Save to a file**. Any theme will do as a
+1. In Mira, go to Settings › Themes, choose one, then tap the menu at the top right, **More about this theme**, and in the menu there **Save to a file**. Any theme will do as a
    start, including the ones that come with Mira. You can also save what you have now with **Save this look**.
 2. The file ends in `.miratheme` and is a zip archive. Unpack it (if your computer won't, change the ending to `.zip` first) and open
    `theme.json` with a text editor.
@@ -159,7 +159,7 @@ The page of the theme has a switch to look at both. Without writing anything, yo
 `"wallpaper": "forest.jpg"` is a picture of that name beside `theme.json`, in the same archive. JPEG, PNG and WebP work.
 
 `"wallpaper": "mira:neon"` is one of the wallpapers that Mira paints itself, in the size of each screen: `mira:glass`, `mira:ink`, `mira:chalk`, `mira:mira`, `mira:aurora`,
-`mira:dune`, `mira:forest`, `mira:blossom`, `mira:lagoon`, `mira:neon`, `mira:blueprint` or `mira:retro`.
+`mira:dune`, `mira:ridge`, `mira:forest`, `mira:blossom`, `mira:lagoon`, `mira:neon`, `mira:blueprint` or `mira:retro`.
 
 A variant that names no wallpaper has the one of the theme. With `"wallpaper": "none"` it has none.
 

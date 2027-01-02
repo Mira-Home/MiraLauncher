@@ -392,9 +392,10 @@
     <!-- Heading: gestures, search, menus and notifications -->
     <string name="menu_using">Behavior</string>
     <string name="page_icons_about">Icon pack, shape, style, size, names</string>
-    <string name="page_colours">Colors and themes</string>
-    <string name="page_colours_about">Themes, wallpaper colors, glass, dark mode</string>
+    <string name="page_colours">Colors and dark mode</string>
+    <string name="page_colours_about">Wallpaper colors, glass, theme studio</string>
     <string name="page_wallpaper_about">Mira\'s own, your photos, other apps</string>
+    <string name="page_themes_about">Ready-made looks and your own</string>
     <string name="page_bars">System bars and animation</string>
     <string name="page_bars_about">Status bar, navigation bar, screen, speed</string>
     <string name="page_menu_about">What it shows, and its color</string>
@@ -776,6 +777,15 @@
 
     <!-- Settings: themes. A theme is a look: colors, shapes and icon style, not the apps or where they are -->
     <string name="page_themes">Themes</string>
+    <string name="see_all">See all</string>
+    <string name="themes_all">All themes</string>
+    <string name="theme_new">New theme</string>
+    <string name="theme_mine">Made by you</string>
+    <string name="theme_light">Light only</string>
+    <string name="theme_dark">Dark only</string>
+    <string name="theme_both">Light and dark</string>
+    <string name="theme_parts">Choose what to change</string>
+    <string name="theme_options">More about this theme</string>
     <string name="save_look">Save current look as theme</string>
     <string name="save_wallpaper">Save the wallpaper too</string>
     <string name="save_wallpaper_choose">Android does not let Mira read this wallpaper, so choose its picture next.</string>
@@ -938,12 +948,28 @@
     <string name="fit_reset">Start over</string>
     <string name="fit_zoom">Zoom</string>
     <string name="fit_next">See it behind your icons</string>
+    <string name="fit_add">Add to your wallpapers</string>
     <string name="fit_move">Drag the picture to move it. Pinch to zoom.</string>
     <string name="fit_shapes">Try other shapes</string>
     <string name="fit_edge">Keep the edge for movement</string>
     <string name="fit_edge_about">Everything up to the dashed line is kept, so that the picture can move a little when you drag the icon</string>
     <string name="fit_edge_not">Icons cannot move like this in the icon style that you use</string>
     <string name="wallpaper_done">The wallpaper has been set.</string>
+    <string name="wallpapers_all">All wallpapers</string>
+    <string name="wallpapers_mine">Your wallpapers</string>
+    <string name="wallpapers_ready">Built-in wallpapers</string>
+    <string name="wallpaper_add">Add a wallpaper</string>
+    <string name="wallpaper_add_own">Add your own</string>
+    <string name="wallpaper_add_about">Photo, video or app</string>
+    <string name="wallpaper_animate">Animate</string>
+    <string name="wallpaper_still">Still picture</string>
+    <string name="wallpaper_choose">Choose</string>
+    <string name="wallpaper_from_app">From another app</string>
+    <string name="wallpaper_where">Set this wallpaper for</string>
+    <string name="look_home">Home</string>
+    <string name="look_lock">Lock</string>
+    <string name="wallpaper_my_photo">My photo</string>
+    <string name="wallpaper_my_video">My video</string>
     <string name="theme_unknown">Left out, because Mira does not know what it means:</string>
     <string name="theme_apply">Use this theme</string>
     <string name="theme_applied">Theme in use</string>
@@ -963,6 +989,7 @@
     <string name="theme_mira" translatable="false">Mira</string>
     <string name="theme_aurora">Aurora</string>
     <string name="theme_dune">Dune</string>
+    <string name="theme_ridge">Ridge</string>
     <string name="theme_forest">Forest</string>
     <string name="theme_blossom">Blossom</string>
     <string name="theme_lagoon">Lagoon</string>

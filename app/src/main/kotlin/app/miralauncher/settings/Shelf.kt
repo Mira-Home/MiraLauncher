@@ -29,116 +29,48 @@ import java.lang.ref.SoftReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
-/** Themes or wallpapers side by side, each a small screen with its name below. */
-class Shelf(c: Context, private val all: List<Entry>) : Preference(c) {
-    /** Those with the same [key] look the same. [about] is said below the name, and stands out if this is the one [inUse]. */
-    class Entry(val name: String, val key: Any, val about: String? = null, var inUse: Boolean = false, /** Said on the picture. */ val sign: String? = null, val kind: Int = R.id.theme_card, /** Not on the main thread. Null for a place where something can be added. */ val draw: ((Int, Int) -> Bitmap)?, /** Lies on the picture, and moves. */ val moves: ((Context) -> View)? = null, val open: () -> Unit)
-    init { layoutResource = R.layout.shelf; isSelectable = false }
+/** Small screens with their names below: themes, variants of one, or wallpapers. */
+object Shelf {
+    /** Those with the same [key] look the same. */
+    class Entry(val name: String, val key: Any, val inUse: Boolean = false, val kind: Int = R.id.theme_card, /** Not on the main thread. Null for a place where something can be added. */ val draw: ((Int, Int) -> Bitmap)?, val open: () -> Unit)
 
-    private val cards = ArrayList<Pair<Entry, View>>()
-    /** The one with this [key] is in use now. Only the outline goes there: made anew, all that moves would start over. False if there is none. */
-    fun use(key: Any): Boolean { all.forEach { it.inUse = it.key == key }; cards.forEach { (e, v) -> v.mark(e) }; return all.any { it.inUse } }
-
-    override fun onBindViewHolder(h: PreferenceViewHolder) {
-        super.onBindViewHolder(h)
-        val box = h.itemView as ViewGroup; box.removeAllViews(); cards.clear()
-        val room = context.resources.configuration.screenWidthDp - 32; val n = (room / 108).coerceIn(2, 6); val gap = 12
-        val w = context.dp((room - gap * (n - 1)) / n.toFloat()); val tall = w * 16 / 9
-        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }; box.addView(column)
-        for (row in all.chunked(n)) column.addView(LinearLayout(context).apply {
-            row.forEachIndexed { i, e -> addView(card(context, e, w, tall).also { cards += e to it }, LinearLayout.LayoutParams(w, -2).apply { if (i > 0) marginStart = context.dp(gap) }) }
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = context.dp(14) })
+    /** One of them on its own, with a picture of [w] by [tall]. */
+    fun card(c: Context, e: Entry, w: Int, tall: Int) = LinearLayout(c).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = e.kind
+        addView(Hole(context).apply { part = null; addView(ImageView(context).apply { show(e, w, tall) }, LinearLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(w, tall))
+        addView(TextView(context).apply { text = e.name; textSize = 14f; setTextColor(context.colorOf(android.R.attr.textColorPrimary)); gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(7) })
+        isClickable = true; setOnClickListener { e.open() }; mark(e)
+    }
+    /** Shows whether it is in use. */
+    private fun View.mark(e: Entry) {
+        isSelected = e.inUse; val h = (this as ViewGroup).getChildAt(0) as? Hole ?: return
+        if (e.inUse) h.ring(dp(3), context.colorOf(androidx.appcompat.R.attr.colorAccent)) else h.ring(dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF)
     }
 
-    companion object {
-        /** One of them on its own, with a picture of [w] by [tall]. */
-        fun card(c: Context, e: Entry, w: Int, tall: Int) = LinearLayout(c).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; id = e.kind
-            val accent = context.colorOf(androidx.appcompat.R.attr.colorAccent)
-            if (e.draw == null) addView(ImageView(context).apply {
-                setImageResource(R.drawable.ic_plus); scaleType = ImageView.ScaleType.CENTER; imageTintList = android.content.res.ColorStateList.valueOf(context.colorOf(android.R.attr.textColorSecondary))
-                background = GradientDrawable().apply { cornerRadius = context.dp(18).toFloat(); setStroke(context.dp(2), context.colorOf(android.R.attr.textColorSecondary) and 0x80FFFFFF.toInt(), context.dp(7).toFloat(), context.dp(5).toFloat()) }
-            }, LinearLayout.LayoutParams(w, tall)) else addView(Hole(context).apply {
-                part = null; addView(android.widget.FrameLayout(context).apply {
-                    addView(ImageView(context).apply { show(e, w, tall) }, android.widget.FrameLayout.LayoutParams(-1, -1))
-                    if (e.moves != null) addView(e.moves.invoke(context), android.widget.FrameLayout.LayoutParams(-1, -1))
-                    if (e.sign != null) addView(TextView(context).apply { text = e.sign; textSize = 11f; setTextColor(android.graphics.Color.WHITE); setPadding(context.dp(8), context.dp(3), context.dp(8), context.dp(3)); background = Look.rounded(0xC0101624.toInt(), context.dp(10).toFloat()) },
-                        android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = context.dp(8); marginEnd = context.dp(8); marginStart = context.dp(8) })
-                }, LinearLayout.LayoutParams(-1, -1))
-            }, LinearLayout.LayoutParams(w, tall))
-            fun line(s: String, size: Float, color: Int, most: Int = 1) = addView(TextView(context).apply { text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER; maxLines = most; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.dp(if (size > 13) 7 else 0) })
-            line(e.name, 14f, context.colorOf(android.R.attr.textColorPrimary), 2)
-            if (e.about != null) line(e.about, 12f, if (e.inUse) accent else context.colorOf(android.R.attr.textColorSecondary))
-            isClickable = true; setOnClickListener { e.open() }; mark(e)
-        }
-        /** Shows whether it is in use. */
-        private fun View.mark(e: Entry) {
-            isSelected = e.inUse; val h = (this as ViewGroup).getChildAt(0) as? Hole ?: return
-            if (e.inUse) h.ring(dp(3), context.colorOf(androidx.appcompat.R.attr.colorAccent)) else h.ring(dp(1), context.colorOf(android.R.attr.textColorPrimary) and 0x22FFFFFF)
-        }
-
-        /** One that was drawn before is there at once. The page does not wait for the others, as a wallpaper takes a moment to paint. */
-        fun ImageView.show(e: Entry, w: Int, tall: Int) {
-            val key = listOf(w, tall, e.key); keep = true; drawn[key]?.get()?.let { return setImageBitmap(it) }
-            val c = context.applicationContext
-            painter.execute { val b = drawn[key]?.get() ?: e.draw!!(w, tall).also { if (drawn.size > 90) drawn.clear(); if (keep) drawn[key] = SoftReference(it) }
-                main.post { setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } }
-        }
-
-        /** [worn]: which of its looks is in use, if one is. That is the one to be seen, too. */
-        fun theme(c: Context, s: ThemeSet, worn: Int?, open: () -> Unit) = s.looks[worn ?: 0].let { t -> Entry(t.name.ifEmpty { c.str(R.string.unnamed_theme) }, ThemePicture.sameness(c, t),
-            if (worn != null) c.str(R.string.theme_in_use) else if (t.author.isNotEmpty() && !s.own) c.str(R.string.theme_by, t.author) else null, worn != null, if (s.looks.size > 1) c.count(R.plurals.n_variants, s.looks.size) else null, draw = { w, h -> ThemePicture.draw(c.applicationContext, t, w, h, clear = true) }, open = open) }
-        /** One of the looks of a theme. */
-        fun variant(c: Context, s: ThemeSet, look: Int, chosen: Boolean, dark: Boolean?, open: () -> Unit) = s.looks[look].let { t -> Entry(name(c, s, look), ThemePicture.sameness(c, t, dark), inUse = chosen, kind = R.id.theme_variant, draw = { w, h -> ThemePicture.draw(c.applicationContext, t, w, h, clear = true, dark = dark) }, open = open) }
-        fun name(c: Context, s: ThemeSet, look: Int) = s.looks[look].variantName.ifEmpty { if (look == 0) c.str(R.string.variant_first) else c.str(R.string.unnamed_theme) }
-        private val painter = Executors.newSingleThreadExecutor(); private val main = Handler(Looper.getMainLooper())
-        private val drawn = ConcurrentHashMap<Any, SoftReference<Bitmap>>()
-        /** Whether anyone may still look at them. */
-        @Volatile private var keep = false
-        internal val kept get() = drawn.size
-        /**
-         * Android itself only lets go of them once memory is short, and together they take as much as a quarter of all that Mira needs. So they are gone a while
-         * after the user has left. Someone who only has a look at the home screen finds them there at once.
-         */
-        fun left() { main.removeCallbacks(gone); main.postDelayed(gone, STAY) }
-        fun entered() = main.removeCallbacks(gone)
-        private val gone = Runnable { keep = false; drawn.clear(); LiveTile.forget() }
-        internal const val STAY = 60_000L
+    /** One that was drawn before is there at once. The page does not wait for the others, as a wallpaper takes a moment to paint. */
+    fun ImageView.show(e: Entry, w: Int, tall: Int) {
+        val key = listOf(w, tall, e.key); keep = true; tag = key; drawn[key]?.get()?.let { return setImageBitmap(it) }
+        val c = context.applicationContext
+        painter.execute { val b = drawn[key]?.get() ?: e.draw!!(w, tall).also { if (drawn.size > 90) drawn.clear(); if (keep) drawn[key] = SoftReference(it) }
+            main.post { if (tag != key) return@post; setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } }
     }
-}
 
-/** The theme in use, with its picture at the start and its variants next to that: a tap on one puts it on. */
-class WornRow(c: Context, private val set: ThemeSet, private val look: Int, private val picture: (Int, Int) -> Bitmap, private val open: () -> Unit, private val wear: (Int) -> Unit) : Preference(c) {
-    init { layoutResource = R.layout.shelf; isSelectable = false }
-
-    override fun onBindViewHolder(h: PreferenceViewHolder) {
-        super.onBindViewHolder(h)
-        val box = h.itemView as ViewGroup; box.removeAllViews(); val c = context
-        val primary = c.colorOf(android.R.attr.textColorPrimary); val dim = c.colorOf(android.R.attr.textColorSecondary); val accent = c.colorOf(androidx.appcompat.R.attr.colorAccent)
-        val t = set.looks[look]; val w = c.dp(104); val tall = w * 16 / 9
-        fun line(s: String, size: Float, color: Int) = TextView(c).apply { text = s; textSize = size; setTextColor(color) }
-        box.addView(LinearLayout(c).apply {
-            id = R.id.theme_worn; setPadding(c.dp(12), c.dp(12), c.dp(12), c.dp(12)); background = Look.rounded(primary and 0x14FFFFFF, c.dp(22).toFloat())
-            addView(Hole(c).apply {
-                part = null; addView(ImageView(c).apply { with(Shelf) { show(Shelf.Entry("", "worn" to ThemePicture.sameness(c, t), draw = picture) { }, w, tall) } }, LinearLayout.LayoutParams(-1, -1))
-                contentDescription = c.str(R.string.theme_preview); isClickable = true; setOnClickListener { open() }
-            }, LinearLayout.LayoutParams(w, tall))
-            addView(LinearLayout(c).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(LinearLayout(c).apply {
-                    orientation = LinearLayout.VERTICAL; background = Look.pressable(0, c.dp(12).toFloat()); setPadding(c.dp(4), 0, c.dp(4), c.dp(4)); isClickable = true; setOnClickListener { open() }
-                    addView(line(c.str(R.string.theme_in_use), 13f, accent)); addView(line(t.name.ifEmpty { c.str(R.string.unnamed_theme) }, 20f, primary))
-                    if (t.author.isNotEmpty()) addView(line(c.str(R.string.theme_by, t.author), 14f, dim))
-                }, LinearLayout.LayoutParams(-1, -2))
-                if (set.looks.size > 1) addView(Lines(c).apply {
-                    set.looks.indices.forEach { i ->
-                        val on = i == look
-                        addView(chip(c, R.id.theme_variant, Shelf.name(c, set, i), on) { wear(i) })
-                    }
-                }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(8) })
-            }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = c.dp(12) })
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(8); bottomMargin = c.dp(8) })
-    }
+    /** One of the looks of a theme. */
+    fun variant(c: Context, s: ThemeSet, look: Int, chosen: Boolean, dark: Boolean?, open: () -> Unit) = s.looks[look].let { t -> Entry(name(c, s, look), ThemePicture.sameness(c, t, dark), inUse = chosen, kind = R.id.theme_variant, draw = { w, h -> ThemePicture.draw(c.applicationContext, t, w, h, clear = true, dark = dark) }, open = open) }
+    fun name(c: Context, s: ThemeSet, look: Int) = s.looks[look].variantName.ifEmpty { if (look == 0) c.str(R.string.variant_first) else c.str(R.string.unnamed_theme) }
+    private val painter = Executors.newSingleThreadExecutor(); private val main = Handler(Looper.getMainLooper())
+    private val drawn = ConcurrentHashMap<Any, SoftReference<Bitmap>>()
+    /** Whether anyone may still look at them. */
+    @Volatile private var keep = false
+    internal val kept get() = drawn.size
+    /**
+     * Android itself only lets go of them once memory is short, and together they take as much as a quarter of all that Mira needs. So they are gone a while
+     * after the user has left. Someone who only has a look at the home screen finds them there at once.
+     */
+    fun left() { main.removeCallbacks(gone); main.postDelayed(gone, STAY) }
+    fun entered() = main.removeCallbacks(gone)
+    private val gone = Runnable { keep = false; drawn.clear(); LiveTile.forget() }
+    internal const val STAY = 60_000L
 }
 
 /** One of a few to choose from, side by side. Nothing happens on a tap on the one that is [on] already. */

@@ -47,6 +47,7 @@ import app.miralauncher.service.Updated
 import app.miralauncher.service.Clock
 import app.miralauncher.service.Tongue
 import app.miralauncher.settings.GroupsActivity
+import app.miralauncher.settings.Mine
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.SettingsScreen
@@ -1068,11 +1069,11 @@ class LauncherActivity : AppCompatActivity() {
         }
         val back = pill(if (at == ELSEWHERE) android.R.string.cancel else R.string.back_to_settings, R.id.way_back, 0xF0232D4D.toInt()) {
             endPreview(); if (at == ELSEWHERE) return@pill
-            val to = Intent(this, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, if (page == TRIAL) "themes" else page).putExtra(SettingsScreen.EXTRA_AT, at)
-            if (tried == null) startActivity(to) else startActivities(arrayOf(to.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_TRIED, true)))
+            val to = Intent(this, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, if (page == TRIAL) "looks" else page).putExtra(SettingsScreen.EXTRA_AT, maxOf(at, 0))
+            if (tried == null || at == PICKER) startActivity(to) else startActivities(arrayOf(to.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_TRIED, true)))
         }
         wayBack = back
-        val on = if (tried != null) pill(R.string.theme_apply, R.id.way_on, 0xF0C06A2B.toInt()) { endPreview(); wear(tried) } else if (paper != null) pill(R.string.wallpaper_set, R.id.way_on, 0xF0C06A2B.toInt()) { askWhere(paper) } else null
+        val on = if (tried != null) pill(R.string.theme_apply, R.id.way_on, 0xF0C06A2B.toInt()) { endPreview(); wear(tried) } else if (paper != null) pill(R.string.wallpaper_set, R.id.way_on, 0xF0C06A2B.toInt()) { if (paper.live != null) alive(paper.live) else askWhere(paper) } else null
         wayBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; clipChildren = false; clipToPadding = false
             // Next to each other and equally high. Where they do not fit like that, they share the width and take a second line, and below each other where that is not enough.
@@ -1092,6 +1093,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         if (paper != null) {
             app.backdrop.away = true; val v = PaperView(this, paper.picture, paper.seen); stage = v; v.rested = { v.small()?.let(::standIn) }; root.addView(v, 0, FrameLayout.LayoutParams(MATCH, MATCH))
+            if (paper.live != null) film = LiveView(this, paper.live, app.backdrop).also { root.addView(it, 1, FrameLayout.LayoutParams(MATCH, MATCH)) }
             if (paper.loose) handle = PaperView.Handle(this, v).apply { contentDescription = str(R.string.wallpaper_move) }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         }
         if (tried != null && hangs != null) stage = FrameLayout(this).apply {
@@ -1112,6 +1114,10 @@ class LauncherActivity : AppCompatActivity() {
     private var wayBox: View? = null
     /** Stands in for the wallpaper of a theme that is being tried on: apps cannot bring the real one back. */
     private var stage: View? = null
+    /** What moves on that. */
+    private var film: View? = null
+    /** Android asks once whether Mira may be the live wallpaper. From then on, another one is there at once. */
+    private fun alive(w: Film.What) { Film.choose(this, w); endPreview(); if (Film.on(this)) return toast(str(R.string.wallpaper_done)); try { startActivity(Film.ask(this)) } catch (_: android.content.ActivityNotFoundException) { hung(false) } catch (_: SecurityException) { hung(false) } }
     /** Lies above the icons while the photo behind them can be moved. */
     private var handle: View? = null
 
@@ -1123,16 +1129,9 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun hang(paper: Paper.Trial, where: Int) {
         val v = stage as? PaperView ?: return; wayBox?.visibility = View.INVISIBLE; handle?.visibility = View.INVISIBLE
-        val home = WallpaperManager.FLAG_SYSTEM; val lock = WallpaperManager.FLAG_LOCK
-        // Only the home screen moves its wallpaper along with the pages.
-        val seen = v.seen; val at = movedTo(workspace.position); val b = paper.picture; val shape = maxOf(v.width, v.height) / minOf(v.width, v.height).toFloat(); val tall = Wallpapers.upright(this).second
-        fun part(at: Float?) = Wallpapers.part(b.width, b.height, seen, at, shape)
+        val seen = v.seen; val at = movedTo(workspace.position); val shape = maxOf(v.width, v.height) / minOf(v.width, v.height).toFloat(); val tall = Wallpapers.upright(this).second
         kotlin.concurrent.thread(name = "wallpaper") {
-            val done = try { if (!paper.loose) Paper.hang(app, b, where) else {
-                val still = part(null); val moving = part(at)
-                if (where and home == 0 || still == moving) Paper.hang(app, Wallpapers.cut(b, still, tall), where)
-                else (where and lock == 0 || Paper.hang(app, Wallpapers.cut(b, still, tall), lock)) and Paper.hang(app, Wallpapers.cut(b, moving, tall), home)
-            } } catch (_: RuntimeException) { false } catch (_: OutOfMemoryError) { false }
+            val done = Mine.hang(app, paper, seen, at, shape, tall, where); if (done && where and WallpaperManager.FLAG_SYSTEM != 0 && paper.key != null) Paper.call(app, paper.key)
             android.os.Handler(mainLooper).post {
                 Toast.makeText(app, app.str(if (done) R.string.wallpaper_done else R.string.theme_wallpaper_failed), Toast.LENGTH_SHORT).show()
                 if (isDestroyed || stage !== v) return@post
@@ -1153,7 +1152,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun endPreview() {
         if (wayBack == null) return
         app.backdrop.away = false; app.backdrop.stand(null)
-        root.removeView(wayBox); stage?.let(root::removeView); handle?.let(root::removeView); wayBack = null; wayBox = null; stage = null; handle = null; Paper.trying = null
+        root.removeView(wayBox); stage?.let(root::removeView); film?.let(root::removeView); film = null; handle?.let(root::removeView); wayBack = null; wayBox = null; stage = null; handle = null; Paper.trying = null
         // The end of a theme's trial makes everything anew by itself.
         val themes = Themes(app); if (themes.onTrial) Wall.stands(null) else standIn(null)
         themes.endTrial()
@@ -1845,6 +1844,8 @@ class LauncherActivity : AppCompatActivity() {
         const val PAPER = "wallpaper"
         /** Instead of how far the settings were scrolled: the picture came from another app. */
         const val ELSEWHERE = -1
+        /** A theme that is being tried on comes straight from among the others, rather than from its own page. */
+        const val PICKER = -2
         const val EXTRA_PREVIEW = "app.miralauncher.PREVIEW"
         const val EXTRA_AT = "app.miralauncher.AT"
     }

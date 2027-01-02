@@ -29,11 +29,15 @@ object Film {
     /** What is shown, or would be if Mira's live wallpaper were on. */
     fun now(c: Context): What {
         val s = try { word(c).takeIf { it.exists() }?.readText().orEmpty() } catch (_: IOException) { "" }
-        mine(c)?.takeIf { it.name == s }?.let { return What(null, it) }
+        all(c).firstOrNull { it.name == s }?.let { return What(null, it) }
         return What(s.takeIf { it in Scenery.ALL } ?: Wallpapers.MIRA, null)
     }
-    /** The one that the user has chosen last, even if another is shown now. */
-    fun mine(c: Context): File? = folder(c).listFiles()?.filter { it.name.startsWith(NAME) && !it.name.endsWith(STILL) && !it.name.endsWith(NEW) }?.maxByOrNull { it.name }
+    /** Those of the user, the newest first. */
+    fun all(c: Context): List<File> = folder(c).listFiles()?.filter { it.name.startsWith(NAME) && !it.name.endsWith(STILL) && !it.name.endsWith(NEW) && !it.name.endsWith(GONE) }.orEmpty().sortedByDescending { it.name }
+    /** Takes one of them out of the list. It can come [back] until the next [tidy]. */
+    fun drop(f: File) { for (x in listOf(f, still(f))) x.renameTo(File(x.path + GONE)) }
+    fun back(f: File) { for (x in listOf(f, still(f))) File(x.path + GONE).renameTo(x) }
+    fun tidy(c: Context) { folder(c).listFiles()?.filter { it.name.endsWith(GONE) }?.forEach { it.delete() } }
     /** What it begins with, for a small picture of it, for its colours, and to show while nothing is to move. */
     fun still(f: File) = File(f.path + STILL)
     /** Whether [f] is a video. Otherwise it is a picture that moves. */
@@ -53,7 +57,7 @@ object Film {
     class Still : IOException()
     class Large : IOException()
 
-    /** Keeps a copy of what is at [uri], and says where. The one before it goes, unless it is on the screen now: then it goes the next time. Not for the main thread. */
+    /** Keeps a copy of what is at [uri], and says where. Not for the main thread. */
     fun take(c: Context, uri: Uri): File {
         val type = c.contentResolver.getType(uri).orEmpty(); val video = type.startsWith("video/"); if (!video && Build.VERSION.SDK_INT < 28) throw Still()
         val to = folder(c); val f = File(to, NAME + System.currentTimeMillis() + (if (video) VIDEO else "")); val new = File(f.path + NEW)
@@ -63,8 +67,6 @@ object Film {
             val (_, tall) = Wallpapers.upright(c); val first = first(new, video, tall) ?: throw Still()
             still(f).writeBytes(Wallpapers.file(first, Bitmap.CompressFormat.JPEG, 92)); if (!new.renameTo(f)) throw IOException()
         } catch (e: Throwable) { new.delete(); still(f).delete(); throw e }
-        val shown = now(c).file
-        to.listFiles()?.filter { it.name.startsWith(NAME) && !it.name.startsWith(f.name) && (shown == null || !it.name.startsWith(shown.name)) }?.forEach { it.delete() }
         return f
     }
 
@@ -72,7 +74,7 @@ object Film {
         try { r.setDataSource(f.path); if (Build.VERSION.SDK_INT >= 27) r.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, tall, tall) else r.getFrameAtTime(0) } catch (_: RuntimeException) { null } finally { r.release() }
     } else if (Build.VERSION.SDK_INT >= 28 && ImageDecoder.decodeDrawable(ImageDecoder.createSource(f)) is AnimatedImageDrawable) BitmapFactory.decodeFile(f.path) else null
 
-    private const val NAME = "film"; private const val VIDEO = ".v"; private const val STILL = ".still"; private const val NEW = ".new"
+    private const val NAME = "film"; private const val VIDEO = ".v"; private const val STILL = ".still"; private const val NEW = ".new"; private const val GONE = ".gone"
     /** In bytes. */
     private const val MOST = 300L shl 20; private const val SPARE = 100L shl 20
 }

@@ -2,6 +2,7 @@ package app.miralauncher.backup
 
 import android.graphics.*
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.createBitmap
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -10,8 +11,9 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** Draws the wallpapers of Mira's own themes, in any size. A place counts from 0 to 1 both ways, a length in widths of a phone. The same one comes out the same each time. */
-internal class Scene(private val b: Bitmap, /** Without what [app.miralauncher.alive.Scenery] draws anew each time. */ private val moving: Boolean = false) {
-    private val c = Canvas(b); private val w = b.width.toFloat(); private val h = b.height.toFloat()
+internal class Scene private constructor(private val b: Bitmap, private val w: Float, private val h: Float, /** Without what [app.miralauncher.alive.Scenery] draws anew each time. */ private val moving: Boolean = false) {
+    constructor(b: Bitmap, moving: Boolean = false) : this(b, b.width.toFloat(), b.height.toFloat(), moving)
+    private val c = Canvas(b)
     /** The width of a phone, on a screen that is wider too. */
     private val u = unit(w, h)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
@@ -36,6 +38,11 @@ internal class Scene(private val b: Bitmap, /** Without what [app.miralauncher.a
         val r = Random(seed); val a = FloatArray(3) { r.nextFloat() * 2 * PI.toFloat() }; val wide = w / u
         return { x -> y + rise * u / h * (.6f * sin(a[0] + turns * 4.2f * x * wide) + .3f * sin(a[1] + turns * 8.7f * x * wide) + .1f * sin(a[2] + turns * 17f * x * wide)) }
     }
+    /** Mountains worn round by time, one peak beside the other. */
+    private fun peaks(seed: Int, y: Float, rise: Float): (Float) -> Float {
+        val r = Random(seed); val a = List(7) { Triple(r.nextFloat() * 6.28f, .5f + .6f * r.nextFloat(), (it + 1f).pow(-1.2f)) }; val wide = w / u
+        return { x -> y + rise * .5f * u * 2 / h * a.withIndex().sumOf { (i, f) -> (f.third * sin(f.first + 6.28f * (i + 1) * f.second * x * wide)).toDouble() }.toFloat() * .5f }
+    }
     /** A rough one, as mountains have. */
     private fun crags(seed: Int, y: Float, rise: Float): (Float) -> Float {
         val r = Random(seed); var a = floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()); var by = .5f
@@ -57,7 +64,7 @@ internal class Scene(private val b: Bitmap, /** Without what [app.miralauncher.a
 
     fun paint(name: String) { when (name) {
         Wallpapers.GLASS -> glass(); Wallpapers.INK -> ink(); Wallpapers.MIRA -> mira(); Wallpapers.AURORA -> aurora(); Wallpapers.DUNE -> dune(); Wallpapers.FOREST -> forest()
-        Wallpapers.BLOSSOM -> blossom(); Wallpapers.LAGOON -> lagoon(); Wallpapers.NEON -> neon(); Wallpapers.BLUEPRINT -> blueprint(); Wallpapers.RETRO -> retro(); else -> chalk()
+        Wallpapers.BLOSSOM -> blossom(); Wallpapers.LAGOON -> lagoon(); Wallpapers.NEON -> neon(); Wallpapers.BLUEPRINT -> blueprint(); Wallpapers.RETRO -> retro(); Wallpapers.RIDGE -> ridge(); else -> chalk()
     } }
 
     // ---- The first ones ----
@@ -89,7 +96,7 @@ internal class Scene(private val b: Bitmap, /** Without what [app.miralauncher.a
         fold(.72f, .4f, .05f, 5.2f, 2.9f, .36f, 0x80A468D8); fold(.9f, .3f, .06f, .9f, 3.1f, .36f, 0x90F4B187)
     }
     private fun ink() {
-        slope(0xFF14161C, 0xFF0B0C0F); hill(.72f, .1f, 0xFF101218); hill(.84f, .07f, 0xFF15181F); shine(.76f, .2f, .5f, 0x30E9E6DF); shine(.76f, .2f, .05f, 0xE0E9E6DF)
+        slope(0xFF14161C, 0xFF0B0C0F); hill(.72f, .1f, 0xFF101218); hill(.84f, .07f, 0xFF15181F); if (!moving) shine(.76f, .2f, .5f, 0x30E9E6DF); if (!moving) shine(.76f, .2f, .05f, 0xE0E9E6DF)
     }
 
     // ---- Chalk: white cliffs over a quiet sea ----
@@ -115,9 +122,9 @@ internal class Scene(private val b: Bitmap, /** Without what [app.miralauncher.a
         sky(0f to 0xFFF4F1EA, .4f to 0xFFF0EEE8, .66f to 0xFFE6EAEA); glow(.26f, .2f, .75f, 0xC0FFFFFF); disc(.26f, .2f, .085f, 0xFFFFFFFF)
         sky(0f to 0xFFD3DEE0, .35f to 0xFFC2D1D5, 1f to 0xFFAFC2C8, from = .64f)
         cliff(5, .3f, .13f, .648f, 0xFFEDEEEA, 0xFFD6DAD7, 0xFFCDD3BF); cliff(7, .5f, .26f, .667f, 0xFFF6F5F0, 0xFFD9DAD4, 0xFFC5CFB2); cliff(9, .74f, .46f, .705f, 0xFFFDFCF8, 0xFFDEDCD3, 0xFFB9C7A2)
-        val r = Random(3); repeat(46) { val y = .66f + .34f * r.nextFloat().pow(.8f); val x = r.nextFloat(); val l = .03f + .16f * r.nextFloat() * (y - .5f) * 2; line((-1).at(.16f + .3f * r.nextFloat()), .0025f + .004f * (y - .64f)); c.drawLine((x - l) * w, y * h, (x + l) * w, y * h, p) }
+        if (!moving) { val r = Random(3); repeat(46) { val y = .66f + .34f * r.nextFloat().pow(.8f); val x = r.nextFloat(); val l = .03f + .16f * r.nextFloat() * (y - .5f) * 2; line((-1).at(.16f + .3f * r.nextFloat()), .0025f + .004f * (y - .64f)); c.drawLine((x - l) * w, y * h, (x + l) * w, y * h, p) } }
         // The beach is chalk as well.
-        val shore = swell(12, .93f, .05f, .8f); line(0xB3FFFFFF.c(), .02f); c.drawPath(Path().apply { for (i in 0..120) { val x = i / 120f; val y = (shore(x) - .012f) * h; if (i == 0) moveTo(0f, y) else lineTo(x * w, y) } }, p)
+        val shore = shore(w, h); if (!moving) line(0xB3FFFFFF.c(), .02f); if (!moving) c.drawPath(Path().apply { for (i in 0..120) { val x = i / 120f; val y = (shore(x) - .012f) * h; if (i == 0) moveTo(0f, y) else lineTo(x * w, y) } }, p)
         land(shore, 0xFFE9E5DB, 0xFFDDD7CA)
     }
 
@@ -212,9 +219,8 @@ internal class Scene(private val b: Bitmap, /** Without what [app.miralauncher.a
 
     private fun dune() {
         sky(0f to 0xFFEFAE6C, .28f to 0xFFED975F, .52f to 0xFFDE7050); glow(.3f, .3f, .95f, 0x60FFDFA0); disc(.3f, .3f, .13f, 0xFFFFF1D0)
-        class Hill(val seed: Int, val y: Float, val rise: Float, val lit: Long, val lower: Long, val dark: Long, val crest: Float)
-        for (d in listOf(Hill(2, .5f, .1f, 0xFFE08A5C, 0xFFD27850, 0xFFC0684A, .7f), Hill(5, .59f, .17f, 0xFFDB7B4C, 0xFFC4623C, 0xFFA04A34, .34f), Hill(8, .72f, .2f, 0xFFCB6238, 0xFFAE4A2C, 0xFF7F3226, .74f), Hill(14, .87f, .18f, 0xFFB04A2B, 0xFF8E3823, 0xFF5E231D, .3f))) {
-            fun top(x: Float) = d.y - d.rise * u / h * (1 - abs(x - d.crest) / (if (x < d.crest) .75f else .6f)).coerceAtLeast(-.35f).let { if (it > 0) it.pow(1.35f) else it * .55f }
+        for ((n, d) in DUNES.withIndex()) {
+            fun top(x: Float) = dune(n, x, w, h)
             val a = land(::top, d.lit, d.lower, d.y + .2f)
             // Away from the sun, down a line that swings to and fro.
             within(a) { plain(-1); p.shader = LinearGradient(0f, top(d.crest) * h, 0f, (d.y + .26f) * h, d.dark.c(), d.dark.c().at(.35f), Shader.TileMode.CLAMP)
@@ -299,12 +305,9 @@ internal class Scene(private val b: Bitmap, /** Without what [app.miralauncher.a
         val left = (w / 2) % (g * 4); for (i in -4..(w / g).toInt() + 4) { line((-1).at(if (i % 4 == 0) .16f else .06f), .0016f); val x = left + i * g; c.drawLine(x, 0f, x, h, p) }
         for (i in 0..(h / g).toInt()) { line((-1).at(if (i % 4 == 0) .16f else .06f), .0016f); c.drawLine(0f, i * g, w, i * g, p) }
         fun pen(on: Float, wide: Float = .0034f, vararg dash: Float) { line((-1).at(on), wide); p.pathEffect = if (dash.isEmpty()) null else DashPathEffect(dash.map { it * u }.toFloatArray(), 0f) }
-        // A star, as an engineer would draw it: with compasses.
-        val cx = w / 2; val cy = h * .3f; val r = .27f * u; pen(.75f); c.drawCircle(cx, cy, r, p); pen(.4f, .0024f); c.drawCircle(cx, cy, r * 1.16f, p); c.drawCircle(cx, cy, r * .42f, p); c.drawCircle(cx, cy, r * .16f, p)
-        fun ray(n: Int, first: Double, far: Float, near: Float) = Path().apply { for (i in 0 until n * 2) { val a = first + PI * i / n; val q = if (i % 2 == 0) far else near; val x = cx + (q * cos(a)).toFloat(); val yy = cy + (q * sin(a)).toFloat(); if (i == 0) moveTo(x, yy) else lineTo(x, yy) }; close() }
-        pen(.55f, .0028f); c.drawPath(ray(4, PI / 4, r * .74f, r * .3f), p); pen(.95f, .0046f); val star = ray(4, -PI / 2, r, r * .2f); plain((-1).at(.07f)); c.drawPath(star, p); pen(.95f, .0046f); c.drawPath(star, p)
+        val cx = w / 2; val cy = h * .3f; val r = .27f * u
+        if (!moving) for (l in plan(w, h)) { if (l.fill > 0) { plain((-1).at(l.fill)); c.drawPath(l.path, p) }; pen(l.on, l.wide); c.drawPath(l.path, p) }
         pen(.45f, .0022f, .03f, .012f, .006f, .012f); c.drawLine(cx - r * 1.5f, cy, cx + r * 1.5f, cy, p); c.drawLine(cx, cy - r * 1.5f, cx, cy + r * 1.5f, p); for (s in intArrayOf(-1, 1)) c.drawLine(cx - r * .95f, cy - s * r * .95f, cx + r * .95f, cy + s * r * .95f, p)
-        for (i in 0 until 72) { val a = i * PI / 36; val q = r * if (i % 6 == 0) 1.24f else 1.2f; pen(.5f, .002f); c.drawLine(cx + (r * 1.16f * cos(a)).toFloat(), cy + (r * 1.16f * sin(a)).toFloat(), cx + (q * cos(a)).toFloat(), cy + (q * sin(a)).toFloat(), p) }
         // How wide and how high, between arrows.
         fun arrow(x1: Float, y1: Float, x2: Float, y2: Float) { pen(.6f, .0024f); c.drawLine(x1, y1, x2, y2, p); val d = .016f * u; val across = y1 == y2; for ((x, y, s) in listOf(Triple(x1, y1, 1), Triple(x2, y2, -1))) if (across) { c.drawLine(x, y, x + s * d, y - d * .4f, p); c.drawLine(x, y, x + s * d, y + d * .4f, p) } else { c.drawLine(x, y, x - d * .4f, y + s * d, p); c.drawLine(x, y, x + d * .4f, y + s * d, p) } }
         arrow(cx - r, cy + r * 1.62f, cx + r, cy + r * 1.62f); arrow(cx + r * 1.6f, cy - r, cx + r * 1.6f, cy + r); pen(.3f, .002f); for (s in intArrayOf(-1, 1)) { c.drawLine(cx + s * r, cy + r * .1f, cx + s * r, cy + r * 1.7f, p); c.drawLine(cx + r * .1f, cy + s * r, cx + r * 1.68f, cy + s * r, p) }
@@ -316,12 +319,15 @@ internal class Scene(private val b: Bitmap, /** Without what [app.miralauncher.a
 
     private fun retro() {
         plain(0xFFF6E9CF.c()); c.drawPaint(p); glow(.2f, .1f, 1.2f, 0x60FFF8E6)
-        val hues = longArrayOf(0xFFE4683F, 0xFFEF9145, 0xFFF4BC52, 0xFFF3DB98, 0xFF63A89C); val d = .078f * u
-        fun bow(cx: Float, cy: Float, r: Float, up: Boolean) { for ((i, k) in hues.withIndex()) { line(k.c(), .078f); p.strokeCap = Paint.Cap.BUTT; p.strokeWidth = d + 1; val q = r + (hues.size - 1 - i) * d; c.drawPath(Path().apply {
-            if (up) { moveTo(cx + q, -d); lineTo(cx + q, cy); arcTo(RectF(cx - q, cy - q, cx + q, cy + q), 0f, 90f); lineTo(-d, cy + q) }
-            else { moveTo(w + d, cy - q); lineTo(cx, cy - q); arcTo(RectF(cx - q, cy - q, cx + q, cy + q), 270f, -90f); lineTo(cx - q, h + d) } }, p) } }
-        bow(w * .36f, h * .2f, .16f * u, true); bow(w * .86f, h * .95f, .06f * u, false)
-        disc(.17f, .1f, .1f, 0xFFE4683F); val r = Random(2); repeat((1500 * w / u).toInt()) { plain((if (r.nextBoolean()) 0xFF7A3B2A else 0xFFFFFFFF).c().at(.05f + .06f * r.nextFloat())); c.drawCircle(r.nextFloat() * w, r.nextFloat() * h, .0016f * u, p) }
+        if (moving) return // All of it does, and lies below the grain.
+        bands(c, w, h, p) { 0f }; disc(.17f, .1f, .1f, 0xFFE4683F); grain(c, w, h, (1500 * w / u).toInt(), u)
+    }
+
+    // ---- Ridge: one range behind the other, after sunset ----
+
+    private fun ridge() {
+        sky(0f to 0xFF26224E, .35f to 0xFF965278, .55f to 0xFFF6966E, .7f to 0xFFFFCE96, 1f to 0xFFFFCE96); glow(.69f, .51f, .62f, 0x70FFD9A0, add = true)
+        for (i in RIDGES.indices) ridge(c, i, w, h, p, slopes(w, h)[i])
     }
 
     companion object {
@@ -330,5 +336,48 @@ internal class Scene(private val b: Bitmap, /** Without what [app.miralauncher.a
         fun mira(w: Float, h: Float) = (.0215f * unit(w, h)).let { s -> w * .5f - (2.32f - 1.68f) * 15 * s to h * .235f + 3 * s }
         /** How far down the ground of [neon] begins. */
         const val HORIZON = .6f
+
+        /** The edge of the beach of [chalk]. */
+        fun shore(w: Float, h: Float): (Float) -> Float = Scene(createBitmap(1, 1), w, h).swell(12, .93f, .05f, .8f)
+
+        internal class Dune(val seed: Int, val y: Float, val rise: Float, val lit: Long, val lower: Long, val dark: Long, val crest: Float)
+        /** From the furthest to the nearest. */
+        internal val DUNES = listOf(Dune(2, .5f, .1f, 0xFFE08A5C, 0xFFD27850, 0xFFC0684A, .7f), Dune(5, .59f, .17f, 0xFFDB7B4C, 0xFFC4623C, 0xFFA04A34, .34f), Dune(8, .72f, .2f, 0xFFCB6238, 0xFFAE4A2C, 0xFF7F3226, .74f), Dune(14, .87f, .18f, 0xFFB04A2B, 0xFF8E3823, 0xFF5E231D, .3f))
+        /** How far down the top of the dune [n] is at [x]. */
+        fun dune(n: Int, x: Float, w: Float, h: Float) = DUNES[n].let { d -> d.y - d.rise * unit(w, h) / h * (1 - abs(x - d.crest) / (if (x < d.crest) .75f else .6f)).coerceAtLeast(-.35f).let { if (it > 0) it.pow(1.35f) else it * .55f } }
+
+        /** A line of the drawing on [blueprint]: how bright it is, and how wide in widths of a phone. */
+        class Line(val path: Path, val on: Float, val wide: Float, val fill: Float = 0f)
+        /** A star, as an engineer would draw it: with compasses. In the order in which it is drawn. */
+        fun plan(w: Float, h: Float): List<Line> {
+            val u = unit(w, h); val cx = w / 2; val cy = h * .3f; val r = .27f * u
+            fun ring(q: Float) = Path().apply { addCircle(cx, cy, q, Path.Direction.CW) }
+            fun ray(n: Int, first: Double, far: Float, near: Float) = Path().apply { for (i in 0 until n * 2) { val a = first + PI * i / n; val q = if (i % 2 == 0) far else near; val x = cx + (q * cos(a)).toFloat(); val y = cy + (q * sin(a)).toFloat(); if (i == 0) moveTo(x, y) else lineTo(x, y) }; close() }
+            val marks = Path().apply { for (i in 0 until 72) { val a = i * PI / 36; val q = r * if (i % 6 == 0) 1.24f else 1.2f; moveTo(cx + (r * 1.16f * cos(a)).toFloat(), cy + (r * 1.16f * sin(a)).toFloat()); lineTo(cx + (q * cos(a)).toFloat(), cy + (q * sin(a)).toFloat()) } }
+            return listOf(Line(ring(r), .75f, .0034f), Line(ring(r * 1.16f), .4f, .0024f), Line(marks, .5f, .002f), Line(ring(r * .42f), .4f, .0024f), Line(ring(r * .16f), .4f, .0024f), Line(ray(4, PI / 4, r * .74f, r * .3f), .55f, .0028f), Line(ray(4, -PI / 2, r, r * .2f), .95f, .0046f, fill = .07f))
+        }
+
+        private val HUES = longArrayOf(0xFFE4683F, 0xFFEF9145, 0xFFF4BC52, 0xFFF3DB98, 0xFF63A89C)
+        /** The bands of [retro]. [off]: by how much of its width each of them is further out than it would be. Each lies on what is left of the one outside it, so there is no gap. */
+        fun bands(c: Canvas, w: Float, h: Float, p: Paint, off: (Int) -> Float) {
+            val u = unit(w, h); val d = .078f * u; p.shader = null; p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.BUTT; p.strokeJoin = Paint.Join.ROUND
+            fun bow(cx: Float, cy: Float, r: Float, up: Boolean, first: Int) { val path = Path()
+                for ((i, k) in HUES.withIndex()) { val out = r + (HUES.size - 1 - i) * d + d / 2 + d * off(first + i); val into = r + (HUES.size - 2 - i) * d + d / 2 + d * (if (i == HUES.size - 1) off(first + HUES.size) else off(first + i + 1))
+                    p.color = k.toInt(); p.strokeWidth = out - into + 1; val q = (out + into) / 2; path.rewind()
+                    if (up) { path.moveTo(cx + q, -d); path.lineTo(cx + q, cy); path.arcTo(RectF(cx - q, cy - q, cx + q, cy + q), 0f, 90f); path.lineTo(-d, cy + q) }
+                    else { path.moveTo(w + d, cy - q); path.lineTo(cx, cy - q); path.arcTo(RectF(cx - q, cy - q, cx + q, cy + q), 270f, -90f); path.lineTo(cx - q, h + d) }
+                    c.drawPath(path, p) } }
+            bow(w * .36f, h * .2f, .16f * u, true, 0); bow(w * .86f, h * .95f, .06f * u, false, 9); p.style = Paint.Style.FILL
+        }
+        /** As paper has it. */
+        fun grain(c: Canvas, w: Float, h: Float, n: Int, u: Float) { val p = Paint(Paint.ANTI_ALIAS_FLAG); val r = Random(2); repeat(n) { p.color = ColorUtils.setAlphaComponent(if (r.nextBoolean()) 0xFF7A3B2A.toInt() else -1, (255 * (.05f + .06f * r.nextFloat())).toInt()); c.drawCircle(r.nextFloat() * w, r.nextFloat() * h, .0016f * u, p) } }
+
+        internal class Ridge(val y: Float, val rise: Float, val seed: Int, val color: Long, val deep: Long)
+        internal val RIDGES = listOf(Ridge(.555f, .1f, 8, 0xFFAA6882, 0xFFC47A98), Ridge(.632f, .11f, 4, 0xFF784A70, 0xFF925C86), Ridge(.726f, .12f, 5, 0xFF4A325A, 0xFF644470), Ridge(.838f, .11f, 6, 0xFF221A36, 0xFF3C2C4C))
+        /** Everything below the tops of each. */
+        fun slopes(w: Float, h: Float): List<Path> { val s = Scene(createBitmap(1, 1), w, h); return RIDGES.map { s.below(s.peaks(it.seed, it.y, it.rise)) } }
+        fun ridge(c: Canvas, i: Int, w: Float, h: Float, p: Paint, slope: Path) {
+            val d = RIDGES[i]; p.style = Paint.Style.FILL; p.color = -1; p.shader = LinearGradient(0f, (d.y - d.rise / 2) * h, 0f, (d.y + .24f) * h, d.color.toInt(), d.deep.toInt(), Shader.TileMode.CLAMP); c.drawPath(slope, p); p.shader = null
+        }
     }
 }

@@ -146,16 +146,15 @@ class LauncherTest {
     @Test fun previewsShowTheWallpaper() {
         val green = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF10B040.toInt()) }
         android.app.WallpaperManager.getInstance(ins.targetContext).setBitmap(green)
-        // Mira's own themes bring a wallpaper; the one saved here has none, and lies above them.
-        onMain { app.prefs[P.dockColor] = 0; Themes(app).run { all().keys.forEach(::drop); keep(ThemeFile.current(app, "Mine")) } }
+        onMain { app.prefs[P.dockColor] = 0 }
         val dir = java.io.File(ins.targetContext.filesDir, "pictures").apply { mkdirs() }
-        // Small enough for the first of the themes to be on screen without scrolling, on every Android.
+        // Small enough for the picture to be on screen without scrolling, on every Android.
         val normal = Regex("\\d+").findAll(device.executeShellCommand("wm density")).last().value.toInt(); device.executeShellCommand("wm density ${normal * 3 / 4}")
         try {
-        for (page in listOf("dock", "themes")) {
+        for (page in listOf("dock")) {
             ins.targetContext.startActivity(Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             see(By.text(text(Page.TITLES.getValue(page)))); device.waitForIdle()
-            val hole = on(if (page == "dock") By.res(ins.targetContext.packageName, "sample") else By.res(ins.targetContext.packageName, "theme_card").hasDescendant(By.text("Mine"))) { it.visibleBounds }
+            val hole = on(By.res(ins.targetContext.packageName, "sample")) { it.visibleBounds }
             fun share(name: String): Float {
                 val b = ins.uiAutomation.takeScreenshot()!!.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
                 java.io.File(dir, "wallpaper-$name.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
@@ -208,8 +207,10 @@ class LauncherTest {
         fun lock() = m.getWallpaperId(android.app.WallpaperManager.FLAG_LOCK)
         fun set(where: Int) {
             ins.targetContext.startActivity(Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, LauncherActivity.PAPER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-            see(By.text(text(R.string.wallpaper_photo))); tap(By.res(ins.targetContext.packageName, "theme_card")); tap(By.text(text(R.string.wallpaper_set))); tap(By.text(text(where)))
-            assertTrue("the look did not end", device.wait(Until.gone(By.text(text(R.string.wallpaper_set))), LONG))
+            see(By.text(text(R.string.wallpaper_set))); device.waitForIdle(); val was = home() to lock()
+            // One that moves is put on by Android itself.
+            device.findObject(By.res(ins.targetContext.packageName, "pick_moves"))?.let { if (it.isChecked) { it.click(); device.waitForIdle() } }
+            tap(By.text(text(R.string.wallpaper_set))); tap(By.text(text(where))); for (i in 1..60) { if (home() to lock() != was) break; Thread.sleep(500) }; Thread.sleep(1000)
         }
         var h0 = home(); var l0 = lock(); set(R.string.wallpaper_lock); assertEquals("the home screen keeps its own", h0, home()); assertNotEquals(l0, lock())
         h0 = home(); l0 = lock(); set(R.string.page_home); assertNotEquals(h0, home()); assertEquals("the lock screen keeps its own", l0, lock())

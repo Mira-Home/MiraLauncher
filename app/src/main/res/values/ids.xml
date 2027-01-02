@@ -87,4 +87,16 @@
     <item name="color_lighter" type="id" />
     <item name="color_darker" type="id" />
     <item name="sample_tabs" type="id" />
+    <item name="pick_table" type="id" />
+    <item name="pick_name" type="id" />
+    <item name="pick_line" type="id" />
+    <item name="pick_use" type="id" />
+    <item name="pick_body" type="id" />
+    <item name="pick_strip" type="id" />
+    <item name="pick_all" type="id" />
+    <item name="pick_parts" type="id" />
+    <item name="pick_moves" type="id" />
+    <item name="pick_remove" type="id" />
+    <item name="pick_home" type="id" />
+    <item name="pick_lock" type="id" />
 </resources>

@@ -41,6 +41,7 @@ class Scenery(private val name: String, private val w: Int, private val h: Int) 
         if (more > 0) net(c, t) else c.drawBitmap(base, 0f, 0f, null)
         when (name) {
             Wallpapers.MIRA -> { stars(c, t); star(c, t) }; Wallpapers.AURORA -> { water(c, t); stars(c, t) }; Wallpapers.FOREST -> { mist(c, t); flies(c, t) }
+            Wallpapers.INK -> lamp(c, t); Wallpapers.CHALK -> { sky(c, t); sea(c, t) }; Wallpapers.DUNE -> wind(c, t); Wallpapers.BLUEPRINT -> pen(c, t); Wallpapers.RETRO -> bands(c, t); Wallpapers.RIDGE -> haze(c, t)
             Wallpapers.BLOSSOM -> petals(c, t); Wallpapers.NEON -> { stars(c, t); grid(c, t) }
         }
     }
@@ -137,9 +138,89 @@ class Scenery(private val name: String, private val w: Int, private val h: Int) 
         p.style = Paint.Style.FILL
     }
 
+    // ---- Ink, Chalk, Dune, Blueprint, Retro and Ridge ----
+
+    /** As [Scene] paints it, but around the middle of nothing, to be put anywhere. */
+    private fun shine(r: Float) = RadialGradient(0f, 0f, r, intArrayOf(0xFFE9E6DF.toInt(), 0x55E9E6DF, 0x00E9E6DF), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
+    private val wideShine by lazy { shine(.5f * maxOf(w, h / 2)) }; private val smallShine by lazy { shine(.05f * maxOf(w, h / 2)) }
+    /** The light glides through the dark, slowly enough to be overlooked. */
+    private fun lamp(c: Canvas, t: Float) {
+        val x = (.76f - .3f * (1 - cos(t * .11f))) * w; val y = (.2f + .07f * sin(t * .17f)) * h; val m = maxOf(w, h / 2); p.style = Paint.Style.FILL; p.xfermode = null
+        c.save(); c.translate(x, y); p.color = -1; p.alpha = (0x30 * (1 + .25f * sin(t * .4f))).toInt(); p.shader = wideShine; c.drawCircle(0f, 0f, .5f * m, p); p.alpha = 0xE0; p.shader = smallShine; c.drawCircle(0f, 0f, .05f * m, p); c.restore(); p.shader = null; p.alpha = 255
+    }
+
+    private val fair by lazy { some(23, 9) }
+    /** Clouds so thin that they are little more than a change of the light. */
+    private fun sky(c: Canvas, t: Float) { for (s in fair) { val x = (s.x + t * .008f * s.pace) % 1f * 1.9f - .45f; val y = .06f + .42f * s.y; val r = .22f + .2f * s.size
+        spot(c, x * w, y * h + u * .03f, u * r, u * r * .24f, 0xFFB9C9CF.toInt(), .3f); spot(c, x * w, y * h, u * r * .9f, u * r * .22f, -1, .85f) } }
+    private val glints by lazy { some(3, 60) }
+    private val edge by lazy { Scene.shore(w.toFloat(), h.toFloat()).let { f -> FloatArray(81) { f(it / 80f) } } }; private val foam = Path()
+    /** Light on the water, and waves that run up the beach and back. */
+    private fun sea(c: Canvas, t: Float) {
+        p.shader = null; p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
+        for (s in glints) { val y = .67f + .23f * s.y.pow(.8f); val l = .03f + .16f * s.size * (y - .5f) * 2; val x = s.x + .03f * sin(s.at + t * .3f * s.pace); val on = .5f + .5f * sin(s.at * 3 + t * .8f * s.pace)
+            p.color = Color.argb((255 * (.05f + .42f * on)).toInt(), 255, 255, 255); p.strokeWidth = u * (.0025f + .004f * (y - .64f)); c.drawLine((x - l) * w, y * h, (x + l) * w, y * h, p) }
+        // One wave comes while the last one goes.
+        for (k in 0..1) { val f = (t / 7f + k * .5f) % 1f; val out = .05f * (1 - f).pow(2); foam.rewind()
+            for (i in edge.indices) { val y = (edge[i] - .006f - out - .003f * sin(i * .33f + t * .5f + k * 3)) * h; if (i == 0) foam.moveTo(0f, y) else foam.lineTo(i * w / 80f, y) }
+            p.color = Color.argb((190 * rise(0f, .35f, f) * (1 - rise(.75f, 1f, f))).toInt(), 255, 255, 255); p.strokeWidth = u * (.008f + .012f * f); c.drawPath(foam, p) }
+        p.style = Paint.Style.FILL; p.strokeCap = Paint.Cap.BUTT
+    }
+
+    private val sand by lazy { some(31, 90) }
+    /** It blows off the tops of the dunes, and along the nearest ones as a veil. */
+    private fun wind(c: Canvas, t: Float) {
+        for (s in clouds) { val x = (s.x + t * .016f * s.pace) % 1f * 1.9f - .45f; spot(c, x * w, (.55f + .4f * s.y) * h, u * (.38f + .25f * s.size), u * (.035f + .035f * s.size), 0xFFFFC890.toInt(), .26f) }
+        p.shader = null; p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
+        for (s in sand) { val n = (s.at * 7).toInt() % 4; val near = .5f + n * .22f; val f = (s.y + t * .09f * s.pace) % 1f; val x = s.x * 1.1f - .1f + .3f * f; val gust = .55f + .45f * sin(t * .35f + s.x * 4)
+            val y = Scene.dune(n, x, w.toFloat(), h.toFloat()) * h - u * near * (.004f + .06f * s.size * f + .006f * sin(s.at + t * 1.4f)); val on = rise(0f, .2f, f) * (1 - rise(.45f, 1f, f)) * gust
+            p.color = Color.argb((210 * on).toInt(), 0xFF, 0xE2, 0xB8); p.strokeWidth = u * .0026f * near * 1.4f; val l = u * near * (.012f + .03f * s.size); c.drawLine(x * w - l, y + l * .12f, x * w, y, p) }
+        p.style = Paint.Style.FILL; p.strokeCap = Paint.Cap.BUTT
+    }
+
+    private class Stroke(val line: Scene.Companion.Line, val parts: List<android.graphics.PathMeasure>, val long: Float)
+    private val plan by lazy { Scene.plan(w.toFloat(), h.toFloat()).map { l -> val m = android.graphics.PathMeasure(l.path, false); val all = ArrayList<android.graphics.PathMeasure>()
+        // The marks are many short lines, which appear together.
+        if (l.path.let { m.nextContour() }) Stroke(l, emptyList(), 0f) else { all += android.graphics.PathMeasure(l.path, false); Stroke(l, all, all[0].length) } } }
+    private val part = Path(); private val tip = FloatArray(2)
+    /** The star is drawn, stands there for a while, and fades for the next one. */
+    private fun pen(c: Canvas, t: Float) {
+        // It begins as the finished drawing that people know.
+        val at = (t + ROUND - 9) % ROUND; val fade = 1 - rise(ROUND - 3, ROUND, at); val x = at / DRAWN * plan.size; p.shader = null; p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND
+        for ((i, s) in plan.withIndex()) { val f = rise(0f, 1f, x - i); if (f <= 0) continue; val l = s.line; val on = l.on * fade
+            if (l.fill > 0) { p.style = Paint.Style.FILL; p.color = Color.argb((255 * l.fill * fade * f).toInt(), 255, 255, 255); c.drawPath(l.path, p) }
+            p.style = Paint.Style.STROKE; p.strokeWidth = l.wide * u; p.color = Color.argb((255 * on * if (s.parts.isEmpty()) f else 1f).toInt(), 255, 255, 255)
+            if (f >= 1 || s.parts.isEmpty()) { c.drawPath(l.path, p); continue }
+            part.rewind(); s.parts[0].getSegment(0f, s.long * f, part, true); c.drawPath(part, p)
+            s.parts[0].getPosTan(s.long * f, tip, null); p.style = Paint.Style.FILL; spot(c, tip[0], tip[1], u * .035f, u * .035f, -1, .8f) }
+        // A light runs along one line after the other while there is nothing left to draw.
+        p.style = Paint.Style.FILL; val lines = plan.filter { it.parts.isNotEmpty() }
+        if (at > DRAWN && lines.isNotEmpty()) { val n = (at - DRAWN) / 2.5f; val s = lines[n.toInt() % lines.size]; val f = n % 1; s.parts[0].getPosTan(s.long * f, tip, null); spot(c, tip[0], tip[1], u * .045f, u * .045f, -1, .85f * sin(f * 3.1416f) * fade) }
+        p.strokeCap = Paint.Cap.BUTT; p.alpha = 255
+    }
+
+    /** A piece of paper that is laid over the picture again and again. */
+    private val paper by lazy { val a = (u * .5f).toInt().coerceAtLeast(1); val b = createBitmap(a, a); Scene.grain(Canvas(b), a.toFloat(), a.toFloat(), (1500 * .25f * u / h * 1f).toInt(), u); Paint().apply { shader = android.graphics.BitmapShader(b, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) } }
+    /** They grow wider and narrower, one after the other, as if something ran along below them. */
+    private fun bands(c: Canvas, t: Float) {
+        p.xfermode = null; Scene.bands(c, w.toFloat(), h.toFloat(), p) { .26f * sin(t * .5f - it * .9f) * rise(0f, 6f, t) }
+        p.style = Paint.Style.FILL; p.color = 0xFFE4683F.toInt(); val (x, y) = .17f * w + .012f * u * sin(t * .23f) to .1f * h + .02f * u * sin(t * .31f); c.drawCircle(x, y, u * (.1f + .004f * sin(t * .5f)), p); c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paper)
+    }
+
+    private val slopes by lazy { Scene.slopes(w.toFloat(), h.toFloat()) }; private val banks by lazy { some(41, 5).let { a -> List(3) { k -> a.map { s -> Spark((s.x + k * .37f) % 1f, s.y, s.size, s.at, s.pace * (.7f + .35f * k)) } } } }
+    /** It hangs between the ranges, and the nearer one always hides what is behind it. */
+    private fun haze(c: Canvas, t: Float) {
+        for (k in 0..2) { val d = Scene.RIDGES[k + 1]
+            for (s in banks[k]) { val x = (s.x + t * .02f * s.pace) % 1f * 1.9f - .45f; spot(c, x * w, (d.y - .012f + .03f * s.y) * h, u * (.42f + .3f * s.size), u * (.05f + .035f * s.size), HAZE[k], .42f + .1f * sin(s.at + t * .6f)) }
+            p.xfermode = null; for (i in k + 1..3) if (i == k + 1) Scene.ridge(c, i, w.toFloat(), h.toFloat(), p, slopes[i]) }
+    }
+
     companion object {
-        /** Those that have something to move, in the order of the themes. */
-        val ALL = listOf(Wallpapers.GLASS, Wallpapers.MIRA, Wallpapers.AURORA, Wallpapers.FOREST, Wallpapers.BLOSSOM, Wallpapers.LAGOON, Wallpapers.NEON)
+        /** Seconds until the star on Blueprint is drawn, and until it begins anew. */
+        private const val DRAWN = 12f; private const val ROUND = 36f
+        private val HAZE = intArrayOf(0xFFFFC7A6.toInt(), 0xFFE0A0B4.toInt(), 0xFF9C78A6.toInt())
+        /** Mira's own, in the order of the themes. All of them have something to move. */
+        val ALL = listOf(Wallpapers.GLASS, Wallpapers.INK, Wallpapers.CHALK, Wallpapers.MIRA, Wallpapers.AURORA, Wallpapers.DUNE, Wallpapers.RIDGE, Wallpapers.FOREST, Wallpapers.BLOSSOM, Wallpapers.LAGOON, Wallpapers.NEON, Wallpapers.BLUEPRINT, Wallpapers.RETRO)
         internal const val ACROSS = 60; internal const val DOWN = 100
         /** Less wide than this, in points, is small. */
         private const val SMALL = 400

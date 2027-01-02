@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
 
 /** Where a picture is placed behind the frame that it is for: the shape of an [icon], or the screen. */
 @SuppressLint("ViewConstructor")
-class FitPage(c: Context, private val fit: Fit, private val icon: Boolean, private val use: () -> Unit) : LinearLayout(c) {
+class FitPage(c: Context, private val fit: Fit, private val icon: Boolean, private val words: Int = R.string.use_icon, private val use: () -> Unit) : LinearLayout(c) {
     private val app = App.of(c)
     private val ink = c.colorOf(android.R.attr.textColorPrimary); private val dim = c.colorOf(android.R.attr.textColorSecondary); private val accent = c.colorOf(androidx.appcompat.R.attr.colorAccent)
     private val usual = app.prefs.shape(P.iconShape)
@@ -70,7 +70,7 @@ class FitPage(c: Context, private val fit: Fit, private val icon: Boolean, priva
             override fun onStartTrackingTouch(s: SeekBar) {}
             override fun onStopTrackingTouch(s: SeekBar) {}
         })
-        val done = c.pill(c.str(if (icon) R.string.use_icon else R.string.fit_next), main = true) { isEnabled = false; use() }.apply { id = R.id.fit_use }
+        val done = c.pill(c.str(words), main = true) { isEnabled = false; use() }.apply { id = R.id.fit_use }
         if (low) {
             addView(stage, LayoutParams(0, -1, 1f))
             addView(LinearLayout(c).apply { orientation = VERTICAL; addView(ScrollView(c).apply { addView(rows) }, LayoutParams(-1, 0, 1f)); addView(done, LayoutParams(-1, -2).apply { setMargins(c.dp(20), c.dp(8), c.dp(20), c.dp(12)) }) }, LayoutParams(0, -1, 1f))
@@ -180,7 +180,6 @@ class FitView(c: Context, private val fit: Fit, shape: String?, private val move
     private val at = RectF(); private val path = Path(); private var home: Bitmap? = null; private var turn = 0
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textAlign = Paint.Align.CENTER }
 
     init { isFocusable = true; contentDescription = c.str(if (shape == null) R.string.wallpaper_move else R.string.fit_move) }
 
@@ -201,7 +200,7 @@ class FitView(c: Context, private val fit: Fit, shape: String?, private val move
         val m = fit.place(at.width(), at.centerX(), at.centerY(), shown.width / fit.picture.width.toFloat()); c.save(); c.clipRect(0, 0, width, height)
         paint.alpha = 92; c.drawBitmap(shown, m, paint); paint.alpha = 255
         c.save(); c.clipPath(path); c.drawColor(0x22808080); c.drawBitmap(shown, m, paint)
-        if (shape == null) if (lock) clock(c) else home?.let { c.drawBitmap(it, null, at, paint) }
+        if (shape == null) if (lock) LockFace.draw(context, c, at) else home?.let { c.drawBitmap(it, null, at, paint) }
         c.restore(); outline(c, 3f) { c.drawPath(path, line) }
         // So far do the layers of an icon reach.
         if (shape != null && !fit.open) { val more = at.width() * (Depth.WIDE - 1) / 2; val d = context.dp(1).toFloat(); line.pathEffect = DashPathEffect(floatArrayOf(7 * d, 5 * d), 0f)
@@ -210,12 +209,6 @@ class FitView(c: Context, private val fit: Fit, shape: String?, private val move
     }
     /** In white, with a dark rim that shows on white pictures and pages. */
     private inline fun outline(c: Canvas, wide: Float, draw: () -> Unit) { val d = resources.displayMetrics.density; line.color = 0x66000000; line.strokeWidth = (wide + 1.5f) * d; draw(); line.color = -1; line.strokeWidth = wide * d; draw() }
-
-    private fun clock(c: Canvas) {
-        val u = at.width() / 100; words.setShadowLayer(4 * u, 0f, u, 0x73000000); val now = java.util.Date(); val x = at.centerX()
-        words.textSize = 26 * u; c.drawText(android.text.format.DateFormat.getTimeFormat(context).format(now).filter { it.isDigit() || it in ":." }, x, at.top + 46 * u, words)
-        words.textSize = 6.4f * u; val day = android.text.format.DateUtils.formatDateTime(context, now.time, android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_NO_YEAR); c.drawText(day, x, at.top + 56 * u, words)
-    }
 
     private fun told() { invalidate(); moved() }
     private val larger = ScaleGestureDetector(c, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
@@ -235,4 +228,13 @@ class FitView(c: Context, private val fit: Fit, shape: String?, private val move
     }
 
     private companion object { const val LARGEST = 2048 }
+}
+
+/** The time and the day as most lock screens have them. */
+internal object LockFace {
+    fun draw(x: Context, c: Canvas, at: RectF) {
+        val u = at.width() / 100; val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textAlign = Paint.Align.CENTER; setShadowLayer(4 * u, 0f, u, 0x73000000) }; val now = java.util.Date()
+        words.textSize = 26 * u; c.drawText(android.text.format.DateFormat.getTimeFormat(x).format(now).filter { it.isDigit() || it in ":." }, at.centerX(), at.top + 46 * u, words)
+        words.textSize = 6.4f * u; val day = android.text.format.DateUtils.formatDateTime(x, now.time, android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_NO_YEAR); c.drawText(day, at.centerX(), at.top + 56 * u, words)
+    }
 }

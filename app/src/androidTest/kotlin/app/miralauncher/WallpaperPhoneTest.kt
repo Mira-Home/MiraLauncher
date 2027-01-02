@@ -34,6 +34,7 @@ import app.miralauncher.backup.Themes
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.P
 import app.miralauncher.service.ActionService
+import app.miralauncher.settings.PickActivity
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
@@ -213,21 +214,16 @@ class WallpaperPhoneTest {
         assertEquals("nothing is hung for that", was, m.getWallpaperId(WallpaperManager.FLAG_SYSTEM)); assertFalse(Film.on(app))
     }
 
-    /** Those that move do so in the list as well. */
-    @Test fun theListOfWallpapersMoves() = withAnimations {
+    /** The one that is looked at moves before it is put on. */
+    @Test fun theOneInTheMiddleMoves() = withAnimations {
         assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
-        app.startActivity(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        assertTrue(device.wait(Until.hasObject(By.pkg(app.packageName).depth(0)), 15_000)); device.waitForIdle()
-        fun list(v: View): RecyclerView? = if (v is RecyclerView) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { list(g.getChildAt(it)) } }
-        val rows = onMain { list(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single { it is SettingsScreen }.window.decorView)!! }
-        fun to(n: Int) { onMain { (rows.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(n, 0) }; device.waitForIdle() }
-        // Asked of the page itself: what Android tells of a page that has just been scrolled can be of a moment ago.
-        val words = app.str(R.string.wallpaper_moving); fun said(v: View): Boolean = (v as? TextView)?.text?.toString() == words || v is ViewGroup && (0 until v.childCount).any { said(v.getChildAt(it)) }
-        val n = (0 until onMain { rows.adapter!!.itemCount }).firstOrNull { to(it); onMain { said(rows) } }; if (n == null) screen("failed-tiles"); to(n!! + 1); Thread.sleep(4000)
-        // Whatever the size of the screen, some of them are in this part of it.
-        fun part(a: Bitmap, b: Bitmap) = moved(a, b, a.height / 4, a.height * 9 / 10)
-        val a = screen("tiles"); Thread.sleep(1500); val runs = part(a, screen("tiles-later")); assertTrue("they do not move: $runs", runs > .01f)
-        device.executeShellCommand("settings put global animator_duration_scale 0"); Thread.sleep(2500); val b = screen("tiles-calm"); Thread.sleep(1500); val calm = part(b, screen("tiles-calm-later")); assertTrue("they move although animations are off: $calm", calm < .003f)
+        app.startActivity(PickActivity.intent(app, walls = true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        assertTrue(device.wait(Until.hasObject(By.res(app.packageName, "pick_moves")), 15_000)); device.waitForIdle()
+        for (i in 0 until 20) { if (device.findObject(By.res(app.packageName, "pick_name"))?.text == app.str(R.string.theme_lagoon)) break; device.findObject(By.res(app.packageName, "pick_table")).swipe(androidx.test.uiautomator.Direction.LEFT, .5f); device.waitForIdle() }
+        assertEquals("swiping leads there", app.str(R.string.theme_lagoon), device.findObject(By.res(app.packageName, "pick_name")).text); Thread.sleep(3000)
+        fun part(a: Bitmap, b: Bitmap) = moved(a, b, a.height / 6, a.height / 2)
+        val a = screen("tiles"); Thread.sleep(1500); val runs = part(a, screen("tiles-later")); assertTrue("it does not move: $runs", runs > .01f)
+        device.executeShellCommand("settings put global animator_duration_scale 0"); Thread.sleep(2500); val b = screen("tiles-calm"); Thread.sleep(1500); val calm = part(b, screen("tiles-calm-later")); assertTrue("it moves although animations are off: $calm", calm < .003f)
     }
 
     /** Mira's own live wallpaper moves, stands still in battery saver, and shows another as soon as it is chosen. */

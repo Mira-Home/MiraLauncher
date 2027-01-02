@@ -48,7 +48,7 @@ object Paper {
     }
 
     /** What is being looked at behind the icons before it becomes the wallpaper. [loose]: a photo, of which a part can be chosen. */
-    class Trial(val picture: Bitmap, val loose: Boolean, /** The part that the user has chosen. */ val seen: android.graphics.RectF? = null)
+    class Trial(val picture: Bitmap, val loose: Boolean, /** The part that the user has chosen. */ val seen: android.graphics.RectF? = null, /** What moves, if it is to. Then [picture] is what that begins with. */ val live: Film.What? = null, /** What [PickActivity] knows it by. */ val key: String? = null)
     var trying: Trial? = null
 
     /** Makes this the wallpaper [where]: `FLAG_SYSTEM` is the home screen, `FLAG_LOCK` the lock screen. Not for the main thread. */
@@ -66,6 +66,10 @@ object Paper {
     private fun seen(c: Context, id: Int) = Seen.entries.firstOrNull { File(folder(c), "$id.$it").exists() }
     /** Whether glass could do with a picture of the wallpaper. [moves]: whether it moves along with the pages. Then a picture of the part that was there before is not enough. */
     fun unseen(c: Context, moves: Boolean): Boolean = present(c).let { id -> id != null && (!File(folder(c), "$id").exists() || moves && seen(c, id) == Seen.PART) }
+
+    /** Notes what [PickActivity] knows the present wallpaper by, and says so as long as it is still there. */
+    fun call(c: Context, key: String) { present(c)?.let { try { File(folder(c), "$it.of").writeText(key) } catch (_: java.io.IOException) { } } }
+    fun of(c: Context): String? = try { present(c)?.let { File(folder(c), "$it.of") }?.takeIf { it.exists() }?.readText() } catch (_: java.io.IOException) { null }
 
     /** The picture that is the wallpaper now, if Mira has it, and not only one taken of the screen. */
     fun copy(c: Context): ByteArray? = try { present(c)?.takeIf { seen(c, it) == null }?.let { File(folder(c), "$it") }?.takeIf { it.exists() }?.readBytes() } catch (_: java.io.IOException) { null }

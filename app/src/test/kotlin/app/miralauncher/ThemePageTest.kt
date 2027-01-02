@@ -24,6 +24,7 @@ import app.miralauncher.alive.Film
 import app.miralauncher.alive.LiveView
 import app.miralauncher.alive.MovingPaper
 import app.miralauncher.backup.Wallpapers
+import app.miralauncher.settings.PickActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.SettingsScreen
@@ -66,7 +67,8 @@ class ThemePageTest {
         /** Until nothing changes any more. */
         fun rest(): T { while (true) { val a = now; settle(); if (gone || a === now) return a } }
     }
-    private fun list(f: Here<SettingsScreen>.() -> Unit) = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { x -> Here(x).run { rest(); f() } }
+    private fun list(f: Here<PickActivity>.() -> Unit) = ActivityScenario.launch<PickActivity>(PickActivity.intent(app, walls = false)).use { x -> Here(x).run { rest(); f() } }
+    private fun settings(f: Here<SettingsScreen>.() -> Unit) = ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "themes")).use { x -> Here(x).run { rest(); f() } }
     private fun one(i: Intent, f: Here<ImportActivity>.() -> Unit) = ActivityScenario.launch<ImportActivity>(i.setClass(app, ImportActivity::class.java)).use { x -> Here(x).run { for (n in 0 until 100) { rest(); if (now.findViewById<View>(R.id.theme_picture) != null) break; Thread.sleep(20) }; f() } }
     private fun <T : Activity> Here<T>.tap(words: String) { now.tap(words); if (!gone) rest() }
     private fun Here<ImportActivity>.menu(words: Int) { now.menu(words); if (!gone) rest() }
@@ -75,7 +77,7 @@ class ThemePageTest {
     private fun kept(name: String) = Intent().putExtra(ImportActivity.EXTRA_THEME, themes.all().entries.single { it.value.name == name }.key)
     private fun file(t: ThemeSet) = Intent().setData(Uri.fromFile(File(app.cacheDir, "x.miratheme").apply { writeBytes(ThemeFile.write(t)) }))
     private fun ImportActivity.menu(): List<String> { val m = RoboMenu(this); onCreateOptionsMenu(m); return (0 until m.size()).map { "${m.getItem(it).title}" } }
-    private fun ImportActivity.menu(words: Int) { val m = RoboMenu(this); onCreateOptionsMenu(m); (0 until m.size()).map(m::getItem).first { "${it.title}" == s(words) }.let { (it as RoboMenuItem).click() }; settle() }
+    private fun Activity.menu(words: Int) { val m = RoboMenu(this); onCreateOptionsMenu(m); (0 until m.size()).map(m::getItem).first { "${it.title}" == s(words) }.let { (it as RoboMenuItem).click() }; settle() }
     private fun answer(vararg fields: Pair<Int, String>) { val d = ShadowDialog.getLatestDialog() as AlertDialog; for ((id, t) in fields) d.findViewById<EditText>(id)!!.setText(t); d.window!!.decorView.picture("theme-ask-${fields.size}"); d.getButton(DialogInterface.BUTTON_POSITIVE).performClick(); settle() }
     private fun shot(a: Activity) = (a.findViewById<ImageView>(R.id.theme_picture).drawable as android.graphics.drawable.BitmapDrawable).bitmap.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList() }
 
@@ -95,15 +97,16 @@ class ThemePageTest {
     }
 
     @Test fun variantsAreSwitchedOnThePage() {
-        list { drawn(now); now.picture("themes-none"); assertTrue(now.named(R.id.theme_worn).isEmpty()); assertEquals(1, now.named(R.id.theme_add).size)
-            val neon = now.named(R.id.theme_card).single { "Neon" in it.words() }; assertTrue("${neon.words()}", app.resources.getQuantityString(R.plurals.n_variants, 4, 4) in neon.words()); assertEquals("each theme once", themes.ready().size, now.named(R.id.theme_card).size) }
         val neon = themes.ready().first { it.id == "mira.neon" }; p[P.folderIconShape] = "HEXAGON"; themes.use(Choice(neon, 0, mine = listOf(P.folderIconShape)))
         list {
-            drawn(now); now.picture("themes-worn"); val row = now.named(R.id.theme_worn).single(); assertTrue(s(R.string.theme_in_use) in row.words())
-            fun chips() = now.named(R.id.theme_variant).map { it as TextView }
-            assertEquals(neon.looks.map { it.variantName }, chips().map { v -> "${v.text}" }); assertEquals(listOf(0), chips().indices.filter { chips()[it].isSelected })
-            tap(neon.looks[1].variantName); assertEquals("at once", neon.looks[1].settings[P.iconGlyph.key], p[P.iconGlyph]); assertEquals("what was ticked still is", "HEXAGON", p[P.folderIconShape]); assertEquals(listOf(1), chips().indices.filter { chips()[it].isSelected })
-            drawn(now); now.picture("themes-yellow"); assertTrue(themes.canUndo); tap(s(R.string.undo_theme)); assertTrue(now.named(R.id.theme_worn).isEmpty()); assertEquals(P.iconGlyph.default, p[P.iconGlyph])
+            drawn(now); now.picture("themes-worn"); assertEquals("the one in use is in the middle", "Neon", now.findViewById<TextView>(R.id.pick_name).text.toString())
+            fun use() = now.findViewById<TextView>(R.id.pick_use)
+            assertEquals(s(R.string.theme_in_use), use().text.toString()); assertFalse(use().isEnabled)
+            fun dots() = now.named(R.id.theme_variant)
+            assertEquals(neon.looks.map { it.variantName }, dots().map { v -> "${v.contentDescription}" }); assertEquals(listOf(0), dots().indices.filter { dots()[it].isSelected })
+            dots()[1].performClick(); rest(); assertEquals(listOf(1), dots().indices.filter { dots()[it].isSelected }); assertEquals("only looked at so far", neon.looks[0].settings[P.iconGlyph.key], p[P.iconGlyph]); assertTrue(use().isEnabled)
+            use().performClick(); rest(); assertEquals(neon.looks[1].settings[P.iconGlyph.key], p[P.iconGlyph]); assertEquals("what was ticked still is", "HEXAGON", p[P.folderIconShape]); assertFalse(use().isEnabled)
+            drawn(now); now.picture("themes-yellow"); assertTrue(themes.canUndo); now.menu(R.string.undo_theme); rest(); assertEquals(P.iconGlyph.default, p[P.iconGlyph])
         }
     }
 
@@ -143,7 +146,7 @@ class ThemePageTest {
         one(file(ThemeFile.read(app, """{"name":"Other","look":{"dock":{"radius":1}}}""".toByteArray()))) { tap(s(R.string.theme_keep)); assertTrue(gone) }; assertEquals(2, themes.all().size); assertEquals("only kept", 7, p[P.dockRadius])
     }
 
-    private fun save(f: (AlertDialog) -> Unit) = list { now.named(R.id.theme_add).single().performClick(); settle(); val d = ShadowDialog.getLatestDialog() as AlertDialog; d.findViewById<CheckBox>(R.id.theme_wallpaper)?.isChecked = false; f(d); d.getButton(DialogInterface.BUTTON_POSITIVE).performClick(); settle() }
+    private fun save(f: (AlertDialog) -> Unit) = list { now.menu(R.string.save_this_look); val d = ShadowDialog.getLatestDialog() as AlertDialog; d.findViewById<CheckBox>(R.id.theme_wallpaper)?.isChecked = false; f(d); d.getButton(DialogInterface.BUTTON_POSITIVE).performClick(); settle() }
 
     @Test fun aLookIsSavedAsAVariant() {
         p[P.dockRadius] = 3; save { d -> d.findViewById<EditText>(R.id.theme_name)!!.setText("Mine"); assertTrue("nothing to be a variant of", d.window!!.decorView.all().none { it is RadioButton }) }
@@ -182,10 +185,10 @@ class ThemePageTest {
                 // And so does the one that says that it is done, as it is one of the settings by then.
                 tap(s(R.string.theme_apply)); assertEquals(t.name, here, now.shades); assertEquals(t.name, ground, now.ground())
             }
-            list { assertEquals("the settings themselves: ${t.name}", if (ground == 0) null else here, now.shades) }
+            settings { assertEquals("the settings themselves: ${t.name}", if (ground == 0) null else here, now.shades) }
             themes.undo()
         }
-        assertTrue("$seen", seen.size >= 9); list { assertNull("and none of it stays", now.shades) }
+        assertTrue("$seen", seen.size >= 9); settings { assertNull("and none of it stays", now.shades) }
         // Symbols that are lost on this ground are no colour for a button: the tiles they are on have one.
         for ((id, c) in listOf("mira.blossom" to 0xFFD8648F, "mira.retro" to 0xFFD9552F, "mira.forest" to 0xFFDCEBDA)) one(ready(id)) { val a = now.shades!!.page.accent; val want = FloatArray(3).also { android.graphics.Color.colorToHSV(c.toInt(), it) }; val got = FloatArray(3).also { android.graphics.Color.colorToHSV(a, it) }; assertEquals("$id ${a.toUInt().toString(16)}", want[0], got[0], 8f); assertTrue(id, got[1] > .05f) }
         // Whoever wants the settings to be in Mira's colours sees them like that here, too.
@@ -232,7 +235,7 @@ class ThemePageTest {
     }
 
     @Test @Config(qualifiers = "ar-w320dp-h2600dp-xhdpi") fun itFitsTheOtherWayRound() {
-        themes.use(Choice(themes.ready().first { it.id == "mira.neon" }, 1)); list { drawn(now); now.picture("themes-ar"); val row = now.named(R.id.theme_worn).single(); val at = IntArray(2); for (v in now.named(R.id.theme_variant)) { v.getLocationInWindow(at); assertTrue(at[0] >= 0 && at[0] + v.width <= row.width + row.left + 100); assertEquals(1, (v as TextView).lineCount) } }
+        themes.use(Choice(themes.ready().first { it.id == "mira.neon" }, 1)); list { drawn(now); now.picture("themes-ar"); val at = IntArray(2); val all = now.named(R.id.theme_variant); assertEquals(4, all.size); val lefts = all.map { v -> v.getLocationInWindow(at); assertTrue(at[0] >= 0 && at[0] + v.width <= 640); at[0] }; assertEquals("the first is on the right", lefts.sortedDescending(), lefts) }
     }
 
     // ---- Wallpapers that move ----
@@ -260,7 +263,8 @@ class ThemePageTest {
             box(R.id.theme_wallpaper).performClick(); rest(); assertFalse("no wallpaper, nothing to move", box(R.id.theme_moves).isShown); assertFalse(s(R.string.theme_moves_about) in now.texts())
             box(R.id.theme_wallpaper).performClick(); rest(); assertTrue(box(R.id.theme_moves).isShown); box(R.id.theme_moves).performClick(); rest(); assertFalse(box(R.id.theme_moves).isChecked)
         }
-        one(ready("mira.retro")) { assertNull("this one has nothing that moves", box(R.id.theme_moves)); assertTrue(box(R.id.theme_wallpaper).isShown) }
+        themes.keep(ThemeFile.current(app, "Photo").copy(wallpaper = Wallpapers.file(android.graphics.Bitmap.createBitmap(90, 180, android.graphics.Bitmap.Config.ARGB_8888), android.graphics.Bitmap.CompressFormat.PNG, 100)))
+        one(kept("Photo")) { assertNull("this one has nothing that moves", box(R.id.theme_moves)); assertTrue(box(R.id.theme_wallpaper).isShown) }
     }
 
     @Test fun androidIsAskedOnce() {

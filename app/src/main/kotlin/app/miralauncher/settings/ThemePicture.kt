@@ -36,7 +36,7 @@ object ThemePicture {
     fun main(t: Theme): Int? = if (Build.VERSION.SDK_INT < 27) null else paper(t, 108, 192)?.let { android.app.WallpaperColors.fromBitmap(it).primaryColor.toArgb() }
 
     fun draw(c: Context, t: Theme, w: Int, h: Int, /** Without a wallpaper of its own, leaves the background open. */ clear: Boolean = false,
-        /** Off if the user does not want the theme's wallpaper. */ hang: Boolean = true, /** Icons that the user has chosen, which come first. */ own: List<ByteArray> = emptyList(), restyle: Boolean = false, /** As it is in the dark, or by day. Null: as it would be now. */ dark: Boolean? = null): Bitmap {
+        /** Off if the user does not want the theme's wallpaper. */ hang: Boolean = true, /** Icons that the user has chosen, which come first. */ own: List<ByteArray> = emptyList(), restyle: Boolean = false, /** As it is in the dark, or by day. Null: as it would be now. */ dark: Boolean? = null, /** Without the wallpaper itself, for a picture that lies on it. */ bare: Boolean = false, /** Only one icon, as large as it can be seen on a small picture. */ one: Boolean = false): Bitmap {
         val app = App.of(c); val all = Themes(app); val night = all.isDark(t, dark); val now = Prefs(c, all.then(t, night))
         fun <T : Any> get(p: Pref<T>): T = now[p]
         fun shape(p: Pref<String>): String = get(p).let { if (it == "PACK" || it == "CUSTOM") "DEFAULT" else it }
@@ -45,7 +45,7 @@ object ThemePicture {
         val tones = if (style == "NORMAL" && get(P.monochrome) && Support.themedIcons) app.icons.tones(night) else null
         val out = createBitmap(w, h); val v = Canvas(out); val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); val u = w / 100f
         val picture = if (hang) paper(t.half(night), w, h) else null
-        if (picture != null) {
+        if (bare) { } else if (picture != null) {
             val s = maxOf(w / picture.width.toFloat(), h / picture.height.toFloat()); val pw = picture.width * s; val ph = picture.height * s
             v.drawBitmap(picture, null, RectF((w - pw) / 2, (h - ph) / 2, (w + pw) / 2, (h + ph) / 2), paint)
         } else if (!clear) {
@@ -71,6 +71,7 @@ object ThemePicture {
                 else -> tones?.let { (t, i) -> IconStyle.glyph(b, null, null, path, t, i, Icons.SHADED) } ?: b }
             v.drawBitmap(done, x, y, null)
         }
+        if (one) { val s = (50 * u).toInt().coerceAtLeast(8); icon(0, (w - s) / 2f, (h - s) / 2f, s); return out }
         val gap = (w - 4 * size - 12 * u) / 3
         fun x(i: Int) = 6 * u + i * (size + gap)
         val bar = color(P.searchBarColor, "SEARCH_BAR")

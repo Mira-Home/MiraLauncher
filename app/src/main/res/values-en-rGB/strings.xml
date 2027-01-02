@@ -12,8 +12,8 @@
     <string name="gesture_rotate_ccw">Rotate counter-clockwise</string>
     <string name="label_color">Label colour</string>
     <string name="menu_using">Behaviour</string>
-    <string name="page_colours">Colours and themes</string>
-    <string name="page_colours_about">Themes, wallpaper colours, glass, dark mode</string>
+    <string name="page_colours">Colours and dark mode</string>
+    <string name="page_colours_about">Wallpaper colours, glass, theme studio</string>
     <string name="page_menu_about">What it shows, and its colour</string>
     <string name="page_help_about">Report a problem, Android versions, licence</string>
     <string name="behaviour">Behaviour</string>

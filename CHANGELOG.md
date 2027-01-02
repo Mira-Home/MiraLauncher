@@ -7,6 +7,12 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Added
 
+- Themes and wallpapers have a new page each. Swipe from one to the next, tap the one in the middle to see it on your home screen, or look at all of them at once.
+  Colors, glass and dark mode have moved to "Colors and dark mode".
+- Look at a theme in light and dark and in each of its variants before you use it. You can also leave out its colors, its icons or its wallpaper.
+- Your own photos, videos and GIFs stay among the wallpapers until you remove them. You can look at each with the home screen or the lock screen over it.
+- There is a new theme, Ridge: mountains at dusk.
+- All built-in wallpapers can move now. New are Ink, Chalk, Dune, Blueprint, Retro and Ridge. To have one stand still, turn off "Animate" below its name.
 - The layers of an icon move against each other while you drag it, and swing to rest where you let go. Icons can also pulse while you press them, which is off at first.
   Both are under Look and feel, Icons, Icon animations. They need an icon that its app or your icon pack made in layers, and no icon style from Mira.
 - You choose which part of a photo becomes your wallpaper: drag it behind a frame as large as your screen, zoom, turn it, and see it with the home screen or the lock screen

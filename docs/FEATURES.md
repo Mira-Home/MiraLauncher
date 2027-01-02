@@ -41,6 +41,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | Icon styles: one colour, with backgrounds in one or several colours, glass; glass panels | Unit tests |
 | Icon studio: background, symbol, relief, edge, texture and colour filter of all icons, with designs to start from, and undo | Unit tests |
 | Theme studio: everything about the look on one page, with a preview of your own apps, themes and random looks to start from, colour palettes, and undo; one colour for everything | Unit tests |
+| Themes: one after the other or all at once, in light and dark, with or without their colours, icons or wallpaper | Unit tests, and emulators |
 | Themes: save, switch, share, undo; Nova's `.novatheme` files | Unit tests, and read with the six themes that come with Nova 9 |
 | Themes with variants, versions, a dark side and an icon pack, in [a format that people can write](THEME_FORMAT.md) | Unit tests |
 | Dark mode, also in pure black | Always-on tested; sunset to sunrise: Unit tests; schedule and follow-system: Built; pure black: Unit tests |
@@ -64,7 +65,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | The temperature and picture from the widget of a weather app instead | Unit tests, and emulators with a widget of the newest Breezy Weather. Tried once with 50 widgets of 11 open-source weather apps |
 | Widgets on cards | Unit tests |
 | Choosing a wallpaper: built-in ones, a photo that you place in a frame (move, zoom, turn) and then see behind your icons, for the home screen, the lock screen or both | Unit tests, and emulators, which check what is on the screen and on the next page |
-| Mira's own live wallpaper: seven painted ones that move, which the themes bring along if wanted, a video, a GIF or WebP (Android 9 and newer) | Unit tests, and emulators for one that is painted; video and GIF: Built |
+| Mira's own live wallpaper: thirteen painted ones that move, which the themes bring along if wanted, a video, a GIF or WebP (Android 9 and newer) | Unit tests, and emulators for one that is painted; video and GIF: Built |
 | A picture of a wallpaper that Mira does not know, for glass (Android 13 and newer) | Unit tests, and emulators, which compare it with what is on the screen |
 | Wallpaper zoom (Android 11 and newer) | Tested on emulators, which ask Android whether the wallpaper is zoomed |
 | Landscape, with the dock at the right, at the left or along the bottom | Every screen is tested on its side, and turning the phone there and back |

@@ -53,7 +53,8 @@ class ThemeSet(val doc: JSONObject, val pictures: Map<String, ByteArray>, /** Th
 
 /** A theme together with what the user has ticked for it. */
 class Choice(val set: ThemeSet, /** Which of its looks. */ val look: Int = 0, /** Off for Mira's own, which are always there. */ val keep: Boolean = !set.own,
-    /** Settings of the user that stay. */ val mine: List<Pref<String>> = emptyList(), val restyle: Boolean? = null, val saveFirst: Boolean = false, val wallpaper: Boolean = false, /** Whether that is to move, where it can: see [Theme.moves]. */ val moves: Boolean = false, /** Which half is being looked at. Null: the one that would be on now. */ val dark: Boolean? = null) {
+    /** Settings of the user that stay. */ val mine: List<Pref<String>> = emptyList(), val restyle: Boolean? = null, val saveFirst: Boolean = false, val wallpaper: Boolean = false, /** Whether that is to move, where it can: see [Theme.moves]. */ val moves: Boolean = false, /** Which half is being looked at. Null: the one that would be on now. */ val dark: Boolean? = null, /** What the theme is not to change: any of [PARTS]. */ val leave: Set<String> = emptySet()) {
+    companion object { const val COLORS = "COLORS"; const val ICONS = "ICONS"; val PARTS = setOf(COLORS, ICONS) }
     val theme get() = set.looks[look]
 }
 
@@ -428,7 +429,7 @@ class Themes(private val app: App) {
         if (c.saveFirst) keep(current(app.str(R.string.look_before, name, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))), Paper.copy(app), Film.shown(app)))
         if (c.keep && c.set.file == null) keep(c.set)
         c.restyle?.let { app.prefs[P.styleOwnIcons] = it }
-        apply(with(c.theme, c.mine)) { put("id", c.set.id).put("variant", c.theme.variant).put("mine", JSONArray(c.mine.map { it.key })).put("hung", c.wallpaper).put("moves", c.wallpaper && c.moves && c.theme.moves) }
+        apply(with(c.theme, c.mine, c.leave)) { put("id", c.set.id).put("leave", JSONArray(c.leave)).put("variant", c.theme.variant).put("mine", JSONArray(c.mine.map { it.key })).put("hung", c.wallpaper).put("moves", c.wallpaper && c.moves && c.theme.moves) }
     }
 
     /** Makes the theme's picture the wallpaper of the home screen: the one of the half that is on. [moves]: as Mira's live wallpaper, if that is on. Not for the main thread. */
@@ -470,7 +471,7 @@ class Themes(private val app: App) {
     /** Has the home screen look the way it would. What was there before is noted in a file, in case Mira is ended meanwhile. */
     fun tryOn(c: Choice) {
         endTrial()
-        val was = app.prefs.snapshot(); val t = with(c.theme, c.mine); val then = then(t, c.dark) + (c.restyle?.let { mapOf(P.styleOwnIcons.key to it) } ?: emptyMap()) +
+        val was = app.prefs.snapshot(); val t = with(c.theme, c.mine, c.leave); val then = then(t, c.dark) + (c.restyle?.let { mapOf(P.styleOwnIcons.key to it) } ?: emptyMap()) +
             // The other half than the one for now.
             (isDark(t, c.dark).takeIf { it != isDark(t) }?.let { mapOf(P.nightMode.key to if (it) "ALWAYS" else "OFF") } ?: emptyMap())
         trial.writeText(JSONObject().apply { then.keys.forEach { k -> put(k, JSONArray(listOf(json(was[k])))) } }.toString())
@@ -549,10 +550,13 @@ class Themes(private val app: App) {
     /** Whether [t] has the widgets of other apps go with it, which is so unless it says otherwise. */
     fun dresses(t: Theme) = listOfNotNull(t, t.dark).any { (it.settings[P.widgetStyle.key] ?: "THEME") != "OWN" }
 
-    /** [t], but with the user's own choice for these. */
-    fun with(t: Theme, mine: List<Pref<String>>): Theme {
+    /** [t], but with the user's own choice for these, and without the parts that it is to [leave] alone. */
+    fun with(t: Theme, mine: List<Pref<String>>, leave: Set<String> = emptySet()): Theme {
         val m = (mine - P.widgetStyle).mapNotNull { p -> own(p)?.let { p.key to it } }
-        fun mix(s: Map<String, Any>) = (if (P.widgetStyle in mine) s - listOf(P.widgetStyle.key, P.widgetRadius.key) else mapOf(P.widgetStyle.key to "THEME") + s) + m
+        // What the theme in use has there stays as well, and not only what was there before it.
+        fun stays(k: String) = (if (ThemeWords.byKey[k]?.group?.startsWith("icon") == true) Choice.ICONS else Choice.COLORS) in leave
+        val now: Map<String, Any> = if (leave.isEmpty()) emptyMap() else app.prefs.snapshot().let { all -> earlier().keys.filter(::stays).mapNotNull { k -> all[k]?.let { k to it } }.toMap() }
+        fun mix(s: Map<String, Any>) = (if (P.widgetStyle in mine) s - listOf(P.widgetStyle.key, P.widgetRadius.key) else mapOf(P.widgetStyle.key to "THEME") + s).plus(m).filterKeys { !stays(it) } + now
         return t.copy(settings = mix(t.settings), dark = t.dark?.run { copy(settings = mix(settings)) })
     }
 
@@ -576,7 +580,7 @@ class Themes(private val app: App) {
         // The user may have another wallpaper by now, so only one that is new counts.
         fun differ(a: Theme?, b: Theme?) = a?.painted != b?.painted || !(a?.wallpaper contentEquals b?.wallpaper)
         val other = now == null || differ(now, t) || differ(now.dark ?: now, t.dark ?: t) || halves.hung
-        return Choice(set, look, keep = false, mine = (takes(t) + P.widgetStyle).filter { it.key in keys }, wallpaper = o?.optBoolean("hung") == true && other && t.hasWallpaper, moves = o?.optBoolean("moves") == true && Film.on(app))
+        return Choice(set, look, keep = false, mine = (takes(t) + P.widgetStyle).filter { it.key in keys }, wallpaper = o?.optBoolean("hung") == true && other && t.hasWallpaper, moves = o?.optBoolean("moves") == true && Film.on(app), leave = o?.optJSONArray("leave")?.let { a -> (0 until a.length()).mapTo(HashSet()) { a.getString(it) } }.orEmpty())
     }
 
     /** What the settings that a theme has changed go back to. */

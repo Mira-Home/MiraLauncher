@@ -22,6 +22,8 @@ import app.miralauncher.alive.Scenery
 import app.miralauncher.alive.MovingPaper
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.P
+import app.miralauncher.backup.Themes
+import app.miralauncher.settings.PickActivity
 import app.miralauncher.settings.FitActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
@@ -147,7 +149,7 @@ class AliveTest {
         }
     }
     /** For looking at: all of a phone, some seconds apart. */
-    @Test fun moments() { val to = System.getenv("PICTURES") ?: return; for (name in listOf(Wallpapers.GLASS, Wallpapers.AURORA, Wallpapers.LAGOON)) { val m = Scenery(name, 1256, 2808); for (t in listOf(3f, 11f, 23f)) { val b = Bitmap.createBitmap(1256, 2808, Bitmap.Config.ARGB_8888); m.draw(Canvas(b), t); File(to, "moment-$name-${t.toInt()}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
+    @Test fun moments() { val to = System.getenv("PICTURES") ?: return; for (name in listOf(Wallpapers.INK, Wallpapers.CHALK, Wallpapers.DUNE, Wallpapers.BLUEPRINT, Wallpapers.RETRO, Wallpapers.RIDGE)) { val m = Scenery(name, 1256, 2808); for (t in listOf(3f, 11f, 23f)) { val b = Bitmap.createBitmap(1256, 2808, Bitmap.Config.ARGB_8888); m.draw(Canvas(b), t); File(to, "moment-$name-${t.toInt()}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
 
     private fun phone() {
         shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LIVE_WALLPAPER, true)
@@ -159,55 +161,43 @@ class AliveTest {
         shadowOf(app).grantPermissions("android.permission.SET_WALLPAPER_COMPONENT")
         org.robolectric.util.ReflectionHelpers.callInstanceMethod<Any?>(WallpaperManager.getInstance(app), "setWallpaperComponent", org.robolectric.util.ReflectionHelpers.ClassParameter.from(ComponentName::class.java, ComponentName(app, MovingPaper::class.java)))
     }
-    private fun page(f: (SettingsScreen) -> Unit) { ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper")).use { s -> s.onActivity { settle(); f(it) } } }
+    private fun page(f: PickTest.Page.() -> Unit) { ActivityScenario.launch<PickActivity>(PickActivity.intent(app, walls = true)).use { PickTest.Page(it).run { rest(); f() } } }
+    private fun PickTest.Page.tiles() = table.all().filterIsInstance<LiveTile>().toList()
+    private fun s(id: Int) = app.getString(id)
 
     @Test fun aMovingOneIsChosen() {
-        page { a -> assertFalse("not every phone has live wallpapers", a.getString(R.string.wallpaper_moving) in a.texts()) }
-        phone(); page { a ->
-            val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().single(); val names = ArrayList<List<String>>()
-            fun shelf(title: Int): List<android.view.View> { for (n in 0 until list.adapter!!.itemCount) { list.scrollToPosition(n); settle(); if (list.findViewHolderForAdapterPosition(n)!!.itemView.said() == listOf(a.getString(title))) { list.scrollToPosition(n + 1); settle(); return list.findViewHolderForAdapterPosition(n + 1)!!.itemView.all().filter { it.id == R.id.theme_card } } }; return emptyList() }
-            val cards = shelf(R.string.wallpaper_moving); assertEquals(Scenery.ALL.size, cards.size); a.picture("wallpaper-moving"); names += cards.map { it.said().first() }
-            cards[names[0].indexOf("Aurora")].performClick(); assertEquals(Wallpapers.AURORA, Film.now(app).painted)
+        page { to("Aurora"); assertNull("not every phone has live wallpapers", a.findViewById(R.id.pick_moves)); assertTrue(s(R.string.wallpaper_still) in texts()); assertTrue(tiles().isEmpty()) }
+        phone(); page {
+            for (o in Scenery.ALL) { to(Themes(app).ready().flatMap { it.looks }.first { it.painted == o }.name); assertTrue(o, v<android.widget.CompoundButton>(R.id.pick_moves).isChecked); assertEquals(1, tiles().size) }
+            to("Aurora"); a.picture("wallpaper-moving"); use.performClick(); assertEquals(Wallpapers.AURORA, Film.now(app).painted)
             val i = shadowOf(a).nextStartedActivity; assertEquals("Android asks", WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER, i.action)
             @Suppress("DEPRECATION") assertEquals(ComponentName(app, MovingPaper::class.java), i.getParcelableExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT))
         }
     }
 
-    /** All that move in the list do so at once, unless nothing is to move on this phone, and only while they are seen. */
-    @Test fun theyMoveInTheList() {
-        phone(); val power = shadowOf(app.getSystemService(android.os.PowerManager::class.java)); var tiles = emptyList<LiveTile>()
-        page { a ->
-            val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().single()
-            fun there() = list.all().filterIsInstance<LiveTile>().toList()
-            for (n in 0 until list.adapter!!.itemCount) { if (there().isNotEmpty()) break; list.scrollToPosition(n); settle() }
-            tiles = there(); assertEquals(Scenery.ALL.size, tiles.size)
-            fun seen() = tiles.filter { it.getGlobalVisibleRect(android.graphics.Rect()) }
-            fun shot(v: LiveTile) = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
-            wait { seen().all { it.time > 0 } }; assertTrue("${seen().size}", seen().size > 3); assertEquals("they began together", 1, seen().map { it.time }.toSet().size)
-            val before = seen().map { it to shot(it) }; settle(); settle(); a.picture("wallpaper-tiles"); for ((v, b) in before) assertTrue("one stands still", differ(b, shot(v), 2) > .001f)
-            power.setIsPowerSaveMode(true); settle(); settle(); val was = tiles.map { it.time }; settle(); settle(); assertEquals("they spare the battery", was, tiles.map { it.time })
-            power.setIsPowerSaveMode(false); settle(); settle(); assertTrue("and go on after that", seen().first().time > was[tiles.indexOf(seen().first())])
+    /** The one in the middle moves, unless nothing is to move on this phone or the user wants it still, and only while it is seen. */
+    @Test fun theOneInTheMiddleMoves() {
+        phone(); val power = shadowOf(app.getSystemService(android.os.PowerManager::class.java)); lateinit var tile: LiveTile
+        page {
+            to("Aurora"); tile = tiles().single(); fun shot() = Bitmap.createBitmap(tile.width, tile.height, Bitmap.Config.ARGB_8888).also { tile.draw(Canvas(it)) }
+            val from = tile.time; wait { tile.time > from + .5f }; val before = shot(); settle(); settle(); val later = shot(); save("tile-0", before); save("tile-1", later); assertTrue("it stands still: ${differ(before, later, 2)} ${tile.time} ${tile.width}", differ(before, later, 2) > .001f)
+            power.setIsPowerSaveMode(true); settle(); settle(); var was = tile.time; settle(); settle(); assertEquals("it spares the battery", was, tile.time)
+            power.setIsPowerSaveMode(false); settle(); settle(); assertTrue("and goes on after that", tile.time > was)
+            val tall = name to v<android.view.View>(R.id.pick_name).top; v<android.view.View>(R.id.pick_moves).performClick(); settle(); assertTrue("the user wants it still", tiles().isEmpty()); assertEquals("nothing moved up or down", tall, name to v<android.view.View>(R.id.pick_name).top)
+            to("Neon"); assertEquals("that was about the other one", 1, tiles().size); to("Aurora"); assertTrue(tiles().isEmpty()); assertFalse(v<android.widget.CompoundButton>(R.id.pick_moves).isChecked)
+            use.performClick(); settle(); assertEquals("a still one goes on either screen", listOf(R.string.page_home, R.string.wallpaper_lock, R.string.wallpaper_both).map(::s), asked()); ask.dismiss()
+            v<android.view.View>(R.id.pick_moves).performClick(); settle(); tile = tiles().single()
         }
-        val was = tiles.map { it.time }; settle(); settle(); assertEquals("nobody is there to see them", was, tiles.map { it.time })
+        val was = tile.time; settle(); settle(); assertEquals("nobody is there to see it", was, tile.time)
     }
 
-    /** Only the outline goes to the one that is picked. None of them starts over, not even if the page is built anew. */
-    @Test fun pickingOneDoesNotStartThemOver() {
+    /** It does not start over when it is put on, and not even if the page is built anew. */
+    @Test fun puttingOneOnDoesNotStartItOver() {
         phone(); inUse(); Film.choose(app, Film.What(Scenery.ALL[0], null))
-        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "wallpaper")).use { s ->
-            fun there(a: SettingsScreen): List<LiveTile> {
-                val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().single(); fun now() = list.all().filterIsInstance<LiveTile>().toList()
-                for (n in 0 until list.adapter!!.itemCount) { if (now().isNotEmpty()) break; list.scrollToPosition(n); settle() }; return now()
-            }
-            fun card(v: android.view.View): android.view.View { var x = v; while (x.id != R.id.theme_card) x = x.parent as android.view.View; return x }
-            var far = 0f; settle()
-            s.onActivity { a ->
-                val tiles = there(a); wait { tiles.any { it.time > 1 } }; val was = tiles.map { it.time }; val old = tiles.indices.single { card(tiles[it]).isSelected }; val k = (old + 2) % tiles.size
-                card(tiles[k]).performClick(); settle(); settle(); a.picture("wallpaper-picked"); assertNotEquals(Scenery.ALL[0], Film.now(app).painted)
-                val now = there(a); assertEquals("the same ones", tiles, now); assertEquals(listOf(k), now.indices.filter { card(now[it]).isSelected })
-                for ((i, v) in now.withIndex()) assertTrue("$i: ${was[i]} ${v.time}", v.time >= was[i]); far = now.maxOf { it.time }; assertTrue(far > was.max())
-            }
-            s.recreate(); settle(); s.onActivity { a -> assertTrue("after the page is built anew", there(a).all { it.time >= far }) }
+        page {
+            to("Aurora"); val tile = tiles().single(); wait { tile.time > 1 }; val was = tile.time; use.performClick(); rest(); a.picture("wallpaper-picked"); assertEquals(Wallpapers.AURORA, Film.now(app).painted)
+            assertSame("the same one", tile, tiles().single()); assertTrue(tile.time >= was); val far = tile.time
+            of.recreate(); rest(); assertEquals("Aurora", name); assertTrue("after the page is built anew", tiles().single().time >= far)
         }
     }
 
@@ -235,7 +225,7 @@ class AliveTest {
     @Test fun whatDoesNotMoveIsNoFilm() {
         val f = File(app.cacheDir, "still.png").apply { outputStream().use { Wallpapers.paint(Wallpapers.RETRO, 30, 40).compress(Bitmap.CompressFormat.PNG, 100, it) } }
         assertThrows(java.io.IOException::class.java) { Film.take(app, Uri.fromFile(f)) }
-        assertNull(Film.mine(app)); assertEquals("nothing is left behind", emptyList<String>(), File(app.noBackupFilesDir, "alive").list()!!.toList()); assertEquals("until one is chosen", Wallpapers.MIRA, Film.now(app).painted)
+        assertEquals(emptyList<File>(), Film.all(app)); assertEquals("nothing is left behind", emptyList<String>(), File(app.noBackupFilesDir, "alive").list()!!.toList()); assertEquals("until one is chosen", Wallpapers.MIRA, Film.now(app).painted)
     }
 
     /** Glass knows what Mira paints, even while it moves. */
