@@ -47,9 +47,13 @@ class PickerActivity : ShadedActivity() {
     private var fitting: FitPage? = null
 
     private val image = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) try {
-            held.fit = Fit(Pictures.read(contentResolver, uri) { w, h -> maxOf(w, h) / 1024 }); before += ::iconSources; fit()
-        } catch (_: IOException) { android.widget.Toast.makeText(this, str(R.string.image_unreadable), android.widget.Toast.LENGTH_SHORT).show() }
+        if (uri == null) return@registerForActivityResult
+        // A large picture takes its time, and the phone may be turned meanwhile.
+        val held = held; val files = contentResolver; val to = android.os.Handler(android.os.Looper.getMainLooper())
+        kotlin.concurrent.thread(name = "picture") {
+            val f = try { Fit(Pictures.read(files, uri) { w, h -> maxOf(w, h) / 1024 }) } catch (_: IOException) { null }
+            to.post { held.fit = f; held.come?.invoke() }
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -64,6 +68,7 @@ class PickerActivity : ShadedActivity() {
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (shown?.clear() == true || widgets?.clear() == true) return; icons = null; making = null; fitting = null; held.fit = null; invalidateOptionsMenu(); before.removeLastOrNull()?.invoke() ?: finish() }
         })
+        held.come = { if (held.fit == null) android.widget.Toast.makeText(this, str(R.string.image_unreadable), android.widget.Toast.LENGTH_SHORT).show() else { before.clear(); before += ::iconSources; fit() } }
         when (intent.getStringExtra(EXTRA_MODE)) { ICON -> { iconSources(); state?.getString(FACE)?.let(Face::read)?.let { f -> before += ::iconSources; before += ::moving; face(f) }; if (held.fit != null) { before += ::iconSources; fit() } }; ACTION -> actions(); SCREEN -> screens(); WIDGET -> widgets(); else -> targets() }
     }
 

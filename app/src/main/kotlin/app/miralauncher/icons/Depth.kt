@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import android.view.Choreographer
 import android.view.View
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -97,13 +98,13 @@ class Sway(private val see: View, val depth: Depth, private val rest: () -> Unit
 
     fun draw(c: Canvas, b: RectF, alpha: Int) = depth.draw(c, b, x.at.coerceIn(-1f, 1f), y.at.coerceIn(-1f, 1f), out.at.coerceIn(-1f, 1.2f), alpha)
 
-    private fun go() { if (!runs && !done) { runs = true; last = 0; see.postOnAnimation(step) } }
-    private val step: Runnable = object : Runnable {
-        override fun run() {
-            val now = android.view.animation.AnimationUtils.currentAnimationTimeMillis(); var left = if (last == 0L) 16f else (now - last).toFloat().coerceIn(0f, 64f); last = now
+    private fun go() { if (!runs && !done) { runs = true; last = 0; Choreographer.getInstance().postFrameCallback(step) } }
+    private val step: Choreographer.FrameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(at: Long) {
+            val now = at / 1_000_000; var left = if (last == 0L) 16f else (now - last).toFloat().coerceIn(0f, 64f); last = now
             while (left > 0) { val s = minOf(left, 4f) / 1000; x.step(s); y.step(s); out.step(s); left -= 4f }
             see.invalidate()
-            if (moves && see.isAttachedToWindow) { see.postOnAnimation(this); return }
+            if (moves && see.isAttachedToWindow) { Choreographer.getInstance().postFrameCallback(this); return }
             runs = false; if (!held && out.to == 0f || !see.isAttachedToWindow) { done = true; rest() }
         }
     }

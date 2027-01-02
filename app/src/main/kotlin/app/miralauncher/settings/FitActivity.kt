@@ -17,7 +17,12 @@ import app.miralauncher.ui.LauncherActivity
 import kotlin.concurrent.thread
 
 /** What is being placed. It stays when the phone is turned, and goes with the page. */
-class Fitting : ViewModel() { var fit: Fit? = null }
+class Fitting : ViewModel() {
+    var fit: Fit? = null
+    /** What the page that is there by then does once a picture has been read. */
+    var come: (() -> Unit)? = null
+    override fun onCleared() { come = null }
+}
 
 /** Where the user chooses which part of a photo becomes the wallpaper. After that it is seen behind their own icons. */
 class FitActivity : ShadedActivity() {

@@ -118,10 +118,21 @@ class CropTest {
         send(MotionEvent.ACTION_DOWN); repeat(8) { x += dx / 8; y += dy / 8; send(MotionEvent.ACTION_MOVE) }; send(MotionEvent.ACTION_UP); settle() }
     private fun Activity.menu(name: Int) { val bar = window.decorView.all().filterIsInstance<androidx.appcompat.widget.Toolbar>().single(); val i = (0 until bar.menu.size()).map { bar.menu.getItem(it) }.single { it.title.toString() == getString(name) }; assertTrue(bar.menu.performIdentifierAction(i.itemId, 0) || shadowOf(this) == null || run { onMenuItemSelected(0, i) }); settle() }
 
+    /** The picture is read while the page goes on. */
+    private fun come(a: Activity) { for (i in 0 until 500) { settle(); if (a.findViewById<View>(R.id.fit_stage) != null) return; Thread.sleep(20) } }
+
+    /** The page that asked may be gone by the time a large picture has been read. */
+    @Test fun aPhotoIsNotLostIfThePhoneIsTurnedMeanwhile() {
+        val c = Robolectric.buildActivity(PickerActivity::class.java, PickerActivity.icon(app)).setup(); var a = c.get(); settle(); val l = a.window.decorView.all().filterIsInstance<android.widget.ListView>().first()
+        val n = (0 until l.count).first { l.getItemAtPosition(it) == a.getString(R.string.image_from_device) }; l.performItemClick(null, n, n.toLong()); settle()
+        shadowOf(a).receiveResult(shadowOf(a).nextStartedActivityForResult.intent, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file(quarters(900, 600))))); c.recreate(); a = c.get(); come(a)
+        assertNotNull(a.findViewById(R.id.fit_stage)); a.onBackPressedDispatcher.onBackPressed(); settle(); assertNull(a.findViewById(R.id.fit_stage)); assertFalse(a.isFinishing); c.close()
+    }
+
     @Test fun anIconFromAPhoto() {
         TestPhone.install("t.a" to "Aa"); app.prefs[P.iconShape] = "SQUIRCLE"; val c = Robolectric.buildActivity(PickerActivity::class.java, PickerActivity.icon(app)).setup(); var a = c.get(); settle()
         val l = a.window.decorView.all().filterIsInstance<android.widget.ListView>().first(); val n = (0 until l.count).first { l.getItemAtPosition(it) == a.getString(R.string.image_from_device) }; l.performItemClick(null, n, n.toLong()); settle()
-        val asked = shadowOf(a).nextStartedActivityForResult; shadowOf(a).receiveResult(asked.intent, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file(quarters(900, 600))))); settle(); Thread.sleep(300); settle()
+        val asked = shadowOf(a).nextStartedActivityForResult; shadowOf(a).receiveResult(asked.intent, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file(quarters(900, 600))))); come(a); Thread.sleep(300); settle()
         assertEquals(a.getString(R.string.fit_picture), a.title.toString()); a.picture("crop-icon"); val stage = a.findViewById<View>(R.id.fit_stage)
         a.findViewById<SeekBar>(R.id.fit_zoom).let { s -> assertEquals(0, s.progress); touch(s, s.max) }; a.drag(stage, 3000f, 3000f); Thread.sleep(200); settle(); a.picture("crop-icon-near")
         // It is all there after the phone was turned.
@@ -135,7 +146,7 @@ class CropTest {
     @Test fun backLeadsToTheList() {
         val c = Robolectric.buildActivity(PickerActivity::class.java, PickerActivity.icon(app)).setup(); val a = c.get(); settle(); val l = a.window.decorView.all().filterIsInstance<android.widget.ListView>().first()
         val n = (0 until l.count).first { l.getItemAtPosition(it) == a.getString(R.string.image_from_device) }; l.performItemClick(null, n, n.toLong()); settle()
-        shadowOf(a).receiveResult(shadowOf(a).nextStartedActivityForResult.intent, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file(quarters(300, 300))))); settle(); assertNotNull(a.findViewById(R.id.fit_stage))
+        shadowOf(a).receiveResult(shadowOf(a).nextStartedActivityForResult.intent, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file(quarters(300, 300))))); come(a); assertNotNull(a.findViewById(R.id.fit_stage))
         a.onBackPressedDispatcher.onBackPressed(); settle(); assertNull(a.findViewById(R.id.fit_stage)); assertFalse(a.isFinishing); assertTrue(a.window.decorView.all().any { it is android.widget.ListView })
         a.onBackPressedDispatcher.onBackPressed(); settle(); assertTrue(a.isFinishing); c.close()
     }
