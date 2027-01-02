@@ -26,7 +26,6 @@ import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
 import java.lang.ref.SoftReference
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -56,7 +55,7 @@ object Shelf {
         painter.execute(Job(this) {
             // Nobody waits for the pictures of a page that is closed by now. What they are of may be gone as well, such as a photo that was just removed.
             if (abandoned) return@Job
-            val b = drawn[key]?.get() ?: try { e.draw!!(w, tall) } catch (_: OutOfMemoryError) { return@Job } catch (_: RuntimeException) { return@Job } catch (_: java.io.IOException) { return@Job }.also { if (drawn.size > 90) drawn.clear(); if (keep) drawn[key] = SoftReference(it) }
+            val b = drawn[key]?.get() ?: try { e.draw!!(w, tall) } catch (_: OutOfMemoryError) { return@Job } catch (_: RuntimeException) { return@Job } catch (_: java.io.IOException) { return@Job }.also { if (keep) drawn[key] = SoftReference(it) }
             main.post { if (tag != key) return@post; setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } })
     }
 
@@ -64,7 +63,8 @@ object Shelf {
     fun variant(c: Context, s: ThemeSet, look: Int, chosen: Boolean, dark: Boolean?, open: () -> Unit) = s.looks[look].let { t -> Entry(name(c, s, look), ThemePicture.sameness(c, t, dark), inUse = chosen, kind = R.id.theme_variant, draw = { w, h -> ThemePicture.draw(c.applicationContext, t, w, h, clear = true, dark = dark) }, open = open) }
     fun name(c: Context, s: ThemeSet, look: Int) = s.looks[look].variantName.ifEmpty { if (look == 0) c.str(R.string.variant_first) else c.str(R.string.unnamed_theme) }
     private val painter = Job.painter(LinkedBlockingQueue()); private val main = Handler(Looper.getMainLooper())
-    private val drawn = ConcurrentHashMap<Any, SoftReference<Bitmap>>()
+    /** Too many of them are never all gone at once, as some of those are on the page now. The one that was not looked at for longest goes. */
+    private val drawn: MutableMap<Any, SoftReference<Bitmap>> = java.util.Collections.synchronizedMap(object : LinkedHashMap<Any, SoftReference<Bitmap>>(64, .75f, true) { override fun removeEldestEntry(e: Map.Entry<Any, SoftReference<Bitmap>>) = size > MOST })
     /** Whether anyone may still look at them. */
     @Volatile private var keep = false
     /** A page is closed: what was still to be painted for it is not, and does not hold on to it until its turn comes. */
@@ -77,7 +77,7 @@ object Shelf {
     fun left() { main.removeCallbacks(gone); main.postDelayed(gone, STAY) }
     fun entered() = main.removeCallbacks(gone)
     private val gone = Runnable { keep = false; drawn.clear(); LiveTile.forget() }
-    internal const val STAY = 60_000L
+    internal const val STAY = 60_000L; internal const val MOST = 90
 }
 
 /** One of a few to choose from, side by side. Nothing happens on a tap on the one that is [on] already. */

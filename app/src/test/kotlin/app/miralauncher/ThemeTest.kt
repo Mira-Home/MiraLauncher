@@ -32,6 +32,7 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
 import app.miralauncher.model.Shapes
+import app.miralauncher.settings.Shelf
 import app.miralauncher.settings.PickActivity
 import app.miralauncher.settings.ThemePicture
 import app.miralauncher.settings.Paper
@@ -612,6 +613,9 @@ class ThemeTest {
         fun open(f: (List<ImageView>) -> Unit) = ActivityScenario.launch<PickActivity>(PickActivity.intent(app, walls = false)).use { s -> PickTest.Page(s).run { settle(); menu(R.string.see_all)
             f(a.window.decorView.all().filter { c -> c.id == R.id.theme_card && c.all().any { it is ImageView } }.map { c -> c.all().filterIsInstance<ImageView>().first() }); TestPhone.run { a.picture("themes-page") } } }
         val n = Themes(app).ready().size; assertTrue(n > 3)
+        // Someone has looked at many others before, so there is room for only some of these beside them.
+        for (i in 0 until Shelf.MOST - n) Shelf.run { ImageView(app).show(Shelf.Entry("$i", "other $i", draw = { _, _ -> createBitmap(2, 2) }) {}, 2, 2) }
+        val until = System.currentTimeMillis() + 20_000; while (Shelf.kept < Shelf.MOST - n && System.currentTimeMillis() < until) { Thread.sleep(10); settle() }
         open { all -> assertEquals(n, all.size); val end = System.currentTimeMillis() + 20_000; while (all.any { it.drawable == null } && System.currentTimeMillis() < end) { Thread.sleep(30); settle() }
             val looks = all.map { v -> (v.drawable as android.graphics.drawable.BitmapDrawable).bitmap.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.toList() } }; assertEquals("each has its own", n, looks.toSet().size) }
         open { all -> assertTrue("there at once", all.all { it.drawable != null }) }

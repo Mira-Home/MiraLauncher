@@ -183,7 +183,9 @@ class SettingsTest {
         a.press(R.string.label_font); settle()
         val d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); val rows = d.window!!.decorView.all().filterIsInstance<android.widget.CheckedTextView>().toList()
         d.window!!.decorView.picture("fonts")
-        val fonts = rows.map { r -> (r.text as? android.text.Spanned)?.getSpans(0, r.text.length, android.text.style.TypefaceSpan::class.java)?.single()?.family }.filterNotNull() // the last row adds a file
+        // After those that Android calls by name come the others of this phone, if it tells which it has, and the last row adds a file.
+        val fonts = rows.map { r -> (r.text as? android.text.Spanned)?.getSpans(0, r.text.length, android.text.style.TypefaceSpan::class.java)?.singleOrNull()?.family }.takeWhile { it != null }
+        for (r in rows.drop(fonts.size).dropLast(1)) assertEquals("${r.text}", 1, (r.text as android.text.Spanned).getSpans(0, r.text.length, app.miralauncher.ui.Fonts.Span::class.java).size)
         assertEquals("sans-serif-condensed", fonts.first()); assertEquals("each its own: $fonts", fonts.size, fonts.toSet().size); assertTrue("$fonts", fonts.size >= 8)
         val list = d.window!!.decorView.all().filterIsInstance<android.widget.ListView>().first(); val at = fonts.indexOf("serif")
         list.performItemClick(list.getChildAt(at), at, at.toLong()); settle(); assertEquals("serif", App.of(a).prefs[P.desktopCell.labelFont])

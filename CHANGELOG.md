@@ -117,6 +117,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- After looking at many themes and wallpapers, pictures that were still on the page are no longer drawn all over again.
 - Mira no longer crashes when you tap an icon to change it just as its settings page closes.
 - "Label font" in the theme studio opens its list. Tapping it did nothing.
 - The screen no longer flashes when you let go of something in an open folder.
