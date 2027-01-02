@@ -152,9 +152,12 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
                 override fun onFragmentStarted(m: FragmentManager, f: Fragment) { (f as? DialogFragment)?.dialog?.shade() }
             }, true)
         }
-        window.decorView.viewTreeObserver.addOnPreDrawListener { inLine(window.decorView); true }
+        window.decorView.viewTreeObserver.addOnPreDrawListener { inLine(window.decorView); heading.fits() }
         App.of(this).prefs.sp.registerOnSharedPreferenceChangeListener(this)
     }
+
+    private val heading = Heading(this)
+    override fun onTitleChanged(title: CharSequence?, color: Int) { heading.anew(); super.onTitleChanged(title, color) }
 
     private fun paint(s: Shades) {
         window.ground(s.page.ground); supportActionBar?.setBackgroundDrawable(ColorDrawable(s.bar.ground))

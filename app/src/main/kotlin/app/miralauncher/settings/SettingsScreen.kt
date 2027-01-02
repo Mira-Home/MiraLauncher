@@ -114,23 +114,6 @@ class SettingsScreen : ShadedActivity() {
             if (at >= 0 && id != null) supportFragmentManager.beginTransaction().replace(android.R.id.content, page(id)).addToBackStack(id).commit()
         }
         supportFragmentManager.addOnBackStackChangedListener { retitle() }
-        window.decorView.viewTreeObserver.addOnPreDrawListener { titleFits() }
-    }
-
-    private var heading: android.widget.TextView? = null; private var headingSize = 0f
-    private fun findHeading(): android.widget.TextView? {
-        fun bar(v: android.view.View): androidx.appcompat.widget.Toolbar? = v as? androidx.appcompat.widget.Toolbar ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { bar(g.getChildAt(it)) } }
-        return heading ?: bar(window.decorView)?.let { b -> (0 until b.childCount).firstNotNullOfOrNull { b.getChildAt(it) as? android.widget.TextView } }?.also { heading = it; headingSize = it.textSize }
-    }
-
-    /** A long title goes over two smaller lines rather than losing its end. */
-    private fun titleFits(): Boolean {
-        val t = findHeading() ?: return true; val l = t.layout ?: return true
-        if (t.maxLines != 1 || (0 until l.lineCount).none { l.getEllipsisCount(it) > 0 }) return true
-        val size = minOf(headingSize * .8f, dp(19).toFloat()); val room = t.width - t.totalPaddingLeft - t.totalPaddingRight
-        // One long word, as in German or Dutch, cannot go over two lines, so it gets smaller still.
-        val longest = android.text.TextPaint(t.paint).apply { textSize = size }.let { p -> t.text.split(' ').maxOf { p.measureText(it) } }
-        t.isSingleLine = false; t.maxLines = 2; t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, if (longest > room && room > 0) maxOf(size * room / longest * .98f, size * .6f) else size); return false
     }
 
     private val page get() = supportFragmentManager.findFragmentById(android.R.id.content) as? Page
@@ -189,7 +172,6 @@ class SettingsScreen : ShadedActivity() {
     }
 
     fun retitle() {
-        findHeading()?.takeIf { it.maxLines != 1 }?.apply { isSingleLine = true; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, headingSize) }
         invalidateOptionsMenu()
         val s = supportFragmentManager.findFragmentById(android.R.id.content)?.arguments?.getString("page")
         val i = s?.takeIf { it.startsWith(Page.CARD) }?.removePrefix(Page.CARD)?.toInt()
