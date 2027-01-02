@@ -1,5 +1,8 @@
 package app.miralauncher
 
+import app.miralauncher.TestPhone.texts
+import app.miralauncher.TestPhone.shown
+import app.miralauncher.ui.IconView
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.LauncherApps
@@ -41,7 +44,7 @@ class ChangesTest {
         ReflectionHelpers.getStaticField<List<Pair<LauncherApps.Callback, *>>>(ShadowLauncherApps::class.java, "callbacks").toList().forEach { it.first.onPackageChanged(pkg, Process.myUserHandle()) }
     }
 
-    @Test fun onlyChangesThatCanBeSeenRedrawTheHomeScreen() {
+    @Test fun onlyWhatHasChangedIsDrawnAgain() {
         TestPhone.install("a.clock" to "Clock")
         TestPhone.launcher { l ->
             fun page() = l.workspace.getChildAt(0)
@@ -52,7 +55,8 @@ class ChangesTest {
             // The simulated phone hands out the very same description again, so Mira has to be told of an app it did not know.
             TestPhone.install("a.mail" to "Mail"); app.apps.all.size.let { n -> assertTrue(n >= 2) }
             app.changed(); TestPhone.settle()
-            assertNotSame(before, page())
+            assertSame("the page has nothing to do with it", before, page())
+            l.openDrawer(); TestPhone.settle(); assertTrue("and the drawer has the new app", "Mail" in l.texts() || l.shown().any { it is IconView && it.label == "Mail" })
         }
     }
 

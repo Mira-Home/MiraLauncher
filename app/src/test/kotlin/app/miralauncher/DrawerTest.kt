@@ -205,7 +205,7 @@ class DrawerTest {
             toGroups(a); val list = a.card!!; assertNotSame(edit, list); assertEquals("one shade is enough", 0, list.window!!.attributes.flags and dim); assertEquals("gone while the other is there", 0f, edit.window!!.decorView.alpha, 0f)
             dialogList().tap("Money"); ok(); assertSame(edit, a.card); assertTrue(edit.isShowing); assertEquals("and back", 1f, edit.window!!.decorView.alpha, 0f)
             assertEquals("done", 2, app.store.groups.first { it.id == 1L }.apps.size); assertSame("nothing moves behind it", icon, a.icon("Aa"))
-            edit.cancel(); settle(); assertNull(a.card); assertNotSame("now it does", icon, a.icon("Aa"))
+            edit.cancel(); settle(); assertNull(a.card); assertSame("nor does it later", icon, a.icon("Aa"))
         }
     }
 
@@ -466,12 +466,14 @@ class DrawerTest {
             s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); settle()
             app.prefs[P.iconPack] = "a.pack"; assertFalse("the pack is read first", app.icons.ready)
             waitFor("a pack is read while settings are open") { app.icons.ready }; waitFor("and shown") { l.workspace !== home }
-            home = l.workspace; app.apps.reload(); app.changed() // as after an update of an app
-            waitFor("built while another app is in use") { l.workspace !== home }; home = l.workspace
+            home = l.workspace; val i = Item(title = "One", customTitle = true, target = app.apps[key("t.a")]!!.target).also(app.store::save)
+            fun shown() = (l.workspace.getChildAt(0) as android.view.ViewGroup).let { p -> (0 until p.childCount).map { (p.getChildAt(it) as IconView).label } }
+            fun update(name: String) { i.title = name; app.changed() } // as after an update of an app, which saves nothing
+            app.apps.reload(); update("Two"); waitFor("shown while another app is in use") { shown() == listOf("Two") }; assertSame("without building the rest again", home, l.workspace)
             s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); settle(); assertSame("ready on closing it", home, l.workspace)
             fun homeAfter(change: () -> Unit): Boolean { s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); settle(); home = l.workspace; change(); s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); return l.workspace !== home }
-            assertFalse("an app that was just updated must not hold up coming home", homeAfter { app.changed() })
-            settle(); assertNotSame("but shows right after", home, l.workspace)
+            assertFalse("an app that was just updated must not hold up coming home", homeAfter { update("Three"); assertEquals(listOf("Two"), shown()) } || shown() != listOf("Two"))
+            settle(); assertEquals("but shows right after", listOf("Three"), shown())
             assertTrue("what the user changed is there at once", homeAfter { app.prefs[P.desktopCols] = 6 })
         }
     }

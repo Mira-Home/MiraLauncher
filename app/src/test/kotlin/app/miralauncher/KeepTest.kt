@@ -1,5 +1,6 @@
 package app.miralauncher
 
+import app.miralauncher.ui.IconView
 import android.widget.TextView
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.install
@@ -17,7 +18,6 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.P
 import app.miralauncher.ui.FolderWindow
-import app.miralauncher.ui.IconView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -81,7 +81,9 @@ class KeepTest {
         launcher { a ->
             fun open() = a.window.decorView.all().filterIsInstance<FolderWindow>().single()
             a.openFolder(f, null); settle(); val was = open(); app.changed(); settle()
-            assertTrue("drawn anew", open() !== was); assertTrue("Tools" in a.shown().mapNotNull { (it as? TextView)?.text?.toString() }); assertEquals(was.panel.x, open().panel.x, 0f)
+            assertTrue("nothing in it has changed", open() === was); assertTrue("Tools" in a.shown().mapNotNull { (it as? TextView)?.text?.toString() }); assertEquals(was.panel.x, open().panel.x, 0f)
+            s.folderItems(f).first().let { it.title = "New"; it.customTitle = true; s.save(it) }; val x = was.panel.x; app.changed(); settle()
+            assertTrue("what has is there", a.shown().any { it is IconView && it.label == "New" }); assertEquals(x, open().panel.x, 0f)
             a.closeFolders(); settle(); app.changed(); settle(); assertEquals(0, a.window.decorView.all().count { it is FolderWindow })
         }
     }

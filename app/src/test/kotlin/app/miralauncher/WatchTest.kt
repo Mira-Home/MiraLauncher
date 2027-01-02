@@ -108,4 +108,22 @@ class WatchTest {
             a.rebuild(); settle(); assertTrue(view("A2") === other); assertTrue(a.shown().filterIsInstance<IconView>().any { it.label == "A1" || it.label == "Renamed" })
         }
     }
+
+    private fun LauncherActivity.touch(what: Int, x: Float, y: Float) { val t = android.os.SystemClock.uptimeMillis(); android.view.MotionEvent.obtain(t, t, what, x, y, 0).let { root.dispatchTouchEvent(it); it.recycle() } }
+    private fun LauncherActivity.view(name: String) = shown().filterIsInstance<IconView>().single { it.label == name }
+    /** Holds [name], brings it to [to], and looks at everything from the moment it is let go of, or taken away from the finger. */
+    private fun drag(name: String, to: (LauncherActivity) -> Pair<Float, Float>, how: Int, vararg about: String, then: (LauncherActivity) -> Unit) {
+        phone(); app.prefs[P.wiggle] = false; app.prefs[P.dropTargets] = false
+        TestPhone.launcher { a ->
+            val v = a.view(name); val b = a.boundsInRoot(v); val (x, y) = to(a); a.touch(android.view.MotionEvent.ACTION_DOWN, b.exactCenterX(), b.exactCenterY()); settle(); assertTrue(v.performLongClick())
+            for (i in 1..10) a.touch(android.view.MotionEvent.ACTION_MOVE, b.exactCenterX() + (x - b.exactCenterX()) * i / 10, b.exactCenterY() + (y - b.exactCenterY()) * i / 10); settle(); assertTrue(a.root.dragging)
+            assertEquals(emptyList<String>(), Watch.changes(a, name, *about) { a.touch(how, x, y) }); settle(); assertEquals(1f, a.view(name).alpha, 0f); assertEquals(0f, a.view(name).translationX, 0f); then(a)
+        }
+    }
+    private fun cell(a: LauncherActivity, x: Int, y: Int) = a.boundsInRoot(a.workspace).let { b -> val c = a.workspace.getChildAt(0) as app.miralauncher.ui.CellLayout; b.left + c.paddingLeft + (x + .5f) * c.cellW to b.top + c.paddingTop + (y + .5f) * c.cellH }
+
+    @Test fun lettingGoOnAPage() = drag("A1", { cell(it, 2, 3) }, android.view.MotionEvent.ACTION_UP) { assertEquals(2f to 3f, one.run { x to y }) }
+    @Test fun lettingGoInTheDock() = drag("A1", { a -> a.boundsInRoot(a.view("A5")).let { it.exactCenterX() + 2 * it.width() to it.exactCenterY() } }, android.view.MotionEvent.ACTION_UP) { assertTrue(app.store.items.any { it.title == "A1" && it.container == Box.DOCK }) }
+    @Test fun cutShortOverAFolder() = drag("A2", { a -> a.boundsInRoot(a.view("Home")).let { it.exactCenterX() to it.exactCenterY() } }, android.view.MotionEvent.ACTION_CANCEL) { assertEquals(1f to 1f, app.store.items.single { it.title == "A2" }.run { x to y }) }
+    @Test fun aDragThatIsCutShort() = drag("A1", { cell(it, 2, 3) }, android.view.MotionEvent.ACTION_CANCEL) { assertEquals(0f to 1f, one.run { x to y }) }
 }

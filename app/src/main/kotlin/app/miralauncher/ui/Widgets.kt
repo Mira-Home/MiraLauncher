@@ -102,7 +102,9 @@ class Widgets(private val l: LauncherActivity) {
      * Android hands over all that widgets changed meanwhile in one parcel. If that is too large, it is lost, though later changes do
      * arrive. So then every widget is made anew, which fetches what each one shows by itself.
      */
-    fun start() { try { host.startListening() } catch (e: RuntimeException) { android.util.Log.w("Mira", "Widgets are fetched one by one", e); views.clear(); l.rebuild() } }
+    fun start() { try { host.startListening() } catch (e: RuntimeException) { android.util.Log.w("Mira", "Widgets are fetched one by one", e); views.clear(); round++; l.rebuild() } }
+    /** How often all of them were made anew. */
+    private var round = 0
     fun stop() = host.stopListening()
 
     /** A live widget, or a placeholder to tap when an imported one still needs connecting. */
@@ -141,7 +143,7 @@ class Widgets(private val l: LauncherActivity) {
 
     /** What decides how [item] looks, for as long as the look of everything else stays the same. The app of a widget may have gone, or come back. */
     fun sight(item: Item): List<Any?> = (if (item.widgetId >= 0) manager.getAppWidgetInfo(item.widgetId) else null).let { info ->
-        listOf(item.widgetId, item.look, info?.provider, if (info == null) manager.installedProviders.any { it.provider == item.provider } else null)
+        listOf(round, dark, item.widgetId, item.look, info?.provider, if (info == null) manager.installedProviders.any { it.provider == item.provider } else null)
     }
 
     private fun placeholder(item: Item): View {
