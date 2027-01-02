@@ -91,7 +91,7 @@ class GroupList : PreferenceFragmentCompat() {
         val b = Question(c); val e = EditCard(b.context, c.screen?.shades?.bar?.ground ?: b.context.colorOf(android.R.attr.colorBackgroundFloating))
         var apps = g.apps; var icon = g.icon; var hides = g.hideFromAll; val was = new || app.inMain(g); var main = was; var sorted = g.sorted
         e.look = { if (folder) folderPicture(c, if (sorted) apps.sortedWith(compareBy(app.apps.byName) { app.apps.find(it)?.label.orEmpty() }) else apps, icon) else null }
-        fun changeIcon() { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(c)) }
+        fun changeIcon() { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(c, now = icon)) }
         val name = e.head(g.title, null, R.string.name_hint, ::changeIcon)
         if (folder) e.row(R.drawable.ic_picture, str(R.string.change_icon)) { changeIcon() }
         if (g.type != GroupType.ALL_APPS) {

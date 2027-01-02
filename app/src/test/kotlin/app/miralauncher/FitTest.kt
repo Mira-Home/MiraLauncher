@@ -13,6 +13,8 @@ import app.miralauncher.backup.Choice
 import app.miralauncher.backup.Themes
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
+import app.miralauncher.icons.Face
+import app.miralauncher.icons.FaceKind
 import app.miralauncher.icons.Icons
 import app.miralauncher.icons.Looks
 import app.miralauncher.model.P
@@ -83,6 +85,16 @@ class FitTest(private val language: String) {
     @Test fun theMenuPageFits() = columns("usual")
     @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun theMenuPageFitsOnANarrowScreen() = columns("narrow")
     @Test @Config(fontScale = 1.5f) fun theMenuPageFitsInLargeText() = columns("large")
+
+    @Test @Config(qualifiers = "w360dp-h2000dp-xhdpi") fun movingIconsFit() = moving("usual")
+    @Test @Config(qualifiers = "w280dp-h2400dp-xhdpi") fun movingIconsFitOnANarrowScreen() = moving("narrow")
+    @Test @Config(qualifiers = "w360dp-h2400dp-xhdpi", fontScale = 1.5f) fun movingIconsFitInLargeText() = moving("large")
+    private fun moving(where: String) { TestPhone.speak(language); val c = TestPhone.app
+        fun open(now: Face?, f: (app.miralauncher.settings.PickerActivity) -> Unit) = org.robolectric.Robolectric.buildActivity(app.miralauncher.settings.PickerActivity::class.java, app.miralauncher.settings.PickerActivity.icon(c, null, now?.moving(c)?.bytes())).setup().let { a -> try { settle(); f(a.get()) } finally { a.close() } }
+        fun app.miralauncher.settings.PickerActivity.tap(t: Int) { window.decorView.all().filterIsInstance<android.widget.ListView>().first().let { l -> val i = (0 until l.count).first { l.getItemAtPosition(it) == getString(t) }; l.performItemClick(null, i, i.toLong()) }; settle() }
+        open(null) { a -> a.tap(R.string.moving_icons); check(a.window.decorView, "moving, $where") }
+        for (k in FaceKind.entries) open(Face.ready(k)[if (k == FaceKind.WEATHER) 0 else 2]) { a -> a.tap(R.string.face_edit); check(a.window.decorView, "moving $k, $where") }
+    }
 
     private fun home(f: (LauncherActivity) -> Unit) {
         TestPhone.speak(language); TestPhone.install("t.a" to "Aa")

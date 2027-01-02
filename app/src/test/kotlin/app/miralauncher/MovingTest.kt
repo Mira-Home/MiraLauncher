@@ -17,6 +17,8 @@ import app.miralauncher.icons.Looks
 import app.miralauncher.icons.Studio
 import app.miralauncher.icons.Icons
 import app.miralauncher.icons.IconPack
+import app.miralauncher.icons.Face
+import app.miralauncher.icons.FaceKind
 import app.miralauncher.icons.Moving
 import app.miralauncher.icons.Tick
 import app.miralauncher.model.AppOverride
@@ -107,7 +109,7 @@ class MovingTest {
         } }
         // Every look, in the style of the other icons too.
         for (style in listOf("NORMAL", "LIQUID", "GLYPH")) { app.prefs[P.iconStyle] = style; app.prefs[P.styleOwnIcons] = true
-            for (k in Moving.OWN.keys) { val x = app.icons.picked(Moving.own(k).bytes())!!; System.getenv("PICTURES")?.let { f -> java.io.File(f, "moving-$style-$k.png").outputStream().use { o -> x.compress(Bitmap.CompressFormat.PNG, 100, o) } } } }
+            for (k in Face.OWN.keys) { val x = app.icons.picked(Moving.own(k).bytes())!!; System.getenv("PICTURES")?.let { f -> java.io.File(f, "moving-$style-$k.png").outputStream().use { o -> x.compress(Bitmap.CompressFormat.PNG, 100, o) } } } }
     }
 
     /** An app that had a clock for its icon and has its own one again. The clock used to be drawn over that whenever Mira came back, and without a hand for the seconds. */
@@ -147,9 +149,9 @@ class MovingTest {
                 fun tap(t: Int) = x.window.decorView.all().filterIsInstance<android.widget.ListView>().first().let { l ->
                     val i = (0 until l.count).first { l.getItemAtPosition(it) == x.getString(t) }; l.performItemClick(l.getChildAt(i), i, i.toLong()); settle()
                 }
-                x.picture("moving-sources"); tap(R.string.moving_icons); repeat(20) { Thread.sleep(10); settle() }; x.picture("moving-choices"); tap(R.string.clock_light)
+                x.picture("moving-sources"); tap(R.string.moving_icons); repeat(20) { Thread.sleep(10); settle() }; x.picture("moving-choices"); tap(R.string.face_clock); repeat(40) { Thread.sleep(20); settle() }; x.picture("moving-clock"); x.findViewById<android.view.View>(R.id.face_use).performClick()
             }
-            assertEquals("own|clock-light", Moving.read(app, s.result.resultData.getByteArrayExtra(PickerActivity.RESULT_ICON)!!)!!.name)
+            assertEquals(Face.ready(FaceKind.CLOCK)[0].toString(), Moving.read(app, s.result.resultData.getByteArrayExtra(PickerActivity.RESULT_ICON)!!)!!.name)
         }
     }
 

@@ -326,7 +326,7 @@ class LauncherTest {
         }
         try {
             edit(); val usual = seen()
-            tap(By.text(text(R.string.change_icon))); tap(By.text(text(R.string.moving_icons))); tap(further(By.text(text(R.string.calendar_blue)))); wait("the calendar is not in the window") { !same(usual, seen()) }
+            tap(By.text(text(R.string.change_icon))); tap(By.text(text(R.string.moving_icons))); tap(By.text(text(R.string.face_calendar))); tap(By.text(text(R.string.use_icon))); wait("the calendar is not in the window") { !same(usual, seen()) }
             val picked = seen(); tap(By.text(text(R.string.done))); edit(); wait("another one the next time") { same(picked, seen()) }
             tap(By.text(text(R.string.change_icon))); tap(By.text(text(R.string.default_icon))); wait("the usual one is not in the window") { same(usual, seen()) }
         } finally { device.pressBack(); onMain { app.store.setOverride(AppOverride(e.key, null, null)); app.icons.forgetAll(); app.apps.reload() } }

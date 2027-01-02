@@ -120,7 +120,7 @@ class IconGrid(context: Context, choices: List<IconChoice>, private val slow: Bo
 
     private val beat = Beat { list.icons().forEach { v -> val r = v.tag as IconChoice; if (r.alive != null && r.shown != moment(r)) read(v, r) } }
     private fun ViewGroup.icons(): List<ImageView> = (0 until childCount).map(::getChildAt).flatMap { if (it is ImageView && it.tag is IconChoice) listOf(it) else if (it is ViewGroup) it.icons() else emptyList() }
-    private fun moment(r: IconChoice) = r.alive!!.moment(java.time.LocalDateTime.now(), App.of(context).icons.seconds())
+    private fun moment(r: IconChoice) = r.alive!!.moment(java.time.LocalDateTime.now(), App.of(context).icons.seconds(r.alive))
     override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); beat.go(v == VISIBLE && (all.any { it.alive != null } || made.any { m -> m.icons.any { it.alive != null } })) }
 
     private fun letter() = TextView(context).apply {

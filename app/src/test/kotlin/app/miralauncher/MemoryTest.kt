@@ -13,10 +13,13 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
 import androidx.preference.SeekBarPreference
 import androidx.test.core.app.ActivityScenario
+import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.app
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.press
 import app.miralauncher.TestPhone.shown
+import app.miralauncher.icons.Face
+import app.miralauncher.icons.FaceKind
 import app.miralauncher.icons.Moving
 import app.miralauncher.model.AppOverride
 import app.miralauncher.model.Group
@@ -24,6 +27,8 @@ import app.miralauncher.model.GroupType
 import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.P
+import app.miralauncher.settings.MovingPage
+import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.Page
@@ -158,6 +163,9 @@ class MemoryTest {
                 "an app that changes" to home { app.icons.forget("t.a1"); app.changed() },
                 "settings" to { i -> settings(Page.TITLES.keys.elementAt(i % 6)) }, "the icon style" to { _ -> asks("icons", R.string.icon_style) }, "the icon shape" to { _ -> asks("icons", R.string.icon_shape) },
                 "the scroll effect" to { _ -> asks("home_scroll", R.string.scroll_effect) }, "the wallpapers" to { _ -> settings("wallpaper") }, "the studio" to { _ -> settings("themes_studio") },
+                "a moving icon that is being made" to { i -> page(PickerActivity::class.java, { it.putExtra("mode", "icon").putExtra("now", Face.ready(FaceKind.entries[i % 4])[0].moving(app).bytes()) }) { a ->
+                    val root = a.window.decorView; root.all().filterIsInstance<android.widget.ListView>().first().let { it.performItemClick(null, 0, 0) }; settle(); val page = root.all().filterIsInstance<MovingPage>().single()
+                    page.all().first { v -> v.contentDescription == "#1F8A8A" }.performClick(); Thread.sleep(30) } },
                 "tabs and folders" to { _ -> page(GroupsActivity::class.java) }, "a theme" to { i -> page(ImportActivity::class.java, { it.putExtra(ImportActivity.EXTRA_READY, "${i % 3}") }) },
             )
             val bad = ArrayList<String>()
@@ -186,7 +194,7 @@ class MemoryTest {
     }
 
     private companion object {
-        val PICKED = listOf("own|clock-dark", "own|calendar-light", "weather|sky")
+        val PICKED = listOf("own|clock-dark", "mine|CLOCK|DIAL|FF2F5FC4||||SECONDS|NUMBERS", "weather|sky")
         /** What is counted. */
         val OURS = listOf("app.miralauncher.", "android.view.", "android.widget.", "android.app.", "android.graphics.Bitmap", "androidx.")
         /** So often each part is opened between two counts. */

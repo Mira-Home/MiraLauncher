@@ -7,6 +7,12 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Added
 
+- Make your own moving icons: hold an app, tap "Edit", then its icon, then "Moving icons". Calendar, clock, digital clock and weather each have a page with a large
+  preview. You choose the background, its color, what the icon shows, and the color of the text, or leave that to Mira. Tap the icon again later and choose "Edit the current icon" to change it.
+- Calendar icons can look like a tear-off calendar, a ring binder, flip cards, a whole month or squared paper, and show the day, the date, the month or any mix of them.
+- Weather icons can be filled with the weather itself: sun, clouds, rain, snow, fog, a storm or a starry night with the moon as it is. The temperature can be turned off.
+- There are digital clocks: plain, on flip cards or as a digital display, with the date if you like.
+- Each clock icon has a seconds hand of its own to turn on or off. The switch for clocks from apps and icon packs is under "Moving icons" too.
 - You can sort what is in a folder of the app drawer by dragging it, also in folders inside folders. Drop an app on a folder in there to put it inside, or drag it out of
   an inner folder into the one around it. To take it to the home screen, drag it out of the folder.
 - Folders can be sorted by name: turn on "Sort by name" where you edit the folder. Your own order comes back when you turn it off.

@@ -245,7 +245,7 @@ internal class ColorPicker(private val c: Context, title: String, set: Int, auto
 }
 
 /** Something that is painted by hand and has a color. */
-private abstract class Painted : Drawable() {
+internal abstract class Painted : Drawable() {
     protected val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     override fun setAlpha(a: Int) = Unit
     override fun setColorFilter(f: ColorFilter?) = Unit
@@ -287,7 +287,7 @@ private class Patch(private val c: Context, private val round: Float) : Painted(
     }
 }
 
-private class Dot(private val c: Context, private val color: Int) : Painted() {
+internal class Dot(private val c: Context, private val color: Int) : Painted() {
     override fun draw(canvas: Canvas) {
         val r = c.dp(17).toFloat(); val x = bounds.exactCenterX(); val y = bounds.exactCenterY()
         paint.color = color; canvas.drawCircle(x, y, r, paint); paint.style = Paint.Style.STROKE; paint.strokeWidth = c.dp(1).toFloat(); paint.color = 0x4D808080; canvas.drawCircle(x, y, r - paint.strokeWidth / 2, paint); paint.style = Paint.Style.FILL

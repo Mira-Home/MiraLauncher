@@ -298,7 +298,7 @@ class Icons(private val app: App) {
 
     /** [sign]: what is laid on it in the end. */
     @androidx.annotation.VisibleForTesting internal fun follow(key: String, m: Moving, sign: (() -> Bitmap)? = null, make: (Moving, LocalDateTime) -> Bitmap): Bitmap {
-        val t = LocalDateTime.now(); val calm = if (m.ticks) m.calm(true) else m; val on = m.ticks && seconds()
+        val t = LocalDateTime.now(); val calm = if (m.ticks) m.calm(true) else m; if (m.ticks && m.sure) sure = true; seconds(); val on = m.ticks && seconds(m)
         val a = Alive(key, calm, calm.moment(t), make, whole = m.takeIf { it.ticks })
         return make(calm, t).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }.also { alive[it] = a; if (m.ticks) { signs[it] = sign ?: { null }; if (on) seek(it, a) } }
     }
@@ -322,20 +322,30 @@ class Icons(private val app: App) {
     /** Clocks get that hand now, or lose it. */
     private fun turned() {
         // The rest of a clock may look different with it, such as the hand for the minutes.
-        for ((b, a) in living { _, a -> a.whole != null }) { alive[b] = Alive(a.key, a.moving, LocalDateTime.MIN, a.make, a.shown, a.whole); if (turning.shown && turning[b] == null) seek(b, a) }
+        for ((b, a) in living { _, a -> a.whole != null }) { alive[b] = Alive(a.key, a.moving, LocalDateTime.MIN, a.make, a.shown, a.whole); if (!hand(a.whole!!)) turning.drop(b) else if (turning.shown && turning[b] == null) seek(b, a) }
         tick(); val all = living().keys; movers.toList().forEach { it(all) }
     }
 
     /** Whether clocks have a hand for the seconds. It moves only while it can be seen, but still takes some power. */
-    fun seconds(): Boolean = (app.prefs[P.clockSeconds] && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode).also { if (turning.shown != it) { turning.shown = it; if (living { _, a -> a.whole != null }.isNotEmpty()) main.post(::turned) } }
+    fun seconds(): Boolean {
+        val may = !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode; val all = may && app.prefs[P.clockSeconds]; val some = all || may && sure
+        if (turning.shown != some) { turning.shown = some; if (living { _, a -> a.whole != null }.isNotEmpty()) main.post(::turned) }
+        return all
+    }
+    /** Whether there is a clock for which the user has chosen to have that hand, whatever the others have. */
+    @Volatile private var sure = false
+    /** The same for [m], for which the user may have chosen something else than for all clocks. */
+    fun seconds(m: Moving): Boolean = seconds() || m.sure && !app.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode
+    /** The same without asking the phone. */
+    private fun hand(m: Moving) = turning.shown && (m.sure || app.prefs[P.clockSeconds])
     /** The clocks that have to be drawn anew once a second. All others have a hand that is turned: see [turning]. */
-    fun ticking(): Set<Bitmap> = if (!seconds()) emptySet() else living { _, a -> a.moving.ticks }.keys
+    fun ticking(): Set<Bitmap> { seconds(); return if (!turning.shown) emptySet() else living { _, a -> a.moving.ticks && hand(a.moving) }.keys }
 
     private val onWeather: () -> Unit = { tick() }
 
     /** Those that show an earlier time or date than it is [now], such as a clock that nobody could see for a while. */
     fun behind(now: LocalDateTime = LocalDateTime.now()): Set<Bitmap> = living { _, a -> late(a, now) }.keys
-    private fun late(a: Alive, now: LocalDateTime) = !a.moving.ofWeather && before(a.shown, a.moving.moment(now, turning.shown))
+    private fun late(a: Alive, now: LocalDateTime) = !a.moving.ofWeather && before(a.shown, a.moving.moment(now, hand(a.moving)))
     private fun before(a: Any, b: Any) = if (b is LocalDateTime) (a as LocalDateTime) < b else (a as LocalDate) < b as LocalDate
 
     /** Has clocks and calendars show what they should [now]. Nothing else is touched, and drawing is done elsewhere. [only]: just these. */
@@ -343,9 +353,9 @@ class Icons(private val app: App) {
         if (only == null && movers.isNotEmpty() && living { _, a -> a.moving.ofWeather }.isNotEmpty()) Weather.at(app, true, onWeather)
         // An app that is not installed may show a date as well.
         if (day != now.toLocalDate()) { day = now.toLocalDate(); cache.keys.removeAll { "/missing#" in it } }
-        val s = seconds(); val due = living { b, a -> (only == null || b in only) && a.at != a.moving.moment(now, s) }
+        seconds(); val due = living { b, a -> (only == null || b in only) && a.at != a.moving.moment(now, hand(a.moving)) }
         if (due.isEmpty()) return
-        val next = due.mapValues { (_, a) -> Alive(a.key, a.moving, a.moving.moment(now, s), a.make, a.shown, a.whole) }; alive += next
+        val next = due.mapValues { (_, a) -> Alive(a.key, a.moving, a.moving.moment(now, hand(a.moving)), a.make, a.shown, a.whole) }; alive += next
         workers.execute { next.values.forEach { it.draw(now) }; main.post { show(next) } }
     }
 
@@ -356,8 +366,8 @@ class Icons(private val app: App) {
     fun catchUp(seen: Set<Bitmap>, now: LocalDateTime = LocalDateTime.now()) {
         val a = now.minusSeconds(1); val due = living { b, x -> b in seen && late(x, a) }
         if (due.isNotEmpty()) show(due.mapValues { (b, x) ->
-            if (x.drawn != null && !before(x.at, x.moving.moment(a, turning.shown))) x
-            else Alive(x.key, x.moving, x.moving.moment(now, turning.shown), x.make, x.shown, x.whole).also { it.draw(now); alive[b] = it }
+            if (x.drawn != null && !before(x.at, x.moving.moment(a, hand(x.moving)))) x
+            else Alive(x.key, x.moving, x.moving.moment(now, hand(x.moving)), x.make, x.shown, x.whole).also { it.draw(now); alive[b] = it }
         })
         tick(now, seen)
     }
@@ -373,7 +383,7 @@ class Icons(private val app: App) {
     }
 
     /** One of these in the look of the others. [style] is off for those that stay as the user picked them. */
-    @androidx.annotation.VisibleForTesting internal fun picture(m: Moving, t: LocalDateTime, style: Boolean, cut: String = app.prefs.shape(P.iconShape)): Bitmap? = IconStyle.clock(m.clock) { m.draw(t, seconds())?.let { d -> if (m.packed) draw { c -> d.fit(c, normalize(d)) }.let { if (style) styled(it) else it } else if (style) shape(d) else plain(d, cut) } }
+    @androidx.annotation.VisibleForTesting internal fun picture(m: Moving, t: LocalDateTime, style: Boolean, cut: String = app.prefs.shape(P.iconShape)): Bitmap? = IconStyle.clock(m.clock) { m.draw(t, seconds(m))?.let { d -> if (m.packed) draw { c -> d.fit(c, normalize(d)) }.let { if (style) styled(it) else it } else if (style) shape(d) else plain(d, cut) } }
 
     /** An icon for where a plain picture is shown, such as in a list. If it is a clock, its hand for the seconds moves there too. */
     fun image(b: Bitmap): Drawable = turning.Picture(app.resources, b)

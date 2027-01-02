@@ -1180,14 +1180,14 @@ class LauncherActivity : AppCompatActivity() {
         name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != now) { item.title = n; item.customTitle = true } }, icon = { b -> icon = b; own = b != null },
         groups = if (item.type == ItemType.FOLDER) ({ linkFolder(item) }) else (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, sort = if (item.type == ItemType.FOLDER) sorted to { on -> sorted = on } else null, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
         original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) },
-        of = item.target.let { t -> when (t) { is Launchable.App -> t.component; is Launchable.Shortcut -> android.content.ComponentName(t.pkg, t.activity?.takeIf { it.isNotEmpty() } ?: PickerActivity.ANY); is Launchable.Launch -> t.intent.component ?: t.intent.`package`?.let { android.content.ComponentName(it, PickerActivity.ANY) }; else -> null } }) {
+        of = item.target.let { t -> when (t) { is Launchable.App -> t.component; is Launchable.Shortcut -> android.content.ComponentName(t.pkg, t.activity?.takeIf { it.isNotEmpty() } ?: PickerActivity.ANY); is Launchable.Launch -> t.intent.component ?: t.intent.`package`?.let { android.content.ComponentName(it, PickerActivity.ANY) }; else -> null } }, had = icon.takeIf { own }) {
         item.icon = icon; item.customIcon = own; if (group == null) item.sorted = sorted else if (group.sorted != sorted) { group.sorted = sorted; app.store.save(group) }; app.store.save(item); refresh()
     } }
 
     /** The same for a drawer folder. Its apps, its place in the list and the like have a page of their own. */
     private fun editFolder(g: Group) {
         val item = drawer.groupItem(g); var title = g.title; var icon = g.icon; var sorted = g.sorted
-        editor(g.title, false, null, look = { pictureOf(item, icon?.let(app.icons::picked)) }, name = { n -> if (n.isNotEmpty()) title = n }, icon = { icon = it }, groups = { nestGroup(g) }, sort = sorted to { on -> sorted = on }, inside = { editGroup(g) }) {
+        editor(g.title, false, null, look = { pictureOf(item, icon?.let(app.icons::picked)) }, name = { n -> if (n.isNotEmpty()) title = n }, icon = { icon = it }, groups = { nestGroup(g) }, sort = sorted to { on -> sorted = on }, inside = { editGroup(g) }, had = icon) {
             g.title = title; g.icon = icon; g.sorted = sorted; app.store.save(g); refresh()
         }
     }
@@ -1265,17 +1265,18 @@ class LauncherActivity : AppCompatActivity() {
         val own = e?.original ?: app.store.nameOf(t.component.packageName)
         val wentOn = key !in app.prefs[P.fillNot]; var goesOn = wentOn
         val more: ((EditCard) -> Unit)? = if (e != null && app.icons.continues(e)) { c -> c.switch(str(R.string.fill), wentOn) { goesOn = it; c.show() } } else null
-        editor(e?.label ?: item.title, false, null, look = { app.icons.picked(item, t, icon, goesOn) }, name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own, of = t.component, more = more) {
+        editor(e?.label ?: item.title, false, null, look = { app.icons.picked(item, t, icon, goesOn) }, name = { n -> title = n.takeIf { it.isNotEmpty() && it != own } }, icon = { icon = it }, groups = { chooseGroups(t) }, pkg = e?.component?.packageName, original = own, of = t.component, more = more, had = icon) {
             if (goesOn != wentOn) app.prefs[P.fillNot] = app.prefs[P.fillNot].let { if (goesOn) it - key else it + key }
             app.store.setOverride(AppOverride(key, title, icon)); app.icons.forget(t.component.packageName); app.apps.renamed(key); rebuild()
         }
     }
 
-    private fun editor(title: String, isFolder: Boolean, item: Item?, look: () -> Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, /** Whether a folder goes by name, and what changes that. */ sort: Pair<Boolean, (Boolean) -> Unit>? = null, pkg: String? = null, original: String? = null, /** The app that it is about, or that it belongs to. */ of: android.content.ComponentName? = null, inside: (() -> Unit)? = null, more: ((EditCard) -> Unit)? = null, save: () -> Unit) {
+    private fun editor(title: String, isFolder: Boolean, item: Item?, look: () -> Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, /** Whether a folder goes by name, and what changes that. */ sort: Pair<Boolean, (Boolean) -> Unit>? = null, pkg: String? = null, original: String? = null, /** The app that it is about, or that it belongs to. */ of: android.content.ComponentName? = null, inside: (() -> Unit)? = null, more: ((EditCard) -> Unit)? = null, /** The icon the user has chosen before, if any. */ had: ByteArray? = null, save: () -> Unit) {
+        var chosen = had
         val card = Card(this); val e = EditCard(card); e.look = look
-        fun changeIcon() = startForResult(PickerActivity.icon(this, of)) { c, d ->
+        fun changeIcon() = startForResult(PickerActivity.icon(this, of, chosen)) { c, d ->
             // The weather may not be known yet. Once it is, the icon in the window changes along with the others.
-            if (c == RESULT_OK) { icon(d?.getByteArrayExtra(PickerActivity.RESULT_ICON)); e.show(); app.icons.tick() }
+            if (c == RESULT_OK) { chosen = d?.getByteArrayExtra(PickerActivity.RESULT_ICON); icon(chosen); e.show(); app.icons.tick() }
         }
         val field = e.head(title.takeIf { item == null || item.title.isNotEmpty() }.orEmpty(), original, change = ::changeIcon)
         e.row(R.drawable.ic_picture, str(R.string.change_icon)) { changeIcon() }

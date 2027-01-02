@@ -164,7 +164,7 @@ class WeatherWidgetTest {
         fun wait(what: String, until: () -> Boolean) { val end = System.currentTimeMillis() + 20_000; while (!until() && System.currentTimeMillis() < end) { Thread.sleep(10); settle() }; assertTrue(what, until()) }
         take(); install("t.wx" to "Sunny", "t.a1" to "One"); val a = app.apps.all.first { it.label == "One" }
         app.store.setOverride(AppOverride(a.key, null, WeatherIcons.of(app, "dark", null)!!.bytes())); app.store.save(Item(title = "One", target = a.target)); app.icons.forgetAll()
-        val seen = LinkedHashMap<String, Bitmap>(); fun all(name: String) { for (g in WeatherIcons.OWN.keys) seen["$name $g"] = app.icons.unstyled(WeatherIcons.of(app, g, null)!!.bytes(), "CIRCLE")!! }
+        val seen = LinkedHashMap<String, Bitmap>(); fun all(name: String) { for (g in WeatherIcons.OWN) seen["$name $g"] = app.icons.unstyled(WeatherIcons.of(app, g, null)!!.bytes(), "CIRCLE")!! }
         launcher { l ->
             settle(); val unknown = look(app.icons.of(a)); all("unknown")
             show(widget("25°", sun)); wait("the icon on the home screen follows") { look(app.icons.of(a)) != unknown }; val now = look(app.icons.of(a)); all("sun"); l.picture("widget-icon")

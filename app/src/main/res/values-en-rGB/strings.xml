@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- British English, for everyone outside the United States. Only the texts that are spelled or worded differently there; all others come from values/strings.xml. -->
 <resources>
+    <string name="face_plain">One colour</string>
+    <string name="face_sky">Colours of the sky</string>
+    <string name="face_color">Background colour</string>
+    <string name="face_second">Second colour</string>
+    <string name="face_colors">Colours</string>
+    <string name="face_ink">Text colour</string>
+    <string name="face_accent">Accent colour</string>
+    <string name="face_seconds_color">Colour of the seconds hand</string>
     <string name="gesture_rotate_ccw">Rotate counter-clockwise</string>
     <string name="label_color">Label colour</string>
     <string name="menu_using">Behaviour</string>
@@ -47,7 +55,6 @@
     <string name="wallpaper_colors_about">Drawer, folders, search and menus take on the wallpaper\'s main colour. How light or dark they are stays as you set it</string>
     <string name="parcels">Parcel tracking</string>
     <string name="parcels_about">Recognises tracking numbers of UPS, FedEx, USPS, DHL and international post</string>
-    <string name="weather_icon_sky">Weather, colours of the sky</string>
     <string name="suggestions_tells">Mira will go online for this.\n\nWhat you type into the search is sent to %1$s as you type, and it answers with searches that others have made. It also sees your IP address, as every website does.\n\nThis goes for anything you search for, apps too. Mira leaves out what looks like a phone or parcel number or an address, and sends nothing else.</string>
     <string name="weather_tells">Mira will go online for this.\n\nIt gets the forecast from Open-Meteo, a free service. Open-Meteo is told the name you search for and the place you choose, to about a kilometre, and sees your IP address, as every website does.\n\nMira does not ask your phone where you are, and sends nothing else.</string>
     <string name="place_hint">Town or postcode</string>

@@ -74,6 +74,9 @@
     <item name="color_copy" type="id" />
     <item name="color_paste" type="id" />
     <item name="color_square" type="id" />
+    <item name="face_preview" type="id" />
+    <item name="face_settings" type="id" />
+    <item name="face_use" type="id" />
     <item name="color_list" type="id" />
     <item name="color_more" type="id" />
     <item name="color_less" type="id" />

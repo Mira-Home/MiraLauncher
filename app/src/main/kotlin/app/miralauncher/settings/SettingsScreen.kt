@@ -1326,7 +1326,7 @@ class Page : PreferenceFragmentCompat() {
             Engines.turn(p, key, on); if (icon !== before) Engines.icon(p, key, icon); d?.dismiss(); if (top) { Engines.lead(ctx, p, key); toTop() } else reload()
         }
         e.look = { looks.icon(key, looks.picture(key, icon)) }
-        e.head(Engines.name(ctx, key)) { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(ctx, Engines.APPS[key]?.let { android.content.ComponentName(it, PickerActivity.ANY) })) }
+        e.head(Engines.name(ctx, key)) { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(ctx, Engines.APPS[key]?.let { android.content.ComponentName(it, PickerActivity.ANY) }, icon)) }
         if (key == Engines.KAGI) {
             link = e.field(str(R.string.kagi_link), Kagi.link(Kagi.token(ctx)), "https://kagi.com/search?token=…", R.id.kagi_link, secret = true)
             e.row(R.drawable.ic_globe, str(R.string.kagi_get, "kagi.com")) { try { startActivity(Intent(Intent.ACTION_VIEW, Kagi.ACCOUNT.toUri())) } catch (_: android.content.ActivityNotFoundException) { toast(str(R.string.no_browser)) } }
@@ -1367,7 +1367,7 @@ class Page : PreferenceFragmentCompat() {
         var icon = old?.icon; var on = key == null || Engines.isOn(p, key); val main = key == Engines.main(c, p); var url: EditText? = null
         fun typed(v: EditText?) = v?.text?.toString()?.trim().orEmpty()
         e.look = { looks.icon("", looks.picture(Engine("", typed(url).ifEmpty { old?.url ?: "https://" }, icon))) }
-        fun choose() { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(c)) }
+        fun choose() { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(c, now = icon)) }
         val name = e.head(old?.name.orEmpty(), null, R.string.name_hint) {
             val host = typed(url).takeIf { it.startsWith("https://") }?.let(Suggest::host)?.takeIf { '.' in it } ?: return@head choose()
             Question(c).setTitle(str(R.string.change_icon)).setMessage(str(R.string.site_icon_tells, host)).setNegativeButton(str(R.string.choose_icon)) { _, _ -> choose() }

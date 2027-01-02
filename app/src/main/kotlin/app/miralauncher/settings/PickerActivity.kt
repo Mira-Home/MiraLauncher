@@ -14,6 +14,8 @@ import java.io.IOException
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.apps.Names
+import app.miralauncher.icons.Face
+import app.miralauncher.icons.FaceKind
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.Moving
 import app.miralauncher.icons.Pictures
@@ -56,16 +58,20 @@ class PickerActivity : ShadedActivity() {
         super.onCreate(state)
         fitSystemBars(findViewById(android.R.id.content))
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (shown?.clear() == true || widgets?.clear() == true) return; icons = null; invalidateOptionsMenu(); before.removeLastOrNull()?.invoke() ?: finish() }
+            override fun handleOnBackPressed() { if (shown?.clear() == true || widgets?.clear() == true) return; icons = null; making = null; invalidateOptionsMenu(); before.removeLastOrNull()?.invoke() ?: finish() }
         })
-        when (intent.getStringExtra(EXTRA_MODE)) { ICON -> iconSources(); ACTION -> actions(); SCREEN -> screens(); WIDGET -> widgets(); else -> targets() }
+        when (intent.getStringExtra(EXTRA_MODE)) { ICON -> { iconSources(); state?.getString(FACE)?.let(Face::read)?.let { f -> before += ::iconSources; before += ::moving; face(f) } }; ACTION -> actions(); SCREEN -> screens(); WIDGET -> widgets(); else -> targets() }
     }
+
+    /** A moving icon that is being made, which is not lost when the phone is turned. */
+    private var making: MovingPage? = null
+    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); making?.let { out.putString(FACE, it.face.toString()) } }
 
     private var shown: ChoiceList? = null
     /** Leads back from a list to the one before it. */
     private val before = ArrayDeque<() -> Unit>()
 
-    private fun list(all: List<Choice>, hint: String = str(R.string.search)) = ChoiceList(this, all, hint).also { shown = it; setContentView(it) }
+    private fun list(all: List<Choice>, hint: String = str(R.string.search)) = ChoiceList(this, all, hint).also { shown = it; making = null; setContentView(it) }
 
     private fun title(section: String?) { title = intent.getStringExtra(EXTRA_TITLE) ?: str(R.string.choose_action); supportActionBar?.subtitle = section }
 
@@ -164,35 +170,49 @@ class PickerActivity : ShadedActivity() {
     private fun iconSources() {
         title = str(R.string.choose_icon); before.clear()
         val packs = IconPack.installed(this).entries.toList()
-        list(listOf(
+        // The one that is there now, if it can be changed.
+        val now = intent.getByteArrayExtra(EXTRA_NOW)?.let { Moving.read(this, it) }?.let { m -> Face.like(m.name, app.prefs[P.clockSeconds]) }
+        list(listOfNotNull(
+            now?.let { f -> Choice(str(R.string.face_edit), picture = { f.moving(this).bytes().let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }, alive = { f.moving(this).let { it.moment(java.time.LocalDateTime.now(), app.icons.seconds(it)) } }, opens = true) { before += ::iconSources; face(f) } },
             Choice(str(R.string.default_icon), sign = R.drawable.ic_restart) { setResult(RESULT_OK, Intent()); finish() },
             Choice(str(R.string.image_from_device), sign = R.drawable.ic_picture) { image.ask(this, "image/*") },
             Choice(str(R.string.icon_of_app), sign = R.drawable.ic_page_drawer, opens = true) {
                 before += ::iconSources; title = str(R.string.icon_of_app); grid(app.apps.all.map { a -> IconChoice(a.label, listOf(a.original), { Moving.ofApp(this, a.component) }) { app.icons.of(a) } }, false)
             },
-            Choice(str(R.string.moving_icons), sign = R.drawable.ic_clock, about = str(R.string.moving_icons_about), opens = true) { before += ::iconSources; moving(packs.map { it.toPair() }) },
+            Choice(str(R.string.moving_icons), sign = R.drawable.ic_clock, about = str(R.string.moving_icons_about), opens = true) { before += ::iconSources; moving() },
         ) + packs.map { (pkg, name) -> Choice(name, str(R.string.icon_packs), opens = true, picture = { app.icons.of(packageManager.getApplicationIcon(pkg)) }) { before += ::iconSources; pack(pkg, name) } })
     }
 
     /** Calendars, clocks and the weather, for any app. */
-    private fun moving(packs: List<Pair<String, String>>) {
-        title = str(R.string.moving_icons)
-        fun choice(name: String, section: String, m: Moving) = Choice(name, section, alive = { m.moment(java.time.LocalDateTime.now(), app.icons.seconds()) }, picture = { m.bytes().let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) { finishIcon(m) }
-        val own = Moving.OWN.map { (k, n) -> choice(str(n), "", Moving.own(k)) }; val list = list(own + WeatherIcons.OWN.map { (k, n) -> weather(str(n), "", k, null) })
+    private fun moving() {
+        title = str(R.string.moving_icons); val packs = IconPack.installed(this).entries.toList()
+        fun choice(name: String, section: String, m: Moving, about: String? = null, opens: Boolean = false, act: () -> Unit = { finishIcon(m) }) = Choice(name, section, about = about, opens = opens, alive = { m.moment(java.time.LocalDateTime.now(), app.icons.seconds(m)) }, picture = { m.bytes().let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }, act = act)
+        val own = FaceKind.entries.map { k -> val f = Face.ready(k)[if (k == FaceKind.CALENDAR) 3 else 0]; choice(str(k.title), "", f.moving(this), str(k.about), true) { before += ::moving; face(Face.ready(k)[0]) } }
+        val on = app.prefs[P.clockSeconds]
+        val hand = Choice(str(R.string.clock_seconds), sign = R.drawable.ic_clock, about = str(if (on) R.string.on else R.string.off)) { app.prefs[P.clockSeconds] = !on; app.icons.refresh(); moving() }
+        val list = list(own + hand)
         // Icon packs can be large.
         IconGrid.loader.execute {
             val more = packs.flatMap { (pkg, name) -> IconPack.load(this, pkg)?.allMoving().orEmpty().map { (n, m) -> choice(Names.ofIcon(n) ?: n.trim('_'), name, m) } } +
                 WeatherPack.installed(this).flatMap { (pkg, name) -> listOf(weather(str(R.string.weather), name, "sky", pkg), weather(str(R.string.weather_icon_alone), name, WeatherIcons.ALONE, pkg)) }
-            IconGrid.main.post { if (!isDestroyed) list.more(more) }
+            IconGrid.main.post { if (!isDestroyed && shown === list) list.more(more) }
         }
     }
 
-    /** One that shows the weather, which has to be allowed first. */
-    private fun weather(name: String, section: String, ground: String, pack: String?) = Choice(name, section, about = if (pack == null && WeatherFrom.chosen(this).let { it == null || it == WeatherFrom.ONLINE }) str(R.string.weather_source) else null, picture = { WeatherIcons.of(this, ground, pack)?.bytes()?.let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) {
-        fun done() { WeatherIcons.of(this, ground, pack)?.let(::finishIcon) }
+    /** Where the user makes one of their own, beginning with [f]. */
+    private fun face(f: Face) {
+        title = str(f.kind.title); shown = null
+        making = MovingPage(this, f) { m -> if (m.ofWeather) sky { finishIcon(m) } else finishIcon(m) }.also(::setContentView)
+    }
+
+    /** One that shows the weather with the pictures of [pack]. */
+    private fun weather(name: String, section: String, ground: String, pack: String) = Choice(name, section, picture = { WeatherIcons.of(this, ground, pack)?.bytes()?.let { app.icons.unstyled(it, app.prefs.shape(P.iconShape)) } }) { sky { WeatherIcons.of(this, ground, pack)?.let(::finishIcon) } }
+
+    /** Goes on with [done] once it is known where the weather comes from, which has to be allowed first. */
+    private fun sky(done: () -> Unit) {
         // A widget tells how warm it is, but not whether it rains.
         if (WeatherFrom.sky(this)) done()
-        else Question(this).setTitle(str(R.string.weather_from)).setItems(arrayOf(str(R.string.from_online), str(R.string.from_breezy))) { _, i -> if (i == 0) weather.online(done = ::done) else weather.breezy(::done) }.show()
+        else Question(this).setTitle(str(R.string.weather_from)).setItems(arrayOf(str(R.string.from_online), str(R.string.from_breezy))) { _, i -> if (i == 0) weather.online(done = done) else weather.breezy(done) }.show()
     }
 
     private fun pack(pkg: String, name: String) {
@@ -282,7 +302,9 @@ class PickerActivity : ShadedActivity() {
         const val EXTRA_APP = "app"
         /** In the place of an activity that nobody knows. */
         const val ANY = "any"
-        fun icon(c: Context, of: android.content.ComponentName? = null): Intent = Intent(c, PickerActivity::class.java).putExtra(EXTRA_MODE, ICON).apply { if (of != null) putExtra(EXTRA_APP, of.flattenToString()) }
+        private const val FACE = "face"
+        /** [now]: the one that the user has chosen before. */
+        fun icon(c: Context, of: android.content.ComponentName? = null, now: ByteArray? = null): Intent = Intent(c, PickerActivity::class.java).putExtra(EXTRA_MODE, ICON).apply { if (of != null) putExtra(EXTRA_APP, of.flattenToString()); if (now != null && Moving.isOne(now)) putExtra(EXTRA_NOW, now) }
         fun target(c: Context, title: String, now: String?) = Intent(c, PickerActivity::class.java).putExtra(EXTRA_MODE, TARGET).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_NOW, now.orEmpty())
         private val PARTS = listOf(R.string.search, R.string.page_home, R.string.actions_phone)
         private fun part(a: Action) = when (a) {

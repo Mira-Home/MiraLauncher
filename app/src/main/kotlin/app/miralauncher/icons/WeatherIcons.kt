@@ -6,13 +6,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.online.Weather
@@ -77,22 +78,29 @@ class WeatherPack internal constructor(private val pkg: String, private val res:
 
 /** Icons that show the weather at the place the user has chosen, as far as it is known, or what a weather widget shows. Some sun and some clouds stand for weather that is not known. */
 object WeatherIcons {
-    /** Mira's own, by the ground they are on. */
-    val OWN = mapOf("sky" to R.string.weather_icon_sky, "light" to R.string.weather_icon_light, "dark" to R.string.weather_icon_dark)
+    /** Mira's own from before they could be changed, by the ground they are on. */
+    val OWN = setOf("sky", "light", "dark")
     /** For the picture of a pack with nothing behind it. */
     const val ALONE = "alone"
 
     fun of(c: Context, ground: String, from: String?): Moving? {
         if (ground !in OWN && (ground != ALONE || from == null)) return null
         val pack = from?.let { WeatherPack.load(c, it) ?: return null }
-        fun now() = Weather.at(c, false) { }
-        fun widget() = if (WeatherFrom.ready(c) == WeatherFrom.WIDGET) App.of(c).weatherWidget else null
-        return Moving(listOfNotNull("weather", ground, from).joinToString("|"), false, ground == ALONE, false, { widget()?.moment?.let { listOf(it, light(java.time.LocalTime.now())) } ?: now()?.run { listOf(this.now, code, day, if (day || sky != Sky.CLEAR) 0 else java.time.LocalDate.now()) } ?: "" }) { t, _ ->
-            val w = now(); val sign = pack?.sign(w?.code ?: SkySign.PARTLY, w?.day ?: true)
+        return Moving(listOfNotNull("weather", ground, from).joinToString("|"), false, ground == ALONE, false, { moment(c) }) { t, _ ->
+            val w = now(c); val sign = pack?.sign(w?.code ?: SkySign.PARTLY, w?.day ?: true)
             // Only its own picture can say what the weather is on a widget.
-            if (ground == ALONE) widget()?.glance(null)?.sign ?: sign else tile(c, ground, w, sign, widget()?.takeIf { it.moment != null }, t)
+            if (ground == ALONE) widget(c)?.glance(null)?.sign ?: sign else tile(c, Face.like("weather|$ground", false)!!, w, sign, widget(c)?.takeIf { it.moment != null }, t)
         }
     }
+
+    /** One that the user has made. */
+    fun of(c: Context, f: Face) = Moving(f.toString(), false, false, false, { moment(c) }) { t, _ -> tile(c, f, now(c), null, widget(c)?.takeIf { it.moment != null }, t) }
+    /** How that looks in the weather [w]. */
+    fun sample(c: Context, f: Face, w: Weather) = Moving(f.toString(), false, false, false) { t, _ -> tile(c, f, w, null, null, t) }
+
+    private fun now(c: Context) = Weather.at(c, false) { }
+    private fun widget(c: Context) = if (WeatherFrom.ready(c) == WeatherFrom.WIDGET) App.of(c).weatherWidget else null
+    private fun moment(c: Context): Any = widget(c)?.moment?.let { listOf(it, light(java.time.LocalTime.now())) } ?: now(c)?.run { listOf(this.now, code, day, if (day || sky != Sky.CLEAR && code != SkySign.PARTLY) 0 else java.time.LocalDate.now()) } ?: ""
 
     /** A widget does not say whether it is day. */
     private fun light(t: java.time.LocalTime) = t.hour in 6..18
@@ -102,29 +110,38 @@ object WeatherIcons {
         Sky.SNOW -> intArrayOf(0xFF5B86AE.toInt(), 0xFF9DBDD6.toInt()); Sky.STORM -> intArrayOf(0xFF343A56.toInt(), 0xFF5D6485.toInt())
     }
 
-    private fun tile(c: Context, ground: String, w: Weather?, sign: Drawable?, widget: WeatherWidget?, t: java.time.LocalDateTime): Drawable {
-        val ink = if (ground == "light") 0xFF23262E.toInt() else 0xFFFFFFFF.toInt(); val sun = if (ground == "light") 0xFFF0A020.toInt() else 0xFFFFD257.toInt()
-        val back = when (ground) { "light" -> ColorDrawable(0xFFFAFAF7.toInt()); "dark" -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, Moving.DARK); else -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors(w, w?.day ?: (widget == null || light(t.toLocalTime())))) }
+    private fun tile(c: Context, f: Face, w: Weather?, sign: Drawable?, widget: WeatherWidget?, t: java.time.LocalDateTime): Drawable {
+        // A widget has a picture of the weather, but does not say what it is. So that is shown instead.
+        val scene = if (f.look == FaceKind.Look.SCENE && widget == null) Scene(c, w, t) else null
+        val light = !f.look.ofSky && Face.on(f.back) != -1; val ink = if (f.look.ofSky && f.ink == 0) -1 else f.words
+        val sun = if (f.look.ofSky) SUNS[0] else SUNS.firstOrNull { ColorUtils.calculateContrast(it, f.back or Color.BLACK) >= 1.6 } ?: ink
+        val back = scene?.back() ?: if (f.look.ofSky) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors(w, w?.day ?: (widget == null || light(t.toLocalTime())))) else f.ground()
+        val warm = Face.TEMPERATURE in f.shown; val signed = Face.SIGN in f.shown || f.look == FaceKind.Look.SCENE || !warm
         fun front(ink: Int, sun: Int, cloud: Int, moon: Int) = Moving.Sketch { s, p ->
-            val shown = widget?.glance(ink); val text = shown?.text ?: w?.text(c)
+            val shown = widget?.glance(ink); val text = if (warm) shown?.text ?: w?.text(c) else null
             // With no temperature below it, the sign goes to the middle.
             val y = if (text == null) 54f else 46f
             fun put(d: Drawable, x: Float, y: Float, side: Float) { d.setBounds((x - side / 2).toInt(), (y - side / 2).toInt(), (x + side / 2).toInt(), (y + side / 2).toInt()); d.draw(s) }
             // The picture from a widget has no empty space around it.
-            if (shown != null) shown.sign?.let { put(it, 54f, y, 32f) } else put(sign ?: SkySign(c, w?.code ?: SkySign.PARTLY, w?.day ?: true, ink, sun, cloud, moon, t), 54f, y, if (sign != null) 38f else 40f)
-            if (text != null) degrees(s, p, text.replace(" ", ""), ink, shown != null && shown.sign == null)
+            if (signed) if (shown != null) shown.sign?.let { put(it, 54f, y, 32f) } else put(sign ?: SkySign(c, w?.code ?: SkySign.PARTLY, w?.day ?: true, ink, sun, cloud, moon, t), 54f, y, if (sign != null) 38f else 40f)
+            if (text != null) degrees(s, p, text.replace(" ", ""), ink, !signed || shown != null && shown.sign == null)
+        }
+        val drawn = if (scene == null) front(ink, sun, if (light) 0xFF66717E.toInt() else ink, if (light) 0xFF6F7FB5.toInt() else 0xFFF5EBC4.toInt()) else Moving.Sketch { s, p ->
+            scene.things(s, p); val text = (if (warm) w?.text(c) else null) ?: return@Sketch
+            if (f.ink == 0) p.setShadowLayer(3f, 0f, .8f, 0x80000000.toInt()); degrees(s, p, text.replace(" ", ""), ink, true, 64f); p.clearShadowLayer()
         }
         // What the picture of a pack looks like in one colour has to be found out from its picture.
-        return Moving.layered(back, front(ink, sun, if (ground == "light") 0xFF66717E.toInt() else ink, if (ground == "light") 0xFF6F7FB5.toInt() else 0xFFF5EBC4.toInt()), if (if (widget != null) widget.plain || widget.glance(null)?.sign == null else sign == null) front(-1, -1, -1, -1) else null)
+        return Moving.layered(back, drawn, if (if (widget != null) widget.plain || widget.glance(null)?.sign == null else sign == null) front(-1, -1, -1, -1) else null)
     }
+    private val SUNS = listOf(0xFFFFD257.toInt(), 0xFFF0A020.toInt())
 
     /** [alone]: there is no picture above it. */
-    private fun degrees(c: Canvas, p: Paint, text: String, ink: Int, alone: Boolean) {
+    private fun degrees(c: Canvas, p: Paint, text: String, ink: Int, alone: Boolean, middle: Float = 54f) {
         p.color = ink; p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); p.textSize = if (alone) 30f else 20f; p.textAlign = Paint.Align.LEFT
         // The number is in the middle; the small sign after it, or a minus before it, would pull it aside. A letter after it is a part of it.
         val letter = text.last().isLetter(); val digits = if (letter) text else text.filter(Char::isDigit); val before = text.substringBefore(digits, ""); val after = text.substringAfter(digits, "")
         val wide = p.measureText(digits) / 2 + maxOf(p.measureText(before), p.measureText(after)); val room = (if (alone) 28f else ROOM) - (if (letter) 4 else 0); if (wide > room) p.textSize *= room / wide
-        c.drawText(text, 54f - p.measureText(before) - p.measureText(digits) / 2, if (alone) 54f + p.textSize * .36f else 81f, p)
+        c.drawText(text, 54f - p.measureText(before) - p.measureText(digits) / 2, if (alone) middle + p.textSize * .36f else 81f, p)
     }
 
     /** To either side of the middle. Icons are narrower down there in most shapes, and a letter reaches further down than a small sign. */

@@ -11,6 +11,8 @@ import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
 import app.miralauncher.TestPhone.texts
+import app.miralauncher.icons.Face
+import app.miralauncher.icons.FaceKind
 import app.miralauncher.icons.Moving
 import app.miralauncher.icons.WeatherIcons
 import app.miralauncher.icons.WeatherPack
@@ -167,10 +169,10 @@ class OnlineTest {
     }
 
     @Test fun iconsInAnyWeather() {
-        p[P.weatherPlace] = berlin.write(); Online.WEATHER.allow(app, true); val seen = HashSet<Any>(); val all = WeatherIcons.OWN.keys.flatMap { listOf(it to true, it to false) }.associateWith { ArrayList<android.graphics.Bitmap>() }
+        p[P.weatherPlace] = berlin.write(); Online.WEATHER.allow(app, true); val seen = HashSet<Any>(); val all = WeatherIcons.OWN.flatMap { listOf(it to true, it to false) }.associateWith { ArrayList<android.graphics.Bitmap>() }
         for (day in listOf(true, false)) for (code in listOf(0, 2, 3, 45, 61, 75, 95)) {
             weather(7, code, day)
-            for (g in WeatherIcons.OWN.keys) { val m = WeatherIcons.of(app, g, null)!!; val b = app.icons.unstyled(m.bytes(), "CIRCLE")!!; all.getValue(g to day) += b; assertTrue("$code $day $g", seen.add(look(b))) }
+            for (g in WeatherIcons.OWN) { val m = WeatherIcons.of(app, g, null)!!; val b = app.icons.unstyled(m.bytes(), "CIRCLE")!!; all.getValue(g to day) += b; assertTrue("$code $day $g", seen.add(look(b))) }
         }
         sheet("weather-icons", 7, all.values.flatten())
     }
@@ -216,14 +218,14 @@ class OnlineTest {
                 fun tap(t: Int) { settle(); x.window.decorView.all().filterIsInstance<android.widget.ListView>().first().let { l -> val i = (0 until l.count).first { l.getItemAtPosition(it) == x.getString(t) }; l.setSelection(i); settle(); l.performItemClick(null, i, i.toLong()) }; settle() }
                 fun dialog() = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
                 fun ok() { dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle() }
-                tap(R.string.moving_icons); repeat(10) { Thread.sleep(10); settle() }; x.picture("moving-choices-weather"); tap(R.string.weather_icon_sky)
+                tap(R.string.moving_icons); repeat(10) { Thread.sleep(10); settle() }; x.picture("moving-choices-weather"); tap(R.string.weather); repeat(40) { Thread.sleep(20); settle() }; x.picture("moving-weather"); x.findViewById<android.view.View>(R.id.face_use).performClick(); settle()
                 assertEquals(listOf(R.string.from_online, R.string.from_breezy).map(app::getString), (0 until dialog().listView.count).map { dialog().listView.getItemAtPosition(it) }); dialog().listView.performItemClick(null, 0, 0); settle()
                 assertFalse("only a question so far", Online.WEATHER.allowed(app)); assertEquals(emptyList<String>(), asked)
                 ok(); assertTrue(Online.WEATHER.allowed(app)); assertEquals("nothing before a place is given", emptyList<String>(), asked)
                 dialog().findViewById<android.widget.EditText>(R.id.place_name)!!.setText("Berlin"); val before = dialog(); ok(); wait { dialog() !== before }
                 dialog().listView.let { it.performItemClick(null, 0, 0) }; settle()
             }
-            assertEquals("weather|sky", Moving.read(app, s.result.resultData.getByteArrayExtra(PickerActivity.RESULT_ICON)!!)!!.name)
+            assertEquals(Face.ready(FaceKind.WEATHER)[0].toString(), Moving.read(app, s.result.resultData.getByteArrayExtra(PickerActivity.RESULT_ICON)!!)!!.name)
         }
         assertEquals(52.52, Place.read(p[P.weatherPlace])!!.lat, .01)
     }
@@ -235,7 +237,7 @@ class OnlineTest {
         assertNotNull(numbers.sign(0, false)); assertNotNull("not available", numbers.sign(45, true)); assertNull(WeatherPack(app.packageName, pic, false).sign(0, true))
         assertNull("a pack that is gone", WeatherIcons.of(app, "sky", "t.gone")); assertNull(WeatherIcons.of(app, "alone", null)); assertNull(WeatherIcons.of(app, "green", null))
         // What is stored for an icon brings the same one back.
-        for (g in WeatherIcons.OWN.keys) assertEquals("weather|$g", Moving.read(app, WeatherIcons.of(app, g, null)!!.bytes())!!.name)
+        for (g in WeatherIcons.OWN) assertEquals("weather|$g", Moving.read(app, WeatherIcons.of(app, g, null)!!.bytes())!!.name)
     }
 
     @Test fun aCardWaitsForItsWeather() {
