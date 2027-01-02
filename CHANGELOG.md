@@ -12,6 +12,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Folders can be sorted by name: turn on "Sort by name" where you edit the folder. Your own order comes back when you turn it off.
 - Hold an app over another one in an open folder for a moment, and the two become a folder inside it.
 - While you hold something over an app or a folder, a ring shows that letting go puts the two together.
+- When only one app is left in a folder on the home screen, it grows out of the folder as that fades, rather than just taking its place.
 - Long folders scroll or turn the page when you drag something to their edge, in the app drawer and on the home screen.
 - The media card shows how far the track is, and you can drag the bar to another place. An arrow on the card makes it smaller or larger.
 - All search engines are in one list: Settings › Search › Search engines. The one at the top is your main search engine, so drag up the one you want there, or tap it

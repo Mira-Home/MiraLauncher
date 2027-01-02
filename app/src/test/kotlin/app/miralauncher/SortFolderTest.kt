@@ -181,6 +181,28 @@ class SortFolderTest {
     @Test fun nothingFlashesOnTheHomeScreen() = calm(drawer = false, over = false)
     @Test fun nothingFlashesOnTheHomeScreenOverAFolder() = calm(drawer = false, over = true)
 
+    /** A folder with one app left goes away. That app comes out of it, rather than being there all of a sudden. */
+    @Test fun theLastAppGrowsOutOfItsFolder() {
+        apps(3); app.store.items.toList().forEach(app.store::delete); val e = app.apps.all.sortedBy { it.label }
+        val f = Item(type = ItemType.FOLDER, title = "Home", x = 1f, y = 1f).also(app.store::save); for (i in 0..1) app.store.save(Item(container = f.id, target = e[i].target, title = e[i].label, rank = i))
+        TestPhone.launcher { a ->
+            a.openFolder(f, null); settle(); val p = a.boundsInRoot(a.window().panel); a.picture("out-0")
+            a.hold("A1", p.exactCenterX() to p.bottom + 200f)
+            org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16)) // or an animation is over at once
+            a.touch(MotionEvent.ACTION_UP, a.root.lastX, a.root.lastY)
+            val two = a.shown().filterIsInstance<IconView>().single { it.label == "A2" }; assertEquals("still as small as in the folder", 0f, two.out, 0f); a.picture("out-1")
+            assertEquals(2, app.store.items.size); assertTrue(app.store.left.isEmpty()); val seen = ArrayList<Float>()
+            for (i in 2..60) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(16, java.util.concurrent.TimeUnit.MILLISECONDS); seen += two.out; if (i == 2 || i % 5 == 0 && i < 32) a.picture("out-$i") }
+            assertTrue("grows: $seen", seen.count { it > .02f && it < .98f } > 8); assertEquals(seen.sorted(), seen); assertEquals(1f, seen.last(), 0f); a.picture("out-60")
+        }
+    }
+
+    @Test fun withoutAnimationsItIsJustThere() {
+        apps(2); val f = Item(type = ItemType.FOLDER, title = "Home", x = 1f, y = 1f).also(app.store::save); val e = app.apps.all.sortedBy { it.label }; for (i in 0..1) app.store.save(Item(container = f.id, target = e[i].target, title = e[i].label, rank = i))
+        app.prefs[P.animSpeed] = 0
+        TestPhone.launcher { a -> app.store.delete(app.store.folderItems(f)[0]); app.store.tidyFolder(f); app.changed(); settle(); assertEquals(1f, a.shown().filterIsInstance<IconView>().single { it.label == "A2" }.out, 0f) }
+    }
+
     @Test fun passingOverAnAppOnlySorts() {
         apps(5); folder("Games", *(1..5).map(::key).toTypedArray())
         TestPhone.launcher { a ->

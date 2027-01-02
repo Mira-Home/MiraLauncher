@@ -258,6 +258,9 @@ class Store(private val context: Context, name: String? = "mira.db") {
     /** The home folders that show [folder], whether as the original or a link. */
     fun placesOf(folder: Item): List<Item> = owner(folder).let { o -> items.filter { it === o || it.link == o.id } }
 
+    /** What took the place of a folder that it was the last one in, with that folder and where it was in there. Only until it is shown. */
+    val left = HashMap<Item, Pair<Item, Int>>()
+
     /** Renumbers folder contents, and dissolves a home folder left with fewer than two items. */
     fun tidyFolder(folder: Item) {
         if (folder.link != 0L || links(folder).isNotEmpty()) return
@@ -267,6 +270,7 @@ class Store(private val context: Context, name: String? = "mira.db") {
             return
         }
         inside.firstOrNull()?.let {
+            left[it] = folder to it.rank
             it.container = folder.container; it.screen = folder.screen; it.x = folder.x; it.y = folder.y; it.rank = folder.rank; it.side = folder.side
             save(it)
         }

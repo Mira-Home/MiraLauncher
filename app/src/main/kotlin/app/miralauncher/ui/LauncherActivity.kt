@@ -486,7 +486,7 @@ class LauncherActivity : AppCompatActivity() {
         column.requestLayout()
         dockBackground()
         if (p[P.searchBar] == "DOCK_BELOW" && !stands) column.addView(searchBar(true), bar)
-        workspace.jumpTo(page)
+        workspace.jumpTo(page); app.store.left.clear()
         bindBadges()
         drawer.invalidateContent()
         folders.forEach(root::removeView); folders.clear(); greyBehind(); closeResize()
@@ -587,6 +587,7 @@ class LauncherActivity : AppCompatActivity() {
                 if (item.container == 0L && p[P.drawerCloseOnLaunch] && t !is Launchable.Do) root.postDelayed({ closeFolders(); drawer.close(false); closeSearch(); fadeHome(false) }, 400)
             }
         }
+        app.store.left.remove(item)?.let { (folder, rank) -> comesOut(v, folder, rank, style) }
         owner.swipeUp?.let { s -> v.onSwipeUp = { actions.open(s, v) } }
         owner.swipeDown?.let { s -> v.onSwipeDown = { actions.open(s, v) } }
         v.setOnLongClickListener { beginPress(item, v, item.container == 0L); true }
@@ -598,6 +599,13 @@ class LauncherActivity : AppCompatActivity() {
             override fun onViewDetachedFromWindow(x: View) { iconViews -= v }
         })
         return v
+    }
+
+    /** [v] was the last thing in [folder], which is gone now. It was one of two there, and comes from that place. */
+    private fun comesOut(v: IconView, folder: Item, rank: Int, style: CellStyle) {
+        val l = look.folder(app.prefs, style); val own = folder.icon?.takeIf { folder.customIcon }?.let(app.icons::picked)
+        val spots = if (own == null && l.preview in listOf("GRID", "GRID_9", "RADIAL_5", "RADIAL_9")) FolderShape.spots(l.preview, 2, v.icon?.let(v::square) == true) else emptyList()
+        v.leave(IconView(this, style).apply { alone = true; folderLook = l; this.folder = emptyList(); icon = own }, spots.getOrNull(rank.coerceIn(0, 1)) ?: FolderShape.Spot(.5f, .5f, .5f), look.ms(450))
     }
 
     private fun bindBadges() {

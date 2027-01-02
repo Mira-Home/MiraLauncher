@@ -16,6 +16,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.view.doOnPreDraw
 import app.miralauncher.App
 import android.view.ViewConfiguration
 import android.view.ViewGroup
@@ -120,6 +121,27 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     private fun hand(i: Bitmap, c: Canvas, b: RectF) { host?.let { App.of(context).icons.turning.draw(it, i, c, b, paint) } }
     override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) App.of(context).icons.turning.look() }
 
+    /** The folder that this takes the place of, as it looked, where in it this was, and how far it has come from there. */
+    private var before: IconView? = null
+    private var spot = FolderShape.Spot(.5f, .5f, .5f)
+    var out = 1f; private set
+    /** Grows out of [folder], of which it was the last thing, while that opens up and fades. */
+    fun leave(folder: IconView, from: FolderShape.Spot, ms: Long) {
+        if (ms <= 0) return
+        before = folder; spot = from; out = 0f
+        // The first frame can take long after everything was laid out anew, and would swallow most of it.
+        doOnPreDraw { post { android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = ms; interpolator = android.view.animation.PathInterpolator(.35f, 0f, .2f, 1f)
+            addUpdateListener { out = it.animatedValue as Float; invalidate() }; doOnEnd { out = 1f; before = null; invalidate() }; start()
+        } } }
+    }
+    private fun drawBefore(c: Canvas, b: RectF) {
+        val f = before ?: return; val n = b.width().toInt().coerceAtLeast(1); if (f.width != n) f.layout(0, 0, n, n)
+        val fade = 1 - (out * 1.25f).coerceAtMost(1f); if (fade <= 0) return; val k = 1 + .18f * out; val m = b.width() * .1f
+        c.save(); c.scale(k, k, b.centerX(), b.centerY()); c.saveLayerAlpha(b.left - m, b.top - m, b.right + m, b.bottom + m, (255 * fade).toInt())
+        c.translate(b.left, b.top); f.drawAtRest(c); c.restore(); c.restore()
+    }
+
     /** How far it has opened up for something that is held over it, from 0 to 1. */
     var open = 0f; private set
     private var opening: android.animation.ValueAnimator? = null
@@ -217,14 +239,19 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         if (open > 0) drawRing(c, b)
         // An app gets smaller, as it is in a folder. A folder only makes room for the ring.
         val k = press * (1 - open * if (folder == null) .34f else .06f)
+        if (out < 1) drawBefore(c, b)
         c.save(); c.scale(k, k, b.centerX(), b.centerY())
+        if (out < 1) {
+            val size = spot.size + (1 - spot.size) * out; val s = b.width()
+            c.translate(b.left + s * (spot.x + (.5f - spot.x) * out - size / 2), b.top + s * (spot.y + (.5f - spot.y) * out - size / 2)); c.scale(size, size); c.translate(-b.left, -b.top)
+        }
         paint.alpha = if (faded) 110 else 255
         val f = folder
         if (f != null) drawFolder(c, b, f) else icon?.let { i -> if (!faded) clear?.let { under(it, i, c, b) }; shade(i, c, b, style.shade); c.drawBitmap(i, null, b, paint); hand(i, c, b) }
         c.restore()
         drawBadge(c, b); c.restore()
         if (named() && label.isNotEmpty() && !unnamed) {
-            c.save()
+            if (out < 1) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (255 * out).toInt()) else c.save()
             if (beside) {
                 val gap = dp(if (horizontal) 16 else 8); val l = layoutText(maxOf(1, (width - b.width() - dp(24) - gap).toInt()), 1)
                 c.translate(if (rtl) dp(12).toFloat() else b.right + gap, (height - l.height) / 2f); l.draw(c)
@@ -304,7 +331,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     }
 
     /** True for an icon that reaches further into its corners than a round one does. */
-    private fun square(b: Bitmap) = (minOf(b.width, b.height) * .153f).toInt().let { b.width > 0 && Color.alpha(b.getPixel(it, it)) > 128 }
+    fun square(b: Bitmap) = (minOf(b.width, b.height) * .153f).toInt().let { b.width > 0 && Color.alpha(b.getPixel(it, it)) > 128 }
 
     /** How far in from the corner of its square an icon begins there, as a part of its size, and what that was found out for. */
     private var gap = 0f
