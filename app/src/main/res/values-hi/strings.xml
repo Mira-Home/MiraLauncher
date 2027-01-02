@@ -289,6 +289,10 @@
     <string name="font_serif">सेरिफ़</string>
     <string name="font_monospace">मोनोस्पेस</string>
     <string name="font_casual">कैज़ुअल</string>
+    <string name="font_add">फ़ॉन्ट फ़ाइल जोड़ें…</string>
+    <string name="font_missing">%1$s (इस फ़ोन पर नहीं है)</string>
+    <string name="font_bad">यह फ़ाइल ऐसा फ़ॉन्ट नहीं है जिसे Android इस्तेमाल कर सके।</string>
+    <string name="font_remove">अपने फ़ॉन्ट हटाएँ</string>
     <string name="icons_and_labels">आइकॉन और लेबल</string>
     <string name="menu_screens">स्क्रीन</string>
     <string name="menu_appearance">दिखावट</string>

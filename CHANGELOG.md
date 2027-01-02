@@ -12,6 +12,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Look at a theme in light and dark and in each of its variants before you use it. You can also leave out its colors, its icons or its wallpaper.
 - Your own photos, videos and GIFs stay among the wallpapers until you remove them. You can look at each with the home screen or the lock screen over it.
 - There is a new theme, Ridge: mountains at dusk.
+- The names of apps and folders can be in a font of your own. Choose "Add a font file…" in any list of label fonts and pick a TTF or OTF file. Mira keeps a copy, and your
+  backups include it. A theme you share only has the name of the font, and looks normal on phones without it.
 - The layers of an icon move against each other while you drag it, and swing to rest where you let go. Icons can also pulse while you press them, which is off at first.
   Both are under Look and feel, Icons, Icon animations. They need an icon that its app or your icon pack made in layers, and no icon style from Mira.
 - You choose which part of a photo becomes your wallpaper: drag it behind a frame as large as your screen, zoom, turn it, and see it with the home screen or the lock screen
@@ -113,6 +115,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- "Label font" in the theme studio opens its list. Tapping it did nothing.
 - The screen no longer flashes when you let go of something in an open folder.
 - Icons in an open folder make way while you drag something around, not only once your finger rests.
 - Imports from Nova take over the settings of the media card: whether it shows, its compact view, and its buttons for sharing and searching.

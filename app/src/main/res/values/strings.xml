@@ -381,6 +381,10 @@
     <string name="font_serif">Serif</string>
     <string name="font_monospace">Monospace</string>
     <string name="font_casual">Casual</string>
+    <string name="font_add">Add a font file…</string>
+    <string name="font_missing">%1$s (not on this phone)</string>
+    <string name="font_bad">This file is not a font that Android can use.</string>
+    <string name="font_remove">Remove your fonts</string>
     <string name="icons_and_labels">Icons and labels</string>
 
     <!-- Settings: groups on the first page, and pages that hold a few settings each -->

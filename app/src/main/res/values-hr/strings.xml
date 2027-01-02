@@ -289,6 +289,10 @@
     <string name="font_serif">Serifni</string>
     <string name="font_monospace">Fiksne širine</string>
     <string name="font_casual">Ležerni</string>
+    <string name="font_add">Dodaj datoteku fonta…</string>
+    <string name="font_missing">%1$s (nije na ovom telefonu)</string>
+    <string name="font_bad">Ova datoteka nije font koji Android može koristiti.</string>
+    <string name="font_remove">Ukloni vlastite fontove</string>
     <string name="icons_and_labels">Ikone i oznake</string>
     <string name="menu_screens">Zasloni</string>
     <string name="menu_appearance">Vizualni dojam</string>

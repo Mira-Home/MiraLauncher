@@ -289,6 +289,10 @@
     <string name="font_serif">Con grazie</string>
     <string name="font_monospace">Monospazio</string>
     <string name="font_casual">Informale</string>
+    <string name="font_add">Aggiungi un file di carattere…</string>
+    <string name="font_missing">%1$s (non su questo telefono)</string>
+    <string name="font_bad">Questo file non è un carattere che Android può usare.</string>
+    <string name="font_remove">Rimuovi i tuoi caratteri</string>
     <string name="icons_and_labels">Icone ed etichette</string>
     <string name="menu_screens">Schermate</string>
     <string name="menu_appearance">Grafica</string>

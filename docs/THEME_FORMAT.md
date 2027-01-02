@@ -237,7 +237,7 @@ The home screen.
 | `labelSize` | Size of the names | 1 to 100 | `13` |
 | `labelColor` | Color of the names | a color | `#FFFFFF` |
 | `labelShadow` | Shadow behind the names | `true`, `false` | `true` |
-| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, or any other font that the phone has | `sans-serif-condensed` |
+| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, any other font that the phone has, or `own:` and the name of one that the user added | `sans-serif-condensed` |
 | `labelOneLine` | Long names are cut off rather than wrapped | `true`, `false` | `true` |
 | `pageDots` | What tells the pages apart | `dots`, `circle`, `line`, `none` | `dots` |
 | `pageDotsColor` | Its color | a color | `#FFFFFF` |
@@ -259,7 +259,7 @@ The dock.
 | `labelSize` | Size of the names | 1 to 100 | `13` |
 | `labelColor` | Color of the names | a color | `#FFFFFF` |
 | `labelShadow` | Shadow behind the names | `true`, `false` | `true` |
-| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, or any other font that the phone has | `sans-serif-condensed` |
+| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, any other font that the phone has, or `own:` and the name of one that the user added | `sans-serif-condensed` |
 | `labelOneLine` | Long names are cut off rather than wrapped | `true`, `false` | `true` |
 | `color` | What lies behind the icons. `#00000000` is nothing | a color | `#00000000` |
 | `radius` | How round its corners are | 0 to 200 | `0` |
@@ -278,7 +278,7 @@ The app drawer.
 | `labelSize` | Size of the names | 1 to 100 | `13` |
 | `labelColor` | Color of the names | a color | `#202124` |
 | `labelShadow` | Shadow behind the names | `true`, `false` | `false` |
-| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, or any other font that the phone has | `sans-serif-condensed` |
+| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, any other font that the phone has, or `own:` and the name of one that the user added | `sans-serif-condensed` |
 | `labelOneLine` | Long names are cut off rather than wrapped | `true`, `false` | `true` |
 | `color` | What lies behind the apps | a color | `#F5FFFFFF` |
 | `card` | Apps lie on a card | `true`, `false` | `false` |
@@ -304,7 +304,7 @@ Folders.
 | `labelSize` | Size of the names | 1 to 100 | `13` |
 | `labelColor` | Color of the names | a color | `#202124` |
 | `labelShadow` | Shadow behind the names | `true`, `false` | `false` |
-| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, or any other font that the phone has | `sans-serif-condensed` |
+| `labelFont` | Font of the names, as Android calls it | `sans-serif-condensed`, `sans-serif`, `sans-serif-light`, `sans-serif-medium`, `sans-serif-black`, `serif`, `monospace`, `casual`, any other font that the phone has, or `own:` and the name of one that the user added | `sans-serif-condensed` |
 | `labelOneLine` | Long names are cut off rather than wrapped | `true`, `false` | `true` |
 | `preview` | What a folder's icon shows | `grid`, `grid-9`, `stack`, `fan`, `line`, `ring-5`, `ring-9`, `first`, `none` | `grid` |
 | `shape` | Shape of the icon: one of the [shapes](#shapes), or `none` | a shape, `none` | `circle` |

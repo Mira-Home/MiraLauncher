@@ -289,6 +289,10 @@
     <string name="font_serif">Có chân</string>
     <string name="font_monospace">Đơn cách</string>
     <string name="font_casual">Thoải mái</string>
+    <string name="font_add">Thêm tệp phông chữ…</string>
+    <string name="font_missing">%1$s (không có trên điện thoại này)</string>
+    <string name="font_bad">Tệp này không phải là phông chữ mà Android dùng được.</string>
+    <string name="font_remove">Xóa phông chữ của bạn</string>
     <string name="icons_and_labels">Biểu tượng và nhãn</string>
     <string name="menu_screens">Màn hình</string>
     <string name="menu_appearance">Kiểu dáng</string>

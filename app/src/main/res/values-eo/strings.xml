@@ -289,6 +289,10 @@
     <string name="font_serif">Serifa</string>
     <string name="font_monospace">Egallarĝa</string>
     <string name="font_casual">Neformala</string>
+    <string name="font_add">Aldoni tiparan dosieron…</string>
+    <string name="font_missing">%1$s (ne en ĉi tiu telefono)</string>
+    <string name="font_bad">Ĉi tiu dosiero ne estas tiparo, kiun Android povas uzi.</string>
+    <string name="font_remove">Forigi viajn tiparojn</string>
     <string name="icons_and_labels">Piktogramoj kaj etikedoj</string>
     <string name="menu_screens">Ekranoj</string>
     <string name="menu_appearance">Prezentado</string>

@@ -289,6 +289,10 @@
     <string name="font_serif">Szeryfowa</string>
     <string name="font_monospace">O stałej szerokości</string>
     <string name="font_casual">Swobodna</string>
+    <string name="font_add">Dodaj plik czcionki…</string>
+    <string name="font_missing">%1$s (brak na tym telefonie)</string>
+    <string name="font_bad">Ten plik nie jest czcionką, której Android może użyć.</string>
+    <string name="font_remove">Usuń własne czcionki</string>
     <string name="icons_and_labels">Ikony i etykiety</string>
     <string name="menu_screens">Ekrany</string>
     <string name="menu_appearance">Oprawa graficzna</string>

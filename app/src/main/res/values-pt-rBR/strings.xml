@@ -289,6 +289,10 @@
     <string name="font_serif">Com serifa</string>
     <string name="font_monospace">Monoespaçada</string>
     <string name="font_casual">Informal</string>
+    <string name="font_add">Adicionar um arquivo de fonte…</string>
+    <string name="font_missing">%1$s (não está neste celular)</string>
+    <string name="font_bad">Este arquivo não é uma fonte que o Android possa usar.</string>
+    <string name="font_remove">Remover suas fontes</string>
     <string name="icons_and_labels">Ícones e rótulos</string>
     <string name="menu_screens">Telas</string>
     <string name="menu_appearance">Visual</string>

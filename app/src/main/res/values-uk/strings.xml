@@ -289,6 +289,10 @@
     <string name="font_serif">Із засічками</string>
     <string name="font_monospace">Моноширинний</string>
     <string name="font_casual">Невимушений</string>
+    <string name="font_add">Додати файл шрифту…</string>
+    <string name="font_missing">%1$s (немає на цьому телефоні)</string>
+    <string name="font_bad">Цей файл не є шрифтом, який може використовувати Android.</string>
+    <string name="font_remove">Видалити власні шрифти</string>
     <string name="icons_and_labels">Значки та підписи</string>
     <string name="menu_screens">Екрани</string>
     <string name="menu_appearance">Оформлення</string>

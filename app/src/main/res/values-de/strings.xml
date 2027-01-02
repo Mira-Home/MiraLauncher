@@ -289,6 +289,10 @@
     <string name="font_serif">Serifen</string>
     <string name="font_monospace">Festbreite</string>
     <string name="font_casual">Locker</string>
+    <string name="font_add">Schriftdatei hinzufügen…</string>
+    <string name="font_missing">%1$s (nicht auf diesem Handy)</string>
+    <string name="font_bad">Diese Datei ist keine Schriftart, die Android verwenden kann.</string>
+    <string name="font_remove">Eigene Schriftarten entfernen</string>
     <string name="icons_and_labels">Symbole und Beschriftung</string>
     <string name="menu_screens">Bereiche</string>
     <string name="menu_appearance">Darstellung</string>

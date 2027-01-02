@@ -289,6 +289,10 @@
     <string name="font_serif">Tırnaklı</string>
     <string name="font_monospace">Eş aralıklı</string>
     <string name="font_casual">Gündelik</string>
+    <string name="font_add">Yazı tipi dosyası ekle…</string>
+    <string name="font_missing">%1$s (bu telefonda yok)</string>
+    <string name="font_bad">Bu dosya, Android’in kullanabileceği bir yazı tipi değil.</string>
+    <string name="font_remove">Kendi yazı tiplerinizi kaldırın</string>
     <string name="icons_and_labels">Simgeler ve etiketler</string>
     <string name="menu_screens">Ekranlar</string>
     <string name="menu_appearance">Tarz</string>

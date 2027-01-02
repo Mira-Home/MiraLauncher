@@ -289,6 +289,10 @@
     <string name="font_serif">Serif</string>
     <string name="font_monospace">Monospace</string>
     <string name="font_casual">Santai</string>
+    <string name="font_add">Tambahkan file font…</string>
+    <string name="font_missing">%1$s (tidak ada di ponsel ini)</string>
+    <string name="font_bad">File ini bukan font yang dapat digunakan Android.</string>
+    <string name="font_remove">Hapus font Anda</string>
     <string name="icons_and_labels">Ikon dan label</string>
     <string name="menu_screens">Layar</string>
     <string name="menu_appearance">Gaya visual</string>

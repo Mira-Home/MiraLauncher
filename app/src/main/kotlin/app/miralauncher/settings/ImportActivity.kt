@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import app.miralauncher.ui.Fonts
 import app.miralauncher.ui.TextField
 import java.io.File
 import java.io.IOException
@@ -352,7 +353,7 @@ class ImportActivity : ShadedActivity() {
                 app.store.apply(Snapshot(s.items, s.groups, s.hidden, keep, prefs), app.prefs, layout.isChecked, drawer.isChecked, settings.isChecked)
                 if (icons.isChecked && !drawer.isChecked) known.filter { it.icon != null }.forEach { app.store.setOverride(AppOverride(it.key, app.store.overrides[it.key]?.title ?: it.title, it.icon)) }
                 // A theme that was in use has gone along with the settings, unless the backup brings one.
-                if (settings.isChecked) try { Themes(app).add(r.themes); if (!r.partial) Themes(app).restore(r.worn) } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
+                if (settings.isChecked) try { r.fonts.forEach { (name, body) -> Fonts.put(app, name, body) }; Themes(app).add(r.themes); if (!r.partial) Themes(app).restore(r.worn) } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
             } catch (e: android.database.SQLException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
             catch (e: IOException) { text(str(R.string.import_failed, e.message.orEmpty())); return@button }
             READS.filter { (k, v) -> app.prefs[k] && checkSelfPermission(v) != PackageManager.PERMISSION_GRANTED }.values.let { if (it.isNotEmpty()) reads.launch(it.toTypedArray()) }

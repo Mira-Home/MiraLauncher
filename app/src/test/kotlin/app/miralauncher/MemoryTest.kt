@@ -37,6 +37,7 @@ import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.SettingsScreen
+import app.miralauncher.ui.Fonts
 import app.miralauncher.ui.LauncherActivity
 import app.miralauncher.service.Badge
 import app.miralauncher.service.BadgeService
@@ -172,6 +173,7 @@ class MemoryTest {
                 "settings" to { i -> settings((Page.TITLES.keys - Page.PICKS).elementAt(i % 6)) }, "the icon style" to { _ -> asks("icons", R.string.icon_style) }, "the icon shape" to { _ -> asks("icons", R.string.icon_shape) },
                 "the scroll effect" to { _ -> asks("home_scroll", R.string.scroll_effect) }, "the wallpapers" to { i -> page(PickActivity::class.java, { it.putExtras(PickActivity.intent(app, walls = true)) }) { a -> swipes(a, i) } },
                 "the themes" to { i -> page(PickActivity::class.java, { it.putExtras(PickActivity.intent(app, walls = false)) }) { a -> swipes(a, i); (a as PickActivity).openAll(); settle() } }, "the studio" to { _ -> settings("themes_studio") },
+                "a font of the user's own" to { _ -> val name = Fonts.put(app, "Blocks", javaClass.getResourceAsStream("/blocks.ttf")!!.readBytes())!!; app.prefs[P.desktopCell.labelFont] = Fonts.OWN + name; settings("home_names"); Fonts.remove(app, name) },
                 "a moving icon that is being made" to { i -> page(PickerActivity::class.java, { it.putExtra("mode", "icon").putExtra("now", Face.ready(FaceKind.entries[i % 4])[0].moving(app).bytes()) }) { a ->
                     val root = a.window.decorView; root.all().filterIsInstance<android.widget.ListView>().first().let { it.performItemClick(null, 0, 0) }; settle(); val page = root.all().filterIsInstance<MovingPage>().single()
                     page.all().first { v -> v.contentDescription == "#1F8A8A" }.performClick(); Thread.sleep(30) } },

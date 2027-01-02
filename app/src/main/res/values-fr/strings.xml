@@ -289,6 +289,10 @@
     <string name="font_serif">Avec serif</string>
     <string name="font_monospace">À chasse fixe</string>
     <string name="font_casual">Décontractée</string>
+    <string name="font_add">Ajouter un fichier de police…</string>
+    <string name="font_missing">%1$s (absente de ce téléphone)</string>
+    <string name="font_bad">Ce fichier n\'est pas une police qu\'Android peut utiliser.</string>
+    <string name="font_remove">Supprimer vos polices</string>
     <string name="icons_and_labels">Icônes et noms</string>
     <string name="menu_screens">Écrans</string>
     <string name="menu_appearance">Présentation</string>

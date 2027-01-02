@@ -289,6 +289,10 @@
     <string name="font_serif">セリフ</string>
     <string name="font_monospace">等幅</string>
     <string name="font_casual">カジュアル</string>
+    <string name="font_add">フォントファイルを追加…</string>
+    <string name="font_missing">%1$s（このスマートフォンにはありません）</string>
+    <string name="font_bad">このファイルは Android で使えるフォントではありません。</string>
+    <string name="font_remove">追加したフォントを削除</string>
     <string name="icons_and_labels">アイコンとラベル</string>
     <string name="menu_screens">画面</string>
     <string name="menu_appearance">見た目</string>

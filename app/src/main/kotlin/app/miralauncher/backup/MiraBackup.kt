@@ -23,6 +23,7 @@ object MiraBackup {
     private const val THEMES = "themes/"
     /** What there is to know about the one in use. */
     private const val WORN = "theme-in-use/"
+    private const val FONTS = "fonts/"
     /** Older versions of Mira take a file for a whole backup, and would empty what it leaves out. The higher number makes them refuse it. */
     private const val VERSION = 2
 
@@ -36,10 +37,10 @@ object MiraBackup {
     }
 
     /** [here] is for a file that never leaves this phone, where widgets can keep the numbers that Android gave them. */
-    fun write(s: Snapshot, out: OutputStream, part: Part = Part.ALL, themes: Map<String, ByteArray> = emptyMap(), worn: Map<String, ByteArray> = emptyMap(), here: Boolean = false) = ZipOutputStream(out).use { zip ->
+    fun write(s: Snapshot, out: OutputStream, part: Part = Part.ALL, themes: Map<String, ByteArray> = emptyMap(), worn: Map<String, ByteArray> = emptyMap(), here: Boolean = false, fonts: Map<String, ByteArray> = emptyMap()) = ZipOutputStream(out).use { zip ->
         fun entry(name: String, body: ByteArray) { zip.putNextEntry(ZipEntry(name)); zip.write(body); zip.closeEntry() }
         entry(ENTRY, toJson(s.only(part), part, here).toString(1).toByteArray())
-        if (part != Part.LAYOUT) { themes.forEach { (name, body) -> entry(THEMES + name, body) }; worn.forEach { (name, body) -> entry(WORN + name, body) } }
+        if (part != Part.LAYOUT) { themes.forEach { (name, body) -> entry(THEMES + name, body) }; worn.forEach { (name, body) -> entry(WORN + name, body) }; fonts.forEach { (name, body) -> entry(FONTS + name, body) } }
     }
 
     /** Opens either format, deciding by content rather than by file extension. */
@@ -69,12 +70,12 @@ object MiraBackup {
                 } catch (e: IllegalArgumentException) {
                     throw BackupException(context.str(R.string.error_mira_damaged), e)
                 }
-                val themes = ArrayList<ByteArray>(); val worn = HashMap<String, ByteArray>()
+                val themes = ArrayList<ByteArray>(); val worn = HashMap<String, ByteArray>(); val fonts = LinkedHashMap<String, ByteArray>()
                 while (true) {
                     val e = zip.nextEntry ?: break
-                    if (e.name.startsWith(THEMES)) themes += zip.readLimited(context) else if (e.name.startsWith(WORN)) worn[e.name.removePrefix(WORN)] = zip.readLimited(context)
+                    if (e.name.startsWith(THEMES)) themes += zip.readLimited(context) else if (e.name.startsWith(WORN)) worn[e.name.removePrefix(WORN)] = zip.readLimited(context) else if (e.name.startsWith(FONTS)) fonts[e.name.removePrefix(FONTS)] = zip.readLimited(context)
                 }
-                return ImportResult(s, hasLayout = part != Part.SETTINGS, hasSettings = part != Part.LAYOUT, notes = emptyList(), unmapped = emptyMap(), themes = themes, worn = worn)
+                return ImportResult(s, hasLayout = part != Part.SETTINGS, hasSettings = part != Part.LAYOUT, notes = emptyList(), unmapped = emptyMap(), themes = themes, worn = worn, fonts = fonts)
             }
         }
         LawnchairBackup.read(context, bytes)?.let { return it }

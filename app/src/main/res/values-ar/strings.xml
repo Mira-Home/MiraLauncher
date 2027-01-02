@@ -289,6 +289,10 @@
     <string name="font_serif">مذيّل</string>
     <string name="font_monospace">ثابت العرض</string>
     <string name="font_casual">غير رسمي</string>
+    <string name="font_add">إضافة ملف خط…</string>
+    <string name="font_missing">%1$s (غير موجود على هذا الهاتف)</string>
+    <string name="font_bad">هذا الملف ليس خطًا يمكن لنظام Android استخدامه.</string>
+    <string name="font_remove">إزالة خطوطك</string>
     <string name="icons_and_labels">الرموز والتسميات</string>
     <string name="menu_screens">الشاشات</string>
     <string name="menu_appearance">المظهر العام</string>

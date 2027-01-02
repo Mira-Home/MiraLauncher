@@ -289,6 +289,10 @@
     <string name="font_serif">С засечками</string>
     <string name="font_monospace">Моноширинный</string>
     <string name="font_casual">Неформальный</string>
+    <string name="font_add">Добавить файл шрифта…</string>
+    <string name="font_missing">%1$s (нет на этом телефоне)</string>
+    <string name="font_bad">Этот файл не является шрифтом, который может использовать Android.</string>
+    <string name="font_remove">Удалить свои шрифты</string>
     <string name="icons_and_labels">Значки и подписи</string>
     <string name="menu_screens">Экраны</string>
     <string name="menu_appearance">Оформление</string>

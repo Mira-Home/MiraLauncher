@@ -289,6 +289,10 @@
     <string name="font_serif">Met schreef</string>
     <string name="font_monospace">Vaste breedte</string>
     <string name="font_casual">Informeel</string>
+    <string name="font_add">Lettertypebestand toevoegen…</string>
+    <string name="font_missing">%1$s (niet op deze telefoon)</string>
+    <string name="font_bad">Dit bestand is geen lettertype dat Android kan gebruiken.</string>
+    <string name="font_remove">Je eigen lettertypen verwijderen</string>
     <string name="icons_and_labels">Iconen en labels</string>
     <string name="menu_screens">Schermen</string>
     <string name="menu_appearance">Vormgeving</string>

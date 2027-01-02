@@ -58,6 +58,7 @@ import app.miralauncher.str
 import app.miralauncher.ui.DrawerEntry
 import app.miralauncher.ui.Dress
 import app.miralauncher.ui.EditCard
+import app.miralauncher.ui.Fonts
 import app.miralauncher.ui.PlaceIcons
 import app.miralauncher.ui.Undo
 import app.miralauncher.ui.Wall
@@ -264,7 +265,7 @@ class Page : PreferenceFragmentCompat() {
     private var part = MiraBackup.Part.ALL
     private val save = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) try {
-            ctx.contentResolver.overwrite(uri) { MiraBackup.write(app.store.snapshot(p), it, part, Themes(app).files(), Themes(app).state()) }
+            ctx.contentResolver.overwrite(uri) { MiraBackup.write(app.store.snapshot(p), it, part, Themes(app).files(), Themes(app).state(), fonts = Fonts.files(ctx)) }
             toast(str(R.string.backup_saved))
         } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
     }
@@ -272,6 +273,18 @@ class Page : PreferenceFragmentCompat() {
     private val picture = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val file = arguments?.getString(HANG); val look = arguments?.getInt(HANG_LOOK) ?: 0
         if (uri != null && file != null) SaveLook.hang(app, uri, file, look) { failed -> if (failed != null) toast(str(R.string.backup_failed, failed)); reload() }
+    }
+    /** The settings that the font is for that is being looked for. */
+    private var pendingFont: Array<String>? = null
+    private val font = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val to = pendingFont.orEmpty(); pendingFont = null; val app = app
+        if (uri != null) kotlin.concurrent.thread(name = "font") {
+            val name = try { Fonts.add(app, uri) ?: "" } catch (_: IOException) { null } catch (_: OutOfMemoryError) { null }
+            IconGrid.main.post {
+                if (name.isNullOrEmpty()) Toast.makeText(app, app.str(if (name == null) R.string.file_not_opened else R.string.font_bad), Toast.LENGTH_LONG).show()
+                else { to.forEach { k -> @Suppress("UNCHECKED_CAST") (P.byKey(k) as? Pref<String>)?.let { app.prefs[it] = Fonts.OWN + name } }; reload() }
+            }
+        }
     }
     private val saveReport = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) try {
@@ -303,11 +316,11 @@ class Page : PreferenceFragmentCompat() {
         if (r.resultCode == android.app.Activity.RESULT_OK && g != null) { p[g] = r.data?.getStringExtra(PickerActivity.RESULT_TARGET).orEmpty(); reload() }
     }
 
-    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("gesture", pendingGesture?.key); o.putIntArray("card", pendingCard); o.putBoolean("own", pendingOwn); o.putString("part", part.name) }
+    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("gesture", pendingGesture?.key); o.putIntArray("card", pendingCard); o.putBoolean("own", pendingOwn); o.putString("part", part.name); o.putStringArray("font", pendingFont) }
 
     override fun onCreatePreferences(state: Bundle?, root: String?) {
         pendingGesture = @Suppress("UNCHECKED_CAST") (state?.getString("gesture")?.let(P::byKey) as Pref<String>?)
-        pendingCard = state?.getIntArray("card"); pendingOwn = state?.getBoolean("own") == true
+        pendingCard = state?.getIntArray("card"); pendingOwn = state?.getBoolean("own") == true; pendingFont = state?.getStringArray("font")
         state?.getString("part")?.let { part = MiraBackup.Part.valueOf(it) }
         preferenceManager.sharedPreferencesName = Prefs.FILE
         // Not if the page is only there again, such as in the colors of another look or after a preview.
@@ -355,7 +368,10 @@ class Page : PreferenceFragmentCompat() {
 
     private fun <T : Preference> T.add(name: String, about: String? = null, setup: T.() -> Unit = {}): T {
         title = name; summary = about ?: summary; isIconSpaceReserved = false; isSingleLineTitle = false
-        setup(); target.addPreference(this); missing?.let { needed[this] = it }; return this
+        setup()
+        // Android finds the row that a dialog belongs to by its key, and without one a tap would do nothing.
+        if (this is androidx.preference.DialogPreference && key == null) { isPersistent = false; key = "dialog $name" }
+        target.addPreference(this); missing?.let { needed[this] = it }; return this
     }
 
     private fun section(name: String, body: () -> Unit) {
@@ -605,13 +621,28 @@ class Page : PreferenceFragmentCompat() {
     private fun names(c: P.Cell) {
         slider(c.labelSize, str(R.string.label_size), 8, 24, "sp"); color(c.labelColor, str(R.string.label_color)) { val l = Look(ctx, p); (if (c === P.desktopCell) l.desktop(ctx) else if (c === P.dockCell) l.dock(ctx) else null)?.glow == true }
         switch(c.labelShadow, str(R.string.label_shadow)); switch(c.singleLine, str(R.string.label_one_line))
-        choice(c.labelFont, str(R.string.label_font), fonts).apply {
-            // Each is written in the font it stands for.
-            entries = entries.zip(entryValues) { name, font -> SpannableString(name).apply { setSpan(TypefaceSpan(font.toString()), 0, length, 0) } }.toTypedArray()
+        choice(c.labelFont, str(R.string.label_font), fonts(p[c.labelFont])).apply { inFonts(c) }; ownFonts()
+    }
+    /** Each is written in the font it stands for. The last one is to add a file, and no font itself. */
+    private fun ListPreference.inFonts(vararg cells: P.Cell) {
+        entries = entries.zip(entryValues) { name, font -> if (font.isEmpty()) name else SpannableString(name).apply { setSpan(font.toString().let { if (it.startsWith(Fonts.OWN)) Fonts.Span(Fonts.of(ctx, it)) else TypefaceSpan(it) }, 0, length, 0) } }.toTypedArray()
+        setOnPreferenceChangeListener { _, v ->
+            if (v == "") { pendingFont = cells.map { it.labelFont.key }.toTypedArray(); font.ask(ctx, arrayOf("*/*")); false }
+            else { if (!isPersistent) cells.forEach { p[it.labelFont] = v.toString() }; true }
         }
     }
+    private fun ownFonts() {
+        val own = Fonts.all(ctx)
+        only(own.isNotEmpty(), str(R.string.label_font)) { link(str(R.string.font_remove), own.joinToString()) {
+            val gone = BooleanArray(own.size)
+            Question(ctx).setTitle(str(R.string.font_remove)).setMultiChoiceItems(own.toTypedArray(), gone) { _, i, on -> gone[i] = on }
+                .setPositiveButton(str(R.string.remove)) { _, _ -> own.filterIndexed { i, _ -> gone[i] }.forEach { Fonts.remove(ctx, it) }; app.changed(); reload() }.setNegativeButton(android.R.string.cancel, null).show()
+        } }
+    }
 
-    private val fonts by lazy { mapOf("sans-serif-condensed" to str(R.string.font_condensed), "sans-serif" to str(R.string.font_normal), "sans-serif-light" to str(R.string.font_light), "sans-serif-medium" to str(R.string.font_medium), "sans-serif-black" to str(R.string.font_black), "serif" to str(R.string.font_serif), "monospace" to str(R.string.font_monospace), "casual" to str(R.string.font_casual)) }
+    /** With the user's own, and with [now] even if its file is not here. */
+    private fun fonts(now: String) = fonts + Fonts.all(ctx).associateBy { Fonts.OWN + it }.let { own -> if (now.startsWith(Fonts.OWN) && now !in own) own + (now to str(R.string.font_missing, now.removePrefix(Fonts.OWN))) else own } + ("" to str(R.string.font_add))
+    private val fonts get() = mapOf("sans-serif-condensed" to str(R.string.font_condensed), "sans-serif" to str(R.string.font_normal), "sans-serif-light" to str(R.string.font_light), "sans-serif-medium" to str(R.string.font_medium), "sans-serif-black" to str(R.string.font_black), "serif" to str(R.string.font_serif), "monospace" to str(R.string.font_monospace), "casual" to str(R.string.font_casual))
 
     // ---- Screens --------------------------------------------------------------------------------------------------
 
@@ -1000,8 +1031,10 @@ class Page : PreferenceFragmentCompat() {
             link(str(R.string.icon_studio), str(R.string.icon_studio_about)) { go("icons_studio") }
             shape(); corners()
             val cells = listOf(P.desktopCell, P.dockCell, P.drawerCell, P.folderCell)
-            ListPreference(ctx).add(str(R.string.label_font)).apply { isPersistent = false; dialogTitle = title; entryValues = fonts.keys.toTypedArray(); entries = fonts.map { (font, name) -> SpannableString(name).apply { setSpan(TypefaceSpan(font), 0, length, 0) } }.toTypedArray()
-                value = p[P.desktopCell.labelFont]; summaryProvider = ListPreference.SimpleSummaryProvider.getInstance(); setOnPreferenceChangeListener { _, v -> cells.forEach { p[it.labelFont] = v.toString() }; true } }
+            ListPreference(ctx).add(str(R.string.label_font)).apply {
+                val now = p[P.desktopCell.labelFont]; val all = fonts(now); isPersistent = false; dialogTitle = title; entryValues = all.keys.toTypedArray(); entries = all.values.toTypedArray()
+                value = now; summaryProvider = ListPreference.SimpleSummaryProvider.getInstance(); inFonts(*cells.toTypedArray())
+            }
         }
         section(str(R.string.look)) {
             Slider(ctx, "dp").add(str(R.string.corner_radius)) {
@@ -1580,7 +1613,7 @@ class Page : PreferenceFragmentCompat() {
             .setNeutralButton(str(R.string.share)) { _, _ ->
                 try {
                     val f = java.io.File(c.cacheDir, "shared").run { deleteRecursively(); mkdirs(); java.io.File(this, name()) }
-                    f.outputStream().use { MiraBackup.write(app.store.snapshot(p), it, chosen, Themes(app).files(), Themes(app).state()) }
+                    f.outputStream().use { MiraBackup.write(app.store.snapshot(p), it, chosen, Themes(app).files(), Themes(app).state(), fonts = Fonts.files(ctx)) }
                     val send = Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(c, "${c.packageName}.files", f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     if (isAdded) startActivity(Intent.createChooser(send, null))
                 } catch (e: IOException) { toast(str(R.string.backup_failed, e.message.orEmpty())) }
