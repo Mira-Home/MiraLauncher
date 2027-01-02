@@ -329,6 +329,8 @@ class Page : PreferenceFragmentCompat() {
     }
 
     private fun toast(s: String) = Toast.makeText(ctx, s, Toast.LENGTH_LONG).show()
+    /** A question on the screen may be tapped once more while the page below it closes. Nobody is there for the answer then. */
+    private fun <I> androidx.activity.result.ActivityResultLauncher<I>.start(what: I) { if (isAdded && !isStateSaved) launch(what) }
 
     private fun reload() {
         if (!isAdded) return // closed meanwhile
@@ -445,7 +447,7 @@ class Page : PreferenceFragmentCompat() {
 
     /** Something to open: an action, an app or a shortcut. */
     private fun open(x: Pref<String>, name: String) = link(name, PickerActivity.describe(ctx, Launchable.parse(p[x]))) {
-        pendingGesture = x; pick.launch(PickerActivity.target(ctx, name, p[x]))
+        pendingGesture = x; pick.start(PickerActivity.target(ctx, name, p[x]))
     }
 
     private fun note(text: String) = Preference(ctx).add("") { title = null; summary = text; isSelectable = false }
@@ -627,7 +629,7 @@ class Page : PreferenceFragmentCompat() {
     private fun ListPreference.inFonts(vararg cells: P.Cell) {
         entries = entries.zip(entryValues) { name, font -> if (font.isEmpty()) name else SpannableString(name).apply { setSpan(font.toString().let { if (it.startsWith(Fonts.OWN)) Fonts.Span(Fonts.of(ctx, it)) else TypefaceSpan(it) }, 0, length, 0) } }.toTypedArray()
         setOnPreferenceChangeListener { _, v ->
-            if (v == "") { pendingFont = cells.map { it.labelFont.key }.toTypedArray(); font.ask(ctx, arrayOf("*/*")); false }
+            if (v == "") { pendingFont = cells.map { it.labelFont.key }.toTypedArray(); if (isAdded && !isStateSaved) font.ask(ctx, arrayOf("*/*")); false }
             else { if (!isPersistent) cells.forEach { p[it.labelFont] = v.toString() }; true }
         }
     }
@@ -911,7 +913,7 @@ class Page : PreferenceFragmentCompat() {
             isPersistent = false; value = if (mine != null) custom else OwnIcon.wanted(p).name; (this as Tiles).asks = custom
             if (!indexing && !bare) { icon = (own() ?: picture(OwnIcon.wanted(p)))?.let { android.graphics.drawable.BitmapDrawable(resources, it) }; isIconSpaceReserved = true }
             setOnPreferenceChangeListener { _, v ->
-                if (v == custom) { pendingOwn = true; pick.launch(PickerActivity.icon(ctx, android.content.ComponentName(ctx.packageName, SettingsScreen::class.java.name))); false }
+                if (v == custom) { pendingOwn = true; pick.start(PickerActivity.icon(ctx, android.content.ComponentName(ctx.packageName, SettingsScreen::class.java.name))); false }
                 else { if (mine != null) app.store.setOverride(AppOverride(OwnIcon.wanted(p).key(ctx), app.store.overrides[OwnIcon.wanted(p).key(ctx)]?.title, null)); p[P.ownIcon] = v.toString(); if (!OwnIcon.wear(app, activity as? SettingsScreen)) app.apps.again(ctx.packageName); again(); true }
             }
         }
@@ -1167,8 +1169,8 @@ class Page : PreferenceFragmentCompat() {
             link(str(R.string.search_engines), Engines.keys(ctx, p).filterIndexed { i, k -> i == 0 || Engines.isOn(p, k) }.joinToString { Engines.name(ctx, it) }) { go("search_engines") }
         }
         section(str(R.string.search_finds)) {
-            switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
-            switch(P.searchCalendar, str(R.string.include_calendar), str(R.string.include_calendar_about)) { if (it) calendar.launch(Manifest.permission.READ_CALENDAR) }
+            switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.start(Manifest.permission.READ_CONTACTS) }
+            switch(P.searchCalendar, str(R.string.include_calendar), str(R.string.include_calendar_about)) { if (it) calendar.start(Manifest.permission.READ_CALENDAR) }
             switch(P.searchShortcuts, str(R.string.include_shortcuts)); switch(P.searchPhone, str(R.string.include_phone), str(R.string.include_phone_about))
             switch(P.searchHidden, str(R.string.search_hidden), str(R.string.search_hidden_about)); switch(P.searchOriginal, str(R.string.search_original), str(R.string.search_original_about))
             switch(P.searchCalculator, str(R.string.work_out_sums)); switch(P.searchUnits, str(R.string.convert_units), str(R.string.convert_units_about)); switch(P.searchParcels, str(R.string.parcels), str(R.string.parcels_about))
@@ -1216,7 +1218,7 @@ class Page : PreferenceFragmentCompat() {
             Engines.turn(p, key, on); if (icon !== before) Engines.icon(p, key, icon); d?.dismiss(); if (top) { Engines.lead(ctx, p, key); toTop() } else reload()
         }
         e.look = { looks.icon(key, looks.picture(key, icon)) }
-        e.head(Engines.name(ctx, key)) { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(ctx, Engines.APPS[key]?.let { android.content.ComponentName(it, PickerActivity.ANY) }, icon)) }
+        e.head(Engines.name(ctx, key)) { pendingIcon = { icon = it; e.show() }; pick.start(PickerActivity.icon(ctx, Engines.APPS[key]?.let { android.content.ComponentName(it, PickerActivity.ANY) }, icon)) }
         if (key == Engines.KAGI) {
             link = e.field(str(R.string.kagi_link), Kagi.link(Kagi.token(ctx)), "https://kagi.com/search?token=…", R.id.kagi_link, secret = true)
             e.row(R.drawable.ic_globe, str(R.string.kagi_get, "kagi.com")) { try { startActivity(Intent(Intent.ACTION_VIEW, Kagi.ACCOUNT.toUri())) } catch (_: android.content.ActivityNotFoundException) { toast(str(R.string.no_browser)) } }
@@ -1257,7 +1259,7 @@ class Page : PreferenceFragmentCompat() {
         var icon = old?.icon; var on = key == null || Engines.isOn(p, key); val main = key == Engines.main(c, p); var url: EditText? = null
         fun typed(v: EditText?) = v?.text?.toString()?.trim().orEmpty()
         e.look = { looks.icon("", looks.picture(Engine("", typed(url).ifEmpty { old?.url ?: "https://" }, icon))) }
-        fun choose() { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(c, now = icon)) }
+        fun choose() { pendingIcon = { icon = it; e.show() }; pick.start(PickerActivity.icon(c, now = icon)) }
         val name = e.head(old?.name.orEmpty(), null, R.string.name_hint) {
             val host = typed(url).takeIf { it.startsWith("https://") }?.let(Suggest::host)?.takeIf { '.' in it } ?: return@head choose()
             Question(c).setTitle(str(R.string.change_icon)).setMessage(str(R.string.site_icon_tells, host)).setNegativeButton(str(R.string.choose_icon)) { _, _ -> choose() }
@@ -1398,11 +1400,11 @@ class Page : PreferenceFragmentCompat() {
     override fun onStart() { super.onStart(); if (arguments?.getString("page") == "weather") { app.weatherWidget.watchers += onWidget; app.weatherWidget.look(this) } }
     override fun onStop() { app.weatherWidget.watchers -= onWidget; app.weatherWidget.leave(this); super.onStop() }
 
-    private fun chooseWidget() = weatherWidget.launch(Intent(ctx, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.WIDGET).putExtra(PickerActivity.EXTRA_NOW, app.weatherWidget.kept?.provider?.flattenToString().orEmpty()))
+    private fun chooseWidget() = weatherWidget.start(Intent(ctx, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.WIDGET).putExtra(PickerActivity.EXTRA_NOW, app.weatherWidget.kept?.provider?.flattenToString().orEmpty()))
     private val weatherWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val name = r.data?.getStringExtra(PickerActivity.RESULT_WIDGET) ?: return@registerForActivityResult; val w = app.weatherWidget
         val info = android.appwidget.AppWidgetManager.getInstance(ctx).installedProviders.firstOrNull { it.provider.flattenToString() == name } ?: return@registerForActivityResult
-        if (w.take(info)) configure() else try { allowWidget.launch(w.ask(info)) } catch (_: android.content.ActivityNotFoundException) { gaveUp() }
+        if (w.take(info)) configure() else try { allowWidget.start(w.ask(info)) } catch (_: android.content.ActivityNotFoundException) { gaveUp() }
     }
     private val allowWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == android.app.Activity.RESULT_OK) configure() else gaveUp() }
     private fun configure() { if (!app.weatherWidget.configure(requireActivity(), SettingsScreen.WIDGET_SET)) ready(true) }
@@ -1440,7 +1442,7 @@ class Page : PreferenceFragmentCompat() {
     /** One card, on a page of its own. */
     private fun card(i: Int) {
         val all = Card.read(p[P.cards]); val card = all.getOrNull(i) ?: return; val c = ctx
-        fun choose(slot: Int) { pendingCard = intArrayOf(i, slot); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) }
+        fun choose(slot: Int) { pendingCard = intArrayOf(i, slot); pick.start(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.TARGET)) }
         link(str(R.string.card_title), card.title.ifEmpty { str(R.string.none) }) {
             val field = TextField(c).apply { setText(card.title); setSingleLine() }
             Question(c).setTitle(str(R.string.card_title)).setView(android.widget.FrameLayout(c).apply { setPadding(c.dp(22), c.dp(8), c.dp(22), 0); addView(field) }).setNegativeButton(android.R.string.cancel, null)
@@ -1475,7 +1477,7 @@ class Page : PreferenceFragmentCompat() {
             fun find() = GoOnline.may(c, Online.MAP, R.string.map, R.string.map_tells) { GoOnline.place(c, Online.MAP, { isAdded && !isStateSaved }) { save(i) { copy(place = it.write()) } } }
             if (at == null) find() else Question(c).setTitle(str(R.string.map)).setItems(arrayOf(str(R.string.choose_place), str(R.string.none))) { _, k -> if (k == 0) find() else save(i) { copy(place = "") } }.show()
         }
-        link(str(R.string.card_widget), widgetName(card.widget)) { pendingCard = intArrayOf(i, WIDGET); pick.launch(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.WIDGET).putExtra(PickerActivity.EXTRA_NOW, card.widget)) }
+        link(str(R.string.card_widget), widgetName(card.widget)) { pendingCard = intArrayOf(i, WIDGET); pick.start(Intent(c, PickerActivity::class.java).putExtra(PickerActivity.EXTRA_MODE, PickerActivity.WIDGET).putExtra(PickerActivity.EXTRA_NOW, card.widget)) }
         if (card.widget.isNotEmpty()) { val rows = Array(6) { count(R.plurals.n_rows, it + 1) }; link(str(R.string.card_widget_height), rows[card.rows - 1]) { Question(c).setTitle(str(R.string.card_widget_height)).setItems(rows) { _, n -> save(i) { copy(rows = n + 1) } }.show() } }
         section(str(R.string.card_buttons)) {
             card.buttons.forEachIndexed { n, b -> link(str(R.string.button_n, n + 1), PickerActivity.describe(c, b)) { choose(n) } }
@@ -1513,7 +1515,7 @@ class Page : PreferenceFragmentCompat() {
     private fun setupSearch() {
         choice(P.searchBar, str(R.string.search_bar), mapOf("WIDGET" to str(R.string.setup_bar_page), "TOP" to str(R.string.placement_top), "DOCK_ABOVE" to str(R.string.placement_above), "DOCK_BELOW" to str(R.string.placement_below)))
         choice(P.searchProvider, str(R.string.search_engine), Actions.PROVIDERS.mapValues { it.value.first.ifEmpty { str(R.string.provider_system) } } + Actions.quickly(ctx)) { if (p[P.searchProvider] == Engines.KAGI && Kagi.token(ctx).isEmpty()) editKnown(Engines.KAGI) }
-        switch(P.searchCards, str(R.string.search_cards)); switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.launch(Manifest.permission.READ_CONTACTS) }
+        switch(P.searchCards, str(R.string.search_cards)); switch(P.searchContacts, str(R.string.include_contacts), str(R.string.include_contacts_about)) { if (it) contacts.start(Manifest.permission.READ_CONTACTS) }
     }
 
     private fun setupDrawer() {
@@ -1570,7 +1572,7 @@ class Page : PreferenceFragmentCompat() {
         a == Access.ACTIONS -> agree(a, R.string.agree_actions) { settings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         a == Access.CLOCK -> clockCommand()
         a.allowed(ctx) -> settings(Access.appInfo(ctx))
-        else -> { asked = a; explained = shouldShowRequestPermissionRationale(a.permission!!); answer.launch(a.permission) }
+        else -> { asked = a; explained = shouldShowRequestPermissionRationale(a.permission!!); answer.start(a.permission) }
     }
 
     private fun clockCommand() = Question(ctx).setTitle(str(R.string.clock)).setMessage(str(R.string.clock_permission, Clock.command(ctx)))

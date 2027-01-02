@@ -162,6 +162,16 @@ class SettingsTest {
         }
     }
 
+    /** A question on the screen can still be tapped while the page below it closes. */
+    @Test fun aTapWhileThePageClosesDoesNothing() {
+        page("search_engines") { a ->
+            val row = a.window.decorView.all().first { (it as? TextView)?.text?.toString() == app.miralauncher.model.Engines.name(a, "DUCKDUCKGO") }; generateSequence(row) { it.parent as? View }.first { it.isClickable }.performClick(); settle()
+            val d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); val icon = d.window!!.decorView.all().first { it.id == R.id.edit_icon }
+            val f = a.supportFragmentManager.fragments.filterIsInstance<androidx.preference.PreferenceFragmentCompat>().first()
+            a.supportFragmentManager.beginTransaction().remove(f).commitNow(); icon.performClick(); settle(); d.dismiss(); settle()
+        }
+    }
+
     @Test fun eachFontIsWrittenInItself() = page("home_names") { a ->
         a.press(R.string.label_font); settle()
         val d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); val rows = d.window!!.decorView.all().filterIsInstance<android.widget.CheckedTextView>().toList()
