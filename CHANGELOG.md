@@ -12,7 +12,6 @@ lines that were added since the one before it, and a release lists all of its se
 - Look at a theme in light and dark and in each of its variants before you use it. You can also leave out its colors, its icons or its wallpaper.
 - Your own photos, videos and GIFs stay among the wallpapers until you remove them. You can look at each with the home screen or the lock screen over it.
 - There is a new theme, Ridge: mountains at dusk.
-- All built-in wallpapers can move now. New are Ink, Chalk, Dune, Blueprint, Retro and Ridge. To have one stand still, turn off "Animate" below its name.
 - The layers of an icon move against each other while you drag it, and swing to rest where you let go. Icons can also pulse while you press them, which is off at first.
   Both are under Look and feel, Icons, Icon animations. They need an icon that its app or your icon pack made in layers, and no icon style from Mira.
 - You choose which part of a photo becomes your wallpaper: drag it behind a frame as large as your screen, zoom, turn it, and see it with the home screen or the lock screen
@@ -52,7 +51,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Icon studio: Settings › Icons › Icon studio. Design your own icons: choose the background, shape, color, outline, relief, edge and texture, such as leather, wood or
   your wallpaper, and a color filter. The background can be see-through glass. Start from a ready-made design, such as clear, colored or smoky glass, or let Mira
   surprise you. A theme you save or share brings its design along.
-- Theme studio: Settings › Colors and themes › Theme studio. Put a look together on one page, next to a preview with your own apps. Start from any theme, pick a color
+- Theme studio: Settings › Colors and dark mode › Theme studio. Put a look together on one page, next to a preview with your own apps. Start from any theme, pick a color
   palette made from your wallpaper or any other color, set the corners of everything at once, or let Mira surprise you. Your wallpaper stays.
 - Both studios have arrows at the top to undo and redo what you changed, and a button that takes back everything since you opened the studio.
 - One color can set the app drawer, folders, menus and search at once: Theme studio › One color for everything.
@@ -74,8 +73,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Mira takes all of these over from Nova.
 - The arrow beside a search suggestion puts it into the search field, so that you can add to it before you search.
 - A drawer folder or tab you deleted can be brought back with "Undo".
-- Wallpapers that move: seven of Mira's own, such as falling petals in Blossom or an aurora that sways, or your own video, GIF or WebP. They only move while you
-  can see them, and stand still in battery saver. GIF and WebP need Android 9. They also move in the list you choose from, and behind your icons while you try a theme on.
+- Wallpapers that move: all of Mira's own, such as falling petals in Blossom or an aurora that sways, or your own video, GIF or WebP. They only move while you
+  can see them, and stand still in battery saver. GIF and WebP need Android 9. They also move while you choose one (unless you turn off "Animate" there), and behind your icons while you try a theme on.
 - Live wallpapers from other apps are listed on the wallpaper page, each with its picture.
 - Glass can bend a wallpaper that you set in another app. With "Let glass see your wallpaper", Mira hides its icons for a moment and takes a picture of
   it, whenever there is a new one. It is off at first, needs the accessibility service and Android 13, and the picture stays on your phone.
