@@ -61,7 +61,7 @@ class PreviewTest {
     private fun waysChange(pack: IconPack, see: (SettingsScreen, List<IconView>) -> Unit) {
         TestPhone.install("t.a" to "Aa", "t.b" to "Bb", "t.c" to "Cc"); p[P.iconPack] = app.packageName; app.icons.refresh(); org.robolectric.util.ReflectionHelpers.setField(app.icons, "pack", pack)
         // One fills its square, which every way shows differently. The other two look the same in most. It is the first, as the search does not go on for long.
-        app.apps.all.first { it.label == "Aa" }.let { x -> x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, Examples.scene(app)) }
+        app.apps.all.first { it.label == "Aa" }.let { x -> x.info.activityInfo.icon = 77; org.robolectric.Shadows.shadowOf(app.packageManager).addDrawableResolution(x.component.packageName, 77, Own { Examples.scene(app) }) }
         open("icons_uncovered") { a ->
             fun icons() = a.findViewById<android.view.View>(R.id.sample).all().filterIsInstance<IconView>().toList()
             wait { icons().size >= 3 }; see(a, icons())

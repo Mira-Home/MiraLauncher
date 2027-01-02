@@ -121,7 +121,7 @@ class PickTest {
     /** The photo the user has placed is the next to be seen, can be put on, and can be taken away again with a way back. */
     @Test fun ownPhotosStay() { val b = Mine.add(app, photo(Color.CYAN), android.graphics.RectF(0f, 0f, 276f, 600f)); PickActivity.want = "photo:" + b.file.name
         open(true) { val mine = s(R.string.wallpaper_my_photo); assertEquals(mine, name); to(s(R.string.theme_neon)); to(mine)
-            v<View>(R.id.pick_remove).performClick(); settle(); assertNotEquals(mine, name); assertTrue(Mine.all(app).isEmpty()); assertTrue(s(R.string.undo) in texts())
+            v<View>(R.id.pick_remove).performClick(); settle(); assertNotEquals(mine, name); assertEquals("$name ${b.file.parentFile!!.list()!!.toList()}", emptyList<Mine.Photo>(), Mine.all(app)); assertTrue("${texts()}", s(R.string.undo) in texts())
             a.window.decorView.all().first { (it as? TextView)?.text?.toString() == s(R.string.undo) }.performClick(); settle(); assertEquals(mine, name); assertEquals(1, Mine.all(app).size)
             use.performClick(); settle(); pick(0); for (i in 0 until 200) { settle(); if (s(R.string.theme_in_use) in texts()) break; Thread.sleep(25) }
             assertTrue("${texts()}", s(R.string.theme_in_use) in texts()); assertNull("one that is in use is not taken away", a.findViewById(R.id.pick_remove)) }

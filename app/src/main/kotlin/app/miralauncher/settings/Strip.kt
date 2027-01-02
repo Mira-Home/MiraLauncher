@@ -80,7 +80,7 @@ internal class Shelves(c: Context, groups: List<Pair<String, List<Shelf.Entry>>>
             override fun getItemCount() = rows.size
             override fun getItemViewType(i: Int) = if (rows[i] is String) 0 else 1
             override fun onCreateViewHolder(p: ViewGroup, t: Int): ViewHolder {
-                if (t == 0) return Title(TextView(context).apply { layoutParams = LayoutParams(-1, -2); textSize = 14f; typeface = android.graphics.Typeface.create("sans-serif-medium", 0); always(accent); textAlignment = TEXT_ALIGNMENT_VIEW_START; setPadding(dp(6), dp(14), dp(6), dp(8)); androidx.core.view.ViewCompat.setAccessibilityHeading(this, true) })
+                if (t == 0) return Title(TextView(context).apply { layoutParams = LayoutParams(-1, -2); textSize = 14f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL); always(accent); textAlignment = TEXT_ALIGNMENT_VIEW_START; setPadding(dp(6), dp(14), dp(6), dp(8)); androidx.core.view.ViewCompat.setAccessibilityHeading(this, true) })
                 val x = Thumb(context, dp(18).toFloat()); val name = TextView(context).apply { textSize = 13f; always(Color.WHITE); gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(6), 0, 0) }
                 return Card(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; layoutParams = LayoutParams(-1, -2); setPadding(0, 0, 0, dp(6)); addView(FrameLayout(context).apply { addView(x, FrameLayout.LayoutParams(-1, tall).apply { val m = dp(5); setMargins(m, m, m, m) }) }, LinearLayout.LayoutParams(-1, -2)); addView(name, LinearLayout.LayoutParams(-1, -2)) }, x, name)
             }

@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.annotation.GraphicsMode
 
 /** What is in a folder is put into another order by dragging it, in the app drawer just as on the home screen, and however deep the folder is. */
@@ -207,7 +208,10 @@ class SortFolderTest {
         apps(5); folder("Games", *(1..5).map(::key).toTypedArray())
         TestPhone.launcher { a ->
             a.openDrawer(); settle(); a.open("Games"); val (x, y) = a.middle(a.icon("A3"), .6f); a.hold("A1", a.middle(a.icon("A1"), .95f)); a.touch(MotionEvent.ACTION_MOVE, x - 40, y); a.touch(MotionEvent.ACTION_MOVE, x, y)
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(200, java.util.concurrent.TimeUnit.MILLISECONDS); a.release(); assertEquals(listOf("A2", "A3", "A1", "A4", "A5"), saved("Games")); assertEquals(1, app.store.groups.size)
+            val from = android.os.SystemClock.uptimeMillis()
+            // Otherwise the clock runs on until everything that moves has come to rest, which can be longer than it takes to make a folder.
+            ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16)); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(200, java.util.concurrent.TimeUnit.MILLISECONDS); ShadowChoreographer.setPaused(false)
+            assertEquals("only for a moment", 200L, android.os.SystemClock.uptimeMillis() - from); a.release(); assertEquals(listOf("A2", "A3", "A1", "A4", "A5"), saved("Games")); assertEquals(1, app.store.groups.size)
         }
     }
 

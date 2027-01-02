@@ -136,3 +136,13 @@ object TestPhone {
         File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
+
+/** Android gives everybody who asks for an icon a copy of their own; Robolectric gives all the same one, which two threads may then draw at once. */
+internal class Own(make: () -> android.graphics.drawable.Drawable) : android.graphics.drawable.Drawable() {
+    private val mine = ThreadLocal.withInitial(make)
+    override fun setBounds(l: Int, t: Int, r: Int, b: Int) = mine.get()!!.setBounds(l, t, r, b)
+    override fun draw(c: android.graphics.Canvas) = mine.get()!!.draw(c)
+    override fun setAlpha(a: Int) {}
+    override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+    @Deprecated("") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+}

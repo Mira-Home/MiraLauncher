@@ -138,7 +138,7 @@ class PickActivity : ShadedActivity() {
         bar = Toolbar(this)
         mist = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(GROUND); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         table = Turntable(this, app.miralauncher.backup.Wallpapers.upright(this).let { (w, h) -> h / w.toFloat() }).apply { id = R.id.pick_table; minimumHeight = dp(if (low) 0 else 200); fill = ::fill; passes = ::passed; rests = { settled() }; tapped = ::tapped }
-        name = words(22f).apply { id = R.id.pick_name; gravity = Gravity.CENTER_VERTICAL or Gravity.START; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; typeface = android.graphics.Typeface.create("sans-serif-medium", 0); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        name = words(22f).apply { id = R.id.pick_name; gravity = Gravity.CENTER_VERTICAL or Gravity.START; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 12, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
         // These keep their height, so that nothing moves up or down on the way from one to the next.
         line = FrameLayout(this); choices = FrameLayout(this)
@@ -224,7 +224,7 @@ class PickActivity : ShadedActivity() {
 
     /** The short names, if both of them fit beside a name. */
     private fun said(w: Counter.Ways) = w.words?.let { (a, b) -> listOf(str(a), str(b)) }?.takeIf { l -> l.maxOf { waysInk.measureText(it) } <= dp(64) }
-    private val waysInk by lazy { words(14f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", 0) }.paint }
+    private val waysInk by lazy { words(14f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }.paint }
     internal fun wide(w: Counter.Ways) = dp(16) + (said(w)?.sumOf { (waysInk.measureText(it) + .5f).toInt() + dp(36) } ?: (2 * dp(48)))
     private fun turnWays(w: Counter.Ways) {
         ways.removeAllViews(); val said = said(w)
