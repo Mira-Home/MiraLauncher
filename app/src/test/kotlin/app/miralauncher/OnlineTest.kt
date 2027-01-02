@@ -3,7 +3,6 @@ package app.miralauncher
 import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import androidx.test.core.app.ActivityScenario
-import app.miralauncher.icons.IconShapes
 import app.miralauncher.ui.MapPicture
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.install
@@ -184,13 +183,8 @@ class OnlineTest {
         for ((now, unit) in listOf(-888 to "CELSIUS", 888 to "CELSIUS", -88 to "CELSIUS", 0 to "CELSIUS", 50 to "KELVIN")) { p[P.weatherUnit] = "CELSIUS"; weather(now, 61, true); p[P.weatherUnit] = unit; val m = WeatherIcons.of(app, "dark", null)!!
             // Bright spots below the sign are the number.
             fun ink(b: android.graphics.Bitmap) = look(b).let { l -> (b.width * b.height * 6 / 10 until l.size).filterTo(HashSet()) { android.graphics.Color.red(l[it]) > 200 && android.graphics.Color.alpha(l[it]) > 200 } }
-            val whole = ink(app.icons.unstyled(m.bytes(), "SQUARE")!!); assertTrue("$now", whole.size > 40)
-            for (shape in Shapes.names - setOf("CUSTOM", "PACK")) { val b = app.icons.unstyled(m.bytes(), shape)!!; if (now == -888 || now == 50) all += b; 
-                // In a thin one, such as a star, all of it is smaller.
-                val room = IconShapes.room(shape); if (room == 1f) { assertEquals("$now in $shape", 0, (whole - ink(b)).size); continue }
-                val small = app.icons.unstyled(m.bytes(), "SQUARE")!!.let { o -> android.graphics.Bitmap.createBitmap(o.width, o.height, android.graphics.Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).apply { scale(room, room, o.width / 2f, o.height / 2f); drawBitmap(o, 0f, 0f, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)) } } }
-                val seen = look(b); val cut = ink(small).filter { i -> listOf(0, 1, -1, b.width, -b.width).none { j -> android.graphics.Color.red(seen[i + j]) > 150 && android.graphics.Color.alpha(seen[i + j]) > 200 } }
-                assertEquals("$now in $shape", 0, cut.size) }
+            val square = app.icons.unstyled(m.bytes(), "SQUARE")!!; assertTrue("$now", ink(square).size > 40)
+            for (shape in Shapes.names - setOf("CUSTOM", "PACK")) { val b = app.icons.unstyled(m.bytes(), shape)!!; if (now == -888 || now == 50) all += b; assertEquals("$now in $shape", 0, cutOff(square, b, shape, b.width * b.height * 6 / 10)) }
         }
         sheet("weather-wide", 8, all)
         p[P.weatherUnit] = "CELSIUS"

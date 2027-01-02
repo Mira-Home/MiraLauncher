@@ -137,6 +137,16 @@ object TestPhone {
     }
 }
 
+/** How many bright points of [square], an icon in a square, are cut off in [b], the same in [shape]. In a thin one, such as a star, what is on an icon is smaller. */
+internal fun cutOff(square: android.graphics.Bitmap, b: android.graphics.Bitmap, shape: String, from: Int = 0): Int {
+    val room = app.miralauncher.icons.IconShapes.room(shape); val w = b.width
+    fun points(x: android.graphics.Bitmap) = IntArray(w * b.height).also { x.getPixels(it, 0, w, 0, 0, w, b.height) }
+    fun bright(c: Int, least: Int) = android.graphics.Color.red(c) > least && android.graphics.Color.alpha(c) > 200
+    val seen = points(b); val whole = points(if (room == 1f) square else android.graphics.Bitmap.createBitmap(w, b.height, android.graphics.Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).apply { scale(room, room, w / 2f, b.height / 2f); drawBitmap(square, 0f, 0f, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)) } })
+    // Made smaller in another way, the edge of a letter can lie a point further.
+    return (from until whole.size).count { i -> bright(whole[i], 200) && if (room == 1f) !bright(seen[i], 200) else listOf(0, 1, -1, w, -w).none { bright(seen.getOrElse(i + it) { 0 }, 150) } }
+}
+
 /** Android gives everybody who asks for an icon a copy of their own; Robolectric gives all the same one, which two threads may then draw at once. */
 internal class Own(make: () -> android.graphics.drawable.Drawable) : android.graphics.drawable.Drawable() {
     private val mine = ThreadLocal.withInitial(make)

@@ -198,8 +198,8 @@ class WeatherWidgetTest {
         for ((text, picture) in listOf("-888°C" to flat(Color.WHITE), "-888°C" to null, "888 K" to flat(Color.WHITE), "888 K" to null)) {
             show(widget(text, picture)); assertEquals(text.removeSuffix("C"), app.weatherWidget.glance(0)!!.text); val m = WeatherIcons.of(app, "dark", null)!!
             fun ink(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.let { l -> l.indices.filterTo(HashSet()) { Color.red(l[it]) > 200 && Color.alpha(l[it]) > 200 } }
-            val whole = ink(app.icons.unstyled(m.bytes(), "SQUARE")!!); assertTrue(text, whole.size > 40)
-            for (shape in Shapes.names - setOf("CUSTOM", "PACK")) { val b = app.icons.unstyled(m.bytes(), shape)!!; all += b; assertEquals("$text in $shape, ${picture != null}", 0, (whole - ink(b)).size) }
+            val square = app.icons.unstyled(m.bytes(), "SQUARE")!!; assertTrue(text, ink(square).size > 40)
+            for (shape in Shapes.names - setOf("CUSTOM", "PACK")) { val b = app.icons.unstyled(m.bytes(), shape)!!; all += b; assertEquals("$text in $shape, ${picture != null}", 0, cutOff(square, b, shape)) }
         }
         val s = all[0].width; val b = Bitmap.createBitmap(s * (all.size / 4), s * 4, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFF6A7488.toInt()); all.forEachIndexed { i, x -> c.drawBitmap(x, i % (all.size / 4) * s.toFloat(), i / (all.size / 4) * s.toFloat(), null) }
         System.getenv("PICTURES")?.let { f -> java.io.File(f, "widget-shapes.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
