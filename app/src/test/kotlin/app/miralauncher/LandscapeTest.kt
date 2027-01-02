@@ -14,6 +14,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.graphics.Insets
 import androidx.core.view.ScrollingView
+import androidx.recyclerview.widget.RecyclerView
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
 import app.miralauncher.TestPhone.settle
@@ -68,8 +69,8 @@ class LandscapeTest(private val name: String, private val size: String, private 
             val said = (v as? TextView)?.text?.takeIf { it.isNotBlank() } ?: (v as? IconView)?.label ?: v.contentDescription; if (said == null && (!v.isClickable || v.width == root.width && v.height == root.height)) continue // a background goes behind the bars
             val what = "${v.javaClass.simpleName} \"$said\""; val r = place(v)
             val moves = generateSequence(v.parent as? View) { it.parent as? View }.any { it is ScrollView || it is HorizontalScrollView || it is ScrollingView || it is PagedView || it is Hole }
-            // What scrolls up and down still has to fit between the sides.
-            val wide = moves && generateSequence(v.parent as? View) { it.parent as? View }.none { it is HorizontalScrollView || it is PagedView || it is Hole }
+            // What scrolls up and down still has to fit between the sides. A list can also go from side to side.
+            val wide = moves && generateSequence(v.parent as? View) { it.parent as? View }.none { it is HorizontalScrollView || it is PagedView || it is Hole || it is RecyclerView && it.layoutManager?.canScrollHorizontally() == true }
             if (wide && (r.left < window.left - 2 || r.right > window.right + 2)) bad += "$what is outside: $r"
             if (!moves && !Rect(window).apply { inset(-2, -2) }.contains(r)) bad += "$what is outside: $r"
             (v as? TextView)?.layout?.let { l ->
