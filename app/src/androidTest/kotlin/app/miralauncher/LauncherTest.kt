@@ -22,6 +22,7 @@ import app.miralauncher.backup.ThemeFile
 import app.miralauncher.backup.Themes
 import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
+import app.miralauncher.settings.IconStudio
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.GroupsActivity
@@ -512,7 +513,7 @@ class LauncherTest {
     }
 
     @Test fun everySettingsPageOpens() {
-        for (tab in 0..6) ActivityScenario.launch<app.miralauncher.settings.IconStudio>(app.miralauncher.settings.IconStudio.intent(ins.targetContext, tab)).use { s ->
+        for (tab in 0..6) ActivityScenario.launch<IconStudio>(IconStudio.intent(ins.targetContext, tab)).use { s ->
             repeat(2) { device.swipe(w / 2, h * 9 / 10, w / 2, h * 7 / 10, 8) }; assertEquals("icon studio, tab $tab", Lifecycle.State.RESUMED, s.state)
         }
         for (page in Page.TITLES.keys - Page.APART) {
