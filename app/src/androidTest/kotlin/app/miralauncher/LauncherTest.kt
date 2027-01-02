@@ -512,7 +512,7 @@ class LauncherTest {
     }
 
     @Test fun everySettingsPageOpens() {
-        for (page in Page.TITLES.keys) {
+        for (page in Page.TITLES.keys - Page.PICKS) {
             val i = Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)
             ActivityScenario.launch<SettingsScreen>(i).use { s ->
                 repeat(3) { device.swipe(w / 2, h * 8 / 10, w / 2, h * 2 / 10, 8) }

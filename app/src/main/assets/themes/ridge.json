@@ -35,7 +35,7 @@
     "folders": {
       "labelColor": "$ink",
       "shape": "circle",
-      "iconColor": "#4A2F58",
+      "iconColor": "$paper",
       "color": "$card"
     },
     "icons": {
@@ -49,8 +49,8 @@
       "color": "$card"
     },
     "search": {
-      "color": "$paper",
-      "darkColor": "$paper"
+      "color": "$card",
+      "darkColor": "$card"
     },
     "badges": {
       "color": "#F0805A",

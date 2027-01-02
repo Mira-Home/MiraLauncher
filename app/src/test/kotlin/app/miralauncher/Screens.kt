@@ -70,6 +70,10 @@ object Screens {
     private fun window(c: Class<out android.app.Activity>, page: String? = null): ((View) -> Unit) -> Unit = { look ->
         ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); whole(it.window.decorView); look(it.window.decorView) } }
     }
+    /** The two screens that show one phone after the other. Their pictures are made while one looks. */
+    private fun picks(walls: Boolean): ((View) -> Unit) -> Unit = { look ->
+        ActivityScenario.launch<android.app.Activity>(app.miralauncher.settings.PickActivity.intent(TestPhone.app, walls)).use { s -> repeat(20) { s.onActivity { settle() }; Thread.sleep(20) }; s.onActivity { look(it.window.decorView) } }
+    }
     /** The page of one of Mira's own themes. It starts anew for the colours of the theme. */
     private fun theme(id: String): ((View) -> Unit) -> Unit = { look ->
         val at = Themes(TestPhone.app).ready().indexOfFirst { it.id == id }
@@ -94,5 +98,5 @@ object Screens {
         "editor" to home { a -> a.shown().filterIsInstance<GestureLayer>().first().onLongPress!!() }, "menu at the edge" to home { it.hold("Mail") }, "menu" to home { it.hold("Maps") }, "folder" to home { a -> a.openFolder(TestPhone.app.store.items.first { it.id == 900L }, a.shown().filterIsInstance<IconView>().first { it.label == "Games" }) },
         "widgets of a card" to cardWidgets, "setup" to window(SetupActivity::class.java), "groups" to window(GroupsActivity::class.java), "settings" to window(SettingsScreen::class.java),
         "theme, light and dark" to theme("mira.glass"), "theme with variants" to theme("mira.neon"),
-    ) + Page.TITLES.keys.associate { "settings $it" to window(SettingsScreen::class.java, it) }
+    ) + mapOf("choosing a theme" to picks(false), "choosing a wallpaper" to picks(true)) + (Page.TITLES.keys - Page.PICKS).associate { "settings $it" to window(SettingsScreen::class.java, it) }
 }

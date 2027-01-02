@@ -102,7 +102,7 @@ class LayoutTest {
         val themes = Themes(app)
         for ((i, t) in themes.ready().withIndex()) {
             themes.apply(t.first); val s = Shades.of(app)!!
-            for (page in listOf<String?>(null) + Page.TITLES.keys.filter { i == 0 || '_' !in it }) open(page) { a ->
+            for (page in listOf<String?>(null) + (Page.TITLES.keys - Page.PICKS).filter { i == 0 || '_' !in it }) open(page) { a ->
                 a.picture("shade-$i-${page ?: "main"}"); val bar = a.window.decorView.all().filterIsInstance<androidx.appcompat.widget.Toolbar>().firstOrNull()?.all().orEmpty().toSet()
                 fun inHole(v: View): Boolean = generateSequence<Any>(v) { (it as? View)?.parent }.any { it is Hole }
                 for (v in texts(a)) if (!inHole(v) && v.background == null) assertTrue("$i $page ${v.text}", ColorUtils.calculateContrast(ColorUtils.compositeColors(v.currentTextColor, (if (v in bar) s.bar else s.page).ground), (if (v in bar) s.bar else s.page).ground).let { if (v.isEnabled) it >= 4.4 else true })

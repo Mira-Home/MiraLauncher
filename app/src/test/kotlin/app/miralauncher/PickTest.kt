@@ -105,10 +105,12 @@ class PickTest {
         assertEquals(setOf(Choice.COLORS, Choice.ICONS), themes.again(themes.ready().first { it.id == "mira.ridge" }, 0).leave) }
 
     /** Only themes that are not the same in the dark have the two ways. */
-    @Test fun lightAndDarkAreShown() = open(false) {
-        to(s(R.string.theme_neon)); assertNull(a.findViewById(R.id.theme_night)); to(own[0]); val both = themes.ready().first { themes.changes(it.first) }; to(both.name)
+    @Test fun lightAndDarkAreShown() {
+        // Before Android 10 a phone has no dark mode to follow, so there it takes a theme that goes by the time.
+        p[P.nightMode] = "TIME"; themes.keep(ThemeFile.current(app, "Both")); p[P.nightMode] = P.nightMode.default; open(false) {
+        to(s(R.string.theme_neon)); assertNull(a.findViewById(R.id.theme_night)); to(own[0]); to(themes.ready().firstOrNull { themes.changes(it.first) }?.name ?: "Both")
         v<View>(R.id.theme_night).performClick(); settle(); assertTrue(v<View>(R.id.theme_night).isSelected); rest(); a.picture("pick-night"); v<View>(R.id.theme_day).performClick(); settle(); assertTrue(v<View>(R.id.theme_day).isSelected); assertEquals("only looked at", "OFF", p[P.nightMode].let { if (it == P.nightMode.default) "OFF" else it })
-    }
+    } }
 
     @Test fun aThemeIsTriedOnTheHomeScreen() { p[P.onboarded] = true
         open(false) { to(s(R.string.theme_ridge)); table.performClick(); val i = shadowOf(a).nextStartedActivity; assertEquals(LauncherActivity.TRIAL, i.getStringExtra(LauncherActivity.EXTRA_PREVIEW)); assertTrue(a.isFinishing)

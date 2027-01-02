@@ -104,7 +104,7 @@ class SteadyTest {
     private inline fun <reified T : Preference> each(crossinline f: (String, SettingsScreen, T) -> Boolean?): Pair<Int, List<String>> {
         org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.READ_CALENDAR)
         var changing = 0; val left = ArrayList<String>()
-        for (name in Page.TITLES.keys) {
+        for (name in Page.TITLES.keys - Page.PICKS) {
             var next = 0; var more = true
             while (more) page(name) { a ->
                 val all = a.settings().filterIsInstance<T>().map { it.title }.distinct(); more = false

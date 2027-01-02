@@ -105,7 +105,7 @@ class MemoryTest {
 
     @Test fun slidersLeaveNothingBehind() {
         phone(40); val gone = ArrayList<Pair<String, WeakReference<Activity>>>(); val most = ArrayList<Pair<Int, String>>(); var moved = 0
-        for (page in Page.TITLES.keys) ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s ->
+        for (page in Page.TITLES.keys - Page.PICKS) ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s ->
             var n = 0; s.onActivity { moment(); gone += page to WeakReference(it); n = it.sliders().size }
             if (n > 0) {
                 val before = used(); for (i in 0 until n) { for (k in 0..STEPS) s.onActivity { a -> a.sliders().getOrNull(i)?.run { value = min + (max - min) * k / STEPS }; moment(); app.apps.all.forEach(app.icons::of) }; moved++ }
@@ -166,7 +166,7 @@ class MemoryTest {
                 "beginning anew" to { _ -> s.recreate(); settle() },
                 "dark mode" to home { p[P.nightMode] = "ALWAYS"; settle(); p[P.nightMode] = "OFF" },
                 "an app that changes" to home { app.icons.forget("t.a1"); app.changed() },
-                "settings" to { i -> settings(Page.TITLES.keys.elementAt(i % 6)) }, "the icon style" to { _ -> asks("icons", R.string.icon_style) }, "the icon shape" to { _ -> asks("icons", R.string.icon_shape) },
+                "settings" to { i -> settings((Page.TITLES.keys - Page.PICKS).elementAt(i % 6)) }, "the icon style" to { _ -> asks("icons", R.string.icon_style) }, "the icon shape" to { _ -> asks("icons", R.string.icon_shape) },
                 "the scroll effect" to { _ -> asks("home_scroll", R.string.scroll_effect) }, "the wallpapers" to { i -> page(PickActivity::class.java, { it.putExtras(PickActivity.intent(app, walls = true)) }) { a -> swipes(a, i) } },
                 "the themes" to { i -> page(PickActivity::class.java, { it.putExtras(PickActivity.intent(app, walls = false)) }) { a -> swipes(a, i); (a as PickActivity).openAll(); settle() } }, "the studio" to { _ -> settings("themes_studio") },
                 "a moving icon that is being made" to { i -> page(PickerActivity::class.java, { it.putExtra("mode", "icon").putExtra("now", Face.ready(FaceKind.entries[i % 4])[0].moving(app).bytes()) }) { a ->
