@@ -86,7 +86,8 @@ class PickTest {
 
     /** Keys and taps that come faster than it moves all count, and one that is pressed a moment after the other does not stop it on the way. */
     @Test fun nothingIsTooQuickForIt() = open(false) {
-        fun key(k: Int) = table.onKeyDown(k, KeyEvent(KeyEvent.ACTION_DOWN, k)); fun wait(ms: Long) = shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms))
+        fun key(k: Int) = table.onKeyDown(k, KeyEvent(KeyEvent.ACTION_DOWN, k))
+        fun wait(ms: Long) = shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms))
         fun tap(part: Float) { val t = android.os.SystemClock.uptimeMillis(); for (k in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) MotionEvent.obtain(t, t + 10, k, table.width * part, table.height / 2f, 0).let { table.dispatchTouchEvent(it); it.recycle() } }
         val names = List(5) { i -> if (i > 0) { key(KeyEvent.KEYCODE_DPAD_RIGHT); settle() }; name }; assertEquals(5, names.toSet().size)
         repeat(4) { key(KeyEvent.KEYCODE_DPAD_LEFT); wait(20) }; settle(); assertEquals("four keys at once", names[0], name)
