@@ -1630,17 +1630,30 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         private fun finish(x: Float, y: Float) {
-            val i = item!!
+            val i = item!!; val pages = placed()
             val zone = bar?.let { b -> (0 until b.childCount).map(b::getChildAt).firstOrNull { boundsInRoot(it).contains(x.toInt(), y.toInt()) } }
             @Suppress("UNCHECKED_CAST")
             if (zone != null) (zone.tag as (Item) -> Unit)(i)
             else if (!drop(i, x, y)) toast(str(R.string.no_room))
             val open = if (zone == null || taken != null) folders.filter { it.folder != null || taken != null } else emptyList()
             val connect = i.takeIf { zone == null && isNew && (it.type == ItemType.WIDGET || Makers.of(context, it) != null) && it.id != 0L }
-            reset(); rebuild()
+            val inside = open.isNotEmpty() && open.size == folders.size && !dirty && pages == placed() && open.all { it.folder == null || it.folder in app.store.items }
+            reset(); if (inside) return sorted()
+            rebuild()
             // Sorting a folder usually takes more than one move, so it stays open.
             open.forEach { if (it.group != null) it.again!!(it) else if (it.folder in app.store.items) openFolder(it.folder!!, null, it) }
             connect?.let { if (it.type == ItemType.WIDGET) widgets.connect(it) else widgets.make(it) }
+        }
+
+        /** What is on the pages and in the dock, and where. */
+        private fun placed() = app.store.items.filter { it.container == Box.DESKTOP || it.container == Box.DOCK }.map { it.id to "${it.seat}" }
+
+        /** Something was moved about in folders, which stay open. All the rest is still as it was: laying it out anew would make the screen flash. */
+        private fun sorted() {
+            val old = folders.toList(); folders.clear()
+            old.forEach { it.again!!(it) }; old.forEach(::removeView)
+            for ((v, _) in iconViews.toList()) v.refill?.let { v.folder = it() }
+            drawer.foldersChanged(); bindBadges()
         }
 
         private fun eachIcon(f: (Int, View) -> Unit) { for (pages in listOf(workspace, dock)) (pages.getChildAt(pages.page) as? ViewGroup)?.let { c -> for (i in 0 until c.childCount) (c.getChildAt(i) as? IconView)?.let { f(i, it) } } }

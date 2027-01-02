@@ -82,6 +82,15 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
 
     fun invalidateContent() { built = false; if (isOpen) build() }
 
+    /** After something moved from one folder to another. What is listed here is mostly still the same then, and stays as it is. Folders that can be seen are drawn anew by themselves. */
+    fun foldersChanged() {
+        if (!built) return
+        fun listed(all: List<Tab>) = all.map { t -> t.title to t.entries.map { when (it) { is Entry.A -> it.app.key; is Entry.F -> it.group.ref; is Entry.M -> it.key; is Entry.S -> it.shortcut } } }
+        if (listed(tabs()) != listed(tabsNow)) return invalidateContent()
+        // Lines that have just scrolled off would come back as they were.
+        for (v in (0 until pager.childCount).map(pager::getChildAt) + results) (v as? RecyclerView)?.run { setItemViewCacheSize(0); setItemViewCacheSize(2) }
+    }
+
     /** Contents of a tab or folder in order, with folders at any depth. Folders with nothing to show are left out. */
     private fun contents(g: Group, tree: GroupTree): List<Entry> = named(g, tree).map { it.second }
     /** The same with what [g] calls each of them. */

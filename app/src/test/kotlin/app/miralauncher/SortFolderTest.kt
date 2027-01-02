@@ -155,6 +155,32 @@ class SortFolderTest {
         }
     }
 
+    /** Letting go in a folder must not draw the rest of the screen anew, nor the folder anywhere else for a moment. */
+    private fun calm(drawer: Boolean, over: Boolean) {
+        apps(8); app.prefs[P.wiggle] = false; app.prefs[P.dropTargets] = false
+        val sub = folder("Sub", key(6), key(7)); folder("Games", key(1), key(2), key(3), sub.ref, key(4))
+        val f = Item(type = ItemType.FOLDER, title = "Home", x = 1f, y = 1f).also(app.store::save); val e = app.apps.all.sortedBy { it.label }
+        for (i in 0..3) app.store.save(Item(container = f.id, target = e[i].target, title = e[i].label, rank = i))
+        val inner = Item(type = ItemType.FOLDER, title = "Sub", customTitle = true, container = f.id, rank = 4).also(app.store::save); for (i in 4..5) app.store.save(Item(container = inner.id, target = e[i].target, title = e[i].label, rank = i))
+        TestPhone.launcher { a ->
+            if (drawer) { a.openDrawer(); settle(); a.open("Games") } else { a.openFolder(f, null); settle() }
+            val place = a.boundsInRoot(a.window().panel); val behind = a.root.all().filter { v -> generateSequence(v) { it.parent as? android.view.View }.none { it is FolderWindow } }.toList()
+            val icons = behind.filterIsInstance<IconView>(); val before = icons.associateWith { it.folder }
+            a.hold("A1", if (over) a.middle(a.icon("Sub")) else a.middle(a.icon("A3"), .95f))
+            a.touch(MotionEvent.ACTION_UP, a.root.lastX, a.root.lastY)
+            var drawn = 0
+            val seen = android.view.ViewTreeObserver.OnPreDrawListener { drawn++; assertEquals("frame $drawn", place.left to place.top, a.boundsInRoot(a.window().panel).let { it.left to it.top }); assertEquals(1f, a.window().alpha, 0f); true }
+            a.root.viewTreeObserver.addOnPreDrawListener(seen); repeat(20) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(16, java.util.concurrent.TimeUnit.MILLISECONDS) }; a.root.viewTreeObserver.removeOnPreDrawListener(seen)
+            assertTrue("was drawn", drawn > 0); assertEquals("all behind it is still there", emptyList<Any>(), behind.filter { !it.isAttachedToWindow && it.parent !== null || it is IconView && !it.isAttachedToWindow })
+            assertTrue("and the folder's picture follows", icons.any { it.folder != before[it] }); assertEquals(1, a.windows().size)
+            assertEquals(if (over) 4 else 5, a.inside().size)
+        }
+    }
+    @Test fun nothingFlashesInTheDrawer() = calm(drawer = true, over = false)
+    @Test fun nothingFlashesInTheDrawerOverAFolder() = calm(drawer = true, over = true)
+    @Test fun nothingFlashesOnTheHomeScreen() = calm(drawer = false, over = false)
+    @Test fun nothingFlashesOnTheHomeScreenOverAFolder() = calm(drawer = false, over = true)
+
     @Test fun passingOverAnAppOnlySorts() {
         apps(5); folder("Games", *(1..5).map(::key).toTypedArray())
         TestPhone.launcher { a ->

@@ -88,6 +88,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- The screen no longer flashes when you let go of something in an open folder.
 - Icons in an open folder make way while you drag something around, not only once your finger rests.
 - Imports from Nova take over the settings of the media card: whether it shows, its compact view, and its buttons for sharing and searching.
 - The moving wallpapers in the list no longer start over when you pick one.

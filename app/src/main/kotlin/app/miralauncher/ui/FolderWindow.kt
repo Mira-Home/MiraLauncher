@@ -11,6 +11,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import androidx.core.view.doOnPreDraw
 import app.miralauncher.R
 import app.miralauncher.model.Group
 import app.miralauncher.model.Item
@@ -113,9 +114,10 @@ class FolderWindow(
         panel.isFocusableInTouchMode = true
 
         addView(panel, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (immersive && prefs[P.folderLow]) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER).apply { if (immersive && prefs[P.folderLow]) bottomMargin = dp(32) })
-        if (!immersive) post { place(anchor) }
+        if (!immersive && was == null) post { place(anchor) }
         if (was == null) animateIn(anchor)
-        else post { panel.x = was.panel.x; panel.y = was.panel.y; (body as? PagedView)?.jumpTo((was.body as? PagedView)?.page ?: 0); body.scrollY = was.body.scrollY }
+        // Before it is drawn for the first time, or it would be seen somewhere else for a moment.
+        else doOnPreDraw { panel.x = was.panel.x; panel.y = was.panel.y; (body as? PagedView)?.jumpTo((was.body as? PagedView)?.page ?: 0); body.scrollY = was.body.scrollY }
     }
 
     /** Centre over the folder icon, but keep the whole panel on screen. */
