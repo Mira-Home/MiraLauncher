@@ -1653,7 +1653,7 @@ class LauncherActivity : AppCompatActivity() {
             taken = if (isNew) folder?.let { f -> f.keyOf(i)?.let { Taken(f.group!!.id, it) } } else null; val goes = isNew && taken == null
             if (goes) goHome()
             val b = createBitmap(maxOf(1, v.width), maxOf(1, v.height)).also { Canvas(it).let { c -> if (v is IconView) v.drawAtRest(c) else v.draw(c) } }
-            shadow = object : ImageView(context) {
+            shadow = object : androidx.appcompat.widget.AppCompatImageView(context) {
                 override fun onDraw(c: Canvas) { val s = sway; if (s != null && v is IconView) v.drawAtRest(c, layers = s) else super.onDraw(c) }
             }.apply {
                 setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat()
