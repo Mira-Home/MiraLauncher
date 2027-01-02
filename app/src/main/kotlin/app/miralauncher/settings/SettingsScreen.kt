@@ -779,9 +779,9 @@ class Page : PreferenceFragmentCompat() {
             only(p[P.folderStyle] == "IMMERSIVE", str(R.string.popup_style)) { switch(P.folderCard, str(R.string.folder_card)) { again() }; switch(P.folderLow, str(R.string.folder_low)) }
             only(p[P.folderStyle] == "SPLIT", str(R.string.popup_style)) {
                 switch(P.folderEdge, str(R.string.folder_edges)) { again() }; only(p[P.folderEdge], str(R.string.folder_edges)) { color(P.folderEdgeColor, str(R.string.outline_colour), auto = { Look(ctx, p).let { Look.textOn(it.seen(it.thick(it.folder))) } }) }
-                switch(P.folderShadow, str(R.string.shadow))
             }
-            only(p[P.folderStyle] == "WINDOW" || p[P.folderStyle] == "IMMERSIVE" && p[P.folderCard], str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.folderRadius), "dp"); if (!p[P.glass]) switch(P.folderShadow, str(R.string.shadow)) }
+            only(p[P.folderStyle] == "WINDOW" || p[P.folderStyle] == "IMMERSIVE" && p[P.folderCard], str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.folderRadius), "dp") }
+            only(p[P.folderStyle] == "SPLIT" || !p[P.glass] && (p[P.folderStyle] == "WINDOW" || p[P.folderCard]), str(R.string.popup_style)) { switch(P.folderShadow, str(R.string.shadow)) }
         }
         "name" -> { switch(P.folderTitle, str(R.string.show_name)) { again() }; only(p[P.folderTitle], str(R.string.show_name)) { choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom))) } }
         "animation" -> {

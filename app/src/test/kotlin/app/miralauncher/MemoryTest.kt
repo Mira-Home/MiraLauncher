@@ -90,7 +90,7 @@ class MemoryTest {
     private fun pictures() = things()["android.graphics.Bitmap"] ?: 0
     private fun moment() = shadowOf(Looper.getMainLooper()).idleFor(30, TimeUnit.MILLISECONDS)
     /** Until nothing is being drawn any more. */
-    private fun rest() { var last = -1; var same = 0; val end = System.currentTimeMillis() + 60_000; while (same < 4 && System.currentTimeMillis() < end) { settle(); Thread.sleep(150); val n = Thread.getAllStackTraces().count { (t, s) -> t.name in setOf("icons", "examples", "fill") && s.none { it.methodName == "getTask" } }; same = if (n == 0 && last == 0) same + 1 else 0; last = n } }
+    private fun rest() { var last = -1; var same = 0; val end = System.currentTimeMillis() + 60_000; while (same < 4 && System.currentTimeMillis() < end) { settle(); Thread.sleep(150); val n = Thread.getAllStackTraces().count { (t, s) -> t.name in setOf("icons", "examples", "fill", "pictures") && s.none { it.methodName == "getTask" } }; same = if (n == 0 && last == 0) same + 1 else 0; last = n } }
 
     private fun PreferenceGroup.all(): List<Preference> = (0 until preferenceCount).map(::getPreference).flatMap { if (it is PreferenceGroup) it.all() else listOf(it) }
     private fun SettingsScreen.sliders() = supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().flatMap { it.preferenceScreen?.all().orEmpty() }.filterIsInstance<SeekBarPreference>().filter { it.isVisible && it.isEnabled }

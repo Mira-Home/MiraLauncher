@@ -27,7 +27,9 @@ import app.miralauncher.ui.Look
 import app.miralauncher.ui.dp
 import java.lang.ref.SoftReference
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /** Small screens with their names below: themes, variants of one, or wallpapers. */
 object Shelf {
@@ -51,20 +53,22 @@ object Shelf {
     fun ImageView.show(e: Entry, w: Int, tall: Int) {
         val key = listOf(w, tall, e.key); keep = true; tag = key; drawn[key]?.get()?.let { return setImageBitmap(it) }
         val c = context.applicationContext
-        painter.execute {
+        painter.execute(Job(this) {
             // Nobody waits for the pictures of a page that is closed by now. What they are of may be gone as well, such as a photo that was just removed.
-            if (abandoned) return@execute
-            val b = drawn[key]?.get() ?: try { e.draw!!(w, tall) } catch (_: OutOfMemoryError) { return@execute } catch (_: RuntimeException) { return@execute } catch (_: java.io.IOException) { return@execute }.also { if (drawn.size > 90) drawn.clear(); if (keep) drawn[key] = SoftReference(it) }
-            main.post { if (tag != key) return@post; setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } }
+            if (abandoned) return@Job
+            val b = drawn[key]?.get() ?: try { e.draw!!(w, tall) } catch (_: OutOfMemoryError) { return@Job } catch (_: RuntimeException) { return@Job } catch (_: java.io.IOException) { return@Job }.also { if (drawn.size > 90) drawn.clear(); if (keep) drawn[key] = SoftReference(it) }
+            main.post { if (tag != key) return@post; setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } })
     }
 
     /** One of the looks of a theme. */
     fun variant(c: Context, s: ThemeSet, look: Int, chosen: Boolean, dark: Boolean?, open: () -> Unit) = s.looks[look].let { t -> Entry(name(c, s, look), ThemePicture.sameness(c, t, dark), inUse = chosen, kind = R.id.theme_variant, draw = { w, h -> ThemePicture.draw(c.applicationContext, t, w, h, clear = true, dark = dark) }, open = open) }
     fun name(c: Context, s: ThemeSet, look: Int) = s.looks[look].variantName.ifEmpty { if (look == 0) c.str(R.string.variant_first) else c.str(R.string.unnamed_theme) }
-    private val painter = Executors.newSingleThreadExecutor(); private val main = Handler(Looper.getMainLooper())
+    private val painter = Job.painter(LinkedBlockingQueue()); private val main = Handler(Looper.getMainLooper())
     private val drawn = ConcurrentHashMap<Any, SoftReference<Bitmap>>()
     /** Whether anyone may still look at them. */
     @Volatile private var keep = false
+    /** A page is closed: what was still to be painted for it is not, and does not hold on to it until its turn comes. */
+    fun closed() = Job.forget(painter)
     internal val kept get() = drawn.size
     /**
      * Android itself only lets go of them once memory is short, and together they take as much as a quarter of all that Mira needs. So they are gone a while
@@ -227,6 +231,16 @@ class FillSample(c: Context) : LinearLayout(c), android.content.SharedPreference
         }
     }
     private companion object { const val SHOWN = 5 }
+}
+
+/** Something to paint for [of], on a thread that goes when there is nothing to do. */
+internal class Job(private val of: View?, private val act: Job.() -> Unit) : Runnable {
+    override fun run() = act()
+    companion object {
+        fun painter(line: java.util.concurrent.BlockingQueue<Runnable>) = ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, line) { Thread(it, "pictures") }.apply { allowCoreThreadTimeOut(true) }
+        /** Those for pages that are closed are not needed any more. */
+        fun forget(p: ThreadPoolExecutor) { p.queue.removeIf { (it as? Job)?.of?.abandoned == true } }
+    }
 }
 
 /** Whether the page that this was on is closed for good. */

@@ -209,7 +209,7 @@ class PickActivity : ShadedActivity() {
         // What is behind everything, and the colour of the buttons, take a moment.
         if (o.thing == null) return
         val key = counter.sameness(o); airs[key]?.let { return air(it) }
-        Turntable.later({ val (p, _) = counter.picture(o, 54, 96, small = true); (p?.let(::mist)) to counter.accent(o) }) { if (airs.size > 60) airs.clear(); airs[key] = it; if (!isDestroyed && now?.let { n -> n.thing != null && counter.sameness(n) == key } == true) air(it) }
+        Turntable.later(table, { val (p, _) = counter.picture(o, 54, 96, small = true); (p?.let(::mist)) to counter.accent(o) }) { if (airs.size > 60) airs.clear(); airs[key] = it; if (!isDestroyed && now?.let { n -> n.thing != null && counter.sameness(n) == key } == true) air(it) }
     }
     private val airs = HashMap<Any, Pair<Bitmap?, Int>>(); private var aired: Bitmap? = null
     private fun air(x: Pair<Bitmap?, Int>) {

@@ -193,7 +193,7 @@ abstract class ShadedActivity : AppCompatActivity(), SharedPreferences.OnSharedP
         v.gravity = Gravity.CENTER; v.gravity = side
     }
 
-    override fun onDestroy() { asked.toList().forEach { if (it.isShowing) it.dismiss() }; asked.clear(); App.of(this).prefs.sp.unregisterOnSharedPreferenceChangeListener(this); super.onDestroy() }
+    override fun onDestroy() { asked.toList().forEach { if (it.isShowing) it.dismiss() }; asked.clear(); App.of(this).prefs.sp.unregisterOnSharedPreferenceChangeListener(this); super.onDestroy(); Shelf.closed(); Turntable.closed() }
 
     override fun onStart() { super.onStart(); open++; Shelf.entered() }
     /** One page starts before the other stops, so there is none left only when the user has gone elsewhere. */

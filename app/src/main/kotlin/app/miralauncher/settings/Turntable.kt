@@ -24,8 +24,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import app.miralauncher.ui.dp
 import java.util.concurrent.LinkedBlockingDeque
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -80,12 +78,14 @@ internal class Turntable(c: Context, /** How many times as high as wide they are
     var tapped: () -> Unit = {}
     private var place = 0f; var chosen = 0; private set
     private val phones = ArrayList<Phone>(); private var run: ValueAnimator? = null
+    /** Where it is, or is on its way to. */
+    private var bound = 0
     val busy get() = held || run?.isRunning == true
     private val rtl get() = layoutDirection == LAYOUT_DIRECTION_RTL
     init { isFocusable = true; clipChildren = false; clipToPadding = false }
 
     /** Another number of them, or others. [to] is in the middle then. */
-    fun show(n: Int, to: Int) { run?.cancel(); count = n; chosen = to.coerceIn(0, maxOf(0, n - 1)); place = chosen.toFloat(); put(); anew() }
+    fun show(n: Int, to: Int) { run?.cancel(); count = n; chosen = to.coerceIn(0, maxOf(0, n - 1)); bound = chosen; place = chosen.toFloat(); put(); anew() }
     /** They stay, but what is on them may be another. */
     fun anew() = phones.forEach(fill)
     fun middle() = phones.firstOrNull { it.at == chosen }
@@ -111,7 +111,7 @@ internal class Turntable(c: Context, /** How many times as high as wide they are
     }
 
     fun go(to: Int, quick: Boolean = false) {
-        run?.cancel(); val end = to.coerceIn(0, maxOf(0, count - 1)).toFloat()
+        run?.cancel(); val end = to.coerceIn(0, maxOf(0, count - 1)).toFloat(); bound = end.toInt()
         if (quick || !ValueAnimator.areAnimatorsEnabled() || end == place) { place = end; put(); return rests(chosen) }
         // From far away, it does not pass all that lie between.
         if (abs(end - place) > 3) { place = end - if (end > place) 2f else -2f; put() }
@@ -120,21 +120,24 @@ internal class Turntable(c: Context, /** How many times as high as wide they are
     }
     override fun onDetachedFromWindow() { run?.cancel(); super.onDetachedFromWindow() }
 
-    private var held = false; /** Which one it began with. */ private var from = 0; private var x0 = 0f; private var y0 = 0f; private var last = 0f; private var drags = false; private var speed: VelocityTracker? = null
+    private var held = false; /** Which one it began with. */ private var from = 0; private var x0 = 0f; private var y0 = 0f; private var last = 0f; private var drags = false; /** Whether it was on its way when touched, and where to. */ private var ran = false; private var aim = 0; private var speed: VelocityTracker? = null
     private val slop = ViewConfiguration.get(c).scaledTouchSlop
     override fun onInterceptTouchEvent(e: MotionEvent) = true
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (count == 0) return false
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { from = chosen; drags = run?.isRunning == true; run?.cancel(); held = true; x0 = e.x; y0 = e.y; last = e.x; speed = VelocityTracker.obtain(); if (drags) parent?.requestDisallowInterceptTouchEvent(true) }
+            MotionEvent.ACTION_DOWN -> { from = chosen; aim = bound; ran = run?.isRunning == true; drags = ran; run?.cancel(); held = true; x0 = e.x; y0 = e.y; last = e.x; speed = VelocityTracker.obtain(); if (drags) parent?.requestDisallowInterceptTouchEvent(true) }
             MotionEvent.ACTION_MOVE -> {
                 if (!drags && abs(e.x - x0) > slop && abs(e.x - x0) > abs(e.y - y0)) { drags = true; last = e.x; parent?.requestDisallowInterceptTouchEvent(true) }
                 if (drags) { val by = (last - e.x) / step * if (rtl) -1 else 1; last = e.x; val out = place < 0 || place > count - 1; place = (place + if (out) by / 3 else by).coerceIn(-.4f, count - .6f); put() }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 speed?.addMovement(e); speed?.computeCurrentVelocity(1000); val v = (speed?.xVelocity ?: 0f) / step * if (rtl) 1 else -1; speed?.recycle(); speed = null; held = false
-                if (drags) { val to = place + (v * .08f).coerceIn(-3f, 3f); go(if (to.roundToInt() == from && abs(v) > 1.2f) from + if (v > 0) 1 else -1 else to.roundToInt()) }
+                // A quick tap while it is still moving is a tap as well.
+                val still = ran && abs(e.x - x0) <= slop && abs(e.y - y0) <= slop
+                if (still) { val off = ((e.x - width / 2f) / step * if (rtl) -1 else 1).roundToInt(); go(aim + if (e.actionMasked == MotionEvent.ACTION_UP) off else 0) }
+                else if (drags) { val to = place + (v * .08f).coerceIn(-3f, 3f); go(if (to.roundToInt() == from && abs(v) > 1.2f) from + if (v > 0) 1 else -1 else to.roundToInt()) }
                 else if (e.actionMasked == MotionEvent.ACTION_UP) { val off = (e.x - width / 2f) / step * if (rtl) -1 else 1; if (abs(off) < .5f) performClick() else go(chosen + off.roundToInt()) }
                 return true
             }
@@ -146,31 +149,33 @@ internal class Turntable(c: Context, /** How many times as high as wide they are
     override fun onKeyDown(code: Int, e: KeyEvent): Boolean {
         val by = when (code) { KeyEvent.KEYCODE_DPAD_RIGHT -> 1; KeyEvent.KEYCODE_DPAD_LEFT -> -1; KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_SPACE -> return performClick(); else -> return super.onKeyDown(code, e) } * if (rtl) -1 else 1
         // At the end, the key leads to what is next to this.
-        if (chosen + by !in 0 until count) return super.onKeyDown(code, e); go(chosen + by); return true
+        if (bound + by !in 0 until count) return super.onKeyDown(code, e); go(bound + by); return true
     }
     override fun onInitializeAccessibilityNodeInfo(n: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(n); n.isClickable = true; n.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK); n.isScrollable = count > 1
         if (chosen < count - 1) n.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD); if (chosen > 0) n.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
     }
     override fun performAccessibilityAction(a: Int, x: Bundle?): Boolean = when (a) {
-        AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> chosen < count - 1 && true.also { go(chosen + 1) }; AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD -> chosen > 0 && true.also { go(chosen - 1) }
+        AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> bound < count - 1 && true.also { go(bound + 1) }; AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD -> bound > 0 && true.also { go(bound - 1) }
         else -> super.performAccessibilityAction(a, x)
     }
 
     companion object {
         /** What was asked for last comes first: that is what is looked at. The thread goes when there is nothing to do. */
-        private val painter = ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, object : LinkedBlockingDeque<Runnable>() { override fun offer(r: Runnable) = offerFirst(r) }).apply { allowCoreThreadTimeOut(true) }
+        private val painter = Job.painter(object : LinkedBlockingDeque<Runnable>() { override fun offer(r: Runnable) = offerFirst(r) })
+        /** A page is closed, see [Shelf.closed]. */
+        fun closed() = Job.forget(painter)
         private val main = Handler(Looper.getMainLooper())
         /** Makes something on the same thread, and then hands it over on the main one. */
-        fun <T> later(make: () -> T, then: (T) -> Unit) = painter.execute { val x = try { make() } catch (_: OutOfMemoryError) { return@execute } catch (_: RuntimeException) { return@execute } catch (_: java.io.IOException) { return@execute }; main.post { then(x) } }
+        fun <T> later(of: View, make: () -> T, then: (T) -> Unit) = painter.execute(Job(of) { val x = try { make() } catch (_: OutOfMemoryError) { return@Job } catch (_: RuntimeException) { return@Job } catch (_: java.io.IOException) { return@Job }; main.post { then(x) } })
         /** Paints for [p], unless that is made from something else by then. */
         fun paint(p: Phone, made: Any, make: () -> Pair<Bitmap?, Bitmap?>) {
             if (p.made == made) return; if (p.empty) p.clear(); p.made = made
-            painter.execute {
-                if (p.made != made || p.abandoned) return@execute
-                val (a, b) = try { make() } catch (_: OutOfMemoryError) { return@execute } catch (_: RuntimeException) { return@execute } catch (_: java.io.IOException) { return@execute }
+            painter.execute(Job(p) {
+                if (p.made != made || p.abandoned) return@Job
+                val (a, b) = try { make() } catch (_: OutOfMemoryError) { return@Job } catch (_: RuntimeException) { return@Job } catch (_: java.io.IOException) { return@Job }
                 main.post { if (p.made == made) { if (a != null) p.paper(a); p.over(b) } }
-            }
+            })
         }
     }
 }

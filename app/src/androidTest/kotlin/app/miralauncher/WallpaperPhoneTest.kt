@@ -223,7 +223,9 @@ class WallpaperPhoneTest {
         val first = name()
         device.findObject(By.res(app.packageName, "pick_table")).swipe(androidx.test.uiautomator.Direction.LEFT, .5f); device.waitForIdle(); Thread.sleep(1000); assertNotEquals("swiping leads on", first, name())
         // A quick swipe passes several. A tap on the edge of the next one brings just that.
-        for (side in listOf(.96f, .04f)) for (i in 0 until 30) { val was = name(); if (was == app.str(R.string.theme_lagoon)) break; device.findObject(By.res(app.packageName, "pick_table")).visibleBounds.let { device.click(it.left + (it.width() * side).toInt(), it.centerY()) }; device.waitForIdle(); Thread.sleep(600); if (name() == was) break }
+        for (side in listOf(.96f, .04f)) for (i in 0 until 30) { val was = name(); if (was == app.str(R.string.theme_lagoon)) break; device.findObject(By.res(app.packageName, "pick_table")).visibleBounds.let { device.click(it.left + (it.width() * side).toInt(), it.centerY()) }; 
+            // A slow phone may take a while to draw it. At the end, nothing follows.
+            val end = System.currentTimeMillis() + 3000; while (name() == was && System.currentTimeMillis() < end) Thread.sleep(50); if (name() == was) break; device.waitForIdle() }
         assertEquals("tapping leads there", app.str(R.string.theme_lagoon), device.findObject(By.res(app.packageName, "pick_name")).text); Thread.sleep(3000)
         fun part(a: Bitmap, b: Bitmap) = moved(a, b, a.height / 6, a.height / 2)
         val a = screen("tiles"); Thread.sleep(1500); val runs = part(a, screen("tiles-later")); assertTrue("it does not move: $runs", runs > .01f)
