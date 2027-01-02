@@ -17,6 +17,7 @@ class Past private constructor(private val app: App) : SharedPreferences.OnShare
     private var told: (() -> Unit)? = null
     /** What it was when the user came to the studio. */
     private var start = now
+    val before: Map<String, Any?> get() = start
     val canReset get() = now != start
     val canUndo get() = back.isNotEmpty(); val canRedo get() = forth.isNotEmpty()
 

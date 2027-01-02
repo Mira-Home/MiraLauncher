@@ -25,6 +25,8 @@ enum class Looks(@StringRes val title: Int, private vararg val set: Pair<Pref<*>
     WALLPAPER(R.string.look_wallpaper, P.studioTile to "COLOR", P.iconTile to 0xFFEDE9E1.toInt(), P.studioInk to "COLOR", P.iconGlyph to 0xFF6A6258.toInt(), P.studioRelief to "RAISED", P.studioDepth to 60, P.studioSize to 115, P.studioTexture to "WALLPAPER", P.studioTextureOn to "SYMBOL", P.studioStrength to 85, P.studioEdge to "LINE");
 
     private val all by lazy { set.toMap() }
+    /** What it says. */
+    val settings: Map<Pref<*>, Any> get() = all
     fun design() = Studio.design { all[it] ?: it.default }
     companion object {
         /** Some design or other, of things that go together. */

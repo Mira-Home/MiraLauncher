@@ -29,8 +29,10 @@ object Studio {
         val tile: String, val tileColor: Int, val tiles: List<Int>, val glass: Boolean, val dense: Int, val ink: String, val inkColor: Int, val lines: Boolean, val line: Int, val size: Int,
         val relief: String, val depth: Int, val edge: String, val edgeWidth: Int, val edgeColor: Int,
         val texture: String, val textureOn: String, val grain: Int, val strength: Int, val filter: String, val filterOn: String, val much: Int,
-        /** The main colour of the wallpaper, where the symbol lies right on that. */ val behind: Int? = null, /** What its glass is like. */ val pane: Pane = Pane.USUAL,
+        /** The main colour of the wallpaper, where the symbol lies right on that. */ val behind: Int? = null, /** What its glass is like. */ val pane: Pane = Pane.USUAL, /** Null for all of it. */ val only: Part? = null,
     )
+    /** What an icon is put together from. TEXTURE and FILTER are seen on a plain tile, as they are nothing by themselves. */
+    enum class Part { TILE, TEXTURE, SYMBOL, EDGE, FILTER }
     fun design(get: (Pref<*>) -> Any): Design {
         fun s(p: Pref<String>) = get(p) as String
         fun i(p: Pref<Int>) = get(p) as Int
@@ -58,7 +60,8 @@ object Studio {
     /** [icon] made to this [design]. [symbol] finds the picture on it, for an ink that is pale or not, or in its own colours if that is null. [paper] is a piece of the wallpaper. */
     fun draw(icon: Bitmap, shape: Path, design: Design, paper: Bitmap?, symbol: (Boolean?) -> Symbol): Bitmap {
         val d = design; val w = icon.width; val h = icon.height; val look = Finish(d, if (d.texture == "NONE" || d.strength == 0) null else Textures.of(d.texture, w, d.grain, paper))
-        if (d.tile == "KEEP") return kept(icon, shape, d, look)
+        if (d.only == Part.TEXTURE || d.only == Part.FILTER) return sheet(shape, d, w, h, look)
+        if (d.tile == "KEEP") return when (d.only) { Part.TILE -> icon; Part.SYMBOL -> createBitmap(w, h); else -> kept(icon, shape, d, look) }
         val own = symbol(null); val main = IconStyle.same("main") { main(own.px, own.amount, own.tile) }
         val tile = tile(icon, d, own, main); val bare = Color.alpha(tile) < 40; val alone = ink(d, main, tile, bare)
         // Its own colours may be those of the new tile: white on what is white now.
@@ -72,9 +75,13 @@ object Studio {
         }
         val front = placed(IntArray(a.size, ::colored), a, w, h, s.photo, bare, d.size / 100f, shape)
         for (i in front.indices) if (Color.alpha(front[i]) > 0) front[i] = ColorUtils.setAlphaComponent(look.onSymbol(front[i], i), Color.alpha(front[i]))
+        if (d.only == Part.SYMBOL) return bitmap(front, w, h)
         // ---- One on top of the other.
         val ground = pixels(createBitmap(w, h).also { b -> Canvas(b).drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG)) })
-        val b = if (bare) createBitmap(w, h) else bitmap(back(d, tile, ground, w, look), w, h); val c = Canvas(b); val symbols = bitmap(front, w, h)
+        if (d.only == Part.TILE) return if (bare) createBitmap(w, h) else bitmap(back(d, tile, ground, w, Finish(d.copy(filter = "NONE"), null)), w, h)
+        val b = if (bare || d.only == Part.EDGE) createBitmap(w, h) else bitmap(back(d, tile, ground, w, look), w, h); val c = Canvas(b); val symbols = bitmap(front, w, h)
+        fun rim() = edge(b, shape, d, if (look.tileFiltered || look.symbolFiltered) look.filter else { x -> x }, when { d.edgeColor != 0 -> d.edgeColor; d.ink == "TILE" -> tone(tile, if (ColorUtils.calculateLuminance(tile or Color.BLACK) > .3) .3f else .75f, 1f); keeps -> lifted(main); else -> alone })
+        if (d.only == Part.EDGE) { rim(); return b }
         if (d.relief == "GLOW") (if (keeps) main else alone).let { light(c, symbols, if (look.symbolFiltered) look.filter(it) else it, w * (.02f + .05f * d.depth / 100f), if (bare) null else shape) }
         if (d.relief == "RAISED") (w * (.008f + .03f * d.depth / 100f)).let { r -> shade(c, symbols, r, r * .7f, r * .9f, 0x70000000, if (bare) null else shape) }
         // A soft shadow lifts it off the glass, as nothing else might tell the two apart.
@@ -82,12 +89,12 @@ object Studio {
         c.drawBitmap(symbols, 0f, 0f, null)
         if (d.relief == "RAISED" || d.relief == "CARVED") relief(b, FloatArray(front.size) { Color.alpha(front[it]) / 255f }, ground, bare, d.relief == "RAISED", d.depth / 100f)
         if (glassy(d)) Glass.lit(d.pane.shine) { Glass.edge(c, shape, android.graphics.RectF(0f, 0f, w.toFloat(), h.toFloat()), w.toFloat(), it) }
-        edge(b, shape, d, if (look.tileFiltered || look.symbolFiltered) look.filter else { x -> x }, when { d.edgeColor != 0 -> d.edgeColor; d.ink == "TILE" -> tone(tile, if (ColorUtils.calculateLuminance(tile or Color.BLACK) > .3) .3f else .75f, 1f); keeps -> lifted(main); else -> alone })
+        rim()
         return b
     }
 
     /** What is laid over the colours of an icon in the end: the texture, and then the filter. */
-    private class Finish(d: Design, private val texture: Textures.Texture?) {
+    private class Finish(d: Design, val texture: Textures.Texture?) {
         private val much = d.strength / 100f; private val textured = d.textureOn
         val filter: (Int) -> Int = { c -> filtered(c, d.filter, d.much / 100f) }
         val tileFiltered = d.filterOn != "SYMBOL" && d.filter != "NONE"; val symbolFiltered = d.filterOn != "TILE" && d.filter != "NONE"
@@ -99,9 +106,19 @@ object Studio {
         fun onSymbol(c: Int, i: Int) = on(c, i, texture.takeIf { textured != "TILE" }, symbolFiltered)
     }
 
+    /** Only the texture, or what the filter makes of every colour. */
+    private fun sheet(shape: Path, d: Design, w: Int, h: Int, look: Finish): Bitmap {
+        val px = pixels(createBitmap(w, h).also { b -> Canvas(b).drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG)) }); val all = d.only == Part.FILTER; val plain = Finish(d.copy(filter = "NONE"), look.texture)
+        for (i in px.indices) { val a = Color.alpha(px[i]); if (a == 0) continue
+            val c = if (!all) plain.onAll(PLATE, i) else if (d.filter == "NONE") PLATE else look.filter(ColorUtils.HSLToColor(floatArrayOf((i % w * 300f / w), .7f, .55f)))
+            px[i] = ColorUtils.setAlphaComponent(c, a * (if (all) 200 else 255) / 255) }
+        return bitmap(px, w, h)
+    }
+    private const val PLATE = 0xFF8A8D99.toInt()
+
     /** The icon as it is, with a finish and an edge. */
     private fun kept(icon: Bitmap, shape: Path, d: Design, look: Finish): Bitmap {
-        val px = pixels(icon); val main = IconStyle.same("main") { main(px, null, null) }
+        val px = pixels(icon); val main = IconStyle.same("main") { main(px, null, null) }; if (d.only == Part.EDGE) return createBitmap(icon.width, icon.height).also { edge(it, shape, d, look.filter, d.edgeColor.takeIf { c -> c != 0 } ?: main) }
         for (i in px.indices) { val a = Color.alpha(px[i]); if (a > 0) px[i] = ColorUtils.setAlphaComponent(look.onAll(px[i], i), a) }
         return bitmap(px, icon.width, icon.height).also { edge(it, shape, d, look.filter, d.edgeColor.takeIf { c -> c != 0 } ?: main) }
     }

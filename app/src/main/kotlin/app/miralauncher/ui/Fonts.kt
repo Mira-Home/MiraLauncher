@@ -68,7 +68,9 @@ object Fonts {
     private val START = listOf(byteArrayOf(0, 1, 0, 0), "OTTO".toByteArray(), "true".toByteArray(), "ttcf".toByteArray())
 
     /** Writes in [font]. Android's own only knows names before Android 9. */
-    class Span(val font: Typeface) : MetricAffectingSpan() {
+    class Span(find: () -> Typeface) : MetricAffectingSpan() {
+        /** Opened once it is drawn, as a list can have a hundred. */
+        val font by lazy(LazyThreadSafetyMode.NONE, find)
         override fun updateDrawState(p: TextPaint) { p.typeface = font }
         override fun updateMeasureState(p: TextPaint) { p.typeface = font }
     }

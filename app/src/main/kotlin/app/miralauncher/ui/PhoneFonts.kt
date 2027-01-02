@@ -2,6 +2,8 @@ package app.miralauncher.ui
 
 import android.graphics.fonts.SystemFonts
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.RequiresApi
 import java.io.File
 import java.io.IOException
@@ -45,14 +47,32 @@ class PhoneFont(val file: File, val index: Int = 0) {
         private val THERE = setOf("roboto", "roboto condensed", "roboto static", "noto serif", "droid sans mono", "coming soon")
 
         /** All there are, in their plain style. Tests put others here. */
-        internal var source: () -> List<PhoneFont> = { if (Build.VERSION.SDK_INT >= 29) New.plain() else emptyList() }
+        private val usual: () -> List<PhoneFont> = { if (Build.VERSION.SDK_INT >= 29) New.plain() else emptyList() }
+        internal var source = usual
             set(x) { field = x; seen = null }
-        private var seen: Map<String, String>? = null
+        @Volatile private var seen: Map<String, String>? = null
+        /** Those to choose from, if that is known yet. */
+        val known get() = seen
+        private val asked = ArrayList<() -> Unit>()
 
-        /** Those to choose from, by their [key]. Read once. */
+        /** Finds out which there are in the background, and tells [done] on the main thread. For the main thread. */
+        fun look(done: () -> Unit) {
+            if (seen != null) return done(); asked += done; if (asked.size > 1) return
+            Thread({ try { all() } catch (_: RuntimeException) { seen = emptyMap() }; Handler(Looper.getMainLooper()).post { val l = asked.toList(); asked.clear(); l.forEach { it() } } }, "fonts").start()
+        }
+        /** Nobody waits for it any more. */
+        fun leave(done: () -> Unit) { asked -= done }
+
+        /** Those to choose from, by their [key]. Read once. Not for the main thread: Android 10 and 11 read every font from end to end before they say which there are, which takes seconds. */
         @Synchronized fun all(): Map<String, String> = seen ?: source().mapNotNull { f -> f.title?.let { f.key to it } }.filter { it.second.lowercase() !in THERE && !it.second.startsWith(".") }.distinctBy { it.second }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.second }).toMap().also { seen = it }
-        fun find(key: String) = source().firstOrNull { it.key == key }
+        /** Without asking those versions of Android for all of them. */
+        fun find(key: String): PhoneFont? {
+            if (Build.VERSION.SDK_INT !in 29..30 || source !== usual) return source().firstOrNull { it.key == key }
+            val name = key.substringBeforeLast('#'); if ('/' in name) return null
+            return FOLDERS.map { File(it, name) }.firstOrNull { it.isFile }?.let { PhoneFont(it, key.substringAfterLast('#', "").toIntOrNull() ?: 0) }
+        }
+        private val FOLDERS = listOf("/system/fonts", "/product/fonts")
     }
 
     @RequiresApi(29) private object New {

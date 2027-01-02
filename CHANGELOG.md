@@ -12,6 +12,8 @@ lines that were added since the one before it, and a release lists all of its se
 - Look at a theme in light and dark and in each of its variants before you use it. You can also leave out its colors, its icons or its wallpaper.
 - Your own photos, videos and GIFs stay among the wallpapers until you remove them. You can look at each with the home screen or the lock screen over it.
 - There is a new theme, Ridge: mountains at dusk.
+- The icon studio has a page of its own. Your apps stay in view at the top, and the tabs below go through an icon from back to front: shape, background, texture, symbol,
+  edge and filter. "Layers" shows how it is put together, and holding "Compare" shows your icons as they were. Tap a number to type it. Every design to start from is shown as it looks.
 - Icons and folders can be stars and polygons with 3 to 12 points or sides. A corner can also curve inward.
 - Themes can say more: the glass of each part, borders around folders, cards, menus and the dock, and how apps and folders open. Animations and the style of folders stay
   as you have them unless a theme says something about them.

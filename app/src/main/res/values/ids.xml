@@ -99,4 +99,15 @@
     <item name="pick_remove" type="id" />
     <item name="pick_home" type="id" />
     <item name="pick_lock" type="id" />
+    <item name="bench_number" type="id" />
+    <item name="bench_undo" type="id" />
+    <item name="bench_redo" type="id" />
+    <item name="bench_more" type="id" />
+    <item name="bench_scene" type="id" />
+    <item name="bench_tabs" type="id" />
+    <item name="bench_panel" type="id" />
+    <item name="bench_compare" type="id" />
+    <item name="bench_icons" type="id" />
+    <item name="bench_layers" type="id" />
+    <item name="bench_reset" type="id" />
 </resources>

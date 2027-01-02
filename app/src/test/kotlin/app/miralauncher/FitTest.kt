@@ -22,6 +22,7 @@ import app.miralauncher.backup.ThemeFile
 import app.miralauncher.settings.Mine
 import app.miralauncher.settings.PickActivity
 import app.miralauncher.settings.Paper
+import app.miralauncher.settings.IconStudio
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.DrawerEntry
 import app.miralauncher.ui.GestureLayer
@@ -43,7 +44,7 @@ class FitTest(private val language: String) {
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun languages() = File("src/main/res").list().orEmpty().filter { it.startsWith("values-") && File("src/main/res/$it/strings.xml").exists() }.sorted().map { arrayOf(it.removePrefix("values-")) }
         /** The pages with the longest names and those with choices side by side. */
-        private val PAGES = listOf("bars", "menu", "badges", "cards", "versions", "themes", "drawer", "folders", "icons", "fill", "backup", "drawer_missing", "icons_uncovered", "themes_night", "icons_studio", "themes_studio")
+        private val PAGES = listOf("bars", "menu", "badges", "cards", "versions", "themes", "drawer", "folders", "icons", "fill", "backup", "drawer_missing", "icons_uncovered", "themes_night", "themes_studio")
         private val ANYWHERE = setOf("ja", "zh-rCN", "zh-rTW", "ko") // may start a new line within a word
     }
 
@@ -69,7 +70,9 @@ class FitTest(private val language: String) {
 
     /** With everything the studio can have. */
     @Test fun theStudioFits() { TestPhone.speak(language); val app = TestPhone.app; app.prefs[P.iconStyle] = Icons.STUDIO; Looks.LEATHER.put(app.prefs); app.prefs[P.studioInk] = "COLOR"; app.prefs[P.studioLines] = true; app.prefs[P.studioEdge] = "LINE"; app.prefs[P.studioFilter] = "PASTEL"
-        ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, "icons_studio")).use { s -> s.onActivity { settle(); check(it.window.decorView, "icons_studio-all") } } }
+        app.prefs[P.iconShape] = "CUSTOM"; TestPhone.install("t.a" to "Mail", "t.b" to "Maps")
+        for (i in 0..6) ActivityScenario.launch<IconStudio>(IconStudio.intent(app, i)).use { s -> s.onActivity { settle(); check(it.window.decorView, "bench-$i") } }
+        Looks.SMOKY.put(app.prefs); ActivityScenario.launch<IconStudio>(IconStudio.intent(app, 2)).use { s -> s.onActivity { settle(); check(it.window.decorView, "bench-glass") } } }
 
     @Test fun choosingAColorFits() = color("usual")
     @Test @Config(qualifiers = "w280dp-h650dp-xhdpi") fun choosingAColorFitsOnANarrowScreen() = color("narrow")

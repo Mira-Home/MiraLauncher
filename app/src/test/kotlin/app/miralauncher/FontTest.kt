@@ -93,6 +93,18 @@ class FontTest {
         assertEquals(Typeface.DEFAULT, Fonts.of(app, "phone:Elsewhere.ttf")); p[P.desktopCell.labelFont] = P.desktopCell.labelFont.default
     }
 
+    /** Some phones take seconds to say which fonts they have. Pages open all the same, and the fonts are there once that is known. */
+    @Config(qualifiers = "w360dp-h2400dp-xhdpi") @Test fun nobodyWaitsForThoseOfThePhone() {
+        val f = java.io.File(app.cacheDir, "Blocks-Regular.ttf").apply { writeBytes(blocks) }; val go = java.util.concurrent.CountDownLatch(1); var main = false
+        PhoneFont.source = { if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) main = true else go.await(20, java.util.concurrent.TimeUnit.SECONDS); listOf(PhoneFont(f)) }
+        page("home_names") { a ->
+            a.press(R.string.label_font); assertTrue("Android's are there at once", names(list()).size > 8); assertFalse("Blocks" in names(list())); ShadowDialog.getLatestDialog().dismiss(); settle()
+            go.countDown(); val end = System.currentTimeMillis() + 5_000; while (PhoneFont.known == null && System.currentTimeMillis() < end) Thread.sleep(10); Thread.sleep(50); settle()
+            a.press(R.string.label_font); assertTrue("${names(list())}", "Blocks" in names(list())); ShadowDialog.getLatestDialog().dismiss(); settle()
+        }
+        assertFalse("the main thread never asks for all", main)
+    }
+
     @Config(qualifiers = "w360dp-h2400dp-xhdpi") @Test fun theUserPicksAFile() {
         for ((page, of) in listOf("home_names" to listOf(P.desktopCell), "themes_studio" to cells)) page(page) { a ->
             ShadowDialog.reset(); a.press(R.string.label_font); a.picture("font-page-$page"); pick(a, "Not one.ttf", "nothing".toByteArray())

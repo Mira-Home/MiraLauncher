@@ -66,9 +66,6 @@
     <string name="colors_basic">Basic colours</string>
     <string name="icon_studio_about">Design your own icons: backgrounds, outlines, glow, textures and colours</string>
     <string name="studio_many">Several colours</string>
-    <string name="studio_own">The icon\'s main colour</string>
-    <string name="studio_deep">Dark shade of the icon\'s colour</string>
-    <string name="studio_pale">Light shade of the icon\'s colour</string>
     <string name="studio_own_colors">Its own colours</string>
     <string name="studio_filter">Colour filter</string>
     <string name="one_color">One colour for everything</string>
@@ -90,4 +87,8 @@
     <string name="bar_plain">One colour</string>
     <string name="bar_plain_about">The logo and every button take the colour of the text</string>
     <string name="feed_color_dark">Background colour in dark mode</string>
+    <string name="bench_color_more">Another colour</string>
+    <string name="bench_main">Main colour</string>
+    <string name="bench_colored">Coloured</string>
+    <string name="bench_custom">Customise</string>
 </resources>

@@ -90,7 +90,6 @@ class StudioTest {
     private fun dialog() = ShadowDialog.getLatestDialog().window!!.decorView
     private fun wait(v: View) { for (i in 1..100) { settle(); if (v.all().filterIsInstance<android.widget.ImageView>().filter { it.isShown }.all { it.drawable != null }) return; Thread.sleep(20) } }
 
-    @Test fun lookingAtTheStudioChangesNothing() { val was = app.prefs.snapshot(); page("icons_studio") { a -> a.picture("studio-off"); assertTrue("Start from" in a.texts()); assertFalse("Texture" in a.texts()) }; assertEquals(was, app.prefs.snapshot()) }
     /** Glass lets the wallpaper through by as much as it says, and is seen through on the home screen as the glass styles are. */
     @Test fun aBackgroundCanBeGlass() {
         fun at(dense: Int) = Color.alpha(make({ copy(tileColor = Color.WHITE, glass = true, dense = dense) }).getPixel(72, 26))
@@ -99,22 +98,6 @@ class StudioTest {
         for ((look, clear) in listOf(Looks.CLEAR to true, Looks.COLORED to false, Looks.SMOKY to false)) { look.put(app.prefs); val pane = app.icons.pane(app.icons.of(e)); assertEquals(look.name, clear, pane?.clear); assertTrue(look.on(app.prefs)) }
         Looks.LEATHER.put(app.prefs); assertEquals(null, app.icons.pane(app.icons.of(e)))
     }
-    /** The preview above the studio has real apps in the design, and changes with it. */
-    @Test fun thePreviewFollowsTheDesign() { TestPhone.install("t.a" to "Mail", "t.b" to "Maps", "t.c" to "Notes", "t.d" to "Music"); Looks.LEATHER.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; page("icons_studio") { a ->
-        fun icons() = a.findViewById<View>(R.id.sample).all().filterIsInstance<IconView>().filter { it.isShown }.mapNotNull { it.icon }
-        fun until(what: String, f: () -> Boolean) { for (i in 1..100) { settle(); if (f()) return; Thread.sleep(20) }; throw AssertionError(what) }
-        until("four icons: ${icons().size}") { icons().size >= 4 }; val was = icons(); a.picture("studio-preview")
-        a.press("Start from"); wait(dialog()); dialog().all().first { it.contentDescription == "Neon sign" }.performClick(); until("other icons") { icons().size >= 4 && icons().zip(was).all { (x, y) -> !x.sameAs(y) } }; a.picture("studio-preview-neon")
-    } }
-    @Test fun aDesignToStartFromIsTakenAndCanBeChanged() { app.prefs[P.monochrome] = true; page("icons_studio") { a ->
-        a.press("Start from"); wait(dialog()); dialog().picture("studio-start"); dialog().all().first { it.contentDescription == "Leather" }.performClick(); settle(); settle(); val p = app.prefs; assertEquals(Icons.STUDIO, p[P.iconStyle]); assertFalse(p[P.monochrome]); assertEquals("LEATHER", p[P.studioTexture]); assertEquals("CARVED", p[P.studioRelief]); a.picture("studio-leather")
-        assertTrue("it says which one: ${a.texts()}", "Leather" in a.texts()); a.press("Surprise me"); settle(); a.picture("studio-surprise"); assertEquals(Icons.STUDIO, p[P.iconStyle])
-    } }
-    @Test fun everyChoiceHasItsPicture() { Looks.STONE.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; page("icons_studio") { a -> val list = a.window.decorView.all().filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first(); var n = 0
-        val f = a.supportFragmentManager.fragments.last() as androidx.preference.PreferenceFragmentCompat; fun all(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) all(it) else listOf(it) }
-        for (x in all(f.preferenceScreen).filterIsInstance<app.miralauncher.settings.Tiles>()) { x.performClick(); wait(dialog()); val d = dialog(); d.picture("studio-choice-${n++}"); assertTrue("${x.title}", d.all().filterIsInstance<android.widget.ImageView>().filter { it.isShown }.let { l -> l.size > 1 && l.all { it.drawable != null } }); ShadowDialog.getLatestDialog().dismiss(); settle() }
-        assertTrue("$n", n >= 7); var k = 0; do { a.picture("studio-page-${k++}"); val more = list.canScrollVertically(1); list.scrollBy(0, list.height * 3 / 4); settle() } while (more)
-    } }
 
     @Test fun aThemeBringsTheDesign() { Looks.NEON.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; app.prefs[P.oneColor] = 0xFF8040C0.toInt(); val file = ThemeFile.write(ThemeFile.of(ThemeFile.current(app, "Mine"), "mine")); val was = Studio.design { app.prefs[it] }; app.prefs.sp.edit().clear().commit()
         val t = ThemeFile.read(app, file).looks[0]; assertEquals(Icons.STUDIO, t.settings[P.iconStyle.key]); assertEquals(was, Studio.design { t.settings[it.key] ?: it.default }); assertEquals(0xFF8040C0.toInt(), t.settings[P.oneColor.key]) }
@@ -139,7 +122,7 @@ class StudioTest {
     @Test fun palettesAreKnownAgainAndKeepWhatIsSeeThrough() { val p = app.prefs; p[P.folderBackground] = 0x80FFFFFF.toInt(); p[P.dockColor] = 0; for (x in Palette.entries) for (from in listOf(0xFF3A6EA5.toInt(), 0xFF808080.toInt(), 0xFFFFE000.toInt())) { x.put(p, from); assertTrue(x.on(p, from)); assertEquals(0x80, Color.alpha(p[P.folderBackground])); assertEquals(0, Color.alpha(p[P.dockColor])); val l = Look(app, p, false); assertTrue("$x", ColorUtils.calculateContrast(l.drawerCell(app).color or Color.BLACK, ColorUtils.setAlphaComponent(l.drawer, 255)) > 4.5) } }
     /** The way back leads through every step, and forth again until something else is changed. */
     private fun state() = app.prefs.snapshot().filter { (k, v) -> P.byKey(k)!!.default != v }
-    @Test fun everythingCanBeTakenBack() { phone(); for (id in listOf("icons_studio", "themes_studio")) { val was = state()
+    @Test fun everythingCanBeTakenBack() { phone(); for (id in listOf("themes_studio")) { val was = state()
         ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, id)).use { s ->
             // Another look may build the settings anew, in its colors.
             fun on(f: (SettingsScreen) -> Unit) { settle(); s.onActivity(f); settle() }
@@ -165,7 +148,6 @@ class StudioTest {
         s.onActivity { first = it; row(it, "Color palette") }; settle(); val asked = org.robolectric.shadows.ShadowDialog.getLatestDialog(); assertTrue(asked.isShowing)
         s.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); app.prefs[P.nightMode] = "ALWAYS"; settle(); assertFalse("it is covered", first!!.isDestroyed); assertTrue(asked.isShowing)
         s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); settle(); assertTrue(first!!.isDestroyed); assertFalse(asked.isShowing) } }
-    @Test fun theIconShapeIsInTheStudio() { Looks.LEATHER.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; page("icons_studio") { a -> assertTrue("Icon shape" in names(a)); a.picture("studio-shape") }; app.prefs[P.studioTile] = "NONE"; page("icons_studio") { a -> assertFalse("there is nothing that has it", "Icon shape" in names(a)) } }
     private fun names(a: SettingsScreen): List<String> { val f = a.supportFragmentManager.findFragmentById(android.R.id.content) as androidx.preference.PreferenceFragmentCompat; fun all(g: androidx.preference.PreferenceGroup): List<String> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) all(it) else listOf(it.title.toString()) }
         return all(f.preferenceScreen) }
     /** With an ink that the user has chosen and a tile that comes from the icon, both could be light. */

@@ -20,6 +20,7 @@ class FontPhoneTest {
         // Android itself comes with this one, for handwriting.
         assertTrue("$all", "Dancing Script" in all.values); assertEquals("$all", all.size, all.values.toSet().size)
         assertTrue("$all", all.values.none { Regex("Emoji|Symbols|Arabic|Devanagari|Thai").containsMatchIn(it) })
+        for ((k, _) in all) assertEquals("found by its name", k, PhoneFont.find(k)?.key)
         fun wide(t: Typeface) = Paint().apply { typeface = t; textSize = 200f }.let { p -> listOf("Hamburg", "iiiiii", "WWWW").map(p::measureText) }
         val usual = wide(Typeface.DEFAULT); val same = all.filter { (k, _) -> wide(Fonts.of(app, Fonts.PHONE + k)) == usual }
         assertFalse("looks like the usual font: $same", "Dancing Script" in same.values)

@@ -101,6 +101,7 @@ class SettingsScreen : ShadedActivity() {
     override fun onCreate(state: Bundle?) {
         val from = left?.takeIf { state == null && intent.getStringExtra(EXTRA_GOES_ON) == it.to }; if (from != null) left = null
         val was = state ?: from?.state; closes = from?.close
+        PhoneFont.look { } // so that they are there once somebody wants to choose one
         // Android can open this without the home screen, which reads the icon pack otherwise.
         App.of(this).icons.refresh()
         super.onCreate(was); showWallpaper()
@@ -109,13 +110,13 @@ class SettingsScreen : ShadedActivity() {
         if (was == null) {
             val id = intent.getStringExtra(EXTRA_PAGE)?.let { Page.MOVED[it] ?: it }?.takeIf { it in Page.TITLES }; val at = intent.getIntExtra(EXTRA_AT, -1)
             // From elsewhere straight to one of those, there is nothing of this to come back to.
-            if (id in Page.PICKS) { startActivity(PickActivity.intent(this, id == "wallpaper", back = at >= 0)); if (at < 0) return finish() }
+            if (id in Page.APART) { startActivity(Page.apart(this, id!!, back = at >= 0)); if (at < 0) return finish() }
             fun page(id: String?) = Page().apply { arguments = Bundle().apply { putString("page", id); putInt("at", at); putString("find", intent.getStringExtra(EXTRA_FIND)) } }
             // Back from a preview, the way out is through the list of pages again.
-            supportFragmentManager.beginTransaction().replace(android.R.id.content, page(if (at < 0 && id !in Page.PICKS) id else null)).commit()
+            supportFragmentManager.beginTransaction().replace(android.R.id.content, page(if (at < 0 && id !in Page.APART) id else null)).commit()
             val above = id?.substringBefore('_')
-            if (at >= 0 && above != id && id !in Page.PICKS) supportFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", above) } }).addToBackStack(above).commit()
-            if (at >= 0 && id != null && id !in Page.PICKS) supportFragmentManager.beginTransaction().replace(android.R.id.content, page(id)).addToBackStack(id).commit()
+            if (at >= 0 && above != id && id !in Page.APART) supportFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", above) } }).addToBackStack(above).commit()
+            if (at >= 0 && id != null && id !in Page.APART) supportFragmentManager.beginTransaction().replace(android.R.id.content, page(id)).addToBackStack(id).commit()
         }
         supportFragmentManager.addOnBackStackChangedListener { retitle() }
     }
@@ -491,7 +492,7 @@ class Page : PreferenceFragmentCompat() {
     private var bare = false
 
     private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about, beta = id in BETA) { go(id) }.apply { setIcon(ICONS.getValue(id)); isIconSpaceReserved = true }
-    private fun go(id: String, find: String? = null, section: String? = null, bar: Boolean = false): Any = if (id in PICKS) startActivity(PickActivity.intent(ctx, id == "wallpaper")) else parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find); putString("section", section); putBoolean("bar", bar) } }).addToBackStack(id).commit()
+    private fun go(id: String, find: String? = null, section: String? = null, bar: Boolean = false): Any = if (id in APART) startActivity(apart(ctx, id, section, goesOn = inStudio)) else parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find); putString("section", section); putBoolean("bar", bar) } }).addToBackStack(id).commit()
 
     // ---- Finding a setting ----------------------------------------------------------------------------------------
 
@@ -628,7 +629,7 @@ class Page : PreferenceFragmentCompat() {
     }
     /** Each is written in the font it stands for. The last one is to add a file, and no font itself. */
     private fun ListPreference.inFonts(vararg cells: P.Cell) {
-        entries = entries.zip(entryValues) { name, font -> if (font.isEmpty()) name else SpannableString(name).apply { setSpan(font.toString().let { if (Fonts.isFile(it)) Fonts.Span(Fonts.of(ctx, it)) else TypefaceSpan(it) }, 0, length, 0) } }.toTypedArray()
+        entries = entries.zip(entryValues) { name, font -> if (font.isEmpty()) name else SpannableString(name).apply { setSpan(font.toString().let { if (Fonts.isFile(it)) Fonts.Span { Fonts.of(app, it) } else TypefaceSpan(it) }, 0, length, 0) } }.toTypedArray()
         setOnPreferenceChangeListener { _, v ->
             if (v == "") { pendingFont = cells.map { it.labelFont.key }.toTypedArray(); if (isAdded && !isStateSaved) font.ask(ctx, arrayOf("*/*")); false }
             else { if (!isPersistent) cells.forEach { p[it.labelFont] = v.toString() }; true }
@@ -644,7 +645,12 @@ class Page : PreferenceFragmentCompat() {
     }
 
     /** With those that came with the phone and the user's own, and with [now] even if its file is not here. */
-    private fun fonts(now: String) = fonts + (PhoneFont.all().mapKeys { Fonts.PHONE + it.key } + Fonts.all(ctx).associateBy { Fonts.OWN + it }).let { more -> if (Fonts.isFile(now) && now !in more) more + (now to str(R.string.font_missing, Fonts.title(now))) else more } + ("" to str(R.string.font_add))
+    private fun fonts(now: String): Map<String, String> {
+        if (PhoneFont.known == null && !indexing && !bare) PhoneFont.look(fontsFound)
+        val more = PhoneFont.known.orEmpty().mapKeys { Fonts.PHONE + it.key } + Fonts.all(ctx).associateBy { Fonts.OWN + it }
+        return fonts + (if (Fonts.isFile(now) && now !in more) more + (now to (now.takeIf { it.startsWith(Fonts.PHONE) }?.let { PhoneFont.find(it.removePrefix(Fonts.PHONE))?.title } ?: str(R.string.font_missing, Fonts.title(now)))) else more) + ("" to str(R.string.font_add))
+    }
+    private val fontsFound: () -> Unit = { if (isAdded && view != null && !isStateSaved) reload() }
     private val fonts get() = mapOf("sans-serif-condensed" to str(R.string.font_condensed), "sans-serif" to str(R.string.font_normal), "sans-serif-light" to str(R.string.font_light), "sans-serif-medium" to str(R.string.font_medium), "sans-serif-black" to str(R.string.font_black), "serif" to str(R.string.font_serif), "monospace" to str(R.string.font_monospace), "casual" to str(R.string.font_casual))
 
     // ---- Screens --------------------------------------------------------------------------------------------------
@@ -943,53 +949,8 @@ class Page : PreferenceFragmentCompat() {
         }
     }
 
-    /** Icons of the user's own design. What is changed here is seen at once, and is what icons look like from then on. */
-    private fun studio() {
-        sample(P.desktopCell, look = true, rows = if (resources.configuration.screenHeightDp >= 640) 2 else 1); val on = p[P.iconStyle] == Icons.STUDIO; val use = { p[P.monochrome] = false; p[P.iconStyle] = Icons.STUDIO }
-        /** An app with each choice, and all else as it is now. */
-        fun made(of: (String) -> Studio.Design): (List<String>) -> List<View> = { l ->
-            val all = l.map { ImageView(ctx).apply { setTag(R.id.tile_ground, 0xFF3F4660.toInt()) } }; app.icons.inDesigns((app.apps.frequent(12) + app.apps.visible()).distinctBy { it.key }, l.map(of)) { i, b -> all[i].setImageBitmap(b) }; all
-        }
-        val now = Studio.design { p[it] }; val looks = Looks.entries.filter { it != Looks.WALLPAPER || Paper.now?.picture != null || indexing }
-        Tiles(ctx, made { Looks.valueOf(it).design() }).add(str(R.string.studio_start), str(R.string.studio_start_about)).apply {
-            isPersistent = false; dialogTitle = title; entryValues = looks.map { it.name }.toTypedArray(); entries = looks.map { str(it.title) }.toTypedArray(); value = looks.firstOrNull { on && it.on(p) }?.name; if (entry != null) summary = entry
-            setOnPreferenceChangeListener { _, v -> if (v != null) { use(); Looks.valueOf(v.toString()).put(p); again() }; true }
-        }
-        link(str(R.string.studio_surprise), str(R.string.studio_surprise_about)) { past.note(); use(); Looks.surprise(p); past.note(); again() }
-        val places = mapOf("BOTH" to str(R.string.studio_both), "TILE" to str(R.string.studio_only_tile), "SYMBOL" to str(R.string.studio_only_symbol)); val name = str(R.string.icon_studio)
-        fun percent(x: Pref<Int>, title: Int, lo: Int = 0, hi: Int = 100) = slider(x, str(title), lo, hi, str(R.string.percent), 5)
-        only(on, name) {
-            val whole = p[P.studioTile] == "KEEP"
-            section(str(R.string.background)) {
-                choice(P.studioTile, str(R.string.background), mapOf("KEEP" to str(R.string.studio_keep), "NONE" to str(R.string.none), "COLOR" to str(R.string.icon_style_glyph), "MANY" to str(R.string.studio_many), "SAME" to str(R.string.studio_same), "OWN" to str(R.string.studio_own), "DEEP" to str(R.string.studio_deep), "PALE" to str(R.string.studio_pale)), pictures = made { now.copy(tile = it) }) { reload() }
-                only(p[P.studioTile] != "NONE", str(R.string.background)) { shape(); corners() }
-                only(p[P.studioTile] == "COLOR", str(R.string.background)) { color(P.iconTile, str(R.string.icon_tile)) }
-                only(p[P.studioTile] == "MANY", str(R.string.background)) { P.iconTiles.forEachIndexed { i, x -> color(x, str(R.string.icon_many_n, i + 1)) } }
-                only(!whole && p[P.studioTile] != "NONE", str(R.string.background)) { switch(P.studioGlass, str(R.string.studio_glass), str(R.string.studio_glass_about)) { again() }; only(p[P.studioGlass], str(R.string.studio_glass)) { percent(P.studioDense, R.string.opacity, 5, 95) } }
-            }
-            only(!whole, str(R.string.background)) { section(str(R.string.studio_symbol)) {
-                choice(P.studioInk, str(R.string.colour), mapOf("OWN" to str(R.string.studio_own_colors), "MAIN" to str(R.string.studio_own), "COLOR" to str(R.string.icon_style_glyph), "TILE" to str(R.string.studio_like_tile)), pictures = made { now.copy(ink = it) }) { reload() }
-                only(p[P.studioInk] == "COLOR" || p[P.studioTile] == "NONE" && p[P.studioInk] == "TILE", str(R.string.colour)) { color(P.iconGlyph, str(R.string.icon_glyph)) }
-                percent(P.studioSize, R.string.studio_size, 50, 160); switch(P.studioLines, str(R.string.studio_lines)) { again() }; only(p[P.studioLines], str(R.string.studio_lines)) { slider(P.studioLine, str(R.string.outline_width), 2, 16) }
-                choice(P.studioRelief, str(R.string.studio_relief), mapOf("FLAT" to str(R.string.studio_flat), "RAISED" to str(R.string.studio_raised), "CARVED" to str(R.string.studio_carved), "GLOW" to str(R.string.studio_glow)), pictures = made { now.copy(relief = it) }) { reload() }
-                only(p[P.studioRelief] != "FLAT", str(R.string.studio_relief)) { percent(P.studioDepth, R.string.studio_depth) }
-            } }
-            section(str(R.string.studio_edge)) {
-                choice(P.studioEdge, str(R.string.studio_edge), mapOf("NONE" to str(R.string.none), "LINE" to str(R.string.studio_line), "GLOW" to str(R.string.studio_glow)), pictures = made { now.copy(edge = it) }) { reload() }
-                only(p[P.studioEdge] != "NONE", str(R.string.studio_edge)) { slider(P.studioEdgeWidth, str(R.string.outline_width), 1, 12); color(P.studioEdgeColor, str(R.string.outline_colour), auto = { p[P.iconGlyph] }) }
-            }
-            section(str(R.string.studio_texture)) {
-                choice(P.studioTexture, str(R.string.studio_texture), mapOf("NONE" to str(R.string.none), "PAPER" to str(R.string.look_paper), "LEATHER" to str(R.string.look_leather), "FABRIC" to str(R.string.studio_fabric), "WOOD" to str(R.string.look_wood), "METAL" to str(R.string.look_metal), "STONE" to str(R.string.look_stone)) +
-                    if (Paper.now?.picture != null || p[P.studioTexture] == "WALLPAPER") mapOf("WALLPAPER" to str(R.string.menu_wallpaper)) else emptyMap(), pictures = made { now.copy(texture = it) }) { reload() }
-                only(p[P.studioTexture] != "NONE", str(R.string.studio_texture)) { if (!whole) choice(P.studioTextureOn, str(R.string.studio_where), places, pictures = made { now.copy(textureOn = it) }); percent(P.studioGrain, R.string.studio_grain); percent(P.studioStrength, R.string.studio_strength) }
-            }
-            section(str(R.string.studio_filter)) {
-                choice(P.studioFilter, str(R.string.studio_filter), Studio.FILTERS.zip(listOf(R.string.none, R.string.filter_pastel, R.string.filter_vivid, R.string.filter_mono, R.string.filter_invert, R.string.look_vintage, R.string.filter_sunset, R.string.filter_forest, R.string.filter_ice, R.string.filter_candy)).associate { (k, v) -> k to str(v) }, pictures = made { now.copy(filter = it) }) { reload() }
-                only(p[P.studioFilter] != "NONE", str(R.string.studio_filter)) { if (!whole) choice(P.studioFilterOn, str(R.string.studio_where), places, pictures = made { now.copy(filterOn = it) }); percent(P.studioMuch, R.string.studio_strength) }
-            }
-        }
-        if (!bare && !indexing) link(str(R.string.save_this_look)) { saveLook() }
-    }
+    /** The [IconStudio] is a page of its own. This is only what can be searched for in it. */
+    private fun studio() { for ((tab, all) in IconStudio.words) section(str(tab)) { for (x in all) link(str(x)) { go("icons_studio", section = str(tab)) } } }
 
     private fun oneColor() = color(P.oneColor, str(R.string.one_color), auto = { Look(ctx, p).drawer }) { false }.apply {
         summary = if (p[P.oneColor] == 0) str(R.string.one_color_about) else "#%06X".format(p[P.oneColor] and 0xFFFFFF)
@@ -997,6 +958,7 @@ class Page : PreferenceFragmentCompat() {
     }
 
     override fun onPause() { if (inStudio) past.leave(steps); super.onPause() }
+    override fun onDestroyView() { PhoneFont.leave(fontsFound); super.onDestroyView() }
     private val past get() = Past.of(app)
     private val steps: () -> Unit = { view?.post { if (isAdded) { activity?.invalidateOptionsMenu(); reload() } } }
     private val inStudio get() = arguments?.getString("page") in STUDIOS
@@ -1703,7 +1665,7 @@ class Page : PreferenceFragmentCompat() {
         /** Where everything can be taken back: see [Past]. */
         /** What is still being worked on, and says so where it is listed. */
         private val BETA = setOf("icons_studio", "themes_studio", "wallpaper")
-        val STUDIOS = setOf("icons_studio", "themes_studio")
+        val STUDIOS = setOf("themes_studio")
         val SHOWN = setOf("home", "dock", "drawer", "folders", "icons", "packs", "fill", "themes", "bars", "gestures", "search", "menu", "badges", "cards")
         /** All pages. Those within another have its name before theirs. */
         val TITLES = mapOf(
@@ -1718,6 +1680,10 @@ class Page : PreferenceFragmentCompat() {
         )
         /** Those that are screens of their own: see [PickActivity]. */
         val PICKS = setOf("looks", "wallpaper")
+        /** Pages that are no part of the settings, but fill the screen by themselves. */
+        val APART = PICKS + "icons_studio"
+        /** [goesOn]: from a studio to another, where the steps that were taken can still be taken back. */
+        fun apart(c: android.content.Context, id: String, section: String? = null, back: Boolean = false, goesOn: Boolean = false) = if (id in PICKS) PickActivity.intent(c, id == "wallpaper", back) else IconStudio.intent(c, IconStudio.words.keys.indexOfFirst { c.str(it) == section }.coerceAtLeast(0), goesOn)
         /** Pages that became part of another. */
         val MOVED = mapOf("look" to "icons", "night" to "themes")
         /** What a page was called before, so that a search for it still finds what was there. */

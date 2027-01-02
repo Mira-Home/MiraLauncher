@@ -60,7 +60,7 @@ class TranslationTest {
 
     /** British English has only the texts that differ. A new text with "color" in it, or a changed one, needs its line there too. */
     @Test fun britishEnglishHasOnlyWhatDiffers() {
-        val words = listOf("color" to "colour", "gray" to "grey", "behavior" to "behaviour", "normalize" to "normalise", "recognize" to "recognise", "counterclockwise" to "counter-clockwise", "package tracking" to "parcel tracking",
+        val words = listOf("color" to "colour", "gray" to "grey", "behavior" to "behaviour", "normalize" to "normalise", "recognize" to "recognise", "customize" to "customise", "counterclockwise" to "counter-clockwise", "package tracking" to "parcel tracking",
             "package number" to "parcel number", "kilometer" to "kilometre", "City or ZIP code" to "Town or postcode", "international mail" to "international post", "built-in" to "inbuilt", "license" to "licence")
         fun british(t: String) = words.fold(t) { s, (a, b) -> s.replace(Regex(a, RegexOption.IGNORE_CASE)) { if (it.value[0].isUpperCase()) b.replaceFirstChar(Char::uppercase) else b } }
         for ((k, v) in english) for ((_, b) in words) assertTrue("$k: \"$b\" is British, and belongs in values-en-rGB", !v.contains(b, true))

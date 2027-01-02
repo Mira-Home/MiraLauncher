@@ -13,6 +13,9 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
 import androidx.preference.SeekBarPreference
 import androidx.test.core.app.ActivityScenario
+import app.miralauncher.icons.Looks
+import app.miralauncher.icons.Icons
+import app.miralauncher.settings.IconStudio
 import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.app
 import app.miralauncher.TestPhone.settle
@@ -106,7 +109,7 @@ class MemoryTest {
 
     @Test fun slidersLeaveNothingBehind() {
         phone(40); val gone = ArrayList<Pair<String, WeakReference<Activity>>>(); val most = ArrayList<Pair<Int, String>>(); var moved = 0
-        for (page in Page.TITLES.keys - Page.PICKS) ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s ->
+        for (page in Page.TITLES.keys - Page.APART) ActivityScenario.launch<SettingsScreen>(Intent(app, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s ->
             var n = 0; s.onActivity { moment(); gone += page to WeakReference(it); n = it.sliders().size }
             if (n > 0) {
                 val before = used(); for (i in 0 until n) { for (k in 0..STEPS) s.onActivity { a -> a.sliders().getOrNull(i)?.run { value = min + (max - min) * k / STEPS }; moment(); app.apps.all.forEach(app.icons::of) }; moved++ }
@@ -116,6 +119,21 @@ class MemoryTest {
         val worst = most.sortedByDescending { it.first }.take(5); println("Sliders: $moved, MB while they were dragged: $worst")
         assertTrue("sliders were found: $moved", moved > 30); assertTrue("MB that piled up: $worst", worst.first().first < PILE)
         picked(); rest(); collect(); val left = gone.filter { it.second.get() != null }.map { it.first }; assertTrue("closed, but still in memory: $left", left.size < 2) // Android itself may hold on to the last one.
+    }
+
+    /** The same for those of the icon studio, which draws all it shows anew on the way. */
+    @Test fun slidersOfTheIconStudioLeaveNothingBehind() {
+        phone(12); app.prefs[P.iconStyle] = Icons.STUDIO; val gone = ArrayList<WeakReference<Activity>>(); val most = ArrayList<Pair<Int, String>>(); var moved = 0
+        fun bars(a: Activity) = a.findViewById<android.view.View>(R.id.bench_panel).all().filterIsInstance<android.widget.SeekBar>()
+        fun told(b: android.widget.SeekBar) = android.widget.SeekBar::class.java.getDeclaredField("mOnSeekBarChangeListener").apply { isAccessible = true }[b] as android.widget.SeekBar.OnSeekBarChangeListener
+        for ((tab, look, shape) in listOf(Triple(1, Looks.LEATHER, "STAR"), Triple(1, Looks.LEATHER, "CUSTOM"), Triple(1, Looks.LEATHER, "PEBBLE"), Triple(2, Looks.SMOKY, "FLOWER"), Triple(3, Looks.WOOD, "VESSEL"), Triple(4, Looks.LINES, "CIRCLE"), Triple(5, Looks.NEON, "CYLINDER"), Triple(6, Looks.VINTAGE, "TEARDROP"))) {
+            look.put(app.prefs); app.prefs[P.iconShape] = shape
+            ActivityScenario.launch<IconStudio>(IconStudio.intent(app, tab)).use { s -> var n = 0; s.onActivity { settle(); gone += WeakReference(it); n = bars(it).size }; val before = used()
+                for (i in 0 until n) { s.onActivity { a -> bars(a).getOrNull(i)?.let { b -> val t = told(b); t.onStartTrackingTouch(b); for (k in 0..STEPS) { val to = b.max * k / STEPS; b.progress = to; t.onProgressChanged(b, to, true); moment() }; t.onStopTrackingTouch(b) }; settle() }; moved++ }
+                most += used() - before to "$tab $shape" }
+        }
+        println("Sliders of the studio: $moved, MB while they were dragged: $most"); assertTrue("sliders were found: $moved", moved >= 14); assertTrue("MB that piled up: $most", most.maxOf { it.first } < PILE)
+        rest(); collect(); assertTrue("closed, but still in memory", gone.count { it.get() != null } < 2)
     }
 
     @Test fun looksLeaveNothingBehind() {
@@ -170,9 +188,12 @@ class MemoryTest {
                 "beginning anew" to { _ -> s.recreate(); settle() },
                 "dark mode" to home { p[P.nightMode] = "ALWAYS"; settle(); p[P.nightMode] = "OFF" },
                 "an app that changes" to home { app.icons.forget("t.a1"); app.changed() },
-                "settings" to { i -> settings((Page.TITLES.keys - Page.PICKS).elementAt(i % 6)) }, "the icon style" to { _ -> asks("icons", R.string.icon_style) }, "the icon shape" to { _ -> asks("icons", R.string.icon_shape) },
+                "settings" to { i -> settings((Page.TITLES.keys - Page.APART).elementAt(i % 6)) }, "the icon style" to { _ -> asks("icons", R.string.icon_style) }, "the icon shape" to { _ -> asks("icons", R.string.icon_shape) },
                 "the scroll effect" to { _ -> asks("home_scroll", R.string.scroll_effect) }, "the wallpapers" to { i -> page(PickActivity::class.java, { it.putExtras(PickActivity.intent(app, walls = true)) }) { a -> swipes(a, i) } },
                 "the themes" to { i -> page(PickActivity::class.java, { it.putExtras(PickActivity.intent(app, walls = false)) }) { a -> swipes(a, i); (a as PickActivity).openAll(); settle() } }, "the studio" to { _ -> settings("themes_studio") },
+                "the icon studio" to { i -> page(IconStudio::class.java, { it.putExtras(IconStudio.intent(app, i % 7)) }) { a -> val root = a.window.decorView; app.prefs[P.iconStyle] = Icons.STUDIO; Looks.entries[i % 5].put(app.prefs); settle(); Thread.sleep(40); settle()
+                    root.all().filterIsInstance<android.widget.SeekBar>().firstOrNull()?.let { bar -> val f = android.widget.SeekBar::class.java.getDeclaredField("mOnSeekBarChangeListener").apply { isAccessible = true }[bar] as android.widget.SeekBar.OnSeekBarChangeListener
+                        f.onStartTrackingTouch(bar); for (n in 0..12) f.onProgressChanged(bar, n, true); settle(); f.onStopTrackingTouch(bar) }; a.findViewById<android.view.View>(R.id.bench_layers).performClick(); settle(); Thread.sleep(40) } },
                 "a font of the user's own" to { _ -> val name = Fonts.put(app, "Blocks", javaClass.getResourceAsStream("/blocks.ttf")!!.readBytes())!!; app.prefs[P.desktopCell.labelFont] = Fonts.OWN + name; settings("home_names"); Fonts.remove(app, name) },
                 "a moving icon that is being made" to { i -> page(PickerActivity::class.java, { it.putExtra("mode", "icon").putExtra("now", Face.ready(FaceKind.entries[i % 4])[0].moving(app).bytes()) }) { a ->
                     val root = a.window.decorView; root.all().filterIsInstance<android.widget.ListView>().first().let { it.performItemClick(null, 0, 0) }; settle(); val page = root.all().filterIsInstance<MovingPage>().single()
