@@ -219,7 +219,8 @@ class WallpaperPhoneTest {
         assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
         app.startActivity(PickActivity.intent(app, walls = true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         assertTrue(device.wait(Until.hasObject(By.res(app.packageName, "pick_moves")), 15_000)); device.waitForIdle()
-        fun name() = device.findObject(By.res(app.packageName, "pick_name"))?.text; val first = name()
+        fun name() = device.findObject(By.res(app.packageName, "pick_name"))?.text
+        val first = name()
         device.findObject(By.res(app.packageName, "pick_table")).swipe(androidx.test.uiautomator.Direction.LEFT, .5f); device.waitForIdle(); Thread.sleep(1000); assertNotEquals("swiping leads on", first, name())
         // A quick swipe passes several. A tap on the edge of the next one brings just that.
         for (side in listOf(.96f, .04f)) for (i in 0 until 30) { val was = name(); if (was == app.str(R.string.theme_lagoon)) break; device.findObject(By.res(app.packageName, "pick_table")).visibleBounds.let { device.click(it.left + (it.width() * side).toInt(), it.centerY()) }; device.waitForIdle(); Thread.sleep(600); if (name() == was) break }
