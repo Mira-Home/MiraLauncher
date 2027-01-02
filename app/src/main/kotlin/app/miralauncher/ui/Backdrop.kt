@@ -63,7 +63,10 @@ class Backdrop(private val app: App) {
         val now = Seen(-1, s.sharp, taken = false, stays = true, s.sharp, s.soft, s.far, wide()); if (stage) instead = now else live = now
         if (stage || instead == null) moving() } }
     /** Only what can be seen has to be drawn again: this happens many times a second. */
-    private fun moving() { if (!away) for (v in glasses.keys) if (v.isAttachedToWindow && v.isShown && near(spot(v), v)) v.invalidate() }
+    private fun moving() { split?.invalidate(); if (!away) for (v in glasses.keys) if (v.isAttachedToWindow && v.isShown && near(spot(v), v)) v.invalidate() }
+
+    /** What draws the wallpaper itself at the moment, in two halves. */
+    internal var split: View? = null
 
     /** How far the wallpaper has moved along with the pages, from 0 at its left to 1 at its right. */
     var moved = .5f
@@ -92,7 +95,8 @@ class Backdrop(private val app: App) {
     }
     /** Whether this phone is known to do that. Android has a switch for it that apps cannot see. It is on in Android 17. In 15 and 16 it was off at first. */
     private var asDimmed = false
-    private fun tone(s: Seen): ColorFilter? = if (dim == 0f || s === instead || s.taken) null else (255 * (1 - dim)).roundToInt().let { LightingColorFilter(Color.rgb(it, it, it), 0) }
+    private fun tone(s: Seen): ColorFilter? = if (s === instead || s.taken) null else shade(dim)
+    private fun shade(dim: Float): ColorFilter? = if (dim == 0f) null else (255 * (1 - dim)).roundToInt().let { LightingColorFilter(Color.rgb(it, it, it), 0) }
 
     /** Another picture that is shown in place of the wallpaper for now. It fills the screen, and stays where it is. */
     fun stand(p: Bitmap?) {
@@ -187,6 +191,15 @@ class Backdrop(private val app: App) {
     private fun bound(ink: Int, reads: Float): Pair<Boolean, Float> {
         val l = ColorUtils.calculateLuminance(ink or Color.BLACK).toFloat() + .05f; val dark = l < .3f
         return dark to ((if (dark) l * reads else l / reads) - .05f).coerceIn(.02f, .96f)
+    }
+
+    private val matrix = android.graphics.Matrix(); private val plain = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+    /** Draws the wallpaper itself as it is seen on the screen that [v] fills. Whether it is known, and could be. */
+    fun paint(c: Canvas, v: View): Boolean {
+        val still = Paper.now?.takeIf { asked == null && !it.alive }; val s = instead ?: live; val b = s?.sharp ?: still?.picture ?: return false; if (b.isRecycled) return false
+        v.getLocationOnScreen(at); val (w, h) = v.rootView.let { it.width to it.height }; val p = place(w, h, b.width, b.height, still?.seen != null && s == null, s?.stays == true) ?: return false
+        matrix.setScale(1 / p[0], 1 / p[0]); matrix.postTranslate(-p[1] / p[0] - at[0], -p[2] / p[0] - at[1])
+        plain.colorFilter = if (still?.seen != null && s == null) null else s?.let(::tone) ?: shade(dimmed()); c.drawBitmap(b, matrix, plain); return true
     }
 
     // ---- Drawing it -------------------------------------------------------------------------------------------------

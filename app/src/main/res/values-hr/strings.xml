@@ -460,6 +460,8 @@
     <string name="window">Prozor</string>
     <string name="open_folder">Otvorena mapa</string>
     <string name="full_screen">Cijeli zaslon</string>
+    <string name="split_screen">Podijeljeni zaslon</string>
+    <string name="folder_edges">Linije uz rubove</string>
     <string name="folder_card">Prikaži na kartici</string>
     <string name="folder_low">Niže na zaslonu</string>
     <string name="name_position">Položaj naziva mape</string>

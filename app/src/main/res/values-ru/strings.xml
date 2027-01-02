@@ -460,6 +460,8 @@
     <string name="window">Окно</string>
     <string name="open_folder">Открытая папка</string>
     <string name="full_screen">Весь экран</string>
+    <string name="split_screen">Разделённый экран</string>
+    <string name="folder_edges">Линии по краям</string>
     <string name="folder_card">Показывать на карточке</string>
     <string name="folder_low">Ниже на экране</string>
     <string name="name_position">Положение названия папки</string>

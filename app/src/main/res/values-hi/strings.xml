@@ -460,6 +460,8 @@
     <string name="window">विंडो</string>
     <string name="open_folder">खुला हुआ फ़ोल्डर</string>
     <string name="full_screen">फ़ुल स्क्रीन</string>
+    <string name="split_screen">विभाजित स्क्रीन</string>
+    <string name="folder_edges">किनारों पर रेखाएँ</string>
     <string name="folder_card">कार्ड पर दिखाएँ</string>
     <string name="folder_low">स्क्रीन पर नीचे की ओर</string>
     <string name="name_position">फ़ोल्डर के नाम की जगह</string>

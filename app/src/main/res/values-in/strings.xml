@@ -460,6 +460,8 @@
     <string name="window">Jendela</string>
     <string name="open_folder">Folder yang terbuka</string>
     <string name="full_screen">Layar penuh</string>
+    <string name="split_screen">Layar terbagi</string>
+    <string name="folder_edges">Garis di sepanjang tepi</string>
     <string name="folder_card">Tampilkan di kartu</string>
     <string name="folder_low">Lebih ke bawah di layar</string>
     <string name="name_position">Posisi nama folder</string>

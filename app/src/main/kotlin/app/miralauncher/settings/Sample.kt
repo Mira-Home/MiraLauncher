@@ -29,6 +29,8 @@ import app.miralauncher.ui.FolderLook
 import app.miralauncher.ui.FolderShape
 import app.miralauncher.ui.IconView
 import app.miralauncher.ui.Look
+import app.miralauncher.ui.Band
+import app.miralauncher.ui.BandGround
 import app.miralauncher.ui.dp
 
 /** A widget as many apps make them, in this [style], on the wallpaper. */
@@ -260,8 +262,9 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
                 val s = look.folderCell(context)
                 addView(folder(name, apps.map(app.icons::of), look.desktop(context), look).apply { id = R.id.sample_folder }, LinearLayout.LayoutParams(0, -2, 1f))
                 addView(LinearLayout(context).apply {
-                    gravity = Gravity.CENTER; setPadding(context.dp(6), pad, context.dp(6), pad); background = look.panel(look.thick(look.folder), context.dp(p[P.folderRadius]).toFloat())
-                    elevation = if (p[P.folderShadow]) context.dp(6).toFloat() else 0f; cells(apps.take(3).map { icon(it, s) })
+                    gravity = Gravity.CENTER; setPadding(context.dp(6), pad, context.dp(6), pad); val color = look.thick(look.folder); val split = p[P.folderStyle] == "SPLIT"
+                    background = if (split) BandGround(Band(context, p, color, Look.textOn(color))) else look.panel(color, context.dp(p[P.folderRadius]).toFloat())
+                    elevation = if (p[P.folderShadow] && !split) context.dp(6).toFloat() else 0f; cells(apps.take(3).map { icon(it, s) })
                 }, LinearLayout.LayoutParams(0, -2, 2.6f).apply { marginStart = context.dp(6) })
             }
             older -> { val s = look.desktop(context); cells(bare.map { icon(it, s) } + List(4 - bare.size) { i -> IconView(context, s).apply { label = context.str(R.string.example); icon = app.icons.example(i) { b -> icon = b } } }) }

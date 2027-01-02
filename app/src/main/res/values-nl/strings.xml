@@ -460,6 +460,8 @@
     <string name="window">Venster</string>
     <string name="open_folder">Geopende map</string>
     <string name="full_screen">Volledig scherm</string>
+    <string name="split_screen">Gesplitst scherm</string>
+    <string name="folder_edges">Lijnen langs de randen</string>
     <string name="folder_card">Op een kaart tonen</string>
     <string name="folder_low">Lager op het scherm</string>
     <string name="name_position">Positie van de mapnaam</string>

@@ -460,6 +460,8 @@
     <string name="window">Cửa sổ</string>
     <string name="open_folder">Thư mục đang mở</string>
     <string name="full_screen">Toàn màn hình</string>
+    <string name="split_screen">Chia đôi màn hình</string>
+    <string name="folder_edges">Đường kẻ dọc theo mép</string>
     <string name="folder_card">Hiện trên thẻ</string>
     <string name="folder_low">Thấp hơn trên màn hình</string>
     <string name="name_position">Vị trí tên thư mục</string>

@@ -64,6 +64,7 @@ import app.miralauncher.ui.Wall
 import app.miralauncher.ui.Signs
 import app.miralauncher.ui.Widgets
 import app.miralauncher.ui.Zoomer
+import app.miralauncher.ui.BandPicture
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.Actions
 import app.miralauncher.ui.Feed
@@ -777,10 +778,17 @@ class Page : PreferenceFragmentCompat() {
         "window" -> {
             sample(P.folderCell); surface("FOLDER", str(R.string.background_color))
             only(p[P.folderStyle] == "IMMERSIVE", str(R.string.popup_style)) { switch(P.folderCard, str(R.string.folder_card)) { again() }; switch(P.folderLow, str(R.string.folder_low)) }
-            only(p[P.folderStyle] == "WINDOW" || p[P.folderCard], str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.folderRadius), "dp"); if (!p[P.glass]) switch(P.folderShadow, str(R.string.shadow)) }
+            only(p[P.folderStyle] == "SPLIT", str(R.string.popup_style)) {
+                choice(P.folderTexture, str(R.string.studio_texture), mapOf("NONE" to str(R.string.none), "PAPER" to str(R.string.look_paper), "LEATHER" to str(R.string.look_leather), "FABRIC" to str(R.string.studio_fabric), "WOOD" to str(R.string.look_wood), "METAL" to str(R.string.look_metal), "STONE" to str(R.string.look_stone)), pictures = { v -> v.map { BandPicture(ctx, p, it) } }) { reload() }
+                only(p[P.folderTexture] != "NONE", str(R.string.studio_texture)) { slider(P.folderTextureStrength, str(R.string.studio_strength), 0, 100, str(R.string.percent), 5) }
+                switch(P.folderEdge, str(R.string.folder_edges)) { again() }; only(p[P.folderEdge], str(R.string.folder_edges)) { color(P.folderEdgeColor, str(R.string.outline_colour), auto = { Look(ctx, p).let { Look.textOn(it.seen(it.thick(it.folder))) } }) }
+                switch(P.folderShadow, str(R.string.shadow))
+            }
+            only(p[P.folderStyle] == "WINDOW" || p[P.folderStyle] == "IMMERSIVE" && p[P.folderCard], str(R.string.popup_style)) { slider(P.folderRadius, str(R.string.corner_radius), 0, Palette.CORNERS.getValue(P.folderRadius), "dp"); if (!p[P.glass]) switch(P.folderShadow, str(R.string.shadow)) }
         }
         "name" -> { switch(P.folderTitle, str(R.string.show_name)) { again() }; only(p[P.folderTitle], str(R.string.show_name)) { choice(P.folderTitleAt, str(R.string.name_position), mapOf("TOP" to str(R.string.top), "BOTTOM" to str(R.string.bottom))) } }
         "animation" -> {
+            if (p[P.folderStyle] == "SPLIT") { slider(P.folderAnimationMs, str(R.string.folder_animation_ms), 100, 1000, "ms", 20); return }
             choice(P.folderAnimation, str(R.string.folder_animation), mapOf("ZOOM" to str(R.string.anim_grow), "POP" to str(R.string.anim_pop), "CIRCLE" to str(R.string.anim_circle), "FADE" to str(R.string.anim_fade), "SLIDE" to str(R.string.anim_slide_up),
                 "UNFOLD" to str(R.string.anim_unfold), "FLIP" to str(R.string.anim_flip), "NONE" to str(R.string.none)), pictures = playing(Motion.Kind.FOLDER)) { view?.post(::reload) }
             only(p[P.folderAnimation] != "NONE", str(R.string.folder_animation)) { slider(P.folderAnimationMs, str(R.string.folder_animation_ms), 100, 1000, "ms", 20) }
@@ -789,7 +797,7 @@ class Page : PreferenceFragmentCompat() {
         else -> {
             sample(P.folderCell)
             section(str(R.string.icon)) { folderPreview(); sub("folders_icon") }
-            section(str(R.string.open_folder)) { choice(P.folderStyle, str(R.string.popup_style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen))) { reload() }
+            section(str(R.string.open_folder)) { choice(P.folderStyle, str(R.string.popup_style), mapOf("WINDOW" to str(R.string.window), "IMMERSIVE" to str(R.string.full_screen), "SPLIT" to str(R.string.split_screen))) { reload() }
                 sub("folders_grid"); sub("folders_window"); sub("folders_name"); sub("folders_cell"); sub("folders_animation"); switch(P.folderGrey, str(R.string.grey_behind)) }
         }
     } }

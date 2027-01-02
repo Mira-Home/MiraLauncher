@@ -460,6 +460,8 @@
     <string name="window">النافذة</string>
     <string name="open_folder">المجلّد المفتوح</string>
     <string name="full_screen">ملء الشاشة</string>
+    <string name="split_screen">شاشة مقسومة</string>
+    <string name="folder_edges">خطوط على الحواف</string>
     <string name="folder_card">العرض على بطاقة</string>
     <string name="folder_low">أسفل الشاشة</string>
     <string name="name_position">موضع اسم المجلّد</string>

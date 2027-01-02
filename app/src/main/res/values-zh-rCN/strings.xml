@@ -460,6 +460,8 @@
     <string name="window">窗口</string>
     <string name="open_folder">打开的文件夹</string>
     <string name="full_screen">全屏</string>
+    <string name="split_screen">分屏</string>
+    <string name="folder_edges">边缘线条</string>
     <string name="folder_card">显示在卡片上</string>
     <string name="folder_low">在屏幕上靠下显示</string>
     <string name="name_position">文件夹名称位置</string>

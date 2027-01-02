@@ -329,6 +329,10 @@ Folders.
 | `radius` | How round its corners are | 0 to 200 | `24` |
 | `shadow` | A shadow below it | `true`, `false` | `true` |
 | `onCard` | A folder that fills the screen lies on a card, with the home screen behind it | `true`, `false` | `false` |
+| `texture` | What a folder that splits the screen seems to be made of | `none`, `paper`, `leather`, `fabric`, `wood`, `metal`, `stone` | `none` |
+| `textureStrength` | How much of that shows, in percent | 0 to 100 | `60` |
+| `edges` | Lines along the edges of a folder that splits the screen | `true`, `false` | `true` |
+| `edgeColor` | Color of those lines. `"auto"` goes with the color of the folder | a color, `"auto"` | `auto` |
 
 ### `icons`
 

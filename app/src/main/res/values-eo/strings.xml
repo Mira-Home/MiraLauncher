@@ -460,6 +460,8 @@
     <string name="window">Fenestro</string>
     <string name="open_folder">Malfermita dosierujo</string>
     <string name="full_screen">Tuta ekrano</string>
+    <string name="split_screen">Dividita ekrano</string>
+    <string name="folder_edges">Linioj laŭ la randoj</string>
     <string name="folder_card">Montri sur karto</string>
     <string name="folder_low">Pli malsupre sur la ekrano</string>
     <string name="name_position">Loko de la nomo de dosierujo</string>

@@ -460,6 +460,8 @@
     <string name="window">ウィンドウ</string>
     <string name="open_folder">開いたフォルダ</string>
     <string name="full_screen">全画面</string>
+    <string name="split_screen">画面分割</string>
+    <string name="folder_edges">縁の線</string>
     <string name="folder_card">カードの上に表示</string>
     <string name="folder_low">画面の下寄りに表示</string>
     <string name="name_position">フォルダ名の位置</string>

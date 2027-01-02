@@ -91,7 +91,7 @@ object Report {
     /** Settings with a fixed choice of words. The rest of those that hold text could name an app, a person or an address. */
     private val WORDS: Set<Pref<*>> by lazy {
         P.run { setOf(scrollEffect, wallpaperScroll, indicator, searchBar, searchBarLogo, searchBarButtons, searchBarAction, dockCorners, drawerStyle, drawerSearch, drawerTabStyle, drawerTabPosition, cardPlaces, cardMediaButtons, feedParts, feedTheme,
-            drawerPull, drawerMenu, drawerSort, drawerAnimation, drawerEffect, folderStyle, folderPreview, folderIconShape, folderTitleAt, folderScroll, folderAnimation, iconShape, iconFrames, fillBorder, fillGrain, fillPaper, missingShape, hideClock, iconStyle, appAnimation,
+            drawerPull, drawerMenu, drawerSort, drawerAnimation, drawerEffect, folderStyle, folderPreview, folderIconShape, folderTitleAt, folderScroll, folderAnimation, folderTexture, iconShape, iconFrames, fillBorder, fillGrain, fillPaper, missingShape, hideClock, iconStyle, appAnimation,
             orientation, nightMode, settingsColors, popupItems, popupItemsDrawer, swipeVibrate, drawerSearchButtons, nightTargets, searchProvider, searchTab, badgeStyle, badgePosition, studioTile, studioInk, studioRelief, studioEdge, studioTexture, studioTextureOn, studioFilter, studioFilterOn) + corners + gestures.values }
     }
     /** Even those only as long as they look like a word of Mira's own. */

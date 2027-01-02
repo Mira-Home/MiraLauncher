@@ -460,6 +460,8 @@
     <string name="window">Fenster</string>
     <string name="open_folder">Geöffneter Ordner</string>
     <string name="full_screen">Vollbild</string>
+    <string name="split_screen">Geteilter Bildschirm</string>
+    <string name="folder_edges">Linien an den Rändern</string>
     <string name="folder_card">Auf einer Karte zeigen</string>
     <string name="folder_low">Weiter unten auf dem Bildschirm</string>
     <string name="name_position">Position des Ordnernamens</string>

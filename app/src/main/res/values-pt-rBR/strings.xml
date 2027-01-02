@@ -460,6 +460,8 @@
     <string name="window">Janela</string>
     <string name="open_folder">Pasta aberta</string>
     <string name="full_screen">Tela cheia</string>
+    <string name="split_screen">Tela dividida</string>
+    <string name="folder_edges">Linhas ao longo das bordas</string>
     <string name="folder_card">Mostrar em um cartão</string>
     <string name="folder_low">Mais abaixo na tela</string>
     <string name="name_position">Posição do nome da pasta</string>

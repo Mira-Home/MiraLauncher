@@ -460,6 +460,8 @@
     <string name="window">창</string>
     <string name="open_folder">열린 폴더</string>
     <string name="full_screen">전체 화면</string>
+    <string name="split_screen">화면 분할</string>
+    <string name="folder_edges">가장자리 선</string>
     <string name="folder_card">카드 위에 표시</string>
     <string name="folder_low">화면 아래쪽에 표시</string>
     <string name="name_position">폴더 이름 위치</string>

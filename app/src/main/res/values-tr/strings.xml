@@ -460,6 +460,8 @@
     <string name="window">Pencere</string>
     <string name="open_folder">Açık klasör</string>
     <string name="full_screen">Tam ekran</string>
+    <string name="split_screen">Bölünmüş ekran</string>
+    <string name="folder_edges">Kenarlarda çizgiler</string>
     <string name="folder_card">Kart üzerinde göster</string>
     <string name="folder_low">Ekranda daha aşağıda</string>
     <string name="name_position">Klasör adının konumu</string>

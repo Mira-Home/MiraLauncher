@@ -460,6 +460,8 @@
     <string name="window">Finestra</string>
     <string name="open_folder">Cartella aperta</string>
     <string name="full_screen">Schermo intero</string>
+    <string name="split_screen">Schermo diviso</string>
+    <string name="folder_edges">Linee lungo i bordi</string>
     <string name="folder_card">Mostra su una scheda</string>
     <string name="folder_low">Più in basso sullo schermo</string>
     <string name="name_position">Posizione del nome della cartella</string>

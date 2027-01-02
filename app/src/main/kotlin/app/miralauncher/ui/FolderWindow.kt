@@ -27,6 +27,10 @@ class FolderWindow(
     private val prefs = l.app.prefs
     private val look = l.look
     private val immersive = prefs[P.folderStyle] == "IMMERSIVE"
+    /** It lies between two halves of the screen, and where that comes apart. A folder in another one takes its place there. */
+    private val split = prefs[P.folderStyle] == "SPLIT"
+    internal var rift: Rift? = null; private set
+    private var band: Band? = null
     /** It fills the screen, but what is in it lies on a card. */
     private val card = immersive && prefs[P.folderCard]
     val panel = LinearLayout(l)
@@ -39,6 +43,8 @@ class FolderWindow(
     var again: ((FolderWindow?) -> Unit)? = null
     private val body: View
     private var closing = false
+    /** 0 is closed, 1 is open. */
+    private var open = 1f
 
     init {
         isClickable = true
@@ -48,14 +54,14 @@ class FolderWindow(
         // What the bars and a camera leave of the screen. On its side, a phone can have them left and right.
         val w = resources.displayMetrics.widthPixels - l.insets.left - l.insets.right; val h = resources.displayMetrics.heightPixels - l.insets.top - l.insets.bottom
         val ground = l.ground(); val cell = look.folderCell(l, ground); val color = look.thick(look.folder, ground); val ink = Look.textOn(look.seen(color, ground))
-        val cellW = minOf((w - dp(56)) / cols, maxOf(dp(84), cell.iconSize + dp(12)))
+        val cellW = if (split) (w - dp(24)) / cols else minOf((w - dp(56)) / cols, maxOf(dp(84), cell.iconSize + dp(12)))
         val probe = IconView(l, cell).apply { label = "x"; measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED) }
         val cellH = minOf(probe.measuredHeight, (h * 2 / 3) / prefs[P.folderRows])
         // Few items make a small square. Many get more rows than chosen as long as they fit on the screen, rather than a second page.
         val fits = maxOf(1, minOf(h * 3 / 4, h - dp(100)) / cellH)
         // On its side, a phone has room beside rather than below.
-        val most = if (w > h && items.size > cols * fits) minOf((items.size + fits - 1) / fits, (w - dp(56)) / cellW).coerceAtLeast(cols) else cols
-        val shownCols = if (immersive || most > cols) most else FolderShape.columns(items.size, cols)
+        val most = if (w > h && items.size > cols * fits) minOf((items.size + fits - 1) / fits, (w - dp(if (split) 24 else 56)) / cellW).coerceAtLeast(cols) else cols
+        val shownCols = if (immersive || split || most > cols) most else FolderShape.columns(items.size, cols)
         val rows = maxOf(prefs[P.folderRows], minOf((items.size + shownCols - 1) / shownCols, fits))
         val pages = maxOf(1, (items.size + shownCols * rows - 1) / (shownCols * rows))
         val horizontal = prefs[P.folderScroll] == "HORIZONTAL" && pages > 1
@@ -78,11 +84,12 @@ class FolderWindow(
         panel.gravity = Gravity.CENTER_HORIZONTAL
         panel.isClickable = true
         panel.setPadding(dp(12), dp(12), dp(12), dp(12))
-        if (card) setBackgroundColor(0x66000000); if (immersive && !card) setBackgroundColor(color) else { panel.background = look.panel(color, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l, ink, 5f), .15f); if (look.glassy(color)) panel.elevation = dp(20).toFloat() else if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
+        if (split) { band = Band(l, prefs, color, ink); rift = was?.rift ?: l.rift ?: Rift.of(anchor?.takeIf { it.isAttachedToWindow }?.let(l::boundsInRoot), l.insets.top, l.insets.top + h, dp(4)) }
+        else if (card) setBackgroundColor(0x66000000); if (split) Unit else if (immersive && !card) setBackgroundColor(color) else { panel.background = look.panel(color, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l, ink, 5f), .15f); if (look.glassy(color)) panel.elevation = dp(20).toFloat() else if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
         var heading: View? = null; var headingSize: LinearLayout.LayoutParams? = null
         if (prefs[P.folderTitle]) {
         val name = TextField(l).apply {
-            setText(title); hint = str(R.string.unnamed_folder); setSingleLine(); gravity = Gravity.CENTER; background = null; textSize = 17f
+            setText(title); hint = str(R.string.unnamed_folder); setSingleLine(); gravity = if (split) Gravity.CENTER_VERTICAL or Gravity.START else Gravity.CENTER; background = null; textSize = 17f; if (split) typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(ink); setHintTextColor(ink and 0x80FFFFFF.toInt())
             isEnabled = onRename != null; imeOptions = EditorInfo.IME_ACTION_DONE
             setOnFocusChangeListener { _, f -> if (!f && text.toString() != title) onRename?.invoke(text.toString()) }
@@ -92,7 +99,7 @@ class FolderWindow(
             val side = dp(40)
             name.setPadding(0, name.paddingTop, 0, name.paddingBottom)
             fun needs() = name.paint.measureText(title).toInt() + dp(4)
-            val middle = needs() + 2 * side <= gridW
+            val middle = !split && needs() + 2 * side <= gridW
             if (!middle) for (size in listOf(16f, 15f, 14f, 13f)) if (needs() + side + dp(8) > gridW) name.textSize = size
             val wide = if (middle) gridW else (needs() + side + dp(8)).coerceIn(gridW, maxOf(gridW, w - dp(40)))
             heading = LinearLayout(l).apply {
@@ -116,11 +123,11 @@ class FolderWindow(
         if (!above) heading?.let { panel.addView(it, headingSize) }
         panel.isFocusableInTouchMode = true
 
-        addView(panel, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (immersive && prefs[P.folderLow]) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER).apply { if (immersive && prefs[P.folderLow]) bottomMargin = dp(32) })
-        if (!immersive && was == null) post { place(anchor) }
+        if (split) addView(panel, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP)) else addView(panel, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (immersive && prefs[P.folderLow]) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER).apply { if (immersive && prefs[P.folderLow]) bottomMargin = dp(32) })
+        if (!immersive && !split && was == null) post { place(anchor) }
         if (was == null) animateIn(anchor)
         // Before it is drawn for the first time, or it would be seen somewhere else for a moment.
-        else doOnPreDraw { panel.x = was.panel.x; panel.y = was.panel.y; (body as? PagedView)?.jumpTo((was.body as? PagedView)?.page ?: 0); body.scrollY = was.body.scrollY }
+        else doOnPreDraw { if (!split) { panel.x = was.panel.x; panel.y = was.panel.y }; (body as? PagedView)?.jumpTo((was.body as? PagedView)?.page ?: 0); body.scrollY = was.body.scrollY }
     }
 
     /** Centre over the folder icon, but keep the whole panel on screen. */
@@ -133,8 +140,6 @@ class FolderWindow(
         panel.x = x.toFloat(); panel.y = y.toFloat()
     }
 
-    /** 0 is closed, 1 is open. */
-    private var open = 1f
     private var moving: android.animation.Animator? = null
     /** Where the window grows from and goes back to, and the size of the icon there, in this view. */
     private var from: Rect? = null
@@ -142,19 +147,19 @@ class FolderWindow(
 
     private fun animateIn(anchor: View?) {
         if (style == "NONE" || look.ms(1) == 0L) return
-        alpha = 0f
+        if (split) open = 0f else alpha = 0f
         post {
             if (!isAttachedToWindow || closing) return@post
             from = anchor?.takeIf { it.isAttachedToWindow }?.let(l::boundsInRoot); rest = panel.translationY
-            pose(0f); run(1f, prefs[P.folderAnimationMs]) {}
+            if (!split) pose(0f); run(1f, prefs[P.folderAnimationMs]) {}
         }
     }
 
-    private val style get() = prefs[P.folderAnimation]
+    private val style get() = if (split) "SPLIT" else prefs[P.folderAnimation]
 
     /** Puts the window at a point between closed and open. */
     private fun pose(t: Float) {
-        open = t
+        open = t; if (split) { part(); return }
         if (style == "CIRCLE") invalidate()
         alpha = if (style == "FADE" || style == "SLIDE") t.coerceIn(0f, 1f) else (t * 3).coerceIn(0f, 1f)
         val px = (from?.centerX()?.toFloat() ?: (width / 2f)) - panel.x; val py = (from?.centerY()?.toFloat() ?: (height / 2f)) - panel.y
@@ -163,12 +168,43 @@ class FolderWindow(
 
     /** The circle of the window that shows while it opens from the icon. */
     override fun draw(c: android.graphics.Canvas) {
+        if (split) { c.save(); c.clipRect(0f, 0f, width.toFloat(), height.toFloat()); super.draw(c); c.restore(); return }
         if (style != "CIRCLE" || open >= 1f) { super.draw(c); return }
         val r = if (immersive) Rect(0, 0, width, height) else Rect(panel.x.toInt(), panel.y.toInt(), panel.x.toInt() + panel.width, panel.y.toInt() + panel.height)
         val cx = from?.exactCenterX() ?: r.exactCenterX(); val cy = from?.exactCenterY() ?: r.exactCenterY()
         // To the farthest corner and no farther, or most of the time would pass with nothing to see.
         val far = Math.hypot(maxOf(cx - r.left, r.right - cx).toDouble(), maxOf(cy - r.top, r.bottom - cy).toDouble()).toFloat()
         c.save(); c.clipPath(android.graphics.Path().apply { addCircle(cx, cy, far * open.coerceAtLeast(0f), android.graphics.Path.Direction.CW) }); super.draw(c); c.restore()
+    }
+
+    // ---- Between two halves of the screen ----
+
+    /** How far apart they are for the folder that this one is in, and for this one when it is open. */
+    private val outer: Pair<Float, Float> = (if (split) l.apart() else null) ?: (0f to 0f)
+    private var full = 0f to 0f
+    private fun now(): Pair<Float, Float> = open.coerceIn(0f, 1f).let { t -> outer.first + (full.first - outer.first) * t to outer.second + (full.second - outer.second) * t }
+    internal val apart get() = if (split) full else null
+
+    override fun setPadding(l: Int, t: Int, r: Int, b: Int) = if (!split) super.setPadding(l, t, r, b) else { super.setPadding(0, t, 0, b); panel.setPadding(l + dp(12), dp(14), r + dp(12), dp(12)) }
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b); val s = rift ?: return
+        full = s.apart(panel.height, paddingTop, height - paddingBottom); panel.y = s.cut - full.first; part()
+    }
+    /** Moves the halves to where they are now. */
+    private fun part() {
+        val s = rift ?: return; if (!isAttachedToWindow) return; val (up, down) = now(); l.root.split(this, s.cut, up, down)
+        // Out of a folder in another one, that comes into view again. Otherwise what is in it is only uncovered.
+        if (closing && outer != 0f to 0f) alpha = open.coerceIn(0f, 1f); invalidate()
+    }
+    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); if (split) l.root.whole(this) }
+
+    private val dusk = android.graphics.Paint().apply { color = 0x38000000 }
+    override fun dispatchDraw(c: android.graphics.Canvas) {
+        val s = rift; val b = band; if (s == null || b == null) return super.dispatchDraw(c)
+        val (up, down) = now(); val top = s.cut - up; val bottom = s.cut + down; val w = width.toFloat(); val out = if (outer != 0f to 0f) 1f else open.coerceIn(0f, 1f)
+        dusk.alpha = (0x38 * out).toInt(); c.drawRect(0f, 0f, w, top, dusk); c.drawRect(0f, bottom, w, height.toFloat(), dusk)
+        b.draw(c, w, top, bottom, s.tip, s.below, (out * 3).coerceAtMost(1f))
+        c.save(); c.clipRect(0f, top, w, bottom); super.dispatchDraw(c); c.restore()
     }
 
     private fun run(to: Float, ms: Int, done: () -> Unit) {

@@ -246,9 +246,9 @@ class LauncherActivity : AppCompatActivity() {
         root.removeCallbacks(resized); root.postDelayed(resized, 120)
     }
 
-    private val bends get() = look.glass || Dress.glassy(app.prefs[P.widgetStyle]) || app.store.items.any { Dress.glassy(it.look) } || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR") || app.prefs[P.iconStyle] == Icons.STUDIO && app.prefs[P.studioGlass]
+    private val bends get() = look.glass || splitting && (0 until root.childCount).any { root.getChildAt(it) is FolderWindow } || Dress.glassy(app.prefs[P.widgetStyle]) || app.store.items.any { Dress.glassy(it.look) } || app.prefs[P.iconStyle] in setOf("LIQUID", "GLASS", "GLASS_COLOR") || app.prefs[P.iconStyle] == Icons.STUDIO && app.prefs[P.studioGlass]
     /** Glass needs to know the wallpaper that is behind it. */
-    internal fun bend() = app.backdrop.refresh(bends) { if (inFront) shot.take() }
+    internal fun bend() { if (splitting) Paper.look(this) {}; app.backdrop.refresh(bends) { if (inFront) shot.take() } }
     /** Takes a picture of the wallpaper where there is no other way to know it. */
     private val shot = WallpaperShot(this)
     /** Whether nothing but the home screen is there to be seen, and nobody is touching it. */
@@ -798,7 +798,7 @@ class LauncherActivity : AppCompatActivity() {
 
     /** Small pictures of the first things in a folder that looks like this. One in it looks the same and shows its own contents, down to [depth] levels. All of that is added to [inside]. */
     private fun preview(folder: Item, look: FolderLook, style: CellStyle, depth: Int, inside: MutableSet<Bitmap>): List<Bitmap> = if (depth == 0) emptyList() else
-        contentsOf(folder).let { all -> FolderShape.pick(all, FolderShape.room(look.preview), app.prefs[P.folderCols].let { if (app.prefs[P.folderStyle] == "IMMERSIVE") it else FolderShape.columns(all.size, it) }, ::previewRank) }.map { x ->
+        contentsOf(folder).let { all -> FolderShape.pick(all, FolderShape.room(look.preview), app.prefs[P.folderCols].let { if (app.prefs[P.folderStyle] != "WINDOW") it else FolderShape.columns(all.size, it) }, ::previewRank) }.map { x ->
             if (x.type != ItemType.FOLDER) app.icons.of(app.store.owner(x))
             else ownIcon(x) ?: createBitmap(app.icons.size, app.icons.size).also { b ->
                 IconView(this, style).run { alone = true; this.folder = preview(x, look.inner, style, depth - 1, inside).also { inside += it }; folderLook = look.inner; layout(0, 0, b.width, b.height); draw(Canvas(b)) }
@@ -808,14 +808,14 @@ class LauncherActivity : AppCompatActivity() {
     private fun showFolder(f: FolderWindow) { folders += f; inset(f); root.addView(f, FrameLayout.LayoutParams(MATCH, MATCH)); showInnermost() }
 
     /** Only the innermost folder shows. Going back brings the one it is in into view again. */
-    private fun showInnermost() { folders.forEachIndexed { i, f -> f.visibility = if (i == folders.lastIndex) View.VISIBLE else View.INVISIBLE }; greyBehind(); blurBehind() }
+    private fun showInnermost() { folders.forEachIndexed { i, f -> f.visibility = if (i == folders.lastIndex) View.VISIBLE else View.INVISIBLE }; greyBehind(); blurBehind(); if (splitting && folders.isNotEmpty() && inFront && bends != app.backdrop.watches) bend() }
 
     /** How far each view is out of focus. [DragRoot] draws it so. */
     private val blurred = java.util.WeakHashMap<View, Float>()
     /** Behind glass, things are out of focus. Android has offered this since version 12. */
     private fun blurBehind() {
         if (android.os.Build.VERSION.SDK_INT < 31) return
-        val on = look.glass && folders.isNotEmpty(); val back = if (held != null) focus else 0f
+        val on = look.glass && folders.isNotEmpty() && !splitting; val back = if (held != null) focus else 0f
         for (i in 0 until root.childCount) root.getChildAt(i).let { v ->
             val r = dp(14) * maxOf(if (on && (v === home || v === drawer)) 1f else 0f, if (v is PopupMenu || v is Held) 0f else back)
             if ((blurred[v] ?: 0f) != r) { blurred[v] = r; layer(v); root.invalidate() }
@@ -826,9 +826,14 @@ class LauncherActivity : AppCompatActivity() {
     /** What lies behind an open folder loses its colours, so that the folder stands out. */
     private fun greyBehind() {
         val grey = folders.isNotEmpty() && app.prefs[P.folderGrey]
-        app.backdrop.dull = grey || look.glass && folders.isNotEmpty() || held != null
+        app.backdrop.dull = grey || look.glass && folders.isNotEmpty() && !splitting || held != null
         for (v in listOf(home, drawer)) { if (grey) greyed += v else greyed -= v; layer(v) }
     }
+    /** Out of focus, the two halves would not be seen as such. */
+    private val splitting get() = app.prefs[P.folderStyle] == "SPLIT"
+    /** Where the screen is apart for the folder that is open now. */
+    internal val rift get() = folders.lastOrNull()?.rift
+    internal fun apart() = folders.lastOrNull()?.apart
     private val greyed = HashSet<View>()
     private val layers = java.util.WeakHashMap<View, Int>()
     /**
@@ -846,7 +851,7 @@ class LauncherActivity : AppCompatActivity() {
     fun closeFolder() {
         val f = folder ?: return
         folders -= f; hideKeyboard(); showInnermost()
-        f.dismiss { root.removeView(f); if (dirty && folders.isEmpty()) rebuild() }
+        f.dismiss { root.removeView(f); if (splitting && inFront && bends != app.backdrop.watches) bend(); if (dirty && folders.isEmpty()) rebuild() }
     }
 
     fun closeFolders() { dropBehind(); closeFolder() }
@@ -1489,7 +1494,26 @@ class LauncherActivity : AppCompatActivity() {
         /** While it draws what is seen through glass, rather than the screen itself: how large. Otherwise 0. */
         private var again = 0f
 
-        override fun drawChild(c: Canvas, v: View, time: Long): Boolean = (if (android.os.Build.VERSION.SDK_INT >= 31 && c.isHardwareAccelerated) soft(v, c, time) else null) ?: super.drawChild(c, v, time)
+        /** The folder that has the screen come apart, where, and how far its halves have moved up and down. */
+        private var splits: FolderWindow? = null; private var cut = 0f; private var up = 0f; private var down = 0f
+        internal fun split(f: FolderWindow, cut: Int, up: Float, down: Float) { splits = f; app.backdrop.split = this; this.cut = cut.toFloat(); this.up = up; this.down = down; invalidate() }
+        internal fun whole(f: FolderWindow) { if (splits === f) { splits = null; app.backdrop.split = null; up = 0f; down = 0f; invalidate() } }
+        /** Draws [what] in two halves, as far apart as they are. */
+        private fun halves(c: Canvas, what: () -> Unit) {
+            val w = width.toFloat(); val h = height.toFloat()
+            c.save(); c.clipRect(0f, 0f, w, cut - up); c.translate(0f, -up); what(); c.restore()
+            c.save(); c.clipRect(0f, cut + down, w, h); c.translate(0f, down); what(); c.restore()
+        }
+        override fun dispatchDraw(c: Canvas) {
+            // The wallpaper comes apart too if it is known. Otherwise only what lies on it does, as Android draws it behind this window.
+            if (splits != null && up + down > 0) halves(c) { app.backdrop.paint(c, this) }
+            super.dispatchDraw(c)
+        }
+        override fun drawChild(c: Canvas, v: View, time: Long): Boolean {
+            val f = splits; if (f == null || up + down == 0f || v is FolderWindow || indexOfChild(v) > indexOfChild(f)) return one(c, v, time)
+            var more = false; halves(c) { more = one(c, v, time) or more }; return more
+        }
+        private fun one(c: Canvas, v: View, time: Long): Boolean = (if (android.os.Build.VERSION.SDK_INT >= 31 && c.isHardwareAccelerated) soft(v, c, time) else null) ?: super.drawChild(c, v, time)
 
         /** A view out of focus, on the screen and as seen through glass: how far it is, and how large it is drawn. */
         @androidx.annotation.RequiresApi(31) private inner class Soft { val node = android.graphics.RenderNode("soft"); var r = 0f; var k = 0f }

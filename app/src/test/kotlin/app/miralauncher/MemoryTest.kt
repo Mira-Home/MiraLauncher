@@ -147,6 +147,9 @@ class MemoryTest {
             val parts = linkedMapOf<String, (Int) -> Unit>(
                 "the app drawer" to home { it.openDrawer(); settle(); it.closeDrawer() },
                 "a folder in a folder" to home { a -> a.openFolder(app.store.items.first { it.type == ItemType.FOLDER }, null); settle(); a.icon("Inner").performClick(); settle(); a.closeFolders() },
+                "a folder that splits the screen" to home { a ->
+                    p[P.folderStyle] = "SPLIT"; p[P.folderTexture] = "WOOD"; a.openFolder(app.store.items.first { it.type == ItemType.FOLDER }, a.icon("Outer")); settle(); a.icon("Inner").performClick(); settle(); a.closeFolder(); settle(); a.closeFolders(); settle(); p[P.folderStyle] = "WINDOW"; p[P.folderTexture] = "NONE"
+                },
                 "the menu of an app" to home { it.icon("App 1").performLongClick(); settle(); it.closePopup() },
                 "the menu of a folder" to home { it.icon("Outer").performLongClick(); settle(); it.closePopup() },
                 "editing an app" to home { it.edit("App 1") }, "editing a folder" to home { it.edit("Outer") },
