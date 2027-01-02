@@ -13,17 +13,21 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Fonts for the names of apps and folders: those that Android calls by name, and files that the user has added. Mira keeps a copy of such a file, and
+ * Fonts for the names of apps and folders: those that Android calls by name, others that came with the phone ([PHONE]), and files that the user has added. Mira keeps a copy of such a file, and
  * settings and themes know it by [OWN] and its name. They are in Mira's backups, but never in a theme, as many fonts may not be passed on.
  */
 object Fonts {
     const val OWN = "own:"
+    const val PHONE = "phone:"
     private val known = ConcurrentHashMap<String, Typeface>()
     private fun folder(c: Context) = File(c.filesDir, "fonts")
 
     /** One that is not on this phone looks like the phone's own. */
-    fun of(c: Context, name: String): Typeface = if (!name.startsWith(OWN)) Typeface.create(name, Typeface.NORMAL) else known[name]
-        ?: File(folder(c), clean(name.removePrefix(OWN))).takeIf { it.isFile }?.let(::open)?.also { known[name] = it } ?: Typeface.DEFAULT
+    fun of(c: Context, name: String): Typeface = if (isFile(name)) known[name] ?: (if (name.startsWith(OWN)) File(folder(c), clean(name.removePrefix(OWN))).takeIf { it.isFile }?.let { open(it) }
+        else PhoneFont.find(name.removePrefix(PHONE))?.let { open(it.file, it.index) })?.also { known[name] = it } ?: Typeface.DEFAULT else Typeface.create(name, Typeface.NORMAL)
+    fun isFile(name: String) = name.startsWith(OWN) || name.startsWith(PHONE)
+    /** What to call one that is not here. */
+    fun title(name: String) = name.removePrefix(OWN).removePrefix(PHONE).replace(KIND, "")
 
     /** The names of the user's own. */
     fun all(c: Context): List<String> = folder(c).list().orEmpty().filterNot { it.endsWith(NEW) }.sortedWith(String.CASE_INSENSITIVE_ORDER)
@@ -54,12 +58,12 @@ object Fonts {
         for (x in listOf(P.desktopCell, P.dockCell, P.drawerCell, P.folderCell)) if (p[x.labelFont] == OWN + name) p[x.labelFont] = x.labelFont.default
     }
 
-    private fun open(f: File): Typeface? = try { Typeface.Builder(f).build() } catch (_: RuntimeException) { null }
+    private fun open(f: File, index: Int = 0): Typeface? = try { Typeface.Builder(f).setTtcIndex(index).build() } catch (_: RuntimeException) { null }
     /** It names a file, also when it comes from someone else's theme or backup. */
     private fun clean(s: String) = s.map { if (it in "/\\:" || it.isISOControl()) ' ' else it }.joinToString("").trim().trimStart('.').removeSuffix(NEW).take(60).trim().ifEmpty { "Font" }
 
     private const val NEW = ".new"
-    private val KIND = Regex("\\.(ttf|otf|ttc|otc)$", RegexOption.IGNORE_CASE)
+    private val KIND = Regex("\\.(ttf|otf|ttc|otc)(#\\d+)?$", RegexOption.IGNORE_CASE)
     /** How a font begins. Android takes some other files without a word. */
     private val START = listOf(byteArrayOf(0, 1, 0, 0), "OTTO".toByteArray(), "true".toByteArray(), "ttcf".toByteArray())
 

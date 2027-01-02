@@ -1374,6 +1374,7 @@
     <string name="look_vintage">Vintage</string>
     <string name="look_wallpaper">Z tapety</string>
     <string name="icon_style_studio">Własny projekt</string>
+    <string name="beta">Beta</string>
     <string name="icon_studio">Studio ikon</string>
     <string name="icon_studio_about">Zaprojektuj własne ikony: tła, kontury, poświatę, tekstury i kolory</string>
     <string name="studio_start">Zacznij od</string>

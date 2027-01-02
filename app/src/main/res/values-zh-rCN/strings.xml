@@ -1305,6 +1305,7 @@
     <string name="look_vintage">复古</string>
     <string name="look_wallpaper">取自壁纸</string>
     <string name="icon_style_studio">您自己的设计</string>
+    <string name="beta">测试版</string>
     <string name="icon_studio">图标工作室</string>
     <string name="icon_studio_about">设计您自己的图标：背景、轮廓、发光、纹理和颜色</string>
     <string name="studio_start">起始设计</string>

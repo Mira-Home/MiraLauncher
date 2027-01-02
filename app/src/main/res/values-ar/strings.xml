@@ -1420,6 +1420,7 @@
     <string name="look_vintage">كلاسيكي قديم</string>
     <string name="look_wallpaper">من الخلفية</string>
     <string name="icon_style_studio">تصميمك الخاص</string>
+    <string name="beta">تجريبي</string>
     <string name="icon_studio">استوديو الأيقونات</string>
     <string name="icon_studio_about">صمّم أيقوناتك بنفسك: خلفيات وحدود وتوهج وملمس وألوان</string>
     <string name="studio_start">البدء من</string>

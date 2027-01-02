@@ -1374,6 +1374,7 @@
     <string name="look_vintage">Винтаж</string>
     <string name="look_wallpaper">Из обоев</string>
     <string name="icon_style_studio">Собственный дизайн</string>
+    <string name="beta">Бета</string>
     <string name="icon_studio">Студия значков</string>
     <string name="icon_studio_about">Создайте свои значки: фон, контуры, свечение, текстуры и цвета</string>
     <string name="studio_start">Начать с</string>

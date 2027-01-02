@@ -1351,6 +1351,7 @@
     <string name="look_vintage">Vintage</string>
     <string name="look_wallpaper">D’après le fond d’écran</string>
     <string name="icon_style_studio">Votre propre design</string>
+    <string name="beta">Bêta</string>
     <string name="icon_studio">Studio d’icônes</string>
     <string name="icon_studio_about">Créez vos propres icônes : fonds, contours, lueur, textures et couleurs</string>
     <string name="studio_start">Point de départ</string>

@@ -12,6 +12,7 @@ lines that were added since the one before it, and a release lists all of its se
 - Look at a theme in light and dark and in each of its variants before you use it. You can also leave out its colors, its icons or its wallpaper.
 - Your own photos, videos and GIFs stay among the wallpapers until you remove them. You can look at each with the home screen or the lock screen over it.
 - There is a new theme, Ridge: mountains at dusk.
+- From Android 10 on, the lists of label fonts also have the other fonts that came with your phone.
 - The names of apps and folders can be in a font of your own. Choose "Add a font file…" in any list of label fonts and pick a TTF or OTF file. Mira keeps a copy, and your
   backups include it. A theme you share only has the name of the font, and looks normal on phones without it.
 - The layers of an icon move against each other while you drag it, and swing to rest where you let go. Icons can also pulse while you press them, which is off at first.
@@ -93,6 +94,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- The icon studio, the theme studio and the wallpaper picker are marked as beta in the settings, as they are still being worked on.
 - Settings from Nova: "Animate adaptive icons" now turns on the moving layers, which is what it does in Nova. Before, icons wiggled instead.
 - When something changes on the home screen, only that is drawn again. Folders and pages stay as they are, and nothing flashes or jumps.
 - When you drop an app or cancel a drag, the other icons slide to their places from where you see them.

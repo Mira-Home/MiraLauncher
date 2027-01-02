@@ -1305,6 +1305,7 @@
     <string name="look_vintage">ヴィンテージ</string>
     <string name="look_wallpaper">壁紙から</string>
     <string name="icon_style_studio">自分のデザイン</string>
+    <string name="beta">ベータ版</string>
     <string name="icon_studio">アイコンスタジオ</string>
     <string name="icon_studio_about">背景、輪郭、光、質感、色を選んで自分だけのアイコンを作れます</string>
     <string name="studio_start">元にするデザイン</string>

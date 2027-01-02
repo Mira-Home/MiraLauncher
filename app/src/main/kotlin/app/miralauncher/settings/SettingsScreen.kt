@@ -59,6 +59,7 @@ import app.miralauncher.ui.DrawerEntry
 import app.miralauncher.ui.Dress
 import app.miralauncher.ui.EditCard
 import app.miralauncher.ui.Fonts
+import app.miralauncher.ui.PhoneFont
 import app.miralauncher.ui.PlaceIcons
 import app.miralauncher.ui.Undo
 import app.miralauncher.ui.Wall
@@ -382,7 +383,7 @@ class Page : PreferenceFragmentCompat() {
         target = c; body(); target = before
     }
 
-    private fun link(name: String, about: String? = null, f: () -> Unit) = Preference(ctx).add(name, about) { setOnPreferenceClickListener { if (isAdded && !isStateSaved) f(); true } }
+    private fun link(name: String, about: String? = null, beta: Boolean = false, f: () -> Unit) = (if (beta) BetaRow(ctx) else Preference(ctx)).add(name, about) { setOnPreferenceClickListener { if (isAdded && !isStateSaved) f(); true } }
     private fun switch(x: Pref<Boolean>, name: String, about: String? = null, f: ((Boolean) -> Unit)? = null) =
         SwitchPreferenceCompat(ctx).add(name, about) { key = x.key; setDefaultValue(x.default); if (f != null) setOnPreferenceChangeListener { _, v -> f(v as Boolean); true } }
 
@@ -489,7 +490,7 @@ class Page : PreferenceFragmentCompat() {
     /** While a page is only built to read what is set there. */
     private var bare = false
 
-    private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about) { go(id) }.apply { setIcon(ICONS.getValue(id)); isIconSpaceReserved = true }
+    private fun page(id: String, about: String) = link(str(TITLES.getValue(id)), about, beta = id in BETA) { go(id) }.apply { setIcon(ICONS.getValue(id)); isIconSpaceReserved = true }
     private fun go(id: String, find: String? = null, section: String? = null, bar: Boolean = false): Any = if (id in PICKS) startActivity(PickActivity.intent(ctx, id == "wallpaper")) else parentFragmentManager.beginTransaction().replace(android.R.id.content, Page().apply { arguments = Bundle().apply { putString("page", id); putString("find", find); putString("section", section); putBoolean("bar", bar) } }).addToBackStack(id).commit()
 
     // ---- Finding a setting ----------------------------------------------------------------------------------------
@@ -545,9 +546,9 @@ class Page : PreferenceFragmentCompat() {
             return if (words.any { it !in all }) null else if (name.startsWith(typed)) 0 else if (words.all { it in name }) 1 else 2
         }
         val hits = everything().mapNotNull { f -> score(f)?.let { it to f } }.sortedBy { it.first }.map { it.second }
-        found = true
+        found = true; val unfinished = BETA.map { str(TITLES.getValue(it)) }
         list(top = true) {
-            for (f in hits.take(40)) link(f.name, (path(f.page) + listOfNotNull(f.section)).distinct().joinToString(" › ") + f.needs?.let { "\n" + str(R.string.needs_other, it) }.orEmpty()) { go(f.page, f.needs ?: f.name, f.section) }.apply { setIcon(ICONS.getValue(f.page.substringBefore('_'))); isIconSpaceReserved = true }
+            for (f in hits.take(40)) link(f.name, (path(f.page) + listOfNotNull(f.section)).distinct().joinToString(" › ") + f.needs?.let { "\n" + str(R.string.needs_other, it) }.orEmpty(), beta = f.name in unfinished) { go(f.page, f.needs ?: f.name, f.section) }.apply { setIcon(ICONS.getValue(f.page.substringBefore('_'))); isIconSpaceReserved = true }
             if (hits.isEmpty()) note(str(R.string.no_settings_found))
         }
     }
@@ -627,7 +628,7 @@ class Page : PreferenceFragmentCompat() {
     }
     /** Each is written in the font it stands for. The last one is to add a file, and no font itself. */
     private fun ListPreference.inFonts(vararg cells: P.Cell) {
-        entries = entries.zip(entryValues) { name, font -> if (font.isEmpty()) name else SpannableString(name).apply { setSpan(font.toString().let { if (it.startsWith(Fonts.OWN)) Fonts.Span(Fonts.of(ctx, it)) else TypefaceSpan(it) }, 0, length, 0) } }.toTypedArray()
+        entries = entries.zip(entryValues) { name, font -> if (font.isEmpty()) name else SpannableString(name).apply { setSpan(font.toString().let { if (Fonts.isFile(it)) Fonts.Span(Fonts.of(ctx, it)) else TypefaceSpan(it) }, 0, length, 0) } }.toTypedArray()
         setOnPreferenceChangeListener { _, v ->
             if (v == "") { pendingFont = cells.map { it.labelFont.key }.toTypedArray(); if (isAdded && !isStateSaved) font.ask(ctx, arrayOf("*/*")); false }
             else { if (!isPersistent) cells.forEach { p[it.labelFont] = v.toString() }; true }
@@ -642,8 +643,8 @@ class Page : PreferenceFragmentCompat() {
         } }
     }
 
-    /** With the user's own, and with [now] even if its file is not here. */
-    private fun fonts(now: String) = fonts + Fonts.all(ctx).associateBy { Fonts.OWN + it }.let { own -> if (now.startsWith(Fonts.OWN) && now !in own) own + (now to str(R.string.font_missing, now.removePrefix(Fonts.OWN))) else own } + ("" to str(R.string.font_add))
+    /** With those that came with the phone and the user's own, and with [now] even if its file is not here. */
+    private fun fonts(now: String) = fonts + (PhoneFont.all().mapKeys { Fonts.PHONE + it.key } + Fonts.all(ctx).associateBy { Fonts.OWN + it }).let { more -> if (Fonts.isFile(now) && now !in more) more + (now to str(R.string.font_missing, Fonts.title(now))) else more } + ("" to str(R.string.font_add))
     private val fonts get() = mapOf("sans-serif-condensed" to str(R.string.font_condensed), "sans-serif" to str(R.string.font_normal), "sans-serif-light" to str(R.string.font_light), "sans-serif-medium" to str(R.string.font_medium), "sans-serif-black" to str(R.string.font_black), "serif" to str(R.string.font_serif), "monospace" to str(R.string.font_monospace), "casual" to str(R.string.font_casual))
 
     // ---- Screens --------------------------------------------------------------------------------------------------
@@ -934,7 +935,7 @@ class Page : PreferenceFragmentCompat() {
         val now = Support.themedIcons && p[P.iconStyle] == "NORMAL" && p[P.monochrome]
         only(now, str(R.string.icon_style)) { switch(P.themeAll, str(R.string.theme_all_icons), str(R.string.theme_all_icons_about)) }
         only(now || p[P.iconStyle] != "NORMAL", str(R.string.icon_style)) { switch(P.styleOwnIcons, str(R.string.style_own_icons), str(R.string.style_own_icons_about)) }
-        link(str(R.string.icon_studio), str(R.string.icon_studio_about)) { go("icons_studio") }
+        link(str(R.string.icon_studio), str(R.string.icon_studio_about), beta = true) { go("icons_studio") }
         only(p[P.iconStyle] == "GLYPH", str(R.string.icon_style)) {
             val many = p[P.iconManyTiles]; if (!many) color(P.iconTile, str(R.string.icon_tile)); color(P.iconGlyph, str(R.string.icon_glyph))
             switch(P.iconManyTiles, str(R.string.icon_many), str(R.string.icon_many_about)) { again() }
@@ -1027,10 +1028,10 @@ class Page : PreferenceFragmentCompat() {
             }
             if (Support.wallpaperColors) switch(P.wallpaperColors, str(R.string.wallpaper_colours), str(R.string.wallpaper_colors_about)) { p[P.wallpaperExcept] = emptySet(); p[P.oneColor] = 0; again() }
             oneColor(); switch(P.glass, str(R.string.glass), str(R.string.glass_about)); choice(P.nightMode, str(R.string.page_night), nights(), quiet = true) { reload() }
-            if (Paper.settable(ctx)) link(str(R.string.menu_wallpaper)) { go("wallpaper") }
+            if (Paper.settable(ctx)) link(str(R.string.menu_wallpaper), beta = true) { go("wallpaper") }
         }
         section(str(R.string.icons)) {
-            link(str(R.string.icon_studio), str(R.string.icon_studio_about)) { go("icons_studio") }
+            link(str(R.string.icon_studio), str(R.string.icon_studio_about), beta = true) { go("icons_studio") }
             shape(); corners()
             val cells = listOf(P.desktopCell, P.dockCell, P.drawerCell, P.folderCell)
             ListPreference(ctx).add(str(R.string.label_font)).apply {
@@ -1095,7 +1096,7 @@ class Page : PreferenceFragmentCompat() {
 
     /** All of the look that is not about icons. Themes set it as well. */
     private fun themes() {
-        link(str(R.string.theme_studio), str(R.string.theme_studio_about)) { go("themes_studio") }
+        link(str(R.string.theme_studio), str(R.string.theme_studio_about), beta = true) { go("themes_studio") }
         colours()
     }
 
@@ -1697,6 +1698,8 @@ class Page : PreferenceFragmentCompat() {
         private const val WIDGET = -2
         /** Pages about something that can be seen on the home screen or in the drawer, with the pages within them. */
         /** Where everything can be taken back: see [Past]. */
+        /** What is still being worked on, and says so where it is listed. */
+        private val BETA = setOf("icons_studio", "themes_studio", "wallpaper")
         val STUDIOS = setOf("icons_studio", "themes_studio")
         val SHOWN = setOf("home", "dock", "drawer", "folders", "icons", "packs", "fill", "themes", "bars", "gestures", "search", "menu", "badges", "cards")
         /** All pages. Those within another have its name before theirs. */

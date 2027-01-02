@@ -1305,6 +1305,7 @@
     <string name="look_vintage">빈티지</string>
     <string name="look_wallpaper">배경화면에서</string>
     <string name="icon_style_studio">나만의 디자인</string>
+    <string name="beta">베타</string>
     <string name="icon_studio">아이콘 스튜디오</string>
     <string name="icon_studio_about">배경, 윤곽선, 빛, 질감, 색상으로 나만의 아이콘을 디자인하세요</string>
     <string name="studio_start">시작 디자인</string>

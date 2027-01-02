@@ -1541,6 +1541,7 @@
     <string name="look_vintage">Vintage</string>
     <string name="look_wallpaper">From the wallpaper</string>
     <string name="icon_style_studio">Your own design</string>
+    <string name="beta">Beta</string>
     <string name="icon_studio">Icon studio</string>
     <string name="icon_studio_about">Design your own icons: backgrounds, outlines, glow, textures and colors</string>
     <string name="studio_start">Start from</string>

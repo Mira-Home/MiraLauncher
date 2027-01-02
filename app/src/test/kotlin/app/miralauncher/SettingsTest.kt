@@ -162,6 +162,13 @@ class SettingsTest {
         }
     }
 
+    @Config(qualifiers = "w360dp-h1400dp-xhdpi") @Test fun whatIsUnfinishedSaysSo() {
+        fun marked(a: SettingsScreen) = a.window.decorView.all().filterIsInstance<TextView>().filter { it.isShown && it.compoundDrawablesRelative[2] != null }.map { it.text.toString() }.toSet()
+        for ((page, what) in listOf("icons" to R.string.icon_studio, "themes" to R.string.theme_studio)) page(page) { a -> a.window.decorView.picture("beta-$page"); assertEquals(page, setOf(a.getString(what)), marked(a)) }
+        val app = App.of(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+        ActivityScenario.launch<SettingsScreen>(android.content.Intent(app, SettingsScreen::class.java)).use { s -> s.onActivity { a -> settle(); a.window.decorView.picture("beta-menu"); assertEquals(setOf(a.getString(R.string.menu_wallpaper)), marked(a)) } }
+    }
+
     /** A question on the screen can still be tapped while the page below it closes. */
     @Test fun aTapWhileThePageClosesDoesNothing() {
         page("search_engines") { a ->

@@ -1328,6 +1328,7 @@
     <string name="look_vintage">Vintage</string>
     <string name="look_wallpaper">Duvar kâğıdından</string>
     <string name="icon_style_studio">Kendi tasarımınız</string>
+    <string name="beta">Beta</string>
     <string name="icon_studio">Simge stüdyosu</string>
     <string name="icon_studio_about">Kendi simgelerinizi tasarlayın: arka planlar, kenar çizgileri, parıltı, dokular ve renkler</string>
     <string name="studio_start">Başlangıç noktası</string>

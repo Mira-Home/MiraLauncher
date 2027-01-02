@@ -17,6 +17,7 @@ import app.miralauncher.model.P
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.CellStyle
 import app.miralauncher.ui.Fonts
+import app.miralauncher.ui.PhoneFont
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -37,7 +38,7 @@ class FontTest {
     private fun wide(t: Typeface) = Paint().apply { typeface = t; textSize = 100f }.measureText("iiii")
     private val cells = listOf(P.desktopCell, P.dockCell, P.drawerCell, P.folderCell)
 
-    @After fun tidy() { Fonts.all(app).forEach { Fonts.remove(app, it) } }
+    @After fun tidy() { PhoneFont.source = { emptyList() }; Fonts.all(app).forEach { Fonts.remove(app, it) } }
 
     @Test fun itIsKeptOnceAndWrittenIn() {
         assertEquals("Blocks", Fonts.put(app, "Blocks", blocks)); assertEquals("the same file again", "Blocks", Fonts.put(app, "Blocks", blocks))
@@ -76,6 +77,20 @@ class FontTest {
         val uri = Uri.parse("content://files/$title"); shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { body.inputStream() }
         a.activityResultRegistry.dispatchResult(asked.requestCode, android.app.Activity.RESULT_OK, Intent().setData(uri))
         val end = System.currentTimeMillis() + 5_000; while (System.currentTimeMillis() < end && Thread.getAllStackTraces().keys.any { it.name == "font" }) Thread.sleep(10); settle()
+    }
+
+    /** Android here knows of no fonts, so one is put in its place. What a real one has is looked at on a phone, see FontPhoneTest. */
+    @Config(qualifiers = "w360dp-h2400dp-xhdpi") @Test fun thoseOfThePhoneAreInTheList() {
+        val f = java.io.File(app.cacheDir, "Blocks-Regular.ttf").apply { writeBytes(blocks) }; val none = java.io.File(app.cacheDir, "Broken.ttf").apply { writeBytes(blocks.copyOf(60)) }
+        PhoneFont.source = { listOf(PhoneFont(none), PhoneFont(f), PhoneFont(java.io.File("/nowhere.ttf"))) }; assertEquals(mapOf("Blocks-Regular.ttf" to "Blocks"), PhoneFont.all())
+        page("home_names") { a ->
+            a.press(R.string.label_font); val l = list(); val at = names(l).indexOf("Blocks"); l.performItemClick(l.getChildAt(at), at, at.toLong()); settle()
+            assertEquals("phone:Blocks-Regular.ttf", p[P.desktopCell.labelFont]); assertEquals(600f, wide(CellStyle(app, p, P.desktopCell).font), 1f)
+        }
+        // On another phone.
+        PhoneFont.source = { emptyList() }
+        page("home_names") { a -> a.press(R.string.label_font); assertTrue("${names(list())}", a.getString(R.string.font_missing, "Blocks-Regular") in names(list())); ShadowDialog.getLatestDialog().dismiss(); settle() }
+        assertEquals(Typeface.DEFAULT, Fonts.of(app, "phone:Elsewhere.ttf")); p[P.desktopCell.labelFont] = P.desktopCell.labelFont.default
     }
 
     @Config(qualifiers = "w360dp-h2400dp-xhdpi") @Test fun theUserPicksAFile() {
