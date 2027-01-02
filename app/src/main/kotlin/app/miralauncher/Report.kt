@@ -25,6 +25,9 @@ object Report {
     private const val SLOW = 300
     /** [ApplicationExitInfo.REASON_PACKAGE_UPDATED], which only newer versions of Android tell apart. */
     private const val UPDATED = 16
+    /** How Android 17 tells of it from its second update on. Before that, it is another reason, and only its words say so. */
+    private const val MEMORY_LIMIT = 17
+    private const val ENDS = 8
     const val FORM = "https://github.com/Mira-Home/MiraLauncher/issues/new"
 
     // ---- What Mira notes as it runs -------------------------------------------------------------------------------
@@ -132,7 +135,7 @@ object Report {
         part("Settings that were changed", P.all.sortedBy { it.key }.mapNotNull { x -> saved[x.key]?.takeIf { it != x.default }?.let { "${x.key}: ${shown(x, it)}" } }.ifEmpty { listOf("none") })
         part("How long things took", synchronized(times) { times.toList() }.ifEmpty { listOf("nothing noted yet") })
         part("When coming home was slow", synchronized(times) { slow.toList() }.ifEmpty { listOf("not since Mira started") })
-        if (Build.VERSION.SDK_INT >= 30) part("Why Mira ended", ended(app).ifEmpty { listOf("nothing noted") })
+        if (Build.VERSION.SDK_INT >= 30) { part("Why Mira ended", ended(app).ifEmpty { listOf("nothing noted") }); part("The last times that Mira ended", lately(app).ifEmpty { listOf("nothing noted") }) }
         part("Crashes", crashes(app).ifEmpty { listOf("none") })
     }.trimEnd() + "\n"
 
@@ -160,19 +163,37 @@ object Report {
     }
 
     @androidx.annotation.RequiresApi(30)
-    private fun ended(app: App): List<String> = app.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(app.packageName, 0, 20).groupingBy {
-        when (it.reason) {
-            ApplicationExitInfo.REASON_ANR -> "did not respond"
-            ApplicationExitInfo.REASON_CRASH -> "crashed"
-            ApplicationExitInfo.REASON_CRASH_NATIVE -> "crashed outside its own code"
-            ApplicationExitInfo.REASON_LOW_MEMORY -> "Android needed the memory"
-            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "used too much"
-            ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "closed by hand or updated"
-            ApplicationExitInfo.REASON_EXIT_SELF -> "started anew for another language"
-            UPDATED -> "updated"
-            else -> "other reason ${it.reason}"
-        }
-    }.eachCount().map { (why, times) -> "$why: $times" }
+    private fun ends(app: App) = app.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(app.packageName, 0, 20)
+    @androidx.annotation.RequiresApi(30)
+    private fun ended(app: App): List<String> = ends(app).groupingBy(::why).eachCount().map { (why, times) -> "$why: $times" }
+    @androidx.annotation.RequiresApi(30)
+    private fun why(x: ApplicationExitInfo) = when (x.reason) {
+        ApplicationExitInfo.REASON_ANR -> "did not respond"
+        ApplicationExitInfo.REASON_CRASH -> "crashed"
+        ApplicationExitInfo.REASON_CRASH_NATIVE -> "crashed outside its own code"
+        ApplicationExitInfo.REASON_LOW_MEMORY -> "Android needed the memory"
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "used too much"
+        ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "closed by hand or updated"
+        ApplicationExitInfo.REASON_EXIT_SELF -> "started anew for another language"
+        UPDATED -> "updated"
+        MEMORY_LIMIT -> "went over Android's limit for memory"
+        else -> if (x.description?.contains("MemoryLimiter") == true) "went over Android's limit for memory" else "other reason ${x.reason}"
+    }
+
+    /**
+     * When it was, whether Mira was on the screen, how much memory it had, and what Android says about it, the newest first. Android's words on a crash can hold
+     * names and addresses, so those are left out, and so is any other app that it mentions.
+     */
+    @androidx.annotation.RequiresApi(30)
+    private fun lately(app: App): List<String> = ends(app).take(ENDS).map { x ->
+        val at = java.time.Instant.ofEpochMilli(x.timestamp).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime().truncatedTo(ChronoUnit.SECONDS)
+        // A closer reason is only found in the words that Android makes of all of it.
+        val closer = Regex("""subreason=(\d+(?: \([A-Z _-]+\))?)""").find(x.toString())?.groupValues?.get(1)?.takeIf { !it.startsWith("0") }
+        val said = x.description?.takeIf { x.reason != ApplicationExitInfo.REASON_CRASH }?.filter { it.code in 32..126 }?.replace(Regex("""[A-Za-z_]\w*(?:\.\w+)+(?:/[\w.$]+)?""")) { if (it.value.startsWith(app.packageName)) "Mira" else "another app" }?.take(200)
+        val part = x.processName?.substringAfter(':', "")?.takeIf { it.isNotEmpty() }
+        listOfNotNull("$at, ${why(x)}", closer?.let { "closer reason $it" }, part?.let { "only its part $it" }, if (x.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE) "on the screen" else "not on the screen",
+            (x.rss shr 10).takeIf { it > 0 }?.let { "$it MB in memory" }, said?.takeIf { it.isNotBlank() }?.let { "Android says: $it" }).joinToString(", ")
+    }
 
     /** How many levels of folders there are, 0 without any. */
     private fun deepest(s: Store): Int {

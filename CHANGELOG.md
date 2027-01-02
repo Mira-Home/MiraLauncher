@@ -99,6 +99,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- The problem report says more about why Android ended Mira: when it was, how much memory Mira had, and the reason that Android gives.
 - The icon studio, the theme studio and the wallpaper picker are marked as beta in the settings, as they are still being worked on.
 - Settings from Nova: "Animate adaptive icons" now turns on the moving layers, which is what it does in Nova. Before, icons wiggled instead.
 - When something changes on the home screen, only that is drawn again. Folders and pages stay as they are, and nothing flashes or jumps.

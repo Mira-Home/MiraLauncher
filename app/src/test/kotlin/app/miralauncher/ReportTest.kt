@@ -10,6 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
@@ -40,6 +41,18 @@ class ReportTest {
         wait(1000); val began = android.os.SystemClock.uptimeMillis(); wait(400); Report.took("Building the home screen", began); Report.cameHome(android.os.SystemClock.uptimeMillis())
         assertTrue("held up by something before: ${slow()}", slow().last().endsWith(": 400 ms, Building the home screen 400 ms"))
         wait(1000); val n = slow(); Report.cameHome(android.os.SystemClock.uptimeMillis() - 50); assertEquals("a quick one is not noted", n, slow()); assertNotEquals(before, n)
+    }
+
+    /** Android may end Mira without a crash. Only what it says about that tells why. */
+    @Config(minSdk = 30)
+    @Test fun whatAndroidSaysAboutAnEndIsKept() {
+        fun end(reason: Int, words: String?, on: Boolean, rss: Long) = shadowOf(app.getSystemService(android.app.ActivityManager::class.java)).addApplicationExitInfo(
+            org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder().setProcessName("app.miralauncher").setPid(7).setReason(reason).setDescription(words).setImportance(if (on) 100 else 400).setRss(rss).setTimestamp(1_700_000_000_000).build())
+        end(android.app.ApplicationExitInfo.REASON_CRASH, "could not open $secret", true, 0); end(android.app.ApplicationExitInfo.REASON_OTHER, "stop zebra.app due to zebra.app/.Main", false, 300 shl 10); end(android.app.ApplicationExitInfo.REASON_OTHER, "MemoryLimiter:AnonSwap 5120", true, 5000L shl 10)
+        val r = Report.write(app); val last = r.substringAfter("The last times that Mira ended\n").substringBefore("\n\n").lines().map { it.trim() }; assertEquals(3, last.size)
+        assertTrue("$last", last.any { it.endsWith("went over Android's limit for memory, on the screen, 5000 MB in memory, Android says: MemoryLimiter:AnonSwap 5120") })
+        assertTrue("$last", last.any { it.endsWith("other reason 13, not on the screen, 300 MB in memory, Android says: stop another app due to another app") })
+        assertTrue("$last", last.any { it.endsWith("crashed, on the screen") }); assertFalse(r, secret in r || "zebra" in r)
     }
 
     @Test fun waitingIsNotStarting() {
