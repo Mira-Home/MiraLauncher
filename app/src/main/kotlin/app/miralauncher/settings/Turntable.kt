@@ -167,7 +167,7 @@ internal class Turntable(c: Context, /** How many times as high as wide they are
         fun paint(p: Phone, made: Any, make: () -> Pair<Bitmap?, Bitmap?>) {
             if (p.made == made) return; if (p.empty) p.clear(); p.made = made
             painter.execute {
-                if (p.made != made) return@execute
+                if (p.made != made || p.abandoned) return@execute
                 val (a, b) = try { make() } catch (_: OutOfMemoryError) { return@execute } catch (_: RuntimeException) { return@execute } catch (_: java.io.IOException) { return@execute }
                 main.post { if (p.made == made) { if (a != null) p.paper(a); p.over(b) } }
             }

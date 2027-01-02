@@ -107,6 +107,8 @@ class DepthTest {
         val v = a.view("Layers"); val b = a.boundsInRoot(v); val y = b.top + v.iconBounds().centerY(); val cy = b.exactCenterY()
         a.touch(MotionEvent.ACTION_DOWN, b.exactCenterX(), cy); settle(); assertTrue(v.performLongClick()); settle(); ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         val lags = ArrayList<Float>(); var x = b.exactCenterX(); a.touch(MotionEvent.ACTION_MOVE, x + 40, cy); x += 40; a.touch(MotionEvent.ACTION_MOVE, x, cy); layersCome()
+        // They are drawn in the background, which takes a while on a busy computer.
+        if (app.prefs[P.iconParallax] && app.prefs[P.animSpeed] > 0) repeat(2000) { if (!a.root.sways) { Thread.sleep(10); frame() } }
         repeat(12) { x += 14; a.touch(MotionEvent.ACTION_MOVE, x, cy); frame(); lags += a.lag(x.toInt(), y.toInt(), b.width() * 2 / 3) }
         assertTrue(a.root.dragging); then(a, lags); a.touch(MotionEvent.ACTION_UP, x, cy); repeat(150) { frame() }
         val w = a.view("Layers"); assertNull("all is still", w.sway); ShadowChoreographer.setPaused(false); settle()

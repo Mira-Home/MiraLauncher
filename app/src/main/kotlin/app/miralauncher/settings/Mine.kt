@@ -38,15 +38,18 @@ object Mine {
     fun back(p: Photo) { File(p.file.path + GONE).renameTo(p.file) }
     fun tidy(c: Context) { folder(c).listFiles()?.filter { !it.name.endsWith(KIND) }?.forEach { it.delete() } }
 
+    /** By way of an open file, which stays readable when the user removes the photo meanwhile. */
+    private fun read(f: File, o: android.graphics.BitmapFactory.Options? = null) = f.inputStream().buffered().use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
+
     /** To look at, [w] by [h]. Not for the main thread. */
     fun small(p: Photo, w: Int, h: Int): Bitmap {
-        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }; android.graphics.BitmapFactory.decodeFile(p.file.path, o)
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }; read(p.file, o)
         val s = p.seen ?: RectF(0f, 0f, o.outWidth.toFloat(), o.outHeight.toFloat()); var n = 1; while (s.width() / (n * 2) >= w) n *= 2
-        val b = android.graphics.BitmapFactory.decodeFile(p.file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = n }) ?: throw IOException(p.file.name)
+        val b = read(p.file, android.graphics.BitmapFactory.Options().apply { inSampleSize = n }) ?: throw IOException(p.file.name)
         val k = b.width / o.outWidth.toFloat(); val part = RectF(s.left * k, s.top * k, s.right * k, s.bottom * k); val scale = maxOf(w / part.width(), h / part.height())
         return androidx.core.graphics.createBitmap(w, h).also { to -> android.graphics.Canvas(to).run { translate(w / 2f - part.centerX() * scale, h / 2f - part.centerY() * scale); scale(scale, scale); drawBitmap(b, 0f, 0f, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)) } }
     }
-    fun trial(p: Photo) = Paper.Trial(android.graphics.BitmapFactory.decodeFile(p.file.path) ?: throw IOException(p.file.name), true, p.seen, key = PickWallpaper.PHOTO + p.file.name)
+    fun trial(p: Photo) = Paper.Trial(read(p.file) ?: throw IOException(p.file.name), true, p.seen, key = PickWallpaper.PHOTO + p.file.name)
 
     /** Makes the chosen part of [t] the wallpaper, as seen on the page where the home screen begins. Not for the main thread. */
     fun hang(c: Context, t: Paper.Trial, where: Int): Boolean {

@@ -219,8 +219,11 @@ class WallpaperPhoneTest {
         assumeTrue(app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LIVE_WALLPAPER))
         app.startActivity(PickActivity.intent(app, walls = true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         assertTrue(device.wait(Until.hasObject(By.res(app.packageName, "pick_moves")), 15_000)); device.waitForIdle()
-        for (i in 0 until 20) { if (device.findObject(By.res(app.packageName, "pick_name"))?.text == app.str(R.string.theme_lagoon)) break; device.findObject(By.res(app.packageName, "pick_table")).swipe(androidx.test.uiautomator.Direction.LEFT, .5f); device.waitForIdle() }
-        assertEquals("swiping leads there", app.str(R.string.theme_lagoon), device.findObject(By.res(app.packageName, "pick_name")).text); Thread.sleep(3000)
+        fun name() = device.findObject(By.res(app.packageName, "pick_name"))?.text; val first = name()
+        device.findObject(By.res(app.packageName, "pick_table")).swipe(androidx.test.uiautomator.Direction.LEFT, .5f); device.waitForIdle(); Thread.sleep(1000); assertNotEquals("swiping leads on", first, name())
+        // A quick swipe passes several. A tap on the edge of the next one brings just that.
+        for (side in listOf(.96f, .04f)) for (i in 0 until 30) { val was = name(); if (was == app.str(R.string.theme_lagoon)) break; device.findObject(By.res(app.packageName, "pick_table")).visibleBounds.let { device.click(it.left + (it.width() * side).toInt(), it.centerY()) }; device.waitForIdle(); Thread.sleep(600); if (name() == was) break }
+        assertEquals("tapping leads there", app.str(R.string.theme_lagoon), device.findObject(By.res(app.packageName, "pick_name")).text); Thread.sleep(3000)
         fun part(a: Bitmap, b: Bitmap) = moved(a, b, a.height / 6, a.height / 2)
         val a = screen("tiles"); Thread.sleep(1500); val runs = part(a, screen("tiles-later")); assertTrue("it does not move: $runs", runs > .01f)
         device.executeShellCommand("settings put global animator_duration_scale 0"); Thread.sleep(2500); val b = screen("tiles-calm"); Thread.sleep(1500); val calm = part(b, screen("tiles-calm-later")); assertTrue("it moves although animations are off: $calm", calm < .003f)

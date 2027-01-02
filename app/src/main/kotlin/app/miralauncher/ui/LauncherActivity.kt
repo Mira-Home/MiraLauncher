@@ -1548,7 +1548,7 @@ class LauncherActivity : AppCompatActivity() {
         private var armedY = 0f
         private var shadow: ImageView? = null
         /** The layers of what is held, which lag behind the finger. */
-        private var sway: Sway? = null
+        private var sway: Sway? = null; internal val sways get() = sway != null
         private var swayX = 0f
         private var swayY = 0f
         private fun sways(i: Item, v: IconView, at: View) {

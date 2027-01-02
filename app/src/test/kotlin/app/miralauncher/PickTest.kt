@@ -23,6 +23,8 @@ import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.Mine
 import app.miralauncher.settings.PickActivity
 import app.miralauncher.settings.SettingsScreen
+import app.miralauncher.settings.Shelf
+import java.io.FileNotFoundException
 import app.miralauncher.ui.LauncherActivity
 import org.junit.After
 import org.junit.Assert.*
@@ -121,11 +123,18 @@ class PickTest {
     /** The photo the user has placed is the next to be seen, can be put on, and can be taken away again with a way back. */
     @Test fun ownPhotosStay() { val b = Mine.add(app, photo(Color.CYAN), android.graphics.RectF(0f, 0f, 276f, 600f)); PickActivity.want = "photo:" + b.file.name
         open(true) { val mine = s(R.string.wallpaper_my_photo); assertEquals(mine, name); to(s(R.string.theme_neon)); to(mine)
-            v<View>(R.id.pick_remove).performClick(); settle(); assertNotEquals(mine, name); assertEquals("$name ${b.file.parentFile!!.list()!!.toList()}", emptyList<Mine.Photo>(), Mine.all(app)); assertTrue("${texts()}", s(R.string.undo) in texts())
+            v<View>(R.id.pick_remove).performClick(); settle(); assertNotEquals(mine, name); assertEquals("$name", emptyList<Mine.Photo>(), Mine.all(app)); assertTrue("${texts()}", s(R.string.undo) in texts())
             a.window.decorView.all().first { (it as? TextView)?.text?.toString() == s(R.string.undo) }.performClick(); settle(); assertEquals(mine, name); assertEquals(1, Mine.all(app).size)
             use.performClick(); settle(); pick(0); for (i in 0 until 200) { settle(); if (s(R.string.theme_in_use) in texts()) break; Thread.sleep(25) }
             assertTrue("${texts()}", s(R.string.theme_in_use) in texts()); assertNull("one that is in use is not taken away", a.findViewById(R.id.pick_remove)) }
         open(true) { assertEquals("it is in the middle the next time", s(R.string.wallpaper_my_photo), name) } }
+
+    /** Its picture may still have to be made when a photo is removed, or when the page is closed. Neither may end Mira, nor is anything made for a closed page. */
+    @Test fun aPictureOfSomethingGoneIsLeftOut() { val before = Thread.getDefaultUncaughtExceptionHandler(); var fell: Throwable? = null; Thread.setDefaultUncaughtExceptionHandler { _, e -> fell = e }
+        try { var made = 0; fun entry(n: String, f: () -> Unit) = Shelf.Entry(n, "gone $n", draw = { w, h -> f(); made++; Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }) { }
+            lateinit var v: ImageView; open(true) { v = ImageView(a); Shelf.run { v.show(entry("photo") { throw FileNotFoundException() }, 10, 10); v.show(entry("next") { }, 10, 10) }; for (i in 1..200) { settle(); if (v.drawable != null) break; Thread.sleep(10) }; assertEquals("the next one is made", 1, made) }
+            Shelf.run { v.show(entry("closed") { }, 10, 10) }; Thread.sleep(300); assertEquals("nobody sees it", 1, made); assertNull("$fell", fell)
+        } finally { Thread.setDefaultUncaughtExceptionHandler(before) } }
 
     @Test fun itIsTheSameAfterTurningThePhone() = open(true) { to(s(R.string.theme_ridge)); v<View>(R.id.pick_lock).performClick(); settle(); of.recreate(); rest(); assertEquals(s(R.string.theme_ridge), name); assertTrue(v<View>(R.id.pick_lock).isSelected); menu(R.string.see_all); of.recreate(); rest(); assertTrue(cards().size > 5) }
 }

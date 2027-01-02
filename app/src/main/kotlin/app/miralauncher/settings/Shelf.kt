@@ -51,7 +51,10 @@ object Shelf {
     fun ImageView.show(e: Entry, w: Int, tall: Int) {
         val key = listOf(w, tall, e.key); keep = true; tag = key; drawn[key]?.get()?.let { return setImageBitmap(it) }
         val c = context.applicationContext
-        painter.execute { val b = drawn[key]?.get() ?: e.draw!!(w, tall).also { if (drawn.size > 90) drawn.clear(); if (keep) drawn[key] = SoftReference(it) }
+        painter.execute {
+            // Nobody waits for the pictures of a page that is closed by now. What they are of may be gone as well, such as a photo that was just removed.
+            if (abandoned) return@execute
+            val b = drawn[key]?.get() ?: try { e.draw!!(w, tall) } catch (_: OutOfMemoryError) { return@execute } catch (_: RuntimeException) { return@execute } catch (_: java.io.IOException) { return@execute }.also { if (drawn.size > 90) drawn.clear(); if (keep) drawn[key] = SoftReference(it) }
             main.post { if (tag != key) return@post; setImageBitmap(b); if (Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) { alpha = 0f; animate().alpha(1f).setDuration(150).start() } } }
     }
 
@@ -225,3 +228,6 @@ class FillSample(c: Context) : LinearLayout(c), android.content.SharedPreference
     }
     private companion object { const val SHOWN = 5 }
 }
+
+/** Whether the page that this was on is closed for good. */
+internal val View.abandoned: Boolean get() = (generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.firstOrNull { it is android.app.Activity } as? android.app.Activity)?.isDestroyed == true
