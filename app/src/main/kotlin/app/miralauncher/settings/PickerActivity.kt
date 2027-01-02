@@ -7,14 +7,15 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.widget.SearchView
 import app.miralauncher.ui.TextField
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.apps.Names
 import app.miralauncher.icons.Face
+import app.miralauncher.icons.Fit
 import app.miralauncher.icons.FaceKind
 import app.miralauncher.icons.IconPack
 import app.miralauncher.icons.Moving
@@ -41,10 +42,13 @@ import app.miralauncher.ui.sign
 /** Chooses either something to open (action, app or shortcut) or an icon. */
 class PickerActivity : ShadedActivity() {
     private val app by lazy { App.of(this) }
+    /** The picture that is being placed in the icon shape. */
+    private val held by viewModels<Fitting>()
+    private var fitting: FitPage? = null
 
     private val image = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) try {
-            finishIcon(Pictures.read(contentResolver, uri) { w, h -> maxOf(w, h) / 512 })
+            held.fit = Fit(Pictures.read(contentResolver, uri) { w, h -> maxOf(w, h) / 1024 }); before += ::iconSources; fit()
         } catch (_: IOException) { android.widget.Toast.makeText(this, str(R.string.image_unreadable), android.widget.Toast.LENGTH_SHORT).show() }
     }
 
@@ -58,9 +62,9 @@ class PickerActivity : ShadedActivity() {
         super.onCreate(state)
         fitSystemBars(findViewById(android.R.id.content)); supportActionBar?.setDisplayHomeAsUpEnabled(true)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (shown?.clear() == true || widgets?.clear() == true) return; icons = null; making = null; invalidateOptionsMenu(); before.removeLastOrNull()?.invoke() ?: finish() }
+            override fun handleOnBackPressed() { if (shown?.clear() == true || widgets?.clear() == true) return; icons = null; making = null; fitting = null; held.fit = null; invalidateOptionsMenu(); before.removeLastOrNull()?.invoke() ?: finish() }
         })
-        when (intent.getStringExtra(EXTRA_MODE)) { ICON -> { iconSources(); state?.getString(FACE)?.let(Face::read)?.let { f -> before += ::iconSources; before += ::moving; face(f) } }; ACTION -> actions(); SCREEN -> screens(); WIDGET -> widgets(); else -> targets() }
+        when (intent.getStringExtra(EXTRA_MODE)) { ICON -> { iconSources(); state?.getString(FACE)?.let(Face::read)?.let { f -> before += ::iconSources; before += ::moving; face(f) }; if (held.fit != null) { before += ::iconSources; fit() } }; ACTION -> actions(); SCREEN -> screens(); WIDGET -> widgets(); else -> targets() }
     }
 
     override fun onOptionsItemSelected(i: android.view.MenuItem) = if (i.itemId == android.R.id.home) true.also { onBackPressedDispatcher.onBackPressed() } else super.onOptionsItemSelected(i)
@@ -73,7 +77,7 @@ class PickerActivity : ShadedActivity() {
     /** Leads back from a list to the one before it. */
     private val before = ArrayDeque<() -> Unit>()
 
-    private fun list(all: List<Choice>, hint: String = str(R.string.search)) = ChoiceList(this, all, hint).also { shown = it; making = null; setContentView(it) }
+    private fun list(all: List<Choice>, hint: String = str(R.string.search)) = ChoiceList(this, all, hint).also { shown = it; making = null; fitting = null; setContentView(it) }
 
     private fun title(section: String?) { title = intent.getStringExtra(EXTRA_TITLE) ?: str(R.string.choose_action); supportActionBar?.subtitle = section }
 
@@ -263,6 +267,7 @@ class PickerActivity : ShadedActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        fitting?.let { it.menu(menu, shades?.bar?.text ?: -1); return true }
         val grid = icons ?: return false
         val field = SearchView(supportActionBar?.themedContext ?: this).apply {
             queryHint = str(R.string.search_icons); maxWidth = Int.MAX_VALUE
@@ -287,11 +292,11 @@ class PickerActivity : ShadedActivity() {
 
     /** Kept small, as it is passed between activities and stored in the layout database. */
     private fun finishIcon(m: Moving) { setResult(Activity.RESULT_OK, Intent().putExtra(RESULT_ICON, m.bytes())); finish() }
-    private fun finishIcon(b: Bitmap) {
-        val s = minOf(192f / maxOf(b.width, b.height), 1f)
-        val small = Bitmap.createScaledBitmap(b, maxOf(1, (b.width * s).toInt()), maxOf(1, (b.height * s).toInt()), true)
-        val o = ByteArrayOutputStream(); small.compress(Bitmap.CompressFormat.PNG, 100, o)
-        setResult(Activity.RESULT_OK, Intent().putExtra(RESULT_ICON, o.toByteArray())); finish()
+    private fun finishIcon(b: Bitmap) = finishIcon(FitPage.whole(b))
+    private fun finishIcon(b: ByteArray) { setResult(Activity.RESULT_OK, Intent().putExtra(RESULT_ICON, b)); finish() }
+    private fun fit() {
+        val f = held.fit ?: return; title = str(R.string.fit_picture); supportActionBar?.subtitle = null; shown = null
+        fitting = FitPage(this, f, true) { finishIcon(FitPage.icon(f)) }.also(::setContentView); invalidateOptionsMenu()
     }
 
     companion object {

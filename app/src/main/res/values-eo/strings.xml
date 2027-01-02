@@ -773,6 +773,17 @@
     <string name="wallpaper_set">Apliki ekranfonon</string>
     <string name="wallpaper_lock">Ŝlosekrano</string>
     <string name="wallpaper_both">Hejmekrano kaj ŝlosekrano</string>
+    <string name="fit_photo">Ĝustigi la foton</string>
+    <string name="fit_picture">Ĝustigi la bildon</string>
+    <string name="fit_turn">Turni</string>
+    <string name="fit_reset">Rekomenci</string>
+    <string name="fit_zoom">Zomo</string>
+    <string name="fit_next">Vidi ĝin malantaŭ viaj piktogramoj</string>
+    <string name="fit_move">Trenu la bildon por movi ĝin. Zomu per du fingroj.</string>
+    <string name="fit_shapes">Provi aliajn formojn</string>
+    <string name="fit_edge">Konservi la randon por movo</string>
+    <string name="fit_edge_about">Ĉio ĝis la streketa linio konserviĝas, por ke la bildo povu iom moviĝi, kiam vi trenas la piktogramon</string>
+    <string name="fit_edge_not">Piktogramoj ne povas tiel moviĝi en la piktograma stilo, kiun vi uzas</string>
     <string name="wallpaper_done">La ekranfono estas aplikita.</string>
     <string name="theme_unknown">Preterlasita, ĉar Mira ne scias, kion ĝi signifas:</string>
     <string name="theme_apply">Uzi ĉi tiun etoson</string>

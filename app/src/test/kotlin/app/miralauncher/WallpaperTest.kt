@@ -30,6 +30,7 @@ import app.miralauncher.model.Action
 import app.miralauncher.model.Item
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
+import app.miralauncher.settings.FitActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.ui.LauncherActivity
@@ -98,7 +99,7 @@ class WallpaperTest {
         val f = file(chart(400, 300)); a.press(R.string.wallpaper_photo); val asked = shadowOf(a).nextStartedActivityForResult; assertEquals("image/*", asked.intent.type)
         shadowOf(a).receiveResult(asked.intent, android.app.Activity.RESULT_OK, Intent().setData(Uri.fromFile(f))); wait { Paper.trying != null }
         assertTrue(Paper.trying!!.loose); assertEquals(400 to 300, Paper.trying!!.picture.run { width to height })
-        assertEquals(LauncherActivity.PAPER, shadowOf(a).nextStartedActivity.getStringExtra(LauncherActivity.EXTRA_PREVIEW))
+        assertEquals("it is placed first", FitActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
     }
 
     @Test fun whatIsNoPhotoIsSaid(): Unit = page { a ->

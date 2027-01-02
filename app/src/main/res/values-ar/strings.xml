@@ -777,6 +777,17 @@
     <string name="wallpaper_set">ضبط الخلفية</string>
     <string name="wallpaper_lock">شاشة القفل</string>
     <string name="wallpaper_both">الشاشة الرئيسية وشاشة القفل</string>
+    <string name="fit_photo">ضبط الصورة</string>
+    <string name="fit_picture">ضبط الصورة</string>
+    <string name="fit_turn">تدوير</string>
+    <string name="fit_reset">البدء من جديد</string>
+    <string name="fit_zoom">التكبير</string>
+    <string name="fit_next">عرضها خلف رموزك</string>
+    <string name="fit_move">اسحب الصورة لتحريكها. قرّب إصبعيك أو باعدهما للتكبير والتصغير.</string>
+    <string name="fit_shapes">جرّب أشكالاً أخرى</string>
+    <string name="fit_edge">الاحتفاظ بالحافة للحركة</string>
+    <string name="fit_edge_about">يُحتفظ بكل ما يصل إلى الخط المتقطع، حتى تتحرك الصورة قليلاً عند سحب الرمز</string>
+    <string name="fit_edge_not">لا يمكن للرموز أن تتحرك هكذا بنمط الرموز الذي تستخدمه</string>
     <string name="wallpaper_done">تم ضبط خلفية الشاشة.</string>
     <string name="theme_unknown">تم تجاهل ما يلي لأن Mira لا يعرف معناه:</string>
     <string name="theme_apply">استخدام هذا المظهر</string>

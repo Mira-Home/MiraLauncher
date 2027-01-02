@@ -774,6 +774,17 @@
     <string name="wallpaper_set">Postavi pozadinsku sliku</string>
     <string name="wallpaper_lock">Zaključani zaslon</string>
     <string name="wallpaper_both">Početni i zaključani zaslon</string>
+    <string name="fit_photo">Namjesti fotografiju</string>
+    <string name="fit_picture">Namjesti sliku</string>
+    <string name="fit_turn">Okreni</string>
+    <string name="fit_reset">Počni ispočetka</string>
+    <string name="fit_zoom">Zumiranje</string>
+    <string name="fit_next">Pogledajte je iza svojih ikona</string>
+    <string name="fit_move">Povucite sliku da je pomaknete. Zumirajte s dva prsta.</string>
+    <string name="fit_shapes">Isprobajte druge oblike</string>
+    <string name="fit_edge">Zadrži rub za pomicanje</string>
+    <string name="fit_edge_about">Sve do isprekidane crte ostaje sačuvano, kako bi se slika mogla malo pomaknuti kad povučete ikonu</string>
+    <string name="fit_edge_not">Ikone se ne mogu tako pomicati u stilu ikona koji koristite</string>
     <string name="wallpaper_done">Pozadinska slika je postavljena.</string>
     <string name="theme_unknown">Izostavljeno jer Mira ne zna što to znači:</string>
     <string name="theme_apply">Upotrijebi ovu temu</string>

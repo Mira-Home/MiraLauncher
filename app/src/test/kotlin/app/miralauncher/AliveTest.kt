@@ -22,6 +22,7 @@ import app.miralauncher.alive.Scenery
 import app.miralauncher.alive.MovingPaper
 import app.miralauncher.backup.Wallpapers
 import app.miralauncher.model.P
+import app.miralauncher.settings.FitActivity
 import app.miralauncher.settings.Paper
 import app.miralauncher.settings.SettingsScreen
 import app.miralauncher.settings.UseAs
@@ -106,8 +107,8 @@ class AliveTest {
         assertEquals("photo apps find it", listOf(UseAs::class.java.name), app.packageManager.queryIntentActivities(Intent(i).setPackage(app.packageName).addCategory(Intent.CATEGORY_DEFAULT), 0).map { it.activityInfo.name })
         val a = Robolectric.buildActivity(UseAs::class.java, i).setup().get(); wait { a.isFinishing }
         assertEquals(300 to 400, Paper.trying!!.picture.run { width to height }); assertTrue(Paper.trying!!.loose)
-        val to = shadowOf(a).nextStartedActivity; assertEquals(LauncherActivity.PAPER, to.getStringExtra(LauncherActivity.EXTRA_PREVIEW)); app.prefs[P.onboarded] = true
-        ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtras(to)).use { s -> s.onActivity { l -> settle()
+        val to = shadowOf(a).nextStartedActivity; assertEquals("it is placed first", FitActivity::class.java.name, to.component!!.className); app.prefs[P.onboarded] = true
+        ActivityScenario.launch<LauncherActivity>(Intent(app, LauncherActivity::class.java).putExtras(to).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.PAPER)).use { s -> s.onActivity { l -> settle()
             val back = l.root.findViewById<android.widget.TextView>(R.id.way_back); assertEquals("there are no settings to go back to", l.getString(android.R.string.cancel), back.text.toString())
             back.performClick(); settle(); assertNull(Paper.trying); assertNull(l.root.findViewById(R.id.way_back)); assertNull(shadowOf(l).nextStartedActivity) } }
     }

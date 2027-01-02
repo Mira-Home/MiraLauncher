@@ -773,6 +773,17 @@
     <string name="wallpaper_set">Achtergrondfoto instellen</string>
     <string name="wallpaper_lock">Vergrendelscherm</string>
     <string name="wallpaper_both">Startscherm en vergrendelscherm</string>
+    <string name="fit_photo">Foto plaatsen</string>
+    <string name="fit_picture">Afbeelding plaatsen</string>
+    <string name="fit_turn">Draaien</string>
+    <string name="fit_reset">Opnieuw beginnen</string>
+    <string name="fit_zoom">Zoomen</string>
+    <string name="fit_next">Achter je iconen bekijken</string>
+    <string name="fit_move">Sleep de afbeelding om die te verplaatsen. Knijp om te zoomen.</string>
+    <string name="fit_shapes">Andere vormen proberen</string>
+    <string name="fit_edge">Rand bewaren voor beweging</string>
+    <string name="fit_edge_about">Alles tot aan de stippellijn blijft bewaard, zodat de afbeelding een beetje kan bewegen als je het icoon versleept</string>
+    <string name="fit_edge_not">Iconen kunnen niet zo bewegen in de icoonstijl die je gebruikt</string>
     <string name="wallpaper_done">De achtergrondfoto is ingesteld.</string>
     <string name="theme_unknown">Weggelaten, omdat Mira niet weet wat het betekent:</string>
     <string name="theme_apply">Dit thema gebruiken</string>

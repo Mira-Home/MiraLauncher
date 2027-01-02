@@ -774,6 +774,17 @@
     <string name="wallpaper_set">Appliquer le fond d’écran</string>
     <string name="wallpaper_lock">Écran de verrouillage</string>
     <string name="wallpaper_both">Écran d’accueil et de verrouillage</string>
+    <string name="fit_photo">Ajuster la photo</string>
+    <string name="fit_picture">Ajuster l’image</string>
+    <string name="fit_turn">Pivoter</string>
+    <string name="fit_reset">Recommencer</string>
+    <string name="fit_zoom">Zoom</string>
+    <string name="fit_next">La voir derrière vos icônes</string>
+    <string name="fit_move">Faites glisser l’image pour la déplacer. Pincez pour zoomer.</string>
+    <string name="fit_shapes">Essayer d’autres formes</string>
+    <string name="fit_edge">Garder le bord pour le mouvement</string>
+    <string name="fit_edge_about">Tout est conservé jusqu’à la ligne en pointillés, pour que l’image puisse bouger un peu quand vous faites glisser l’icône</string>
+    <string name="fit_edge_not">Les icônes ne peuvent pas bouger ainsi avec le style d’icônes que vous utilisez</string>
     <string name="wallpaper_done">Le fond d’écran a été appliqué.</string>
     <string name="theme_unknown">Laissé de côté, car Mira ne sait pas ce que cela signifie :</string>
     <string name="theme_apply">Utiliser ce thème</string>

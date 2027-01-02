@@ -1103,15 +1103,16 @@ class Page : PreferenceFragmentCompat() {
         }
     } }
 
-    private val photo = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) app.let { a -> tryPaper { Paper.Trial(Wallpapers.upright(a).let { (w, h) -> Wallpapers.photo(a.contentResolver, uri, w, h) }, true) } } }
+    private val photo = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) app.let { a -> tryPaper(place = true) { Paper.Trial(Wallpapers.upright(a).let { (w, h) -> Wallpapers.photo(a.contentResolver, uri, w, h) }, true) } } }
 
     /** Shows the home screen with this behind it. Reading a photo or painting takes a moment. */
-    private fun tryPaper(read: () -> Paper.Trial) {
+    private fun tryPaper(/** Whether the user chooses first which part of it is to be seen. */ place: Boolean = false, read: () -> Paper.Trial) {
         val at = if (view == null) 0 else (listView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.findFirstVisibleItemPosition()?.coerceAtLeast(0) ?: 0; if (reading) return; reading = true
         kotlin.concurrent.thread(name = "wallpaper") {
             val t = try { read() } catch (_: IOException) { null } catch (_: RuntimeException) { null } catch (_: OutOfMemoryError) { null }
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 reading = false; if (t == null) return@post toast(str(R.string.file_not_read)); if (!isAdded || isStateSaved) return@post
+                if (place) { FitActivity.start(ctx, t, at); return@post requireActivity().finish() }
                 Paper.trying = t
                 startActivity(Intent(ctx, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.PAPER).putExtra(LauncherActivity.EXTRA_AT, at).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); requireActivity().finish()
             }

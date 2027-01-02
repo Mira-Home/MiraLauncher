@@ -773,6 +773,17 @@
     <string name="wallpaper_set">वॉलपेपर सेट करें</string>
     <string name="wallpaper_lock">लॉक स्क्रीन</string>
     <string name="wallpaper_both">होम स्क्रीन और लॉक स्क्रीन</string>
+    <string name="fit_photo">फ़ोटो फ़िट करें</string>
+    <string name="fit_picture">तस्वीर फ़िट करें</string>
+    <string name="fit_turn">घुमाएँ</string>
+    <string name="fit_reset">फिर से शुरू करें</string>
+    <string name="fit_zoom">ज़ूम</string>
+    <string name="fit_next">इसे अपने आइकॉन के पीछे देखें</string>
+    <string name="fit_move">तस्वीर को खिसकाने के लिए खींचें। ज़ूम करने के लिए दो उँगलियों से पिंच करें।</string>
+    <string name="fit_shapes">दूसरे आकार आज़माएँ</string>
+    <string name="fit_edge">हिलने के लिए किनारा रखें</string>
+    <string name="fit_edge_about">बिंदीदार रेखा तक सब कुछ रखा जाता है, ताकि आइकॉन खींचने पर तस्वीर थोड़ी हिल सके</string>
+    <string name="fit_edge_not">आपकी आइकॉन शैली में आइकॉन इस तरह नहीं हिल सकते</string>
     <string name="wallpaper_done">वॉलपेपर सेट हो गया।</string>
     <string name="theme_unknown">इन्हें छोड़ दिया गया, क्योंकि Mira को इनका मतलब नहीं पता:</string>
     <string name="theme_apply">यह थीम इस्तेमाल करें</string>

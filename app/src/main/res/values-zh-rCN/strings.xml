@@ -772,6 +772,17 @@
     <string name="wallpaper_set">设置壁纸</string>
     <string name="wallpaper_lock">锁定屏幕</string>
     <string name="wallpaper_both">主屏幕和锁定屏幕</string>
+    <string name="fit_photo">调整照片</string>
+    <string name="fit_picture">调整图片</string>
+    <string name="fit_turn">旋转</string>
+    <string name="fit_reset">重新开始</string>
+    <string name="fit_zoom">缩放</string>
+    <string name="fit_next">在图标后面查看</string>
+    <string name="fit_move">拖动图片即可移动，双指捏合可缩放。</string>
+    <string name="fit_shapes">试试其他形状</string>
+    <string name="fit_edge">保留边缘用于移动</string>
+    <string name="fit_edge_about">虚线以内的内容都会保留，这样在您拖动图标时图片可以稍微移动</string>
+    <string name="fit_edge_not">在您使用的图标样式下，图标无法这样移动</string>
     <string name="wallpaper_done">壁纸已设置。</string>
     <string name="theme_unknown">以下内容已略过，因为 Mira 不知道其含义：</string>
     <string name="theme_apply">使用此主题</string>

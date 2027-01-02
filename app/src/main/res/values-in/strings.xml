@@ -772,6 +772,17 @@
     <string name="wallpaper_set">Pasang wallpaper</string>
     <string name="wallpaper_lock">Layar kunci</string>
     <string name="wallpaper_both">Layar utama dan layar kunci</string>
+    <string name="fit_photo">Paskan foto</string>
+    <string name="fit_picture">Paskan gambar</string>
+    <string name="fit_turn">Putar</string>
+    <string name="fit_reset">Mulai lagi</string>
+    <string name="fit_zoom">Zoom</string>
+    <string name="fit_next">Lihat di belakang ikon Anda</string>
+    <string name="fit_move">Seret gambar untuk memindahkannya. Cubit untuk zoom.</string>
+    <string name="fit_shapes">Coba bentuk lain</string>
+    <string name="fit_edge">Simpan tepi untuk gerakan</string>
+    <string name="fit_edge_about">Semua sampai garis putus-putus disimpan, sehingga gambar dapat bergerak sedikit saat Anda menyeret ikon</string>
+    <string name="fit_edge_not">Ikon tidak dapat bergerak seperti ini dengan gaya ikon yang Anda gunakan</string>
     <string name="wallpaper_done">Wallpaper telah dipasang.</string>
     <string name="theme_unknown">Dilewatkan, karena Mira tidak tahu artinya:</string>
     <string name="theme_apply">Gunakan tema ini</string>

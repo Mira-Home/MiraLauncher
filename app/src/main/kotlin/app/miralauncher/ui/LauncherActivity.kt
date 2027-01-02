@@ -663,7 +663,7 @@ class LauncherActivity : AppCompatActivity() {
         owner.swipeUp?.let { s -> v.onSwipeUp = { actions.open(s, v) } }
         owner.swipeDown?.let { s -> v.onSwipeDown = { actions.open(s, v) } }
         v.setOnLongClickListener { beginPress(item, v, item.container == 0L); true }
-        v.bounces = p[P.iconBounce]; if (p[P.iconPulse] && look.ms(100) > 0) v.pulses = entry
+        v.bounces = p[P.iconBounce]; if (p[P.iconPulse] && look.ms(100) > 0) { v.pulses = entry; v.own = item.icon.takeIf { item.customIcon } }
         // Only for as long as it is on the screen. A list throws icons away that have scrolled off, or brings them back as they were, and
         // notifications may have come or gone meanwhile.
         v.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
@@ -1091,7 +1091,7 @@ class LauncherActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10); marginStart = dp(16); marginEnd = dp(16) })
         }
         if (paper != null) {
-            app.backdrop.away = true; val v = PaperView(this, paper.picture); stage = v; v.rested = { v.small()?.let(::standIn) }; root.addView(v, 0, FrameLayout.LayoutParams(MATCH, MATCH))
+            app.backdrop.away = true; val v = PaperView(this, paper.picture, paper.seen); stage = v; v.rested = { v.small()?.let(::standIn) }; root.addView(v, 0, FrameLayout.LayoutParams(MATCH, MATCH))
             if (paper.loose) handle = PaperView.Handle(this, v).apply { contentDescription = str(R.string.wallpaper_move) }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         }
         if (tried != null && hangs != null) stage = FrameLayout(this).apply {
@@ -1531,7 +1531,7 @@ class LauncherActivity : AppCompatActivity() {
         private fun sways(i: Item, v: IconView, at: View) {
             val e = (i.target as? Launchable.App)?.let(app.apps::find) ?: return; val icon = v.icon ?: return
             swayX = lastX; swayY = lastY
-            if (app.prefs[P.iconParallax] && look.ms(100) > 0) app.icons.depth(e, icon) { d -> if (d != null && shadow === at) { sway = Sway(at, d).also { it.held = true }; at.invalidate() } }
+            if (app.prefs[P.iconParallax] && look.ms(100) > 0) app.icons.depth(e, icon, i.icon.takeIf { i.customIcon }) { d -> if (d != null && shadow === at) { sway = Sway(at, d).also { it.held = true }; at.invalidate() } }
         }
         /** It goes on swinging where it was put. */
         private fun lands(i: Item, from: Sway) {

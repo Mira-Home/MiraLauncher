@@ -774,6 +774,17 @@
     <string name="wallpaper_set">Imposta sfondo</string>
     <string name="wallpaper_lock">Schermata di blocco</string>
     <string name="wallpaper_both">Schermata Home e di blocco</string>
+    <string name="fit_photo">Adatta la foto</string>
+    <string name="fit_picture">Adatta l’immagine</string>
+    <string name="fit_turn">Ruota</string>
+    <string name="fit_reset">Ricomincia</string>
+    <string name="fit_zoom">Zoom</string>
+    <string name="fit_next">Guardala dietro le tue icone</string>
+    <string name="fit_move">Trascina l’immagine per spostarla. Pizzica per ingrandire.</string>
+    <string name="fit_shapes">Prova altre forme</string>
+    <string name="fit_edge">Conserva il bordo per il movimento</string>
+    <string name="fit_edge_about">Tutto fino alla linea tratteggiata viene conservato, così l’immagine può muoversi un po’ quando trascini l’icona</string>
+    <string name="fit_edge_not">Le icone non possono muoversi così con lo stile di icone che usi</string>
     <string name="wallpaper_done">Lo sfondo è stato impostato.</string>
     <string name="theme_unknown">Tralasciato, perché Mira non sa che cosa significa:</string>
     <string name="theme_apply">Usa questo tema</string>

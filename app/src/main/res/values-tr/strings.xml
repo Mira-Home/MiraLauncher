@@ -773,6 +773,17 @@
     <string name="wallpaper_set">Duvar kağıdı yap</string>
     <string name="wallpaper_lock">Kilit ekranı</string>
     <string name="wallpaper_both">Ana ekran ve kilit ekranı</string>
+    <string name="fit_photo">Fotoğrafı yerleştir</string>
+    <string name="fit_picture">Resmi yerleştir</string>
+    <string name="fit_turn">Döndür</string>
+    <string name="fit_reset">Baştan başla</string>
+    <string name="fit_zoom">Yakınlaştırma</string>
+    <string name="fit_next">Simgelerinizin arkasında görün</string>
+    <string name="fit_move">Taşımak için resmi sürükleyin. Yakınlaştırmak için iki parmağınızı kullanın.</string>
+    <string name="fit_shapes">Başka şekiller deneyin</string>
+    <string name="fit_edge">Hareket için kenarı koru</string>
+    <string name="fit_edge_about">Kesik çizgiye kadar her şey korunur, böylece simgeyi sürüklediğinizde resim biraz hareket edebilir</string>
+    <string name="fit_edge_not">Kullandığınız simge stilinde simgeler böyle hareket edemez</string>
     <string name="wallpaper_done">Duvar kağıdı ayarlandı.</string>
     <string name="theme_unknown">Mira ne anlama geldiğini bilmediği için dışarıda bırakılanlar:</string>
     <string name="theme_apply">Bu temayı kullan</string>

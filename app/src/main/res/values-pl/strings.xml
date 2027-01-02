@@ -775,6 +775,17 @@
     <string name="wallpaper_set">Ustaw tapetę</string>
     <string name="wallpaper_lock">Ekran blokady</string>
     <string name="wallpaper_both">Ekran główny i ekran blokady</string>
+    <string name="fit_photo">Dopasuj zdjęcie</string>
+    <string name="fit_picture">Dopasuj obraz</string>
+    <string name="fit_turn">Obróć</string>
+    <string name="fit_reset">Zacznij od nowa</string>
+    <string name="fit_zoom">Powiększenie</string>
+    <string name="fit_next">Zobacz za swoimi ikonami</string>
+    <string name="fit_move">Przeciągnij obraz, aby go przesunąć. Powiększaj dwoma palcami.</string>
+    <string name="fit_shapes">Wypróbuj inne kształty</string>
+    <string name="fit_edge">Zachowaj brzeg na potrzeby ruchu</string>
+    <string name="fit_edge_about">Wszystko aż do linii przerywanej zostaje zachowane, aby obraz mógł się lekko poruszać podczas przeciągania ikony</string>
+    <string name="fit_edge_not">Ikony nie mogą się tak poruszać w używanym stylu ikon</string>
     <string name="wallpaper_done">Tapeta została ustawiona.</string>
     <string name="theme_unknown">Pominięto, bo Mira nie wie, co to znaczy:</string>
     <string name="theme_apply">Użyj tego motywu</string>

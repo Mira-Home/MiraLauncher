@@ -96,6 +96,17 @@ class FitTest(private val language: String) {
         for (k in FaceKind.entries) open(Face.ready(k)[if (k == FaceKind.WEATHER) 0 else 2]) { a -> a.tap(R.string.face_edit); check(a.window.decorView, "moving $k, $where") }
     }
 
+    @Test fun croppingFits() = crop("usual")
+    @Test @Config(qualifiers = "w280dp-h600dp-xhdpi") fun croppingFitsOnANarrowScreen() = crop("narrow")
+    @Test @Config(qualifiers = "w360dp-h720dp-xhdpi", fontScale = 1.5f) fun croppingFitsInLargeText() = crop("large")
+    @Test @Config(qualifiers = "w720dp-h360dp-land-xhdpi") fun croppingFitsInLandscape() = crop("land")
+    private fun crop(where: String) { TestPhone.speak(language); val c = TestPhone.app; val p = android.graphics.Bitmap.createBitmap(300, 200, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(-0x8f5f30) }
+        fun <A : androidx.activity.ComponentActivity> at(page: Class<A>, icon: Boolean) = org.robolectric.Robolectric.buildActivity(page, if (icon) app.miralauncher.settings.PickerActivity.icon(c) else android.content.Intent(c, app.miralauncher.settings.FitActivity::class.java)).let { a -> try {
+            androidx.lifecycle.ViewModelProvider(a.get())[app.miralauncher.settings.Fitting::class.java].fit = app.miralauncher.icons.Fit(p, if (icon) 1f else 2f)
+            a.setup(); settle(); check(a.get().window.decorView, "crop ${if (icon) "icon" else "photo"}, $where") } finally { a.close() } }
+        at(app.miralauncher.settings.PickerActivity::class.java, true); at(app.miralauncher.settings.FitActivity::class.java, false)
+    }
+
     private fun home(f: (LauncherActivity) -> Unit) {
         TestPhone.speak(language); TestPhone.install("t.a" to "Aa")
         TestPhone.launcher { a ->

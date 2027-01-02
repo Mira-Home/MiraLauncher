@@ -249,8 +249,13 @@ class Icons(private val app: App) {
      * The layers that [flat], the icon of [e], is made of, if it is as its app or the icon pack gives it. Comes to [done] on the main thread, with null for all
      * others: a finished picture has nothing that could move, and nor has one that was made over in a style.
      */
-    fun depth(e: AppEntry, flat: Bitmap, done: (Depth?) -> Unit) = soon.execute { val d = try { depth(e, flat) } catch (_: RuntimeException) { null }; main.post { done(d) } } // Whatever is wrong with another app's files.
-    internal fun depth(e: AppEntry, flat: Bitmap): Depth? {
+    fun depth(e: AppEntry, flat: Bitmap, /** The icon that the user chose for it in this place. */ own: ByteArray? = null, done: (Depth?) -> Unit) = soon.execute { val d = try { depth(e, flat, own) } catch (_: RuntimeException) { null }; main.post { done(d) } } // Whatever is wrong with another app's files.
+    internal fun depth(e: AppEntry, flat: Bitmap, own: ByteArray? = null): Depth? {
+        (own ?: app.store.overrides[e.key]?.icon)?.let { b ->
+            if (!plainOwn || e.profile > 0 || flat.width != size || !Fit.hasEdge(b)) return null
+            val inner = size * (1 - 2 * MARGIN); val i = (size - inner) / 2
+            return BitmapFactory.decodeByteArray(b, 0, b.size)?.let { Depth.of(it, null, IconShapes.path(app.prefs.shape(P.iconShape), inner).apply { offset(i, i) }, android.graphics.RectF(i, i, i + inner, i + inner), flat) }
+        }
         if (style() != "NORMAL" || e.profile > 0 || flat.width != size || moving(e, pack) != null) return null
         val packed = pack?.icon(e.component, app.apps.alone(e)); val d = (packed ?: if (OwnIcon.chosen(e.component)) layers.icon(e) else unpacked(e)) as? AdaptiveIconDrawable ?: return null
         val front = d.foreground ?: return null; val inner = size * (1 - 2 * MARGIN); val at: android.graphics.RectF; val path: android.graphics.Path
@@ -262,6 +267,9 @@ class Icons(private val app: App) {
         fun layer(x: Drawable) = createBitmap(w, w).also { x.setBounds(0, 0, w, w); x.draw(Canvas(it)) }
         return Depth.of(d.background?.let(::layer) ?: createBitmap(w, w), layer(front), path, at, flat)
     }
+
+    /** Whether pictures that the user chose stay as they are. */
+    val plainOwn get() = style() == "NORMAL" || !app.prefs[P.styleOwnIcons]
 
     private fun unpacked(e: AppEntry) = (if (app.prefs[P.roundLegacy]) round(e) else null) ?: raw(e)
 
@@ -674,11 +682,14 @@ class Icons(private val app: App) {
         val full = listOf(e to e, raw.width - 1 - e to e, e to raw.height - 1 - e, raw.width - 1 - e to raw.height - 1 - e)
             .all { (x, y) -> x in 0 until raw.width && y in 0 until raw.height && Color.alpha(raw.getPixel(x, y)) > 250 }
         val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset; val path = IconShapes.path(shape, inner.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
-        if (full) return clip(path) { c -> d.fit(c, inner / size.toFloat()) }
+        if (full || Fit.isOne(b)) return clip(path) { c -> d.fit(c, inner / size.toFloat()) }
         // Such as one from Nova, which had cut it to the shape chosen there. Next to an icon pack it may well be one of the pack's, and those stay as they are.
         val tile = if (shape != "DEFAULT" && app.prefs[P.reshapeLegacy] && app.prefs[P.iconPack].isEmpty()) flat(d).let { b -> filled(b)?.let { b to it } } else null
         if (tile != null) clip(path) { c -> c.spread(tile.first, tile.second, android.graphics.Rect(inset, inset, inset + inner, inset + inner)) } else draw { c -> d.fit(c, normalize(d)) }
     }
+
+    /** The same while it is still being changed, in any shape. Nothing of it is kept. */
+    fun trial(b: ByteArray, shape: String): Bitmap? = unstyled(b, shape)?.let { if (app.prefs[P.styleOwnIcons]) styled(it, name = shape) else it }
 
     /** How an icon that was just picked is going to look. */
     fun picked(b: ByteArray): Bitmap? = stored(b)
@@ -713,7 +724,10 @@ class Icons(private val app: App) {
         }, at = shape, name = "missing " + app.prefs[P.missingShape])
     }
 
-    private fun decode(b: ByteArray): Bitmap? = BitmapFactory.decodeByteArray(b, 0, b.size)
+    private fun decode(b: ByteArray): Bitmap? = BitmapFactory.decodeByteArray(b, 0, b.size)?.let { x ->
+        // What is around it is only there to move by.
+        if (Fit.hasEdge(b)) (x.width / Depth.WIDE).toInt().let { n -> Bitmap.createBitmap(x, (x.width - n) / 2, (x.height - n) / 2, n, n) } else x
+    }
 
     private inline fun draw(f: (Canvas) -> Unit): Bitmap = createBitmap(size, size).also { f(Canvas(it)) }
 

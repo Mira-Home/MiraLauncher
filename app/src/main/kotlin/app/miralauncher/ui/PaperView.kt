@@ -15,7 +15,7 @@ import androidx.core.graphics.scale
 
 /** What may become the wallpaper, as it would look: it fills the screen. Which part of it that takes can be changed. */
 @SuppressLint("ViewConstructor")
-class PaperView(c: Context, val picture: Bitmap) : View(c) {
+class PaperView(c: Context, val picture: Bitmap, /** The part that is on the screen at first, if it is not the middle. */ private var first: RectF? = null) : View(c) {
     private val wide = picture.width.toFloat(); private val tall = picture.height.toFloat()
     /** The point of the picture in the middle of the screen, and how large the picture is drawn. */
     private var x = wide / 2; private var y = tall / 2; private var size = 0f
@@ -27,7 +27,7 @@ class PaperView(c: Context, val picture: Bitmap) : View(c) {
     /** The part of the picture that is on the screen. */
     val seen: RectF get() { val w = width / size / 2; val h = height / size / 2; return RectF(x - w, y - h, x + w, y + h) }
 
-    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); if (w > 0 && h > 0) keepIn() }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); if (w > 0 && h > 0) { first?.let { x = it.centerX(); y = it.centerY(); size = maxOf(w / it.width(), h / it.height()); first = null }; keepIn() } }
 
     /** Never so small or so far to a side that the picture would end within the screen. */
     private fun keepIn() {
@@ -74,7 +74,7 @@ class PaperView(c: Context, val picture: Bitmap) : View(c) {
     }
 
     companion object {
-        private const val MOST = 4f
+        private const val MOST = app.miralauncher.icons.Fit.MOST
         /** The middle of a picture, as much of it as a screen of this size shows. */
         fun small(p: Bitmap, w: Int, h: Int): Bitmap { val k = maxOf(w / p.width.toFloat(), h / p.height.toFloat()); val x = w / k / 2; val y = h / k / 2; return small(p, RectF(p.width / 2f - x, p.height / 2f - y, p.width / 2f + x, p.height / 2f + y)) }
         private fun small(p: Bitmap, part: RectF): Bitmap {

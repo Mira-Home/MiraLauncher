@@ -773,6 +773,17 @@
     <string name="wallpaper_set">Hintergrundbild festlegen</string>
     <string name="wallpaper_lock">Sperrbildschirm</string>
     <string name="wallpaper_both">Startbildschirm und Sperrbildschirm</string>
+    <string name="fit_photo">Foto einpassen</string>
+    <string name="fit_picture">Bild einpassen</string>
+    <string name="fit_turn">Drehen</string>
+    <string name="fit_reset">Von vorn</string>
+    <string name="fit_zoom">Zoom</string>
+    <string name="fit_next">Hinter deinen Symbolen ansehen</string>
+    <string name="fit_move">Ziehe das Bild, um es zu verschieben. Zoome mit zwei Fingern.</string>
+    <string name="fit_shapes">Andere Formen ausprobieren</string>
+    <string name="fit_edge">Rand für Bewegung behalten</string>
+    <string name="fit_edge_about">Alles bis zur gestrichelten Linie bleibt erhalten, damit sich das Bild etwas bewegen kann, wenn du das Symbol ziehst</string>
+    <string name="fit_edge_not">Mit deinem Symbolstil können sich Symbole nicht so bewegen</string>
     <string name="wallpaper_done">Das Hintergrundbild wurde festgelegt.</string>
     <string name="theme_unknown">Weggelassen, weil Mira nicht weiß, was es bedeutet:</string>
     <string name="theme_apply">Dieses Design verwenden</string>

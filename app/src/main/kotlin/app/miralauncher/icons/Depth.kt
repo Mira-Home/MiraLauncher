@@ -18,16 +18,17 @@ import kotlin.math.hypot
  * what they can move by. At rest every icon is one flat picture, so this is only there for the one under the finger.
  * [shape] is what of them is seen, within an icon of [size], and [at] the square that it fills.
  */
-class Depth(private val back: Bitmap, private val front: Bitmap, private val shape: Path, private val at: RectF, private val size: Int) {
+class Depth(private val back: Bitmap, /** Null if it is one picture, which moves behind the shape as if that were a window. */ private val front: Bitmap?, private val shape: Path, private val at: RectF, private val size: Int) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val behind = BitmapShader(back, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-    private val before = (if (android.os.Build.VERSION.SDK_INT >= 31) Shader.TileMode.DECAL else Shader.TileMode.CLAMP).let { BitmapShader(front, it, it) }
+    private val before = (if (android.os.Build.VERSION.SDK_INT >= 31) Shader.TileMode.DECAL else Shader.TileMode.CLAMP).let { t -> front?.let { BitmapShader(it, t, t) } }
     private val m = Matrix()
 
     /** Over the flat icon, which is at [b]. [x] and [y] tell how far the front is from its place, and [swell] how much it stands out, each from -1 to 1. */
     fun draw(c: Canvas, b: RectF, x: Float, y: Float, swell: Float, alpha: Int = 255) {
         c.save(); c.translate(b.left, b.top); c.scale(b.width() / size, b.height() / size); paint.alpha = alpha
-        layer(c, behind, back, -x * BACK, -y * BACK, 1 + swell * BEHIND); layer(c, before, front, x * FRONT, y * FRONT, 1 + swell * SWELL)
+        if (front == null || before == null) layer(c, behind, back, -x * FRONT, -y * FRONT, 1 + swell * SWELL / 2)
+        else { layer(c, behind, back, -x * BACK, -y * BACK, 1 + swell * BEHIND); layer(c, before, front, x * FRONT, y * FRONT, 1 + swell * SWELL) }
         c.restore()
     }
 
@@ -45,8 +46,8 @@ class Depth(private val back: Bitmap, private val front: Bitmap, private val sha
         private const val SAME = 5f
 
         /** [front] over [back], if that is what [flat] shows and if nothing would come to light that is never meant to be seen. */
-        fun of(back: Bitmap, front: Bitmap, shape: Path, at: RectF, flat: Bitmap): Depth? {
-            if (!covers(front)) return null
+        fun of(back: Bitmap, front: Bitmap?, shape: Path, at: RectF, flat: Bitmap): Depth? {
+            if (front != null && !covers(front)) return null
             val d = Depth(back, front, shape, at, flat.width); val w = flat.width; val whole = flat.copy(Bitmap.Config.ARGB_8888, true)
             d.draw(Canvas(whole), RectF(0f, 0f, w.toFloat(), w.toFloat()), 0f, 0f, 0f)
             val a = IntArray(w * w); val b = IntArray(w * w); flat.getPixels(a, 0, w, 0, 0, w, w); whole.getPixels(b, 0, w, 0, 0, w, w)

@@ -28,6 +28,9 @@ import app.miralauncher.model.Item
 import app.miralauncher.model.ItemType
 import app.miralauncher.model.P
 import app.miralauncher.settings.MovingPage
+import app.miralauncher.settings.FitActivity
+import app.miralauncher.settings.Paper
+import app.miralauncher.R
 import app.miralauncher.settings.PickerActivity
 import app.miralauncher.settings.GroupsActivity
 import app.miralauncher.settings.ImportActivity
@@ -166,6 +169,7 @@ class MemoryTest {
                 "a moving icon that is being made" to { i -> page(PickerActivity::class.java, { it.putExtra("mode", "icon").putExtra("now", Face.ready(FaceKind.entries[i % 4])[0].moving(app).bytes()) }) { a ->
                     val root = a.window.decorView; root.all().filterIsInstance<android.widget.ListView>().first().let { it.performItemClick(null, 0, 0) }; settle(); val page = root.all().filterIsInstance<MovingPage>().single()
                     page.all().first { v -> v.contentDescription == "#1F8A8A" }.performClick(); Thread.sleep(30) } },
+                "a picture that is being placed" to { _ -> Paper.trying = Paper.Trial(android.graphics.Bitmap.createBitmap(90, 90, android.graphics.Bitmap.Config.ARGB_8888), true); page(FitActivity::class.java) { a -> a.findViewById<android.view.View>(R.id.fit_stage).isShown; Thread.sleep(30) } },
                 "tabs and folders" to { _ -> page(GroupsActivity::class.java) }, "a theme" to { i -> page(ImportActivity::class.java, { it.putExtra(ImportActivity.EXTRA_READY, "${i % 3}") }) },
             )
             val bad = ArrayList<String>()

@@ -775,6 +775,17 @@
     <string name="wallpaper_set">Установить обои</string>
     <string name="wallpaper_lock">Заблокированный экран</string>
     <string name="wallpaper_both">Главный и заблокированный экраны</string>
+    <string name="fit_photo">Подогнать фото</string>
+    <string name="fit_picture">Подогнать изображение</string>
+    <string name="fit_turn">Повернуть</string>
+    <string name="fit_reset">Начать заново</string>
+    <string name="fit_zoom">Масштаб</string>
+    <string name="fit_next">Посмотреть за значками</string>
+    <string name="fit_move">Перетащите изображение, чтобы сдвинуть его. Масштаб меняется двумя пальцами.</string>
+    <string name="fit_shapes">Попробовать другие формы</string>
+    <string name="fit_edge">Сохранить край для движения</string>
+    <string name="fit_edge_about">Сохраняется всё до пунктирной линии, чтобы изображение могло немного сдвигаться при перетаскивании значка</string>
+    <string name="fit_edge_not">В используемом стиле значков они не могут так двигаться</string>
     <string name="wallpaper_done">Обои установлены.</string>
     <string name="theme_unknown">Пропущено, потому что Mira не знает, что это значит:</string>
     <string name="theme_apply">Использовать эту тему</string>

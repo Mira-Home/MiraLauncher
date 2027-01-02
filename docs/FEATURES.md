@@ -63,7 +63,7 @@ real device. Every page of the settings has been opened on an emulator too, upri
 | The weather from Breezy Weather instead (experimental) | Unit tests with a stand-in made from its library, and emulators with the newest Breezy Weather |
 | The temperature and picture from the widget of a weather app instead | Unit tests, and emulators with a widget of the newest Breezy Weather. Tried once with 50 widgets of 11 open-source weather apps |
 | Widgets on cards | Unit tests |
-| Choosing a wallpaper: built-in ones, a photo that you can move and zoom behind your icons, for the home screen, the lock screen or both | Unit tests, and emulators, which check what is on the screen and on the next page |
+| Choosing a wallpaper: built-in ones, a photo that you place in a frame (move, zoom, turn) and then see behind your icons, for the home screen, the lock screen or both | Unit tests, and emulators, which check what is on the screen and on the next page |
 | Mira's own live wallpaper: seven painted ones that move, which the themes bring along if wanted, a video, a GIF or WebP (Android 9 and newer) | Unit tests, and emulators for one that is painted; video and GIF: Built |
 | A picture of a wallpaper that Mira does not know, for glass (Android 13 and newer) | Unit tests, and emulators, which compare it with what is on the screen |
 | Wallpaper zoom (Android 11 and newer) | Tested on emulators, which ask Android whether the wallpaper is zoomed |

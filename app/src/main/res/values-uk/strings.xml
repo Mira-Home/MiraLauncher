@@ -775,6 +775,17 @@
     <string name="wallpaper_set">Установити шпалери</string>
     <string name="wallpaper_lock">Заблокований екран</string>
     <string name="wallpaper_both">Головний і заблокований екрани</string>
+    <string name="fit_photo">Припасувати фото</string>
+    <string name="fit_picture">Припасувати зображення</string>
+    <string name="fit_turn">Повернути</string>
+    <string name="fit_reset">Почати заново</string>
+    <string name="fit_zoom">Масштаб</string>
+    <string name="fit_next">Переглянути за значками</string>
+    <string name="fit_move">Перетягніть зображення, щоб зсунути його. Масштаб змінюється двома пальцями.</string>
+    <string name="fit_shapes">Спробувати інші форми</string>
+    <string name="fit_edge">Зберегти край для руху</string>
+    <string name="fit_edge_about">Зберігається все до пунктирної лінії, щоб зображення могло трохи рухатися, коли ви перетягуєте значок</string>
+    <string name="fit_edge_not">У стилі значків, який ви використовуєте, вони не можуть так рухатися</string>
     <string name="wallpaper_done">Шпалери встановлено.</string>
     <string name="theme_unknown">Пропущено, бо Mira не знає, що це означає:</string>
     <string name="theme_apply">Використати цю тему</string>

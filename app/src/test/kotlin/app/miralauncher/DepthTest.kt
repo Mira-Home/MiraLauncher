@@ -119,7 +119,7 @@ class DepthTest {
         for (on in listOf(true, false)) { app.prefs[P.iconPulse] = on; TestPhone.launcher { a ->
             val v = a.view("Layers"); ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
             fun width(): Int { val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.drawToBitmap(b); val y = v.iconBounds().centerY().toInt(); return (0 until b.width).count { b.getPixel(it, y).let { c -> Color.red(c) > 150 && Color.blue(c) < 100 } } }
-            val before = width(); v.isPressed = true; layersCome(); val held = width(); assertTrue("$on: $before, $held", if (on) held > before else held < before)
+            val before = width(); v.isPressed = true; layersCome(); if (on) repeat(400) { if (v.sway == null) { Thread.sleep(10); frame() } }; layersCome(); val held = width(); assertTrue("$on: $before, $held, ${v.sway}, ${v.pulses}, ${v.scaleX}", if (on) held > before else held < before)
             val layers = java.lang.ref.WeakReference(v.sway?.depth); assertEquals(on, layers.get() != null)
             v.isPressed = false; val after = (1..120).map { frame(); width() }; assertEquals(before, after.last()); assertNull(v.sway); ShadowChoreographer.setPaused(false)
             settle(); repeat(40) { if (layers.get() != null) { System.gc(); Thread.sleep(25) } }; assertNull("nothing is kept of them", layers.get())

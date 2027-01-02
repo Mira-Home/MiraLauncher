@@ -932,6 +932,17 @@
     <string name="wallpaper_set">Set wallpaper</string>
     <string name="wallpaper_lock">Lock screen</string>
     <string name="wallpaper_both">Home screen and lock screen</string>
+    <string name="fit_photo">Fit the photo</string>
+    <string name="fit_picture">Fit the picture</string>
+    <string name="fit_turn">Turn</string>
+    <string name="fit_reset">Start over</string>
+    <string name="fit_zoom">Zoom</string>
+    <string name="fit_next">See it behind your icons</string>
+    <string name="fit_move">Drag the picture to move it. Pinch to zoom.</string>
+    <string name="fit_shapes">Try other shapes</string>
+    <string name="fit_edge">Keep the edge for movement</string>
+    <string name="fit_edge_about">Everything up to the dashed line is kept, so that the picture can move a little when you drag the icon</string>
+    <string name="fit_edge_not">Icons cannot move like this in the icon style that you use</string>
     <string name="wallpaper_done">The wallpaper has been set.</string>
     <string name="theme_unknown">Left out, because Mira does not know what it means:</string>
     <string name="theme_apply">Use this theme</string>

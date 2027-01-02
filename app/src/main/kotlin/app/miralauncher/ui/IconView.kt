@@ -120,6 +120,8 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
 
     /** The app that this is the icon of, if its layers are to stand out from each other while it is held. */
     var pulses: AppEntry? = null
+    /** The icon that the user chose for it here alone. */
+    var own: ByteArray? = null
     private var pressed = false
     /** Its layers while they move. */
     var sway: Sway? = null; set(v) { field = v; invalidate() }
@@ -128,7 +130,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         if (!pressed) { sway?.run { held = false; swell(false) }; return }
         fun up(d: Depth) { var mine: Sway? = null; sway = Sway(this, d) { if (sway === mine) sway = null }.also { mine = it; it.held = pressed; if (pressed) it.swell(true) else it.land() } }
         sway?.let { it.held = true; it.swell(true); return }
-        App.of(context).icons.depth(e, i) { d -> if (d != null && icon === i && sway == null && isAttachedToWindow) up(d) }
+        App.of(context).icons.depth(e, i, own) { d -> if (d != null && icon === i && sway == null && isAttachedToWindow) up(d) }
     }
 
     /** Draws it as it is when nothing touches it, even if it still springs back from a finger. Without its name, which would cover other names. [on]: what shows it for now, or null if that is a picture, on which a clock's hand for the seconds would stand still. */

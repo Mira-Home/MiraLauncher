@@ -9,6 +9,10 @@ lines that were added since the one before it, and a release lists all of its se
 
 - The layers of an icon move against each other while you drag it, and swing to rest where you let go. Icons can also pulse while you press them, which is off at first.
   Both are under Look and feel, Icons, Icon animations. They need an icon that its app or your icon pack made in layers, and no icon style from Mira.
+- You choose which part of a photo becomes your wallpaper: drag it behind a frame as large as your screen, zoom, turn it, and see it with the home screen or the lock screen
+  over it. Then you see it behind your own icons, as before.
+- You choose which part of a picture becomes an icon as well. The frame is your icon shape, and you can look at it in other shapes. Keep the edge around it, and the
+  picture moves a little when you drag the icon.
 - Make your own moving icons: hold an app, tap "Edit", then its icon, then "Moving icons". Calendar, clock, digital clock and weather each have a page with a large
   preview. You choose the background, its color, what the icon shows, and the color of the text, or leave that to Mira. Tap the icon again later and choose "Edit the current icon" to change it.
 - Calendar icons can look like a tear-off calendar, a ring binder, flip cards, a whole month or squared paper, and show the day, the date, the month or any mix of them.

@@ -77,6 +77,10 @@
     <item name="face_preview" type="id" />
     <item name="face_settings" type="id" />
     <item name="face_use" type="id" />
+    <item name="fit_edge" type="id" />
+    <item name="fit_stage" type="id" />
+    <item name="fit_use" type="id" />
+    <item name="fit_zoom" type="id" />
     <item name="color_list" type="id" />
     <item name="color_more" type="id" />
     <item name="color_less" type="id" />

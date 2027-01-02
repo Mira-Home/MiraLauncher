@@ -1,7 +1,6 @@
 package app.miralauncher.settings
 
 import android.app.Activity
-import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import app.miralauncher.LongScreenshots
@@ -24,8 +23,7 @@ class UseAs : Activity() {
             val t = try { Wallpapers.upright(this).let { (w, h) -> Paper.Trial(Wallpapers.photo(contentResolver, uri, w, h), true) } } catch (_: IOException) { null } catch (_: RuntimeException) { null } catch (_: OutOfMemoryError) { null }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread; if (t == null) return@runOnUiThread none()
-                Paper.trying = t
-                startActivity(Intent(this, LauncherActivity::class.java).putExtra(LauncherActivity.EXTRA_PREVIEW, LauncherActivity.PAPER).putExtra(LauncherActivity.EXTRA_AT, LauncherActivity.ELSEWHERE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish()
+                FitActivity.start(this, t, LauncherActivity.ELSEWHERE); finish()
             }
         }
     }

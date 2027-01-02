@@ -48,7 +48,7 @@ object Paper {
     }
 
     /** What is being looked at behind the icons before it becomes the wallpaper. [loose]: a photo, of which a part can be chosen. */
-    class Trial(val picture: Bitmap, val loose: Boolean)
+    class Trial(val picture: Bitmap, val loose: Boolean, /** The part that the user has chosen. */ val seen: android.graphics.RectF? = null)
     var trying: Trial? = null
 
     /** Makes this the wallpaper [where]: `FLAG_SYSTEM` is the home screen, `FLAG_LOCK` the lock screen. Not for the main thread. */

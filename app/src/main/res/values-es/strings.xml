@@ -774,6 +774,17 @@
     <string name="wallpaper_set">Aplicar fondo</string>
     <string name="wallpaper_lock">Pantalla de bloqueo</string>
     <string name="wallpaper_both">Pantalla de inicio y de bloqueo</string>
+    <string name="fit_photo">Ajustar la foto</string>
+    <string name="fit_picture">Ajustar la imagen</string>
+    <string name="fit_turn">Girar</string>
+    <string name="fit_reset">Empezar de nuevo</string>
+    <string name="fit_zoom">Zoom</string>
+    <string name="fit_next">Verla detrás de tus iconos</string>
+    <string name="fit_move">Arrastra la imagen para moverla. Pellizca para hacer zoom.</string>
+    <string name="fit_shapes">Probar otras formas</string>
+    <string name="fit_edge">Conservar el borde para el movimiento</string>
+    <string name="fit_edge_about">Se conserva todo hasta la línea discontinua, para que la imagen pueda moverse un poco al arrastrar el icono</string>
+    <string name="fit_edge_not">Los iconos no pueden moverse así con el estilo de iconos que usas</string>
     <string name="wallpaper_done">Se ha aplicado el fondo de pantalla.</string>
     <string name="theme_unknown">Se ha omitido, porque Mira no sabe qué significa:</string>
     <string name="theme_apply">Usar este tema</string>

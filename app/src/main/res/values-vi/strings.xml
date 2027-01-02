@@ -772,6 +772,17 @@
     <string name="wallpaper_set">Đặt hình nền</string>
     <string name="wallpaper_lock">Màn hình khóa</string>
     <string name="wallpaper_both">Màn hình chính và màn hình khóa</string>
+    <string name="fit_photo">Căn chỉnh ảnh</string>
+    <string name="fit_picture">Căn chỉnh hình</string>
+    <string name="fit_turn">Xoay</string>
+    <string name="fit_reset">Làm lại từ đầu</string>
+    <string name="fit_zoom">Thu phóng</string>
+    <string name="fit_next">Xem phía sau các biểu tượng</string>
+    <string name="fit_move">Kéo hình để di chuyển. Chụm hai ngón tay để thu phóng.</string>
+    <string name="fit_shapes">Thử các hình dạng khác</string>
+    <string name="fit_edge">Giữ phần rìa để chuyển động</string>
+    <string name="fit_edge_about">Mọi thứ đến đường nét đứt đều được giữ lại, để hình có thể di chuyển một chút khi bạn kéo biểu tượng</string>
+    <string name="fit_edge_not">Biểu tượng không thể chuyển động như vậy với kiểu biểu tượng bạn đang dùng</string>
     <string name="wallpaper_done">Đã đặt hình nền.</string>
     <string name="theme_unknown">Đã bỏ qua vì Mira không biết ý nghĩa:</string>
     <string name="theme_apply">Dùng chủ đề này</string>

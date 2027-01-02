@@ -772,6 +772,17 @@
     <string name="wallpaper_set">設定桌布</string>
     <string name="wallpaper_lock">螢幕鎖定畫面</string>
     <string name="wallpaper_both">主畫面和螢幕鎖定畫面</string>
+    <string name="fit_photo">調整相片</string>
+    <string name="fit_picture">調整圖片</string>
+    <string name="fit_turn">旋轉</string>
+    <string name="fit_reset">重新開始</string>
+    <string name="fit_zoom">縮放</string>
+    <string name="fit_next">在圖示後面查看</string>
+    <string name="fit_move">拖曳圖片即可移動，用兩指縮放。</string>
+    <string name="fit_shapes">試試其他形狀</string>
+    <string name="fit_edge">保留邊緣供移動使用</string>
+    <string name="fit_edge_about">虛線以內的內容都會保留，這樣在你拖曳圖示時圖片可以稍微移動</string>
+    <string name="fit_edge_not">在你使用的圖示樣式下，圖示無法這樣移動</string>
     <string name="wallpaper_done">桌布已設定。</string>
     <string name="theme_unknown">以下項目已略過，因為 Mira 不知道其含義：</string>
     <string name="theme_apply">使用這個主題</string>

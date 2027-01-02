@@ -774,6 +774,17 @@
     <string name="wallpaper_set">Definir plano de fundo</string>
     <string name="wallpaper_lock">Tela de bloqueio</string>
     <string name="wallpaper_both">Tela inicial e tela de bloqueio</string>
+    <string name="fit_photo">Ajustar a foto</string>
+    <string name="fit_picture">Ajustar a imagem</string>
+    <string name="fit_turn">Girar</string>
+    <string name="fit_reset">Recomeçar</string>
+    <string name="fit_zoom">Zoom</string>
+    <string name="fit_next">Ver atrás dos seus ícones</string>
+    <string name="fit_move">Arraste a imagem para movê-la. Pince para ampliar.</string>
+    <string name="fit_shapes">Experimentar outras formas</string>
+    <string name="fit_edge">Manter a borda para o movimento</string>
+    <string name="fit_edge_about">Tudo até a linha tracejada é mantido, para que a imagem possa se mover um pouco quando você arrasta o ícone</string>
+    <string name="fit_edge_not">Os ícones não podem se mover assim no estilo de ícones que você usa</string>
     <string name="wallpaper_done">O plano de fundo foi definido.</string>
     <string name="theme_unknown">Deixado de fora, porque o Mira não sabe o que significa:</string>
     <string name="theme_apply">Usar este tema</string>

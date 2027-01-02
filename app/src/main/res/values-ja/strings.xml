@@ -772,6 +772,17 @@
     <string name="wallpaper_set">壁紙に設定</string>
     <string name="wallpaper_lock">ロック画面</string>
     <string name="wallpaper_both">ホーム画面とロック画面</string>
+    <string name="fit_photo">写真の位置を調整</string>
+    <string name="fit_picture">画像の位置を調整</string>
+    <string name="fit_turn">回転</string>
+    <string name="fit_reset">最初からやり直す</string>
+    <string name="fit_zoom">ズーム</string>
+    <string name="fit_next">アイコンの背景で確認</string>
+    <string name="fit_move">画像をドラッグして動かします。ピンチでズームします。</string>
+    <string name="fit_shapes">ほかの形を試す</string>
+    <string name="fit_edge">動きのために端を残す</string>
+    <string name="fit_edge_about">破線までの部分がすべて残り、アイコンをドラッグしたときに画像が少し動きます</string>
+    <string name="fit_edge_not">使用中のアイコンスタイルでは、アイコンはこのように動きません</string>
     <string name="wallpaper_done">壁紙を設定しました。</string>
     <string name="theme_unknown">Miraが意味を認識できないため、除外されました:</string>
     <string name="theme_apply">このテーマを使う</string>
