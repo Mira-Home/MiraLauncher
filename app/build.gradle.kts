@@ -66,6 +66,8 @@ android {
         isIncludeAndroidResources = true
         all {
             it.maxHeapSize = "4g" // every Android version is loaded into the same process
+            // Two at a time on GitHub, whose machines have the memory for it and stop after half an hour.
+            if (System.getenv("CI") != null) it.maxParallelForks = 2
             it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             // Only some versions: ./gradlew testDebugUnitTest -Pandroid=26,30
             providers.gradleProperty("android").orNull?.let { v -> it.systemProperty("robolectric.enabledSdks", v) }
