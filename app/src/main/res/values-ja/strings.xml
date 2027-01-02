@@ -562,6 +562,8 @@
     <string name="shape_pentagon">五角形</string>
     <string name="shape_heptagon">七角形</string>
     <string name="shape_hexagon_tall">縦長の六角形</string>
+    <string name="shape_polygon">多角形</string>
+    <string name="shape_star">星</string>
     <string name="shape_flower">花</string>
     <string name="shape_pebble">小石</string>
     <string name="shape_vessel">器</string>
@@ -1128,6 +1130,7 @@
     <string name="notification_settings">通知の設定</string>
     <string name="shape_custom">角ごとに設定</string>
     <string name="shape_cut">カット</string>
+    <string name="shape_scoop">内側にカーブ</string>
     <string name="feed_own">内蔵</string>
     <string name="example">例</string>
     <string name="sample_notice">新しいメッセージ</string>
@@ -1284,6 +1287,8 @@
     <string name="petals">花びらの大きさ</string>
     <string name="curve">端の曲がり具合</string>
     <string name="corner_size">角の大きさ</string>
+    <string name="shape_sides">辺の数</string>
+    <string name="shape_points">とがりの数</string>
     <string name="shape_pack">アイコンパックに合わせる</string>
     <string name="pack_no_shape">このパックのアイコンには共通の形がないため、デフォルトの形を使います。</string>
     <plurals name="n_sorted">

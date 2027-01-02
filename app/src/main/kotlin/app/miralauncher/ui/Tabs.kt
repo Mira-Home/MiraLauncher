@@ -46,7 +46,7 @@ object Tabs {
     class Tab(c: Context, title: String, private val style: String, bg: Int, /** What marks it. */ val accent: Int, look: Look) : TextView(c) {
         private val ink = Look.textOn(bg)
         /** A bubble of glass has what is behind it in it, and so the same words on it as there are beside it. */
-        private val glass = if (style == "BUBBLE" && look.glassy(GLASS)) look.panel(if (ink == Color.WHITE) GLASS else 0x99FFFFFF.toInt(), c.dp(22 - EDGE).toFloat()) else null
+        private val glass = if (style == "BUBBLE" && look.glassy(GLASS, "DRAWER")) look.panel("DRAWER", if (ink == Color.WHITE) GLASS else 0x99FFFFFF.toInt(), c.dp(22 - EDGE).toFloat()) else null
         /** Small words need more than the edge of a button does: white is hard to read on Mira's own orange. */
         private val inside = Look.textOn(accent).let { if (ColorUtils.calculateContrast(it, accent or Color.BLACK) >= 3) it else Look.textOn(Color.WHITE) }
         private val mark = Mark(c, style, accent, resources.displayMetrics.density, glass)

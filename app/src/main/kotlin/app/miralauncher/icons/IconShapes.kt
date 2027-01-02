@@ -22,21 +22,36 @@ object IconShapes {
 
     /**
      * [shape] is a name from [Shapes.names], `CORNERS=` and what each corner is, or `OUTLINE=` and a measured outline.
-     * After a colon may follow how it is adjusted, in percent.
+     * After a colon may follow how it is adjusted, in percent, and after that, each behind a semicolon, `n=` the number of its parts, `deep=`, `tip=`, `stone=` and
+     * `turn=`: see [app.miralauncher.model.P.Shaping].
      */
     fun path(shape: String, size: Float): Path {
-        val name = shape.substringBefore(':'); val set = shape.substringAfter(':', "").toIntOrNull()
-        return if (name.startsWith(OUTLINE)) outline(name, size) else if (name.startsWith(CORNERS)) corners(name.removePrefix(CORNERS).split(','), size, set) else named(name, size, set)
+        val parts = shape.split(';'); val name = parts[0].substringBefore(':'); val set = parts[0].substringAfter(':', "").toIntOrNull()
+        val more = parts.drop(1).mapNotNull { x -> x.substringAfter('=').toIntOrNull()?.let { x.substringBefore('=') to it } }.toMap()
+        return (if (name.startsWith(OUTLINE)) outline(name, size) else if (name.startsWith(CORNERS)) corners(name.removePrefix(CORNERS).split(','), size, set) else named(name, size, set, more)).also { p -> more["turn"]?.let { p.turn(it, size) } }
     }
 
-    private fun named(name: String, size: Float, set: Int?) = Path().apply {
-        val r = size / 2
+    /** Around the middle, and as much smaller as it must be to stay within its square. */
+    private fun Path.turn(degrees: Int, size: Float) {
+        transform(Matrix().apply { setRotate(degrees.toFloat(), size / 2, size / 2) }); val at = approximate(size / 2000)
+        var far = size / 2; for (i in at.indices step 3) far = maxOf(far, abs(at[i + 1] - size / 2), abs(at[i + 2] - size / 2))
+        if (far > size / 2) transform(Matrix().apply { setScale(size / 2 / far, size / 2 / far, size / 2, size / 2) })
+    }
+
+    /** So large that its points reach as far out as they did before they were rounded. */
+    private fun Path.fill(size: Float) {
+        val at = approximate(size / 2000); var far = 0f; for (i in at.indices step 3) far = maxOf(far, kotlin.math.hypot(at[i + 1] - size / 2, at[i + 2] - size / 2))
+        if (far > 0 && far < size / 2) transform(Matrix().apply { setScale(size / 2 / far, size / 2 / far, size / 2, size / 2) })
+    }
+
+    private fun named(name: String, size: Float, set: Int?, more: Map<String, Int>) = Path().apply {
+        val r = size / 2; val n = more["n"] ?: Shapes.counts[name]?.usual ?: 0
         val part = (set ?: Shapes.dials[name]?.usual ?: 0) / 100f
         when (name) {
             "CIRCLE" -> addCircle(r, r, r, Path.Direction.CW)
             "SQUARE" -> addRoundRect(0f, 0f, size, size, size * .05f, size * .05f, Path.Direction.CW)
             "ROUNDED" -> addRoundRect(0f, 0f, size, size, size * part, size * part, Path.Direction.CW)
-            "TEARDROP" -> addRoundRect(0f, 0f, size, size, floatArrayOf(r, r, r, r, size * part, size * part, r, r), Path.Direction.CW)
+            "TEARDROP" -> addRoundRect(0f, 0f, size, size, FloatArray(8) { if (it / 2 == (more["tip"] ?: 2)) size * part else r }, Path.Direction.CW)
             "CYLINDER" -> addRoundRect(size * .08f, 0f, size * .92f, size, r, size * part, Path.Direction.CW)
             "HEXAGON" -> polygon(6, r, 0.0, part)
             "OCTAGON" -> polygon(8, r, PI / 8, part)
@@ -44,19 +59,22 @@ object IconShapes {
             "HEPTAGON" -> polygon(7, r, -PI / 2, part)
             "HEXAGON_TALL" -> polygon(6, r, PI / 2, part)
             "FLOWER" -> {
-                for (i in 0..96) {
-                    val a = i * 2 * PI / 96
-                    val d = r * (1 - part + part * cos(4 * a))
+                val steps = maxOf(96, n * 24)
+                for (i in 0..steps) {
+                    val a = i * 2 * PI / steps
+                    val d = r * (1 - part + part * cos(n * (a + PI / 2))) // the first petal points up
                     val x = (r + d * cos(a)).toFloat(); val y = (r + d * sin(a)).toFloat()
                     if (i == 0) moveTo(x, y) else lineTo(x, y)
                 }
                 close()
             }
-            "PEBBLE" -> addRoundRect(0f, 0f, size, size, floatArrayOf(size * .44f, size * .5f, size * .5f, size * .4f, size * .42f, size * .54f, size * .54f, size * .46f), Path.Direction.CW)
-            "VESSEL" -> for (i in 0..2) { // three stacked bars, wavy at the sides
-                val bar = Path().apply { addRoundRect(size * .04f, size * i * .32f, size * .96f, size * (i * .32f + .36f), size * .16f, size * .16f, Path.Direction.CW) }
-                val fill = Path().apply { addRect(size * .1f, size * .18f, size * .9f, size * .82f, Path.Direction.CW) }
-                op(bar, Path.Op.UNION); op(fill, Path.Op.UNION)
+            "PEBBLE" -> addRoundRect(0f, 0f, size, size, stone(more["stone"] ?: 0).let { s -> FloatArray(8) { size * s[it] } }, Path.Direction.CW)
+            "STAR" -> { val inner = r * (1 - (more["deep"] ?: 45) / 100f); corners((0 until 2 * n).map { i -> (-PI / 2 + i * PI / n).let { a -> (if (i % 2 == 0) r else inner).let { d -> (r + d * cos(a)).toFloat() to (r + d * sin(a)).toFloat() } } }, part); fill(size) }
+            "POLYGON" -> { polygon(n, r, -PI / 2, part); fill(size) }
+            "VESSEL" -> { // stacked bars, wavy at the sides
+                val high = if (n == 3) .36f else 1 / (n - .11f * (n - 1)); val apart = (1 - high) / (n - 1); val round = minOf(.16f, high * .45f)
+                for (i in 0 until n) op(Path().apply { addRoundRect(size * .04f, size * i * apart, size * .96f, size * (i * apart + high), size * round, size * round, Path.Direction.CW) }, Path.Op.UNION)
+                op(Path().apply { addRect(size * .1f, size * high / 2, size * .9f, size * (1 - high / 2), Path.Direction.CW) }, Path.Op.UNION)
             }
             "CROP" -> { val c = size * part; moveTo(c, 0f); lineTo(size - c, 0f); lineTo(size, c); lineTo(size, size - c); lineTo(size - c, size); lineTo(c, size); lineTo(0f, size - c); lineTo(0f, c); close() }
             "SQUIRCLE" -> {
@@ -75,6 +93,19 @@ object IconShapes {
                 AdaptiveIconDrawable(null, null).iconMask.transform(m, this)
             }
         }
+    }
+
+    /**
+     * The corners of one of many pebbles. Each is ten steps from the one before and turns into the next on the way, and the first is the usual one. What two
+     * corners have of a side adds up to all of it, so that none of them is flat anywhere.
+     */
+    private fun stone(v: Int): FloatArray {
+        fun at(n: Int): FloatArray {
+            if (n == 0) return floatArrayOf(.44f, .5f, .5f, .4f, .42f, .54f, .54f, .46f)
+            var z = (n * 48271L + 11) * 7919 % 2147483647; val (t, e, b, l) = List(4) { z = z * 16807 % 2147483647; (z / 2147483647.0).let { u -> if (u < .5) .26 + .36 * u else .56 + .36 * (u - .5) }.toFloat() }
+            return floatArrayOf(t, l, 1 - t, e, 1 - b, 1 - e, b, 1 - l)
+        }
+        val a = at(v / 10); val b = at(v / 10 + 1); val f = (v % 10) / 10f; val k = f * f * (3 - 2 * f); return FloatArray(8) { a[it] + (b[it] - a[it]) * k }
     }
 
     private const val OUTLINE = "OUTLINE="
@@ -158,12 +189,15 @@ object IconShapes {
         for ((quarter, corner) in listOf(2, 3, 0, 1).withIndex()) for (i in 0..24) {
             val a = i / 24.0 * PI / 2
             fun round(k: Double) = 1 - k + k * cos(a) to 1 - k + k * sin(a)
-            val (x, y) = when (kinds.getOrNull(corner)) {
-                "CIRCLE" -> round(1.0)
-                "SQUIRCLE" -> cos(a).coerceAtLeast(0.0).pow(.5) to sin(a).coerceAtLeast(0.0).pow(.5)
+            val kind = kinds.getOrNull(corner)?.substringBefore('*'); val own = kinds.getOrNull(corner)?.substringAfter('*', "")?.toIntOrNull()?.let { it / 100.0 }
+            val (x, y) = when (kind) {
+                "CIRCLE" -> round(own ?: 1.0)
+                "SQUIRCLE" -> (own ?: 1.0).let { k -> 1 - k + k * cos(a).coerceAtLeast(0.0).pow(.5) to 1 - k + k * sin(a).coerceAtLeast(0.0).pow(.5) }
                 "SQUARE" -> round(.1)
-                "CUT" -> (1 - cut * i / 24) to (1 - cut + cut * i / 24)
-                else -> round(part)
+                "CUT" -> (own ?: cut).let { k -> (1 - k * i / 24) to (1 - k + k * i / 24) }
+                // Hollow, around the corner itself.
+                "SCOOP" -> ((own ?: part) * .8).let { k -> 1 - k * sin(a) to 1 - k * cos(a) }
+                else -> round(own ?: part)
             }
             // A quarter turn for each corner after the first.
             val (tx, ty) = when (quarter) { 0 -> x to y; 1 -> -y to x; 2 -> -x to -y; else -> y to -x }
@@ -179,7 +213,10 @@ object IconShapes {
 
     /** [round] is how much of each side its corners take up at either end: none at 0, all of it at a half. */
     private fun Path.polygon(n: Int, r: Float, start: Double, round: Float) {
-        val points = (0 until n).map { i -> (start + i * 2 * PI / n).let { a -> (r + r * cos(a)).toFloat() to (r + r * sin(a)).toFloat() } }
+        corners((0 until n).map { i -> (start + i * 2 * PI / n).let { a -> (r + r * cos(a)).toFloat() to (r + r * sin(a)).toFloat() } }, round)
+    }
+    private fun Path.corners(points: List<Pair<Float, Float>>, round: Float) {
+        val n = points.size
         for (i in 0 until n) {
             val (x, y) = points[i]; val (ax, ay) = points[(i + n - 1) % n]; val (bx, by) = points[(i + 1) % n]
             val fx = x + (ax - x) * round; val fy = y + (ay - y) * round

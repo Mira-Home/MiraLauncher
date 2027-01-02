@@ -562,6 +562,8 @@
     <string name="shape_pentagon">Fünfeck</string>
     <string name="shape_heptagon">Siebeneck</string>
     <string name="shape_hexagon_tall">Sechseck, aufrecht</string>
+    <string name="shape_polygon">Vieleck</string>
+    <string name="shape_star">Stern</string>
     <string name="shape_flower">Blume</string>
     <string name="shape_pebble">Kiesel</string>
     <string name="shape_vessel">Gefäß</string>
@@ -1148,6 +1150,7 @@
     <string name="notification_settings">Benachrichtigungseinstellungen</string>
     <string name="shape_custom">Jede Ecke anders</string>
     <string name="shape_cut">Abgeschnitten</string>
+    <string name="shape_scoop">Nach innen gewölbt</string>
     <string name="feed_own">Integriert</string>
     <string name="example">Beispiel</string>
     <string name="sample_notice">Neue Nachricht</string>
@@ -1305,6 +1308,8 @@
     <string name="petals">Größe der Blütenblätter</string>
     <string name="curve">Wölbung der Enden</string>
     <string name="corner_size">Eckengröße</string>
+    <string name="shape_sides">Seiten</string>
+    <string name="shape_points">Zacken</string>
     <string name="shape_pack">Wie das Symbolpaket</string>
     <string name="pack_no_shape">Die Symbole in diesem Paket haben keine gemeinsame Form, deshalb wird die Standardform verwendet.</string>
     <plurals name="n_sorted">

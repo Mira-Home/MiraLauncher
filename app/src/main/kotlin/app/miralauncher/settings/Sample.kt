@@ -132,18 +132,18 @@ class LookSample(c: Context) : Sample(c) {
     private fun row(all: List<View>) = LinearLayout(context).apply { clipChildren = false; for (v in all + List(4 - all.size) { View(context) }) addView(v, LayoutParams(0, -2, 1f)) }
     private fun home(look: Look) = LinearLayout(context).apply {
         val p = app.prefs; val s = look.desktop(context); val l = apps; orientation = VERTICAL; clipChildren = false; setPadding(dp(12), dp(28), dp(12), 0)
-        addView(View(context).apply { background = look.panel(look.searchBar, dp(p[P.searchBarRadius]).coerceAtMost(dp(24)).toFloat()); if (p[P.searchBarOutline]) foreground = Look.rounded(0, dp(p[P.searchBarRadius]).coerceAtMost(dp(24)).toFloat()).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(Look.textOn(look.seen(look.searchBar)), 110)) } }, LayoutParams(-1, dp(48)).apply { bottomMargin = context.dp(28) })
+        addView(View(context).apply { background = look.panel("SEARCH_BAR", look.searchBar, dp(p[P.searchBarRadius]).coerceAtMost(dp(24)).toFloat()); if (p[P.searchBarOutline]) foreground = Look.rounded(0, dp(p[P.searchBarRadius]).coerceAtMost(dp(24)).toFloat()).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(Look.textOn(look.seen(look.searchBar)), 110)) } }, LayoutParams(-1, dp(48)).apply { bottomMargin = context.dp(28) })
         val folder = IconView(context, s).apply { label = context.str(R.string.folder_word).replaceFirstChar(Char::uppercase); folder = l.takeLast(9).map(app.icons::of).take(FolderShape.room(p[P.folderPreview])); folderLook = look.folder(p, s) }
         addView(row(l.take(4).map { icon(it, s) }), LayoutParams(-1, -2)); addView(row(l.drop(4).take(3).map { icon(it, s) } + folder), LayoutParams(-1, -2).apply { topMargin = context.dp(14) })
         // A folder that is open, with its window.
-        val f = look.folderCell(context); val window = LinearLayout(context).apply { gravity = Gravity.CENTER; setPadding(dp(8), dp(16), dp(8), dp(16)); background = look.panel(look.thick(look.folder), dp(p[P.folderRadius]).toFloat()); l.takeLast(3).forEach { addView(icon(it, f), LayoutParams(0, -2, 1f)) } }
+        val f = look.folderCell(context); val window = LinearLayout(context).apply { gravity = Gravity.CENTER; setPadding(dp(8), dp(16), dp(8), dp(16)); background = look.panel("FOLDER", look.thick(look.folder), dp(p[P.folderRadius]).toFloat()); l.takeLast(3).forEach { addView(icon(it, f), LayoutParams(0, -2, 1f)) } }
         addView(window, LayoutParams(-1, -2).apply { topMargin = context.dp(20) }); addView(View(context), LayoutParams(1, 0, 1f))
         addView(android.widget.ImageView(context).apply { setImageDrawable(Dots(p[P.indicator], look.dots)) }, LayoutParams(-1, dp(18)).apply { bottomMargin = context.dp(6) })
         val d = look.dock(context); addView(LinearLayout(context).apply { gravity = Gravity.CENTER; background = look.dockPanel(); setPadding(0, dp(10), 0, dp(10)); l.drop(7).take(4).forEach { addView(icon(it, d), LayoutParams(0, -2, 1f)) } }, LayoutParams(-1, -2).apply { val w = if (p[P.dockRadius] > 0) 0 else -context.dp(12); marginStart = w; marginEnd = w; bottomMargin = if (p[P.dockRadius] > 0) context.dp(12) else 0 })
     }
     private fun drawer(look: Look) = LinearLayout(context).apply {
         val p = app.prefs; val s = look.drawerCell(context); val bg = look.seen(look.drawer); orientation = VERTICAL; clipChildren = false; setPadding(dp(12), dp(28), dp(12), 0); background = look.patch(look.drawer, look.drawer, 0f)
-        if (p[P.drawerSearch] != "NONE") addView(View(context).apply { val r = dp(p[P.drawerSearchRadius]).coerceAtMost(dp(23)).toFloat(); background = look.drawerSearch?.let { look.panel(it, r) } ?: Look.rounded(Look.tone(bg) and 0x14FFFFFF, r) }, LayoutParams(-1, dp(46)).apply { bottomMargin = context.dp(20) })
+        if (p[P.drawerSearch] != "NONE") addView(View(context).apply { val r = dp(p[P.drawerSearchRadius]).coerceAtMost(dp(23)).toFloat(); background = look.drawerSearch?.let { look.panel("DRAWER", it, r) } ?: Look.rounded(Look.tone(bg) and 0x14FFFFFF, r) }, LayoutParams(-1, dp(46)).apply { bottomMargin = context.dp(20) })
         addView(LinearLayout(context).apply { orientation = VERTICAL; clipChildren = false; if (p[P.drawerCards]) background = look.card(context)
             for ((i, line) in apps.chunked(4).withIndex()) addView(row(line.map { icon(it, s) }), LayoutParams(-1, -2).apply { if (i > 0) topMargin = context.dp(14) }) }, LayoutParams(-1, -2))
     }
@@ -263,7 +263,7 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
                 addView(folder(name, apps.map(app.icons::of), look.desktop(context), look).apply { id = R.id.sample_folder }, LinearLayout.LayoutParams(0, -2, 1f))
                 addView(LinearLayout(context).apply {
                     gravity = Gravity.CENTER; setPadding(context.dp(6), pad, context.dp(6), pad); val color = look.thick(look.folder); val split = p[P.folderStyle] == "SPLIT"
-                    background = if (split) BandGround(Band(context, p, color, Look.textOn(color))) else look.panel(color, context.dp(p[P.folderRadius]).toFloat())
+                    background = if (split) BandGround(Band(context, p, color, Look.textOn(color))) else look.panel("FOLDER", color, context.dp(p[P.folderRadius]).toFloat())
                     elevation = if (p[P.folderShadow] && !split) context.dp(6).toFloat() else 0f; cells(apps.take(3).map { icon(it, s) })
                 }, LinearLayout.LayoutParams(0, -2, 2.6f).apply { marginStart = context.dp(6) })
             }
@@ -307,7 +307,7 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
         id = R.id.sample_search; gravity = Gravity.CENTER_VERTICAL
         addView(android.widget.TextView(context).apply { text = context.str(R.string.search_apps); textSize = 15f; setTextColor(ink and 0x99FFFFFF.toInt()); gravity = Gravity.CENTER_VERTICAL or Gravity.START; textAlignment = TEXT_ALIGNMENT_VIEW_START; setPadding(dp(18), 0, dp(18), 0); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -1, 1f))
         symbols(mapOf("VOICE" to R.drawable.ic_mic, "ASSISTANT" to R.drawable.ic_assistant, "STORE" to R.drawable.ic_store).filterKeys { it in p[P.drawerSearchButtons] }, ink, 38)
-        background = look.drawerSearch?.let { look.panel(it, r) } ?: Look.rounded(Look.tone(bg) and 0x14FFFFFF, r); if (p[P.drawerSearchOutline]) foreground = Look.rounded(android.graphics.Color.TRANSPARENT, r).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 110)) }
+        background = look.drawerSearch?.let { look.panel("DRAWER", it, r) } ?: Look.rounded(Look.tone(bg) and 0x14FFFFFF, r); if (p[P.drawerSearchOutline]) foreground = Look.rounded(android.graphics.Color.TRANSPARENT, r).apply { setStroke(dp(1), ColorUtils.setAlphaComponent(ink, 110)) }
         if (p[P.drawerSearchShadow]) elevation = context.dp(3).toFloat()
     }
 }

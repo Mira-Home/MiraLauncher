@@ -36,7 +36,7 @@ import app.miralauncher.str
 class Card(private val l: LauncherActivity) : AlertDialog.Builder(ContextThemeWrapper(l, if (Look.textOn(l.look.popup) == Color.WHITE) R.style.Theme_Mira_Card_Night else R.style.Theme_Mira_Card)) {
     /** Glass menus let a lot through, which would make longer text hard to read. */
     val color = ColorUtils.setAlphaComponent(l.look.popup, maxOf(Color.alpha(l.look.popup), 0xF4))
-    private val panel = l.look.panel(color, l.dp(26).toFloat())
+    private val panel = l.look.panel("POPUP", color, l.dp(26).toFloat())
 
     override fun create(): AlertDialog = super.create().also { d -> d.window?.setBackgroundDrawable(InsetDrawable(panel, context.dp(20), context.dp(16), context.dp(20), context.dp(16))) }
 

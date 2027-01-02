@@ -12,6 +12,7 @@ import android.util.TypedValue
 import android.view.View
 import androidx.core.graphics.ColorUtils
 import app.miralauncher.icons.IconStyle
+import app.miralauncher.icons.Pane
 import app.miralauncher.icons.Through
 import app.miralauncher.model.P
 import app.miralauncher.model.Pref
@@ -92,25 +93,35 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     /** What its setting says, before the wallpaper has a say. A setting for the night may have none. */
     fun set(name: String): Int = p[source(name)].let { if (it == 0 && source(name) in P.nightOwn.values) atNight(name) { x -> p[x] } else it }
 
-    private fun surface(name: String): Int {
+    /** The glass that a part is made of, one of [P.PANES], or null if it is none. */
+    fun pane(name: String): Pane? = panes.getOrPut(name) { listOf(glassOf(p, name)) }[0]
+    private val panes = HashMap<String, List<Pane?>>()
+    /** In glass, a part has the colour of that. What has none of its own is not there, unless it was made glass by itself. */
+    private fun glazed(name: String, color: Int) = pane(name).let { g -> if (g == null || black && color == Color.BLACK || Color.alpha(color) == 0 && p[P.glassOf.getValue(name).kind] == "SAME") color else g.tint(color) }
+
+    private fun surface(name: String) = ground(name).let { if (name in P.PANES) glazed(name, it) else it }
+    private fun ground(name: String): Int {
         if (isBlack(name)) return Color.BLACK
         val base = set(name); if (tint == null || !follows(name)) return base
         val dark = textOn(base) == Color.WHITE
         return ColorUtils.setAlphaComponent(ColorUtils.blendARGB(tint, if (dark) 0xFF0E0F12.toInt() else Color.WHITE, if (dark) .8f else .84f), Color.alpha(base))
     }
 
-    val glass = p[P.glass]
+    /** Whether anything is made of glass. */
+    val glass = P.PANES.any { glassOf(p, it) != null }
     val drawer = surface("DRAWER")
     /** Whether cards have no colour of their own at night. Then they are a little lighter than what they lie on, whatever that is. */
     private val plain get() = source("DRAWER_CARD") in P.nightOwn.values && p[source("DRAWER_CARD")] == 0
     val drawerCard = if (plain && !isBlack("DRAWER_CARD")) ColorUtils.blendARGB(ColorUtils.setAlphaComponent(drawer, Color.alpha(p[atNight("DRAWER")].takeIf { it != 0 } ?: p[P.drawerCardColor])), Color.WHITE, .08f) else surface("DRAWER_CARD")
     val folder = surface("FOLDER")
+    /** Themes choose the folders' colour so that names on it can be read. Where that is as good as nothing, the menus' takes its place. */
+    val card = glazed("CARD", p[P.cardColor].takeIf { it != 0 } ?: ground("FOLDER").takeIf { Color.alpha(it) > 40 } ?: ground("POPUP"))
     val popup = surface("POPUP")
     /** Mira's own page beside the home screen. */
     val feed = p[if (night && "DRAWER" in p[P.nightTargets]) P.feedColorDark else P.feedColor].takeIf { it != 0 && !isBlack("DRAWER") } ?: drawer
     val searchBar = surface("SEARCH_BAR")
-    val dock = set("DOCK")
-    val folderIcon = set("FOLDER_ICON")
+    val dock = glazed("DOCK", set("DOCK"))
+    val folderIcon = glazed("FOLDER_ICON", set("FOLDER_ICON"))
     val drawerSearch = if (isBlack("DRAWER_SEARCH")) Color.BLACK else p[source("DRAWER_SEARCH")].takeIf { it != 0 }
     val search = surface("SEARCH")
 
@@ -125,14 +136,14 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     /** Something that is set off from the [ground] it is on: by a [shade], or by a line where that is black. */
     fun patch(ground: Int, shade: Int, radius: Float) = if (black && ground == Color.BLACK) lined(rounded(ground, radius), ground) else rounded(shade, radius)
     /** Glass has a sheen, which black has not. */
-    fun glassy(color: Int) = glass && Color.alpha(color) > 0 && !(black && color == Color.BLACK)
+    fun glassy(color: Int, name: String = "FOLDER") = pane(name) != null && Color.alpha(color) > 0 && !(black && color == Color.BLACK)
     /**
      * What colour a thick piece of glass has that is meant to be of [color], such as a menu, with that [behind] it as [seen] takes it. Light glass has
      * dark words on it. In front of something dark it would have to be so much brighter than that that nothing of glass is left of it. So it is dark
      * there, and can stay as clear as the rest. Glass that is meant to be dark never becomes light: that would
      * dazzle at night. A colour that is as good as opaque stays what it is, unless told that it is [clear].
      */
-    fun thick(color: Int, behind: Int? = null, clear: Boolean = glassy(color) && Color.alpha(color) < 0xF0): Int {
+    fun thick(color: Int, behind: Int? = null, name: String = "FOLDER", clear: Boolean = glassy(color, name) && Color.alpha(color) < 0xF0): Int {
         if (!clear || textOn(color) == Color.WHITE) return color
         val there = behind ?: wall ?: Wall.main(c) ?: return color
         return if (ColorUtils.calculateLuminance(there or Color.BLACK) > DUSK) color else ColorUtils.setAlphaComponent(ColorUtils.blendARGB(color or Color.BLACK, 0xFF0E0F12.toInt(), .88f), Color.alpha(color))
@@ -142,29 +153,35 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
 
     /** What the icon of a folder looks like, on what the names of [s] lie on. */
     fun folder(p: Prefs, s: CellStyle, preview: String = p[P.folderPreview], shape: String = p.shape(P.folderIconShape)) =
-        FolderLook(preview, shape, s.folderColor(if (p[P.folderMatch]) folder else folderIcon), folderLine, p[P.glass], p[P.folderIconLine] / 100f, p[P.folderInside])
+        FolderLook(preview, shape, s.folderColor(if (p[P.folderMatch]) folder else folderIcon), folderLine, pane("FOLDER_ICON"), p[P.folderIconLine] / 100f, p[P.folderInside], p[P.folderIconLineColor].takeIf { it != 0 } ?: FolderLook.OUTLINE)
 
     /** A card in the app drawer, for one app or for all of them. */
     fun card(c: Context) = lined(rounded(drawerCard, c.dp(12).toFloat()), drawerCard)
 
     /** The background of a panel, with these corners as [GradientDrawable.setCornerRadii] takes them. [through] and [thin] are for glass: see [IconStyle.Panel]. */
-    fun panel(color: Int, radii: FloatArray, through: Through? = null, thin: Float = 1f): Drawable {
-        if (!glassy(color)) return lined(GradientDrawable().apply { setColor(color); cornerRadii = radii }, color)
-        return IconStyle.Panel(color, radii, c.dp(54).toFloat(), through = through, thin = thin)
+    fun panel(name: String, color: Int, radii: FloatArray, through: Through? = null, thin: Float = 1f): Drawable =
+        bordered(name, color, radii, if (!glassy(color, name)) lined(GradientDrawable().apply { setColor(color); cornerRadii = radii }, color) else IconStyle.Panel(color, radii, c.dp(54).toFloat(), through = through, thin = thin, shine = pane(name)!!.shine))
+    fun panel(name: String, color: Int, radius: Float, through: Through? = null, thin: Float = 1f) = panel(name, color, FloatArray(8) { radius }, through, thin)
+
+    /** The line around a part, as wide as it is and in its colour, or null if it has none. */
+    fun border(name: String, color: Int): Pair<Int, Int>? = P.borders[name]?.takeIf { p[it.width] > 0 }?.let { b -> c.dp(p[b.width]) to (p[b.color].takeIf { it != 0 } ?: ColorUtils.setAlphaComponent(textOn(seen(color)), 110)) }
+    /** [d], which has this [color] and these corners, with the line around it that the part has. */
+    fun bordered(name: String, color: Int, radii: FloatArray, d: Drawable): Drawable {
+        val (w, line) = border(name, color) ?: return d
+        return android.graphics.drawable.LayerDrawable(arrayOf(d, GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadii = radii; setStroke(w, line) }))
     }
-    fun panel(color: Int, radius: Float, through: Through? = null, thin: Float = 1f) = panel(color, FloatArray(8) { radius }, through, thin)
 
     /** The dock's background. One that stands at the side has its corners turned along with it. */
     fun dockPanel(at: DockSide = DockSide.BOTTOM, through: Through? = null): Drawable {
         val r = c.dp(p[P.dockRadius]).toFloat(); val on = p[P.dockCorners]
         val upright = listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT"); val by = when (at) { DockSide.BOTTOM -> 0; DockSide.RIGHT -> 1; DockSide.LEFT -> 3 }
-        return panel(dock, upright.indices.map { upright[(it + by) % 4] }.flatMap { k -> List(2) { if (k in on) r else 0f } }.toFloatArray(), through)
+        return panel("DOCK", dock, upright.indices.map { upright[(it + by) % 4] }.flatMap { k -> List(2) { if (k in on) r else 0f } }.toFloatArray(), through)
     }
 
     /** This colour as it is seen. If what lies [behind] it shows through, that counts too: unless told otherwise, the main colour of the wallpaper. */
     fun seen(color: Int, behind: Int? = null): Int = if (!seeThrough(color)) color else ColorUtils.compositeColors(color, ColorUtils.setAlphaComponent(behind ?: wall ?: Wall.main(c) ?: 0xFF3A4668.toInt(), 255))
     /** What is written in all the colours that may be see-through. */
-    fun inks(c: Context) = listOf(drawer, thick(folder), thick(popup), search, searchBar).map { textOn(seen(it)) } + drawerCell(c).color + folderCell(c).color + dock(c).color + desktop(c).color + dots
+    fun inks(c: Context) = listOf(drawer, thick(folder), thick(popup, name = "POPUP"), search, searchBar).map { textOn(seen(it)) } + drawerCell(c).color + folderCell(c).color + dock(c).color + desktop(c).color + dots
 
     /** The main colour of the wallpaper, if that is known. */
     private val paper get() = wall ?: Wall.main(c)
@@ -179,6 +196,12 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
     fun ms(base: Int, speed: Int = p[P.animSpeed]): Long = if (speed <= 0) 0 else (base * 100L / speed)
 
     companion object {
+        /** The glass that a part, one of [P.PANES], is made of as [p] has it. */
+        fun glassOf(p: Prefs, name: String): Pane? {
+            val own = P.glassOf.getValue(name); val all = P.glassAll; val kind = p[own.kind].let { if (it != "SAME") it else if (p[P.glass]) p[all.kind] else "NONE" }; if (kind == "NONE") return null
+            fun at(x: (P.GlassOf) -> Pref<Int>) = p[x(own)].let { if (it >= 0) it else p[x(all)] }
+            return Pane(kind, at { it.clear }.takeIf { it >= 0 }?.div(100f), at { it.blur } / 50f, at { it.bend } / 50f, at { it.shine } / 50f)
+        }
         /** Whether dark mode is on. */
         fun isNight(p: Prefs) = when (p[P.nightMode]) {
             "ALWAYS" -> true

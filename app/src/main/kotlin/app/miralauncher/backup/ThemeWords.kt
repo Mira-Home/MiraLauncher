@@ -34,6 +34,13 @@ object ThemeWords {
             "labels" to c.label; "labelSize" to c.labelSize; color("labelColor", c.labelColor); "labelShadow" to c.labelShadow; "labelFont" to c.labelFont; "labelOneLine" to c.singleLine
         }
         fun dials(m: Map<String, Pref<Int>>) = m.forEach { (shape, p) -> "shape${camel(shape)}" to p }
+        /** What its glass is like. [name]: of what, if that is not the whole group. */
+        fun glass(g: P.GlassOf, name: String = "") {
+            fun n(s: String) = if (name.isEmpty()) s.replaceFirstChar(Char::lowercase) else name + s
+            n("Glass") to g.kind; n("GlassClear") to g.clear; n("GlassBlur") to g.blur; n("GlassBend") to g.bend; n("GlassShine") to g.shine
+        }
+        fun border(b: P.BorderOf) { "border" to b.width; auto("borderColor", b.color) }
+        fun shaping(s: P.Shaping) { "flowerPetals" to s.counts.getValue("FLOWER"); "starPoints" to s.counts.getValue("STAR"); "starDepth" to s.depth; "polygonSides" to s.counts.getValue("POLYGON"); "vesselBars" to s.counts.getValue("VESSEL"); "teardropPoint" to s.tip; "pebble" to s.pebble; "shapeTurn" to s.turn }
     }
     /** Words that say more than Mira's own, and are the same as those of the groups. */
     private val plainer = mapOf("POPUP" to "menus", "FOLDER" to "folders", "COUNT" to "number", "DYNAMIC" to "icon", "RADIAL_5" to "ring-5", "RADIAL_9" to "ring-9")
@@ -43,31 +50,32 @@ object ThemeWords {
 
     val all: List<Word> = group("home") {
         cell(P.desktopCell); "pageDots" to P.indicator; color("pageDotsColor", P.indicatorColor)
-        color("searchBarColor", P.searchBarColor); "searchBarRadius" to P.searchBarRadius; "searchBarOutline" to P.searchBarOutline; "searchBarShadow" to P.searchBarShadow; "searchBarOneColor" to P.searchBarPlain
+        color("searchBarColor", P.searchBarColor); "searchBarRadius" to P.searchBarRadius; "searchBarOutline" to P.searchBarOutline; "searchBarShadow" to P.searchBarShadow; "searchBarOneColor" to P.searchBarPlain; glass(P.glassOf.getValue("SEARCH_BAR"), "searchBar")
     } + group("dock") {
-        cell(P.dockCell); color("color", P.dockColor); "radius" to P.dockRadius; "corners" to P.dockCorners; "shadow" to P.dockShadow
+        cell(P.dockCell); color("color", P.dockColor); "radius" to P.dockRadius; "corners" to P.dockCorners; "shadow" to P.dockShadow; glass(P.glassOf.getValue("DOCK")); border(P.borders.getValue("DOCK"))
     } + group("drawer") {
         cell(P.drawerCell); color("color", P.drawerColor); "card" to P.drawerCards; "cardForEach" to P.drawerCardEach; color("cardColor", P.drawerCardColor)
-        auto("searchColor", P.drawerSearchColor); "searchRadius" to P.drawerSearchRadius; "searchOutline" to P.drawerSearchOutline; "searchShadow" to P.drawerSearchShadow; "searchOneColor" to P.drawerSearchPlain; auto("feedColor", P.feedColor); "tabs" to P.drawerTabStyle
+        auto("searchColor", P.drawerSearchColor); "searchRadius" to P.drawerSearchRadius; "searchOutline" to P.drawerSearchOutline; "searchShadow" to P.drawerSearchShadow; "searchOneColor" to P.drawerSearchPlain; auto("feedColor", P.feedColor); "tabs" to P.drawerTabStyle; glass(P.glassOf.getValue("DRAWER"))
     } + group("folders") {
-        cell(P.folderCell); "preview" to P.folderPreview; "shape" to P.folderIconShape; dials(P.folderDials); color("iconColor", P.folderIconColor); "iconLikeWindow" to P.folderMatch; "iconOutline" to P.folderIconOutline; "iconOutlineWidth" to P.folderIconLine; "iconKeepsInside" to P.folderInside
-        color("color", P.folderBackground); "radius" to P.folderRadius; "shadow" to P.folderShadow; "onCard" to P.folderCard; "edges" to P.folderEdge; auto("edgeColor", P.folderEdgeColor)
+        cell(P.folderCell); "preview" to P.folderPreview; "shape" to P.folderIconShape; dials(P.folderDials); shaping(P.folderShaping); color("iconColor", P.folderIconColor); "iconLikeWindow" to P.folderMatch; "iconOutline" to P.folderIconOutline; "iconOutlineWidth" to P.folderIconLine; auto("iconOutlineColor", P.folderIconLineColor); glass(P.glassOf.getValue("FOLDER_ICON"), "icon"); "iconKeepsInside" to P.folderInside
+        color("color", P.folderBackground); "radius" to P.folderRadius; "shadow" to P.folderShadow; "onCard" to P.folderCard; "edges" to P.folderEdge; auto("edgeColor", P.folderEdgeColor); glass(P.glassOf.getValue("FOLDER")); border(P.borders.getValue("FOLDER"))
+        "style" to P.folderStyle; "opening" to P.folderAnimation; "openingTime" to P.folderAnimationMs; "name" to P.folderTitle; "nameAt" to P.folderTitleAt; "grayBehind" to P.folderGrey
     } + group("icons") {
         PACK to P.iconPack; "style" to P.iconStyle; "themed" to P.monochrome; "themeEveryApp" to P.themeAll
         color("tile", P.iconTile); color("glyph", P.iconGlyph); "manyTiles" to P.iconManyTiles; P.iconTiles.forEachIndexed { i, p -> color("tile${i + 1}", p) }
-        "shape" to P.iconShape; dials(P.iconDials); listOf("TopLeft", "TopRight", "BottomRight", "BottomLeft").forEachIndexed { i, n -> "corner$n" to P.corners[i] }; "missingShape" to P.missingShape
+        "shape" to P.iconShape; dials(P.iconDials); shaping(P.iconShaping); listOf("TopLeft", "TopRight", "BottomRight", "BottomLeft").forEachIndexed { i, n -> "corner$n" to P.corners[i]; "corner${n}Size" to P.cornerSizes[i] }; "missingShape" to P.missingShape
         "shadow" to P.iconShadow; "preferRound" to P.roundLegacy; "reshape" to P.reshapeLegacy; "sameSize" to P.normalizeIcons
-        "maskOthers" to P.maskUnthemed; "frames" to P.iconFrames; "fillSize" to P.fillSize; "fillBorder" to P.fillBorder; "fillGrain" to P.fillGrain; "fillBehind" to P.fillPaper; color("fillColor", P.fillColor)
+        "maskOthers" to P.maskUnthemed; "frames" to P.iconFrames; "fillSize" to P.fillSize; "fillBorder" to P.fillBorder; "fillGrain" to P.fillGrain; "fillBehind" to P.fillPaper; color("fillColor", P.fillColor); "opening" to P.appAnimation
     } + group("iconStudio") {
-        "background" to P.studioTile; "glass" to P.studioGlass; "glassOpacity" to P.studioDense; "symbol" to P.studioInk; "outline" to P.studioLines; "outlineWidth" to P.studioLine; "symbolSize" to P.studioSize; "relief" to P.studioRelief; "reliefDepth" to P.studioDepth
+        "background" to P.studioTile; "glass" to P.studioGlass; "glassOpacity" to P.studioDense; "glassBlur" to P.studioBlur; "glassBend" to P.studioBend; "glassShine" to P.studioShine; "symbol" to P.studioInk; "outline" to P.studioLines; "outlineWidth" to P.studioLine; "symbolSize" to P.studioSize; "relief" to P.studioRelief; "reliefDepth" to P.studioDepth
         "edge" to P.studioEdge; "edgeWidth" to P.studioEdgeWidth; auto("edgeColor", P.studioEdgeColor); "texture" to P.studioTexture; "textureOn" to P.studioTextureOn; "textureSize" to P.studioGrain; "textureStrength" to P.studioStrength
         "filter" to P.studioFilter; "filterOn" to P.studioFilterOn; "filterStrength" to P.studioMuch
     } + group("widgets") {
-        "style" to P.widgetStyle; "radius" to P.widgetRadius
+        "style" to P.widgetStyle; "radius" to P.widgetRadius; auto("color", P.cardColor); glass(P.glassOf.getValue("CARD")); border(P.borders.getValue("CARD"))
     } + group("menus") {
-        color("color", P.popupColor); "radius" to P.popupRadius
+        color("color", P.popupColor); "radius" to P.popupRadius; glass(P.glassOf.getValue("POPUP")); border(P.borders.getValue("POPUP"))
     } + group("search") {
-        color("color", P.searchColor); color("darkColor", P.searchNightColor); "radius" to P.searchRadius
+        color("color", P.searchColor); color("darkColor", P.searchNightColor); "radius" to P.searchRadius; "window" to P.searchWindow; glass(P.glassOf.getValue("SEARCH"))
     } + group("badges") {
         "style" to P.badgeStyle; "position" to P.badgePosition; "size" to P.badgeSize; "radius" to P.badgeRadius; "outline" to P.badgeOutline
         color("color", P.badgeColor); "colorOfIcon" to P.badgeAutoColor; auto("textColor", P.badgeText); auto("outlineColor", P.badgeLine); "outlineWidth" to P.badgeLineWidth
@@ -75,10 +83,12 @@ object ThemeWords {
         "mode" to P.nightMode; time("from", P.nightStart); time("to", P.nightEnd); "appliesTo" to P.nightTargets; color("color", P.nightColor); "black" to P.nightBlack; names("blackExcept", P.blackExcept)
         auto("feed", P.feedColorDark); for ((k, p) in P.nightOwn) auto(plainer[k] ?: camel(k).replaceFirstChar { it.lowercase(Locale.ROOT) }, p)
     } + group("all") {
-        "glass" to P.glass; auto("oneColor", P.oneColor); "wallpaperColors" to P.wallpaperColors; names("wallpaperColorsExcept", P.wallpaperExcept)
+        "glass" to P.glass; "glassKind" to P.glassAll.kind; "glassClear" to P.glassAll.clear; "glassBlur" to P.glassAll.blur; "glassBend" to P.glassAll.bend; "glassShine" to P.glassAll.shine; auto("oneColor", P.oneColor); "wallpaperColors" to P.wallpaperColors; names("wallpaperColorsExcept", P.wallpaperExcept)
     }
 
     val byKey = all.associateBy { it.pref.key }
+    /** How things move and where they open is the user's own choice. It only changes with a theme that says something about it. */
+    val habits = setOf<Pref<*>>(P.folderStyle, P.folderAnimation, P.folderAnimationMs, P.folderTitle, P.folderTitleAt, P.folderGrey, P.appAnimation, P.searchWindow).map { it.key }.toSet()
 
     private val spots = listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_RIGHT", "BOTTOM_LEFT")
     /** What there is to choose from. Anything else is a slip, or something that only a newer Mira has. */
@@ -90,7 +100,9 @@ object ThemeWords {
         P.studioTile to Studio.TILES, P.studioInk to Studio.INKS, P.studioRelief to Studio.RELIEFS, P.studioEdge to Studio.EDGES, P.studioTexture to Studio.TEXTURES, P.studioTextureOn to Studio.PLACES, P.studioFilter to Studio.FILTERS, P.studioFilterOn to Studio.PLACES,
         P.widgetStyle to listOf("OWN", "THEME", "GLASS", "GLASS_COLOR"), P.badgeStyle to listOf("OFF", "COUNT", "DOT", "DYNAMIC"), P.badgePosition to spots,
         P.nightMode to listOf("OFF", "ALWAYS", "SYSTEM", "TIME", "SUN"), P.nightTargets to listOf("SEARCH_BAR", "DRAWER", "DRAWER_ICON", "FOLDER", "SEARCH", "POPUP"),
-    ) + P.corners.map { it to Shapes.corners }
+    ) + P.corners.map { it to Shapes.corners } + P.glassOf.values.map { it.kind to listOf("SAME", "NONE", "CLEAR", "SMOKY", "COLOR") } + mapOf<Pref<*>, List<String>>(
+        P.glassAll.kind to listOf("CLEAR", "SMOKY", "COLOR"), P.folderStyle to listOf("WINDOW", "IMMERSIVE", "SPLIT"), P.folderTitleAt to listOf("TOP", "BOTTOM"),
+        P.folderAnimation to listOf("ZOOM", "POP", "CIRCLE", "FADE", "SLIDE", "UNFOLD", "FLIP", "NONE"), P.appAnimation to listOf("SYSTEM", "REVEAL", "SCALE", "CIRCLE", "SLIDE_UP", "SLIDE_LEFT", "BLINK", "FADE", "NONE"))
     /** The same as they are written in a theme. */
     fun choices(w: Word): List<String>? = choices[w.pref]?.map(::low)
     private val byName = all.associateBy { it.full }

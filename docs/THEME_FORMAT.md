@@ -216,6 +216,8 @@ These go into `look`, in groups. The last column is how it is in Mira if nobody 
 | `default` | The shape that the phone gives icons |
 | `circle`, `square`, `pentagon`, `hexagon`, `heptagon`, `octagon` | What the name says |
 | `hexagon-tall` | A hexagon that stands on its tip |
+| `polygon` | With as many sides as `polygonSides` says |
+| `star` | With as many points as `starPoints` says |
 | `squircle` | Between a square and a circle |
 | `rounded` | A square with round corners |
 | `teardrop` | A circle with one corner |
@@ -246,6 +248,11 @@ The home screen.
 | `searchBarOutline` | A thin line around it | `true`, `false` | `false` |
 | `searchBarShadow` | A shadow below it | `true`, `false` | `false` |
 | `searchBarOneColor` | Its logo and every button take the color of its text | `true`, `false` | `false` |
+| `searchBarGlass` | The glass of the search bar. `same` goes with everything else, `color` is glass in its own color | `same`, `none`, `clear`, `smoky`, `color` | `same` |
+| `searchBarGlassClear` | How much is seen through it, in percent. -1: as everywhere else | -1 to 100 | `-1` |
+| `searchBarGlassBlur` | How blurred that is. -1: as everywhere else | -1 to 100 | `-1` |
+| `searchBarGlassBend` | How much it is bent at the edges. -1: as everywhere else | -1 to 100 | `-1` |
+| `searchBarGlassShine` | How much light is on it. -1: as everywhere else | -1 to 100 | `-1` |
 
 ### `dock`
 
@@ -265,6 +272,13 @@ The dock.
 | `radius` | How round its corners are | 0 to 200 | `0` |
 | `corners` | Which of its corners are round | a list of `top-left`, `top-right`, `bottom-right`, `bottom-left` | all of them |
 | `shadow` | A shadow above it | `true`, `false` | `false` |
+| `glass` | The glass of the dock. `same` goes with everything else, `color` is glass in its own color | `same`, `none`, `clear`, `smoky`, `color` | `same` |
+| `glassClear` | How much is seen through it, in percent. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBlur` | How blurred that is. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBend` | How much it is bent at the edges. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassShine` | How much light is on it. -1: as everywhere else | -1 to 100 | `-1` |
+| `border` | How thick the line around the dock is, in dp | 0 to 8 | `0` |
+| `borderColor` | Its color. `"auto"` is one that suits | a color, `"auto"` | `auto` |
 
 ### `drawer`
 
@@ -291,6 +305,11 @@ The app drawer.
 | `searchOneColor` | Every button in it takes the color of its text | `true`, `false` | `false` |
 | `feedColor` | Color of Mira's own page beside the home screen. `"auto"` is the color of the app drawer | a color, `"auto"` | `auto` |
 | `tabs` | How the open tab is marked: only by its name, by a line under capital letters, by a short line, by a filled shape, by an outline, or by a dot | `plain`, `classic`, `line`, `bubble`, `outline`, `dot` | `plain` |
+| `glass` | The glass of the app drawer. `same` goes with everything else, `color` is glass in its own color | `same`, `none`, `clear`, `smoky`, `color` | `same` |
+| `glassClear` | How much is seen through it, in percent. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBlur` | How blurred that is. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBend` | How much it is bent at the edges. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassShine` | How much light is on it. -1: as everywhere else | -1 to 100 | `-1` |
 
 ### `folders`
 
@@ -317,9 +336,19 @@ Folders.
 | `shapePentagon` | The same for a pentagon | 0 to 50 | `0` |
 | `shapeHeptagon` | The same for a heptagon | 0 to 50 | `0` |
 | `shapeHexagonTall` | The same for a hexagon that stands on its tip | 0 to 50 | `0` |
-| `shapeFlower` | How deep the petals of a flower are | 2 to 18 | `10` |
+| `shapePolygon` | The same for a polygon | 0 to 50 | `0` |
+| `shapeStar` | How round the points of a star are | 0 to 50 | `8` |
+| `shapeFlower` | How deep the petals of a flower are | 2 to 30 | `10` |
 | `shapeCrop` | How much of the corners is cut off | 4 to 40 | `16` |
 | `shapeCustom` | How large the corners of the custom shape are | 10 to 100 | `44` |
+| `polygonSides` | How many sides a polygon has | 3 to 12 | `6` |
+| `starPoints` | How many points a star has | 3 to 12 | `5` |
+| `starDepth` | How far the notches of a star go in, in percent | 10 to 75 | `45` |
+| `flowerPetals` | How many petals a flower has | 3 to 12 | `4` |
+| `vesselBars` | How many bars a vessel is made of | 2 to 6 | `3` |
+| `teardropPoint` | Which corner of a teardrop is its point: 0 top left, 1 top right, 2 bottom right, 3 bottom left | 0 to 3 | `2` |
+| `pebble` | Which of many pebbles it is | 0 to 100 | `0` |
+| `shapeTurn` | How far the shape is turned clockwise, in degrees. Circles and teardrops stay as they are | 0 to 180 | `0` |
 | `iconColor` | Color of the icon | a color | `#CCFFFFFF` |
 | `iconLikeWindow` | The icon has the color of the open folder | `true`, `false` | `false` |
 | `iconOutline` | A thin line around the icon | `true`, `false` | `false` |
@@ -331,6 +360,27 @@ Folders.
 | `onCard` | A folder that fills the screen lies on a card, with the home screen behind it | `true`, `false` | `false` |
 | `edges` | Lines along the edges of a folder that splits the screen | `true`, `false` | `true` |
 | `edgeColor` | Color of those lines. `"auto"` goes with the color of the folder | a color, `"auto"` | `auto` |
+| `iconOutlineColor` | Color of the line around the icon. `"auto"` is white that lets a lot through | a color, `"auto"` | `auto` |
+| `iconGlass` | The glass of the icon. `same` goes with everything else, `color` is glass in its own color | `same`, `none`, `clear`, `smoky`, `color` | `same` |
+| `iconGlassClear` | How much is seen through it, in percent. -1: as everywhere else | -1 to 100 | `-1` |
+| `iconGlassBlur` | How blurred that is. -1: as everywhere else | -1 to 100 | `-1` |
+| `iconGlassBend` | How much it is bent at the edges. -1: as everywhere else | -1 to 100 | `-1` |
+| `iconGlassShine` | How much light is on it. -1: as everywhere else | -1 to 100 | `-1` |
+| `glass` | The glass of the open folder. `same` goes with everything else, `color` is glass in its own color | `same`, `none`, `clear`, `smoky`, `color` | `same` |
+| `glassClear` | How much is seen through it, in percent. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBlur` | How blurred that is. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBend` | How much it is bent at the edges. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassShine` | How much light is on it. -1: as everywhere else | -1 to 100 | `-1` |
+| `border` | How thick the line around the open folder is, in dp | 0 to 8 | `0` |
+| `borderColor` | Its color. `"auto"` is one that suits | a color, `"auto"` | `auto` |
+| `style` | How folders open: in a window, on the whole screen or between two halves of it. \* | `window`, `immersive`, `split` | `window` |
+| `opening` | The animation with which they open. \* | `zoom`, `pop`, `circle`, `fade`, `slide`, `unfold`, `flip`, `none` | `zoom` |
+| `openingTime` | How long that takes, in milliseconds. \* | 0 to 10000 | `340` |
+| `name` | The name is in the open folder. \* | `true`, `false` | `true` |
+| `nameAt` | Where. \* | `top`, `bottom` | `bottom` |
+| `grayBehind` | What is behind an open folder loses its colors. \* | `true`, `false` | `true` |
+
+\* Stays as the user has it unless the theme says something about it, even with `everythingElse`.
 
 ### `icons`
 
@@ -361,13 +411,27 @@ App icons.
 | `shapePentagon` | The same for a pentagon | 0 to 50 | `0` |
 | `shapeHeptagon` | The same for a heptagon | 0 to 50 | `0` |
 | `shapeHexagonTall` | The same for a hexagon that stands on its tip | 0 to 50 | `0` |
-| `shapeFlower` | How deep the petals of a flower are | 2 to 18 | `10` |
+| `shapePolygon` | The same for a polygon | 0 to 50 | `0` |
+| `shapeStar` | How round the points of a star are | 0 to 50 | `8` |
+| `shapeFlower` | How deep the petals of a flower are | 2 to 30 | `10` |
 | `shapeCrop` | How much of the corners is cut off | 4 to 40 | `16` |
 | `shapeCustom` | How large the corners of the custom shape are | 10 to 100 | `44` |
-| `cornerTopLeft` | A corner of the custom shape | `circle`, `squircle`, `rounded`, `square`, `cut` | `rounded` |
-| `cornerTopRight` | Another | `circle`, `squircle`, `rounded`, `square`, `cut` | `rounded` |
-| `cornerBottomRight` | Another | `circle`, `squircle`, `rounded`, `square`, `cut` | `rounded` |
-| `cornerBottomLeft` | Another | `circle`, `squircle`, `rounded`, `square`, `cut` | `rounded` |
+| `polygonSides` | How many sides a polygon has | 3 to 12 | `6` |
+| `starPoints` | How many points a star has | 3 to 12 | `5` |
+| `starDepth` | How far the notches of a star go in, in percent | 10 to 75 | `45` |
+| `flowerPetals` | How many petals a flower has | 3 to 12 | `4` |
+| `vesselBars` | How many bars a vessel is made of | 2 to 6 | `3` |
+| `teardropPoint` | Which corner of a teardrop is its point: 0 top left, 1 top right, 2 bottom right, 3 bottom left | 0 to 3 | `2` |
+| `pebble` | Which of many pebbles it is | 0 to 100 | `0` |
+| `shapeTurn` | How far the shape is turned clockwise, in degrees. Circles and teardrops stay as they are | 0 to 180 | `0` |
+| `cornerTopLeft` | A corner of the custom shape | `circle`, `squircle`, `rounded`, `square`, `cut`, `scoop` | `rounded` |
+| `cornerTopLeftSize` | How large it is, in percent of half the icon. 0: as `shapeCustom` says | 0 to 100 | `0` |
+| `cornerTopRight` | Another | `circle`, `squircle`, `rounded`, `square`, `cut`, `scoop` | `rounded` |
+| `cornerTopRightSize` | How large it is, in percent of half the icon. 0: as `shapeCustom` says | 0 to 100 | `0` |
+| `cornerBottomRight` | Another | `circle`, `squircle`, `rounded`, `square`, `cut`, `scoop` | `rounded` |
+| `cornerBottomRightSize` | How large it is, in percent of half the icon. 0: as `shapeCustom` says | 0 to 100 | `0` |
+| `cornerBottomLeft` | Another | `circle`, `squircle`, `rounded`, `square`, `cut`, `scoop` | `rounded` |
+| `cornerBottomLeftSize` | How large it is, in percent of half the icon. 0: as `shapeCustom` says | 0 to 100 | `0` |
 | `missingShape` | For apps that are not installed: one of the [shapes](#shapes), or `same` as the others | a shape, `same` | `hexagon` |
 | `shadow` | A shadow below icons | `true`, `false` | `false` |
 | `preferRound` | Older apps show their round icon, if they have one | `true`, `false` | `false` |
@@ -380,6 +444,7 @@ App icons.
 | `fillGrain` | With `continue`: how much texture is added | `none`, `light`, `full` | `full` |
 | `fillBehind` | With `continue`: what lies behind an icon that has no background | `pale`, `pack`, `color` | `pale` |
 | `fillColor` | With `"fillBehind": "color"`: which color | a color | `#FFFFFF` |
+| `opening` | The animation with which apps open. Stays as the user has it unless the theme says something about it, even with `everythingElse` | `system`, `reveal`, `scale`, `circle`, `slide-up`, `slide-left`, `blink`, `fade`, `none` | `system` |
 
 ### `iconStudio`
 
@@ -390,6 +455,9 @@ How icons are drawn with `"style": "studio"` in [`icons`](#icons). The colors `t
 | `background` | What the symbol is drawn on: `keep` leaves icons whole, `color` is `tile`, `many` the closest of `tile1` to `tile6`, `same` the background the icon has, `own` the icon's main color, `deep` and `pale` a dark and a light shade of it | `keep`, `none`, `color`, `many`, `same`, `own`, `deep`, `pale` | `color` |
 | `glass` | The background is glass that the wallpaper can be seen through | `true`, `false` | `false` |
 | `glassOpacity` | How opaque that glass is, in percent | 5 to 95 | `40` |
+| `glassBlur` | How blurred what is behind it is: 50 is usual | 0 to 100 | `50` |
+| `glassBend` | How much that is bent at the edges: 50 is usual | 0 to 100 | `50` |
+| `glassShine` | How much light is on it: 50 is usual | 0 to 100 | `50` |
 | `symbol` | Color of the symbol: `own` keeps all of its colors, `main` is only the icon's main one, `color` is `glyph`, `tile` that of the background | `own`, `main`, `color`, `tile` | `color` |
 | `outline` | Only the outline of the symbol is drawn | `true`, `false` | `false` |
 | `outlineWidth` | How thick it is | 2 to 16 | `7` |
@@ -418,6 +486,14 @@ this off.
 |---|---|---|---|
 | `style` | Whether widgets go with the theme. A theme that does not say gets `theme` | `own` (as their apps made them), `theme`, `glass` (clear), `glass-color` | `theme` |
 | `radius` | How round their corners are | 0 to 200 | `16` |
+| `color` | Color of cards in the style of the theme. `"auto"` is that of open folders | a color, `"auto"` | `auto` |
+| `glass` | The glass of cards. `same` goes with everything else, `color` is glass in its own color | `same`, `none`, `clear`, `smoky`, `color` | `same` |
+| `glassClear` | How much is seen through it, in percent. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBlur` | How blurred that is. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBend` | How much it is bent at the edges. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassShine` | How much light is on it. -1: as everywhere else | -1 to 100 | `-1` |
+| `border` | How thick the line around cards is, in dp | 0 to 8 | `0` |
+| `borderColor` | Its color. `"auto"` is one that suits | a color, `"auto"` | `auto` |
 
 ### `menus`
 
@@ -427,6 +503,13 @@ Menus.
 |---|---|---|---|
 | `color` | Color of the menus that open when an icon is held | a color | `#FFFFFF` |
 | `radius` | How round their corners are | 0 to 200 | `16` |
+| `glass` | The glass of menus. `same` goes with everything else, `color` is glass in its own color | `same`, `none`, `clear`, `smoky`, `color` | `same` |
+| `glassClear` | How much is seen through it, in percent. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBlur` | How blurred that is. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBend` | How much it is bent at the edges. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassShine` | How much light is on it. -1: as everywhere else | -1 to 100 | `-1` |
+| `border` | How thick the line around menus is, in dp | 0 to 8 | `0` |
+| `borderColor` | Its color. `"auto"` is one that suits | a color, `"auto"` | `auto` |
 
 ### `search`
 
@@ -437,6 +520,12 @@ The search page.
 | `color` | Behind the search results | a color | `#F6F6F8` |
 | `darkColor` | The same in dark mode | a color | `#16181D` |
 | `radius` | How round the cards with results are | 0 to 200 | `24` |
+| `window` | Search is a window rather than the whole screen. Stays as the user has it unless the theme says something about it, even with `everythingElse` | `true`, `false` | `false` |
+| `glass` | The glass of the search page. `same` goes with everything else, `color` is glass in its own color | `same`, `none`, `clear`, `smoky`, `color` | `same` |
+| `glassClear` | How much is seen through it, in percent. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBlur` | How blurred that is. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassBend` | How much it is bent at the edges. -1: as everywhere else | -1 to 100 | `-1` |
+| `glassShine` | How much light is on it. -1: as everywhere else | -1 to 100 | `-1` |
 
 ### `badges`
 
@@ -485,6 +574,11 @@ Everything at once.
 | Name | What it is | Can be | Usually |
 |---|---|---|---|
 | `glass` | Panels look like glass. Menus, open folders and widgets of light glass turn dark over a dark wallpaper | `true`, `false` | `false` |
+| `glassKind` | What that glass is like: clear, smoky or in the color of each part | `clear`, `smoky`, `color` | `color` |
+| `glassClear` | How much is seen through it, in percent. -1: as much as the colors let through | -1 to 100 | `-1` |
+| `glassBlur` | How blurred that is: 50 is usual | 0 to 100 | `50` |
+| `glassBend` | How much it is bent at the edges: 50 is usual | 0 to 100 | `50` |
+| `glassShine` | How much light is on it: 50 is usual | 0 to 100 | `50` |
 | `oneColor` | The app drawer, folders, menus and search take shades of this color. `auto` leaves them as they are | a color, `"auto"` | `auto` |
 | `wallpaperColors` | Colors are taken from the wallpaper | `true`, `false` | `false` |
 | `wallpaperColorsExcept` | Names of settings that keep their color, such as `["home.labelColor"]` | a list of names | none |

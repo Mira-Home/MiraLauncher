@@ -562,6 +562,8 @@
     <string name="shape_pentagon">П’ятикутник</string>
     <string name="shape_heptagon">Семикутник</string>
     <string name="shape_hexagon_tall">Шестикутник сторч</string>
+    <string name="shape_polygon">Багатокутник</string>
+    <string name="shape_star">Зірка</string>
     <string name="shape_flower">Квітка</string>
     <string name="shape_pebble">Галька</string>
     <string name="shape_vessel">Посудина</string>
@@ -1188,6 +1190,7 @@
     <string name="notification_settings">Налаштування сповіщень</string>
     <string name="shape_custom">Кожен кут по-своєму</string>
     <string name="shape_cut">Зрізаний</string>
+    <string name="shape_scoop">Увігнутий</string>
     <string name="feed_own">Вбудоване</string>
     <string name="example">Приклад</string>
     <string name="sample_notice">Нове повідомлення</string>
@@ -1347,6 +1350,8 @@
     <string name="petals">Розмір пелюсток</string>
     <string name="curve">Вигин кінців</string>
     <string name="corner_size">Розмір кутів</string>
+    <string name="shape_sides">Сторони</string>
+    <string name="shape_points">Промені</string>
     <string name="shape_pack">Як у наборі значків</string>
     <string name="pack_no_shape">Значки цього набору не мають спільної форми, тому використовується форма за умовчанням.</string>
     <plurals name="n_sorted">

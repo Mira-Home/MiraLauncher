@@ -562,6 +562,8 @@
     <string name="shape_pentagon">Pentágono</string>
     <string name="shape_heptagon">Heptágono</string>
     <string name="shape_hexagon_tall">Hexágono de pie</string>
+    <string name="shape_polygon">Polígono</string>
+    <string name="shape_star">Estrella</string>
     <string name="shape_flower">Flor</string>
     <string name="shape_pebble">Guijarro</string>
     <string name="shape_vessel">Vasija</string>
@@ -1168,6 +1170,7 @@
     <string name="notification_settings">Ajustes de notificaciones</string>
     <string name="shape_custom">Cada esquina a su manera</string>
     <string name="shape_cut">Cortada</string>
+    <string name="shape_scoop">Curvada hacia dentro</string>
     <string name="feed_own">Integrado</string>
     <string name="example">Ejemplo</string>
     <string name="sample_notice">Mensaje nuevo</string>
@@ -1326,6 +1329,8 @@
     <string name="petals">Tamaño de los pétalos</string>
     <string name="curve">Curvatura de los extremos</string>
     <string name="corner_size">Tamaño de las esquinas</string>
+    <string name="shape_sides">Lados</string>
+    <string name="shape_points">Puntas</string>
     <string name="shape_pack">Como el paquete de iconos</string>
     <string name="pack_no_shape">Los iconos de este paquete no comparten una misma forma, así que se usa la predeterminada.</string>
     <plurals name="n_sorted">

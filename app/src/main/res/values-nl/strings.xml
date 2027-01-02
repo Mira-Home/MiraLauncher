@@ -562,6 +562,8 @@
     <string name="shape_pentagon">Vijfhoek</string>
     <string name="shape_heptagon">Zevenhoek</string>
     <string name="shape_hexagon_tall">Zeshoek, rechtop</string>
+    <string name="shape_polygon">Veelhoek</string>
+    <string name="shape_star">Ster</string>
     <string name="shape_flower">Bloem</string>
     <string name="shape_pebble">Kiezel</string>
     <string name="shape_vessel">Vat</string>
@@ -1148,6 +1150,7 @@
     <string name="notification_settings">Meldingsinstellingen</string>
     <string name="shape_custom">Elke hoek op zijn eigen manier</string>
     <string name="shape_cut">Afgesneden</string>
+    <string name="shape_scoop">Naar binnen gebogen</string>
     <string name="feed_own">Ingebouwd</string>
     <string name="example">Voorbeeld</string>
     <string name="sample_notice">Nieuw bericht</string>
@@ -1305,6 +1308,8 @@
     <string name="petals">Grootte van de bloemblaadjes</string>
     <string name="curve">Kromming van de uiteinden</string>
     <string name="corner_size">Hoekgrootte</string>
+    <string name="shape_sides">Zijden</string>
+    <string name="shape_points">Punten</string>
     <string name="shape_pack">Zoals het icoonpakket</string>
     <string name="pack_no_shape">De iconen in dit pakket hebben geen gezamenlijke vorm, dus de standaardvorm wordt gebruikt.</string>
     <plurals name="n_sorted">

@@ -235,7 +235,23 @@ object P {
     /** For apps that are not installed: a shape, or SAME. */
     val missingShape = pref("icon_shape_missing", "HEXAGON")
     val corners = listOf("top_left", "top_right", "bottom_right", "bottom_left").map { pref("icon_corner_$it", "ROUNDED") }
+    /** How large each of them is, in percent of half the icon. 0: as the custom shape is set as a whole. */
+    val cornerSizes = listOf("top_left", "top_right", "bottom_right", "bottom_left").map { pref("icon_corner_size_$it", 0, 0..100) }
     private fun dials(of: String) = Shapes.dials.mapValues { (name, d) -> pref("${of}_amount_${name.lowercase()}", d.usual, d.low..d.high) }
+    /** What else can be changed about a shape. */
+    class Shaping internal constructor(of: String) {
+        val counts = Shapes.counts.mapValues { (name, d) -> pref("${of}_count_${name.lowercase()}", d.usual, d.low..d.high) }
+        /** How far the notches of a star go in, in percent. */
+        val depth = pref("${of}_star_depth", 45, 10..75)
+        /** In degrees, clockwise. */
+        val turn = pref("${of}_turn", 0, 0..180)
+        /** Which corner of the teardrop is its point: top left, top right, bottom right, bottom left. */
+        val tip = pref("${of}_tip", 2, 0..3)
+        /** Which of many pebbles it is. */
+        val pebble = pref("${of}_pebble", 0, 0..100)
+    }
+    val iconShaping = Shaping("icon_shape")
+    val folderShaping = Shaping("folder_icon_shape")
     /** How each adjustable shape is set, for icons and for folders. */
     val iconDials = dials("icon_shape")
     val folderDials = dials("folder_icon_shape")
@@ -294,6 +310,10 @@ object P {
     /** The background lets the wallpaper through, by as much as it is not opaque, in percent. */
     val studioGlass = pref("studio_glass", false)
     val studioDense = pref("studio_glass_opacity", 40, 5..95)
+    /** As in [GlassOf]. */
+    val studioBlur = pref("studio_glass_blur", 50, 0..100)
+    val studioBend = pref("studio_glass_bend", 50, 0..100)
+    val studioShine = pref("studio_glass_shine", 50, 0..100)
     val studioInk = pref("studio_symbol", "COLOR")
     val studioLines = pref("studio_lines", false)
     val studioLine = pref("studio_line_width", 7, 2..16)
@@ -311,9 +331,33 @@ object P {
     val studioFilter = pref("studio_filter", "NONE")
     val studioFilterOn = pref("studio_filter_on", "BOTH")
     val studioMuch = pref("studio_filter_strength", 100, 0..100)
-    val studio = listOf(studioTile, studioGlass, studioDense, studioInk, studioLines, studioLine, studioSize, studioRelief, studioDepth, studioEdge, studioEdgeWidth, studioEdgeColor, studioTexture, studioTextureOn, studioGrain, studioStrength, studioFilter, studioFilterOn, studioMuch)
+    val studio = listOf(studioTile, studioGlass, studioDense, studioBlur, studioBend, studioShine, studioInk, studioLines, studioLine, studioSize, studioRelief, studioDepth, studioEdge, studioEdgeWidth, studioEdgeColor, studioTexture, studioTextureOn, studioGrain, studioStrength, studioFilter, studioFilterOn, studioMuch)
     /** Panels get the bright edge and sheen of glass. */
     val glass = pref("surface_glass", false)
+    /** What glass is like: everywhere, or in one of the [PANES], which is as everywhere until something else is said there. */
+    class GlassOf internal constructor(private val name: String?) {
+        /** CLEAR, SMOKY or COLOR, which is the colour that the part has anyway. One part can also be SAME, or NONE for no glass. */
+        val kind = pref(if (name == null) "surface_glass_kind" else "${name}_glass", if (name == null) "COLOR" else "SAME")
+        private val at = if (name == null) "surface_glass" else "${name}_glass"
+        private fun part(what: String) = pref("${at}_$what", if (name == null) 50 else SAME, (if (name == null) 0 else SAME)..100)
+        /** How much is seen through it, in percent. Less than nothing: as much as its colour lets through, or for one part, as everywhere. */
+        val clear = pref("${at}_clear", SAME, SAME..100)
+        /** How far what is behind it is out of focus, how far that is bent, and how much light there is on it. 50 is usual. */
+        val blur = part("blur"); val bend = part("bend"); val shine = part("shine")
+        val all: List<Pref<*>> = listOf(kind, clear, blur, bend, shine)
+    }
+    private const val SAME = -1
+    val glassAll = GlassOf(null)
+    /** What can have glass of its own. CARD: widgets and cards in the style of the theme. */
+    val PANES = listOf("SEARCH_BAR", "SEARCH", "FOLDER", "FOLDER_ICON", "CARD", "POPUP", "DRAWER", "DOCK")
+    val glassOf = PANES.associateWith { GlassOf(it.lowercase()) }
+    /** A line around something, in dp. Its colour 0: one that suits. */
+    class BorderOf internal constructor(name: String) { val width = pref("${name}_border", 0, 0..8); val color = pref("${name}_border_color", 0) }
+    val borders = listOf("FOLDER", "CARD", "POPUP", "DOCK").associateWith { BorderOf(it.lowercase()) }
+    /** The colour of cards. 0: that of folders. */
+    val cardColor = pref("card_color", 0)
+    /** The line around folder icons. 0: white that lets a lot through. */
+    val folderIconLineColor = pref("folder_icon_outline_color", 0)
     val hideStatusBar = pref("status_bar_hide", false)
     val statusBarClear = pref("status_bar_transparent", true)
     val navBarClear = pref("nav_bar_transparent", true)
@@ -470,9 +514,11 @@ class Prefs(context: Context, private val over: Map<String, Any?> = emptyMap()) 
     fun shape(p: Pref<String>, /** Instead of the one chosen there. */ name: String = this[p]): String {
         if (name == "SAME") return shape(P.iconShape)
         if (name == "PACK") return this[P.packShape].substringAfter('\n', "").ifEmpty { "DEFAULT" }
-        val dial = (if (p === P.folderIconShape) P.folderDials else P.iconDials)[name]
-        val full = if (name == "CUSTOM") "CORNERS=" + P.corners.joinToString(",") { this[it] } else name
-        return if (dial == null || this[dial] == dial.default) full else "$full:${this[dial]}"
+        val dial = (if (p === P.folderIconShape) P.folderDials else P.iconDials)[name]; val more = if (p === P.folderIconShape) P.folderShaping else P.iconShaping
+        val full = if (name == "CUSTOM") "CORNERS=" + P.corners.zip(P.cornerSizes).joinToString(",") { (kind, size) -> this[kind] + if (this[size] > 0) "*${this[size]}" else "" } else name
+        fun more(key: String, x: Pref<Int>?) = if (x == null || this[x] == x.default) "" else ";$key=${this[x]}"
+        return (if (dial == null || this[dial] == dial.default) full else "$full:${this[dial]}") + more("n", more.counts[name]) + more("deep", more.depth.takeIf { name == "STAR" }) +
+            more("tip", more.tip.takeIf { name == "TEARDROP" }) + more("stone", more.pebble.takeIf { name == "PEBBLE" }) + more("turn", more.turn.takeIf { name in Shapes.turns })
     }
 
     /** Only known keys whose type matches are accepted. Returns whether Android could store that. If not, all of it counts only until Mira is started again. */

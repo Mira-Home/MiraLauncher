@@ -1491,6 +1491,9 @@ class Page : PreferenceFragmentCompat() {
 
     /** Adjusts the chosen shape, if it is one that can be. */
     private fun dial(shape: Pref<String>, all: Map<String, Pref<Int>>) {
+        // All else that can be changed about a shape is in the icon studio. These two are nothing without it.
+        val n = (if (shape === P.folderIconShape) P.folderShaping else P.iconShaping).counts[p[shape]]; val c = Shapes.counts[p[shape]]
+        when (p[shape]) { "POLYGON" -> R.string.shape_sides; "STAR" -> R.string.shape_points; else -> null }?.let { slider(n!!, str(it), c!!.low, c.high) }
         val d = Shapes.dials[p[shape]] ?: return
         slider(all.getValue(p[shape]), str(when (p[shape]) { "SQUIRCLE" -> R.string.roundness; "FLOWER" -> R.string.petals; "CYLINDER" -> R.string.curve; else -> R.string.corner_size }), d.low, d.high, str(R.string.percent))
     }
@@ -1727,8 +1730,8 @@ class Page : PreferenceFragmentCompat() {
             "gestures" to R.drawable.ic_page_gestures, "search" to R.drawable.ic_page_search, "menu" to R.drawable.ic_page_menu, "badges" to R.drawable.ic_page_badges, "cards" to R.drawable.ic_page_cards, "weather" to R.drawable.ic_cloud, "permissions" to R.drawable.ic_page_permissions, "backup" to R.drawable.ic_page_backup, "report" to R.drawable.ic_page_report, "about" to R.drawable.ic_page_about, "versions" to R.drawable.ic_info,
         )
         private val EFFECTS = Effects.names.zip(listOf(R.string.effect_simple, R.string.effect_cube, R.string.effect_card_stack, R.string.effect_tablet, R.string.effect_accordion, R.string.effect_flip, R.string.effect_wipe, R.string.effect_throw, R.string.effect_zoom, R.string.effect_revolving_door, R.string.effect_fade, R.string.effect_flip_vertical, R.string.effect_in_and_out)).toMap()
-        private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom, R.string.shape_pack)).toMap()
+        private val SHAPES = Shapes.names.zip(listOf(R.string.shape_default, R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_teardrop, R.string.shape_cylinder, R.string.shape_hexagon, R.string.shape_octagon, R.string.shape_pentagon, R.string.shape_heptagon, R.string.shape_hexagon_tall, R.string.shape_polygon, R.string.shape_star, R.string.shape_flower, R.string.shape_pebble, R.string.shape_vessel, R.string.shape_crop, R.string.shape_custom, R.string.shape_pack)).toMap()
         private val CORNERS = linkedMapOf("TOP_LEFT" to R.string.top_left, "TOP_RIGHT" to R.string.top_right, "BOTTOM_RIGHT" to R.string.bottom_right, "BOTTOM_LEFT" to R.string.bottom_left)
-        private val KINDS = Shapes.corners.zip(listOf(R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_cut)).toMap()
+        private val KINDS = Shapes.corners.zip(listOf(R.string.shape_circle, R.string.shape_squircle, R.string.shape_rounded, R.string.shape_square, R.string.shape_cut, R.string.shape_scoop)).toMap()
     }
 }

@@ -562,6 +562,8 @@
     <string name="shape_pentagon">Kvinlatero</string>
     <string name="shape_heptagon">Seplatero</string>
     <string name="shape_hexagon_tall">Stara seslatero</string>
+    <string name="shape_polygon">Plurangulo</string>
+    <string name="shape_star">Stelo</string>
     <string name="shape_flower">Floro</string>
     <string name="shape_pebble">Ŝtoneto</string>
     <string name="shape_vessel">Vazo</string>
@@ -1148,6 +1150,7 @@
     <string name="notification_settings">Agordoj de sciigoj</string>
     <string name="shape_custom">Ĉiu angulo laŭ sia maniero</string>
     <string name="shape_cut">Tranĉita</string>
+    <string name="shape_scoop">Kurba enen</string>
     <string name="feed_own">Enkonstruita</string>
     <string name="example">Ekzemplo</string>
     <string name="sample_notice">Nova mesaĝo</string>
@@ -1305,6 +1308,8 @@
     <string name="petals">Grando de petaloj</string>
     <string name="curve">Kurbeco de la finoj</string>
     <string name="corner_size">Grando de anguloj</string>
+    <string name="shape_sides">Lateroj</string>
+    <string name="shape_points">Pintoj</string>
     <string name="shape_pack">Laŭ la piktogramaro</string>
     <string name="pack_no_shape">La piktogramoj de ĉi tiu aro ne havas komunan formon, do uziĝas la apriora formo.</string>
     <plurals name="n_sorted">

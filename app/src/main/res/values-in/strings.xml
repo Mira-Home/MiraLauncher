@@ -562,6 +562,8 @@
     <string name="shape_pentagon">Segi lima</string>
     <string name="shape_heptagon">Segi tujuh</string>
     <string name="shape_hexagon_tall">Segi enam tegak</string>
+    <string name="shape_polygon">Poligon</string>
+    <string name="shape_star">Bintang</string>
     <string name="shape_flower">Bunga</string>
     <string name="shape_pebble">Kerikil</string>
     <string name="shape_vessel">Bejana</string>
@@ -1128,6 +1130,7 @@
     <string name="notification_settings">Setelan notifikasi</string>
     <string name="shape_custom">Setiap sudut berbeda</string>
     <string name="shape_cut">Terpotong</string>
+    <string name="shape_scoop">Melengkung ke dalam</string>
     <string name="feed_own">Bawaan</string>
     <string name="example">Contoh</string>
     <string name="sample_notice">Pesan baru</string>
@@ -1284,6 +1287,8 @@
     <string name="petals">Ukuran kelopak</string>
     <string name="curve">Lengkungan ujung</string>
     <string name="corner_size">Ukuran sudut</string>
+    <string name="shape_sides">Sisi</string>
+    <string name="shape_points">Ujung</string>
     <string name="shape_pack">Ikuti paket ikon</string>
     <string name="pack_no_shape">Ikon dalam paket ini tidak memiliki bentuk yang sama, jadi bentuk default digunakan.</string>
     <plurals name="n_sorted">

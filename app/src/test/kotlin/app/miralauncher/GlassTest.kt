@@ -357,7 +357,7 @@ class GlassTest {
             val b = createBitmap(w, h).also { o -> val c = Canvas(o); val p = Paint(); for ((i, k) in all.withIndex()) { p.color = k; c.drawRect(0f, h * i / 8f, w.toFloat(), h * (i + 1) / 8f, p) } }
             app.backdrop.stand(b)
             for ((color, ink) in listOf(0xE0F4F6FA to 0xFF202124, 0xE61B1F28 to 0xFFFFFFFF).map { it.first.toInt() to it.second.toInt() }) {
-                val v = View(l).apply { background = l.look.panel(color, l.dp(26).toFloat(), app.backdrop.parts(l, ink, 5.5f), .12f) }
+                val v = View(l).apply { background = l.look.panel("FOLDER", color, l.dp(26).toFloat(), app.backdrop.parts(l, ink, 5.5f), .12f) }
                 l.root.addView(v, android.widget.FrameLayout.LayoutParams(w, h)); settle(); app.backdrop.away = true; val plain = chip(l.root, b); app.backdrop.away = false; until("the glass") { !chip(l.root, b).sameAs(plain) }
                 val now = chip(l.root, b); now.save("words-${"%08X".format(ink)}"); l.root.removeView(v)
                 for ((i, k) in all.withIndex()) {

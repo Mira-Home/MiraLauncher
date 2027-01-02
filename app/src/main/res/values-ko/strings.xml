@@ -562,6 +562,8 @@
     <string name="shape_pentagon">오각형</string>
     <string name="shape_heptagon">칠각형</string>
     <string name="shape_hexagon_tall">세로 육각형</string>
+    <string name="shape_polygon">다각형</string>
+    <string name="shape_star">별</string>
     <string name="shape_flower">꽃</string>
     <string name="shape_pebble">조약돌</string>
     <string name="shape_vessel">그릇</string>
@@ -1128,6 +1130,7 @@
     <string name="notification_settings">알림 설정</string>
     <string name="shape_custom">모서리마다 다르게</string>
     <string name="shape_cut">잘린 모서리</string>
+    <string name="shape_scoop">안쪽으로 둥글게</string>
     <string name="feed_own">기본 제공</string>
     <string name="example">예시</string>
     <string name="sample_notice">새 메시지</string>
@@ -1284,6 +1287,8 @@
     <string name="petals">꽃잎 크기</string>
     <string name="curve">끝부분 곡률</string>
     <string name="corner_size">모서리 크기</string>
+    <string name="shape_sides">변의 수</string>
+    <string name="shape_points">꼭짓점 수</string>
     <string name="shape_pack">아이콘 팩에 맞추기</string>
     <string name="pack_no_shape">이 팩의 아이콘에는 공통된 모양이 없으므로 기본 모양을 사용합니다.</string>
     <plurals name="n_sorted">

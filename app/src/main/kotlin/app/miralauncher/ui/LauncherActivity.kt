@@ -617,7 +617,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun dockBackground() {
         if (!::dock.isInitialized) return
-        val p = app.prefs; val at = dockAt; val back = look.dockPanel(at, app.backdrop.wallpaper.takeIf { Backdrop.shows(look.dock) })
+        val p = app.prefs; val at = dockAt; val back = look.dockPanel(at, look.pane("DOCK")?.takeIf { Backdrop.shows(look.dock) }?.let(app.backdrop::wallpaper))
         // The dock ends before the navigation bar, its background need not. Without space at its ends, it reaches the edges of the screen there too.
         val on = p[P.dockBehindBar] && p[P.searchBar] != "DOCK_BELOW"; val whole = on && p[P.dockPadW] == 0
         val l = if (if (at.stands) on && at == DockSide.LEFT else whole) insets.left else 0; val r = if (if (at.stands) on && at == DockSide.RIGHT else whole) insets.right else 0
@@ -815,18 +815,18 @@ class LauncherActivity : AppCompatActivity() {
     /** Behind glass, things are out of focus. Android has offered this since version 12. */
     private fun blurBehind() {
         if (android.os.Build.VERSION.SDK_INT < 31) return
-        val on = look.glass && folders.isNotEmpty() && !splitting; val back = if (held != null) focus else 0f
+        val pane = look.pane("FOLDER"); val on = pane != null && folders.isNotEmpty() && !splitting; val back = if (held != null) focus else 0f
         for (i in 0 until root.childCount) root.getChildAt(i).let { v ->
-            val r = dp(14) * maxOf(if (on && (v === home || v === drawer)) 1f else 0f, if (v is PopupMenu || v is Held) 0f else back)
+            val r = dp(14) * maxOf(if (on && (v === home || v === drawer)) pane!!.blur else 0f, if (v is PopupMenu || v is Held) 0f else back)
             if ((blurred[v] ?: 0f) != r) { blurred[v] = r; layer(v); root.invalidate() }
         }
-        window.setBackgroundBlurRadius((dp(28) * if (on || look.glass && (drawer.isOpen || search != null)) 1f else back).toInt())
+        window.setBackgroundBlurRadius((dp(28) * if (on) pane!!.blur else (if (search != null) look.pane("SEARCH") else if (drawer.isOpen) look.pane("DRAWER") else null)?.blur ?: back).toInt())
     }
 
     /** What lies behind an open folder loses its colours, so that the folder stands out. */
     private fun greyBehind() {
         val grey = folders.isNotEmpty() && app.prefs[P.folderGrey]
-        app.backdrop.dull = grey || look.glass && folders.isNotEmpty() && !splitting || held != null
+        app.backdrop.dull = grey || look.pane("FOLDER") != null && folders.isNotEmpty() && !splitting || held != null
         for (v in listOf(home, drawer)) { if (grey) greyed += v else greyed -= v; layer(v) }
     }
     /** Out of focus, the two halves would not be seen as such. */
@@ -911,7 +911,7 @@ class LauncherActivity : AppCompatActivity() {
     private var focusing: android.animation.ValueAnimator? = null
 
     private fun hold(v: View) {
-        if (android.os.Build.VERSION.SDK_INT < 31 || !look.glassy(look.popup)) return
+        if (android.os.Build.VERSION.SDK_INT < 31 || !look.glassy(look.popup, "POPUP")) return
         held?.letGo(); held = Held(v).also { root.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         app.backdrop.kept = v; greyBehind(); focusTo(1f, false)
     }

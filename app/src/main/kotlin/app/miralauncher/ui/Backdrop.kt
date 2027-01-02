@@ -27,6 +27,7 @@ import androidx.core.graphics.scale
 import app.miralauncher.App
 import app.miralauncher.icons.Cast
 import app.miralauncher.icons.Glass
+import app.miralauncher.icons.Pane
 import app.miralauncher.alive.Film
 import app.miralauncher.alive.Mirror
 import app.miralauncher.alive.MovingPaper
@@ -205,9 +206,9 @@ class Backdrop(private val app: App) {
     // ---- Drawing it -------------------------------------------------------------------------------------------------
 
     /** What is seen through a panel that lies right on the wallpaper. */
-    val wallpaper: Through = { c, v, b, round, _ -> under(c, v, b, round) }
+    fun wallpaper(pane: Pane = Pane.USUAL): Through = { c, v, b, round, _ -> under(c, v, b, round, pane) }
     /** And through one that lies above other parts of the home screen. What is written on it in [ink] stands out from all of it by at least [reads]. */
-    fun parts(l: LauncherActivity, ink: Int, reads: Float, arrow: Arrow? = null): Through = { c, v, b, round, shape -> over(c, v, b, round, shape, l.root, ink, reads, arrow) }
+    fun parts(l: LauncherActivity, ink: Int, reads: Float, pane: Pane = Pane.USUAL, arrow: Arrow? = null): Through = { c, v, b, round, shape -> over(c, v, b, round, shape, l.root, ink, reads, arrow, pane) }
     /** An arrow with its tip at ([x], [y]), which is [tall] and as wide on either side. It points down, or else up. */
     class Arrow(val x: Float, val y: Float, val tall: Float, val down: Boolean)
 
@@ -215,12 +216,12 @@ class Backdrop(private val app: App) {
      * And through one that lies on the wallpaper and has a lot written on it, such as a widget. It is like the one above, but as nothing else is behind
      * it, it can use the pictures there are. This way it costs next to nothing, however many there are.
      */
-    fun words(ink: Int, reads: Float): Through = { c, v, b, round, _ -> under(c, v, b, round, bound(ink, reads)) }
+    fun words(ink: Int, reads: Float, pane: Pane = Pane.USUAL): Through = { c, v, b, round, _ -> under(c, v, b, round, pane, bound(ink, reads)) }
 
     /** Draws what is seen through a panel that is part of [v], at [b] there, with these corners as [Glass.Frame] takes them. Whether it could. */
-    fun under(c: Canvas, v: View, b: RectF, round: FloatArray, words: Pair<Boolean, Float>? = null): Boolean {
+    fun under(c: Canvas, v: View, b: RectF, round: FloatArray, pane: Pane = Pane.USUAL, words: Pair<Boolean, Float>? = null): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept && words == null) return false
-        return (if (words == null) programs!!.panel else programs!!.words).draw(s, tone(s), at, v.dp(if (words == null) 16 else 22).toFloat(), v.dp(if (words == null) 30 else 48).toFloat()) { p ->
+        return (if (words == null) programs!!.panel else programs!!.words).draw(s, tone(s), at, v.dp(if (words == null) 16 else 22).toFloat(), v.dp(if (words == null) 30 else 48) * pane.bend, pane.blur) { p ->
             if (words != null) { setFloatUniform("dark", if (words.first) 1f else 0f); setFloatUniform("bound", words.second); setFloatUniform("only", 0f) }
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setFloatUniform("corners", round); val r = round.max()
             if (round.all { it == r }) c.drawRoundRect(b, r, r, p) else c.drawPath(Path().apply { addRoundRect(b, FloatArray(8) { round[it / 2] }, Path.Direction.CW) }, p)
@@ -228,10 +229,10 @@ class Backdrop(private val app: App) {
     }
 
     /** The same for something small in a shape of its own, which [key] tells from others. */
-    fun under(c: Canvas, v: View, b: RectF, shape: Path, key: Any): Boolean {
+    fun under(c: Canvas, v: View, b: RectF, shape: Path, key: Any, pane: Pane = Pane.USUAL): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept) return false
         val f = fields.get(key) ?: field(shape, b).also { fields.put(key, it) }
-        return programs!!.small.draw(s, tone(s), at, b.width() * .21f, b.width() * .39f) { p ->
+        return programs!!.small.draw(s, tone(s), at, b.width() * .21f, b.width() * .39f * pane.bend, pane.blur) { p ->
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setInputBuffer("field", BitmapShader(f, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }); c.drawPath(shape, p)
         }
     }
@@ -239,7 +240,7 @@ class Backdrop(private val app: App) {
     /** The same for a picture made of glass. */
     fun under(c: Canvas, v: View, b: RectF, cast: Cast): Boolean {
         val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33 || dull && v !== kept) return false
-        return programs!!.small.draw(s, tone(s), at, b.width() * .21f, b.width() * .39f) { p ->
+        return programs!!.small.draw(s, tone(s), at, b.width() * .21f, b.width() * .39f, 1f) { p ->
             setFloatUniform("box", b.left, b.top, b.right, b.bottom); setInputBuffer("field", BitmapShader(cast.field, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR })
             c.saveLayer(b, null); c.drawRect(b, p); c.drawBitmap(cast.mask, null, b, Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }); c.restore()
         }
@@ -252,14 +253,14 @@ class Backdrop(private val app: App) {
      * Paint laid on top would make everything pale. So this makes it only as bright, or as dark, as the words in [ink] need, and all colours stay what
      * they are. Towards the rim, where there are no words, the glass gets clearer and bends more.
      */
-    private fun over(c: Canvas, v: View, b: RectF, round: FloatArray, shape: Path, root: LauncherActivity.DragRoot, ink: Int, reads: Float, arrow: Arrow?): Boolean {
-        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33) return false
-        val k = fewer(RIM * v.resources.displayMetrics.density); val m = v.dp(24); val w = ceil((v.width + 2 * m) * k).toInt(); val h = ceil((v.height + 2 * m) * k).toInt(); val me = spot(v); val its = IntArray(2).also(root::getLocationOnScreen)
+    private fun over(c: Canvas, v: View, b: RectF, round: FloatArray, shape: Path, root: LauncherActivity.DragRoot, ink: Int, reads: Float, arrow: Arrow?, pane: Pane): Boolean {
+        val (s, at) = ready(c, v) ?: return false; if (Build.VERSION.SDK_INT < 33) return false; val wall = if (pane.blur < .5f) s.sharp else s.soft
+        val k = fewer(RIM * pane.blur * v.resources.displayMetrics.density); val m = v.dp(24); val w = ceil((v.width + 2 * m) * k).toInt(); val h = ceil((v.height + 2 * m) * k).toInt(); val me = spot(v); val its = IntArray(2).also(root::getLocationOnScreen)
         val own = layers.getOrPut(v) { Layers() } as Layers; val layer = own.all; layer.setPosition(0, 0, w, h); val to = layer.beginRecording(w, h)
         try {
             to.scale(k, k); to.translate(m.toFloat(), m.toFloat())
-            to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = tone(s); shader = BitmapShader(s.soft, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply {
-                setScale(s.sharp.width / s.soft.width.toFloat(), s.sharp.height / s.soft.height.toFloat()); postTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
+            to.drawPaint(Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = tone(s); shader = BitmapShader(wall, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(android.graphics.Matrix().apply {
+                setScale(s.sharp.width / wall.width.toFloat(), s.sharp.height / wall.height.toFloat()); postTranslate(-at[1], -at[2]); postScale(1 / at[0], 1 / at[0]) }) } })
             to.scale(1 / me[2], 1 / me[2]); to.translate(its[0] - me[0], its[1] - me[1]); root.behind(v, to, k)
         } finally { layer.endRecording() }
         val thick = programs!!.thick; bound(ink, reads).let { (dark, bound) -> thick.setFloatUniform("dark", if (dark) 1f else 0f); thick.setFloatUniform("bound", bound) }
@@ -267,8 +268,8 @@ class Backdrop(private val app: App) {
         // At an arrow, the rim turns within a few points of the screen, so there it is drawn twice as finely.
         for ((node, blur, rim) in listOf(Triple(own.middle, 13f, 0f), Triple(own.rim, RIM, 1f))) {
             val f = if (rim > 0 && arrow != null) minOf(2 * k, 1f) else k; val nw = ceil(w * f / k).toInt(); val nh = ceil(h * f / k).toInt()
-            node.setPosition(0, 0, nw, nh); node.beginRecording(nw, nh).run { scale(f / k, f / k); drawRenderNode(layer) }; node.endRecording(); val r = blur * f * v.resources.displayMetrics.density
-            thick.setFloatUniform("only", rim); thick.setFloatUniform("box", (b.left + m) * f, (b.top + m) * f, (b.right + m) * f, (b.bottom + m) * f); thick.setFloatUniform("corners", FloatArray(4) { round[it] * f }); thick.setFloatUniform("rim", v.dp(22) * f); thick.setFloatUniform("depth", v.dp(48) * f)
+            node.setPosition(0, 0, nw, nh); node.beginRecording(nw, nh).run { scale(f / k, f / k); drawRenderNode(layer) }; node.endRecording(); val r = (blur * pane.blur * f * v.resources.displayMetrics.density).coerceAtLeast(.1f)
+            thick.setFloatUniform("only", rim); thick.setFloatUniform("box", (b.left + m) * f, (b.top + m) * f, (b.right + m) * f, (b.bottom + m) * f); thick.setFloatUniform("corners", FloatArray(4) { round[it] * f }); thick.setFloatUniform("rim", v.dp(22) * f); thick.setFloatUniform("depth", v.dp(48) * f * pane.bend)
             thick.setFloatUniform("arrow", ((arrow?.x ?: 0f) + m) * f, ((arrow?.y ?: 0f) + m) * f, (arrow?.tall ?: 0f) * f, if (arrow?.down == true) 1f else -1f)
             node.setRenderEffect(RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(thick, "content"), RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP)))
             c.save(); c.scale(1 / f, 1 / f); c.drawRenderNode(node); c.restore()
@@ -294,15 +295,17 @@ class Backdrop(private val app: App) {
     private val programs by lazy { if (Build.VERSION.SDK_INT >= 33) Programs() else null }
 
     @RequiresApi(33) private class Lens(code: String, private val far: Boolean = false) {
-        private val program = RuntimeShader((if (far) PAPER.replace("rgb, much)", "rgb, much * .45)") else PAPER) + BEND + code); private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private var of: Seen? = null
-        fun draw(s: Seen, tone: ColorFilter?, at: FloatArray, rim: Float, depth: Float, how: RuntimeShader.(Paint) -> Unit): Boolean {
+        private val program = RuntimeShader((if (far) PAPER.replace("max(much,", "max(much * .45,") else PAPER) + BEND + code); private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private var of: Seen? = null
+        fun draw(s: Seen, tone: ColorFilter?, at: FloatArray, rim: Float, depth: Float, blur: Float, how: RuntimeShader.(Paint) -> Unit): Boolean {
             if (of !== s) {
                 fun input(b: Bitmap) = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
                 val soft = if (far) s.far else s.soft
                 // Behind words even the rim is a little out of focus: borders of the wallpaper that are bent there would look like stains.
-                program.setInputShader("sharp", if (far) input(s.soft).apply { setLocalMatrix(android.graphics.Matrix().apply { setScale(s.sharp.width / s.soft.width.toFloat(), s.sharp.height / s.soft.height.toFloat()) }) } else input(s.sharp)); program.setInputShader("soft", input(soft)); program.setFloatUniform("smaller", soft.width / s.sharp.width.toFloat(), soft.height / s.sharp.height.toFloat()); of = s
+                program.setInputShader("sharp", if (far) input(s.soft).apply { setLocalMatrix(android.graphics.Matrix().apply { setScale(s.sharp.width / s.soft.width.toFloat(), s.sharp.height / s.soft.height.toFloat()) }) } else input(s.sharp)); program.setInputShader("soft", input(soft)); program.setInputShader("veil", input(s.far)); program.setFloatUniform("less", s.far.width / s.sharp.width.toFloat(), s.far.height / s.sharp.height.toFloat()); program.setFloatUniform("smaller", soft.width / s.sharp.width.toFloat(), soft.height / s.sharp.height.toFloat()); of = s
             }
             program.setFloatUniform("place", at); program.setFloatUniform("rim", rim); program.setFloatUniform("depth", depth)
+            // Less than usual: some of it as it is. More: some of it as seen from a little further on either side, where it is furthest out of focus.
+            program.setFloatUniform("keen", (1 - blur).coerceAtLeast(0f)); program.setFloatUniform("haze", (blur - 1).coerceAtLeast(0f)); program.setFloatUniform("apart", (if (far) 12f else 3f) * android.content.res.Resources.getSystem().displayMetrics.density * at[0])
             paint.shader = program; paint.colorFilter = tone; program.how(paint); return true
         }
     }
@@ -373,9 +376,14 @@ class Backdrop(private val app: App) {
         """
         /** What is behind a point of the glass. [much]: how much in focus. */
         private const val PAPER = """
-            uniform shader sharp; uniform shader soft; uniform float2 smaller; uniform float3 place;
+            uniform shader sharp; uniform shader soft; uniform shader veil; uniform float2 smaller; uniform float2 less; uniform float3 place; uniform float keen; uniform float haze; uniform float apart;
             half3 behind(float2 p, half much) {
-                float2 at = p * place.x + place.yz; half3 blurred = soft.eval(at * smaller).rgb; return much > 0. ? mix(blurred, sharp.eval(at).rgb, much) : blurred;
+                float2 at = p * place.x + place.yz; half3 blurred = soft.eval(at * smaller).rgb;
+                if (haze > 0.) {
+                    float2 a = float2(apart, apart); float2 b = float2(apart, -apart);
+                    blurred = mix(blurred, (veil.eval((at + a) * less).rgb + veil.eval((at - a) * less).rgb + veil.eval((at + b) * less).rgb + veil.eval((at - b) * less).rgb) * .25, half(haze));
+                }
+                half clear = max(much, half(keen)); return clear > 0. ? mix(blurred, sharp.eval(at).rgb, clear) : blurred;
             }
         """
         private const val CONTENT = """

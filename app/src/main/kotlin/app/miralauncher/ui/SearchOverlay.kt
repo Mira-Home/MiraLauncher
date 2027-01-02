@@ -118,7 +118,7 @@ class SearchOverlay(private val l: LauncherActivity) : LinearLayout(l) {
         if (prefs[P.searchWindow]) {
             clipToPadding = false // the shadow of the window goes on under the bars
             setOnClickListener { l.closeSearch() }
-            panel.background = l.look.panel(bg, dp(prefs[P.searchRadius]).toFloat()); panel.elevation = dp(8).toFloat(); panel.isClickable = true; panel.clipToOutline = true
+            panel.background = l.look.panel("SEARCH", bg, dp(prefs[P.searchRadius]).toFloat()); panel.elevation = dp(8).toFloat(); panel.isClickable = true; panel.clipToOutline = true
             super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
         } else { setBackgroundColor(bg); super.addView(panel, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
         panel.addView(android.widget.FrameLayout(l).apply {

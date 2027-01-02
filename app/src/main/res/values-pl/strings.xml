@@ -562,6 +562,8 @@
     <string name="shape_pentagon">Pięciokąt</string>
     <string name="shape_heptagon">Siedmiokąt</string>
     <string name="shape_hexagon_tall">Sześciokąt pionowy</string>
+    <string name="shape_polygon">Wielokąt</string>
+    <string name="shape_star">Gwiazda</string>
     <string name="shape_flower">Kwiat</string>
     <string name="shape_pebble">Kamyk</string>
     <string name="shape_vessel">Naczynie</string>
@@ -1188,6 +1190,7 @@
     <string name="notification_settings">Ustawienia powiadomień</string>
     <string name="shape_custom">Każdy róg inaczej</string>
     <string name="shape_cut">Ścięty</string>
+    <string name="shape_scoop">Zakrzywiony do środka</string>
     <string name="feed_own">Wbudowany</string>
     <string name="example">Przykład</string>
     <string name="sample_notice">Nowa wiadomość</string>
@@ -1347,6 +1350,8 @@
     <string name="petals">Rozmiar płatków</string>
     <string name="curve">Krzywizna końców</string>
     <string name="corner_size">Rozmiar rogów</string>
+    <string name="shape_sides">Boki</string>
+    <string name="shape_points">Ramiona</string>
     <string name="shape_pack">Jak w pakiecie ikon</string>
     <string name="pack_no_shape">Ikony w tym pakiecie nie mają wspólnego kształtu, więc używany jest kształt domyślny.</string>
     <plurals name="n_sorted">

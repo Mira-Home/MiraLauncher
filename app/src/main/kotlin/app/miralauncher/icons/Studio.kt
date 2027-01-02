@@ -29,13 +29,13 @@ object Studio {
         val tile: String, val tileColor: Int, val tiles: List<Int>, val glass: Boolean, val dense: Int, val ink: String, val inkColor: Int, val lines: Boolean, val line: Int, val size: Int,
         val relief: String, val depth: Int, val edge: String, val edgeWidth: Int, val edgeColor: Int,
         val texture: String, val textureOn: String, val grain: Int, val strength: Int, val filter: String, val filterOn: String, val much: Int,
-        /** The main colour of the wallpaper, where the symbol lies right on that. */ val behind: Int? = null,
+        /** The main colour of the wallpaper, where the symbol lies right on that. */ val behind: Int? = null, /** What its glass is like. */ val pane: Pane = Pane.USUAL,
     )
     fun design(get: (Pref<*>) -> Any): Design {
         fun s(p: Pref<String>) = get(p) as String
         fun i(p: Pref<Int>) = get(p) as Int
         return Design(s(P.studioTile), i(P.iconTile), P.iconTiles.map(::i), get(P.studioGlass) as Boolean, i(P.studioDense), s(P.studioInk), i(P.iconGlyph), get(P.studioLines) as Boolean, i(P.studioLine), i(P.studioSize), s(P.studioRelief), i(P.studioDepth),
-            s(P.studioEdge), i(P.studioEdgeWidth), i(P.studioEdgeColor), s(P.studioTexture), s(P.studioTextureOn), i(P.studioGrain), i(P.studioStrength), s(P.studioFilter), s(P.studioFilterOn), i(P.studioMuch))
+            s(P.studioEdge), i(P.studioEdgeWidth), i(P.studioEdgeColor), s(P.studioTexture), s(P.studioTextureOn), i(P.studioGrain), i(P.studioStrength), s(P.studioFilter), s(P.studioFilterOn), i(P.studioMuch), pane = Pane(blur = i(P.studioBlur) / 50f, bend = i(P.studioBend) / 50f, shine = i(P.studioShine) / 50f))
     }
 
     /** What there is to choose from. KEEP: the icon as it is, with only a texture, a filter and an edge. SAME: the background it has. DEEP and PALE: a dark and a light tone of the icon's own colour. */
@@ -81,7 +81,7 @@ object Studio {
         if (glassy(d) && d.relief == "FLAT") shade(c, symbols, w * .02f, 0f, w * .012f, 0x40000000, shape)
         c.drawBitmap(symbols, 0f, 0f, null)
         if (d.relief == "RAISED" || d.relief == "CARVED") relief(b, FloatArray(front.size) { Color.alpha(front[it]) / 255f }, ground, bare, d.relief == "RAISED", d.depth / 100f)
-        if (glassy(d)) Glass.edge(c, shape, android.graphics.RectF(0f, 0f, w.toFloat(), h.toFloat()), w.toFloat())
+        if (glassy(d)) Glass.lit(d.pane.shine) { Glass.edge(c, shape, android.graphics.RectF(0f, 0f, w.toFloat(), h.toFloat()), w.toFloat(), it) }
         edge(b, shape, d, if (look.tileFiltered || look.symbolFiltered) look.filter else { x -> x }, when { d.edgeColor != 0 -> d.edgeColor; d.ink == "TILE" -> tone(tile, if (ColorUtils.calculateLuminance(tile or Color.BLACK) > .3) .3f else .75f, 1f); keeps -> lifted(main); else -> alone })
         return b
     }

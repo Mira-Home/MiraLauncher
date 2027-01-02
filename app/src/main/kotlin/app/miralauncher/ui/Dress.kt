@@ -356,9 +356,8 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
         fun of(c: Context, look: Look, style: String, behind: ((Int) -> Through)? = null): Dress? {
             if (style != THEME && !glassy(style)) return null
             val app = App.of(c); val r = c.dp(app.prefs[P.widgetRadius]).toFloat()
-            // Themes choose the folders' colour so that names on it can be read. Where that is as good as nothing, the menus' takes its place.
-            val plain = if (Color.alpha(look.folder) > 40) look.folder else look.popup
-            val glass = glassy(style) || look.glassy(plain); val from = if (glassy(style)) look.thick(plain, clear = true) else look.thick(plain)
+            val pane = look.pane("CARD"); val plain = look.card
+            val glass = glassy(style) || look.glassy(plain, "CARD"); val from = if (glassy(style)) look.thick(plain, clear = true) else look.thick(plain, name = "CARD")
             val paper = look.seen(Color.TRANSPARENT) or Color.BLACK
             fun on(x: Int) = ColorUtils.compositeColors(x, paper)
             // As much of the wallpaper as words allow, should all of it be seen the way it is.
@@ -368,8 +367,8 @@ class Dress(internal val ground: Int, private val ink: Int, private val accent: 
             val home = look.desktop(c).color
             // To go with the theme is to go with its icons.
             val pictures = when (if (style == THEME) app.prefs[P.iconStyle] else style) { "LIQUID", "GLASS" -> false; "GLASS_COLOR" -> true; else -> null }
-            return Dress(ground, ink, accent, paper, home, color.takeIf { !glass }, if (style == THEME) palette(accent) else null, pictures, behind != null, listOf(style, pictures, color, paper, home, if (glass) 0 else ground, ink, accent, r, glass)) {
-                if (glass) IconStyle.Panel(color, FloatArray(8) { r }, c.dp(54).toFloat(), through = behind?.invoke(ink), thin = THIN) else look.panel(color, r)
+            return Dress(ground, ink, accent, paper, home, color.takeIf { !glass }, if (style == THEME) palette(accent) else null, pictures, behind != null, listOf(style, pictures, color, paper, home, if (glass) 0 else ground, ink, accent, r, glass, pane, look.border("CARD", color))) {
+                if (glass) look.bordered("CARD", color, FloatArray(8) { r }, IconStyle.Panel(color, FloatArray(8) { r }, c.dp(54).toFloat(), through = behind?.invoke(ink), thin = THIN, shine = pane?.shine ?: 1f)) else look.panel("CARD", color, r)
             }
         }
         /** Pictures that only the graphics chip has cannot be drawn elsewhere. */

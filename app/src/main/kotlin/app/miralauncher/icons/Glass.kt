@@ -20,6 +20,16 @@ import kotlin.math.min
 /** Draws what is seen through a piece of glass: on what, for which view, where in it, how round its corners are and in which shape. Whether it could. */
 typealias Through = (Canvas, android.view.View, RectF, FloatArray, Path) -> Boolean
 
+/** What a piece of glass is like: see [app.miralauncher.model.P.GlassOf]. For [blur], [bend] and [shine], 1 is usual, 0 is none and 2 is the most. */
+data class Pane(val kind: String = "COLOR", /** From 0 to 1, or null: as the colour has it. */ val clear: Float? = null, val blur: Float = 1f, val bend: Float = 1f, val shine: Float = 1f) {
+    /** The colour of a piece that is meant to be of this [color]. */
+    fun tint(color: Int): Int = (clear ?: .65f).let { see -> when (kind) {
+        "CLEAR" -> alpha(Color.WHITE, (1 - see) * .55f); "SMOKY" -> alpha(0xFF12131A.toInt(), .12f + (1 - see) * .75f); else -> if (clear == null) color else alpha(color, (1 - see) * .9f)
+    } }
+    private fun alpha(c: Int, a: Float) = (c and 0xFFFFFF) or ((a * 255 + .5f).toInt().coerceIn(1, 255) shl 24)
+    companion object { val USUAL = Pane() }
+}
+
 /**
  * The light on the edge of a piece of glass. Its rim is rounded, so each part of it faces another way: what faces the light, up and to the left, is
  * the brightest, light that has passed through gathers on the opposite side, and the rest has only a thin line. Worked out from where the rim faces
@@ -41,6 +51,8 @@ object Glass {
         val a = 1 - (1 - dark) * (1 - bright); if (a < .004f) return 0
         val v = (255 * bright / a).toInt().coerceIn(0, 255); return Color.argb((255 * a).toInt().coerceIn(0, 255), v, v, v)
     }
+    /** Draws light as strong as it is to be: more than the usual is the same once more on top. */
+    inline fun lit(shine: Float, alpha: Int = 255, draw: (Int) -> Unit) { var left = shine; while (left > .01f) { draw((alpha * min(left, 1f)).toInt()); left -= 1f } }
     /** How far in from the edge there is any light. */
     private fun reach(u: Float) = ceil(12 * u).toInt()
 
@@ -121,9 +133,9 @@ object Glass {
      * The light on a panel with these corners: top left, top right, bottom right, bottom left. The sides between them are the same all along,
      * so it is enough to work out the corners and to stretch what is between.
      */
-    class Frame(private val round: FloatArray, private val u: Float) {
+    class Frame(private val round: FloatArray, private val u: Float, /** As in [Pane]. */ private val shine: Float = 1f) {
         private var of: Pair<Int, Int>? = null; private var picture: Bitmap? = null; private var cut = 0; private val paint = Paint(); private val from = Rect(); private val to = RectF()
-        var alpha: Int by paint::alpha
+        var alpha = 255
 
         private fun make(w: Int, h: Int): Bitmap {
             cut = min(max(ceil(round.max()).toInt(), reach(u)) + 1, min(w, h) / 2).coerceAtLeast(1); val mw = min(w, 2 * cut + 1); val mh = min(h, 2 * cut + 1)
@@ -139,7 +151,8 @@ object Glass {
             return Bitmap.createBitmap(px, mw, mh, Bitmap.Config.ARGB_8888)
         }
 
-        fun draw(c: Canvas, b: RectF) {
+        fun draw(c: Canvas, b: RectF) = lit(shine, alpha) { a -> paint.alpha = a; once(c, b) }
+        private fun once(c: Canvas, b: RectF) {
             val w = b.width().toInt(); val h = b.height().toInt(); if (w <= 0 || h <= 0) return
             val p = picture?.takeIf { of == w to h } ?: make(w, h).also { picture = it; of = w to h }
             val xs = parts(p.width, w); val ys = parts(p.height, h)

@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.core.view.doOnPreDraw
+import app.miralauncher.icons.Pane
 import app.miralauncher.R
 import app.miralauncher.model.Group
 import app.miralauncher.model.Item
@@ -85,7 +86,7 @@ class FolderWindow(
         panel.isClickable = true
         panel.setPadding(dp(12), dp(12), dp(12), dp(12))
         if (split) { band = Band(l, prefs, color, ink); rift = was?.rift ?: l.rift ?: Rift.of(anchor?.takeIf { it.isAttachedToWindow }?.let(l::boundsInRoot), l.insets.top, l.insets.top + h, dp(4)) }
-        else if (card) setBackgroundColor(0x66000000); if (split) Unit else if (immersive && !card) setBackgroundColor(color) else { panel.background = look.panel(color, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l, ink, 5f), .15f); if (look.glassy(color)) panel.elevation = dp(20).toFloat() else if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
+        else if (card) setBackgroundColor(0x66000000); if (split) Unit else if (immersive && !card) setBackgroundColor(color) else { panel.background = look.panel("FOLDER", color, dp(prefs[P.folderRadius]).toFloat(), l.app.backdrop.parts(l, ink, 5f, look.pane("FOLDER") ?: Pane.USUAL), .15f); if (look.glassy(color)) panel.elevation = dp(20).toFloat() else if (prefs[P.folderShadow]) panel.elevation = dp(8).toFloat() }
         var heading: View? = null; var headingSize: LinearLayout.LayoutParams? = null
         if (prefs[P.folderTitle]) {
         val name = TextField(l).apply {

@@ -29,6 +29,7 @@ import android.widget.Toast
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import app.miralauncher.icons.Pane
 import app.miralauncher.App
 import app.miralauncher.R
 import app.miralauncher.model.Box
@@ -112,7 +113,7 @@ class Widgets(private val l: LauncherActivity) {
         val info = if (item.widgetId >= 0) manager.getAppWidgetInfo(item.widgetId) else null
         if (info == null) return placeholder(item)
         // On a card of Mira's page it goes with that. The user may have a look for this one alone.
-        val dress = if (item.container == 0L) null else Dress.of(l, l.look, item.look ?: l.app.prefs[P.widgetStyle]) { ink -> l.app.backdrop.words(ink, Dress.READS) }
+        val dress = if (item.container == 0L) null else Dress.of(l, l.look, item.look ?: l.app.prefs[P.widgetStyle]) { ink -> l.app.backdrop.words(ink, Dress.READS, l.look.pane("CARD") ?: Pane.USUAL) }
         // It is easier to get one anew than to take off everything that another look has changed.
         if (views[item.widgetId]?.let { it.dress?.key != dress?.key || it.dark != dark } == true) views.remove(item.widgetId)
         val v = views.getOrPut(item.widgetId) { host.createView(context, item.widgetId, info) as HostView }

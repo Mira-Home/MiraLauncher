@@ -73,7 +73,7 @@ object ThemeFile {
     val keys: Set<String> = ThemeWords.byKey.keys
 
     /** The look as it is now. */
-    fun current(app: App, name: String) = Theme(name, "", P.all.filter { it.key in keys }.associate { it.key to app.prefs[it] }, pack = app.prefs[P.iconPack].let { Pack(it, IconPack.installed(app)[it] ?: it) })
+    fun current(app: App, name: String) = Theme(name, "", P.all.filter { it.key in keys }.filter { it.key !in ThemeWords.habits || app.prefs.has(it) }.associate { it.key to app.prefs[it] }, pack = app.prefs[P.iconPack].let { Pack(it, IconPack.installed(app)[it] ?: it) })
 
     fun looksLike(b: ByteArray) = if (NovaReader.isZip(b)) try { entries(b, want = ::main).isNotEmpty() } catch (_: IOException) { false } catch (_: IllegalArgumentException) { false } else bare(b)
 
@@ -130,7 +130,7 @@ object ThemeFile {
         val name = ThemeWords.text(context, doc, "name"); val author = doc.optString("author")
         fun colours(o: JSONObject) = o.optJSONObject("palette")?.let { p -> p.keys().asSequence().mapNotNull { k -> ThemeWords.color(p.optString(k))?.let { k to it } }.toMap() }.orEmpty()
         val palette = colours(doc); val base = doc.optJSONObject("look") ?: JSONObject()
-        val rest = if (doc.optString("everythingElse") == "default") P.all.filter { it.key in keys }.associate { it.key to it.default } else emptyMap()
+        val rest = if (doc.optString("everythingElse") == "default") P.all.filter { it.key in keys && it.key !in ThemeWords.habits }.associate { it.key to it.default } else emptyMap()
         fun odd(o: JSONObject, known: Set<String>, where: String = "") = o.keys().asSequence().filter { it !in known }.map { where + ThemeWords.like(it, known) }.toList() +
             o.optJSONObject("palette")?.let { p -> p.keys().asSequence().filter { ThemeWords.color(p.optString(it)) == null }.map { "${where}palette.$it: ${p.opt(it)}" }.toList() }.orEmpty()
         val odd = odd(doc, KNOWN); val ids = hashSetOf("")
@@ -193,7 +193,7 @@ object ThemeFile {
     fun of(t: Theme, id: String, version: String = "1", file: String? = null): ThemeSet {
         val plain = P.all.filter { it.key in keys }
         // A whole look is told by what is unlike Mira's own, which is far less to read. One saved by an older Mira lacks what came later.
-        val whole = plain.count { it.key in t.settings } > plain.size * 3 / 4; val said = if (whole) t.settings - plain.filter { t.settings[it.key] == it.default }.map { it.key }.toSet() else t.settings
+        val whole = plain.count { it.key in t.settings } > plain.size * 3 / 4; val said = if (whole) t.settings - plain.filter { it.key !in ThemeWords.habits && t.settings[it.key] == it.default }.map { it.key }.toSet() else t.settings
         val palette = ThemeWords.palette(said); val (paper, own) = hanging(t, "wallpaper", emptyMap()); val (dark, theirs) = dark(t, "wallpaper-dark", palette, own)
         val doc = JSONObject().put("help", HELP).put("format", FORMAT).put("id", id).put("name", t.name).put("author", t.author).put("version", version)
         if (paper != NONE) doc.put("wallpaper", paper)

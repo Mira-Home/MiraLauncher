@@ -76,9 +76,9 @@ enum class MenuEntry(@StringRes val label: Int, @DrawableRes val symbol: Int, @S
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility", "RtlHardcoded")
 class PopupMenu(c: Context, private val look: Look, private val ground: Int?, rows: List<MenuRow>, room: Int, private val close: () -> Unit) : FrameLayout(c) {
-    private val bg = look.thick(look.popup, ground)
+    private val bg = look.thick(look.popup, ground, "POPUP")
     private val ink = Look.textOn(look.seen(bg, ground))
-    private val glassy = look.glassy(bg)
+    private val glassy = look.glassy(bg, "POPUP")
     /** What the words are on: the background as it is seen. */
     private val seen = (if (glassy) (c as? LauncherActivity)?.app?.backdrop?.through(look.seen(Color.TRANSPARENT, ground), ink, READS) else null)
         ?.let { ColorUtils.compositeColors(ColorUtils.setAlphaComponent(bg, (Color.alpha(bg) * THIN).toInt()), it) } ?: look.seen(bg, ground)
@@ -95,6 +95,7 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
     private val round = radius.toFloat()
     /** The menu and its arrow, in one piece: with one background, one line around it and one shadow. */
     private val shape = Path()
+    private val border = look.border("POPUP", bg)
     /** Where the line runs: half its width inside the edge. Cutting a wider one off with a clip leaves steps on Android 13 and newer. */
     private val line = Path()
     private val body = RectF()
@@ -225,14 +226,14 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
     private fun draft(w: Int, h: Int) {
         val b = beak.toFloat()
         body.set(0f, b, w.toFloat(), b + h)
-        for ((p, d) in listOf(shape to 0f, line to dp(1) / 2f)) {
+        for ((p, d) in listOf(shape to 0f, line to (border?.first ?: dp(1)) / 2f)) {
             val r = maxOf(round - d, 0f)
             p.reset(); p.addRoundRect(RectF(body).apply { inset(d, d) }, r, r, Path.Direction.CW)
             if (beakX >= 0) p.op(arrow(h, d), Path.Op.UNION)
         }
         // Up to where the light of the edge reaches, and as far to the sides as the arrow makes a difference.
         val arrow = if (glassy && beakX >= 0) (beak + flare + dp(3)).let { x -> (if (below) 0f to b + dp(12) else h + b - dp(12) to h + 2 * b).let { (y0, y1) -> RectF((beakX - x).toInt().toFloat(), y0, (beakX + x).toInt().toFloat(), y1) } } else null
-        glass = if (glassy) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape, (context as? LauncherActivity)?.let { it.app.backdrop.parts(it, ink, READS, arrow?.let { Backdrop.Arrow(beakX, if (below) 0f else h + 2 * b, b, !below) }) }, THIN).apply {
+        glass = if (glassy) IconStyle.Panel(bg, FloatArray(8) { round }, dp(54).toFloat(), shape, (context as? LauncherActivity)?.let { it.app.backdrop.parts(it, ink, READS, look.pane("POPUP")!!, arrow?.let { Backdrop.Arrow(beakX, if (below) 0f else h + 2 * b, b, !below) }) }, THIN, look.pane("POPUP")!!.shine).apply {
             part = body; this.arrow = arrow; view = this@PopupMenu; setBounds(0, 0, w, h + 2 * beak) } else null
     }
 
@@ -257,8 +258,8 @@ class PopupMenu(c: Context, private val look: Look, private val ground: Int?, ro
 
     /** The line goes on top of everything, and all the way around: a shadow alone does not show on a dark background. */
     override fun dispatchDraw(c: Canvas) {
-        super.dispatchDraw(c); if (glassy) return
-        paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1).toFloat(); paint.color = ColorUtils.setAlphaComponent(ink, 38)
+        super.dispatchDraw(c); if (glassy && border == null) return
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = (border?.first ?: dp(1)).toFloat(); paint.color = border?.second ?: ColorUtils.setAlphaComponent(ink, 38)
         c.drawPath(line, paint)
     }
 

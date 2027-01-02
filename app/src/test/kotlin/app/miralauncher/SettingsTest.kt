@@ -263,7 +263,9 @@ class SettingsTest {
     @Test fun everyIconShapeFillsItsSquare() {
         val all = Bitmap.createBitmap(110 * Shapes.names.size, 110, Bitmap.Config.ARGB_8888); val c = Canvas(all).apply { drawColor(-1) }
         Shapes.names.forEachIndexed { i, name ->
-            val path = app.miralauncher.icons.IconShapes.path(name, 100f); val r = android.graphics.RectF(); @Suppress("DEPRECATION") path.computeBounds(r, true)
+            val path = app.miralauncher.icons.IconShapes.path(name, 100f); val at = path.approximate(.05f)
+            // The line itself: the bounds also count points that only bend it.
+            val r = android.graphics.RectF(at[1], at[2], at[1], at[2]); for (k in at.indices step 3) r.union(at[k + 1], at[k + 2])
             assertTrue("$name $r", r.left >= -1 && r.top >= -1 && r.right <= 101 && r.bottom <= 101 && r.width() > 80 && r.height() > 80)
             path.offset(110f * i + 5, 5f); c.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG))
         }

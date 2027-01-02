@@ -562,6 +562,8 @@
     <string name="shape_pentagon">Beşgen</string>
     <string name="shape_heptagon">Yedigen</string>
     <string name="shape_hexagon_tall">Dik altıgen</string>
+    <string name="shape_polygon">Çokgen</string>
+    <string name="shape_star">Yıldız</string>
     <string name="shape_flower">Çiçek</string>
     <string name="shape_pebble">Çakıl taşı</string>
     <string name="shape_vessel">Kap</string>
@@ -1148,6 +1150,7 @@
     <string name="notification_settings">Bildirim ayarları</string>
     <string name="shape_custom">Her köşe ayrı</string>
     <string name="shape_cut">Kesik</string>
+    <string name="shape_scoop">İçe kavisli</string>
     <string name="feed_own">Yerleşik</string>
     <string name="example">Örnek</string>
     <string name="sample_notice">Yeni mesaj</string>
@@ -1305,6 +1308,8 @@
     <string name="petals">Yaprak boyutu</string>
     <string name="curve">Uç eğriliği</string>
     <string name="corner_size">Köşe boyutu</string>
+    <string name="shape_sides">Kenarlar</string>
+    <string name="shape_points">Uçlar</string>
     <string name="shape_pack">Simge paketine uydur</string>
     <string name="pack_no_shape">Bu paketteki simgelerin ortak bir şekli yok, bu yüzden varsayılan şekil kullanılıyor.</string>
     <plurals name="n_sorted">

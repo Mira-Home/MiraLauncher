@@ -764,11 +764,11 @@ class Icons(private val app: App) {
         val colors = when (style) { THEMED -> tones(); "GLYPH" -> IconStyle.same("colours") { IconStyle.flat(b, { p[it] }, p[P.iconManyTiles]) }; else -> null }
         if (style.startsWith(STUDIO)) {
             val look = (design?.takeIf { style != STUDIO } ?: Studio.design { p[it] }).let { d -> if (d.tile == "NONE") d.copy(behind = Wall.main(app)) else d }; val paper = if (look.texture == "WALLPAPER") Paper.now else null
-            return once(b, layers, glyph, path, "$look ${paper?.id}") { IconStyle.studio(b, layers, glyph, path, look, paper?.picture) }.also { if (Studio.glassy(look)) panes[it] = Pane(name, path, Studio.clear(look)) }
+            return once(b, layers, glyph, path, "$look ${paper?.id}") { IconStyle.studio(b, layers, glyph, path, look, paper?.picture) }.also { if (Studio.glassy(look)) panes[it] = Piece(name, path, Studio.clear(look), look.pane) }
         }
         return once(b, layers, glyph, path, "$style $colors") {
             if (colors != null) IconStyle.glyph(b, layers, glyph, path, colors.first, colors.second, SHADED, flat = style == "GLYPH") else IconStyle.glass(b, layers, glyph, path, style)
-        }.also { if (colors == null) panes[it] = Pane(name, path, style == "LIQUID") }
+        }.also { if (colors == null) panes[it] = Piece(name, path, style == "LIQUID") }
     }
 
     private val styles by lazy { Kept(java.io.File(app.cacheDir, "styles"), size, KEPT) }
@@ -797,16 +797,16 @@ class Icons(private val app: App) {
     @androidx.annotation.VisibleForTesting internal fun written() { waits.acquire(WAIT); waits.release(WAIT) }
 
     /** The piece of glass that an icon is on. [name] is the same for all in the same shape. [clear]: with white on it, and nothing but what is behind it for that to stand out from. */
-    class Pane(val name: String, val shape: android.graphics.Path, val clear: Boolean)
-    private val panes: MutableMap<Bitmap, Pane> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
-    fun pane(b: Bitmap): Pane? = panes[b]
+    class Piece(val name: String, val shape: android.graphics.Path, val clear: Boolean, val pane: Pane = Pane.USUAL)
+    private val panes: MutableMap<Bitmap, Piece> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
+    fun pane(b: Bitmap): Piece? = panes[b]
 
     private val covers = android.util.LruCache<String, Bitmap>(4)
     /**
      * The shape of [pane] as a picture to be drawn in any colour, for an icon of [w] by [h]. All icons in that shape share it. Android would work out the edge
      * of a shape anew for each icon and each frame, which took longer than everything else in the app drawer together.
      */
-    fun cover(pane: Pane, w: Int, h: Int): Bitmap = "${pane.name} $w $h".let { key ->
+    fun cover(pane: Piece, w: Int, h: Int): Bitmap = "${pane.name} $w $h".let { key ->
         covers[key] ?: createBitmap(w, h, Bitmap.Config.ALPHA_8).also { Canvas(it).drawPath(pane.shape, Paint(Paint.ANTI_ALIAS_FLAG)); it.setHasMipMap(true); covers.put(key, it) }
     }
 

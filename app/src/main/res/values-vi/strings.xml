@@ -562,6 +562,8 @@
     <string name="shape_pentagon">Hình ngũ giác</string>
     <string name="shape_heptagon">Hình thất giác</string>
     <string name="shape_hexagon_tall">Lục giác đứng</string>
+    <string name="shape_polygon">Đa giác</string>
+    <string name="shape_star">Ngôi sao</string>
     <string name="shape_flower">Bông hoa</string>
     <string name="shape_pebble">Hòn sỏi</string>
     <string name="shape_vessel">Chiếc bình</string>
@@ -1128,6 +1130,7 @@
     <string name="notification_settings">Cài đặt thông báo</string>
     <string name="shape_custom">Mỗi góc một kiểu</string>
     <string name="shape_cut">Cắt</string>
+    <string name="shape_scoop">Cong vào trong</string>
     <string name="feed_own">Tích hợp sẵn</string>
     <string name="example">Ví dụ</string>
     <string name="sample_notice">Tin nhắn mới</string>
@@ -1284,6 +1287,8 @@
     <string name="petals">Kích thước cánh hoa</string>
     <string name="curve">Độ cong ở đầu</string>
     <string name="corner_size">Kích thước góc</string>
+    <string name="shape_sides">Số cạnh</string>
+    <string name="shape_points">Số cánh</string>
     <string name="shape_pack">Theo gói biểu tượng</string>
     <string name="pack_no_shape">Các biểu tượng trong gói này không có hình dạng chung nên hình dạng mặc định được dùng.</string>
     <plurals name="n_sorted">

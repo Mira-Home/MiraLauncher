@@ -536,12 +536,12 @@ object IconStyle {
      * A panel of glass, with rounded corners or in a [shape] of its own. If [through] can draw what is behind it so that words on it can be read,
      * it needs less colour of its own: only as much as [thin] says.
      */
-    class Panel(private val color: Int, private val radii: FloatArray, private val size: Float, private val shape: Path? = null, private val through: Through? = null, private val thin: Float = 1f) : android.graphics.drawable.Drawable() {
+    class Panel(private val color: Int, private val radii: FloatArray, private val size: Float, private val shape: Path? = null, private val through: Through? = null, private val thin: Float = 1f, /** As in [Pane]. */ private val shine: Float = 1f) : android.graphics.drawable.Drawable() {
         private val path = Path(); private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = this@Panel.color }; private val sheen = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val round = FloatArray(4) { radii[it * 2] }; private val light = Glass.Frame(round, size / 54)
+        private val round = FloatArray(4) { radii[it * 2] }; private val light = Glass.Frame(round, size / 54, shine)
         override fun onBoundsChange(b: android.graphics.Rect) {
             if (shape != null) path.set(shape) else { path.reset(); path.addRoundRect(RectF(b), radii, Path.Direction.CW) }
-            sheen.shader = LinearGradient(b.left.toFloat(), b.top.toFloat(), b.left + b.width() * .4f, b.bottom.toFloat(), 0x24FFFFFF, 0x05FFFFFF, Shader.TileMode.CLAMP)
+            sheen.shader = LinearGradient(b.left.toFloat(), b.top.toFloat(), b.left + b.width() * .4f, b.bottom.toFloat(), white(0x24), white(0x05), Shader.TileMode.CLAMP)
         }
         override fun draw(c: Canvas) {
             val b = RectF(bounds); val body = if (part != null) RectF(part) else b; val seen = through != null && whole && on()?.let { through(c, it, body, round, path) } == true
@@ -549,8 +549,9 @@ object IconStyle {
             fill.alpha = (Color.alpha(color) * if (seen) thin else 1f).toInt().let { if (whole) it else it * light.alpha / 255 }
             c.drawPath(path, fill); c.drawPath(path, sheen); val a = arrow ?: return light.draw(c, body)
             // The light goes around the arrow, and not between that and the rest.
-            c.save(); c.clipOutRect(a); light.draw(c, body); c.restore(); Glass.edge(c, path, a, size, light.alpha, narrow = true)
+            c.save(); c.clipOutRect(a); light.draw(c, body); c.restore(); Glass.lit(shine, light.alpha) { Glass.edge(c, path, a, size, it, narrow = true) }
         }
+        private fun white(a: Int) = Color.argb((a * shine).toInt(), 255, 255, 255)
         private val whole get() = light.alpha == 255
         /** Whether nothing that is under it is seen as it is, not even its own shadow. */
         private var solid = false

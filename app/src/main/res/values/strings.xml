@@ -690,6 +690,8 @@
     <string name="shape_pentagon">Pentagon</string>
     <string name="shape_heptagon">Heptagon</string>
     <string name="shape_hexagon_tall">Hexagon, upright</string>
+    <string name="shape_polygon">Polygon</string>
+    <string name="shape_star">Star</string>
     <string name="shape_flower">Flower</string>
     <string name="shape_pebble">Pebble</string>
     <!-- Three stacked bars, wavy at the sides -->
@@ -1336,6 +1338,7 @@
     <string name="notification_settings">Notification settings</string>
     <string name="shape_custom">Each corner its own way</string>
     <string name="shape_cut">Cut off</string>
+    <string name="shape_scoop">Curved inward</string>
     <!-- One of the feed providers: the page that Mira has itself -->
     <string name="feed_own">Built-in</string>
     <!-- The name under an icon that shows what a setting does and belongs to no app -->
@@ -1518,6 +1521,8 @@
     <string name="petals">Petal size</string>
     <string name="curve">End curves</string>
     <string name="corner_size">Corner size</string>
+    <string name="shape_sides">Sides</string>
+    <string name="shape_points">Points</string>
     <string name="shape_pack">Match the icon pack</string>
     <string name="pack_no_shape">The icons in this pack do not share one shape, so the default shape is used.</string>
     <plurals name="n_sorted">

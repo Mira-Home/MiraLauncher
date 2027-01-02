@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.widget.TextView
@@ -483,11 +484,45 @@ class IconTest {
                 c.drawPath(IconShapes.path(s, 100f).apply { offset(110f * n + 5, 110f * row * 2 + 5) }, Paint(Paint.ANTI_ALIAS_FLAG)); area(s)
             }
             c.drawPath(IconShapes.path(usual, 100f).apply { offset(110f * n + 5, 115f) }, Paint(Paint.ANTI_ALIAS_FLAG))
-            assertTrue("$name: more of it leaves less of the square: $sizes", sizes[0] > sizes[1] + 100)
+            // Those with a number of points are made to fill their square again once they are rounded, so they only look different.
+            if (name == "STAR" || name == "POLYGON") assertTrue("$name: ${apart("$name:${d.low}", "$name:${d.high}")}", apart("$name:${d.low}", "$name:${d.high}") > 100)
+            else assertTrue("$name: more of it leaves less of the square: $sizes", sizes[0] > sizes[1] + 100)
         }
         System.getenv("PICTURES")?.let { File(it, "dials.png").outputStream().use { o -> sheet.compress(Bitmap.CompressFormat.PNG, 100, o) } }
         app.prefs[P.iconShape] = "ROUNDED"; app.prefs[P.iconDials.getValue("ROUNDED")] = 40; app.prefs[P.folderIconShape] = "ROUNDED"
         assertEquals("ROUNDED:40", app.prefs.shape(P.iconShape)); assertEquals("folders have their own", "ROUNDED", app.prefs.shape(P.folderIconShape))
+    }
+
+    /** As a picture of 100 by 100: whether each point is in the shape. */
+    private fun inside(shape: String) = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).let { b -> Canvas(b).drawPath(IconShapes.path(shape, 100f), Paint(Paint.ANTI_ALIAS_FLAG)); IntArray(10000).also { b.getPixels(it, 0, 100, 0, 0, 100, 100) }.map { Color.alpha(it) > 127 } }
+    /** How many points are only in one of them. */
+    private fun apart(a: String, b: String) = inside(a).zip(inside(b)).count { (x, y) -> x != y }
+
+    @Test fun shapesCanBeMadeOver() {
+        val more = listOf("STAR", "STAR;n=3", "STAR;n=12;deep=20", "STAR;deep=75", "STAR:50;n=8", "POLYGON", "POLYGON;n=3", "POLYGON;n=4", "POLYGON:30;n=3;turn=180", "POLYGON;n=12", "FLOWER;n=3", "FLOWER;n=5", "FLOWER:30;n=8", "FLOWER:12;n=12;turn=10",
+            "VESSEL;n=2", "VESSEL;n=4", "VESSEL;n=6", "VESSEL;turn=90", "TEARDROP;tip=0", "TEARDROP;tip=1", "TEARDROP;tip=3", "PEBBLE", "PEBBLE;stone=10", "PEBBLE;stone=40", "PEBBLE;stone=75", "PEBBLE;stone=100", "SQUARE;turn=45", "ROUNDED;turn=30", "CYLINDER;turn=45", "CROP;turn=20",
+            "CORNERS=SCOOP,SCOOP,SCOOP,SCOOP", "CORNERS=SCOOP*100,CUT*55,SQUIRCLE*60,CIRCLE*40", "CORNERS=ROUNDED*100,SQUARE,ROUNDED*100,SQUARE;turn=45")
+        val sheet = Bitmap.createBitmap(1100, 330, Bitmap.Config.ARGB_8888); val c = Canvas(sheet).apply { drawColor(-1) }
+        for ((i, s) in more.withIndex()) {
+            val p = IconShapes.path(s, 100f); val at = p.approximate(.05f).let { a -> val x = a.indices.filter { it % 3 == 1 }.map { a[it] }; val y = a.indices.filter { it % 3 == 2 }.map { a[it] }; RectF(x.min(), y.min(), x.max(), y.max()) } // not the bounds, which count points that only bend the line
+             c.drawPath(android.graphics.Path(p).apply { offset(i % 11 * 100f, i / 11 * 110f) }, Paint(Paint.ANTI_ALIAS_FLAG))
+            assertTrue("$s stays in its square: $at", at.left > -.6f && at.top > -.6f && at.right < 100.6f && at.bottom < 100.6f)
+            assertTrue("$s is as large as it can be: $at", maxOf(at.width(), at.height()) > 84)
+            assertTrue("$s is around the middle", inside(s)[50 * 100 + 50])
+        }
+        System.getenv("PICTURES")?.let { File(it, "shapes-more.png").outputStream().use { o -> sheet.compress(Bitmap.CompressFormat.PNG, 100, o) } }
+        // What was there before looks as it always did, however it is written.
+        for ((a, b) in listOf("POLYGON" to "HEXAGON_TALL", "FLOWER;n=4" to "FLOWER", "VESSEL;n=3" to "VESSEL", "TEARDROP;tip=2" to "TEARDROP", "PEBBLE;stone=0" to "PEBBLE", "SQUARE;turn=0" to "SQUARE", "SQUARE;turn=90" to "SQUARE", "CORNERS=CIRCLE*100,CIRCLE,CIRCLE,CIRCLE" to "CIRCLE")) assertTrue("$a, $b: ${apart(a, b)}", apart(a, b) <= 20)
+        for (v in 0..95 step 5) { val n = apart("PEBBLE;stone=$v", "PEBBLE;stone=${v + 5}"); assertTrue("one pebble turns into the next: $v, $n", n in 1..1500) }
+    }
+
+    @Test fun whatIsSetMakesTheShape() {
+        fun now() = app.prefs.shape(P.iconShape)
+        val s = P.iconShaping
+        app.prefs[P.iconShape] = "STAR"; assertEquals("STAR", now()); app.prefs[s.counts.getValue("STAR")] = 7; app.prefs[s.depth] = 60; app.prefs[s.turn] = 20; app.prefs[P.iconDials.getValue("STAR")] = 0; assertEquals("STAR:0;n=7;deep=60;turn=20", now())
+        app.prefs[P.folderIconShape] = "STAR"; assertEquals("folders have their own", "STAR", app.prefs.shape(P.folderIconShape))
+        app.prefs[P.iconShape] = "CIRCLE"; assertEquals("nothing to turn", "CIRCLE", now()); app.prefs[P.iconShape] = "TEARDROP"; app.prefs[s.tip] = 0; assertEquals("TEARDROP;tip=0", now())
+        app.prefs[P.iconShape] = "CUSTOM"; app.prefs[s.turn] = 0; app.prefs[P.corners[1]] = "SCOOP"; app.prefs[P.cornerSizes[1]] = 80; assertEquals("CORNERS=ROUNDED,SCOOP*80,ROUNDED,ROUNDED", now())
     }
 
     @Test fun theShapeOfThePackIsFound() {

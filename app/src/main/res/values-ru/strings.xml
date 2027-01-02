@@ -562,6 +562,8 @@
     <string name="shape_pentagon">Пятиугольник</string>
     <string name="shape_heptagon">Семиугольник</string>
     <string name="shape_hexagon_tall">Шестиугольник стоя</string>
+    <string name="shape_polygon">Многоугольник</string>
+    <string name="shape_star">Звезда</string>
     <string name="shape_flower">Цветок</string>
     <string name="shape_pebble">Галька</string>
     <string name="shape_vessel">Сосуд</string>
@@ -1188,6 +1190,7 @@
     <string name="notification_settings">Настройки уведомлений</string>
     <string name="shape_custom">Каждый угол по-своему</string>
     <string name="shape_cut">Срезанный</string>
+    <string name="shape_scoop">Вогнутый</string>
     <string name="feed_own">Встроенный</string>
     <string name="example">Пример</string>
     <string name="sample_notice">Новое сообщение</string>
@@ -1347,6 +1350,8 @@
     <string name="petals">Размер лепестков</string>
     <string name="curve">Изгиб концов</string>
     <string name="corner_size">Размер углов</string>
+    <string name="shape_sides">Стороны</string>
+    <string name="shape_points">Лучи</string>
     <string name="shape_pack">Как в наборе значков</string>
     <string name="pack_no_shape">У значков этого набора нет общей формы, поэтому используется форма по умолчанию.</string>
     <plurals name="n_sorted">

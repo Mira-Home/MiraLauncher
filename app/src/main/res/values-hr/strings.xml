@@ -562,6 +562,8 @@
     <string name="shape_pentagon">Peterokut</string>
     <string name="shape_heptagon">Sedmerokut</string>
     <string name="shape_hexagon_tall">Uspravni šesterokut</string>
+    <string name="shape_polygon">Mnogokut</string>
+    <string name="shape_star">Zvijezda</string>
     <string name="shape_flower">Cvijet</string>
     <string name="shape_pebble">Oblutak</string>
     <string name="shape_vessel">Posuda</string>
@@ -1168,6 +1170,7 @@
     <string name="notification_settings">Postavke obavijesti</string>
     <string name="shape_custom">Svaki kut na svoj način</string>
     <string name="shape_cut">Odrezano</string>
+    <string name="shape_scoop">Zakrivljeno prema unutra</string>
     <string name="feed_own">Ugrađeno</string>
     <string name="example">Primjer</string>
     <string name="sample_notice">Nova poruka</string>
@@ -1326,6 +1329,8 @@
     <string name="petals">Veličina latica</string>
     <string name="curve">Zakrivljenost krajeva</string>
     <string name="corner_size">Veličina kutova</string>
+    <string name="shape_sides">Stranice</string>
+    <string name="shape_points">Krakovi</string>
     <string name="shape_pack">Kao u paketu ikona</string>
     <string name="pack_no_shape">Ikone u ovom paketu nemaju zajednički oblik, pa se upotrebljava zadani.</string>
     <plurals name="n_sorted">

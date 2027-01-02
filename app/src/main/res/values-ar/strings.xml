@@ -562,6 +562,8 @@
     <string name="shape_pentagon">خماسي</string>
     <string name="shape_heptagon">سباعي</string>
     <string name="shape_hexagon_tall">سداسي قائم</string>
+    <string name="shape_polygon">مضلع</string>
+    <string name="shape_star">نجمة</string>
     <string name="shape_flower">زهرة</string>
     <string name="shape_pebble">حصاة</string>
     <string name="shape_vessel">إناء</string>
@@ -1228,6 +1230,7 @@
     <string name="notification_settings">إعدادات الإشعارات</string>
     <string name="shape_custom">كل زاوية على حدة</string>
     <string name="shape_cut">مقطوعة</string>
+    <string name="shape_scoop">منحنٍ إلى الداخل</string>
     <string name="feed_own">مدمجة في Mira</string>
     <string name="example">مثال</string>
     <string name="sample_notice">رسالة جديدة</string>
@@ -1389,6 +1392,8 @@
     <string name="petals">حجم البتلات</string>
     <string name="curve">انحناء الأطراف</string>
     <string name="corner_size">حجم الزوايا</string>
+    <string name="shape_sides">الأضلاع</string>
+    <string name="shape_points">الرؤوس</string>
     <string name="shape_pack">حسب حزمة الرموز</string>
     <string name="pack_no_shape">ليس لرموز هذه الحزمة شكل مشترك، لذلك يُستخدَم الشكل التلقائي.</string>
     <plurals name="n_sorted">

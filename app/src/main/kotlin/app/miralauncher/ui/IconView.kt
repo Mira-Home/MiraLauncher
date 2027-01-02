@@ -17,6 +17,8 @@ import android.text.TextUtils
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.view.doOnPreDraw
+import app.miralauncher.icons.Pane
+import app.miralauncher.icons.Glass
 import app.miralauncher.apps.AppEntry
 import app.miralauncher.icons.Depth
 import app.miralauncher.icons.Sway
@@ -52,16 +54,16 @@ class BadgeLook(val style: String, val position: String, val scale: Float, val c
         }
     }
 }
-class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false, val glass: Boolean = false, /** How thick the outline is: 1 is a thin line. */ private val line: Float = 1f, /** Whether its shape cuts off what is in it. */ val keeps: Boolean = true) {
+class FolderLook(val preview: String, val shape: String, val color: Int, val outline: Boolean = false, val glass: Pane? = null, /** How thick the outline is: 1 is a thin line. */ private val line: Float = 1f, /** Whether its shape cuts off what is in it. */ val keeps: Boolean = true, /** The color of the outline. */ val edge: Int = OUTLINE) {
     /**
      * That of a folder in the preview of this one: the same, but it has to stand out from it. A colour that lets something through does, as there is
      * twice as much of it. An outline that is made as small as the folder would hardly be seen.
      */
     val inner by lazy {
-        val same = glass || Color.alpha(color) < 230 || outline && ColorUtils.calculateContrast(ColorUtils.compositeColors(OUTLINE, color or Color.BLACK), color or Color.BLACK) > 1.3
-        FolderLook(preview, shape, if (same) color else ColorUtils.blendARGB(color, Look.textOn(color), .14f), outline, glass, line * 2, keeps)
+        val same = glass != null || Color.alpha(color) < 230 || outline && ColorUtils.calculateContrast(ColorUtils.compositeColors(edge, color or Color.BLACK), color or Color.BLACK) > 1.3
+        FolderLook(preview, shape, if (same) color else ColorUtils.blendARGB(color, Look.textOn(color), .14f), outline, glass, line * 2, keeps, edge)
     }
-    fun colored(color: Int) = FolderLook(preview, shape, color, outline, glass, line, keeps)
+    fun colored(color: Int) = FolderLook(preview, shape, color, outline, glass, line, keeps, edge)
     fun line(c: Context) = c.dp(1) * line
     companion object { const val OUTLINE = 0x80FFFFFF.toInt() }
 }
@@ -286,9 +288,9 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     /** An icon of glass lets through what is under it. That is seen through a rounded piece of glass, in the shape of the icon. */
     private fun under(d: Backdrop, i: Bitmap, c: Canvas, b: RectF) {
         val pane = App.of(context).icons.pane(i) ?: return
-        d.under(c, this, b, at(pane, i, b), pane.name)
+        d.under(c, this, b, at(pane, i, b), pane.name, pane.pane)
     }
-    private fun at(pane: app.miralauncher.icons.Icons.Pane, i: Bitmap, b: RectF) = (b.width() / i.width).let { k -> android.graphics.Path(pane.shape).apply { transform(android.graphics.Matrix().apply { setScale(k, k); postTranslate(b.left, b.top) }) } }
+    private fun at(pane: app.miralauncher.icons.Icons.Piece, i: Bitmap, b: RectF) = (b.width() / i.width).let { k -> android.graphics.Path(pane.shape).apply { transform(android.graphics.Matrix().apply { setScale(k, k); postTranslate(b.left, b.top) }) } }
     /** Clear glass has white on it, which would be as good as gone where it lies on something pale. */
     private fun shade(i: Bitmap, c: Canvas, b: RectF, color: Int) {
         if (color == Color.TRANSPARENT) return
@@ -308,7 +310,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
             // The same small margin that app icons have, so that folders are no larger than apps.
             val m = s * app.miralauncher.icons.Icons.MARGIN
             val path = IconShapes.path(look.shape, s - 2 * m).apply { offset(b.left + m, b.top + m) }
-            if (look.glass && Backdrop.shows(look.color)) clear?.under(c, this, b, path, look.shape)
+            if (look.glass != null && Backdrop.shows(look.color)) clear?.under(c, this, b, path, look.shape, look.glass)
             c.drawPath(path, paint)
             paint.color = Color.BLACK // The background may let the wallpaper through, but the apps on it are solid.
             val n = s.toInt()
@@ -320,11 +322,11 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
                 c.drawPath(path, paint); paint.shader = null
             } else c.drawBitmap(art, b.left, b.top, paint); if (clocks) drawPreview(c, b, icons, look, hands = true) }
             if (look.keeps) apps()
-            if (look.glass) app.miralauncher.icons.Glass.edge(c, path, b, s)
+            look.glass?.let { g -> Glass.lit(g.shine) { Glass.edge(c, path, b, s, it) } }
             if (look.outline) {
                 // A thicker one goes further in, so that the folder does not grow.
                 val w = look.line(context); val more = (w - dp(1)).coerceAtLeast(0f) / 2
-                paint.style = Paint.Style.STROKE; paint.strokeWidth = w; paint.color = FolderLook.OUTLINE
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = w; paint.color = look.edge
                 c.drawPath(if (more == 0f) path else IconShapes.path(look.shape, s - 2 * m - 2 * more).apply { offset(b.left + m + more, b.top + m + more) }, paint); paint.style = Paint.Style.FILL
             }
             if (!look.keeps) apps()

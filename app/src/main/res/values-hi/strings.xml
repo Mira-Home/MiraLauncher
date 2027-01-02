@@ -562,6 +562,8 @@
     <string name="shape_pentagon">पंचभुज</string>
     <string name="shape_heptagon">सप्तभुज</string>
     <string name="shape_hexagon_tall">खड़ा षट्भुज</string>
+    <string name="shape_polygon">बहुभुज</string>
+    <string name="shape_star">तारा</string>
     <string name="shape_flower">फूल</string>
     <string name="shape_pebble">कंकड़</string>
     <string name="shape_vessel">बर्तन</string>
@@ -1148,6 +1150,7 @@
     <string name="notification_settings">सूचना की सेटिंग</string>
     <string name="shape_custom">हर कोना अलग</string>
     <string name="shape_cut">कटा हुआ</string>
+    <string name="shape_scoop">अंदर की ओर घुमावदार</string>
     <string name="feed_own">अंतर्निहित</string>
     <string name="example">उदाहरण</string>
     <string name="sample_notice">नया संदेश</string>
@@ -1305,6 +1308,8 @@
     <string name="petals">पंखुड़ी का साइज़</string>
     <string name="curve">सिरों का घुमाव</string>
     <string name="corner_size">कोनों का साइज़</string>
+    <string name="shape_sides">भुजाएँ</string>
+    <string name="shape_points">नोकें</string>
     <string name="shape_pack">आइकॉन पैक के मुताबिक</string>
     <string name="pack_no_shape">इस पैक के आइकॉन का कोई एक जैसा आकार नहीं है, इसलिए डिफ़ॉल्ट आकार इस्तेमाल होता है।</string>
     <plurals name="n_sorted">

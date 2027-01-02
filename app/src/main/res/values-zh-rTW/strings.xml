@@ -562,6 +562,8 @@
     <string name="shape_pentagon">五邊形</string>
     <string name="shape_heptagon">七邊形</string>
     <string name="shape_hexagon_tall">直立六邊形</string>
+    <string name="shape_polygon">多邊形</string>
+    <string name="shape_star">星形</string>
     <string name="shape_flower">花朵</string>
     <string name="shape_pebble">鵝卵石</string>
     <string name="shape_vessel">器皿</string>
@@ -1128,6 +1130,7 @@
     <string name="notification_settings">通知設定</string>
     <string name="shape_custom">每個角個別設定</string>
     <string name="shape_cut">切角</string>
+    <string name="shape_scoop">向內彎曲</string>
     <string name="feed_own">內建</string>
     <string name="example">範例</string>
     <string name="sample_notice">新訊息</string>
@@ -1284,6 +1287,8 @@
     <string name="petals">花瓣大小</string>
     <string name="curve">端部弧度</string>
     <string name="corner_size">切角大小</string>
+    <string name="shape_sides">邊數</string>
+    <string name="shape_points">角數</string>
     <string name="shape_pack">與圖示包一致</string>
     <string name="pack_no_shape">這個圖示包的圖示沒有共同的形狀，因此使用預設形狀。</string>
     <plurals name="n_sorted">
