@@ -31,6 +31,22 @@ object IconShapes {
         return (if (name.startsWith(OUTLINE)) outline(name, size) else if (name.startsWith(CORNERS)) corners(name.removePrefix(CORNERS).split(','), size, set) else named(name, size, set, more)).also { p -> more["turn"]?.let { p.turn(it, size) } }
     }
 
+    /**
+     * How large the front of an icon can be in this shape, next to what it is in a circle or a square: less in a star, which would cut off its sides.
+     * A front that fills all of its layer still reaches the edge, as layers are half as wide again as what is seen of them.
+     */
+    fun room(shape: String): Float = rooms.get(shape) ?: room(path(shape, 100f), 50f, 50f).also { if (!shape.startsWith("DEFAULT")) rooms.put(shape, it) } // the phone can change its own
+    private val rooms = android.util.LruCache<String, Float>(32)
+    /** The same for one around [mid] that reaches as far as [half] from there. */
+    fun room(path: Path, mid: Float, half: Float): Float {
+        val p = path.approximate(half / 250); var near = half
+        for (i in 3 until p.size step 3) if (p[i] > p[i - 3]) {
+            val x = p[i - 2] - mid; val y = p[i - 1] - mid; val dx = p[i + 1] - p[i - 2]; val dy = p[i + 2] - p[i - 1]; val long = dx * dx + dy * dy
+            val at = if (long == 0f) 0f else (-(x * dx + y * dy) / long).coerceIn(0f, 1f); near = minOf(near, kotlin.math.hypot(x + at * dx, y + at * dy))
+        }
+        return (near / half / .72f).coerceIn(.68f, 1f)
+    }
+
     /** Around the middle, and as much smaller as it must be to stay within its square. */
     private fun Path.turn(degrees: Int, size: Float) {
         transform(Matrix().apply { setRotate(degrees.toFloat(), size / 2, size / 2) }); val at = approximate(size / 2000)

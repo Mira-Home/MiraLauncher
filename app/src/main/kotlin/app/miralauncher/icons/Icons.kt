@@ -264,8 +264,8 @@ class Icons(private val app: App) {
             d.setBounds(0, 0, size, size); path = android.graphics.Path(d.iconMask).apply { transform(android.graphics.Matrix().apply { setScale(w / size, w / size); postTranslate(at.left, at.top) }) }
         } else { val i = (size - inner) / 2; at = android.graphics.RectF(i, i, i + inner, i + inner); path = IconShapes.path(prefs.shape(P.iconShape), inner).apply { offset(i, i) } }
         val w = (at.width() * Depth.WIDE).toInt()
-        fun layer(x: Drawable) = createBitmap(w, w).also { x.setBounds(0, 0, w, w); x.draw(Canvas(it)) }
-        return Depth.of(d.background?.let(::layer) ?: createBitmap(w, w), layer(front), path, at, flat)
+        fun layer(x: Drawable, room: Float = 1f) = createBitmap(w, w).also { x.setBounds(0, 0, w, w); x.draw(Canvas(it).apply { scale(room, room, w / 2f, w / 2f) }) }
+        return Depth.of(d.background?.let { layer(it) } ?: createBitmap(w, w), layer(front, if (packed != null) 1f else IconShapes.room(prefs.shape(P.iconShape))), path, at, flat)
     }
 
     /** Whether pictures that the user chose stay as they are. */
@@ -834,9 +834,10 @@ class Icons(private val app: App) {
         if (style == "NORMAL" || d !is AdaptiveIconDrawable) return styled(plain(d, cut, whole))
         val inset = (size * MARGIN).toInt(); val inner = size - 2 * inset; val bleed = inner / 4
         // Layers are 108 units wide of which the middle 72 are visible.
-        fun layer(x: Drawable) = draw { c -> x.setBounds(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed); x.draw(c) }
-        val glyph = if (Build.VERSION.SDK_INT >= 33 && style != "GLASS_COLOR") d.monochrome?.let { layer(it.mutate()) } else null
-        return styled(plain(d, cut), d.background?.let { IconStyle.Layers(layer(it), d.foreground?.let(::layer)) }, glyph, IconShapes.path(cut, size - 2 * size * MARGIN).apply { offset(size * MARGIN, size * MARGIN) }, cut)
+        fun layer(x: Drawable, room: Float = 1f) = draw { c -> c.scale(room, room, size / 2f, size / 2f); x.setBounds(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed); x.draw(c) }
+        val room = IconShapes.room(cut)
+        val glyph = if (Build.VERSION.SDK_INT >= 33 && style != "GLASS_COLOR") d.monochrome?.let { layer(it.mutate(), room) } else null
+        return styled(plain(d, cut), d.background?.let { IconStyle.Layers(layer(it), d.foreground?.let { layer(it, room) }) }, glyph, IconShapes.path(cut, size - 2 * size * MARGIN).apply { offset(size * MARGIN, size * MARGIN) }, cut)
     }
 
     /** In the shape alone, without a style. [whole]: a round picture fills all of it as well, rather than being framed. Many apps cut the photos on their shortcuts to a circle. */
@@ -850,7 +851,8 @@ class Icons(private val app: App) {
                 // Layers are 108 units wide of which the middle 72 are visible.
                 val bleed = inner / 4
                 val b = intArrayOf(inset - bleed, inset - bleed, inset + inner + bleed, inset + inner + bleed)
-                for (l in listOfNotNull(d.background, d.foreground)) { l.setBounds(b[0], b[1], b[2], b[3]); l.draw(c) }
+                d.background?.let { l -> l.setBounds(b[0], b[1], b[2], b[3]); l.draw(c) }
+                val room = IconShapes.room(cut); c.scale(room, room, size / 2f, size / 2f); d.foreground?.let { l -> l.setBounds(b[0], b[1], b[2], b[3]); l.draw(c) }
             }
         }
         if (!p[P.reshapeLegacy] || d is LayerDrawable && p[P.iconShape] == "DEFAULT") return draw { c -> d.fit(c, normalize(d)) }

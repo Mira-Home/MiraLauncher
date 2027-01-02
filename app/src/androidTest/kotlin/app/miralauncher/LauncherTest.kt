@@ -512,7 +512,10 @@ class LauncherTest {
     }
 
     @Test fun everySettingsPageOpens() {
-        for (page in Page.TITLES.keys - Page.PICKS) {
+        for (tab in 0..6) ActivityScenario.launch<app.miralauncher.settings.IconStudio>(app.miralauncher.settings.IconStudio.intent(ins.targetContext, tab)).use { s ->
+            repeat(2) { device.swipe(w / 2, h * 9 / 10, w / 2, h * 7 / 10, 8) }; assertEquals("icon studio, tab $tab", Lifecycle.State.RESUMED, s.state)
+        }
+        for (page in Page.TITLES.keys - Page.APART) {
             val i = Intent(ins.targetContext, SettingsScreen::class.java).putExtra(SettingsScreen.EXTRA_PAGE, page)
             ActivityScenario.launch<SettingsScreen>(i).use { s ->
                 repeat(3) { device.swipe(w / 2, h * 8 / 10, w / 2, h * 2 / 10, 8) }

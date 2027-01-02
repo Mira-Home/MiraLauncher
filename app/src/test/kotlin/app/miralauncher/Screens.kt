@@ -22,6 +22,7 @@ import app.miralauncher.model.ItemType
 import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.settings.GroupsActivity
+import app.miralauncher.settings.IconStudio
 import app.miralauncher.settings.ImportActivity
 import app.miralauncher.settings.Hole
 import app.miralauncher.settings.Page
@@ -67,6 +68,7 @@ object Screens {
         }
     }
     private fun icon(name: String, x: Float, y: Float) = Item(title = name, customTitle = true, target = Launchable.App(ComponentName("t.a", "t.a.Main"), -1), x = x, y = y)
+    private fun studio(tab: Int): ((View) -> Unit) -> Unit = { look -> ActivityScenario.launch<IconStudio>(IconStudio.intent(TestPhone.app, tab)).use { s -> s.onActivity { settle(); look(it.window.decorView) } } }
     private fun window(c: Class<out android.app.Activity>, page: String? = null): ((View) -> Unit) -> Unit = { look ->
         ActivityScenario.launch<android.app.Activity>(Intent(TestPhone.app, c).putExtra(SettingsScreen.EXTRA_PAGE, page)).use { s -> s.onActivity { settle(); whole(it.window.decorView); look(it.window.decorView) } }
     }
@@ -98,5 +100,5 @@ object Screens {
         "editor" to home { a -> a.shown().filterIsInstance<GestureLayer>().first().onLongPress!!() }, "menu at the edge" to home { it.hold("Mail") }, "menu" to home { it.hold("Maps") }, "folder" to home { a -> a.openFolder(TestPhone.app.store.items.first { it.id == 900L }, a.shown().filterIsInstance<IconView>().first { it.label == "Games" }) },
         "widgets of a card" to cardWidgets, "setup" to window(SetupActivity::class.java), "groups" to window(GroupsActivity::class.java), "settings" to window(SettingsScreen::class.java),
         "theme, light and dark" to theme("mira.glass"), "theme with variants" to theme("mira.neon"),
-    ) + mapOf("choosing a theme" to picks(false), "choosing a wallpaper" to picks(true)) + (Page.TITLES.keys - Page.PICKS).associate { "settings $it" to window(SettingsScreen::class.java, it) }
+    ) + mapOf("choosing a theme" to picks(false), "choosing a wallpaper" to picks(true)) + (Page.TITLES.keys - Page.APART).associate { "settings $it" to window(SettingsScreen::class.java, it) } + (0..6).associate { "icon studio $it" to studio(it) }
 }

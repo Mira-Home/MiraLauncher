@@ -73,7 +73,7 @@ object Studio {
             val c = if (!keeps) alone or Color.BLACK else (s.px[i] or Color.BLACK).let { if (bare || clear(d) || s.photo || a[i] <= 0) it else apart(it, tile, known) }
             return ColorUtils.setAlphaComponent(c, (255 * a[i] * if (keeps) 1f else Color.alpha(alone) / 255f).toInt().coerceIn(0, 255))
         }
-        val front = placed(IntArray(a.size, ::colored), a, w, h, s.photo, bare, d.size / 100f, shape)
+        val front = placed(IntArray(a.size, ::colored), a, w, h, s.photo, bare, d.size / 100f * if (bare || s.photo) 1f else IconShapes.room(shape, w / 2f, w * (.5f - Icons.MARGIN)), shape)
         for (i in front.indices) if (Color.alpha(front[i]) > 0) front[i] = ColorUtils.setAlphaComponent(look.onSymbol(front[i], i), Color.alpha(front[i]))
         if (d.only == Part.SYMBOL) return bitmap(front, w, h)
         // ---- One on top of the other.

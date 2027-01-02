@@ -109,7 +109,7 @@ class IconStudio : ShadedActivity() {
         val under = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Bits.GROUND); addView(head, LinearLayout.LayoutParams(-1, dp(44))); addView(body, LinearLayout.LayoutParams(-1, 0, 1f)) }
         val high = tabHeight(); val deep = (r.screenHeightDp * .37f).coerceAtLeast(216f)
         val both = if (low) LinearLayout(this).apply {
-            addView(stage(), LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(12), dp(4), dp(8), dp(12)) })
+            addView(stage(), LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(12), dp(4), dp(12), dp(12)) })
             addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; addView(tabs, LinearLayout.LayoutParams(-1, high)); addView(under, LinearLayout.LayoutParams(-1, 0, 1f)) }, LinearLayout.LayoutParams(0, -1, 1.2f))
         } else LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; addView(stage(), LinearLayout.LayoutParams(-1, 0, 1f).apply { setMargins(dp(16), 0, dp(16), dp(8)) })
