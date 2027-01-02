@@ -1037,6 +1037,9 @@
     <string name="apk_failed">Không lưu được ứng dụng</string>
     <string name="group_shortcuts">Nhóm các lối tắt ứng dụng</string>
     <string name="icon_bounce">Biểu tượng nảy lên khi nhấn</string>
+    <string name="icon_pulse">Biểu tượng nhịp đập khi nhấn giữ</string>
+    <string name="icon_parallax">Các lớp của biểu tượng chuyển động khi kéo</string>
+    <string name="icon_layers_about">Dành cho biểu tượng gồm nhiều lớp và không dùng kiểu biểu tượng của Mira</string>
     <string name="wiggle">Biểu tượng lắc lư khi kéo</string>
     <string name="search_background">Nền của phần tìm kiếm</string>
     <string name="clear_search">Xóa nội dung tìm kiếm</string>

@@ -245,6 +245,8 @@ object P {
     val clockSeconds = pref("icon_clock_seconds", true)
     val iconBounce = pref("icon_press_animation", false)
     val wiggle = pref("drag_wiggle", false)
+    val iconParallax = pref("drag_layers", true)
+    val iconPulse = pref("press_layers", false)
     val wallpaperColors = pref("colors_from_wallpaper", false)
     /** The settings of colours that were chosen since, and so are not taken from the wallpaper. */
     val wallpaperExcept = pref("colors_from_wallpaper_except", emptySet<String>())

@@ -17,6 +17,9 @@ import android.text.TextUtils
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.view.doOnPreDraw
+import app.miralauncher.apps.AppEntry
+import app.miralauncher.icons.Depth
+import app.miralauncher.icons.Sway
 import app.miralauncher.App
 import android.view.ViewConfiguration
 import android.view.ViewGroup
@@ -102,6 +105,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
 
     override fun drawableStateChanged() {
         super.drawableStateChanged()
+        if (isPressed != pressed) { pressed = isPressed; pulse() }
         val to = if (isPressed) (if (bounces) .84f else .92f) else 1f
         if (!bounces) { press = to; invalidate(); return }
         if (pressing?.isRunning == true && target == to || press == to) return
@@ -114,8 +118,22 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     }
     private var target = 1f
 
+    /** The app that this is the icon of, if its layers are to stand out from each other while it is held. */
+    var pulses: AppEntry? = null
+    private var pressed = false
+    /** Its layers while they move. */
+    var sway: Sway? = null; set(v) { field = v; invalidate() }
+    private fun pulse() {
+        val e = pulses ?: return; val i = icon ?: return
+        if (!pressed) { sway?.run { held = false; swell(false) }; return }
+        fun up(d: Depth) { var mine: Sway? = null; sway = Sway(this, d) { if (sway === mine) sway = null }.also { mine = it; it.held = pressed; if (pressed) it.swell(true) else it.land() } }
+        sway?.let { it.held = true; it.swell(true); return }
+        App.of(context).icons.depth(e, i) { d -> if (d != null && icon === i && sway == null && isAttachedToWindow) up(d) }
+    }
+
     /** Draws it as it is when nothing touches it, even if it still springs back from a finger. Without its name, which would cover other names. [on]: what shows it for now, or null if that is a picture, on which a clock's hand for the seconds would stand still. */
-    fun drawAtRest(c: Canvas, on: View? = null) { val p = press; val n = nudge; press = 1f; nudge = 0f; unnamed = true; host = on; draw(c); press = p; nudge = n; unnamed = false; host = this }
+    fun drawAtRest(c: Canvas, on: View? = null, /** Its layers, if they move there. */ layers: Sway? = null) { val p = press; given = layers; val n = nudge; press = 1f; nudge = 0f; unnamed = true; host = on; draw(c); press = p; nudge = n; unnamed = false; host = this; given = null }
+    private var given: Sway? = null
     private var unnamed = false
     private var host: View? = this
     /** The hand for the seconds of a clock, which goes on by itself. */
@@ -248,7 +266,7 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
         }
         paint.alpha = if (faded) 110 else 255
         val f = folder
-        if (f != null) drawFolder(c, b, f) else icon?.let { i -> if (!faded) clear?.let { under(it, i, c, b) }; shade(i, c, b, style.shade); c.drawBitmap(i, null, b, paint); hand(i, c, b) }
+        if (f != null) drawFolder(c, b, f) else icon?.let { i -> if (!faded) clear?.let { under(it, i, c, b) }; shade(i, c, b, style.shade); c.drawBitmap(i, null, b, paint); (if (unnamed) given else sway)?.draw(c, b, paint.alpha) ?: hand(i, c, b) }
         c.restore()
         drawBadge(c, b); c.restore()
         if (named() && label.isNotEmpty() && !unnamed) {

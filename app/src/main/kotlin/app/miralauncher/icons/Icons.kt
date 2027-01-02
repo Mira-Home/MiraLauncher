@@ -245,6 +245,24 @@ class Icons(private val app: App) {
         return other * 100 / all
     }
     /** What an app shows if the pack has nothing for it. */
+    /**
+     * The layers that [flat], the icon of [e], is made of, if it is as its app or the icon pack gives it. Comes to [done] on the main thread, with null for all
+     * others: a finished picture has nothing that could move, and nor has one that was made over in a style.
+     */
+    fun depth(e: AppEntry, flat: Bitmap, done: (Depth?) -> Unit) = soon.execute { val d = try { depth(e, flat) } catch (_: RuntimeException) { null }; main.post { done(d) } } // Whatever is wrong with another app's files.
+    internal fun depth(e: AppEntry, flat: Bitmap): Depth? {
+        if (style() != "NORMAL" || e.profile > 0 || flat.width != size || moving(e, pack) != null) return null
+        val packed = pack?.icon(e.component, app.apps.alone(e)); val d = (packed ?: if (OwnIcon.chosen(e.component)) layers.icon(e) else unpacked(e)) as? AdaptiveIconDrawable ?: return null
+        val front = d.foreground ?: return null; val inner = size * (1 - 2 * MARGIN); val at: android.graphics.RectF; val path: android.graphics.Path
+        if (packed != null) {
+            val w = size * normalize(d); at = android.graphics.RectF((size - w) / 2, (size - w) / 2, (size + w) / 2, (size + w) / 2)
+            d.setBounds(0, 0, size, size); path = android.graphics.Path(d.iconMask).apply { transform(android.graphics.Matrix().apply { setScale(w / size, w / size); postTranslate(at.left, at.top) }) }
+        } else { val i = (size - inner) / 2; at = android.graphics.RectF(i, i, i + inner, i + inner); path = IconShapes.path(app.prefs.shape(P.iconShape), inner).apply { offset(i, i) } }
+        val w = (at.width() * Depth.WIDE).toInt()
+        fun layer(x: Drawable) = createBitmap(w, w).also { x.setBounds(0, 0, w, w); x.draw(Canvas(it)) }
+        return Depth.of(d.background?.let(::layer) ?: createBitmap(w, w), layer(front), path, at, flat)
+    }
+
     private fun unpacked(e: AppEntry) = (if (app.prefs[P.roundLegacy]) round(e) else null) ?: raw(e)
 
     /**

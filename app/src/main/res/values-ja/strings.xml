@@ -1037,6 +1037,9 @@
     <string name="apk_failed">アプリを保存できませんでした</string>
     <string name="group_shortcuts">アプリのショートカットをまとめる</string>
     <string name="icon_bounce">タップするとアイコンが弾む</string>
+    <string name="icon_pulse">押すとアイコンが脈打つ</string>
+    <string name="icon_parallax">ドラッグするとアイコンのレイヤーが動く</string>
+    <string name="icon_layers_about">レイヤーでできていて、Mira のアイコンスタイルを使っていないアイコンが対象です</string>
     <string name="wiggle">ドラッグするとアイコンが揺れる</string>
     <string name="search_background">検索の背景</string>
     <string name="clear_search">検索をクリア</string>

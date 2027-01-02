@@ -1077,6 +1077,9 @@
     <string name="apk_failed">Aplikacija se nije mogla spremiti</string>
     <string name="group_shortcuts">Grupiraj prečace aplikacija</string>
     <string name="icon_bounce">Ikone odskaču kad ih dodirnete</string>
+    <string name="icon_pulse">Ikone pulsiraju kad ih pritisnete</string>
+    <string name="icon_parallax">Slojevi ikona miču se tijekom povlačenja</string>
+    <string name="icon_layers_about">Za ikone od slojeva koje nemaju stil ikona iz Mire</string>
     <string name="wiggle">Ikone se njišu tijekom povlačenja</string>
     <string name="search_background">Pozadina pretraživanja</string>
     <string name="clear_search">Izbriši pretraživanje</string>

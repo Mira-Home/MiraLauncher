@@ -7,6 +7,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Added
 
+- The layers of an icon move against each other while you drag it, and swing to rest where you let go. Icons can also pulse while you press them, which is off at first.
+  Both are under Look and feel, Icons, Icon animations. They need an icon that its app or your icon pack made in layers, and no icon style from Mira.
 - Make your own moving icons: hold an app, tap "Edit", then its icon, then "Moving icons". Calendar, clock, digital clock and weather each have a page with a large
   preview. You choose the background, its color, what the icon shows, and the color of the text, or leave that to Mira. Tap the icon again later and choose "Edit the current icon" to change it.
 - Calendar icons can look like a tear-off calendar, a ring binder, flip cards, a whole month or squared paper, and show the day, the date, the month or any mix of them.
@@ -76,6 +78,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- Settings from Nova: "Animate adaptive icons" now turns on the moving layers, which is what it does in Nova. Before, icons wiggled instead.
 - When something changes on the home screen, only that is drawn again. Folders and pages stay as they are, and nothing flashes or jumps.
 - When you drop an app or cancel a drag, the other icons slide to their places from where you see them.
 - The search button on the media card opens the search of the app that plays, if that app allows it. Otherwise it searches the web, as before.

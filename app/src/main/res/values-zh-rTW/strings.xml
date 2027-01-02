@@ -1037,6 +1037,9 @@
     <string name="apk_failed">無法儲存應用程式</string>
     <string name="group_shortcuts">將應用程式捷徑歸為一組</string>
     <string name="icon_bounce">輕觸時圖示彈跳</string>
+    <string name="icon_pulse">按住時圖示脈動</string>
+    <string name="icon_parallax">拖曳時圖示圖層移動</string>
+    <string name="icon_layers_about">適用於由圖層組成且未使用 Mira 圖示樣式的圖示</string>
     <string name="wiggle">拖曳時圖示晃動</string>
     <string name="search_background">搜尋背景</string>
     <string name="clear_search">清除搜尋內容</string>

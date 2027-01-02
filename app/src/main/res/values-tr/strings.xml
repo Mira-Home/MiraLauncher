@@ -1057,6 +1057,9 @@
     <string name="apk_failed">Uygulama kaydedilemedi</string>
     <string name="group_shortcuts">Uygulama kısayollarını grupla</string>
     <string name="icon_bounce">Dokununca simgeler zıplasın</string>
+    <string name="icon_pulse">Basınca simgeler nabız gibi atsın</string>
+    <string name="icon_parallax">Sürüklerken simge katmanları hareket etsin</string>
+    <string name="icon_layers_about">Katmanlardan oluşan ve Mira simge stili kullanmayan simgeler için</string>
     <string name="wiggle">Sürüklerken simgeler sallansın</string>
     <string name="search_background">Arama arka planı</string>
     <string name="clear_search">Aramayı temizle</string>

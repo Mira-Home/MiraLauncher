@@ -1244,6 +1244,9 @@
     <string name="apk_failed">The app could not be saved</string>
     <string name="group_shortcuts">Group app shortcuts</string>
     <string name="icon_bounce">Icons bounce when tapped</string>
+    <string name="icon_pulse">Icons pulse when pressed</string>
+    <string name="icon_parallax">Icon layers move while dragging</string>
+    <string name="icon_layers_about">For icons made of layers that have no icon style from Mira</string>
     <string name="wiggle">Icons wiggle while dragging</string>
     <string name="search_background">Search background</string>
     <string name="clear_search">Clear search</string>

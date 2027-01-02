@@ -170,7 +170,7 @@ internal object NovaJson {
             }
 
             colours()
-            bool("lookfeel.icons.adaptive_animation", P.wiggle); bool("lookfeel.icons.pack_autogenerate", P.maskUnthemed); bool("lookfeel.icons.prefer_legacy", P.roundLegacy); bool("lookfeel.icons.shadow", P.iconShadow)
+            bool("lookfeel.icons.adaptive_animation", P.iconParallax); bool("lookfeel.icons.pack_autogenerate", P.maskUnthemed); bool("lookfeel.icons.prefer_legacy", P.roundLegacy); bool("lookfeel.icons.shadow", P.iconShadow)
             bool("lookfeel.glass.surfaces", P.glass); (v.opt("lookfeel.glass.icons") as? Boolean)?.let { used += "lookfeel.glass.icons"; if (it) out[P.iconStyle.key] = "GLASS_COLOR" }
             (v.opt("lookfeel.animations.disabled") as? Boolean)?.let { used += "lookfeel.animations.disabled"; if (it) out[P.animSpeed.key] = 0 }
             bool("lookfeel.popup.group_shortcuts", P.popupGroup)

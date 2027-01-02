@@ -1037,6 +1037,9 @@
     <string name="apk_failed">Aplikasi tidak dapat disimpan</string>
     <string name="group_shortcuts">Kelompokkan pintasan aplikasi</string>
     <string name="icon_bounce">Ikon memantul saat diketuk</string>
+    <string name="icon_pulse">Ikon berdenyut saat ditekan</string>
+    <string name="icon_parallax">Lapisan ikon bergerak saat ditarik</string>
+    <string name="icon_layers_about">Untuk ikon berlapis yang tidak memakai gaya ikon dari Mira</string>
     <string name="wiggle">Ikon bergoyang saat ditarik</string>
     <string name="search_background">Latar belakang penelusuran</string>
     <string name="clear_search">Hapus penelusuran</string>

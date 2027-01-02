@@ -1057,6 +1057,9 @@
     <string name="apk_failed">Die App konnte nicht gespeichert werden</string>
     <string name="group_shortcuts">App-Verknüpfungen gruppieren</string>
     <string name="icon_bounce">Symbole hüpfen beim Antippen</string>
+    <string name="icon_pulse">Symbole pulsieren beim Drücken</string>
+    <string name="icon_parallax">Symbolebenen bewegen sich beim Ziehen</string>
+    <string name="icon_layers_about">Für Symbole aus mehreren Ebenen, die keinen Symbolstil von Mira haben</string>
     <string name="wiggle">Symbole wackeln beim Ziehen</string>
     <string name="search_background">Hintergrund der Suche</string>
     <string name="clear_search">Suche leeren</string>

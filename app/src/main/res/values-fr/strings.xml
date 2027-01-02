@@ -1077,6 +1077,9 @@
     <string name="apk_failed">Impossible d’enregistrer l’appli</string>
     <string name="group_shortcuts">Regrouper les raccourcis d’applis</string>
     <string name="icon_bounce">Les icônes rebondissent quand on appuie dessus</string>
+    <string name="icon_pulse">Les icônes pulsent quand on appuie dessus</string>
+    <string name="icon_parallax">Les calques des icônes bougent pendant le déplacement</string>
+    <string name="icon_layers_about">Pour les icônes composées de calques, sans style d\'icônes de Mira</string>
     <string name="wiggle">Les icônes remuent pendant le déplacement</string>
     <string name="search_background">Arrière-plan de la recherche</string>
     <string name="clear_search">Effacer la recherche</string>

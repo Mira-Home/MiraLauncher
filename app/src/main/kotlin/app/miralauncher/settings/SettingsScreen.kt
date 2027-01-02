@@ -851,7 +851,7 @@ class Page : PreferenceFragmentCompat() {
             if (p[P.iconPack].isEmpty()) only(p[P.reshapeLegacy], str(R.string.reshape_older)) { ways(str(R.string.reshape_how), shaped, Icons.SHAPED, alone = true) }
         }
         "studio" -> studio()
-        "move" -> { switch(P.iconBounce, str(R.string.icon_bounce)); switch(P.wiggle, str(R.string.wiggle)) }
+        "move" -> { switch(P.iconBounce, str(R.string.icon_bounce)); switch(P.iconPulse, str(R.string.icon_pulse), str(R.string.icon_layers_about)); switch(P.iconParallax, str(R.string.icon_parallax), str(R.string.icon_layers_about)); switch(P.wiggle, str(R.string.wiggle)) }
         else -> {
             sample(P.desktopCell, look = true)
             section(str(R.string.look)) {

@@ -490,7 +490,7 @@ object NovaMapper {
                 corners.singleOrNull()?.takeIf { it in Shapes.names }?.let { used += "adaptive_icon_shape"; set(P.iconShape, it) }
             }
             str("adaptive_icon_reshape")?.let { set(P.reshapeLegacy, it != "OFF") }
-            bool("adaptive_icon_anim", P.wiggle); bool("adaptive_icon_prefer_legacy", P.roundLegacy); bool("drawer_smart_folders", P.drawerSmart); bool("dock_show_shadow", P.edgeShadow) // at the edges of the screen, not of the dock
+            bool("adaptive_icon_anim", P.iconParallax); bool("adaptive_icon_prefer_legacy", P.roundLegacy); bool("drawer_smart_folders", P.drawerSmart); bool("dock_show_shadow", P.edgeShadow) // at the edges of the screen, not of the dock
             popupItems()
             badges()
             choice("screen_orientation", P.orientation, ORIENTATIONS)

@@ -1097,6 +1097,9 @@
     <string name="apk_failed">Не вдалося зберегти додаток</string>
     <string name="group_shortcuts">Групувати ярлики додатків</string>
     <string name="icon_bounce">Значки підстрибують від дотику</string>
+    <string name="icon_pulse">Значки пульсують від натискання</string>
+    <string name="icon_parallax">Шари значків рухаються під час перетягування</string>
+    <string name="icon_layers_about">Для значків із шарів, до яких не застосовано стиль значків Mira</string>
     <string name="wiggle">Значки похитуються під час перетягування</string>
     <string name="search_background">Фон пошуку</string>
     <string name="clear_search">Очистити пошук</string>

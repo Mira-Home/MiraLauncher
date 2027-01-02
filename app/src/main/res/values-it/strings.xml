@@ -1077,6 +1077,9 @@
     <string name="apk_failed">Impossibile salvare l\'app</string>
     <string name="group_shortcuts">Raggruppa le scorciatoie delle app</string>
     <string name="icon_bounce">Le icone rimbalzano quando le tocchi</string>
+    <string name="icon_pulse">Le icone pulsano quando le premi</string>
+    <string name="icon_parallax">I livelli delle icone si muovono mentre trascini</string>
+    <string name="icon_layers_about">Per le icone fatte di livelli che non hanno uno stile di icone di Mira</string>
     <string name="wiggle">Le icone tremolano mentre trascini</string>
     <string name="search_background">Sfondo della ricerca</string>
     <string name="clear_search">Cancella ricerca</string>

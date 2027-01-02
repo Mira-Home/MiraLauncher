@@ -57,6 +57,7 @@ class LayoutTest {
     }
 
     @Test fun whatIsOffDoesNotLookOn() = Unit.also {
+        p[P.iconParallax] = false // One of them is on from the start.
         open("icons") { a ->
             val f = a.supportFragmentManager.fragments.filterIsInstance<PreferenceFragmentCompat>().first(); fun every(g: androidx.preference.PreferenceGroup): List<androidx.preference.Preference> = (0 until g.preferenceCount).map(g::getPreference).flatMap { if (it is androidx.preference.PreferenceGroup) every(it) else listOf(it) }
             fun row() = every(f.preferenceScreen).first { it.title == a.getString(R.string.movement) }.summary.toString()

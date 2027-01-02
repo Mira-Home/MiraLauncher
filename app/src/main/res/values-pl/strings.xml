@@ -1097,6 +1097,9 @@
     <string name="apk_failed">Nie udało się zapisać aplikacji</string>
     <string name="group_shortcuts">Grupuj skróty aplikacji</string>
     <string name="icon_bounce">Ikony podskakują po kliknięciu</string>
+    <string name="icon_pulse">Ikony pulsują po naciśnięciu</string>
+    <string name="icon_parallax">Warstwy ikon poruszają się podczas przeciągania</string>
+    <string name="icon_layers_about">Dla ikon złożonych z warstw, które nie mają stylu ikon Miry</string>
     <string name="wiggle">Ikony kołyszą się podczas przeciągania</string>
     <string name="search_background">Tło wyszukiwania</string>
     <string name="clear_search">Wyczyść wyszukiwanie</string>

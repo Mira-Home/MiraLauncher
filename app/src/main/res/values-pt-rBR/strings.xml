@@ -1077,6 +1077,9 @@
     <string name="apk_failed">Não foi possível salvar o app</string>
     <string name="group_shortcuts">Agrupar atalhos de apps</string>
     <string name="icon_bounce">Os ícones quicam ao serem tocados</string>
+    <string name="icon_pulse">Os ícones pulsam ao serem pressionados</string>
+    <string name="icon_parallax">As camadas dos ícones se movem ao arrastar</string>
+    <string name="icon_layers_about">Para ícones feitos de camadas que não têm um estilo de ícones do Mira</string>
     <string name="wiggle">Os ícones balançam ao arrastar</string>
     <string name="search_background">Fundo da pesquisa</string>
     <string name="clear_search">Limpar pesquisa</string>

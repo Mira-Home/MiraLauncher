@@ -1137,6 +1137,9 @@
     <string name="apk_failed">تعذّر حفظ التطبيق</string>
     <string name="group_shortcuts">تجميع اختصارات التطبيقات</string>
     <string name="icon_bounce">ارتداد الرموز عند النقر عليها</string>
+    <string name="icon_pulse">نبض الرموز عند الضغط عليها</string>
+    <string name="icon_parallax">تحرك طبقات الرموز أثناء السحب</string>
+    <string name="icon_layers_about">للرموز المكونة من طبقات والتي لا تستخدم نمط رموز من Mira</string>
     <string name="wiggle">اهتزاز الرموز أثناء السحب</string>
     <string name="search_background">خلفية البحث</string>
     <string name="clear_search">محو البحث</string>

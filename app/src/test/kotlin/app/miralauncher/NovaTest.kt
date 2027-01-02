@@ -79,7 +79,7 @@ class NovaTest {
 
     @Test fun switches() {
         file("adaptive_icon_anim" to true, "icon_normalization_shadows" to true, "dock_show_shadow" to true, "show_drop_targets" to false, "save_search_history" to true, "gesture_swipe_down_haptic" to true, "immersive_drawer_search" to true)
-            .has(P.wiggle, true).has(P.iconShadow, true).has(P.edgeShadow, true).has(P.dockShadow, false).has(P.dropTargets, false).has(P.searchHistory, true).has(P.swipeVibrate, setOf("DOWN")).has(P.searchWindow, false).has(P.iconBounce, P.iconBounce.default)
+            .has(P.iconParallax, true).has(P.wiggle, false).has(P.iconShadow, true).has(P.edgeShadow, true).has(P.dockShadow, false).has(P.dropTargets, false).has(P.searchHistory, true).has(P.swipeVibrate, setOf("DOWN")).has(P.searchWindow, false).has(P.iconBounce, P.iconBounce.default)
         file("drawer_isolate_tabs" to true, "desktop_indicator_drawerdock_swipe" to true, "search_app_shortcuts" to false).has(P.drawerIsolate, true).has(P.swipeArrow, true).has(P.searchShortcuts, false)
         file("desktop_searchbar_style" to "{false:true:#ffdde2f9:1.0}:true:{APP_SEARCH}:{ASSIST}", "drawer_searchbar_style" to "{false:true:#ffdae2ff:1.0}:true:{APP_SEARCH}:").has(P.searchBarPlain, true).has(P.drawerSearchPlain, true)
         file("folder_window_config" to "IMMERSIVE:255:#ffffffff:24:true:true:3:4:HORIZONTAL:true:true:true").has(P.folderCard, true).has(P.folderLow, true)
@@ -104,7 +104,7 @@ class NovaTest {
             "lookfeel.animations.disabled" to true, "lookfeel.icons.adaptive_animation" to true, "lookfeel.icons.shadow" to true, "lookfeel.icons.shape" to "system_default", "lookfeel.glass.surfaces" to true, "misc.search.immersive" to false,
             "misc.search.save_history" to true, "misc.weather.units" to "fahrenheit", "novanow.enabled" to true)
             .has(P.dropTargets, false).has(P.swipeVibrate, setOf("UP")).has(P.drawerPull, "SEARCH").has(P.drawerTabs, false).has(P.drawerShortcuts, true).has(P.dockOverlay, true).has(P.dockAutoClose, false).has(P.dockKeepPage, false).has(P.dockBehindBar, true)
-            .has(P.wallpaperZoom, true).has(P.overlapWidgets, true).has(P.animSpeed, 0).has(P.wiggle, true).has(P.iconShadow, true).has(P.iconShape, "DEFAULT").has(P.glass, true).has(P.searchWindow, true).has(P.searchHistory, true).has(P.weatherUnit, "FAHRENHEIT")
+            .has(P.wallpaperZoom, true).has(P.overlapWidgets, true).has(P.animSpeed, 0).has(P.iconParallax, true).has(P.wiggle, false).has(P.iconShadow, true).has(P.iconShape, "DEFAULT").has(P.glass, true).has(P.searchWindow, true).has(P.searchHistory, true).has(P.weatherUnit, "FAHRENHEIT")
             .has(P.feed, OwnFeed.ID)
     }
 
@@ -173,7 +173,7 @@ class NovaTest {
     @Test fun whatIsNotStoredIsAsInNova() {
         val a = file("preference_version" to 90800)
         a.has(P.dockCell.matchDesktop, true).has(P.drawerCell.matchDesktop, true).has(P.folderCell.matchDesktop, true).has(P.desktopPadW, 0).has(P.desktopPadH, 0).has(P.dockPadH, 16).has(P.indicator, "LINE").has(P.dropTargets, false)
-            .has(P.dockColor, 0).has(P.drawerTabs, false).has(P.drawerCloseOnLaunch, false).has(P.drawerMenu, emptySet()).has(P.folderIconShape, "SAME").has(P.folderScroll, "HORIZONTAL").has(P.iconShadow, true).has(P.wiggle, true)
+            .has(P.dockColor, 0).has(P.drawerTabs, false).has(P.drawerCloseOnLaunch, false).has(P.drawerMenu, emptySet()).has(P.folderIconShape, "SAME").has(P.folderScroll, "HORIZONTAL").has(P.iconShadow, true).has(P.iconParallax, true)
             .has(P.appAnimation, "CIRCLE").has(P.popupRadius, 8).has(P.popupItems, P.popupItems.default - "UNINSTALL").has(P.popupItemsDrawer, P.popupItemsDrawer.default).has(P.searchHistory, true).has(P.searchCards, true).has(P.searchOneRow, true)
             .has(P.swipeVibrate, setOf("UP", "DOWN")).has(P.searchBarShadow, true).has(P.wallpaperColors, true).has(P.badgeStyle, "OFF").has(P.feed, OwnFeed.ID).has(P.nightStart, 1320).has(P.nightEnd, 360)
         val b = file("preference_version" to 81001, "dock_cellspecs" to "1.1:false:13.0:262914:true:sans-serif-condensed:true:false", "folder_window_config" to "WINDOW:255:#ffffffff:24:true:true:3:4:VERTICAL:true:false:true", "nova_now" to false, "drawer_tabbar_position" to "TOP", "drawer_swipe_haptic" to false)

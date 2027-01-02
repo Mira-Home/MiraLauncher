@@ -1057,6 +1057,9 @@
     <string name="apk_failed">ऐप सेव नहीं किया जा सका</string>
     <string name="group_shortcuts">ऐप के शॉर्टकट एक साथ रखें</string>
     <string name="icon_bounce">टैप करने पर आइकॉन उछलते हैं</string>
+    <string name="icon_pulse">दबाने पर आइकॉन धड़कते हैं</string>
+    <string name="icon_parallax">खींचते समय आइकॉन की परतें हिलती हैं</string>
+    <string name="icon_layers_about">परतों से बने उन आइकॉन के लिए जिन पर Mira की कोई आइकॉन स्टाइल नहीं है</string>
     <string name="wiggle">खींचते समय आइकॉन हिलते हैं</string>
     <string name="search_background">खोज का बैकग्राउंड</string>
     <string name="clear_search">खोज साफ़ करें</string>

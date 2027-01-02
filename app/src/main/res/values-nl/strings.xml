@@ -1057,6 +1057,9 @@
     <string name="apk_failed">De app kon niet worden opgeslagen</string>
     <string name="group_shortcuts">App-snelkoppelingen groeperen</string>
     <string name="icon_bounce">Iconen stuiteren als je erop tikt</string>
+    <string name="icon_pulse">Iconen pulseren als je erop drukt</string>
+    <string name="icon_parallax">Lagen van iconen bewegen tijdens het slepen</string>
+    <string name="icon_layers_about">Voor iconen die uit lagen bestaan en geen icoonstijl van Mira hebben</string>
     <string name="wiggle">Iconen wiebelen tijdens het slepen</string>
     <string name="search_background">Achtergrond van de zoekfunctie</string>
     <string name="clear_search">Zoekopdracht wissen</string>

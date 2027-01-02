@@ -1077,6 +1077,9 @@
     <string name="apk_failed">No se ha podido guardar la aplicación</string>
     <string name="group_shortcuts">Agrupar los accesos directos de aplicaciones</string>
     <string name="icon_bounce">Los iconos rebotan al tocarlos</string>
+    <string name="icon_pulse">Los iconos laten al pulsarlos</string>
+    <string name="icon_parallax">Las capas de los iconos se mueven al arrastrar</string>
+    <string name="icon_layers_about">Para iconos hechos de capas que no tienen un estilo de iconos de Mira</string>
     <string name="wiggle">Los iconos tiemblan al arrastrar</string>
     <string name="search_background">Fondo de la búsqueda</string>
     <string name="clear_search">Borrar búsqueda</string>

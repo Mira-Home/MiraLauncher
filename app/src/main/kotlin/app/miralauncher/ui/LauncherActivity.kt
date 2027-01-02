@@ -40,6 +40,7 @@ import app.miralauncher.apps.AppEntry
 import app.miralauncher.apps.SmartFolders
 import app.miralauncher.icons.Icons
 import app.miralauncher.icons.OwnIcon
+import app.miralauncher.icons.Sway
 import app.miralauncher.model.*
 import app.miralauncher.service.BadgeService
 import app.miralauncher.service.Updated
@@ -662,7 +663,7 @@ class LauncherActivity : AppCompatActivity() {
         owner.swipeUp?.let { s -> v.onSwipeUp = { actions.open(s, v) } }
         owner.swipeDown?.let { s -> v.onSwipeDown = { actions.open(s, v) } }
         v.setOnLongClickListener { beginPress(item, v, item.container == 0L); true }
-        v.bounces = p[P.iconBounce]
+        v.bounces = p[P.iconBounce]; if (p[P.iconPulse] && look.ms(100) > 0) v.pulses = entry
         // Only for as long as it is on the screen. A list throws icons away that have scrolled off, or brings them back as they were, and
         // notifications may have come or gone meanwhile.
         v.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
@@ -1523,6 +1524,20 @@ class LauncherActivity : AppCompatActivity() {
         private var armedX = 0f
         private var armedY = 0f
         private var shadow: ImageView? = null
+        /** The layers of what is held, which lag behind the finger. */
+        private var sway: Sway? = null
+        private var swayX = 0f
+        private var swayY = 0f
+        private fun sways(i: Item, v: IconView, at: View) {
+            val e = (i.target as? Launchable.App)?.let(app.apps::find) ?: return; val icon = v.icon ?: return
+            swayX = lastX; swayY = lastY
+            if (app.prefs[P.iconParallax] && look.ms(100) > 0) app.icons.depth(e, icon) { d -> if (d != null && shadow === at) { sway = Sway(at, d).also { it.held = true }; at.invalidate() } }
+        }
+        /** It goes on swinging where it was put. */
+        private fun lands(i: Item, from: Sway) {
+            val v = iconViews.entries.firstOrNull { (v, x) -> v.isShown && (x === i || x.id == i.id && i.id != 0L) }?.key ?: return
+            var mine: Sway? = null; v.sway = Sway(v, from.depth) { if (v.sway === mine) v.sway = null }.also { mine = it; it.from(from); it.land() }
+        }
         private var bar: LinearLayout? = null
         private var swallow = false
         private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -1639,11 +1654,14 @@ class LauncherActivity : AppCompatActivity() {
             taken = if (isNew) folder?.let { f -> f.keyOf(i)?.let { Taken(f.group!!.id, it) } } else null; val goes = isNew && taken == null
             if (goes) goHome()
             val b = createBitmap(maxOf(1, v.width), maxOf(1, v.height)).also { Canvas(it).let { c -> if (v is IconView) v.drawAtRest(c) else v.draw(c) } }
-            shadow = ImageView(context).apply {
+            shadow = object : ImageView(context) {
+                override fun onDraw(c: Canvas) { val s = sway; if (s != null && v is IconView) v.drawAtRest(c, layers = s) else super.onDraw(c) }
+            }.apply {
                 setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat()
                 // As large as it will be on the home screen, and lifted a little towards the finger.
                 lift = 1f; if (v is IconView) { lift = if (goes) lifted(v) else LIFT; scaleX = lift; scaleY = lift }
             }.also { addView(it, LayoutParams(b.width, b.height, Gravity.TOP or Gravity.LEFT)) }
+            if (v is IconView) sways(i, v, shadow!!)
             v.alpha = if (goes) .25f else 0f
             if (taken == null) wiggles()
             if (!app.prefs[P.dropTargets]) return
@@ -1682,6 +1700,7 @@ class LauncherActivity : AppCompatActivity() {
 
         private fun moved(x: Float, y: Float) {
             shadow?.let { it.x = x - it.layoutParams.width / 2f; it.y = y - it.layoutParams.height / 2f }
+            sway?.push((x - swayX) / look.desktop(context).iconSize, (y - swayY) / look.desktop(context).iconSize); swayX = x; swayY = y
             bar?.let { b -> for (i in 0 until b.childCount) b.getChildAt(i).run { setBackgroundColor(if (boundsInRoot(this).contains(x.toInt(), y.toInt())) 0xCCB3261E.toInt() else 0) } }
             // Leaving an open folder closes it, so the item can go anywhere on the home screen.
             folder?.let { if ((it.folder != null || taken != null) && it.indexAt(x, y, item!!) == null) closeFolder() }
@@ -1721,9 +1740,9 @@ class LauncherActivity : AppCompatActivity() {
             else if (!drop(i, x, y)) toast(str(R.string.no_room))
             val open = if (zone == null || taken != null) folders.filter { it.folder != null || taken != null } else emptyList()
             val connect = i.takeIf { zone == null && isNew && (it.type == ItemType.WIDGET || Makers.of(context, it) != null) && it.id != 0L }
-            reset()
+            val swung = sway; reset()
             // Sorting a folder usually takes more than one move, so it stays open.
-            rebuild(open, i)
+            rebuild(open, i); if (swung != null) lands(i, swung)
             connect?.let { if (it.type == ItemType.WIDGET) widgets.connect(it) else widgets.make(it) }
         }
 
@@ -1732,7 +1751,7 @@ class LauncherActivity : AppCompatActivity() {
         private fun reset() {
             wiggle?.cancel(); wiggle = null; if (dragging) eachIcon { _, v -> v.rotation = 0f }
             removeCallbacks(edge); edgeSide = 0; leave(); removeCallbacks(roll); rolling = false; aim(null, null); near = null; removeCallbacks(rest); taken = null
-            shadow?.let(::removeView); shadow = null; bar?.let(::removeView); bar = null
+            sway = null; shadow?.let(::removeView); shadow = null; bar?.let(::removeView); bar = null
             source?.alpha = 1f; source = null; item = null; dragging = false
         }
     }

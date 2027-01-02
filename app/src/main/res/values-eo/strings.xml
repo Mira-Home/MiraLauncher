@@ -1057,6 +1057,9 @@
     <string name="apk_failed">Ne eblis konservi la aplikaĵon</string>
     <string name="group_shortcuts">Grupigi ŝparvojojn de aplikaĵoj</string>
     <string name="icon_bounce">Piktogramoj saltetas je tuŝo</string>
+    <string name="icon_pulse">Piktogramoj pulsas dum premo</string>
+    <string name="icon_parallax">Tavoloj de piktogramoj moviĝas dum ŝovado</string>
+    <string name="icon_layers_about">Por piktogramoj el tavoloj, kiuj ne havas piktogramstilon de Mira</string>
     <string name="wiggle">Piktogramoj ŝanceliĝas dum ŝovado</string>
     <string name="search_background">Fono de la serĉo</string>
     <string name="clear_search">Malplenigi serĉon</string>
