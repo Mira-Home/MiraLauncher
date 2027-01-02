@@ -62,6 +62,14 @@ data class Item(
     /** For folders: what is in it goes by name. The order it was put in by hand is kept for when that is turned off. */
     var sorted: Boolean = false,
 ) {
+    /** Is as [o] from now on, and yet the same thing. */
+    fun become(o: Item) {
+        type = o.type; container = o.container; screen = o.screen; x = o.x; y = o.y; w = o.w; h = o.h; rank = o.rank; title = o.title
+        customTitle = o.customTitle; target = o.target; icon = o.icon; customIcon = o.customIcon; swipeUp = o.swipeUp
+        swipeDown = o.swipeDown; swipeToOpen = o.swipeToOpen; widgetId = o.widgetId; provider = o.provider; profile = o.profile
+        link = o.link; look = o.look; side = o.side; sorted = o.sorted
+    }
+
     /** What it takes up on the page now. Setting it moves it there. */
     var seat: Seat
         get() = Seat(screen, x, y, w, h)

@@ -75,6 +75,9 @@ class Look(private val c: Context, private val p: Prefs, dark: Boolean? = null, 
         if (!night || (if (name in STEADY) p[atNight(name)] == 0 else target(name) !in p[P.nightTargets])) day else atNight(name)
     }
 
+    /** What its colours come from, apart from the settings. */
+    val sign get() = listOf(night, tint, paper)
+
     private val black = night && p[P.nightBlack]
     /** Whether it could be black, as dark mode is, if no colour were chosen for it. A search bar that is only an outline or only words stays that. */
     fun couldBeBlack(name: String) = black && blackens(name) { p[it] } && (name != "SEARCH_BAR" || Color.alpha(set(name)) > 0)

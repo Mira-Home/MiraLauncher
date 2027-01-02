@@ -139,6 +139,11 @@ class Widgets(private val l: LauncherActivity) {
     /** What the app [pkg] is called, if it is there. It may have given up the widget since. */
     private fun appName(pkg: String): String = try { l.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() } } catch (_: PackageManager.NameNotFoundException) { pkg }
 
+    /** What decides how [item] looks, for as long as the look of everything else stays the same. The app of a widget may have gone, or come back. */
+    fun sight(item: Item): List<Any?> = (if (item.widgetId >= 0) manager.getAppWidgetInfo(item.widgetId) else null).let { info ->
+        listOf(item.widgetId, item.look, info?.provider, if (info == null) manager.installedProviders.any { it.provider == item.provider } else null)
+    }
+
     private fun placeholder(item: Item): View {
         val info = manager.installedProviders.firstOrNull { it.provider == item.provider }
         return TextView(l).apply {

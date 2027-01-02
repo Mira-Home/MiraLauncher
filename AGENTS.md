@@ -54,6 +54,11 @@ GitHub then runs all the simulated versions, and emulators too. The tests alone 
   `TestPhone.launcher { … }`. Both need `-Pandroid=36`, and tests that use them are skipped on older versions.
 - GitHub runs several Android versions in one process, so what a test leaves behind reaches the next one. Close every screen you open, and put
   back what is `static`.
+- **Test what is seen on the way, not only how it ends.** `Watch.changes(launcher, "A1") { … }` does something and looks at every frame after it: whatever is
+  not named must stay the same view, in the same place and just as visible. Use it for anything that changes the home screen, the drawer or a folder, and add new
+  kinds of changes to the list in `WatchTest`.
+- `LauncherActivity.rebuild()` finds out by itself what is different, and only touches that. Never throw views away to get them up to date. If the look of
+  something depends on something new, that belongs into `sight()` (for one icon) or `groundNow()` (for everything).
 - What can be seen has to be looked at. Take a picture (`picture("name")` in a unit test, or an emulator) in light and dark, in landscape, with
   large text and from right to left.
 - Before each release, `leaks.py` on the branch `claude/mira-walkthrough-2` looks for memory that is not given back. `MemoryTest` runs with all other tests: it drags every slider

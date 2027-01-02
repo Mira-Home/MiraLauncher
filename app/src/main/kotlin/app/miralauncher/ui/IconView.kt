@@ -25,6 +25,7 @@ import app.miralauncher.icons.IconShapes
 import app.miralauncher.model.Item
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
+import app.miralauncher.model.Seat
 import kotlin.math.abs
 
 class BadgeLook(val style: String, val position: String, val scale: Float, val color: Int, /** 1 is a circle, 0 a square. */ val round: Float = 1f, val outline: Boolean = false, /** For numbers and plain icons. */ val text: Int = Look.textOn(color), val line: Int = text, /** How thick the outline is: 1 is a thin line. */ val thick: Float = 1f) {
@@ -454,6 +455,17 @@ class CellLayout(context: Context, val cols: Int, val rows: Int, private val at:
         DockSide.LEFT -> RectF(rows - y - h, x, rows - y, x + w)
         DockSide.BOTTOM -> (if (rtl) cols - x - w else x).let { RectF(it, y, it + w, y + h) }
     }
+
+    /** Brings [v] to where it belongs now, from wherever it is seen. */
+    fun move(v: View, to: Seat, ms: Long) {
+        val p = v.layoutParams as Params; val was = place(p.x, p.y, p.w, p.h); val now = place(to.x, to.y, to.w, to.h)
+        val tx = v.translationX + (was.left - now.left) * cellW; val ty = v.translationY + (was.top - now.top) * cellH
+        if (was != now) { p.x = to.x; p.y = to.y; p.w = to.w; p.h = to.h; v.requestLayout() }
+        v.animate().cancel()
+        if (ms == 0L || abs(tx) < 1 && abs(ty) < 1) { v.translationX = 0f; v.translationY = 0f; return }
+        v.translationX = tx; v.translationY = ty; v.animate().translationX(0f).translationY(0f).setDuration(ms).start()
+    }
+    fun unmark() { if (mark != null) { mark = null; invalidate() } }
 
     /** Slides icons to where they would go, without changing anything yet, and outlines where a drop would land. */
     fun preview(moves: Map<Item, Pair<Float, Float>>, target: RectF?, ms: Long) {

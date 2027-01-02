@@ -142,7 +142,15 @@ class MemoryTest {
                 "editing an app" to home { it.edit("App 1") }, "editing a folder" to home { it.edit("Outer") },
                 "search" to home { a -> a.openSearch(); for (q in listOf("a", "ap", "app")) { a.shown().filterIsInstance<android.widget.EditText>().first().setText(q); settle() }; a.closeSearch() },
                 "the pages" to home { it.openPreviews(); settle(); it.closePreviews() }, "the widgets" to home { it.openWidgets(); settle(); it.closeWidgets() },
-                "building the home screen" to home { it.rebuild() }, "notifications" to home { told("t.a1", "t.a4"); settle(); told() },
+                "building the home screen" to home { p[P.desktopCols] = 5; it.rebuild(); settle(); p[P.desktopCols] = 4; it.rebuild() },
+                "icons that come and go" to home { a ->
+                    val i = Item(title = "App 5", target = app.apps[keys[4]]!!.target, x = 2f, y = 2f); app.store.save(i); a.rebuild(); settle(); i.x = 3f; app.store.save(i); a.rebuild(); settle()
+                    a.removeItem(i); a.rebuild(); settle(); app.changed()
+                },
+                "a folder that changes while it is open" to home { a ->
+                    a.openFolder(app.store.items.first { it.type == ItemType.FOLDER }, null); settle(); val g = app.store.groups.first { it.title == "Outer" }; val was = g.apps
+                    g.apps = was.reversed(); app.store.save(g); app.changed(); settle(); g.apps = was; app.store.save(g); app.changed(); settle(); a.closeFolders()
+                }, "notifications" to home { told("t.a1", "t.a4"); settle(); told() },
                 "turning the phone" to home { TestPhone.turn(it, "w720dp-h360dp-land"); TestPhone.turn(it, "w360dp-h720dp-port") },
                 "being away" to { _ -> s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); settle() },
                 "beginning anew" to { _ -> s.recreate(); settle() },

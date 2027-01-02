@@ -82,12 +82,14 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
 
     fun invalidateContent() { built = false; if (isOpen) build() }
 
-    /** After something moved from one folder to another. What is listed here is mostly still the same then, and stays as it is. Folders that can be seen are drawn anew by themselves. */
-    fun foldersChanged() {
+    /** What is listed here with its names, and the icons that there are for it. */
+    private fun listed(all: List<Tab>): List<Any> = listOf<Any>(l.app.icons.stock) + all.map { t -> Triple(t.title, t.widgets, t.entries.map { when (it) { is Entry.A -> it.app.key to it.app.label; is Entry.F -> it.group.ref to it.group.title; is Entry.M -> it.key; is Entry.S -> it.shortcut } }) }
+    private var listedNow = emptyList<Any>()
+    /** After a change to what there is, and not to what it looks like. What is listed here is mostly still the same then, and stays as it is. */
+    fun changed() {
         if (!built) return
-        fun listed(all: List<Tab>) = all.map { t -> t.title to t.entries.map { when (it) { is Entry.A -> it.app.key; is Entry.F -> it.group.ref; is Entry.M -> it.key; is Entry.S -> it.shortcut } } }
-        if (listed(tabs()) != listed(tabsNow)) return invalidateContent()
-        // Lines that have just scrolled off would come back as they were.
+        if (listed(tabs()) != listedNow) return invalidateContent()
+        // Folders in it may have got something else inside. Lines that have just scrolled off would come back as they were.
         for (v in (0 until pager.childCount).map(pager::getChildAt) + results) (v as? RecyclerView)?.run { setItemViewCacheSize(0); setItemViewCacheSize(2) }
     }
 
@@ -190,7 +192,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         column.removeAllViews()
         val bg = l.look.seen(l.look.drawer)
         setBackgroundColor(l.look.drawer)
-        val tabs = tabs(); tabsNow = tabs
+        val tabs = tabs(); tabsNow = tabs; listedNow = listed(tabs)
         val cols = prefs.drawerColumns(l); val rows = prefs[if (l.wide) P.drawerRowsLand else P.drawerRows]
         val style = l.look.drawerCell(l)
         val pad = dp(prefs[P.drawerPadW])

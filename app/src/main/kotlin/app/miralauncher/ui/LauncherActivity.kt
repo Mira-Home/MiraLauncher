@@ -228,6 +228,7 @@ class LauncherActivity : AppCompatActivity() {
 
     /** Lays everything out for another size. A folder, the drawer or a search that is open stays open. */
     private fun relay() {
+        ground = emptyList()
         val again = folders.map { it.again }.takeIf { f -> f.all { it != null } }.orEmpty()
         val drawn = drawer.isOpen; val text = search?.field?.text?.toString(); val fromFolder = again.isNotEmpty()
         closePopup(); closeResize(); closePreviews(); closeEditor(); closeWidgets(); showDock(false); feed?.shut(); closeSearch(slowly = false)
@@ -405,19 +406,93 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     /** After a change that was not made here, such as an app that was updated: folders that are open stay open. */
-    private fun refresh() {
-        val open = folders.filter { it.again != null }
-        rebuild()
-        open.forEach { it.again!!(it) }
+    private fun refresh() = rebuild(folders.toList())
+
+    /** All that the home screen was built from, apart from what lies on it. */
+    private var ground = emptyList<Any?>()
+    private fun groundNow(): List<Any?> = app.prefs.let { p ->
+        listOf(p.snapshot() - BESIDES, sizes(), resources.configuration.fontScale, resources.configuration.layoutDirection, look.sign, app.store.turned, app.store.cols(p), app.store.rows(p), dockAt, WeatherFrom.ready(this) != null)
+    }
+    /** What can be seen of something on a page or in the dock. For as long as this stays the same, so does its view. What is in a folder is drawn anew by itself. */
+    private fun sight(i: Item): List<Any?> {
+        val t = i.target; val o = app.store.owner(i)
+        return listOf(i, i.type) + when (i.type) {
+            ItemType.WIDGET -> widgets.sight(i)
+            ItemType.SEARCH_BAR -> emptyList()
+            ItemType.FOLDER -> listOf(nameOf(i).ifEmpty { contentsOf(i).map(::nameOf) }, ownIcon(i), o.swipeToOpen, o.swipeUp, o.swipeDown)
+            ItemType.ITEM -> listOf(nameOf(i), app.icons.of(i), t, t is Launchable.App && app.apps.find(t) == null, offered(i), i.swipeUp, i.swipeDown)
+        }
     }
 
-    fun rebuild() {
+    /** One of the pages, without anything on it. */
+    private fun page() = app.prefs.let { p -> CellLayout(this, app.store.cols(p), app.store.rows(p)).apply { setPadding(dp(p[P.desktopPadW]), dp(p[P.desktopPadH]), dp(p[P.desktopPadW]), dp(p[P.desktopPadH])) } }
+    private fun onPage(n: Int) = app.store.inBox(Box.DESKTOP, n)
+    private fun inDock(n: Int) = app.store.inBox(Box.DOCK, n).filter { it.x < app.prefs[P.dockCols] }
+
+    /**
+     * Brings [cell] to where it has just these [items]. Whatever is on it already stays, and goes to its new place from wherever it is seen now.
+     * [dropped] is there at once: it was in the user's hand.
+     */
+    private fun fill(cell: CellLayout, items: List<Item>, dropped: Item?, view: (Item) -> View) {
+        val have = HashMap<Item, View>(); val sights = items.associateWith(::sight)
+        for (v in (0 until cell.childCount).map(cell::getChildAt)) { val i = (v.layoutParams as CellLayout.Params).item; if (i != null && i in sights && i !in have && i !in app.store.left && shownAs[v] == sights[i]) have[i] = v else cell.removeView(v) }
+        val dock = cell.parent === this.dock
+        for (i in items) {
+            val to = if (dock) Seat(0, i.x, 0f, 1f, 1f) else i.seat
+            have[i]?.let { v -> cell.move(v, to, if (i === dropped) 0 else look.ms(150)) } ?: view(i).let { v -> shownAs[v] = sights.getValue(i); have[i] = v; cell.put(v, to.x, to.y, to.w, to.h, i) }
+        }
+        // Where things overlap, the last one lies on top.
+        if ((0 until cell.childCount).any { cell.getChildAt(it) !== have[items[it]] }) items.forEach { cell.bringChildToFront(have[it]) }
+        cell.unmark()
+    }
+    private val shownAs = java.util.WeakHashMap<View, List<Any?>>()
+    private fun fill(dropped: Item? = null) {
+        val dockStyle = look.dock(this); val clear = Color.alpha(look.dock) == 0
+        for (n in 0 until workspace.childCount) fill(workspace.getChildAt(n) as CellLayout, onPage(n), dropped, ::viewFor)
+        for (n in 0 until dock.childCount) fill(dock.getChildAt(n) as CellLayout, inDock(n), dropped) { iconFor(it, dockStyle).apply { if (clear) this.clear = app.backdrop } }
+        app.store.left.clear()
+    }
+
+    /** Only puts right what is different on the pages, in the dock, in the drawer and in open folders. Nothing else moves, blinks or loses its place. */
+    private fun update(dropped: Item?) {
+        useFeed(app.prefs[P.feed])
+        val n = app.store.pages(app.prefs); val at = workspace.page
+        while (workspace.childCount < n) workspace.addView(page())
+        while (workspace.childCount > n) workspace.removeViewAt(workspace.childCount - 1)
+        if (at >= n) workspace.jumpTo(n - 1) else indicator.invalidate()
+        fill(dropped)
+        for ((v, _) in iconViews.toList()) v.refill?.let { v.folder = it() }
+        bindBadges(); drawer.changed()
+    }
+    /** Folders that are open get what is in them now, if they are to [keep]. All others are gone. */
+    private fun reopen(keep: List<FolderWindow>) {
+        val old = folders.filter { it !in keep || it.shows == null || it.shows != it.shown?.invoke() }
+        val all = folders.toList(); folders.clear()
+        // They lie on each other in this order, so those above one that is new are new as well.
+        val from = all.indexOfFirst { it in old }.let { if (it < 0) all.size else it }; folders += all.take(from); if (from == all.size) return greyBehind()
+        for (f in all.drop(from)) if (f in keep) f.again?.takeIf { if (f.group != null) app.store.groups.any { it.id == f.group.id } else f.folder == null || app.store.items.any { it.id == f.folder.id } }?.invoke(f)
+        all.drop(from).forEach(root::removeView); greyBehind()
+    }
+
+    /**
+     * Shows everything as it is now. Most of the time that is one icon more or less, and all the rest stays untouched. Only if something has changed
+     * that concerns all of it, such as the theme, the grid or the size of the screen, is it built anew. Folders in [keep] stay open.
+     * [dropped] has just been let go of.
+     */
+    fun rebuild(keep: List<FolderWindow> = emptyList(), dropped: Item? = null) {
         val began = android.os.SystemClock.uptimeMillis()
         if (inFront || !::workspace.isInitialized) turnGrid()
         dirty = false; edited = false; builtFor = sizes()
         val p = app.prefs
         app.icons.refresh()
-        look = Look(this, p)
+        val was = if (::workspace.isInitialized) ground else emptyList()
+        look = Look(this, p); ground = groundNow()
+        if (ground == was) {
+            update(dropped); reopen(keep); closeResize(); applyBars()
+            if (inFront && bends != app.backdrop.watches) bend()
+            root.removeCallbacks(prepare); root.post(prepare)
+            Report.took("Updating the home screen", began); return
+        }
         requestedOrientation = when (p[P.orientation]) {
             "SENSOR" -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
             "PORTRAIT" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -435,19 +510,15 @@ class LauncherActivity : AppCompatActivity() {
         val scroll = look.ms(320, p[P.scrollSpeed])
         workspace = PagedView(this).apply { effect = p[P.scrollEffect]; infinite = p[P.infiniteScroll] && p[P.feed].isEmpty(); durationMs = scroll }
         home.vibrates = p[P.swipeVibrate]; useFeed(p[P.feed]); workspace.edgeAnywhere = p[P.feedAnywhere]
-        for (s in 0 until app.store.pages(p)) workspace.addView(CellLayout(this, app.store.cols(p), app.store.rows(p)).apply {
-            setPadding(dp(p[P.desktopPadW]), dp(p[P.desktopPadH]), dp(p[P.desktopPadW]), dp(p[P.desktopPadH]))
-            app.store.inBox(Box.DESKTOP, s).forEach { put(viewFor(it), it.x, it.y, it.w, it.h, it) }
-        })
+        repeat(app.store.pages(p)) { workspace.addView(page()) }
         indicator = PageIndicator(this, p[P.indicator], look.dots, workspace)
         workspace.onPage = { clock() }
         workspace.onScroll = { indicator.invalidate(); scrollWallpaper(it) }
 
         dock = PagedView(this).apply { infinite = p[P.dockInfinite]; durationMs = scroll; if (stands) instead = workspace }
         val dockStyle = look.dock(this)
-        for (s in 0 until p[P.dockPages]) dock.addView(CellLayout(this, p[P.dockCols], 1, at).apply {
-            app.store.inBox(Box.DOCK, s).filter { it.x < p[P.dockCols] }.forEach { put(iconFor(it, dockStyle).apply { if (Color.alpha(look.dock) == 0) clear = app.backdrop }, it.x, 0f, 1f, 1f, it) }
-        })
+        repeat(p[P.dockPages]) { dock.addView(CellLayout(this, p[P.dockCols], 1, at)) }
+        fill()
         dock.jumpTo(dockPage)
 
         val bar = LinearLayout.LayoutParams(MATCH, dp(48)).apply { setMargins(dp(16), dp(4), dp(16), dp(4)) }
@@ -486,10 +557,10 @@ class LauncherActivity : AppCompatActivity() {
         column.requestLayout()
         dockBackground()
         if (p[P.searchBar] == "DOCK_BELOW" && !stands) column.addView(searchBar(true), bar)
-        workspace.jumpTo(page); app.store.left.clear()
+        workspace.jumpTo(page)
         bindBadges()
         drawer.invalidateContent()
-        folders.forEach(root::removeView); folders.clear(); greyBehind(); closeResize()
+        reopen(keep); closeResize()
         applyBars(); shade()
         // The look of a widget can be changed right here.
         if (inFront && bends != app.backdrop.watches) bend()
@@ -677,6 +748,7 @@ class LauncherActivity : AppCompatActivity() {
             folderMenu(v, if (locked) null else ({ editItem(o) }), if (locked) null else ({ linkFolder(o) }))
         }, was)
         f.again = { was -> openFolder(app.store.items.firstOrNull { it.id == item.id } ?: item, iconViews.entries.firstOrNull { (v, i) -> i.id == item.id && item.id != 0L && v.isShown }?.key, was) }
+        f.shown = { app.store.owner(o).let { o -> listOf(o.title, app.inside(o).map(::sight)) } }; f.shows = f.shown!!()
         showFolder(f)
     }
 
@@ -685,7 +757,10 @@ class LauncherActivity : AppCompatActivity() {
         showFolder(FolderWindow(this, g.title, inside.map { it.second }, null, anchor, null, { v ->
             val locked = app.prefs[P.desktopLock]
             folderMenu(v, if (locked) null else ({ editFolder(g) }), if (locked) null else ({ nestGroup(g) }))
-        }, was, g, inside.map { it.first }).also { it.again = { was -> openGroup(app.store.groups.firstOrNull { x -> x.id == g.id } ?: g, null, was) } })
+        }, was, g, inside.map { it.first }).also { it.again = { was -> openGroup(app.store.groups.firstOrNull { x -> x.id == g.id } ?: g, null, was) }
+            // What stands for an app in there is made each time.
+            it.shown = { app.store.groups.firstOrNull { x -> x.id == g.id }?.let { g -> listOf(g.title, drawer.namedIn(g).map { (k, i) -> k to sight(i).drop(1) }) } ?: emptyList() }; it.shows = it.shown!!()
+        })
     }
 
     private fun folderMenu(v: View, edit: (() -> Unit)?, places: (() -> Unit)?) {
@@ -911,7 +986,7 @@ class LauncherActivity : AppCompatActivity() {
             menu(all.map { (s, name) -> MenuRow(if (s == null) str(name, str(all.firstOrNull { it.first == app.prefs[P.widgetStyle] }?.second ?: R.string.widget_style_own)) else str(name), symbol = if (item.look == s) R.drawable.ic_tick else R.drawable.ic_blank, line = true) { item.look = s; app.store.save(item); rebuild() } }, b.centerX(), b.top, b.bottom, v)
         }
         if (!locked && !fromDrawer && item.type == ItemType.WIDGET && widgets.settable(item)) rows += MenuRow(str(R.string.settings), symbol = R.drawable.ic_settings) { widgets.settings(item) }
-        if (!locked && !fromDrawer && "REMOVE" in show) offer(MenuEntry.REMOVE) { removeItem(item); rebuild() }
+        if (!locked && !fromDrawer && "REMOVE" in show) offer(MenuEntry.REMOVE) { removeItem(item); refresh() }
         if (fromDrawer && "HIDE" in show && t is Launchable.App) offer(MenuEntry.HIDE) { app.apps.find(t)?.let { app.store.setHidden(it.key, true); app.changed(); toast(str(R.string.app_hidden)) } }
         if (!locked && t is Launchable.App && "WIDGETS" in show && widgets.has(t.component.packageName)) offer(MenuEntry.WIDGETS) { closeFolders(); openWidgets(t.component.packageName) }
         if (t is Launchable.App && "INFO" in show) offer(MenuEntry.INFO) { actions.appInfo(t) }
@@ -1089,7 +1164,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun offerUndo(words: String, back: () -> Unit, done: () -> Unit) {
         afterUndo = done
-        undoBar = undoBar(this, words) { back(); endUndo(); rebuild(); previews?.let { v -> v.post(v::fill) }
+        undoBar = undoBar(this, words) { back(); endUndo(); refresh(); previews?.let { v -> v.post(v::fill) }
         }.also { root.addView(it, FrameLayout.LayoutParams(MATCH, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply { setMargins(insets.left + dp(16), 0, insets.right + dp(16), insets.bottom + dp(16)) }) }
         root.postDelayed(undoTimeout, UNDO_TIME)
     }
@@ -1638,30 +1713,17 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         private fun finish(x: Float, y: Float) {
-            val i = item!!; val pages = placed()
+            val i = item!!
             val zone = bar?.let { b -> (0 until b.childCount).map(b::getChildAt).firstOrNull { boundsInRoot(it).contains(x.toInt(), y.toInt()) } }
             @Suppress("UNCHECKED_CAST")
             if (zone != null) (zone.tag as (Item) -> Unit)(i)
             else if (!drop(i, x, y)) toast(str(R.string.no_room))
             val open = if (zone == null || taken != null) folders.filter { it.folder != null || taken != null } else emptyList()
             val connect = i.takeIf { zone == null && isNew && (it.type == ItemType.WIDGET || Makers.of(context, it) != null) && it.id != 0L }
-            val inside = open.isNotEmpty() && open.size == folders.size && !dirty && pages == placed() && open.all { it.folder == null || it.folder in app.store.items }
-            reset(); if (inside) return sorted()
-            rebuild()
+            reset()
             // Sorting a folder usually takes more than one move, so it stays open.
-            open.forEach { if (it.group != null) it.again!!(it) else if (it.folder in app.store.items) openFolder(it.folder!!, null, it) }
+            rebuild(open, i)
             connect?.let { if (it.type == ItemType.WIDGET) widgets.connect(it) else widgets.make(it) }
-        }
-
-        /** What is on the pages and in the dock, and where. */
-        private fun placed() = app.store.items.filter { it.container == Box.DESKTOP || it.container == Box.DOCK }.map { it.id to "${it.seat}" }
-
-        /** Something was moved about in folders, which stay open. All the rest is still as it was: laying it out anew would make the screen flash. */
-        private fun sorted() {
-            val old = folders.toList(); folders.clear()
-            old.forEach { it.again!!(it) }; old.forEach(::removeView)
-            for ((v, _) in iconViews.toList()) v.refill?.let { v.folder = it() }
-            drawer.foldersChanged(); bindBadges()
         }
 
         private fun eachIcon(f: (Int, View) -> Unit) { for (pages in listOf(workspace, dock)) (pages.getChildAt(pages.page) as? ViewGroup)?.let { c -> for (i in 0 until c.childCount) (c.getChildAt(i) as? IconView)?.let { f(i, it) } } }
@@ -1747,6 +1809,8 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** Settings that only say what there is to see, which is looked at anyway. */
+        private val BESIDES = setOf(P.pageCount.key, P.defaultPage.key, P.drawerKeep.key, P.drawerAway.key, P.drawerHide.key, P.fillNot.key)
         /** How much larger an icon is while it is dragged. */
         const val LIFT = 1.1f
         /** Whether this process has shown a home screen yet. */

@@ -82,6 +82,8 @@ class Icons(private val app: App) {
     val size = (app.resources.displayMetrics.density * 72).toInt()
     /** Replaced rather than emptied, so that whatever is still being drawn the old way ends up in the old one. */
     @Volatile private var cache = ConcurrentHashMap<String, Bitmap>()
+    /** Another number means that there may be other icons now. */
+    @Volatile var stock = 0; private set
     @Volatile private var pack: IconPack? = null
     /** A pack read ahead of time, by its name. */
     private var next: Pair<String, IconPack?>? = null
@@ -482,7 +484,7 @@ class Icons(private val app: App) {
     fun forget(pkg: String?) = start(if (pkg == null) emptyMap() else cache.filterKeys { !it.startsWith("$pkg/") })
     fun forgetAll() { era++; filler.queue.clear(); waiting.clear(); start(emptyMap()) }
     /** Waits a moment, as changes often come one after another. */
-    private fun start(with: Map<String, Bitmap>) { cache = ConcurrentHashMap(with); main.removeCallbacks(begin); main.postDelayed(begin, 150) }
+    private fun start(with: Map<String, Bitmap>) { stock++; cache = ConcurrentHashMap(with); main.removeCallbacks(begin); main.postDelayed(begin, 150) }
 
     /** Whatever is wrong with the files of another app or an icon pack, the home screen has to come up. */
     fun of(e: AppEntry): Bitmap = cache.getOrPut(e.key) { try { make(e) } catch (x: RuntimeException) { android.util.Log.w("Mira", "The icon of ${e.key} cannot be drawn", x); shape(app.packageManager.defaultActivityIcon) } }

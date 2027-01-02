@@ -70,6 +70,8 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Changed
 
+- When something changes on the home screen, only that is drawn again. Folders and pages stay as they are, and nothing flashes or jumps.
+- When you drop an app or cancel a drag, the other icons slide to their places from where you see them.
 - The search button on the media card opens the search of the app that plays, if that app allows it. Otherwise it searches the web, as before.
 - The small media card leaves out the buttons for sharing and searching on narrow screens, so that the name of the track has room. Tap the arrow to see them.
 - Mira's own themes bring their wallpaper moving, if there is a moving one. Android asks you once to confirm that. If you would rather have it stand still, untick

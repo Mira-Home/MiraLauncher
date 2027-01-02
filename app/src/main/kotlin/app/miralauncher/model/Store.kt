@@ -66,6 +66,8 @@ class Store(private val context: Context, name: String? = "mira.db") {
     }
 
     private fun load() {
+        // What is on the screen stays there, as it is still the same thing.
+        val have = items.associateBy { it.id }
         turned = false; items.clear(); groups.clear(); hidden.clear(); overrides.clear(); usage.clear()
         db.query("items", null, null, null, null, null, null).use { c ->
             while (c.moveToNext()) items += Item(
@@ -77,7 +79,7 @@ class Store(private val context: Context, name: String? = "mira.db") {
                 swipeDown = Launchable.parse(c.str("swipeDown")), swipeToOpen = c.int("swipeToOpen") != 0,
                 widgetId = c.int("widgetId"), provider = c.str("provider")?.let(ComponentName::unflattenFromString),
                 profile = c.long("profile"), link = c.long("link"), look = c.str("look"), side = Seat.read(c.str("side"))?.let(::sane), sorted = c.int("sorted") != 0,
-            ).apply { seat = sane(seat) }
+            ).let { i -> have[i.id]?.apply { become(i) } ?: i }.apply { seat = sane(seat) }
         }
         db.query("groups", null, null, null, null, null, "ord").use { c ->
             while (c.moveToNext()) groups += Group(
