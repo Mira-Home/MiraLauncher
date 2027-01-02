@@ -6,6 +6,8 @@ import android.content.SharedPreferences
 import app.miralauncher.apps.AppRepo
 import app.miralauncher.backup.Themes
 import app.miralauncher.icons.Icons
+import app.miralauncher.model.Item
+import app.miralauncher.model.Launchable
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
 import app.miralauncher.model.Store
@@ -60,6 +62,16 @@ class App : Application() {
     // Every window is made with one of these.
     override fun createConfigurationContext(o: android.content.res.Configuration) = LongScreenshots.guard(super.createConfigurationContext(o))
     override fun createDisplayContext(d: android.view.Display) = LongScreenshots.guard(super.createDisplayContext(d))
+
+    /** The name that an app, shortcut or folder shows. */
+    fun nameOf(item: Item): String {
+        val owner = store.owner(item)
+        return store.groups.firstOrNull { item.link < 0 && it.id == -item.link }?.title ?: if (owner !== item) owner.title
+            else if (item.customTitle) item.title else (item.target as? Launchable.App)?.let(apps::find)?.label ?: item.title
+    }
+
+    /** What a home folder shows, in its order. */
+    fun inside(folder: Item): List<Item> = store.folderItems(folder).let { all -> if (store.owner(folder).sorted) all.sortedWith(compareBy(apps.byName, ::nameOf)) else all }
 
     companion object {
         fun of(c: Context) = c.applicationContext as App

@@ -120,6 +120,25 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     private fun hand(i: Bitmap, c: Canvas, b: RectF) { host?.let { App.of(context).icons.turning.draw(it, i, c, b, paint) } }
     override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) App.of(context).icons.turning.look() }
 
+    /** How far it has opened up for something that is held over it, from 0 to 1. */
+    var open = 0f; private set
+    private var opening: android.animation.ValueAnimator? = null
+    private var ring = "CIRCLE"
+    /** Shows that what is held over this would be put into it, or into a folder of this [shape] with it. */
+    fun open(on: Boolean, shape: String, ms: Long) {
+        ring = if (shape == "NONE") "CIRCLE" else shape; opening?.cancel()
+        opening = android.animation.ValueAnimator.ofFloat(open, if (on) 1f else 0f).apply { duration = ms; interpolator = android.view.animation.DecelerateInterpolator(); addUpdateListener { open = it.animatedValue as Float; invalidate() }; start() }
+    }
+    /** In the colour of the names, as that is one that can be seen here. */
+    private fun drawRing(c: Canvas, b: RectF) {
+        val w = dp(5) / 2f; val cx = b.centerX(); val cy = b.centerY()
+        val r = (b.width() * (.46f + .13f * open)).coerceAtMost(minOf(minOf(cx, width - cx), minOf(cy, height - cy)) - w / 2).coerceAtLeast(1f)
+        val path = IconShapes.path(ring, 2 * r).apply { offset(cx - r, cy - r) }; val a = Color.alpha(style.color) * open
+        rim.style = Paint.Style.FILL; rim.color = ColorUtils.setAlphaComponent(style.color, (a * .3f).toInt()); c.drawPath(path, rim)
+        rim.style = Paint.Style.STROKE; rim.strokeWidth = w; rim.color = ColorUtils.setAlphaComponent(style.color, a.toInt()); c.drawPath(path, rim)
+    }
+    private val rim by lazy { Paint(Paint.ANTI_ALIAS_FLAG) }
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).also {
         it.textSize = style.textPx; it.color = style.color; it.typeface = style.font
@@ -195,7 +214,10 @@ class IconView(context: Context, val style: CellStyle, private val horizontal: B
     override fun onDraw(c: Canvas) {
         val b = iconBounds()
         c.save(); c.translate(0f, nudge)
-        c.save(); c.scale(press, press, b.centerX(), b.centerY())
+        if (open > 0) drawRing(c, b)
+        // An app gets smaller, as it is in a folder. A folder only makes room for the ring.
+        val k = press * (1 - open * if (folder == null) .34f else .06f)
+        c.save(); c.scale(k, k, b.centerX(), b.centerY())
         paint.alpha = if (faded) 110 else 255
         val f = folder
         if (f != null) drawFolder(c, b, f) else icon?.let { i -> if (!faded) clear?.let { under(it, i, c, b) }; shade(i, c, b, style.shade); c.drawBitmap(i, null, b, paint); hand(i, c, b) }

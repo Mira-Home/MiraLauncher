@@ -394,12 +394,12 @@ class BackupTest {
         val prefs = Prefs(ctx); val store = Store(ctx, null); val pic = byteArrayOf(1, -2, 3)
         prefs.putAll(changed(), clearFirst = true)
         val name = ComponentName("a.b", "a.b.C"); val go = Launchable.Do(Action.GO_TO_PAGE, 3); val app = Launchable.App(name, 10)
-        val folder = Item(type = ItemType.FOLDER, title = "f|ü", customTitle = true, icon = pic, customIcon = true, swipeUp = go, swipeDown = app, swipeToOpen = true).also(store::save)
+        val folder = Item(type = ItemType.FOLDER, title = "f|ü", customTitle = true, icon = pic, customIcon = true, swipeUp = go, swipeDown = app, swipeToOpen = true, sorted = true).also(store::save)
         for (t in listOf(app, go, Launchable.Shortcut("a.b", "id|1", 10, "l|\n", "a.b.D"), Launchable.Launch(android.content.Intent("x").setClassName("a", "b").putExtra("n", 5L).putExtra("s", "ß;="), "w|")))
             store.save(Item(container = folder.id, target = t, title = "t", rank = store.items.size, profile = 10))
         store.save(Item(type = ItemType.WIDGET, provider = name, widgetId = 7, screen = 2, x = 1.5f, y = .5f, w = 2.5f, h = 3f, side = Seat(1, 2f, 1f, 3f, 2f), look = "GLASS")); store.save(Item(type = ItemType.SEARCH_BAR, w = 4f))
         store.save(Item(type = ItemType.FOLDER, link = folder.id, container = Box.DOCK)); store.save(Item(type = ItemType.FOLDER, link = -3, y = 3f))
-        for (t in GroupType.entries) store.save(Group(0, "g$t", t, t.ordinal, t.ordinal % 2 == 1, if (t == GroupType.TAB) listOf("a.b/a.b.C#10", "folder:3") else emptyList(), pic))
+        for (t in GroupType.entries) store.save(Group(0, "g$t", t, t.ordinal, t.ordinal % 2 == 1, if (t == GroupType.TAB) listOf("a.b/a.b.C#10", "folder:3") else emptyList(), pic, t == GroupType.FOLDER))
         store.setHidden("h/h.I#-1", true); store.setOverride(AppOverride("a.b/a.b.C#10", null, pic)); store.setOverride(AppOverride("o/p#-1", "name", null))
         // Something added to these later has to come back too, so it has to be set here.
         fun <T : Any> covered(all: List<T>, plain: T) = plain.javaClass.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) && !it.name.startsWith("$") }.forEach { f -> f.isAccessible = true
@@ -408,7 +408,7 @@ class BackupTest {
         fun state() = store.snapshot(prefs).let { s ->
             fun b(x: ByteArray?) = x?.toList()
             fun t(x: Launchable?) = x?.serialize()
-            listOf(s.items.sortedBy { it.id }.map { listOf(it.copy(icon = null, target = null, swipeUp = null, swipeDown = null).toString(), b(it.icon), t(it.target), t(it.swipeUp), t(it.swipeDown)) }, s.groups.map { listOf(it.id, it.title, it.type, it.order, it.hideFromAll, it.apps, b(it.icon)) },
+            listOf(s.items.sortedBy { it.id }.map { listOf(it.copy(icon = null, target = null, swipeUp = null, swipeDown = null).toString(), b(it.icon), t(it.target), t(it.swipeUp), t(it.swipeDown)) }, s.groups.map { listOf(it.id, it.title, it.type, it.order, it.hideFromAll, it.apps, b(it.icon), it.sorted) },
                 s.hidden, s.overrides.sortedBy { it.key }.map { listOf(it.key, it.title, b(it.icon)) }, s.prefs.toSortedMap())
         }
         val was = state()

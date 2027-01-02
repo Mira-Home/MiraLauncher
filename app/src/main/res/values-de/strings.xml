@@ -409,6 +409,7 @@
     <string name="folders_first">Ordner vor Apps zeigen</string>
     <string name="order">Reihenfolge</string>
     <string name="sort_by">Sortieren nach</string>
+    <string name="sort_by_name">Nach Name sortieren</string>
     <string name="order_name">Name</string>
     <string name="order_used">Am häufigsten verwendet</string>
     <string name="order_newest">Neueste zuerst</string>

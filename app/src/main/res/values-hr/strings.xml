@@ -409,6 +409,7 @@
     <string name="folders_first">Prikaži mape prije aplikacija</string>
     <string name="order">Redoslijed</string>
     <string name="sort_by">Poredaj po</string>
+    <string name="sort_by_name">Poredaj po nazivu</string>
     <string name="order_name">Naziv</string>
     <string name="order_used">Najčešće korištene</string>
     <string name="order_newest">Najprije najnovije</string>

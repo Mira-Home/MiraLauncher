@@ -243,7 +243,7 @@ class DrawerTest {
         Store(app, name).run { save(Group(1, "Money", GroupType.FOLDER, 1, apps = listOf("a/b#-1"))); close() }
         app.openOrCreateDatabase(name, 0, null).use { d ->
             d.execSQL("CREATE TABLE old (id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, ord INTEGER NOT NULL, hideFromAll INTEGER NOT NULL, apps TEXT NOT NULL)")
-            d.execSQL("INSERT INTO old SELECT id, title, type, ord, hideFromAll, apps FROM groups"); d.execSQL("DROP TABLE groups"); d.execSQL("ALTER TABLE old RENAME TO groups"); val had = d.rawQuery("SELECT * FROM items", null).use { it.columnNames.toList() - "side" - "look" }; d.execSQL("CREATE TABLE things AS SELECT ${had.joinToString()} FROM items"); d.execSQL("DROP TABLE items"); d.execSQL("ALTER TABLE things RENAME TO items"); d.version = 1
+            d.execSQL("INSERT INTO old SELECT id, title, type, ord, hideFromAll, apps FROM groups"); d.execSQL("DROP TABLE groups"); d.execSQL("ALTER TABLE old RENAME TO groups"); val had = d.rawQuery("SELECT * FROM items", null).use { it.columnNames.toList() - "side" - "look" - "sorted" }; d.execSQL("CREATE TABLE things AS SELECT ${had.joinToString()} FROM items"); d.execSQL("DROP TABLE items"); d.execSQL("ALTER TABLE things RENAME TO items"); d.version = 1
         }
         val s = Store(app, name); val g = s.groups.single(); assertEquals("Money", g.title); assertEquals(listOf("a/b#-1"), g.apps); assertNull(g.icon)
         g.icon = byteArrayOf(1); s.save(g); s.close(); Store(app, name).run { assertArrayEquals(byteArrayOf(1), groups.single().icon); close() }
@@ -712,8 +712,8 @@ class DrawerTest {
             val v = ShadowDialog.getLatestDialog().window!!.decorView; v.picture("edit-folder")
             fun sheet(words: Int) = v.all().filterIsInstance<android.widget.TextView>().first { it.text == a.getString(words) }.let { t -> generateSequence<View>(t) { it.parent as? View }.first { it.clipToOutline } }
             assertSame(sheet(R.string.change_icon), sheet(R.string.menu_folders_and_tabs)); assertSame(sheet(R.string.gesture_swipe_up), sheet(R.string.gesture_swipe_down)); assertNotSame("swipes are apart", sheet(R.string.change_icon), sheet(R.string.gesture_swipe_up))
-            v.all().filterIsInstance<android.widget.Switch>().single().performClick(); ok()
-            assertTrue(app.store.items.first { it.id == f.id }.swipeToOpen)
+            v.all().filterIsInstance<android.widget.Switch>().toList().let { assertEquals(listOf(a.getString(R.string.folder_tap_first), a.getString(R.string.sort_by_name)), it.map { s -> s.text.toString() }); it[0].performClick() }; ok()
+            app.store.items.first { it.id == f.id }.let { assertTrue(it.swipeToOpen); assertFalse(it.sorted) }
         }
     }
 

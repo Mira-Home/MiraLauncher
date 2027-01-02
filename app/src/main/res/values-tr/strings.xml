@@ -409,6 +409,7 @@
     <string name="folders_first">Klasörleri uygulamalardan önce göster</string>
     <string name="order">Sıralama düzeni</string>
     <string name="sort_by">Sıralama ölçütü</string>
+    <string name="sort_by_name">Ada göre sırala</string>
     <string name="order_name">Ad</string>
     <string name="order_used">En çok kullanılan</string>
     <string name="order_newest">Önce en yeni</string>

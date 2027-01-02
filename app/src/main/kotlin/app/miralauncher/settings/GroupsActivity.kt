@@ -89,8 +89,8 @@ class GroupList : PreferenceFragmentCompat() {
     private fun edit(g: Group) {
         val c = ctx; val app = App.of(c); val new = g.id == 0L; val folder = g.type == GroupType.FOLDER
         val b = Question(c); val e = EditCard(b.context, c.screen?.shades?.bar?.ground ?: b.context.colorOf(android.R.attr.colorBackgroundFloating))
-        var apps = g.apps; var icon = g.icon; var hides = g.hideFromAll; val was = new || app.inMain(g); var main = was
-        e.look = { if (folder) folderPicture(c, apps, icon) else null }
+        var apps = g.apps; var icon = g.icon; var hides = g.hideFromAll; val was = new || app.inMain(g); var main = was; var sorted = g.sorted
+        e.look = { if (folder) folderPicture(c, if (sorted) apps.sortedWith(compareBy(app.apps.byName) { app.apps.find(it)?.label.orEmpty() }) else apps, icon) else null }
         fun changeIcon() { pendingIcon = { icon = it; e.show() }; pick.launch(PickerActivity.icon(c)) }
         val name = e.head(g.title, null, R.string.name_hint, ::changeIcon)
         if (folder) e.row(R.drawable.ic_picture, str(R.string.change_icon)) { changeIcon() }
@@ -115,6 +115,7 @@ class GroupList : PreferenceFragmentCompat() {
             e.apart()
             if (folder) e.switch(str(R.string.show_in_main), main, R.id.in_main) { main = it }
             e.switch(str(R.string.hide_from_main), hides) { hides = it }
+            if (folder) e.switch(str(R.string.sort_by_name), sorted) { sorted = it; e.show() }
         }
         // As the drawer has them, which is not how folders are listed here.
         val same = store.groups.filter { (it.type == GroupType.FOLDER) == folder }
@@ -129,7 +130,7 @@ class GroupList : PreferenceFragmentCompat() {
         // Folders among the apps go by name.
         if (!new && same.first() !== g && (!folder || app.prefs.let { p -> p[P.drawerFoldersFirst] || p[P.drawerSort] != "NAME" })) { e.apart(); e.row(R.drawable.ic_swipe_up, str(R.string.move_earlier)) { d?.dismiss(); swap(-1) } }
         b.setView(e.view).setNegativeButton(android.R.string.cancel, null).setPositiveButton(str(R.string.save)) { _, _ ->
-            g.title = name.text.toString().trim().ifEmpty { str(R.string.unnamed) }; g.apps = apps; g.icon = icon; g.hideFromAll = hides && g.type != GroupType.ALL_APPS; store.save(g)
+            g.title = name.text.toString().trim().ifEmpty { str(R.string.unnamed) }; g.apps = apps; g.icon = icon; g.hideFromAll = hides && g.type != GroupType.ALL_APPS; g.sorted = sorted; store.save(g)
             if (new) app.forgetPlace(g)
             if (folder && main != was) app.putInMain(g, main)
             reload()

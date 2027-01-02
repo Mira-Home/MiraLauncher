@@ -1,9 +1,12 @@
 package app.miralauncher
 
 import android.view.MotionEvent
+import app.miralauncher.TestPhone.all
 import app.miralauncher.TestPhone.picture
+import app.miralauncher.TestPhone.press
 import app.miralauncher.TestPhone.settle
 import app.miralauncher.TestPhone.shown
+import app.miralauncher.backup.MiraBackup
 import app.miralauncher.model.Group
 import app.miralauncher.model.GroupType
 import app.miralauncher.model.Item
@@ -128,6 +131,114 @@ class SortFolderTest {
     }
     @Test fun aLongFolderScrolls() = long("VERTICAL")
     @Test fun aFolderWithPagesTurnsThem() = long("HORIZONTAL")
+
+    /** A finger hardly ever rests. What makes way for it has to get there all the same. */
+    @Test fun iconsMakeWayWhileTheFingerKeepsMoving() {
+        apps(6); folder("Games", *(1..6).map(::key).toTypedArray())
+        TestPhone.launcher { a ->
+            a.openDrawer(); settle(); a.open("Games"); val (x, y) = a.middle(a.icon("A3"), .93f); val two = a.icon("A2"); val was = a.middle(two)
+            a.hold("A1", a.middle(a.icon("A1"), .95f)); assertEquals(0f, two.translationX, 1f)
+            for (i in 0 until 20) { a.touch(MotionEvent.ACTION_MOVE, x + 4 * kotlin.math.cos(i.toFloat()), y + 6 * kotlin.math.sin(i.toFloat())); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(16, java.util.concurrent.TimeUnit.MILLISECONDS) }
+            assertEquals("moved over by a whole place", a.middle(a.icon("A1")).first, a.middle(two).first, 4f); assertTrue(was.first > a.middle(two).first); a.release()
+        }
+    }
+
+    /** What is held over an app for a moment becomes a folder with it. That can be seen before it is let go. */
+    @Test fun twoAppsInADrawerFolderBecomeAFolder() {
+        apps(5); folder("Games", *(1..5).map(::key).toTypedArray())
+        TestPhone.launcher { a ->
+            a.openDrawer(); settle(); a.open("Games"); val three = a.icon("A3"); a.hold("A1", a.middle(three)); assertEquals("opens up", 1f, three.open, 0f); a.picture("aim-drawer-app"); a.release()
+            val new = a.getString(R.string.unnamed_folder); assertEquals(listOf("A2", new, "A4", "A5"), saved("Games")); assertEquals(listOf("A3", "A1"), saved(new)); assertEquals(listOf("A2", new, "A4", "A5"), a.inside().map { it.label })
+            val f = a.icon(new); a.hold("A5", a.middle(f)); assertEquals(1f, f.open, 0f); a.picture("aim-drawer-folder"); a.touch(MotionEvent.ACTION_MOVE, a.middle(a.icon("A2"), .05f).first, a.middle(f).second); settle(); assertEquals("and closes again", 0f, f.open, 0f)
+            a.touch(MotionEvent.ACTION_MOVE, a.middle(f).first, a.middle(f).second); settle(); a.release(); assertEquals(listOf("A3", "A1", "A5"), saved(new))
+            a.icon(new).performClick(); settle(); a.hold("A1", a.middle(a.icon("A3"))); a.release(); assertEquals("and deeper", listOf(new, "A5").size, app.store.groups.single { it.title == new && app.store.groups.any { o -> o.title == "Games" && it.ref in o.apps } }.apps.size)
+        }
+    }
+
+    @Test fun passingOverAnAppOnlySorts() {
+        apps(5); folder("Games", *(1..5).map(::key).toTypedArray())
+        TestPhone.launcher { a ->
+            a.openDrawer(); settle(); a.open("Games"); val (x, y) = a.middle(a.icon("A3"), .6f); a.hold("A1", a.middle(a.icon("A1"), .95f)); a.touch(MotionEvent.ACTION_MOVE, x - 40, y); a.touch(MotionEvent.ACTION_MOVE, x, y)
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(200, java.util.concurrent.TimeUnit.MILLISECONDS); a.release(); assertEquals(listOf("A2", "A3", "A1", "A4", "A5"), saved("Games")); assertEquals(1, app.store.groups.size)
+        }
+    }
+
+    @Test fun inAFolderOfTwoThereIsNothingToGain() {
+        apps(2); folder("Games", key(1), key(2))
+        TestPhone.launcher { a -> a.openDrawer(); settle(); a.open("Games"); val two = a.icon("A2"); a.hold("A1", a.middle(two, .6f)); assertEquals(0f, two.open, 0f); a.release(); assertEquals(1, app.store.groups.size); assertEquals(listOf("A2", "A1"), saved("Games")) }
+    }
+
+    @Test fun twoAppsInAHomeFolderBecomeAFolderToo() {
+        apps(4); val f = Item(type = ItemType.FOLDER, title = "Home", x = 1f, y = 1f).also(app.store::save)
+        app.apps.all.sortedBy { it.label }.forEachIndexed { i, e -> app.store.save(Item(container = f.id, target = e.target, title = e.label, rank = i)) }
+        TestPhone.launcher { a ->
+            a.openFolder(f, null); settle(); val three = a.icon("A3"); a.hold("A1", a.middle(three)); assertEquals(1f, three.open, 0f); a.picture("aim-home-folder"); a.release()
+            val all = app.store.folderItems(f); assertEquals(listOf("A2", "", "A4"), all.map { it.title }); assertEquals(listOf("A3", "A1"), app.store.folderItems(all[1]).map { it.title }); assertEquals("the folder stays open", 3, a.inside().size)
+        }
+    }
+
+    @Test fun theHomeScreenShowsWhatADropWouldDo() {
+        apps(3); val e = app.apps.all.sortedBy { it.label }
+        app.store.items.toList().forEach(app.store::delete)
+        for (i in 0..1) app.store.save(Item(target = e[i].target, title = e[i].label, x = i * 2f, y = 1f))
+        val f = Item(type = ItemType.FOLDER, title = "Home", x = 1f, y = 3f).also(app.store::save); for (i in 0..2) app.store.save(Item(container = f.id, target = e[i].target, title = e[i].label, rank = i))
+        TestPhone.launcher { a ->
+            fun at(name: String) = a.shown().filterIsInstance<IconView>().single { it.label == name }
+            val one = at("A1"); val two = at("A2"); val home = at("Home"); val (x, y) = a.middle(one); a.touch(MotionEvent.ACTION_DOWN, x, y); settle(); one.performLongClick()
+            fun go(v: IconView) { val (tx, ty) = a.middle(v); val fx = a.root.lastX; val fy = a.root.lastY; for (i in 1..10) a.touch(MotionEvent.ACTION_MOVE, fx + (tx - fx) * i / 10, fy + (ty - fy) * i / 10); settle() }
+            go(two); assertEquals(1f, two.open, 0f); a.picture("aim-page-app"); go(home); assertEquals(0f, two.open, 0f); assertEquals(1f, home.open, 0f); a.picture("aim-page-folder"); a.release()
+            assertEquals(4, app.store.folderItems(f).size)
+        }
+    }
+
+    @Test fun aFolderCanGoByName() {
+        TestPhone.install("t.a1" to "Zebra", "t.a2" to "apple", "t.a3" to "Mango", "t.a4" to "Banana")
+        val sub = folder("Citrus", key(4)); val g = folder("Top", key(1), sub.ref, key(2), key(3))
+        TestPhone.launcher { a ->
+            fun names() = a.inside().map { it.label }
+            a.openDrawer(); settle(); a.open("Top"); assertEquals(listOf("Zebra", "Citrus", "apple", "Mango"), names())
+            g.sorted = true; app.store.save(g); app.changed(); settle(); assertEquals(listOf("Citrus", "apple", "Mango", "Zebra"), names())
+            val to = a.middle(a.icon("Mango"), .95f); val mango = a.icon("Mango"); a.hold("apple", to); assertEquals("nothing makes way", 0f, mango.translationX, 0f); a.release()
+            assertEquals(listOf("Citrus", "apple", "Mango", "Zebra"), names()); assertEquals("its own order is kept", listOf("A1", "Citrus", "A2", "A3"), saved("Top"))
+            a.hold("apple", a.middle(a.icon("Citrus"))); a.release(); assertEquals("into a folder it still goes", listOf("A4", "A2"), saved("Citrus")); assertTrue(a.drawerOpen)
+            a.icon("Citrus").performClick(); settle(); val p = a.boundsInRoot(a.window().panel); a.hold("Banana", p.exactCenterX() to p.bottom + 60f); a.touch(MotionEvent.ACTION_MOVE, to.first, to.second); settle(); a.release()
+            assertEquals("and out again, to where its name belongs", listOf("Citrus", "Banana", "Mango", "Zebra"), names())
+            g.sorted = false; app.store.save(g); app.changed(); settle(); assertEquals(listOf("Zebra", "Citrus", "Mango", "Banana"), names())
+        }
+    }
+
+    @Test fun aHomeFolderCanGoByNameToo() {
+        TestPhone.install("t.a1" to "Zebra", "t.a2" to "apple", "t.a3" to "Mango")
+        val f = Item(type = ItemType.FOLDER, title = "Home", x = 1f, y = 1f).also(app.store::save)
+        app.apps.all.sortedBy { it.key }.forEachIndexed { i, e -> app.store.save(Item(container = f.id, target = e.target, title = e.label, rank = i)) }
+        TestPhone.launcher { a ->
+            fun names() = a.inside().map { it.label }
+            a.openFolder(f, null); settle(); assertEquals(listOf("Zebra", "apple", "Mango"), names())
+            a.closeFolders(); settle()
+            f.sorted = true; app.store.save(f); app.changed(); settle(); a.openFolder(f, null); settle(); assertEquals(listOf("apple", "Mango", "Zebra"), names())
+            a.hold("apple", a.middle(a.icon("Zebra"), .95f)); a.release(); assertEquals(listOf("apple", "Mango", "Zebra"), names())
+            assertEquals(listOf("Zebra", "apple", "Mango"), app.store.folderItems(f).map { it.title })
+        }
+    }
+
+    @Test fun theSwitchIsWhereFoldersAreEdited() {
+        apps(3); folder("Games", key(3), key(1), key(2))
+        TestPhone.launcher { a ->
+            a.openDrawer(); settle(); a.open("Games"); a.window().all().single { it.contentDescription == a.getString(R.string.more) }.performClick(); settle(); a.press(R.string.edit_folder); settle()
+            val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog; d.window!!.decorView.picture("sort-switch")
+            d.window!!.decorView.all().filterIsInstance<android.widget.TextView>().single { it.text.toString() == a.getString(R.string.sort_by_name) }.let { v -> generateSequence(v as android.view.View) { it.parent as? android.view.View }.first { it.isClickable }.performClick() }
+            d.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); settle()
+            assertTrue(app.store.groups.single().sorted); assertEquals(listOf("A1", "A2", "A3"), a.inside().map { it.label })
+        }
+    }
+
+    @Test fun itIsSavedAndBackedUp() {
+        val g = folder("Games", "t.a1/t.a1.Main#-1"); g.sorted = true; app.store.save(g); app.store.save(Item(type = ItemType.FOLDER, title = "Home", sorted = true))
+        val all = app.store.snapshot(app.prefs); app.store.apply(all, app.prefs, layout = true, drawer = true, settings = false)
+        assertTrue(app.store.groups.single().sorted); assertTrue(app.store.items.single().sorted)
+        val file = java.io.ByteArrayOutputStream().also { MiraBackup.write(all, it) }.toByteArray(); val back = MiraBackup.readAny(app, java.io.ByteArrayInputStream(file)).snapshot
+        assertTrue(back.groups.single().sorted); assertTrue(back.items.single().sorted)
+    }
 
     @Test fun whatIsNotShownKeepsItsPlace() {
         assertEquals(listOf("c", "x", "a", "b"), Group.arranged(listOf("a", "x", "b", "c"), listOf("c", "a", "b")))

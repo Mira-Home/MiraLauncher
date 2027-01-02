@@ -409,6 +409,7 @@
     <string name="folders_first">Montri dosierujojn antaŭ aplikaĵoj</string>
     <string name="order">Ordo</string>
     <string name="sort_by">Ordigi laŭ</string>
+    <string name="sort_by_name">Ordigi laŭ nomo</string>
     <string name="order_name">Nomo</string>
     <string name="order_used">Plej uzataj</string>
     <string name="order_newest">Unue la plej novaj</string>

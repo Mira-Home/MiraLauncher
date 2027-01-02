@@ -211,7 +211,7 @@ class CellSample(c: Context, private val cell: P.Cell, private val look: Boolean
     /** The user's own icon at a place, or null if there is nothing that can be shown here. */
     private fun own(i: Item, s: CellStyle, look: Look): IconView? {
         val o = app.store.owner(i)
-        if (i.type == ItemType.FOLDER && i.link >= 0) return folder(o.title, app.store.folderItems(o).filter { it.type == ItemType.ITEM }.map(app.icons::of), s, look).apply { if (o.customIcon) icon = app.icons.of(o) }
+        if (i.type == ItemType.FOLDER && i.link >= 0) return folder(o.title, app.inside(o).filter { it.type == ItemType.ITEM }.map(app.icons::of), s, look).apply { if (o.customIcon) icon = app.icons.of(o) }
         if (i.type != ItemType.ITEM) return null
         val e = (i.target as? Launchable.App)?.let(app.apps::find)
         return IconView(context, s).apply { label = if (i.customTitle) i.title else e?.label ?: i.title; icon = app.icons.of(i) }

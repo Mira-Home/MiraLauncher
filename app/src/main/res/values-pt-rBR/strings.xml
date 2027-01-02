@@ -409,6 +409,7 @@
     <string name="folders_first">Mostrar pastas antes dos apps</string>
     <string name="order">Ordem de classificação</string>
     <string name="sort_by">Classificar por</string>
+    <string name="sort_by_name">Classificar por nome</string>
     <string name="order_name">Nome</string>
     <string name="order_used">Mais usados</string>
     <string name="order_newest">Mais novos primeiro</string>

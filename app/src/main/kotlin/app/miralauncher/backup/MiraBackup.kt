@@ -97,13 +97,13 @@ object MiraBackup {
                 put("rank", i.rank); put("title", i.title); put("customTitle", i.customTitle)
                 put("target", i.target?.serialize()); put("icon", b64(i.icon)); put("customIcon", i.customIcon)
                 put("swipeUp", i.swipeUp?.serialize()); put("swipeDown", i.swipeDown?.serialize()); put("swipeToOpen", i.swipeToOpen)
-                put("provider", i.provider?.flattenToString()); put("profile", i.profile); put("link", i.link); i.side?.let { put("side", it.toString()) }; i.look?.let { put("look", it) }; if (here) put("widgetId", i.widgetId)
+                put("provider", i.provider?.flattenToString()); put("profile", i.profile); put("link", i.link); i.side?.let { put("side", it.toString()) }; i.look?.let { put("look", it) }; if (i.sorted) put("sorted", true); if (here) put("widgetId", i.widgetId)
             }
         }))
         put("groups", JSONArray(s.groups.map { g ->
             JSONObject().apply {
                 put("id", g.id); put("title", g.title); put("type", g.type.name); put("order", g.order)
-                put("hideFromAll", g.hideFromAll); put("apps", JSONArray(g.apps)); put("icon", b64(g.icon))
+                put("hideFromAll", g.hideFromAll); put("apps", JSONArray(g.apps)); put("icon", b64(g.icon)); if (g.sorted) put("sorted", true)
             }
         }))
         put("hidden", JSONArray(s.hidden.toList()))
@@ -119,11 +119,11 @@ object MiraBackup {
                 j.getDouble("x").toFloat(), j.getDouble("y").toFloat(), j.getDouble("w").toFloat(), j.getDouble("h").toFloat(),
                 j.getInt("rank"), j.getString("title"), j.getBoolean("customTitle"), Launchable.parse(j.strOrNull("target")),
                 j.bytes("icon"), j.getBoolean("customIcon"), Launchable.parse(j.strOrNull("swipeUp")), Launchable.parse(j.strOrNull("swipeDown")),
-                j.getBoolean("swipeToOpen"), if (here) j.optInt("widgetId", -1) else -1, j.strOrNull("provider")?.let(ComponentName::unflattenFromString), j.getLong("profile"), j.optLong("link"), j.strOrNull("look"), Seat.read(j.strOrNull("side")),
+                j.getBoolean("swipeToOpen"), if (here) j.optInt("widgetId", -1) else -1, j.strOrNull("provider")?.let(ComponentName::unflattenFromString), j.getLong("profile"), j.optLong("link"), j.strOrNull("look"), Seat.read(j.strOrNull("side")), j.optBoolean("sorted"),
             )
         }
         val groups = o.getJSONArray("groups").map { j ->
-            Group(j.getLong("id"), j.getString("title"), GroupType.valueOf(j.getString("type")), j.getInt("order"), j.getBoolean("hideFromAll"), j.getJSONArray("apps").strings(), j.bytes("icon"))
+            Group(j.getLong("id"), j.getString("title"), GroupType.valueOf(j.getString("type")), j.getInt("order"), j.getBoolean("hideFromAll"), j.getJSONArray("apps").strings(), j.bytes("icon"), j.optBoolean("sorted"))
         }
         val settings = o.getJSONObject("settings")
         val prefs = HashMap<String, Any>()

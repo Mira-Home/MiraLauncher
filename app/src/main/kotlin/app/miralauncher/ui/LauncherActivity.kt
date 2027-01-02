@@ -555,10 +555,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     /** The name that an app, shortcut or folder shows. */
-    private fun nameOf(item: Item): String {
-        val owner = app.store.owner(item)
-        return groupOf(item)?.title ?: if (owner !== item) owner.title else if (item.customTitle) item.title else (item.target as? Launchable.App)?.let(app.apps::find)?.label ?: item.title
-    }
+    private fun nameOf(item: Item) = app.nameOf(item)
 
     /** Builds the view for an app, shortcut or folder, with its click, swipe and long-press behaviour. */
     fun iconFor(item: Item, style: CellStyle, horizontal: Boolean = false): IconView {
@@ -667,7 +664,7 @@ class LauncherActivity : AppCompatActivity() {
     fun openFolder(item: Item, anchor: View?, was: FolderWindow? = null) {
         if (item.link < 0) { groupOf(item)?.let { openGroup(it, anchor) }; return }
         val o = app.store.owner(item)
-        val f = FolderWindow(this, o.title, app.store.folderItems(o), o, anchor, { name -> o.title = name; o.customTitle = true; app.store.save(o); dirty = true }, { v ->
+        val f = FolderWindow(this, o.title, app.inside(o), o, anchor, { name -> o.title = name; o.customTitle = true; app.store.save(o); dirty = true }, { v ->
             val locked = app.prefs[P.desktopLock]
             folderMenu(v, if (locked) null else ({ editItem(o) }), if (locked) null else ({ linkFolder(o) }))
         }, was)
@@ -702,7 +699,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun ownIcon(folder: Item, own: ByteArray? = app.store.owner(folder).takeIf { it.customIcon }?.icon): Bitmap? = (groupOf(folder)?.icon ?: own)?.let(app.icons::picked)
 
     /** What a folder shows, wherever its contents are kept. */
-    private fun contentsOf(folder: Item): List<Item> = groupOf(folder)?.let(drawer::itemsIn) ?: app.store.folderItems(folder)
+    private fun contentsOf(folder: Item): List<Item> = groupOf(folder)?.let(drawer::itemsIn) ?: app.inside(folder)
 
     /** An app in a drawer folder or tab that is not installed, but can be. */
     private fun offered(item: Item) = item.container == 0L && (item.target as? Launchable.App)?.let { app.apps.find(it) == null && app.apps.offers(keyOf(it)) } == true
@@ -1095,20 +1092,20 @@ class LauncherActivity : AppCompatActivity() {
         afterUndo?.let { afterUndo = null; it() }
     }
 
-    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> val now = nameOf(item); var icon = item.icon; var own = item.customIcon; editor(now.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item,
+    private fun editItem(shown: Item) = app.store.owner(shown).let { item -> val now = nameOf(item); var icon = item.icon; var own = item.customIcon; val group = groupOf(item); var sorted = group?.sorted ?: item.sorted; editor(now.ifEmpty { str(R.string.edit) }, item.type == ItemType.FOLDER, item,
         look = { if (item.type == ItemType.FOLDER) pictureOf(item, ownIcon(item, icon.takeIf { own })) else app.icons.of(item.copy(icon = icon, customIcon = own)) },
         name = { n -> if (n.isEmpty()) { item.customTitle = false } else if (n != now) { item.title = n; item.customTitle = true } }, icon = { b -> icon = b; own = b != null },
-        groups = if (item.type == ItemType.FOLDER) ({ linkFolder(item) }) else (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
+        groups = if (item.type == ItemType.FOLDER) ({ linkFolder(item) }) else (item.target as? Launchable.App)?.takeIf { app.apps.find(it) != null }?.let { t -> { chooseGroups(t) } }, sort = if (item.type == ItemType.FOLDER) sorted to { on -> sorted = on } else null, pkg = (item.target as? Launchable.App)?.let(app.apps::find)?.component?.packageName,
         original = (item.target as? Launchable.App)?.let { app.apps.find(it)?.original ?: app.store.nameOf(it.component.packageName) },
         of = item.target.let { t -> when (t) { is Launchable.App -> t.component; is Launchable.Shortcut -> android.content.ComponentName(t.pkg, t.activity?.takeIf { it.isNotEmpty() } ?: PickerActivity.ANY); is Launchable.Launch -> t.intent.component ?: t.intent.`package`?.let { android.content.ComponentName(it, PickerActivity.ANY) }; else -> null } }) {
-        item.icon = icon; item.customIcon = own; app.store.save(item); rebuild()
+        item.icon = icon; item.customIcon = own; if (group == null) item.sorted = sorted else if (group.sorted != sorted) { group.sorted = sorted; app.store.save(group) }; app.store.save(item); refresh()
     } }
 
     /** The same for a drawer folder. Its apps, its place in the list and the like have a page of their own. */
     private fun editFolder(g: Group) {
-        val item = drawer.groupItem(g); var title = g.title; var icon = g.icon
-        editor(g.title, false, null, look = { pictureOf(item, icon?.let(app.icons::picked)) }, name = { n -> if (n.isNotEmpty()) title = n }, icon = { icon = it }, groups = { nestGroup(g) }, inside = { editGroup(g) }) {
-            g.title = title; g.icon = icon; app.store.save(g); rebuild()
+        val item = drawer.groupItem(g); var title = g.title; var icon = g.icon; var sorted = g.sorted
+        editor(g.title, false, null, look = { pictureOf(item, icon?.let(app.icons::picked)) }, name = { n -> if (n.isNotEmpty()) title = n }, icon = { icon = it }, groups = { nestGroup(g) }, sort = sorted to { on -> sorted = on }, inside = { editGroup(g) }) {
+            g.title = title; g.icon = icon; g.sorted = sorted; app.store.save(g); refresh()
         }
     }
 
@@ -1191,7 +1188,7 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
-    private fun editor(title: String, isFolder: Boolean, item: Item?, look: () -> Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, pkg: String? = null, original: String? = null, /** The app that it is about, or that it belongs to. */ of: android.content.ComponentName? = null, inside: (() -> Unit)? = null, more: ((EditCard) -> Unit)? = null, save: () -> Unit) {
+    private fun editor(title: String, isFolder: Boolean, item: Item?, look: () -> Bitmap?, name: (String) -> Unit, icon: (ByteArray?) -> Unit, groups: (() -> Unit)? = null, /** Whether a folder goes by name, and what changes that. */ sort: Pair<Boolean, (Boolean) -> Unit>? = null, pkg: String? = null, original: String? = null, /** The app that it is about, or that it belongs to. */ of: android.content.ComponentName? = null, inside: (() -> Unit)? = null, more: ((EditCard) -> Unit)? = null, save: () -> Unit) {
         val card = Card(this); val e = EditCard(card); e.look = look
         fun changeIcon() = startForResult(PickerActivity.icon(this, of)) { c, d ->
             // The weather may not be known yet. Once it is, the icon in the window changes along with the others.
@@ -1215,7 +1212,8 @@ class LauncherActivity : AppCompatActivity() {
             e.row(R.drawable.ic_swipe_up, str(R.string.gesture_swipe_up), PickerActivity.describe(this, up)) { v -> pick(R.string.gesture_swipe_up, up, { up = it }, v) }
             e.row(R.drawable.ic_swipe_down, str(R.string.gesture_swipe_down), PickerActivity.describe(this, down)) { v -> pick(R.string.gesture_swipe_down, down, { down = it }, v) }
             if (isFolder) e.switch(str(R.string.folder_tap_first), toOpen) { toOpen = it }
-        }
+        } else if (sort != null) e.apart()
+        sort?.let { (on, set) -> e.switch(str(R.string.sort_by_name), on, set = set) }
         card.setView(e.view).setPositiveButton(str(R.string.done)) { _, _ ->
             name(field.text.toString().trim())
             item?.let { it.swipeUp = up; it.swipeDown = down; it.swipeToOpen = toOpen }
@@ -1240,16 +1238,39 @@ class LauncherActivity : AppCompatActivity() {
     /** Puts what was [taken] from a drawer folder where the finger is in the one that is open now, or into a folder in there. */
     private fun sort(taken: Taken, item: Item, x: Float, y: Float) {
         val s = app.store; val f = folder ?: return; val to = s.groups.firstOrNull { it.id == f.group?.id } ?: return; val from = s.groups.firstOrNull { it.id == taken.from } ?: return
-        val key = taken.key; val id = Group.refId(key); val tree = GroupTree(s.groups)
-        val sub = f.itemAt(x, y)?.takeIf { it !== item }?.let(::groupOf)?.takeIf { id == null || !tree.wouldLoop(it.id, id) }
+        val key = taken.key; val id = Group.refId(key); val tree = GroupTree(s.groups); val hit = root.into
+        // Two apps become a folder in this one. The main list goes on as it was.
+        if (hit != null && hit.type != ItemType.FOLDER) {
+            val with = f.keyOf(hit) ?: return
+            val n = Group(0, str(R.string.unnamed_folder), GroupType.FOLDER, (s.groups.maxOfOrNull { it.order } ?: 0) + 1, hideFromAll = to.hideFromAll, apps = listOf(with, key)); s.save(n); app.forgetPlace(n)
+            if (from !== to) { from.apps -= key; s.save(from) }
+            to.apps = (to.apps - key).map { if (it == with) n.ref else it }; s.save(to); return
+        }
+        val sub = hit?.let(::groupOf)
         val end = sub ?: to
         if (sub != null) { if (key !in sub.apps) sub.apps += key }
         else {
             val at = f.indexAt(x, y, item) ?: return; if (id != null && from !== to && tree.wouldLoop(to.id, id)) return
-            to.apps = Group.arranged(to.apps, (f.keys - key).toMutableList().apply { add(at.coerceAtMost(size), key) })
+            to.apps = if (to.sorted) (to.apps + key).distinct() else Group.arranged(to.apps, (f.keys - key).toMutableList().apply { add(at.coerceAtMost(size), key) })
         }
         if (from !== end) { from.apps -= key; s.save(from) }
         s.save(end)
+    }
+
+    /** A new folder in the place of [hit], which is now in it. */
+    private fun folderWith(hit: Item) = Item(type = ItemType.FOLDER, container = hit.container, screen = hit.screen, x = hit.x, y = hit.y, side = hit.side, rank = hit.rank).also { n ->
+        app.store.save(n); hit.container = n.id; hit.rank = 0; app.store.save(hit)
+    }
+
+    /** Whether [hit], which is in the folder [f], can take [item] in, or become a folder with it. Of only two apps in a folder, that would just be the same folder again. */
+    private fun takes(f: FolderWindow, hit: Item, item: Item): Boolean {
+        val taken = root.taken
+        if (taken != null) {
+            val id = Group.refId(taken.key)
+            return if (hit.type == ItemType.FOLDER) groupOf(hit)?.let { id == null || !GroupTree(app.store.groups).wouldLoop(it.id, id) } == true else id == null && !offered(hit) && f.besides(item) > 1
+        }
+        if (item.type != ItemType.ITEM && item.type != ItemType.FOLDER) return false
+        return if (hit.type == ItemType.FOLDER) hit.link >= 0 && !app.store.wouldLoop(item, hit) else item.type == ItemType.ITEM && hit.type == ItemType.ITEM && f.besides(item) > 1
     }
 
     /** Places [item] at a drop point. Returns false if there is no room. */
@@ -1261,8 +1282,9 @@ class LauncherActivity : AppCompatActivity() {
             val i = f.indexAt(x, y, item) ?: return@let
             if (item.type == ItemType.WIDGET || item.type == ItemType.SEARCH_BAR || s.wouldLoop(item, into)) return false
             val old = s.parent(item)
-            val sub = f.itemAt(x, y)
-            if (sub != null && sub.type == ItemType.FOLDER && sub.link >= 0 && sub !== item && !s.wouldLoop(item, sub)) file(item, sub)
+            val sub = root.into
+            if (sub != null) file(item, if (sub.type == ItemType.FOLDER) sub else folderWith(sub))
+            else if (into.sorted) { if (old !== into) file(item, into) }
             else {
                 item.container = into.id; item.screen = 0
                 val order = s.folderItems(into).filter { it !== item }.toMutableList().apply { add(i.coerceAtMost(size), item) }
@@ -1275,9 +1297,7 @@ class LauncherActivity : AppCompatActivity() {
         val old = s.parent(item)
         val hit = folderTarget(spot, item, x, y)
         if (hit != null) {
-            val f = if (hit.type == ItemType.FOLDER) hit else Item(type = ItemType.FOLDER, container = hit.container, screen = hit.screen, x = hit.x, y = hit.y, side = hit.side).also { n ->
-                s.save(n); hit.container = n.id; hit.rank = 0; s.save(hit)
-            }
+            val f = if (hit.type == ItemType.FOLDER) hit else folderWith(hit)
             file(item, f)
             if (old != null && old !== f) s.tidyFolder(old)
             return true
@@ -1438,16 +1458,41 @@ class LauncherActivity : AppCompatActivity() {
         /** True while icons have moved out of this cell, so the finger is on the gap and not on what used to be there. */
         fun madeRoomAt(spot: Spot, x: Float, y: Float) = made && planOn?.layout === spot.layout && item?.let { i -> plan(spot, i, x, y) }?.let { it.x == plan?.x && it.y == plan?.y } == true
 
+        /** What would take in the thing that is held if it were let go now: a folder, or an app that becomes one with it. */
+        var into: Item? = null; private set
+        private var aimed: IconView? = null
+        private fun aim(at: Item?, v: IconView?) {
+            if (at != null || into != null) { near = null; removeCallbacks(rest) }
+            if (at === into && v === aimed) return
+            val shape = app.prefs.shape(P.folderIconShape); aimed?.open(false, shape, look.ms(140)); into = at; aimed = v; v?.open(true, shape, look.ms(160))
+            shadow?.animate()?.scaleX(lift * if (at != null) .6f else 1f)?.scaleY(lift * if (at != null) .6f else 1f)?.setDuration(look.ms(140))?.start()
+            if (at != null) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        }
+        /** The app in a folder that the finger has come to, and what happens if it stays there. */
+        private var near: Item? = null
+        private val rest = Runnable { val n = near; if (dragging && n != null) aim(n, folder?.viewOf(n)) }
+        /** How large what is held is drawn. */
+        private var lift = 1f
+
         private fun hover(x: Float, y: Float) {
             val i = item ?: return
             val f = folder
             if (f != null && (f.folder != null || taken != null)) {
-                val over = f.itemAt(x, y)
-                f.makeWay(if (over != null && over !== i && over.type == ItemType.FOLDER) null else f.indexAt(x, y, i), i, look.ms(180))
+                val over = f.itemAt(x, y)?.takeIf { it !== i && takes(f, it, i) }
+                if (over?.type == ItemType.FOLDER) aim(over, f.viewOf(over))
+                else if (over == null || over !== into) {
+                    aim(null, null)
+                    // Passing over an app sorts. Only once the finger stays on one, the two are to become a folder.
+                    if (over !== near) { near = over; removeCallbacks(rest); if (over != null) postDelayed(rest, 400) }
+                }
+                // What the finger is on stays there.
+                if (over == null) f.makeWay(if (f.sorted) null else f.indexAt(x, y, i), i, look.ms(180))
                 return leave()
             }
             val spot = if (bar?.let { boundsInRoot(it).contains(x.toInt(), y.toInt()) } == true) null else spotAt(x, y)
-            val next = spot?.takeIf { folderTarget(it, i, x, y) == null }?.let { plan(it, i, x, y) }
+            val hit = spot?.let { folderTarget(it, i, x, y) }
+            aim(hit, hit?.let { h -> spot.layout.let { c -> (0 until c.childCount).map(c::getChildAt) }.firstOrNull { (it.layoutParams as CellLayout.Params).item === h } as? IconView })
+            val next = spot?.takeIf { hit == null }?.let { plan(it, i, x, y) }
             if (spot == null || next == null) return leave()
             if (planOn?.layout === spot.layout && plan?.x == next.x && plan?.y == next.y) {
                 // Still on its way, perhaps to the middle of the icon to make a folder: start waiting again.
@@ -1513,7 +1558,7 @@ class LauncherActivity : AppCompatActivity() {
             shadow = ImageView(context).apply {
                 setImageBitmap(b); alpha = .85f; elevation = dp(20).toFloat()
                 // As large as it will be on the home screen, and lifted a little towards the finger.
-                if (v is IconView) { val s = if (goes) lifted(v) else LIFT; scaleX = s; scaleY = s }
+                lift = 1f; if (v is IconView) { lift = if (goes) lifted(v) else LIFT; scaleX = lift; scaleY = lift }
             }.also { addView(it, LayoutParams(b.width, b.height, Gravity.TOP or Gravity.LEFT)) }
             v.alpha = if (goes) .25f else 0f
             if (taken == null) wiggles()
@@ -1526,7 +1571,7 @@ class LauncherActivity : AppCompatActivity() {
             val before = if (at == DockSide.LEFT) insets.left + taken else 0; val after = if (at == DockSide.RIGHT) insets.right + taken else 0
             bar = LinearLayout(context).apply {
                 setPadding(if (before > 0) 0 else insets.left, if (low) 0 else insets.top, if (after > 0) 0 else insets.right, 0) // the same side in every language
-                setBackgroundColor(0x99000000.toInt()); elevation = dp(12).toFloat()
+                setBackgroundColor(if (root.taken != null) 0xF2000000.toInt() else 0x99000000.toInt()) /* The drawer stays, and its tabs are not to be read through this. */; elevation = dp(12).toFloat()
                 rows.forEach { (s, act) -> addView(TextView(context).apply { text = s; tag = act; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 15f }, LinearLayout.LayoutParams(0, if (low) maxOf(insets.top + dp(16), dp(40)) else dp(56), 1f)) }
             }.also { addView(it, LayoutParams(width - before - after, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.LEFT).apply { leftMargin = before }) } // the same side in every language
         }
@@ -1552,13 +1597,13 @@ class LauncherActivity : AppCompatActivity() {
         private fun rolls(f: FolderWindow, wait: Long) { if (rolling || f.rollAt(lastX, lastY) == 0) return; rolling = true; if (f.turnsPages) postDelayed(roll, wait) else postOnAnimation(roll) }
 
         private fun moved(x: Float, y: Float) {
-            shadow?.let { it.x = x - it.width / 2f; it.y = y - it.height / 2f }
+            shadow?.let { it.x = x - it.layoutParams.width / 2f; it.y = y - it.layoutParams.height / 2f }
             bar?.let { b -> for (i in 0 until b.childCount) b.getChildAt(i).run { setBackgroundColor(if (boundsInRoot(this).contains(x.toInt(), y.toInt())) 0xCCB3261E.toInt() else 0) } }
             // Leaving an open folder closes it, so the item can go anywhere on the home screen.
             folder?.let { if ((it.folder != null || taken != null) && it.indexAt(x, y, item!!) == null) closeFolder() }
             if (taken != null && folder?.group == null) {
-                taken = null; goHome(); wiggles()
-                (source as? IconView)?.let(::lifted)?.let { s -> shadow?.animate()?.scaleX(s)?.scaleY(s)?.setDuration(look.ms(150)) }
+                taken = null; goHome(); wiggles(); bar?.setBackgroundColor(0x99000000.toInt())
+                (source as? IconView)?.let(::lifted)?.let { s -> lift = s; shadow?.animate()?.scaleX(s)?.scaleY(s)?.setDuration(look.ms(150)) }
             }
             folder?.let { rolls(it, 550) }
             val near = when (dockAt) { DockSide.RIGHT -> x > width - insets.right - dp(24); DockSide.LEFT -> x < insets.left + dp(24); DockSide.BOTTOM -> y > height - insets.bottom - dp(24) }
@@ -1602,7 +1647,7 @@ class LauncherActivity : AppCompatActivity() {
 
         private fun reset() {
             wiggle?.cancel(); wiggle = null; if (dragging) eachIcon { _, v -> v.rotation = 0f }
-            removeCallbacks(edge); edgeSide = 0; leave(); removeCallbacks(roll); rolling = false; taken = null
+            removeCallbacks(edge); edgeSide = 0; leave(); removeCallbacks(roll); rolling = false; aim(null, null); near = null; removeCallbacks(rest); taken = null
             shadow?.let(::removeView); shadow = null; bar?.let(::removeView); bar = null
             source?.alpha = 1f; source = null; item = null; dragging = false
         }

@@ -409,6 +409,7 @@
     <string name="folders_first">फ़ोल्डर, ऐप से पहले दिखाएं</string>
     <string name="order">क्रम</string>
     <string name="sort_by">इसके हिसाब से क्रम में लगाएं</string>
+    <string name="sort_by_name">नाम के हिसाब से क्रम में लगाएं</string>
     <string name="order_name">नाम</string>
     <string name="order_used">सबसे ज़्यादा इस्तेमाल होने वाले</string>
     <string name="order_newest">सबसे नए पहले</string>

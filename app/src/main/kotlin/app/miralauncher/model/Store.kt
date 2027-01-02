@@ -13,15 +13,15 @@ import kotlin.math.ceil
 
 /** In-memory launcher state, written through to SQLite. Main thread only. */
 class Store(private val context: Context, name: String? = "mira.db") {
-    private val helper = object : SQLiteOpenHelper(context, name, null, 4) {
+    private val helper = object : SQLiteOpenHelper(context, name, null, 5) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 "CREATE TABLE items (id INTEGER PRIMARY KEY, type TEXT NOT NULL, container INTEGER NOT NULL, screen INTEGER NOT NULL, " +
                     "x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL, rank INTEGER NOT NULL, title TEXT NOT NULL, " +
                     "customTitle INTEGER NOT NULL, target TEXT, icon BLOB, customIcon INTEGER NOT NULL, swipeUp TEXT, swipeDown TEXT, " +
-                    "swipeToOpen INTEGER NOT NULL, widgetId INTEGER NOT NULL, provider TEXT, profile INTEGER NOT NULL, link INTEGER NOT NULL, side TEXT, look TEXT)"
+                    "swipeToOpen INTEGER NOT NULL, widgetId INTEGER NOT NULL, provider TEXT, profile INTEGER NOT NULL, link INTEGER NOT NULL, side TEXT, look TEXT, sorted INTEGER NOT NULL DEFAULT 0)"
             )
-            db.execSQL("CREATE TABLE groups (id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, ord INTEGER NOT NULL, hideFromAll INTEGER NOT NULL, apps TEXT NOT NULL, icon BLOB)")
+            db.execSQL("CREATE TABLE groups (id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, ord INTEGER NOT NULL, hideFromAll INTEGER NOT NULL, apps TEXT NOT NULL, icon BLOB, sorted INTEGER NOT NULL DEFAULT 0)")
             db.execSQL("CREATE TABLE hidden (app TEXT PRIMARY KEY)")
             db.execSQL("CREATE TABLE overrides (app TEXT PRIMARY KEY, title TEXT, icon BLOB)")
             db.execSQL("CREATE TABLE usage (app TEXT PRIMARY KEY, count INTEGER NOT NULL, last INTEGER NOT NULL)")
@@ -31,6 +31,7 @@ class Store(private val context: Context, name: String? = "mira.db") {
             if (old < 2) db.execSQL("ALTER TABLE groups ADD COLUMN icon BLOB")
             if (old < 3) db.execSQL("ALTER TABLE items ADD COLUMN side TEXT")
             if (old < 4) db.execSQL("ALTER TABLE items ADD COLUMN look TEXT")
+            if (old < 5) for (t in listOf("items", "groups")) db.execSQL("ALTER TABLE $t ADD COLUMN sorted INTEGER NOT NULL DEFAULT 0")
         }
     }
     private val db get() = helper.writableDatabase
@@ -75,13 +76,13 @@ class Store(private val context: Context, name: String? = "mira.db") {
                 customIcon = c.int("customIcon") != 0, swipeUp = Launchable.parse(c.str("swipeUp")),
                 swipeDown = Launchable.parse(c.str("swipeDown")), swipeToOpen = c.int("swipeToOpen") != 0,
                 widgetId = c.int("widgetId"), provider = c.str("provider")?.let(ComponentName::unflattenFromString),
-                profile = c.long("profile"), link = c.long("link"), look = c.str("look"), side = Seat.read(c.str("side"))?.let(::sane),
+                profile = c.long("profile"), link = c.long("link"), look = c.str("look"), side = Seat.read(c.str("side"))?.let(::sane), sorted = c.int("sorted") != 0,
             ).apply { seat = sane(seat) }
         }
         db.query("groups", null, null, null, null, null, "ord").use { c ->
             while (c.moveToNext()) groups += Group(
                 c.long("id"), c.str("title")!!, GroupType.valueOf(c.str("type")!!), c.int("ord"), c.int("hideFromAll") != 0,
-                c.str("apps")!!.split('\n').filter(String::isNotEmpty), c.getBlob(c.getColumnIndexOrThrow("icon")),
+                c.str("apps")!!.split('\n').filter(String::isNotEmpty), c.getBlob(c.getColumnIndexOrThrow("icon")), c.int("sorted") != 0,
             )
         }
         db.query("hidden", null, null, null, null, null, null).use { c -> while (c.moveToNext()) hidden += c.getString(0) }
@@ -156,7 +157,7 @@ class Store(private val context: Context, name: String? = "mira.db") {
             val heir = links(item).firstOrNull { l -> !isInside(l, item) }
             if (heir != null) {
                 heir.link = 0; heir.title = item.title; heir.customTitle = item.customTitle; heir.icon = item.icon; heir.customIcon = item.customIcon
-                heir.swipeUp = item.swipeUp; heir.swipeDown = item.swipeDown; heir.swipeToOpen = item.swipeToOpen
+                heir.swipeUp = item.swipeUp; heir.swipeDown = item.swipeDown; heir.swipeToOpen = item.swipeToOpen; heir.sorted = item.sorted
                 inBox(item.id).forEach { it.container = heir.id; save(it) }
                 links(item).forEach { it.link = heir.id; save(it) }
                 save(heir)
@@ -424,12 +425,12 @@ class Store(private val context: Context, name: String? = "mira.db") {
         put("x", s.x); put("y", s.y); put("w", s.w); put("h", s.h); put("side", (if (swap) i.seat else i.side)?.toString()); put("rank", i.rank); put("title", i.title)
         put("customTitle", i.customTitle); put("target", i.target?.serialize()); put("icon", i.icon); put("customIcon", i.customIcon)
         put("swipeUp", i.swipeUp?.serialize()); put("swipeDown", i.swipeDown?.serialize()); put("swipeToOpen", i.swipeToOpen)
-        put("widgetId", i.widgetId); put("provider", i.provider?.flattenToString()); put("profile", i.profile); put("link", i.link); put("look", i.look)
+        put("widgetId", i.widgetId); put("provider", i.provider?.flattenToString()); put("profile", i.profile); put("link", i.link); put("look", i.look); put("sorted", i.sorted)
     }
 
     private fun values(g: Group) = ContentValues().apply {
         put("id", g.id); put("title", g.title); put("type", g.type.name); put("ord", g.order)
-        put("hideFromAll", g.hideFromAll); put("apps", g.apps.joinToString("\n")); put("icon", g.icon)
+        put("hideFromAll", g.hideFromAll); put("apps", g.apps.joinToString("\n")); put("icon", g.icon); put("sorted", g.sorted)
     }
 
     private fun values(o: AppOverride) = ContentValues().apply { put("app", o.key); put("title", o.title); put("icon", o.icon) }

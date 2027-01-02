@@ -409,6 +409,7 @@
     <string name="folders_first">Mostra le cartelle prima delle app</string>
     <string name="order">Ordinamento</string>
     <string name="sort_by">Ordina per</string>
+    <string name="sort_by_name">Ordina per nome</string>
     <string name="order_name">Nome</string>
     <string name="order_used">Più usate</string>
     <string name="order_newest">Prima le più recenti</string>

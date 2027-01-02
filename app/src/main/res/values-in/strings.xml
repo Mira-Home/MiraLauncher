@@ -409,6 +409,7 @@
     <string name="folders_first">Tampilkan folder sebelum aplikasi</string>
     <string name="order">Tata urutan</string>
     <string name="sort_by">Urutkan menurut</string>
+    <string name="sort_by_name">Urutkan menurut nama</string>
     <string name="order_name">Nama</string>
     <string name="order_used">Paling sering digunakan</string>
     <string name="order_newest">Terbaru dahulu</string>

@@ -409,6 +409,7 @@
     <string name="folders_first">إظهار المجلّدات قبل التطبيقات</string>
     <string name="order">ترتيب الفرز</string>
     <string name="sort_by">الترتيب حسب</string>
+    <string name="sort_by_name">الترتيب حسب الاسم</string>
     <string name="order_name">الاسم</string>
     <string name="order_used">الأكثر استخدامًا</string>
     <string name="order_newest">الأحدث أولاً</string>

@@ -409,6 +409,7 @@
     <string name="folders_first">フォルダをアプリの前に表示</string>
     <string name="order">並び順</string>
     <string name="sort_by">並べ替え</string>
+    <string name="sort_by_name">名前順に並べ替え</string>
     <string name="order_name">名前</string>
     <string name="order_used">よく使う順</string>
     <string name="order_newest">新しい順</string>

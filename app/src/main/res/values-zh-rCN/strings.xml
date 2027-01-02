@@ -409,6 +409,7 @@
     <string name="folders_first">文件夹显示在应用之前</string>
     <string name="order">排序方式</string>
     <string name="sort_by">排序依据</string>
+    <string name="sort_by_name">按名称排序</string>
     <string name="order_name">名称</string>
     <string name="order_used">最常使用</string>
     <string name="order_newest">最新优先</string>

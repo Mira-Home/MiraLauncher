@@ -59,6 +59,8 @@ data class Item(
     var look: String? = null,
     /** Its place on the page while the phone is held the other way, if landscape has a grid of its own. */
     var side: Seat? = null,
+    /** For folders: what is in it goes by name. The order it was put in by hand is kept for when that is turned off. */
+    var sorted: Boolean = false,
 ) {
     /** What it takes up on the page now. Setting it moves it there. */
     var seat: Seat
@@ -89,6 +91,8 @@ data class Group(
     var apps: List<String> = emptyList(),
     /** What the user chose to see in place of a preview of what is inside. */
     var icon: ByteArray? = null,
+    /** For folders, as [Item.sorted]. */
+    var sorted: Boolean = false,
 ) {
     val ref get() = ref(id)
     val subfolders get() = apps.mapNotNull(::refId)

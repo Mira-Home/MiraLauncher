@@ -409,6 +409,7 @@
     <string name="folders_first">Hiện thư mục trước ứng dụng</string>
     <string name="order">Thứ tự sắp xếp</string>
     <string name="sort_by">Sắp xếp theo</string>
+    <string name="sort_by_name">Sắp xếp theo tên</string>
     <string name="order_name">Tên</string>
     <string name="order_used">Dùng nhiều nhất</string>
     <string name="order_newest">Mới nhất trước</string>

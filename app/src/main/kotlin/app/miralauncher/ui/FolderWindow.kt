@@ -187,6 +187,10 @@ class FolderWindow(
     /** What is under the middle of an icon at root coordinates, if anything. */
     fun itemAt(x: Float, y: Float): Item? = views.firstOrNull { (_, v) -> v.isShown && l.boundsInRoot(v).apply { inset(width() / 5, height() / 5) }.contains(x.toInt(), y.toInt()) }?.first
 
+    fun viewOf(item: Item): IconView? = views.firstOrNull { it.first === item }?.second as? IconView
+    /** How many things are in here besides [moving]. */
+    fun besides(moving: Item) = views.count { it.first !== moving }
+
     /** What the drawer folder calls [item], if that is one of those in here. */
     fun keyOf(item: Item): String? = keys.getOrNull(views.indexOfFirst { it.first === item })
 
@@ -212,6 +216,12 @@ class FolderWindow(
     /** Where an icon belongs, even while it is moved aside. */
     private fun home(v: View) = l.boundsInRoot(v).apply { offset(-v.translationX.toInt(), -v.translationY.toInt()) }
 
+    /** Whether what is in here goes by name, so that nothing has to make way. */
+    val sorted get() = (group?.sorted ?: folder?.sorted) == true
+
+    /** Where each icon is on its way to. */
+    private val bound = HashMap<View, Pair<Float, Float>>()
+
     /** Opens a gap for [moving] at the index [gap], or closes it when that is null. */
     fun makeWay(gap: Int?, moving: Item, ms: Long) {
         // Without the moving item, the rest close up; the gap then pushes those after it back by one.
@@ -223,7 +233,9 @@ class FolderWindow(
             // An icon that would change page stays where it is until the drop.
             val same = slot / perPage == now / perPage && (slot % perPage) / cell.cols < cell.rows
             val dx = if (same) (slot % perPage) % cell.cols - p.x else 0f; val dy = if (same) (slot % perPage) / cell.cols - p.y else 0f
-            v.animate().translationX(dx * cell.cellW * if (rtl) -1 else 1).translationY(dy * cell.cellH).setDuration(ms).start()
+            val to = dx * cell.cellW * (if (rtl) -1 else 1) to dy * cell.cellH
+            // This is asked for with every move of the finger. Starting over each time, an icon would not get anywhere until the finger rests.
+            if (bound.put(v, to) ?: (0f to 0f) != to) v.animate().translationX(to.first).translationY(to.second).setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).setDuration(ms).start()
         }
     }
 }

@@ -9,6 +9,9 @@ lines that were added since the one before it, and a release lists all of its se
 
 - You can sort what is in a folder of the app drawer by dragging it, also in folders inside folders. Drop an app on a folder in there to put it inside, or drag it out of
   an inner folder into the one around it. To take it to the home screen, drag it out of the folder.
+- Folders can be sorted by name: turn on "Sort by name" where you edit the folder. Your own order comes back when you turn it off.
+- Hold an app over another one in an open folder for a moment, and the two become a folder inside it.
+- While you hold something over an app or a folder, a ring shows that letting go puts the two together.
 - Long folders scroll or turn the page when you drag something to their edge, in the app drawer and on the home screen.
 - The media card shows how far the track is, and you can drag the bar to another place. An arrow on the card makes it smaller or larger.
 - All search engines are in one list: Settings › Search › Search engines. The one at the top is your main search engine, so drag up the one you want there, or tap it
@@ -85,6 +88,7 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Icons in an open folder make way while you drag something around, not only once your finger rests.
 - Imports from Nova take over the settings of the media card: whether it shows, its compact view, and its buttons for sharing and searching.
 - The moving wallpapers in the list no longer start over when you pick one.
 - Mira could run out of memory and crash while you moved a slider that changes icons, such as the one for the icon shape, if

@@ -90,6 +90,7 @@ class AppDrawer(private val l: LauncherActivity) : FrameLayout(l) {
         (if (id != null) tree[id]?.takeIf { f -> tree.appsIn(f.id).any(::here) }?.let { Entry.F(it) }
         else l.app.apps.find(k)?.let(Entry::A) ?: if (l.app.apps.offers(k)) Entry.M(k) else null)?.let { k to it }
     }.distinctBy { (_, it) -> when (it) { is Entry.A -> it.app.key; is Entry.M -> it.key.substringBefore('/'); is Entry.F, is Entry.S -> it } }
+        .let { all -> if (g.sorted) all.sortedWith(compareBy<Pair<String, Entry>> { it.second !is Entry.F && prefs[P.drawerFoldersFirst] }.thenBy(l.app.apps.byName) { name(it.second) }) else all }
 
     /** Hiding an app takes it out of the main list. In folders and tabs it was put on purpose, so there it stays. */
     private fun here(key: String) = l.app.apps.find(key) != null || l.app.apps.offers(key)

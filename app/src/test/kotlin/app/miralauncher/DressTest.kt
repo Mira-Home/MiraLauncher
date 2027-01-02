@@ -411,12 +411,13 @@ class DressTest {
         createBitmap(row.width, a.dp(220)).also { row.draw(Canvas(it)) }.save("dress-tiles"); opened.close()
     }
 
+    private val SORTED = ", sorted INTEGER NOT NULL DEFAULT 0"
     /** From before there was such a choice. */
     @Test fun anOlderHomeScreenIsKept() {
         val name = "older.db"; app.deleteDatabase(name); Store(app, name).run { save(Item(title = "A", x = 1f)); close() }; val f = app.getDatabasePath(name)
         android.database.sqlite.SQLiteDatabase.openDatabase(f.path, null, 0).use { d ->
-            val made = d.rawQuery("SELECT sql FROM sqlite_master WHERE name = 'items'", null).use { c -> c.moveToFirst(); c.getString(0) }; val rest = d.rawQuery("SELECT * FROM items", null).use { c -> c.columnNames.filter { it != "look" } }.joinToString()
-            assertTrue(made, ", look TEXT" in made); d.execSQL("ALTER TABLE items RENAME TO newer"); d.execSQL(made.replace(", look TEXT", "")); d.execSQL("INSERT INTO items SELECT $rest FROM newer"); d.execSQL("DROP TABLE newer"); d.version = 3
+            val made = d.rawQuery("SELECT sql FROM sqlite_master WHERE name = 'items'", null).use { c -> c.moveToFirst(); c.getString(0) }; val rest = d.rawQuery("SELECT * FROM items", null).use { c -> c.columnNames.filter { it != "look" && it != "sorted" } }.joinToString()
+            assertTrue(made, ", look TEXT" in made); d.execSQL("ALTER TABLE items RENAME TO newer"); d.execSQL(made.replace(", look TEXT", "").also { assertTrue(it, SORTED in it) }.replace(SORTED, "")); d.execSQL("CREATE TABLE before AS SELECT id, title, type, ord, hideFromAll, apps, icon FROM groups"); d.execSQL("DROP TABLE groups"); d.execSQL("ALTER TABLE before RENAME TO groups"); d.execSQL("INSERT INTO items SELECT $rest FROM newer"); d.execSQL("DROP TABLE newer"); d.version = 3
         }
         Store(app, name).run { val i = items.single(); assertEquals("A", i.title); assertNull(i.look); i.look = Dress.GLASS; save(i); close() }; Store(app, name).run { assertEquals(Dress.GLASS, items.single().look); close() }
     }

@@ -409,6 +409,7 @@
     <string name="folders_first">Показувати папки перед додатками</string>
     <string name="order">Порядок сортування</string>
     <string name="sort_by">Сортувати за</string>
+    <string name="sort_by_name">Сортувати за назвою</string>
     <string name="order_name">Назва</string>
     <string name="order_used">Найуживаніші</string>
     <string name="order_newest">Спочатку нові</string>

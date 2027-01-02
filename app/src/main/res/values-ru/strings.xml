@@ -409,6 +409,7 @@
     <string name="folders_first">Показывать папки перед приложениями</string>
     <string name="order">Порядок сортировки</string>
     <string name="sort_by">Сортировать по</string>
+    <string name="sort_by_name">Сортировать по названию</string>
     <string name="order_name">Название</string>
     <string name="order_used">Самые используемые</string>
     <string name="order_newest">Сначала новые</string>

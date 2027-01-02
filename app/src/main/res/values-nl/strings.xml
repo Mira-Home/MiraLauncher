@@ -409,6 +409,7 @@
     <string name="folders_first">Mappen vóór apps tonen</string>
     <string name="order">Sorteervolgorde</string>
     <string name="sort_by">Sorteren op</string>
+    <string name="sort_by_name">Sorteren op naam</string>
     <string name="order_name">Naam</string>
     <string name="order_used">Meest gebruikt</string>
     <string name="order_newest">Nieuwste eerst</string>

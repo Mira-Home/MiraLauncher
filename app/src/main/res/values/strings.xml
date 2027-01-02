@@ -523,6 +523,7 @@
     <string name="folders_first">Show folders before apps</string>
     <string name="order">Sort order</string>
     <string name="sort_by">Sort by</string>
+    <string name="sort_by_name">Sort by name</string>
     <string name="order_name">Name</string>
     <string name="order_used">Most used</string>
     <string name="order_newest">Newest first</string>
