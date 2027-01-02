@@ -113,7 +113,7 @@ object WeatherIcons {
     private fun tile(c: Context, f: Face, w: Weather?, sign: Drawable?, widget: WeatherWidget?, t: java.time.LocalDateTime): Drawable {
         // A widget has a picture of the weather, but does not say what it is. So that is shown instead.
         val scene = if (f.look == FaceKind.Look.SCENE && widget == null) Scene(c, w, t) else null
-        val light = !f.look.ofSky && Face.on(f.back) != -1; val ink = if (f.look.ofSky && f.ink == 0) -1 else f.words
+        val light = !f.look.ofSky && Face.on(f.back) != -1; val ink = f.words
         val sun = if (f.look.ofSky) SUNS[0] else SUNS.firstOrNull { ColorUtils.calculateContrast(it, f.back or Color.BLACK) >= 1.6 } ?: ink
         val back = scene?.back() ?: if (f.look.ofSky) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors(w, w?.day ?: (widget == null || light(t.toLocalTime())))) else f.ground()
         val warm = Face.TEMPERATURE in f.shown; val signed = Face.SIGN in f.shown || f.look == FaceKind.Look.SCENE || !warm

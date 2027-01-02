@@ -57,7 +57,7 @@ data class Face(val kind: FaceKind, val look: FaceKind.Look, val back: Int, val 
         else -> if (look == FaceKind.Look.DIAL && bright(back)) INK else PAPER
     }
     /** What words and hands are drawn in. */
-    val words get() = if (ink != 0) ink else if (look == FaceKind.Look.SEGMENTS && ColorUtils.calculateContrast(MINT, back or Color.BLACK) > 4.5) MINT else on(behind)
+    val words get() = if (ink != 0) ink else if (look.ofSky) Color.WHITE else if (look == FaceKind.Look.SEGMENTS && ColorUtils.calculateContrast(MINT, back or Color.BLACK) > 4.5) MINT else on(behind)
     /** What stands out: the day of the week, or the hand for the seconds. */
     private val strong: Int get() = when {
         accent != 0 -> accent

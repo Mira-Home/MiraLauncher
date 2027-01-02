@@ -63,6 +63,9 @@ class FaceTest {
             assertTrue("$f: ${ColorUtils.calculateContrast(f.words, on)}", ColorUtils.calculateContrast(f.words, on) >= 2.9) }
     }
 
+    /** The page names the colour that the icon really has: in front of the sky, words are white whatever colour was chosen for other backgrounds. */
+    @Test fun theColorNamedIsTheOneSeen() { for (l in listOf(Look.SCENE, Look.SKY)) { val f = Face(FaceKind.WEATHER, l, Face.COLORS[0], shown = setOf(Face.TEMPERATURE)); assertEquals(android.graphics.Color.WHITE, f.words); assertEquals("$l", px(look(moving(f.copy(ink = -1, look = Look.SKY)))), px(look(moving(f.copy(look = Look.SKY))))) } }
+
     /** What is kept is the same when it is read again, and nonsense is not taken for one. */
     @Test fun theyAreKept() {
         for (k in FaceKind.entries) for (f in Face.ready(k)) { assertEquals(f, Face.read("$f")); val m = Moving.read(app, f.moving(app).bytes())!!; assertEquals("$f", m.name); assertTrue(m.bytes().size < 200) }
