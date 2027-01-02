@@ -110,4 +110,10 @@
     <item name="bench_icons" type="id" />
     <item name="bench_layers" type="id" />
     <item name="bench_reset" type="id" />
+    <item name="bench_layer_1" type="id" />
+    <item name="bench_layer_2" type="id" />
+    <item name="bench_layer_3" type="id" />
+    <item name="bench_layer_4" type="id" />
+    <item name="bench_layer_5" type="id" />
+    <item name="bench_layer_6" type="id" />
 </resources>

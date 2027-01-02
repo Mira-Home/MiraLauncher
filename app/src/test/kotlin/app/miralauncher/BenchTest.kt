@@ -19,6 +19,7 @@ import app.miralauncher.settings.IconStudio
 import app.miralauncher.settings.Page
 import app.miralauncher.settings.Past
 import app.miralauncher.settings.SettingsScreen
+import app.miralauncher.ui.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -59,6 +60,40 @@ class BenchTest {
         for ((i, name) in listOf("Star", "Glass", "Leather", "Main color", "Line", "Sunset").withIndex()) { tab(a, i + 1); tap(a, name); val bar = a.findViewById<View>(R.id.bench_panel).all().filterIsInstance<SeekBar>().first(); slide(a, bar.contentDescription.toString(), bar.max / 3); assertTrue("$name is marked as changed", a.findViewById<View>(R.id.bench_reset) != null) }
         tap(a, "Layers"); a.picture("bench-all-${android.os.Build.VERSION.SDK_INT}"); assertEquals("STAR", app.prefs[P.iconShape]); assertEquals(Triple("LEATHER", "LINE", "SUNSET"), Triple(app.prefs[P.studioTexture], app.prefs[P.studioEdge], app.prefs[P.studioFilter])); assertTrue(app.prefs[P.studioGlass])
         for ((part, was) in wood) assertNotEquals("$part", was, look(scene(a).parts[part])) } } }
+
+    private class Bars(val a: IconStudio) { init { androidx.core.view.ViewCompat.dispatchApplyWindowInsets(a.window.decorView, androidx.core.view.WindowInsetsCompat.Builder().setInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars(), androidx.core.graphics.Insets.of(0, a.dp(36), 0, a.dp(40))).build()); settle(); settle() } }
+    /** A phone whose bars leave less, and whose letters are wider. What a taller one shows is there as well. */
+    @Config(qualifiers = "w359dp-h802dp-xxhdpi")
+    @Test fun everythingIsThereBetweenTheBarsOfAPhone() = open { a ->
+        Bars(a); tap(a, "Wood"); tap(a, "Layers"); a.picture("bench-bars"); val s = scene(a); assertTrue("${s.height}", s.height < a.dp(320)); val box = android.graphics.Rect(); s.getGlobalVisibleRect(box)
+        val foot = android.graphics.Rect().also { a.findViewById<View>(R.id.bench_compare).getGlobalVisibleRect(it) }; var under = box.top
+        for (id in listOf(R.id.bench_layer_6, R.id.bench_layer_5, R.id.bench_layer_4, R.id.bench_layer_3, R.id.bench_layer_2, R.id.bench_layer_1)) { val v = a.findViewById<TextView>(id); val at = android.graphics.Rect(); assertTrue("${v?.text}", v != null && v.isShown && v.getGlobalVisibleRect(at)); assertEquals("all of it", v!!.height, at.height())
+            assertTrue("${v.text} is below the one before", at.top >= under); assertTrue("${v.text} is high enough", v.height >= a.dp(24)); under = at.bottom }
+        assertTrue("above the buttons", under <= foot.top); val tabs = a.findViewById<ViewGroup>(R.id.bench_tabs); assertTrue("all tabs at once: ${tabs.getChildAt(0).width} in ${tabs.width}", tabs.getChildAt(0).width <= tabs.width)
+        assertTrue("what was changed can be taken back where it was chosen", a.findViewById<View>(R.id.bench_reset) != null); tap(a, "Reset"); assertEquals("NORMAL", app.prefs[P.iconStyle])
+    }
+
+    /** What can be chosen stays where it is under the finger, and there is no empty room above it for something that may come. */
+    @Test fun nothingMovesWhenSomethingIsChosen() = open { a -> for ((i, name) in listOf("Wood", "Star", "Glass", "Leather", "Main color", "Line", "Sunset").withIndex()) { tab(a, i)
+        fun top(): Int { val at = IntArray(2); tiles(a).first().getLocationInWindow(at); return at[1] }
+        val was = top(); val tabs = a.findViewById<View>(R.id.bench_tabs).let { v -> IntArray(2).also(v::getLocationInWindow)[1] + v.height }; assertTrue("$name: ${was - tabs}", was - tabs in 0..a.dp(24))
+        tap(a, name); assertEquals(name, was, top()); assertTrue("$name can be taken back", a.findViewById<View>(R.id.bench_reset) != null) } }
+
+    private fun drawn(f: () -> Unit): Int { val n = app.icons.drawn.get(); f(); return app.icons.drawn.get() - n }
+    /** Right in the end is not enough: what is there already is not drawn once more on the way. */
+    @Test fun onlyWhatChangesIsDrawn() { Looks.WOOD.put(app.prefs); app.prefs[P.iconStyle] = Icons.STUDIO; open { a ->
+        for (i in 1..6) tab(a, i) // each has pictures of its own, once
+        for (i in 0..6) assertEquals("tab $i, seen before", 0, drawn { tab(a, i) })
+        tab(a, 4); assertEquals("under the finger, only the eight in the preview", 8, drawn { slide(a, "Size", 40, over = false); ready(a) })
+        assertEquals("once it is set, the layers and the four to choose from, but not the preview again", 5 + 4, drawn { slide(a, "Size", 40); ready(a) })
+        tap(a, "Layers"); assertEquals("they are known", 0, drawn { tap(a, "Icons"); tap(a, "Layers") })
+    } }
+
+    /** Everything else waits for a pause, so that it does not hold up what the user looks at, and is there once they leave. */
+    @Test fun allOtherIconsWaitUntilTheUserRests() { phone(); app.icons.refresh(); ActivityScenario.launch<IconStudio>(IconStudio.intent(app, 5)).use { s ->
+        s.onActivity { a -> ready(a); tap(a, "Line"); tap(a, "Glow"); tap(a, "Line"); assertTrue(app.icons.held); assertFalse("still to be drawn", app.icons.ready) }
+        s.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); val end = System.currentTimeMillis() + 15_000; while (!app.icons.ready && System.currentTimeMillis() < end) { Thread.sleep(20); settle() }; assertTrue(app.icons.ready); assertFalse(app.icons.held)
+    } }
 
     /** Somebody who only looks around keeps the icons they have. */
     @Test fun lookingChangesNothing() { val was = app.prefs.snapshot(); open { a -> for (i in 0..6) tab(a, i); tap(a, "Layers") }; assertEquals(was, app.prefs.snapshot()) }

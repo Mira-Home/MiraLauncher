@@ -123,6 +123,9 @@ lines that were added since the one before it, and a release lists all of its se
 
 ### Fixed
 
+- Icon studio: photos and pictures that fill an icon now fill its new shape too, instead of sitting in a frame.
+- Icon studio: the names of the layers are there on every phone, and all tabs fit on the screen.
+- Icon studio: it reacts faster. Only what changes is drawn again, and the home screen's icons wait until you pause.
 - After looking at many themes and wallpapers, pictures that were still on the page are no longer drawn all over again.
 - Mira no longer crashes when you tap an icon to change it just as its settings page closes.
 - "Label font" in the theme studio opens its list. Tapping it did nothing.

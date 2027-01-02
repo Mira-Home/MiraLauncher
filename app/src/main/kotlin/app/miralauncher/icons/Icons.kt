@@ -446,6 +446,7 @@ class Icons(private val app: App) {
 
     /** Draws the icons of all apps that can be seen: first those on the home screen, then the drawer's. */
     private fun ahead() {
+        due = false
         val into = cache
         val s = app.store; val a = app.apps
         val apps = (s.items.mapNotNull { (it.target as? Launchable.App)?.let(a::find) } + a.visible() + s.groups.flatMap { it.apps }.mapNotNull(a::find)).distinctBy { it.key }.take(if (app.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice) MOST / 5 else MOST)
@@ -490,18 +491,22 @@ class Icons(private val app: App) {
     /** The same app made to each of these [designs]. */
     fun inDesigns(apps: List<AppEntry>, all: List<Studio.Design>, each: (Int, Bitmap) -> Unit) = soon.execute {
         val e = suited(apps)?.first
-        all.forEachIndexed { i, d ->
+        share(all.size) { i -> val d = all[i]
             tried.set("$STUDIO try"); designs.set(d); val b = try { shaded(if (e != null) render(e) else shape(layers.own())) } catch (_: RuntimeException) { null } finally { tried.remove(); designs.remove() }
             if (b != null) main.post { each(i, b) }
         }
     }
     /** Each of these [apps] as it would be with the settings [p]. None are drawn any more once [old] says so, and [each] gets what there is on the main thread. */
-    fun under(p: Prefs, apps: List<AppEntry>, old: () -> Boolean, each: (Int, Bitmap) -> Unit) = soon.execute {
-        for ((i, e) in apps.withIndex()) {
-            if (old()) return@execute
-            seen.set(p); val b = try { render(e).let { b -> shaded(b).also { s -> panes[b]?.let { panes[s] = it } } } } catch (_: RuntimeException) { null } finally { seen.remove() }
+    fun under(p: Prefs, apps: List<AppEntry>, old: () -> Boolean, end: () -> Unit = {}, each: (Int, Bitmap) -> Unit) = share(apps.size, end) { i ->
+        if (!old()) {
+            seen.set(p); val b = try { render(apps[i]).let { b -> shaded(b).also { s -> panes[b]?.let { panes[s] = it } } } } catch (_: RuntimeException) { null } finally { seen.remove() }
             if (b != null) main.post { if (!old()) each(i, b) }
         }
+    }
+    /** Does [work] for each of so many things, several at a time but those in front first. [end] is told on the main thread. */
+    private fun share(all: Int, end: () -> Unit = {}, work: (Int) -> Unit) {
+        val at = AtomicInteger(); val left = AtomicInteger(WORKERS)
+        repeat(WORKERS) { soon.execute { try { while (true) { val i = at.getAndIncrement(); if (i >= all) break; work(i) } } finally { if (left.decrementAndGet() == 0) main.post(end) } } }
     }
     /** What an icon is made of with the settings [p], from the back to the front: see [Studio.Part]. */
     fun inParts(p: Prefs, apps: List<AppEntry>, old: () -> Boolean, done: (Map<Studio.Part, Bitmap>) -> Unit) = soon.execute {
@@ -547,7 +552,12 @@ class Icons(private val app: App) {
     fun forget(pkg: String?) = start(if (pkg == null) emptyMap() else cache.filterKeys { !it.startsWith("$pkg/") })
     fun forgetAll() { era++; filler.queue.clear(); waiting.clear(); start(emptyMap()) }
     /** Waits a moment, as changes often come one after another. */
-    private fun start(with: Map<String, Bitmap>) { stock++; cache = ConcurrentHashMap(with); main.removeCallbacks(begin); main.postDelayed(begin, 150) }
+    private fun start(with: Map<String, Bitmap>) { stock++; cache = ConcurrentHashMap(with); due = true; main.removeCallbacks(begin); main.postDelayed(begin, if (held) PATIENCE else 150) }
+    /** Whether the icons of all apps are still to be drawn. */
+    private var due = false
+    /** While somebody tries out one look after another, those of all apps wait until that rests for a while, rather than being drawn anew for each and holding up what is on the screen. */
+    var held = false; set(v) { if (field == v) return; field = v; if (!v && due) { main.removeCallbacks(begin); main.post(begin) } }
+    private val PATIENCE = 4000L
 
     /** Whatever is wrong with the files of another app or an icon pack, the home screen has to come up. */
     fun of(e: AppEntry): Bitmap = cache.getOrPut(e.key) { try { make(e) } catch (x: RuntimeException) { android.util.Log.w("Mira", "The icon of ${e.key} cannot be drawn", x); shape(app.packageManager.defaultActivityIcon) } }
@@ -600,7 +610,10 @@ class Icons(private val app: App) {
         main.post { done(all) }
     }
 
+    /** How many have been drawn so far to show what a setting does, for tests: what is there already must not be drawn again. */
+    @get:androidx.annotation.VisibleForTesting internal val drawn = AtomicInteger()
     private fun render(e: AppEntry, pack: IconPack? = this.pack, /** Without the hand for the seconds, as that would stand still on something that is drawn once. */ m: Moving? = moving(e, pack)?.calm(), t: LocalDateTime = LocalDateTime.now(), fill: Boolean = e.key !in prefs[P.fillNot]): Bitmap {
+        if (seen.get() != null || tried.get() != null || designs.get() != null) drawn.incrementAndGet()
         // Somebody picked this one for Mira, so it is not replaced by one from the pack.
         if (OwnIcon.chosen(e.component)) layers.icon(e)?.let { d -> return if (prefs[P.styleOwnIcons]) shape(d) else plain(d) }
         if (m?.packed == true) picture(m, t, true)?.let { return it }

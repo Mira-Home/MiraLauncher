@@ -64,6 +64,19 @@ class StudioTest {
     /** White on a tile that is white now would be gone. */
     @Test fun aSymbolIsNeverLostOnItsNewTile() { for ((tile, ink) in listOf(Color.WHITE to Color.WHITE, Color.BLACK to 0xFF050505.toInt(), 0xFF2B2B30.toInt() to Color.BLACK)) { val b = make({ copy(tileColor = tile, ink = "OWN") }, icon(ink = ink)); assertTrue("%08X on %08X".format(b.getPixel(72, 72), tile), ColorUtils.calculateContrast(b.getPixel(72, 72), b.getPixel(72, 20)) > 1.5) } }
     @Test fun whatIsLikeTheTileCanStillBeSeen() { for (r in listOf("FLAT", "GLOW")) for (t in listOf(Color.WHITE, Color.BLACK, 0xFF808080.toInt())) make({ copy(tileColor = t, ink = "TILE", relief = r) }).let { assertTrue("$r %08X".format(t), ColorUtils.calculateContrast(it.getPixel(72, 72), it.getPixel(72, 20)) > 1.25) } }
+    /** One of its [kind]: a picture all over, a figure that the lower edge cuts off, or one with room around it. */
+    private fun art(kind: String) = Bitmap.createBitmap(w, w, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).run { clipPath(shape); val p = Paint(Paint.ANTI_ALIAS_FLAG); val r = kotlin.random.Random(5)
+        if (kind == "photo") for (i in 0 until 400) { p.color = Color.rgb(r.nextInt(256), r.nextInt(256), r.nextInt(256)); drawCircle(r.nextInt(w).toFloat(), r.nextInt(w).toFloat(), 4f + r.nextInt(14), p) }
+        else { drawColor(0xFF2060D0.toInt()); p.color = Color.WHITE; drawCircle(72f, 62f, 24f, p); if (kind == "cut") drawRect(36f, 80f, 108f, 144f, p) } } }
+    /** Anything smaller is a picture in a frame, which nobody asked for. */
+    @Test fun whatFillsAnIconFillsItsNewShape() { for (glass in listOf(false, true)) for (tile in listOf("MANY", "COLOR", "SAME", "DEEP")) { val b = make({ copy(tile = tile, tileColor = red, ink = "OWN", glass = glass) }, art("photo")); val i = art("photo")
+            if (!glass) for (at in 16..128 step 4) for ((x, y) in listOf(at to 16, at to 128, 16 to at, 128 to at)) if (Color.alpha(i.getPixel(x, y)) == 255 && Color.alpha(b.getPixel(x, y)) == 255) b.near(x, y, i.getPixel(x, y), 40) }
+        val flat = make({ copy(tileColor = red, inkColor = Color.WHITE, ink = "COLOR") }, art("photo")); fun drawn(y: Int) = (50..94).map { Color.green(flat.getPixel(it, y)) }.let { it.max() - it.min() }
+        assertTrue("there is some of it at the edges too: ${drawn(14)}, ${drawn(130)}", drawn(14) > 40 && drawn(130) > 40)
+        val cut = make({ copy(tileColor = red, inkColor = pale) }, art("cut")); cut.near(72, 130, pale); cut.near(40, 128, pale); cut.near(72, 20, red)
+        val free = make({ copy(tileColor = red, inkColor = pale) }, art("free")); free.near(72, 72, pale); free.near(72, 126, red) }
+    @Test fun aPictureCanStillBeMadeSmaller() = make({ copy(tileColor = red, ink = "OWN", size = 60) }, art("photo")).run { near(72, 18, red); near(18, 72, red) }
+
     @Test fun outlinesAreEmptyInside() = make({ copy(tileColor = red, inkColor = pale, lines = true) }).run { near(72, 72, red); assertTrue((30 until 72).any { ColorUtils.calculateLuminance(getPixel(it, 72)) > .6 }) }
     @Test fun lightComesFromTheTopLeft() { fun lit(r: String) = make({ copy(tileColor = 0xFF808080.toInt(), ink = "TILE", relief = r, depth = 60) }).let { b -> fun l(x: Int) = (x - 3..x + 3).map { Color.green(b.getPixel(it, it)) }.average()
         val first = (20..70).first { abs(Color.green(b.getPixel(it, it)) - 128) > 14 } + 3; l(first) to l(143 - first) }

@@ -83,6 +83,8 @@ class IconStudio : ShadedActivity() {
         setContentView(page()); title = str(R.string.icon_studio); show(at.tab)
         Paper.look(this) { if (!isDestroyed) { scene.hang(); again() } }
     }
+    override fun onResume() { super.onResume(); app.icons.held = true }
+    override fun onPause() { app.icons.held = false; super.onPause() }
     override fun onStart() { super.onStart(); past.follow(steps) }
     override fun onStop() { past.leave(steps); super.onStop() }
     override fun onDestroy() { turn++; over = emptyMap(); super.onDestroy() }
@@ -106,7 +108,7 @@ class IconStudio : ShadedActivity() {
         head = LinearLayout(this).apply { gravity = Gravity.CENTER }
         panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, dp(8), dp(16)) }
         body = ScrollView(this).apply { id = R.id.bench_panel; addView(panel); isFillViewport = true }
-        val under = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Bits.GROUND); addView(head, LinearLayout.LayoutParams(-1, dp(44))); addView(body, LinearLayout.LayoutParams(-1, 0, 1f)) }
+        val under = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Bits.GROUND); setPadding(0, dp(8), 0, 0); addView(body, LinearLayout.LayoutParams(-1, 0, 1f)) }
         val high = tabHeight(); val deep = (r.screenHeightDp * .37f).coerceAtLeast(216f)
         val both = if (low) LinearLayout(this).apply {
             addView(stage(), LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(12), dp(4), dp(12), dp(12)) })
@@ -153,8 +155,9 @@ class IconStudio : ShadedActivity() {
             id = if (name == R.string.icons) R.id.bench_icons else R.id.bench_layers; text = str(name); minHeight = dp(42); setPadding(dp(16), dp(4), dp(16), dp(4)); isSelected = on; accessibilityDelegate = OneOf(on); background = Look.pressable(if (on) tone else 0, dp(21).toFloat())
             setOnClickListener { if (!on) { at.layers = name != R.string.icons; layered(); draw() } } }, LinearLayout.LayoutParams(-2, -2))
         column.removeAllViews(); for (i in all.indices.reversed()) if (i > 0) column.addView(bits.words(12f, if (i == at.tab) Look.textOn(tone) else Color.WHITE).apply {
-            text = str(all[i].name); gravity = Gravity.CENTER_VERTICAL; maxLines = 1; setPaddingRelative(dp(8), 0, dp(12), 0); compoundDrawablePadding = dp(6); background = Look.pressable(if (i == at.tab) tone else DARK, dp(16).toFloat())
-            pictures[i]?.let { d -> d.constantState?.newDrawable(resources)?.let { it.setBounds(0, 0, dp(18), dp(18)); setCompoundDrawablesRelative(it, null, null, null) } }; setOnClickListener { show(i) } }, LinearLayout.LayoutParams(-1, dp(32)).apply { bottomMargin = dp(5) })
+            text = str(all[i].name); id = LAYERS[i - 1]; gravity = Gravity.CENTER_VERTICAL; maxLines = 1; setPaddingRelative(dp(8), 0, dp(12), 0); compoundDrawablePadding = dp(6); background = Look.pressable(if (i == at.tab) tone else DARK, dp(16).toFloat())
+            pictures[i]?.let { d -> d.constantState?.newDrawable(resources)?.let { it.setBounds(0, 0, dp(18), dp(18)); setCompoundDrawablesRelative(it, null, null, null) } }; setOnClickListener { show(i) } }, LinearLayout.LayoutParams(-1, minOf(dp(32), scene.step - dp(3))).apply { bottomMargin = scene.step - height })
+        (column.layoutParams as FrameLayout.LayoutParams).let { if (it.topMargin != scene.above) { it.topMargin = scene.above; column.requestLayout() } }
     }
 
     private fun more(v: View) = PopupMenu(this, v).apply {
@@ -165,12 +168,21 @@ class IconStudio : ShadedActivity() {
     // ---- What is seen ----
 
     private var turn = 0
+    /** What the icons in sight are drawn for, and whether their layers are asked for as well. */
+    private var shown: List<Any?>? = null; private var parts = false
+    private var busy = false; private var newer = false
     private fun draw() {
-        val mine = ++turn; val now = if (was) Prefs(this, past.before) else p; val old = { turn != mine }
-        app.icons.under(now, apps, old) { i, b -> scene.icons[i] = b; scene.invalidate() }
+        // What is under a finger changes faster than icons are drawn. The ones being drawn are seen first, and then only the newest.
+        if (busy && over.isNotEmpty()) { newer = true; return }
+        val now = if (was) Prefs(this, past.before) else p; val parted = over.isEmpty() && !was || at.layers
+        val like = all.flatMap { it.prefs }.map { now[it] } + now[P.iconStyle] + now[P.monochrome] + now[P.iconPack] + Paper.now?.id
+        if (like == shown && (parts || !parted)) return
+        val other = like != shown; if (other) { parts = false; newer = false; turn++ }; shown = like; val mine = turn; val old = { turn != mine }
+        if (other) { busy = true; app.icons.under(now, apps, old, { if (!old()) { busy = false; if (newer) { newer = false; draw() } } }) { i, b -> scene.icons[i] = b; scene.invalidate() } }
         val s = app.icons.size.toFloat(); val m = s * Icons.MARGIN; scene.size = s; scene.shape = IconShapes.path(now.shape(P.iconShape), s - 2 * m).apply { offset(m, m) }; scene.invalidate()
         // While a finger moves something, the tabs can wait.
-        if (over.isEmpty() && !was || at.layers) app.icons.inParts(asDesign(now), apps, old) { l -> scene.parts = l; scene.invalidate(); if (over.isEmpty() && !was) picture(l) }
+        if (parted) parts = true
+        if (parted) app.icons.inParts(asDesign(now), apps, old) { l -> scene.parts = l; scene.empty = asDesign(now).let { x -> setOfNotNull(Studio.Part.TEXTURE.takeIf { x[P.studioTexture] == "NONE" }, Studio.Part.EDGE.takeIf { x[P.studioEdge] == "NONE" }, Studio.Part.FILTER.takeIf { x[P.studioFilter] == "NONE" }) }; scene.invalidate(); if (over.isEmpty() && !was) picture(l) }
     }
     /** An icon that is as the app has it consists of one piece. */
     private fun asDesign(x: Prefs) = if (x[P.iconStyle] == Icons.STUDIO) x else Prefs(this, (if (x === app.prefs) emptyMap() else over) + began(x).mapKeys { it.key.key })
@@ -214,25 +226,30 @@ class IconStudio : ShadedActivity() {
         for ((v, can) in listOf(back to past.canUndo, forth to past.canRedo)) { v.isEnabled = can; v.alpha = if (can) 1f else .35f }
         all.forEachIndexed { i, x -> tabs.changed(i, i > 0 && differs(x)) }
         head.removeAllViews(); val x = all[at.tab]
-        if (at.tab > 0 && differs(x)) {
+        if (at.tab == 0 && all.any(::differs) || at.tab > 0 && differs(x)) {
             head.addView(bits.words(13f, Bits.DIM).apply { text = str(R.string.bench_changed) }, LinearLayout.LayoutParams(-2, -2))
-            head.addView(bits.words(13f, tone).apply { id = R.id.bench_reset; text = str(R.string.reset); minHeight = dp(44); minWidth = dp(48); setPadding(dp(12), 0, dp(12), 0); background = Look.pressable(0, dp(20).toFloat()); setOnClickListener { val b = Prefs(this@IconStudio, past.before); set(*x.prefs.map { it to b[it] }.toTypedArray(), design = false) } }, LinearLayout.LayoutParams(-2, -2))
+            head.addView(bits.words(13f, tone).apply { id = R.id.bench_reset; text = str(R.string.reset); minHeight = dp(40); minWidth = dp(48); setPadding(dp(12), 0, dp(12), 0); background = Look.pressable(0, dp(20).toFloat()); setOnClickListener { val b = Prefs(this@IconStudio, past.before); if (at.tab == 0) past.reset() else set(*x.prefs.map { it to b[it] }.toTypedArray(), design = false) } }, LinearLayout.LayoutParams(-2, -2))
         }
         val y = body.scrollY; panel.removeAllViews(); said.text = if (at.tab == 1) str(names().firstOrNull { it.first == family(p[P.iconShape]) }?.second ?: R.string.shape_default) else ""; said.maxLines = if (' ' in said.text) 2 else 1 // a single word is never broken
         when (at.tab) { 0 -> start(); 1 -> shape(); 2 -> ground(); 3 -> texture(); 4 -> symbol(); 5 -> edge(); 6 -> filter() }
+        // It comes last, so that nothing moves when it does, and no room is kept for it before.
+        if (head.childCount > 0) put(head, 12)
         body.post { body.scrollTo(0, y) }
     }
-    private fun put(v: View, above: Int = 8) = panel.addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(above) })
+    private fun put(v: View, above: Int = 8) = panel.addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (panel.childCount == 0) 0 else dp(above) })
 
     // ---- Pictures of what can be chosen ----
 
     private val made = LruCache<String, Bitmap>(120); private val last = HashMap<String, Bitmap>()
+    /** What is being drawn already, and where it is to be seen. */
+    private val coming = HashMap<String, ImageView?>()
     /** An app with each choice, and all else as it is now. Until they are drawn, those from before stay. */
     private fun choices(list: List<Triple<String, String, Studio.Design?>>, on: String?, act: (String) -> Unit) {
         val shape = app.prefs.shape(P.iconShape); val tab = at.tab; val views = arrayOfNulls<ImageView>(list.size); fun key(d: Studio.Design?) = "$shape $d ${Paper.now?.id}"
         put(bits.tiles(list.map { (id, name, d) -> Bits.Tile(name, id == on, (made[key(d)] ?: last["$tab $id"])?.let { BitmapDrawable(resources, it) }) { act(id) } }, 5) { i, v -> views[i] = v })
-        val lack = list.indices.filter { list[it].third != null && made[key(list[it].third)] == null }; if (lack.isEmpty()) return
-        app.icons.inDesigns(apps, lack.map { list[it].third!! }) { n, b -> val i = lack[n]; made.put(key(list[i].third), b); last["$tab ${list[i].first}"] = b; views[i]?.setImageBitmap(b) }
+        val lack = list.indices.filter { list[it].third != null && made[key(list[it].third)] == null }; val anew = lack.filter { key(list[it].third) !in coming }
+        for (i in lack) coming[key(list[i].third)] = views[i]
+        if (anew.isNotEmpty()) app.icons.inDesigns(apps, anew.map { list[it].third!! }) { n, b -> val i = anew[n]; val k = key(list[i].third); made.put(k, b); last["$tab ${list[i].first}"] = b; coming.remove(k)?.setImageBitmap(b) }
     }
     private fun now() = Studio.design { x -> began.takeIf { app.prefs[P.iconStyle] != Icons.STUDIO }?.get(x) ?: app.prefs[x] }
     private val began get() = began(app.prefs)
@@ -363,6 +380,7 @@ class IconStudio : ShadedActivity() {
         private const val EXTRA_TAB = "tab"; private const val EXTRA_GOES_ON = "goes on"; private const val PAGE = 0xFF100F1A.toInt(); private const val DARK = 0xD0141320.toInt(); private const val SMOKE = 0xFF5E6066.toInt()
         private const val SURPRISE = "surprise"; private const val AS_IS = "as it is"; private const val GLASS = "glass"
         private val CORNERS = listOf(R.string.top_left, R.string.top_right, R.string.bottom_right, R.string.bottom_left)
+        private val LAYERS = listOf(R.id.bench_layer_1, R.id.bench_layer_2, R.id.bench_layer_3, R.id.bench_layer_4, R.id.bench_layer_5, R.id.bench_layer_6)
         /** How many sides they have, and how far they are turned. */
         private val SIDES = mapOf("PENTAGON" to (5 to 0), "HEXAGON" to (6 to 30), "HEPTAGON" to (7 to 0), "OCTAGON" to (8 to 23), "HEXAGON_TALL" to (6 to 0))
         fun intent(c: Context, tab: Int = 0, goesOn: Boolean = false) = Intent(c, IconStudio::class.java).putExtra(EXTRA_TAB, tab).putExtra(EXTRA_GOES_ON, goesOn)

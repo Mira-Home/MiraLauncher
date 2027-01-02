@@ -167,6 +167,16 @@ internal class TabBar(c: Context, private val bits: Bits, private val names: Lis
         isFillViewport = true; isHorizontalScrollBarEnabled = false
         addView(LinearLayout(c).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(4), 0, dp(4), 0); for (t in all) addView(t.box, LinearLayout.LayoutParams(-2, -1)) })
     }
+    /** All of them are to be seen at once, so where the letters are wide, there is less space around them, and in the end they are a little smaller. */
+    override fun onMeasure(w: Int, h: Int) {
+        val row = getChildAt(0) as LinearLayout; val room = MeasureSpec.getSize(w) - row.paddingLeft - row.paddingRight
+        for ((size, pad) in listOf(12f to 5, 12f to 3, 12f to 1, 11f to 1, 10f to 1)) {
+            if (all[0].name.textSize != sp(size) || all[0].box.paddingLeft != dp(pad)) for (t in all) { t.name.textSize = size; t.box.setPadding(dp(pad), dp(6), dp(pad), dp(6)) }
+            if (all.sumOf { t -> maxOf(dp(36), kotlin.math.ceil(t.name.paint.measureText(t.name.text.toString())).toInt()) + 2 * dp(pad) } <= room) break
+        }
+        super.onMeasure(w, h)
+    }
+    private fun sp(x: Float) = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, x, resources.displayMetrics)
     fun choose(at: Int) {
         val r = dp(14).toFloat()
         all.forEachIndexed { i, t -> val on = i == at; t.box.isSelected = on; t.name.always(if (on) bits.accent else Color.WHITE); t.dot.background = Look.rounded(bits.accent, r)

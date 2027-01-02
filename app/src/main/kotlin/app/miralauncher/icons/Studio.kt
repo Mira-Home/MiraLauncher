@@ -73,7 +73,9 @@ object Studio {
             val c = if (!keeps) alone or Color.BLACK else (s.px[i] or Color.BLACK).let { if (bare || clear(d) || s.photo || a[i] <= 0) it else apart(it, tile, known) }
             return ColorUtils.setAlphaComponent(c, (255 * a[i] * if (keeps) 1f else Color.alpha(alone) / 255f).toInt().coerceIn(0, 255))
         }
-        val front = placed(IntArray(a.size, ::colored), a, w, h, s.photo, bare, d.size / 100f * if (bare || s.photo) 1f else IconShapes.room(shape, w / 2f, w * (.5f - Icons.MARGIN)), shape)
+        // What goes to the edge of the icon goes to the edge of its new shape too. Any smaller, and it would be a picture in a frame, or a figure that is cut off in the middle of nowhere.
+        val whole = s.photo || !bare && !IconStyle.turning && IconStyle.same("cut") { cut(own.px, a, w, h) }
+        val front = placed(IntArray(a.size, ::colored), a, w, h, whole, bare, d.size / 100f * if (bare || whole) 1f else IconShapes.room(shape, w / 2f, w * (.5f - Icons.MARGIN)), shape)
         for (i in front.indices) if (Color.alpha(front[i]) > 0) front[i] = ColorUtils.setAlphaComponent(look.onSymbol(front[i], i), Color.alpha(front[i]))
         if (d.only == Part.SYMBOL) return bitmap(front, w, h)
         // ---- One on top of the other.
@@ -255,19 +257,30 @@ object Studio {
         for (i in f.indices) f[i] = sqrt(f[i]); return f
     }
 
-    /** All symbols as large as each other, whatever room they had on their own tile. A photo fills the shape as before. */
-    private fun placed(front: IntArray, a: FloatArray, w: Int, h: Int, photo: Boolean, bare: Boolean, size: Float, shape: Path): IntArray {
-        val m = IconStyle.same("place") { place(a, w, h, photo, bare, size) } ?: return front
-        return pixels(createBitmap(w, h).also { o -> Canvas(o).run { if (photo && !bare) clipPath(shape); drawBitmap(bitmap(front, w, h), m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)) } })
+    /** Whether the edge of the icon cuts through what is on it, rather than that having room around it. Lines that end there, such as those of a grid, are too thin to count. */
+    private fun cut(px: IntArray, a: FloatArray, w: Int, h: Int): Boolean {
+        val most = a.max(); if (most <= 0) return false; val deep = max(1, w / 40)
+        /** The longest piece of an edge that the symbol is at. [at]: the point so many steps in from it. */
+        fun along(n: Int, steps: Int, at: (Int, Int) -> Int): Int { var run = 0; var longest = 0
+            for (i in 0 until n) { val first = (0 until steps).firstOrNull { Color.alpha(px[at(i, it)]) > 128 }; val k = if (first == null || first + deep >= steps) -1 else at(i, first + deep)
+                if (k >= 0 && a[k] > .3f * most) longest = max(longest, ++run) else run = 0 }
+            return longest }
+        return max(max(along(w, h) { x, y -> y * w + x }, along(w, h) { x, y -> (h - 1 - y) * w + x }), max(along(h, w) { y, x -> y * w + x }, along(h, w) { y, x -> y * w + w - 1 - x })) > .12f * w
+    }
+    /** All symbols as large as each other, whatever room they had on their own tile. What is [whole], such as a photo, fills the shape as before. */
+    private fun placed(front: IntArray, a: FloatArray, w: Int, h: Int, whole: Boolean, bare: Boolean, size: Float, shape: Path): IntArray {
+        val m = IconStyle.same("place") { place(a, w, h, whole, bare, size) } ?: return front
+        return pixels(createBitmap(w, h).also { o -> Canvas(o).run { if (whole && !bare) clipPath(shape); drawBitmap(bitmap(front, w, h), m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)) } })
     }
     /** How a symbol comes to the middle in the size that it is to have, or null if there is none. */
-    private fun place(a: FloatArray, w: Int, h: Int, photo: Boolean, bare: Boolean, size: Float): Matrix? {
+    private fun place(a: FloatArray, w: Int, h: Int, whole: Boolean, bare: Boolean, size: Float): Matrix? {
         val most = a.max(); var l = w; var r = -1; var t = h; var b = -1; for (i in a.indices) if (a[i] > .3f * most) { val x = i % w; val y = i / w; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y }
         if (r < 0) return null
+        if (whole && !bare) return Matrix().apply { postScale(size, size, w / 2f, h / 2f) }
         val room = w * (1 - 2 * Icons.MARGIN); var bw = r - l + 1f; var bh = b - t + 1f; var x = (l + r + 1) / 2f; var y = (t + b + 1) / 2f; var full = -1f
         // The hands of a clock point elsewhere every minute. So what counts is how far it reaches from the middle, which it turns around, in whatever direction.
         if (IconStyle.turning) { var far = 0f; for (i in a.indices) if (a[i] > .3f * most) far = max(far, kotlin.math.hypot(i % w + .5f - w / 2f, i / w + .5f - h / 2f)); bw = 2 * far; bh = bw; x = w / 2f; y = h / 2f; full = .5f }
-        val s = if (photo) (if (bare) 1f else .72f) * size.coerceAtMost(if (bare) 1.05f else 1.3f) else {
+        val s = if (whole) size.coerceAtMost(1.05f) else {
             // What is square looks larger than what is round or thin.
             if (full < 0) full = a.count { it > .5f * most } / (bw * bh); val fit = (if (bare) .9f else .6f) * (1.06f - .16f * full); (room * fit * size / max(bw, bh)).coerceAtMost(2.6f)
         }
