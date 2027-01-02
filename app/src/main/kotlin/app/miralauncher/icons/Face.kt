@@ -45,9 +45,12 @@ enum class FaceKind(@StringRes val title: Int, @StringRes val about: Int, val lo
 data class Face(val kind: FaceKind, val look: FaceKind.Look, val back: Int, val second: Int = 0, val ink: Int = 0, val accent: Int = 0, val shown: Set<String> = emptySet(), /** Of a clock: what is around its dial. Of a digital one: how hours are counted. */ val way: String = "") {
     override fun toString() = listOf("mine", kind, look, hex(back), hex(second), hex(ink), hex(accent), shown.sorted().joinToString(","), way).joinToString("|")
 
+    /** Whether there is a colon between its hours and minutes, which could flash. */
+    val colon get() = kind == FaceKind.DIGITAL && look != FaceKind.Look.FLIP && STACKED !in shown
+
     fun moving(c: Context): Moving = if (kind == FaceKind.WEATHER) WeatherIcons.of(c, this) else timed(toString(), false) { way == "24" || way != "12" && DateFormat.is24HourFormat(c) }
     /** [follow]: with a hand for the seconds if the setting for all clocks says so. [all]: whether hours are counted up to 24. */
-    private fun timed(name: String, follow: Boolean, all: () -> Boolean) = Moving(name, kind != FaceKind.CALENDAR, false, kind == FaceKind.CLOCK && (follow || SECONDS in shown), sure = !follow) { t, seconds -> draw(t, seconds, all()) }
+    private fun timed(name: String, follow: Boolean, all: () -> Boolean) = Moving(name, kind != FaceKind.CALENDAR, false, kind == FaceKind.CLOCK && (follow || SECONDS in shown) || colon && BLINK in shown, sure = !follow, blinks = colon) { t, seconds -> draw(t, seconds, all()) }
 
     // All of it is drawn on 108 by 108 units, of which the middle 72 are seen, and in a round icon only a circle of those.
     private val behind get() = if (look.two && look != FaceKind.Look.SHADE) other else back
@@ -72,7 +75,7 @@ data class Face(val kind: FaceKind, val look: FaceKind.Look, val back: Int, val 
     private fun draw(t: LocalDateTime, seconds: Tick, all: Boolean): Drawable {
         val l = Locale.getDefault()
         fun front(words: Int, strong: Int, one: Boolean) = Moving.Sketch { c, p -> Pen(c, p, l).run { when (kind) {
-            FaceKind.CALENDAR -> sheet(t.toLocalDate(), words, strong, one); FaceKind.CLOCK -> hands(t, words, strong, seconds); else -> numbers(t, words, all, one)
+            FaceKind.CALENDAR -> sheet(t.toLocalDate(), words, strong, one); FaceKind.CLOCK -> hands(t, words, strong, seconds); else -> numbers(t, words, all, one, seconds == Tick.NONE || seconds == Tick.DRAWN && t.second % 2 == 0)
         } } }
         return Moving.layered(ground(), front(words, strong, false), front(-1, -1, true))
     }
@@ -141,23 +144,23 @@ data class Face(val kind: FaceKind, val look: FaceKind.Look, val back: Int, val 
         if (seconds == Tick.DRAWN) { ray(t.second / 60f, -6f, long + 3, 1.5f, strong); p.color = strong; c.drawCircle(54f, 54f, 1.8f, p) }
     }
 
-    private fun Pen.numbers(t: LocalDateTime, ink: Int, all: Boolean, one: Boolean) {
+    private fun Pen.numbers(t: LocalDateTime, ink: Int, all: Boolean, one: Boolean, /** Whether the colon is there. */ colon: Boolean) {
         val hour = if (all) t.hour else (t.hour + 11) % 12 + 1; val h = String.format(if (look == FaceKind.Look.SEGMENTS) Locale.ROOT else l, if (all) "%02d" else "%d", hour); val m = String.format(if (look == FaceKind.Look.SEGMENTS) Locale.ROOT else l, "%02d", t.minute)
         val date = has(DATE); val stacked = has(STACKED)
         when (look) {
             FaceKind.Look.FLIP -> cards().forEachIndexed { i, r -> put(listOf(Line(if (i == 0) h else m, if (stacked) r.height() * 1.05f else 25f, ink)), r.top, r.bottom, r.width() - 5, x = r.centerX()); if (!one) fold(r) }
-            FaceKind.Look.SEGMENTS -> if (stacked) { val high = if (date) 20f else 25f; lit(h, 54f, if (date) 25f else 27f, high, ink); lit(m, 54f, if (date) 49f else 56f, high, ink) } else lit("$h:$m", 54f, if (date) 37f else 44.5f, 19f, ink)
-            else -> if (stacked) put(listOf(Line(h, if (date) 29f else 36f, ink), Line(m, if (date) 29f else 36f, ink)), if (date) 22f else 18f, if (date) 72f else 90f, 50f) else put(listOf(Line("$h:$m", 30f, ink)), if (date) 34f else 18f, if (date) 64f else 90f, 60f)
+            FaceKind.Look.SEGMENTS -> if (stacked) { val high = if (date) 20f else 25f; lit(h, 54f, if (date) 25f else 27f, high, ink); lit(m, 54f, if (date) 49f else 56f, high, ink) } else lit("$h:$m", 54f, if (date) 37f else 44.5f, 19f, ink, colon)
+            else -> if (stacked) put(listOf(Line(h, if (date) 29f else 36f, ink), Line(m, if (date) 29f else 36f, ink)), if (date) 22f else 18f, if (date) 72f else 90f, 50f) else put(listOf(Line("$h:$m", 30f, ink)), if (date) 34f else 18f, if (date) 64f else 90f, 60f, without = if (colon) null else h.length)
         }
         // The order of a day and its number is another in each language.
         if (date) put(listOf(Line(android.icu.text.SimpleDateFormat(DateFormat.getBestDateTimePattern(l, "EEEd"), l).format(java.util.Date.from(t.atZone(java.time.ZoneId.systemDefault()).toInstant())), 10.5f, if (one) ink else if (accent != 0) accent else if (look == FaceKind.Look.FLIP) on(back) else ink)), if (stacked) 74f else 67f, if (stacked) 84f else 77f, if (stacked) 38f else 48f)
     }
     /** Digits of seven bars each, of which those that are off can just be made out. */
-    private fun Pen.lit(s: String, mid: Float, top: Float, high: Float, ink: Int) {
+    private fun Pen.lit(s: String, mid: Float, top: Float, high: Float, ink: Int, colon: Boolean = true) {
         val wide = high * .5f; val gap = high * .17f; fun size(ch: Char) = if (ch == ':') high * .1f else wide
         var x = mid - (s.map(::size).sum() + gap * (s.length - 1)) / 2; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = high * .115f; val off = ColorUtils.setAlphaComponent(ink, if (ink == -1) 0 else 0x1C); val e = high * .1f; val half = top + high / 2
         for (ch in s) {
-            if (ch == ':') { p.color = ink; for (y in listOf(.32f, .68f)) c.drawCircle(x + size(ch) / 2, top + high * y, high * .065f, p) }
+            if (ch == ':') { p.color = if (colon) ink else off; for (y in listOf(.32f, .68f)) c.drawCircle(x + size(ch) / 2, top + high * y, high * .065f, p) }
             else { val on = BARS[ch - '0']; val r = x + wide
                 val bars = listOf(floatArrayOf(x + e, top, r - e, top), floatArrayOf(r, top + e, r, half - e), floatArrayOf(r, half + e, r, top + high - e), floatArrayOf(x + e, top + high, r - e, top + high), floatArrayOf(x, half + e, x, top + high - e), floatArrayOf(x, top + e, x, half - e), floatArrayOf(x + e, half, r - e, half))
                 bars.forEachIndexed { i, b -> p.color = if (on shr i and 1 == 1) ink else off; c.drawLines(b, p) } }
@@ -168,17 +171,19 @@ data class Face(val kind: FaceKind, val look: FaceKind.Look, val back: Int, val 
     internal class Line(val text: String, val size: Float, val color: Int)
     internal class Pen(val c: Canvas, val p: Paint, val l: Locale) {
         /** Lines below each other, with the same space above and below all of them. */
-        fun put(lines: List<Line>, top: Float, bottom: Float, wide: Float, gap: Float = 5f, x: Float = 54f) {
+        fun put(lines: List<Line>, top: Float, bottom: Float, wide: Float, gap: Float = 5f, x: Float = 54f, /** Which letter is left out, while all others stay where they are. */ without: Int? = null) {
             p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             val sizes = lines.map { p.textSize = it.size; val w = p.measureText(it.text); if (w > wide) it.size * wide / w else it.size }
             // Capital letters and digits are as high as this part of their size.
             var y = (top + bottom - sizes.sumOf { it * HIGH.toDouble() }.toFloat() - gap * (lines.size - 1)) / 2
-            lines.zip(sizes) { a, s -> p.textSize = s; p.color = a.color; y += s * HIGH; c.drawText(a.text, x, y, p); y += gap }
+            lines.zip(sizes) { a, s -> p.textSize = s; p.color = a.color; y += s * HIGH; if (without == null) c.drawText(a.text, x, y, p) else {
+                val left = x - p.measureText(a.text) / 2; p.textAlign = Paint.Align.LEFT; c.drawText(a.text, 0, without, left, y, p); c.drawText(a.text, without + 1, a.text.length, left + p.measureText(a.text, 0, without + 1), y, p); p.textAlign = Paint.Align.CENTER }
+                y += gap }
         }
     }
 
     companion object {
-        const val DAY = "DAY"; const val DATE = "DATE"; const val MONTH = "MONTH"; const val SECONDS = "SECONDS"; const val STACKED = "STACKED"; const val TEMPERATURE = "TEMPERATURE"; const val SIGN = "SIGN"
+        const val DAY = "DAY"; const val DATE = "DATE"; const val MONTH = "MONTH"; const val SECONDS = "SECONDS"; const val BLINK = "BLINK"; const val STACKED = "STACKED"; const val TEMPERATURE = "TEMPERATURE"; const val SIGN = "SIGN"
         private const val HIGH = .72f; private const val MINT = 0xFF8CF5C0.toInt()
         internal const val PAPER = 0xFFFAFAF7.toInt(); internal const val INK = 0xFF23262E.toInt(); internal const val HEAD = 0xFFE0483A.toInt()
         private val RED = listOf(0xFFE5533D.toInt(), 0xFFFF7A63.toInt(), 0xFFFFD257.toInt())

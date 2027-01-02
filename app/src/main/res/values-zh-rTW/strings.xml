@@ -693,6 +693,9 @@
     <string name="face_sign">天氣符號</string>
     <string name="face_seconds">秒針</string>
     <string name="face_stacked">小時在分鐘上方</string>
+    <string name="face_blink">閃爍的冒號</string>
+    <string name="face_blink_about">顯示一秒，隱藏一秒，僅在你看得到時閃爍。省電模式下會停止</string>
+    <string name="face_blink_not">目前的設定下沒有冒號</string>
     <string name="face_hours">小時制</string>
     <string name="face_hours_phone">與手機相同</string>
     <string name="face_hours_12">12 小時</string>

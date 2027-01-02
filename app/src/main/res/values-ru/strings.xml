@@ -693,6 +693,9 @@
     <string name="face_sign">Символ погоды</string>
     <string name="face_seconds">Секундная стрелка</string>
     <string name="face_stacked">Часы над минутами</string>
+    <string name="face_blink">Мигающее двоеточие</string>
+    <string name="face_blink_about">Секунду видно, секунду нет, только пока вы его видите. Режим энергосбережения останавливает мигание</string>
+    <string name="face_blink_not">С этими настройками двоеточия нет</string>
     <string name="face_hours">Формат часов</string>
     <string name="face_hours_phone">Как на телефоне</string>
     <string name="face_hours_12">12 часов</string>

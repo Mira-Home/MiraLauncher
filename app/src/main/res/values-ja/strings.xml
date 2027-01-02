@@ -693,6 +693,9 @@
     <string name="face_sign">天気の記号</string>
     <string name="face_seconds">秒針</string>
     <string name="face_stacked">時を分の上に</string>
+    <string name="face_blink">コロンを点滅</string>
+    <string name="face_blink_about">1 秒ごとに表示と非表示を繰り返します。見えている間だけ点滅し、バッテリー セーバー中は止まります</string>
+    <string name="face_blink_not">この設定ではコロンは表示されません</string>
     <string name="face_hours">時間の表し方</string>
     <string name="face_hours_phone">スマートフォンと同じ</string>
     <string name="face_hours_12">12 時間</string>

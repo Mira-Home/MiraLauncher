@@ -693,6 +693,9 @@
     <string name="face_sign">Символ погоди</string>
     <string name="face_seconds">Секундна стрілка</string>
     <string name="face_stacked">Години над хвилинами</string>
+    <string name="face_blink">Блимлива двокрапка</string>
+    <string name="face_blink_about">Секунду видно, секунду ні, лише поки ви її бачите. Режим енергозбереження зупиняє блимання</string>
+    <string name="face_blink_not">З цими налаштуваннями двокрапки немає</string>
     <string name="face_hours">Формат годин</string>
     <string name="face_hours_phone">Як на телефоні</string>
     <string name="face_hours_12">12 годин</string>

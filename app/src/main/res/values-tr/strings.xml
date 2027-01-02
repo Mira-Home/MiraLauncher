@@ -693,6 +693,9 @@
     <string name="face_sign">Hava durumu sembolü</string>
     <string name="face_seconds">Saniye kolu</string>
     <string name="face_stacked">Saat dakikanın üstünde</string>
+    <string name="face_blink">Yanıp sönen iki nokta</string>
+    <string name="face_blink_about">Bir saniye görünür, bir saniye kaybolur; yalnızca siz görürken. Pil Tasarrufu bunu durdurur</string>
+    <string name="face_blink_not">Bu ayarlarla iki nokta yok</string>
     <string name="face_hours">Saat biçimi</string>
     <string name="face_hours_phone">Telefondaki gibi</string>
     <string name="face_hours_12">12 saat</string>

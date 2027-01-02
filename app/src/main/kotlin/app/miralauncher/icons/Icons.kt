@@ -296,10 +296,14 @@ class Icons(private val app: App) {
     // ---- Icons that show the date or the time ----
 
     /** [at]: the time it is being drawn for. [shown]: the one that can be seen on it, which is the same once that is done. */
-    private class Alive(/** The name that its picture has in the cache. */ val key: String, val moving: Moving, val at: Any, val make: (Moving, LocalDateTime) -> Bitmap, var shown: Any = at, /** The same with its hand for the seconds, which is drawn apart from it. */ val whole: Moving? = null) {
+    private inner class Alive(/** The name that its picture has in the cache. */ val key: String, val moving: Moving, val at: Any, val make: (Moving, LocalDateTime) -> Bitmap, var shown: Any = at, /** The same with its hand for the seconds, which is drawn apart from it. */ val whole: Moving? = null) {
         /** What it will look like, for as long as it does not yet. */
         @Volatile var drawn: Bitmap? = null
-        fun draw(t: LocalDateTime) { drawn = try { make(moving, t) } catch (_: RuntimeException) { null } } // Whatever is wrong with another app's files.
+        /** Its colon for then. Where that is depends on the time beside it. */
+        @Volatile var colon: Mark? = null
+        fun draw(t: LocalDateTime) { colon = null; drawn = try { if (whole?.blinks == true && hand(whole)) both(t).let { (b, m) -> colon = m; b } else make(moving, t) } catch (_: RuntimeException) { null } } // Whatever is wrong with another app's files.
+        /** All but the colon, and that. */
+        fun both(t: LocalDateTime): Pair<Bitmap, Mark?> { val first = IconStyle.Findings(); val b = IconStyle.alike(first) { make(moving, t) }; return b to Colon.find(b, IconStyle.alike(first) { make(whole!!, t.withSecond(0)) }) }
     }
     /** By the very picture that each is about, and for as long as that is around. An app that once had a clock may have another icon now, which is not to become one. */
     private val alive: MutableMap<Bitmap, Alive> = java.util.Collections.synchronizedMap(java.util.WeakHashMap())
@@ -327,6 +331,11 @@ class Icons(private val app: App) {
     /** Finds the hand of the clock [b]. If that is not something that can be turned, all of the clock has to be drawn once a second. */
     private fun seek(b: Bitmap, a: Alive) { val mine = era; workers.execute {
         if (mine != era) return@execute // Nobody sees that one any more.
+        if (a.whole!!.blinks) { try {
+            val t = LocalDateTime.now(); val m = a.both(t).second ?: return@execute
+            // If a minute has passed since, it has been drawn anew with its colon.
+            main.post { if (alive[b]?.shown == a.moving.moment(t)) { turning[b] = m; movers.toList().forEach { it(setOf(b)) } } }
+        } catch (_: RuntimeException) { } catch (_: OutOfMemoryError) { }; return@execute }
         val six = LocalDate.of(2026, 1, 1).atTime(6, 0); val whole = a.whole!!; val first = IconStyle.Findings()
         fun make(m: Moving, second: Int) = IconStyle.alike(first) { a.make(m, six.withSecond(second)) }
         try {
@@ -340,7 +349,7 @@ class Icons(private val app: App) {
     /** Clocks get that hand now, or lose it. */
     private fun turned() {
         // The rest of a clock may look different with it, such as the hand for the minutes.
-        for ((b, a) in living { _, a -> a.whole != null }) { alive[b] = Alive(a.key, a.moving, LocalDateTime.MIN, a.make, a.shown, a.whole); if (!hand(a.whole!!)) turning.drop(b) else if (turning.shown && turning[b] == null) seek(b, a) }
+        for ((b, a) in living { _, a -> a.whole != null }) { alive[b] = Alive(a.key, a.moving, LocalDateTime.MIN, a.make, a.shown, a.whole); if (!hand(a.whole!!)) turning.drop(b) else if (turning.shown && turning[b] == null && !a.whole.blinks) seek(b, a) }
         tick(); val all = living().keys; movers.toList().forEach { it(all) }
     }
 
@@ -394,7 +403,7 @@ class Icons(private val app: App) {
         val moved = HashSet<Bitmap>()
         // One that took long may have been overtaken.
         for ((old, a) in all) if (alive[old] === a) {
-            a.shown = a.at; val b = a.drawn ?: continue; a.drawn = null
+            a.shown = a.at; val b = a.drawn ?: continue; a.drawn = null; if (a.whole?.blinks == true) a.colon?.let { turning[old] = it } ?: turning.drop(old)
             Canvas(old).run { drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR); drawBitmap(b, 0f, 0f, null) }; moved += old
         }
         if (moved.isNotEmpty()) movers.toList().forEach { it(moved) }

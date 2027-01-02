@@ -693,6 +693,9 @@
     <string name="face_sign">Wettersymbol</string>
     <string name="face_seconds">Sekundenzeiger</string>
     <string name="face_stacked">Stunden über Minuten</string>
+    <string name="face_blink">Blinkender Doppelpunkt</string>
+    <string name="face_blink_about">Eine Sekunde an, eine Sekunde aus, nur solange du ihn sehen kannst. Im Energiesparmodus blinkt er nicht</string>
+    <string name="face_blink_not">Mit diesen Einstellungen gibt es keinen Doppelpunkt</string>
     <string name="face_hours">Stunden</string>
     <string name="face_hours_phone">Wie auf dem Handy</string>
     <string name="face_hours_12">12 Stunden</string>

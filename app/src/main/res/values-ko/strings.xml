@@ -693,6 +693,9 @@
     <string name="face_sign">날씨 기호</string>
     <string name="face_seconds">초침</string>
     <string name="face_stacked">시를 분 위에</string>
+    <string name="face_blink">콜론 깜박임</string>
+    <string name="face_blink_about">1초마다 나타났다 사라지며, 보이는 동안에만 깜박입니다. 절전 모드에서는 멈춥니다</string>
+    <string name="face_blink_not">이 설정에서는 콜론이 없습니다</string>
     <string name="face_hours">시간 형식</string>
     <string name="face_hours_phone">휴대전화와 같게</string>
     <string name="face_hours_12">12시간</string>

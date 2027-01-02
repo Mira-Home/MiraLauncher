@@ -693,6 +693,9 @@
     <string name="face_sign">رمز الطقس</string>
     <string name="face_seconds">عقرب الثواني</string>
     <string name="face_stacked">الساعات فوق الدقائق</string>
+    <string name="face_blink">نقطتان وامضتان</string>
+    <string name="face_blink_about">تظهران ثانية وتختفيان ثانية، فقط عندما يمكنك رؤيتهما. يوقف وضع توفير شحن البطارية الوميض</string>
+    <string name="face_blink_not">لا توجد نقطتان مع هذه الإعدادات</string>
     <string name="face_hours">نظام الساعات</string>
     <string name="face_hours_phone">كما في الهاتف</string>
     <string name="face_hours_12">12 ساعة</string>

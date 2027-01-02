@@ -693,6 +693,9 @@
     <string name="face_sign">Weersymbool</string>
     <string name="face_seconds">Secondewijzer</string>
     <string name="face_stacked">Uren boven minuten</string>
+    <string name="face_blink">Knipperende dubbele punt</string>
+    <string name="face_blink_about">Eén seconde aan, één seconde uit, alleen als je hem kunt zien. Batterijbesparing stopt het knipperen</string>
+    <string name="face_blink_not">Met deze instellingen is er geen dubbele punt</string>
     <string name="face_hours">Uren</string>
     <string name="face_hours_phone">Zoals op de telefoon</string>
     <string name="face_hours_12">12 uur</string>

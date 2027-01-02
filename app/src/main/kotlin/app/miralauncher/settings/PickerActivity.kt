@@ -56,12 +56,14 @@ class PickerActivity : ShadedActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        fitSystemBars(findViewById(android.R.id.content))
+        fitSystemBars(findViewById(android.R.id.content)); supportActionBar?.setDisplayHomeAsUpEnabled(true)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (shown?.clear() == true || widgets?.clear() == true) return; icons = null; making = null; invalidateOptionsMenu(); before.removeLastOrNull()?.invoke() ?: finish() }
         })
         when (intent.getStringExtra(EXTRA_MODE)) { ICON -> { iconSources(); state?.getString(FACE)?.let(Face::read)?.let { f -> before += ::iconSources; before += ::moving; face(f) } }; ACTION -> actions(); SCREEN -> screens(); WIDGET -> widgets(); else -> targets() }
     }
+
+    override fun onOptionsItemSelected(i: android.view.MenuItem) = if (i.itemId == android.R.id.home) true.also { onBackPressedDispatcher.onBackPressed() } else super.onOptionsItemSelected(i)
 
     /** A moving icon that is being made, which is not lost when the phone is turned. */
     private var making: MovingPage? = null

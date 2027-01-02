@@ -834,6 +834,9 @@
     <string name="face_sign">Weather symbol</string>
     <string name="face_seconds">Seconds hand</string>
     <string name="face_stacked">Hours above minutes</string>
+    <string name="face_blink">Flashing colon</string>
+    <string name="face_blink_about">On for a second, off for a second, only while you can see it. Battery saver stops it</string>
+    <string name="face_blink_not">There is no colon with these settings</string>
     <string name="face_hours">Hours</string>
     <string name="face_hours_phone">As on the phone</string>
     <string name="face_hours_12">12 hours</string>

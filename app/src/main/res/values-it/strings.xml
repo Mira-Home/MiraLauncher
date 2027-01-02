@@ -693,6 +693,9 @@
     <string name="face_sign">Simbolo del meteo</string>
     <string name="face_seconds">Lancetta dei secondi</string>
     <string name="face_stacked">Ore sopra i minuti</string>
+    <string name="face_blink">Due punti lampeggianti</string>
+    <string name="face_blink_about">Un secondo visibili e uno no, solo mentre puoi vederli. Il risparmio energetico li ferma</string>
+    <string name="face_blink_not">Con queste impostazioni non ci sono due punti</string>
     <string name="face_hours">Ore</string>
     <string name="face_hours_phone">Come sul telefono</string>
     <string name="face_hours_12">12 ore</string>

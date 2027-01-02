@@ -22,14 +22,30 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** What changes on a clock with each second, as a picture of its own. */
+interface Mark { fun draw(c: Canvas, b: RectF, second: Int, paint: Paint) }
+
+/** A colon that is there every other second. */
+class Colon private constructor(private val picture: Bitmap, private val x: Float, private val y: Float, private val size: Int) : Mark {
+    override fun draw(c: Canvas, b: RectF, second: Int, paint: Paint) {
+        if (second % 2 != 0) return
+        val k = b.width() / size; c.save(); c.translate(b.left, b.top); c.scale(k, k); c.drawBitmap(picture, x, y, paint); c.restore()
+    }
+
+    companion object {
+        /** What makes [bare] look like [whole], or null if they look the same. */
+        fun find(bare: Bitmap, whole: Bitmap): Colon? = Hand.between(bare, whole)?.let { (b, r) -> Colon(b, r.left.toFloat(), r.top.toFloat(), bare.width) }
+    }
+}
+
 /**
  * The hand for the seconds of a clock, as a picture of its own. The rest of a clock looks the same for a minute, so once a second only this has to be
  * turned. To draw all of the clock anew takes far longer, above all in the frame of an icon pack or as glass.
  *
  * It is found by comparing the finished icon with and without it. So it looks as it does in that pack, frame and style, whatever they do.
  */
-class Hand private constructor(private val picture: Bitmap, private val x: Float, private val y: Float, private val midX: Float, private val midY: Float, private val size: Int, /** What lies on the clock and so hides the hand, such as the sign of a work app. */ private val over: Bitmap?) {
-    fun draw(c: Canvas, b: RectF, second: Int, paint: Paint) {
+class Hand private constructor(private val picture: Bitmap, private val x: Float, private val y: Float, private val midX: Float, private val midY: Float, private val size: Int, /** What lies on the clock and so hides the hand, such as the sign of a work app. */ private val over: Bitmap?) : Mark {
+    override fun draw(c: Canvas, b: RectF, second: Int, paint: Paint) {
         val k = b.width() / size; val n = if (over != null) c.saveLayer(b, null) else c.save()
         c.save(); c.translate(b.left, b.top); c.scale(k, k); c.rotate((second - AT) * 6f, midX, midY); c.drawBitmap(picture, x, y, paint); c.restore()
         if (over != null) c.drawBitmap(over, null, b, Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
@@ -93,6 +109,15 @@ class Hand private constructor(private val picture: Bitmap, private val x: Float
             return hand(if (more > 1.25f) more.coerceAtMost(3f) else 1f, over)
         }
 
+        /** What has to be laid on [bare] for it to look like [whole], and where. */
+        internal fun between(bare: Bitmap, whole: Bitmap): Pair<Bitmap, Rect>? {
+            val n = bare.width; val o = premultiplied(bare); val a = premultiplied(whole); val d = apart(o, a); val r = Rect(n, n, 0, 0)
+            for (i in d.indices) if (d[i] > 0) r.union(i % n, i / n, i % n + 1, i / n + 1)
+            if (r.isEmpty) return null; val px = IntArray(r.width() * r.height())
+            for (y in r.top until r.bottom) for (x in r.left until r.right) { val i = y * n + x; if (d[i] > 0) px[(y - r.top) * r.width() + x - r.left] = part(o, a, 4 * i, 4 * i, 1f) }
+            return Bitmap.createBitmap(px, r.width(), r.height(), Bitmap.Config.ARGB_8888).apply { setHasMipMap(true) } to r
+        }
+
         /** All points that [fit] and hang together with these. */
         private fun together(those: List<Int>, n: Int, known: BooleanArray, fit: (Int) -> Boolean): List<Int> {
             val all = ArrayList<Int>(); fun add(i: Int) { if (!known[i] && fit(i)) { known[i] = true; all += i } }
@@ -137,11 +162,11 @@ class Hand private constructor(private val picture: Bitmap, private val x: Float
     }
 }
 
-/** Has the hands for the seconds go on, on whatever shows a clock. Only there is anything drawn, and only while it can be seen. For the main thread. */
+/** Has the hands for the seconds go on, and colons flash, on whatever shows a clock. Only there is anything drawn, and only while it can be seen. For the main thread. */
 class Seconds(private val on: () -> Boolean) {
-    private val hands: MutableMap<Bitmap, Hand> = Collections.synchronizedMap(WeakHashMap())
-    operator fun get(clock: Bitmap): Hand? = hands[clock]
-    operator fun set(clock: Bitmap, hand: Hand) { hands[clock] = hand }
+    private val hands: MutableMap<Bitmap, Mark> = Collections.synchronizedMap(WeakHashMap())
+    operator fun get(clock: Bitmap): Mark? = hands[clock]
+    operator fun set(clock: Bitmap, hand: Mark) { hands[clock] = hand }
     fun drop(clock: Bitmap) { hands.remove(clock) }
     /** Lets go of the hands of clocks that are gone. Such a map does that only when it is asked for something. */
     fun tidy() { hands.size }

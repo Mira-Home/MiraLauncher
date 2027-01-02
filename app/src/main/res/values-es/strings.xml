@@ -693,6 +693,9 @@
     <string name="face_sign">Símbolo del tiempo</string>
     <string name="face_seconds">Segundero</string>
     <string name="face_stacked">Horas encima de los minutos</string>
+    <string name="face_blink">Dos puntos intermitentes</string>
+    <string name="face_blink_about">Un segundo visibles y otro no, solo mientras puedes verlos. El ahorro de batería lo detiene</string>
+    <string name="face_blink_not">Con estos ajustes no hay dos puntos</string>
     <string name="face_hours">Horas</string>
     <string name="face_hours_phone">Como en el teléfono</string>
     <string name="face_hours_12">12 horas</string>

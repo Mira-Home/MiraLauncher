@@ -693,6 +693,9 @@
     <string name="face_sign">मौसम का चिह्न</string>
     <string name="face_seconds">सेकंड की सुई</string>
     <string name="face_stacked">घंटे मिनट के ऊपर</string>
+    <string name="face_blink">टिमटिमाता कोलन</string>
+    <string name="face_blink_about">एक सेकंड दिखता है, एक सेकंड नहीं, और केवल तब जब आप इसे देख सकते हैं। बैटरी सेवर इसे रोक देता है</string>
+    <string name="face_blink_not">इन सेटिंग के साथ कोई कोलन नहीं है</string>
     <string name="face_hours">घंटे</string>
     <string name="face_hours_phone">फ़ोन जैसा</string>
     <string name="face_hours_12">12 घंटे</string>

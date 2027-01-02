@@ -693,6 +693,9 @@
     <string name="face_sign">Símbolo do clima</string>
     <string name="face_seconds">Ponteiro dos segundos</string>
     <string name="face_stacked">Horas acima dos minutos</string>
+    <string name="face_blink">Dois-pontos piscando</string>
+    <string name="face_blink_about">Um segundo visível, um segundo não, só enquanto você pode vê-lo. A economia de bateria interrompe isso</string>
+    <string name="face_blink_not">Não há dois-pontos com estas configurações</string>
     <string name="face_hours">Horas</string>
     <string name="face_hours_phone">Como no telefone</string>
     <string name="face_hours_12">12 horas</string>

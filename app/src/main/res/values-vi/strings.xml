@@ -693,6 +693,9 @@
     <string name="face_sign">Ký hiệu thời tiết</string>
     <string name="face_seconds">Kim giây</string>
     <string name="face_stacked">Giờ ở trên phút</string>
+    <string name="face_blink">Dấu hai chấm nhấp nháy</string>
+    <string name="face_blink_about">Hiện một giây, ẩn một giây, chỉ khi bạn nhìn thấy. Trình tiết kiệm pin sẽ dừng việc này</string>
+    <string name="face_blink_not">Không có dấu hai chấm với các chế độ cài đặt này</string>
     <string name="face_hours">Kiểu giờ</string>
     <string name="face_hours_phone">Như trên điện thoại</string>
     <string name="face_hours_12">12 giờ</string>

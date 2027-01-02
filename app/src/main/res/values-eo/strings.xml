@@ -693,6 +693,9 @@
     <string name="face_sign">Vetersimbolo</string>
     <string name="face_seconds">Sekunda montrilo</string>
     <string name="face_stacked">Horoj super minutoj</string>
+    <string name="face_blink">Palpebrumanta dupunkto</string>
+    <string name="face_blink_about">Unu sekundon videbla, unu sekundon ne, nur dum vi povas vidi ĝin. Bateriŝparo haltigas tion</string>
+    <string name="face_blink_not">Kun ĉi tiuj agordoj ne estas dupunkto</string>
     <string name="face_hours">Horoj</string>
     <string name="face_hours_phone">Kiel en la telefono</string>
     <string name="face_hours_12">12 horoj</string>

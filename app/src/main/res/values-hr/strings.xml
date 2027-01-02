@@ -693,6 +693,9 @@
     <string name="face_sign">Simbol vremena</string>
     <string name="face_seconds">Sekundna kazaljka</string>
     <string name="face_stacked">Sati iznad minuta</string>
+    <string name="face_blink">Trepereća dvotočka</string>
+    <string name="face_blink_about">Sekundu se vidi, sekundu ne, samo dok je možete vidjeti. Štednja baterije to zaustavlja</string>
+    <string name="face_blink_not">Uz ove postavke nema dvotočke</string>
     <string name="face_hours">Sati</string>
     <string name="face_hours_phone">Kao na telefonu</string>
     <string name="face_hours_12">12 sati</string>

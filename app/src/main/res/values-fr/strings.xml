@@ -693,6 +693,9 @@
     <string name="face_sign">Symbole météo</string>
     <string name="face_seconds">Aiguille des secondes</string>
     <string name="face_stacked">Heures au-dessus des minutes</string>
+    <string name="face_blink">Deux-points clignotant</string>
+    <string name="face_blink_about">Une seconde visible, une seconde masqué, uniquement lorsque vous pouvez le voir. L’économiseur de batterie arrête le clignotement</string>
+    <string name="face_blink_not">Il n’y a pas de deux-points avec ces réglages</string>
     <string name="face_hours">Heures</string>
     <string name="face_hours_phone">Comme sur le téléphone</string>
     <string name="face_hours_12">12 heures</string>

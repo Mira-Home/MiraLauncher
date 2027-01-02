@@ -693,6 +693,9 @@
     <string name="face_sign">Simbol cuaca</string>
     <string name="face_seconds">Jarum detik</string>
     <string name="face_stacked">Jam di atas menit</string>
+    <string name="face_blink">Titik dua berkedip</string>
+    <string name="face_blink_about">Satu detik tampak, satu detik hilang, hanya saat Anda melihatnya. Penghemat Baterai menghentikannya</string>
+    <string name="face_blink_not">Tidak ada titik dua dengan setelan ini</string>
     <string name="face_hours">Format jam</string>
     <string name="face_hours_phone">Seperti di ponsel</string>
     <string name="face_hours_12">12 jam</string>

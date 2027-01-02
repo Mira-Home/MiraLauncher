@@ -80,7 +80,7 @@ class MovingPage(c: Context, begin: Face, private val use: (Moving) -> Unit) : L
         when (k) {
             FaceKind.CALENDAR -> { switch(Face.DAY, R.string.face_day, true); switch(Face.DATE, R.string.date, true); switch(Face.MONTH, R.string.face_month, true) }
             FaceKind.CLOCK -> switch(Face.SECONDS, R.string.face_seconds, about = R.string.clock_seconds_about)
-            FaceKind.DIGITAL -> { switch(Face.DATE, R.string.date); switch(Face.STACKED, R.string.face_stacked) }
+            FaceKind.DIGITAL -> { switch(Face.DATE, R.string.date); switch(Face.STACKED, R.string.face_stacked); switch(Face.BLINK, R.string.face_blink, about = R.string.face_blink_about) }
             FaceKind.WEATHER -> { switch(Face.TEMPERATURE, R.string.temperature, true); switch(Face.SIGN, R.string.face_sign, true) }
         }
         if (k == FaceKind.DIGITAL) { heading(R.string.face_hours); grid(listOf("" to R.string.face_hours_phone, "12" to R.string.face_hours_12, "24" to R.string.face_hours_24).map { (w, n) -> Option(context.str(n), context.str(n), { face.copy(way = w) }, afternoon = true) { it.way == w } }) { it() } }
@@ -121,7 +121,7 @@ class MovingPage(c: Context, begin: Face, private val use: (Moving) -> Unit) : L
         val box = Wrap(context, context.dp(wide + 6), context.dp(6)).apply { setPadding(context.dp(12), 0, context.dp(12), 0) }; rows.addView(box, LayoutParams(-1, -2))
         for (o in all) {
             val picture = ImageView(context); val cell = cell(picture, o.name, o.says, size)
-            pictures += picture to { o.make().let { f -> if (f.kind == FaceKind.WEATHER) WeatherIcons.sample(context, f, weather(SkySign.PARTLY, true)) else if (o.afternoon) f.moving(context).still(AFTERNOON) else f.moving(context) } }
+            pictures += picture to { o.make().let { f -> if (f.kind == FaceKind.WEATHER) WeatherIcons.sample(context, f, weather(SkySign.PARTLY, true)) else if (o.afternoon) f.moving(context).still(AFTERNOON) else /* Only the large one flashes. */ f.moving(context).let { m -> if (m.blinks) m.calm() else m } } }
             cell.setOnClickListener { pick { set(o.make()) } }; parts += { mark(cell, o.on(face)) }; box.addView(cell)
         }
     }
@@ -176,10 +176,11 @@ class MovingPage(c: Context, begin: Face, private val use: (Moving) -> Unit) : L
         val s = SwitchCompat(context).apply { text = context.str(name); textSize = 16f; setTextColor(ink); minHeight = context.dp(56); setPaddingRelative(context.dp(20), 0, context.dp(20), 0); background = Look.pressable(0, 0f); textAlignment = View.TEXT_ALIGNMENT_VIEW_START }
         rows.addView(s, LayoutParams(-1, -2)); var busy = false
         s.setOnCheckedChangeListener { _, on -> if (!busy) set(face.copy(shown = if (on) face.shown + what else face.shown - what)) }
-        if (about != 0) rows.addView(TextView(context).apply { text = context.str(about); textSize = 13f; setTextColor(dim); textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPaddingRelative(context.dp(20), 0, context.dp(80), context.dp(8)) })
+        val more = if (about == 0) null else TextView(context).apply { text = context.str(about); textSize = 13f; setTextColor(dim); textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPaddingRelative(context.dp(20), 0, context.dp(80), context.dp(8)) }.also(rows::addView)
         parts += {
             val scene = face.look == FaceKind.Look.SCENE; val on = what in face.shown; busy = true; s.isChecked = on; busy = false
-            s.isVisible = !(scene && what == Face.SIGN); s.isEnabled = scene || !some || !on || face.shown.size > 1; s.alpha = if (s.isEnabled) 1f else .5f
+            s.isVisible = !(scene && what == Face.SIGN); s.isEnabled = (scene || !some || !on || face.shown.size > 1) && (what != Face.BLINK || face.colon); s.alpha = if (s.isEnabled) 1f else .5f
+            if (what == Face.BLINK) more?.text = context.str(if (face.colon) about else R.string.face_blink_not)
         }
     }
 

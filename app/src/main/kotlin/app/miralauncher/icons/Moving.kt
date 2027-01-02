@@ -59,17 +59,17 @@ class Hands(val hour: Int, val minute: Int, val second: Int, val atHour: Int, va
     }
 }
 
-/** What becomes of the hand for the seconds: a clock has none, or it has one that is drawn [APART] from it, or it is part of the picture. */
+/** What becomes of the hand for the seconds: a clock has none, or it has one that is drawn [APART] from it, or it is part of the picture. The same goes for a colon that flashes, except that it stays there where nothing moves. */
 enum class Tick { NONE, APART, DRAWN }
 
 /** An icon that shows the date, the time or the weather. Every kind has a [name], which stands in place of a picture where the user has chosen it for something. */
-class Moving(val name: String, val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, /** Whether it has a hand for the seconds. */ val ticks: Boolean, /** For one that shows the weather: what it is now. */ private val weather: (() -> Any)? = null, private val apart: Boolean = false, /** Its hand for the seconds is the user's choice for this one, whatever the others have. */ val sure: Boolean = false, private val make: (LocalDateTime, Tick) -> Drawable?) {
+class Moving(val name: String, val clock: Boolean, /** Drawn like any icon of a pack, rather than cut to the icon shape. */ val packed: Boolean, /** Whether it has a hand for the seconds. */ val ticks: Boolean, /** For one that shows the weather: what it is now. */ private val weather: (() -> Any)? = null, private val apart: Boolean = false, /** Its hand for the seconds is the user's choice for this one, whatever the others have. */ val sure: Boolean = false, /** What changes each second is not a hand but the colon, which is there every other one. */ val blinks: Boolean = false, private val make: (LocalDateTime, Tick) -> Drawable?) {
     /** [seconds]: with the hand for them, if it has one. */
     fun draw(t: LocalDateTime, seconds: Boolean = false) = make(t, if (seconds && ticks) Tick.DRAWN else if (seconds && apart) Tick.APART else Tick.NONE)
     /** The same one without its hand for the seconds. [apart]: as that is drawn on it. */
-    fun calm(apart: Boolean = false) = Moving(name, clock, packed, false, weather, apart, sure, make)
+    fun calm(apart: Boolean = false) = Moving(name, clock, packed, false, weather, apart, sure, blinks, make)
     /** The same as it is at [t], whatever the time is. */
-    fun still(t: LocalDateTime) = Moving(name, clock, packed, false, weather, apart, sure) { _, s -> make(t, s) }
+    fun still(t: LocalDateTime) = Moving(name, clock, packed, false, weather, apart, sure, blinks) { _, s -> make(t, s) }
     /** The same for as long as the icon looks the same. */
     fun moment(t: LocalDateTime, seconds: Boolean = false): Any = weather?.invoke() ?: if (clock) t.truncatedTo(if (seconds && ticks) ChronoUnit.SECONDS else ChronoUnit.MINUTES) else t.toLocalDate()
     val ofWeather get() = weather != null

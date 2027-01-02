@@ -693,6 +693,9 @@
     <string name="face_sign">Symbol pogody</string>
     <string name="face_seconds">Wskazówka sekundowa</string>
     <string name="face_stacked">Godziny nad minutami</string>
+    <string name="face_blink">Migający dwukropek</string>
+    <string name="face_blink_about">Sekundę widoczny, sekundę nie, tylko wtedy, gdy go widać. Oszczędzanie baterii zatrzymuje miganie</string>
+    <string name="face_blink_not">Przy tych ustawieniach nie ma dwukropka</string>
     <string name="face_hours">Godziny</string>
     <string name="face_hours_phone">Jak w telefonie</string>
     <string name="face_hours_12">12 godzin</string>

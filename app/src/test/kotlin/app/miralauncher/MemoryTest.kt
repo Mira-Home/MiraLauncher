@@ -194,7 +194,7 @@ class MemoryTest {
     }
 
     private companion object {
-        val PICKED = listOf("own|clock-dark", "mine|CLOCK|DIAL|FF2F5FC4||||SECONDS|NUMBERS", "weather|sky")
+        val PICKED = listOf("own|clock-dark", "mine|CLOCK|DIAL|FF2F5FC4||||SECONDS|NUMBERS", "mine|DIGITAL|SEGMENTS|FF10231C||||BLINK|", "weather|sky")
         /** What is counted. */
         val OURS = listOf("app.miralauncher.", "android.view.", "android.widget.", "android.app.", "android.graphics.Bitmap", "androidx.")
         /** So often each part is opened between two counts. */

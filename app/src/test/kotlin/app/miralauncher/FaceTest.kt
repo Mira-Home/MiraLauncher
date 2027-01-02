@@ -3,8 +3,10 @@ package app.miralauncher
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.core.graphics.ColorUtils
+import app.miralauncher.icons.Colon
 import app.miralauncher.icons.Face
 import app.miralauncher.icons.FaceKind
+import app.miralauncher.icons.IconStyle
 import app.miralauncher.icons.FaceKind.Look
 import app.miralauncher.icons.Moving
 import app.miralauncher.icons.WeatherIcons
@@ -54,7 +56,7 @@ class FaceTest {
             sheet("faces-$k", sets.getValue(k).size, all) }
         for (k in FaceKind.entries) sheet("ready-$k", 8, Face.ready(k).map { look(moving(it)) })
         sheet("marks", 6, listOf("", "NUMBERS", "NONE").flatMap { w -> listOf(Look.PLAIN, Look.DIAL).map { look(Face(FaceKind.CLOCK, it, 0xFF1F8A8A.toInt(), shown = setOf(Face.SECONDS), way = w).moving(app)) } })
-        sheet("weathers", 8, listOf(true, false).flatMap { d -> listOf(0, 2, 3, 45, 63, 73, 95).map { look(moving(Face(FaceKind.WEATHER, Look.SCENE, -1, shown = setOf(Face.TEMPERATURE)), weather(it, d))) } })
+        sheet("weathers", 6, listOf(true, false).flatMap { d -> listOf(0, 2, 3, 45, 51, 63, 65, 66, 71, 73, 75, 95).map { look(moving(Face(FaceKind.WEATHER, Look.SCENE, -1, shown = setOf(Face.TEMPERATURE)), weather(it, d))) } })
     }
 
     /** By itself, what is written can be read on every colour that is offered. */
@@ -91,6 +93,32 @@ class FaceTest {
         assertNotEquals(of("12"), of("24")); android.provider.Settings.System.putString(app.contentResolver, "time_12_24", "24"); assertEquals(of("24"), of("")); android.provider.Settings.System.putString(app.contentResolver, "time_12_24", "12"); assertEquals(of("12"), of(""))
     }
 
+    private fun colon(vararg x: String, look: Look = Look.PLAIN, back: Int = -1) = Face(FaceKind.DIGITAL, look, back, shown = setOf(Face.BLINK) + x).moving(app)
+    /** The colon is there for a second and gone for the next, while the digits stay where they are. Where nothing moves, it is there. */
+    @Test fun theColonFlashes() {
+        for (l in listOf(Look.PLAIN, Look.SHADE, Look.SEGMENTS)) { val m = colon(look = l)
+            fun at(s: Int, of: Moving = m): Bitmap { return look(of, noon.withSecond(s)) }
+            val on = at(34); val off = at(35)
+            assertNotEquals("$l", px(on), px(off)); assertEquals(px(on), px(at(36))); assertEquals(px(off), px(at(37))); assertEquals("$l: as it is without flashing", px(look(Face(FaceKind.DIGITAL, l, -1).moving(app), noon)), px(on)); assertEquals("$l: for what stands still", px(on), px(at(35, m.calm())))
+            // Only what is around the middle changes: no digit moves.
+            val n = on.width; val a = px(on); val b = px(off); val where = a.indices.filter { a[it] != b[it] }.map { it % n }; assertTrue("$l: ${where.min()} to ${where.max()} of $n", where.max() - where.min() < n * .09f)
+            sheet("colon-$l", 2, listOf(on, off)) }
+        for (m in listOf(colon(Face.STACKED), colon(look = Look.FLIP))) assertTrue("there is none", !m.ticks)
+        app.prefs[P.clockSeconds] = true; assertEquals("the setting for hands has no say in it", px(look(Face(FaceKind.DIGITAL, Look.PLAIN, -1).moving(app), noon.withSecond(1))), px(look(Face(FaceKind.DIGITAL, Look.PLAIN, -1).moving(app), noon.withSecond(2))))
+    }
+
+    /** Laid on the clock without it, the colon looks as if all had been drawn at once, in each icon style and whatever the time. */
+    @Test @Config(minSdk = 33) fun theColonFitsOnAnyStyle() {
+        val bad = ArrayList<String>(); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        for (style in listOf("NORMAL", "GLYPH", "LIQUID", "GLASS", "GLASS_COLOR", "THEMED", "STUDIO")) { app.prefs[P.iconStyle] = style; app.icons.refresh()
+            for (t in listOf(noon.withSecond(0), noon.withHour(9).withSecond(0))) { val m = colon(look = Look.SHADE, back = 0xFF3568D4.toInt()); val first = IconStyle.Findings(); fun make(m: Moving): Bitmap = IconStyle.alike(first) { app.icons.picture(m, t, true)!! }
+                val bare = make(m.calm(true)); val whole = make(m); val c = Colon.find(bare, whole); if (c == null) { bad += "$style: none"; continue }
+                val n = bare.width; val made = bare.copy(Bitmap.Config.ARGB_8888, true).also { c.draw(Canvas(it), android.graphics.RectF(0f, 0f, n.toFloat(), n.toFloat()), 2, p) }; val gone = bare.copy(Bitmap.Config.ARGB_8888, true).also { c.draw(Canvas(it), android.graphics.RectF(0f, 0f, n.toFloat(), n.toFloat()), 3, p) }
+                if (!gone.sameAs(bare)) bad += "$style: not gone"
+                val a = px(made); val b = px(whole); val far = a.indices.maxOf { i -> (0..24 step 8).maxOf { s -> kotlin.math.abs((a[i] ushr s and 255) * (if (s == 24) 255 else a[i] ushr 24) - (b[i] ushr s and 255) * (if (s == 24) 255 else b[i] ushr 24)) / 255 } }; if (far > 24) bad += "$style: $far" } }
+        assertEquals(emptyList<String>(), bad)
+    }
+
     private fun open(now: Face?, f: (PickerActivity, org.robolectric.android.controller.ActivityController<PickerActivity>) -> Unit) =
         org.robolectric.Robolectric.buildActivity(PickerActivity::class.java, PickerActivity.icon(app, null, now?.moving(app)?.bytes())).setup().let { c -> try { f(c.get(), c) } finally { c.close() } }
     private fun PickerActivity.tap(t: Int) { settle(); window.decorView.all().filterIsInstance<android.widget.ListView>().first().let { l -> val i = (0 until l.count).first { l.getItemAtPosition(it) == getString(t) }; l.performItemClick(null, i, i.toLong()) }; drawn() }
@@ -125,6 +153,26 @@ class FaceTest {
     }
 
     @Test @Config(qualifiers = "w800dp-h360dp-land-xhdpi") fun across() = open(Face.ready(FaceKind.DIGITAL)[3]) { a, _ -> a.tap(R.string.face_edit); a.picture("face-across"); val use = a.page.findViewById<android.view.View>(R.id.face_use); val r = android.graphics.Rect(); assertTrue(use.getGlobalVisibleRect(r) && r.height() == use.height) }
+
+    /** In the drawer: the colon is where it belongs after the next minute as well, and stays there with the battery saver. */
+    @Test @Config(minSdk = 36) fun theColonKeepsUpWithTheTime() {
+        TestPhone.install("t.a" to "One"); val p = app.prefs; p[P.onboarded] = true; p[P.clockSeconds] = false
+        app.store.setOverride(AppOverride(app.apps.all.single { it.label == "One" }.key, null, colon().bytes())); app.icons.forgetAll()
+        TestPhone.launcher { a -> a.openDrawer(); settle(); fun icon() = a.window.decorView.all().filterIsInstance<IconView>().first { it.label == "One" }.icon!!
+            fun wait(f: () -> Boolean) { repeat(200) { if (!f()) { Thread.sleep(20); settle() } }; assertTrue(f()) }
+            wait { app.icons.turning[icon()] != null }; assertEquals("only the colon is drawn each second", emptySet<Bitmap>(), app.icons.ticking())
+            fun whole(): List<Int> { val i = icon(); val b = i.copy(Bitmap.Config.ARGB_8888, true); app.icons.turning[i]!!.draw(Canvas(b), android.graphics.RectF(0f, 0f, b.width.toFloat(), b.height.toFloat()), 0, android.graphics.Paint(3)); return px(b) }
+            val was = app.icons.turning[icon()]; val t = LocalDateTime.now().plusDays(1).withHour(12).withMinute(34).withSecond(0); val bare = px(icon()); app.icons.tick(t); wait { px(icon()) != bare }; assertTrue("another one", app.icons.turning[icon()] !== was)
+            val want = app.icons.picture(colon().calm(), t, true)!!; val got = whole(); val all = px(want); assertTrue("as if drawn at once", all.indices.count { i -> (0..24 step 8).any { kotlin.math.abs((all[i] ushr it and 255) - (got[i] ushr it and 255)) > 30 } } < all.size / 200)
+            org.robolectric.Shadows.shadowOf(app.getSystemService(android.os.PowerManager::class.java)).setIsPowerSaveMode(true); app.icons.tick(t); wait { app.icons.turning[icon()] == null }; wait { px(icon()) != bare }; assertTrue("it rests", !app.icons.turning.shown) }
+    }
+
+    /** The arrow at the top leads back as the phone's own way does, page by page. */
+    @Test fun theArrowLeadsBack() = open(null) { a, _ ->
+        a.tap(R.string.moving_icons); a.tap(R.string.face_digital)
+        fun arrow() = a.window.decorView.all().filterIsInstance<androidx.appcompat.widget.Toolbar>().first().let { b -> b.all().filterIsInstance<android.widget.ImageButton>().first { it.contentDescription == b.navigationContentDescription } }
+        assertTrue(arrow().isShown); arrow().performClick(); settle(); assertEquals(app.getString(R.string.moving_icons), a.title); arrow().performClick(); settle(); assertEquals(app.getString(R.string.choose_icon), a.title); arrow().performClick(); settle(); assertTrue("out of it", a.isFinishing)
+    }
 
     /** On the home screen too: its hand moves although those of all other clocks are off, and rests with the battery saver. */
     @Test @Config(minSdk = 36) fun oneClockAloneHasAHand() {
