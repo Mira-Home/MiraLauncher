@@ -41,7 +41,15 @@ import java.util.concurrent.TimeUnit
 @Config(minSdk = 36, qualifiers = "w360dp-h720dp-xhdpi")
 class DepthTest {
     private val app get() = TestPhone.app
-    private class Own(val make: () -> Drawable) : Drawable.ConstantState() { override fun newDrawable() = make(); override fun getChangingConfigurations() = 0 }
+    /** Android gives everybody who asks for an icon a copy of their own; Robolectric gives all the same one, which two threads may then draw at once. */
+    private class Own(make: () -> android.graphics.drawable.Drawable) : android.graphics.drawable.Drawable() {
+        private val mine = ThreadLocal.withInitial(make)
+        override fun setBounds(l: Int, t: Int, r: Int, b: Int) = mine.get()!!.setBounds(l, t, r, b)
+        override fun draw(c: Canvas) = mine.get()!!.draw(c)
+        override fun setAlpha(a: Int) {}
+        override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+        @Deprecated("") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
     private val blue = 0xFF2040C0.toInt(); private val red = 0xFFD03020.toInt()
     private fun disc(inset: Int) = InsetDrawable(GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(red) }, inset)
     private fun entry(n: String) = app.apps.all.single { it.label == n }
@@ -49,7 +57,7 @@ class DepthTest {
     /** One app with a red disc before blue, and one whose icon is a picture. */
     @Before fun phone() {
         TestPhone.install("t.a" to "Layers", "t.b" to "Picture"); app.store.items.toList().forEach(app.store::delete); app.prefs[P.onboarded] = true; app.prefs[P.dropTargets] = false; app.prefs[P.pageCount] = 1
-        give("Layers", AdaptiveIconDrawable(ColorDrawable(blue), disc(55))); give("Picture", ColorDrawable(red)); app.icons.forgetAll(); settle()
+        give("Layers", AdaptiveIconDrawable(Own { ColorDrawable(blue) }, Own { disc(55) })); give("Picture", ColorDrawable(red)); app.icons.forgetAll(); settle()
         for ((i, n) in listOf("Layers", "Picture").withIndex()) app.store.save(Item(title = n, target = entry(n).target, container = Box.DESKTOP, x = i.toFloat(), y = 1f + 2 * i))
     }
     @After fun calm() { ShadowChoreographer.setPaused(false) }
@@ -78,8 +86,8 @@ class DepthTest {
         app.prefs[P.iconStyle] = "GLASS"; app.icons.forgetAll(); assertNull("made over in a style", of("Layers")); app.prefs[P.iconStyle] = "NORMAL"
         assertNull("another icon than the app's", app.icons.forgetAll().let { app.icons.depth(entry("Layers"), app.icons.of(entry("Picture"))) })
         // A picture that ends where the icon does would leave a gap beside it.
-        give("Layers", AdaptiveIconDrawable(ColorDrawable(Color.WHITE), InsetDrawable(ColorDrawable(red), .1667f))); app.icons.forgetAll(); assertNull("a picture in front", of("Layers"))
-        give("Layers", AdaptiveIconDrawable(ColorDrawable(blue), ColorDrawable(0))); app.icons.forgetAll(); assertNull("nothing in front", of("Layers"))
+        give("Layers", AdaptiveIconDrawable(Own { ColorDrawable(Color.WHITE) }, Own { InsetDrawable(ColorDrawable(red), .1667f) })); app.icons.forgetAll(); assertNull("a picture in front", of("Layers"))
+        give("Layers", AdaptiveIconDrawable(Own { ColorDrawable(blue) }, Own { ColorDrawable(0) })); app.icons.forgetAll(); assertNull("nothing in front", of("Layers"))
     }
 
     private fun LauncherActivity.touch(what: Int, x: Float, y: Float) { val t = android.os.SystemClock.uptimeMillis(); MotionEvent.obtain(t, t, what, x, y, 0).let { root.dispatchTouchEvent(it); it.recycle() } }
