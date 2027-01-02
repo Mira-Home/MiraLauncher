@@ -37,7 +37,7 @@ class SplitTest {
 
     private fun phone(test: (LauncherActivity) -> Unit) {
         TestPhone.install(*(1..16).map { "t.a$it" to "A$it" }.toTypedArray()); app.store.items.toList().forEach(app.store::delete); app.store.groups.toList().forEach(app.store::delete)
-        app.prefs[P.folderStyle] = "SPLIT"; app.prefs[P.folderTexture] = "FABRIC"; app.prefs[P.folderBackground] = 0xFF4A4F5C.toInt(); app.prefs[P.folderCell.labelColor] = -1; app.prefs[P.pageCount] = 1; app.prefs[P.folderGrey] = false
+        app.prefs[P.folderStyle] = "SPLIT"; app.prefs[P.folderBackground] = 0xFF4A4F5C.toInt(); app.prefs[P.folderCell.labelColor] = -1; app.prefs[P.pageCount] = 1; app.prefs[P.folderGrey] = false
         item(1, 0, 0); item(2, 1, 0); item(3, 0, 3); item(4, 0, 0, Box.DOCK)
         val high = folder("High", 2, 1, Box.DESKTOP, 5, 6, 7, 8, 9); folder("Low", 3, 0, Box.DOCK, 10, 11); val deep = folder("Deep", 0, 0, high.id, 12, 13, 14, 15, 16, 1, 2, 3, 4); deep.rank = 9; app.store.save(deep)
         app.store.save(Group(0, "Games", GroupType.FOLDER, 0, apps = listOf(key(10), key(11), key(12))))

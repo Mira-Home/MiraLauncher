@@ -51,7 +51,7 @@ object ThemeWords {
         auto("searchColor", P.drawerSearchColor); "searchRadius" to P.drawerSearchRadius; "searchOutline" to P.drawerSearchOutline; "searchShadow" to P.drawerSearchShadow; "searchOneColor" to P.drawerSearchPlain; auto("feedColor", P.feedColor); "tabs" to P.drawerTabStyle
     } + group("folders") {
         cell(P.folderCell); "preview" to P.folderPreview; "shape" to P.folderIconShape; dials(P.folderDials); color("iconColor", P.folderIconColor); "iconLikeWindow" to P.folderMatch; "iconOutline" to P.folderIconOutline; "iconOutlineWidth" to P.folderIconLine; "iconKeepsInside" to P.folderInside
-        color("color", P.folderBackground); "radius" to P.folderRadius; "shadow" to P.folderShadow; "onCard" to P.folderCard; "texture" to P.folderTexture; "textureStrength" to P.folderTextureStrength; "edges" to P.folderEdge; auto("edgeColor", P.folderEdgeColor)
+        color("color", P.folderBackground); "radius" to P.folderRadius; "shadow" to P.folderShadow; "onCard" to P.folderCard; "edges" to P.folderEdge; auto("edgeColor", P.folderEdgeColor)
     } + group("icons") {
         PACK to P.iconPack; "style" to P.iconStyle; "themed" to P.monochrome; "themeEveryApp" to P.themeAll
         color("tile", P.iconTile); color("glyph", P.iconGlyph); "manyTiles" to P.iconManyTiles; P.iconTiles.forEachIndexed { i, p -> color("tile${i + 1}", p) }
@@ -84,7 +84,7 @@ object ThemeWords {
     /** What there is to choose from. Anything else is a slip, or something that only a newer Mira has. */
     private val choices: Map<Pref<*>, List<String>> = mapOf<Pref<*>, List<String>>(
         P.indicator to listOf("DOTS", "CIRCLE", "LINE", "NONE"), P.dockCorners to spots, P.drawerTabStyle to app.miralauncher.ui.Tabs.STYLES,
-        P.folderPreview to listOf("GRID", "GRID_9", "STACK", "FAN", "LINE", "RADIAL_5", "RADIAL_9", "FIRST", "NONE"), P.folderIconShape to Shapes.names + "NONE", P.folderTexture to app.miralauncher.ui.Band.TEXTURES,
+        P.folderPreview to listOf("GRID", "GRID_9", "STACK", "FAN", "LINE", "RADIAL_5", "RADIAL_9", "FIRST", "NONE"), P.folderIconShape to Shapes.names + "NONE",
         P.iconStyle to listOf("NORMAL", "GLYPH", "LIQUID", "GLASS_COLOR", "GLASS", "STUDIO"), P.iconShape to Shapes.names, P.missingShape to Shapes.names + "SAME",
         P.iconFrames to listOf("FILL", "CONTINUE", "MATCH", "NONE", "PACK"), P.fillBorder to listOf("KEEP", "REMOVE", "CONTINUE"), P.fillGrain to listOf("NONE", "LIGHT", "FULL"), P.fillPaper to listOf("PALE", "PACK", "COLOR"),
         P.studioTile to Studio.TILES, P.studioInk to Studio.INKS, P.studioRelief to Studio.RELIEFS, P.studioEdge to Studio.EDGES, P.studioTexture to Studio.TEXTURES, P.studioTextureOn to Studio.PLACES, P.studioFilter to Studio.FILTERS, P.studioFilterOn to Studio.PLACES,

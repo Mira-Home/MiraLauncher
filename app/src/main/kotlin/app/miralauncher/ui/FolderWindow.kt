@@ -185,7 +185,7 @@ class FolderWindow(
     private fun now(): Pair<Float, Float> = open.coerceIn(0f, 1f).let { t -> outer.first + (full.first - outer.first) * t to outer.second + (full.second - outer.second) * t }
     internal val apart get() = if (split) full else null
 
-    override fun setPadding(l: Int, t: Int, r: Int, b: Int) = if (!split) super.setPadding(l, t, r, b) else { super.setPadding(0, t, 0, b); panel.setPadding(l + dp(12), dp(14), r + dp(12), dp(12)) }
+    override fun setPadding(l: Int, t: Int, r: Int, b: Int) = if (!split) super.setPadding(l, t, r, b) else { super.setPadding(0, t, 0, b); panel.setPadding(l + dp(12), dp(14), r + dp(12), dp(12)) } // the same side in every language
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b); val s = rift ?: return
         full = s.apart(panel.height, paddingTop, height - paddingBottom); panel.y = s.cut - full.first; part()

@@ -42,8 +42,8 @@ lines that were added since the one before it, and a release lists all of its se
   phone and is in no backup. If you use Privacy Pass, turn that on there: the link is then left out, and suggestions come from Kagi's server for it.
 - Startpage, Bing, Wikipedia and YouTube have suggestions too, when one of them is your main search engine. As before, Mira only asks for them once you say yes.
 - "Folders and tabs", in the window for editing an app, has a button for a new folder or tab. The app goes straight into it.
-- Folders can split the screen and open between the two halves: Settings › Folders › Popup style › Split screen. You choose the color, how see-through it is, a material
-  such as fabric or wood, and the lines along the edges.
+- Folders can split the screen and open between the two halves: Settings › Folders › Popup style › Split screen. They have the color of your
+  folders, and lines along the edges if you like.
 - Outlines of folders and badges can be thicker or thinner.
 - Small icons can reach over the border of their folder: Settings › Folders › Shape and color › Keep icons inside the border.
 - You choose what the menu next to the tabs of the app drawer has, and in which order: Settings › App drawer › Search bar › What the menu has.

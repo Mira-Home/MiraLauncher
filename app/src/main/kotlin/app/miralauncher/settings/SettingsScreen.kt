@@ -64,7 +64,6 @@ import app.miralauncher.ui.Wall
 import app.miralauncher.ui.Signs
 import app.miralauncher.ui.Widgets
 import app.miralauncher.ui.Zoomer
-import app.miralauncher.ui.BandPicture
 import app.miralauncher.ui.dp
 import app.miralauncher.ui.Actions
 import app.miralauncher.ui.Feed
@@ -779,8 +778,6 @@ class Page : PreferenceFragmentCompat() {
             sample(P.folderCell); surface("FOLDER", str(R.string.background_color))
             only(p[P.folderStyle] == "IMMERSIVE", str(R.string.popup_style)) { switch(P.folderCard, str(R.string.folder_card)) { again() }; switch(P.folderLow, str(R.string.folder_low)) }
             only(p[P.folderStyle] == "SPLIT", str(R.string.popup_style)) {
-                choice(P.folderTexture, str(R.string.studio_texture), mapOf("NONE" to str(R.string.none), "PAPER" to str(R.string.look_paper), "LEATHER" to str(R.string.look_leather), "FABRIC" to str(R.string.studio_fabric), "WOOD" to str(R.string.look_wood), "METAL" to str(R.string.look_metal), "STONE" to str(R.string.look_stone)), pictures = { v -> v.map { BandPicture(ctx, p, it) } }) { reload() }
-                only(p[P.folderTexture] != "NONE", str(R.string.studio_texture)) { slider(P.folderTextureStrength, str(R.string.studio_strength), 0, 100, str(R.string.percent), 5) }
                 switch(P.folderEdge, str(R.string.folder_edges)) { again() }; only(p[P.folderEdge], str(R.string.folder_edges)) { color(P.folderEdgeColor, str(R.string.outline_colour), auto = { Look(ctx, p).let { Look.textOn(it.seen(it.thick(it.folder))) } }) }
                 switch(P.folderShadow, str(R.string.shadow))
             }

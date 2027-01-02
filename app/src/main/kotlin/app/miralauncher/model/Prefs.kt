@@ -218,9 +218,7 @@ object P {
     val folderCard = pref("folder_card", false)
     val folderLow = pref("folder_low", false)
     val folderShadow = pref("folder_shadow", true)
-    /** Only for folders between two halves of the screen: what they are made of, how much that shows, and the lines along their edges. 0: a colour that suits. */
-    val folderTexture = pref("folder_texture", "NONE")
-    val folderTextureStrength = pref("folder_texture_strength", 60, 0..100)
+    /** Only for folders between two halves of the screen: the lines along their edges. 0: a colour that suits. */
     val folderEdge = pref("folder_edge", true)
     val folderEdgeColor = pref("folder_edge_color", 0)
     val folderTitle = pref("folder_show_title", true)

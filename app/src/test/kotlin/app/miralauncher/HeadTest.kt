@@ -71,12 +71,12 @@ class HeadTest {
 
     /** A folder between two halves of the screen has settings of its own, and none that say nothing there. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun aFolderThatSplitsTheScreen() {
-        apps(); val own = listOf(R.string.studio_texture, R.string.folder_edges); val not = listOf(R.string.corner_radius)
+        apps(); val own = listOf(R.string.folder_edges); val not = listOf(R.string.corner_radius)
         fun rows(a: SettingsScreen) = (a.supportFragmentManager.fragments.last() as PreferenceFragmentCompat).preferenceScreen.let { s -> val out = ArrayList<String>(); fun go(g: androidx.preference.PreferenceGroup) { for (i in 0 until g.preferenceCount) g.getPreference(i).let { if (it.isVisible) out += it.title.toString(); if (it is androidx.preference.PreferenceGroup) go(it) } }; go(s); out }
         fun has(a: SettingsScreen, x: Int) = a.getString(x) in rows(a)
         page("folders_window") { a -> own.forEach { assertFalse(has(a, it)) } }
-        p[P.folderStyle] = "SPLIT"; p[P.folderTexture] = "LEATHER"; p[P.folderBackground] = 0xFF6B4A32.toInt()
-        page("folders_window") { a -> own.forEach { assertTrue(has(a, it)) }; assertTrue(has(a, R.string.studio_strength)); not.forEach { assertFalse(has(a, it)) }; a.picture("split-page") }
+        p[P.folderStyle] = "SPLIT"; p[P.folderBackground] = 0xFF6B4A32.toInt()
+        page("folders_window") { a -> own.forEach { assertTrue(has(a, it)) }; not.forEach { assertFalse(has(a, it)) }; a.picture("split-page") }
         page("folders_animation") { a -> assertTrue(has(a, R.string.folder_animation_ms)); assertFalse(has(a, R.string.folder_animation)) }
     }
 

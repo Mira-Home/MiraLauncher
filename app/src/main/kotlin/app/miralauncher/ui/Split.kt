@@ -1,19 +1,13 @@
 package app.miralauncher.ui
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapShader
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.LinearGradient
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.Shader
-import android.view.View
 import androidx.core.graphics.ColorUtils
-import app.miralauncher.icons.Textures
 import app.miralauncher.model.P
 import app.miralauncher.model.Prefs
 
@@ -40,13 +34,12 @@ internal class Rift(val cut: Int, val tip: Float?, val below: Boolean) {
     }
 }
 
-/** The band across the screen that such a folder is: its colour, what it seems to be made of, and its edges. */
-internal class Band(private val c: Context, p: Prefs, private val color: Int, private val ink: Int, stuffed: String = p[P.folderTexture]) {
+/** The band across the screen that such a folder is: its colour and its edges. */
+internal class Band(private val c: Context, p: Prefs, private val color: Int, private val ink: Int) {
     private val lines = p[P.folderEdge]; private val deep = p[P.folderShadow]
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = c.dp(1).toFloat(); color = p[P.folderEdgeColor].takeIf { it != 0 } ?: ColorUtils.setAlphaComponent(ink, 90) }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = this@Band.color }
-    private val stuff = cloth(c, stuffed, p[P.folderTextureStrength], color)?.let { BitmapShader(it, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR) }
-    private val shade = Paint(); private val shape = Path(); private val edge = Path(); private val put = Matrix()
+    private val shade = Paint(); private val shape = Path(); private val edge = Path()
 
     /** Draws it from [top] to [bottom], [w] wide. [tip]: where its arrow is, which points down if [below]. [grown]: how much of that has come out. */
     fun draw(c: Canvas, w: Float, top: Float, bottom: Float, tip: Float?, below: Boolean, grown: Float) {
@@ -56,25 +49,11 @@ internal class Band(private val c: Context, p: Prefs, private val color: Int, pr
         shape.reset(); shape.addPath(edge); shape.lineTo(w + out, bottom)
         edge.moveTo(-out, bottom); if (tip != null && below) side(edge, bottom, 1); edge.lineTo(w + out, bottom)
         if (tip != null && below) { shape.lineTo(tip + a, bottom); shape.lineTo(tip, bottom + a); shape.lineTo(tip - a, bottom) }; shape.lineTo(-out, bottom); shape.close()
-        // What it is made of stays in place while the halves move away from it.
-        fill.shader = stuff?.also { put.setTranslate(0f, top); it.setLocalMatrix(put) }; c.drawPath(shape, fill)
+        c.drawPath(shape, fill)
         if (deep) { c.save(); c.clipPath(shape); val d = this.c.dp(9).toFloat()
             for ((y, way) in listOf(top to 1, bottom to -1)) { shade.shader = LinearGradient(0f, y, 0f, y + way * d, 0x50000000, 0, Shader.TileMode.CLAMP); c.drawRect(0f, minOf(y, y + way * d), w, maxOf(y, y + way * d), shade) }
             c.restore() }
         if (lines) c.drawPath(edge, line)
-    }
-
-    companion object {
-        val TEXTURES = listOf("NONE", "PAPER", "LEATHER", "FABRIC", "WOOD", "METAL", "STONE")
-        private const val SIDE = 320
-        private val made = android.util.LruCache<String, Bitmap>(3)
-        /** A piece of [color] in this material. It is laid side by side with its mirror image, so that no border shows. */
-        private fun cloth(c: Context, name: String, strength: Int, color: Int): Bitmap? {
-            if (name !in TEXTURES || name == "NONE" || strength == 0 || Color.alpha(color) == 0) return null
-            val s = minOf(SIDE, c.dp(160)); val key = "$name $strength $color $s"; made[key]?.let { return it }
-            val t = Textures.of(name, s, 50, null) ?: return null; val px = IntArray(s * s) { t.on(color, it, strength / 100f) }
-            return Bitmap.createBitmap(px, s, s, Bitmap.Config.ARGB_8888).apply { density = Bitmap.DENSITY_NONE }.also { made.put(key, it) }
-        }
     }
 }
 
@@ -84,12 +63,4 @@ internal class BandGround(private val band: Band) : android.graphics.drawable.Dr
     override fun setAlpha(a: Int) = Unit
     override fun setColorFilter(f: android.graphics.ColorFilter?) = Unit
     @Deprecated("Android no longer asks") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
-}
-
-/** To choose a material by: a folder between two halves of a screen, made of it. */
-internal class BandPicture(c: Context, p: Prefs, name: String) : View(c) {
-    init { minimumWidth = dp(76); minimumHeight = dp(76); clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, v.dp(11).toFloat()) } }
-    private val color = Look(c, p).let { it.thick(it.folder) }
-    private val band = Band(c, p, color, Look.textOn(color), name)
-    override fun onDraw(c: Canvas) { c.drawColor(0xFF3B4371.toInt()); band.draw(c, width.toFloat(), height * .24f, height * .84f, width * .3f, false, .7f) }
 }
