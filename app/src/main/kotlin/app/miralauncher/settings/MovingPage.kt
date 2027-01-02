@@ -121,7 +121,7 @@ class MovingPage(c: Context, begin: Face, private val use: (Moving) -> Unit) : L
         val box = Wrap(context, context.dp(wide + 6), context.dp(6)).apply { setPadding(context.dp(12), 0, context.dp(12), 0) }; rows.addView(box, LayoutParams(-1, -2))
         for (o in all) {
             val picture = ImageView(context); val cell = cell(picture, o.name, o.says, size)
-            pictures += picture to { o.make().let { f -> if (f.kind == FaceKind.WEATHER) WeatherIcons.sample(context, f, weather(SkySign.PARTLY, true)) else if (o.afternoon) f.moving(context).at(AFTERNOON) else f.moving(context) } }
+            pictures += picture to { o.make().let { f -> if (f.kind == FaceKind.WEATHER) WeatherIcons.sample(context, f, weather(SkySign.PARTLY, true)) else if (o.afternoon) f.moving(context).still(AFTERNOON) else f.moving(context) } }
             cell.setOnClickListener { pick { set(o.make()) } }; parts += { mark(cell, o.on(face)) }; box.addView(cell)
         }
     }

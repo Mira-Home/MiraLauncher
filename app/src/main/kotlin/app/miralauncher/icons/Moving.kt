@@ -69,7 +69,7 @@ class Moving(val name: String, val clock: Boolean, /** Drawn like any icon of a 
     /** The same one without its hand for the seconds. [apart]: as that is drawn on it. */
     fun calm(apart: Boolean = false) = Moving(name, clock, packed, false, weather, apart, sure, make)
     /** The same as it is at [t], whatever the time is. */
-    fun at(t: LocalDateTime) = Moving(name, clock, packed, false, weather, apart, sure) { _, s -> make(t, s) }
+    fun still(t: LocalDateTime) = Moving(name, clock, packed, false, weather, apart, sure) { _, s -> make(t, s) }
     /** The same for as long as the icon looks the same. */
     fun moment(t: LocalDateTime, seconds: Boolean = false): Any = weather?.invoke() ?: if (clock) t.truncatedTo(if (seconds && ticks) ChronoUnit.SECONDS else ChronoUnit.MINUTES) else t.toLocalDate()
     val ofWeather get() = weather != null
